@@ -90,21 +90,23 @@ const (
 	DirectRouteReason_DIRECT_ROUTE_REASON_DAEMON_DISABLED  DirectRouteReason = 7
 	DirectRouteReason_DIRECT_ROUTE_REASON_SECURITY_PENDING DirectRouteReason = 8
 	DirectRouteReason_DIRECT_ROUTE_REASON_STARTING         DirectRouteReason = 9
+	DirectRouteReason_DIRECT_ROUTE_REASON_LOST             DirectRouteReason = 10
 )
 
 // Enum value maps for DirectRouteReason.
 var (
 	DirectRouteReason_name = map[int32]string{
-		0: "DIRECT_ROUTE_REASON_UNSPECIFIED",
-		1: "DIRECT_ROUTE_REASON_DISABLED",
-		2: "DIRECT_ROUTE_REASON_PEER_UNSUPPORTED",
-		3: "DIRECT_ROUTE_REASON_NO_RESPONSE",
-		4: "DIRECT_ROUTE_REASON_NO_TRAVERSAL",
-		5: "DIRECT_ROUTE_REASON_FAILED",
-		6: "DIRECT_ROUTE_REASON_AT_CAP",
-		7: "DIRECT_ROUTE_REASON_DAEMON_DISABLED",
-		8: "DIRECT_ROUTE_REASON_SECURITY_PENDING",
-		9: "DIRECT_ROUTE_REASON_STARTING",
+		0:  "DIRECT_ROUTE_REASON_UNSPECIFIED",
+		1:  "DIRECT_ROUTE_REASON_DISABLED",
+		2:  "DIRECT_ROUTE_REASON_PEER_UNSUPPORTED",
+		3:  "DIRECT_ROUTE_REASON_NO_RESPONSE",
+		4:  "DIRECT_ROUTE_REASON_NO_TRAVERSAL",
+		5:  "DIRECT_ROUTE_REASON_FAILED",
+		6:  "DIRECT_ROUTE_REASON_AT_CAP",
+		7:  "DIRECT_ROUTE_REASON_DAEMON_DISABLED",
+		8:  "DIRECT_ROUTE_REASON_SECURITY_PENDING",
+		9:  "DIRECT_ROUTE_REASON_STARTING",
+		10: "DIRECT_ROUTE_REASON_LOST",
 	}
 	DirectRouteReason_value = map[string]int32{
 		"DIRECT_ROUTE_REASON_UNSPECIFIED":      0,
@@ -117,6 +119,7 @@ var (
 		"DIRECT_ROUTE_REASON_DAEMON_DISABLED":  7,
 		"DIRECT_ROUTE_REASON_SECURITY_PENDING": 8,
 		"DIRECT_ROUTE_REASON_STARTING":         9,
+		"DIRECT_ROUTE_REASON_LOST":             10,
 	}
 )
 
@@ -2688,6 +2691,7 @@ type DirectRouteReport struct {
 	ReadSlow           bool                   `protobuf:"varint,21,opt,name=read_slow,json=readSlow,proto3" json:"read_slow,omitempty"`
 	FileSlow           bool                   `protobuf:"varint,22,opt,name=file_slow,json=fileSlow,proto3" json:"file_slow,omitempty"`
 	TerminalRoute      DirectPathChoice       `protobuf:"varint,23,opt,name=terminal_route,json=terminalRoute,proto3,enum=remoteagent.core.v1.DirectPathChoice" json:"terminal_route,omitempty"`
+	RetryScheduled     bool                   `protobuf:"varint,24,opt,name=retry_scheduled,json=retryScheduled,proto3" json:"retry_scheduled,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -2881,6 +2885,13 @@ func (x *DirectRouteReport) GetTerminalRoute() DirectPathChoice {
 		return x.TerminalRoute
 	}
 	return DirectPathChoice_DIRECT_PATH_CHOICE_UNSPECIFIED
+}
+
+func (x *DirectRouteReport) GetRetryScheduled() bool {
+	if x != nil {
+		return x.RetryScheduled
+	}
+	return false
 }
 
 type ConnCheckDirectRowView struct {
@@ -6727,7 +6738,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x13empty_machines_body\x18! \x01(\v2\x19.remoteagent.core.v1.TextR\x11emptyMachinesBody\"=\n" +
 	"\x1cMachineSettingsScreenRequest\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x01 \x01(\tR\tmachineId\"\x8b\b\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\"\xb4\b\n" +
 	"\x11DirectRouteReport\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x18\n" +
 	"\acapable\x18\x02 \x01(\bR\acapable\x12'\n" +
@@ -6754,7 +6765,8 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x0fhas_diagnostics\x18\x14 \x01(\bR\x0ehasDiagnostics\x12\x1b\n" +
 	"\tread_slow\x18\x15 \x01(\bR\breadSlow\x12\x1b\n" +
 	"\tfile_slow\x18\x16 \x01(\bR\bfileSlow\x12L\n" +
-	"\x0eterminal_route\x18\x17 \x01(\x0e2%.remoteagent.core.v1.DirectPathChoiceR\rterminalRoute\"\x9f\x03\n" +
+	"\x0eterminal_route\x18\x17 \x01(\x0e2%.remoteagent.core.v1.DirectPathChoiceR\rterminalRoute\x12'\n" +
+	"\x0fretry_scheduled\x18\x18 \x01(\bR\x0eretryScheduled\"\x9f\x03\n" +
 	"\x16ConnCheckDirectRowView\x12\x18\n" +
 	"\avisible\x18\x01 \x01(\bR\avisible\x12?\n" +
 	"\x05stage\x18\x02 \x01(\x0e2).remoteagent.core.v1.ConnectionGroupStageR\x05stage\x12<\n" +
@@ -7148,7 +7160,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x1eDIRECT_ROUTE_STATE_UNSUPPORTED\x10\x01\x12 \n" +
 	"\x1cDIRECT_ROUTE_STATE_CONNECTED\x10\x02\x12!\n" +
 	"\x1dDIRECT_ROUTE_STATE_CONNECTING\x10\x03\x12\x1b\n" +
-	"\x17DIRECT_ROUTE_STATE_NONE\x10\x04*\x84\x03\n" +
+	"\x17DIRECT_ROUTE_STATE_NONE\x10\x04*\xa2\x03\n" +
 	"\x11DirectRouteReason\x12#\n" +
 	"\x1fDIRECT_ROUTE_REASON_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cDIRECT_ROUTE_REASON_DISABLED\x10\x01\x12(\n" +
@@ -7159,7 +7171,9 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x1aDIRECT_ROUTE_REASON_AT_CAP\x10\x06\x12'\n" +
 	"#DIRECT_ROUTE_REASON_DAEMON_DISABLED\x10\a\x12(\n" +
 	"$DIRECT_ROUTE_REASON_SECURITY_PENDING\x10\b\x12 \n" +
-	"\x1cDIRECT_ROUTE_REASON_STARTING\x10\t*s\n" +
+	"\x1cDIRECT_ROUTE_REASON_STARTING\x10\t\x12\x1c\n" +
+	"\x18DIRECT_ROUTE_REASON_LOST\x10\n" +
+	"*s\n" +
 	"\x10DirectPathChoice\x12\"\n" +
 	"\x1eDIRECT_PATH_CHOICE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19DIRECT_PATH_CHOICE_DIRECT\x10\x01\x12\x1c\n" +

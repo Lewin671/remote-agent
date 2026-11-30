@@ -17,60 +17,92 @@ import (
 
 const module = "github.com/Lewin671/remote-agent/"
 
-// allowed lists every standard library package a shared production file may
-// import directly. A non-empty value restricts it to those shared packages.
-// Anything that reads clocks, draws randomness, runs goroutines, locks, does
-// I/O, or pulls fmt/reflect into the wasm core stays out; see forbidden.
+// allowed lists every external or standard library package a shared production
+// file may import directly. A non-empty value restricts it to those shared
+// packages. Anything that reads clocks, draws randomness, runs goroutines,
+// locks, or does network/filesystem I/O stays out; see forbidden.
 // io is allowed for its interfaces only (a caller-injected entropy Reader).
 var allowed = map[string][]string{
-	"bytes":          nil,
-	"errors":         nil,
-	"io":             nil,
-	"slices":         nil,
-	"sort":           nil,
-	"strings":        nil,
-	"strconv":        nil,
-	"unicode/utf8":   nil,
-	"math":           nil,
-	"math/bits":      nil,
-	"crypto/sha256":  nil,
-	"crypto/hmac":    nil,
-	"crypto/hkdf":    nil,
-	"crypto/aes":     nil,
-	"crypto/cipher":  nil,
-	"crypto/ed25519": nil,
-	"compress/flate": {"shared/devicesec"},
+	"bytes":                                           nil,
+	"cmp":                                             nil,
+	"encoding/binary":                                 nil,
+	"encoding/hex":                                    nil,
+	"encoding/json":                                   nil,
+	"errors":                                          nil,
+	"fmt":                                             nil,
+	"io":                                              nil,
+	"math":                                            nil,
+	"math/bits":                                       nil,
+	"reflect":                                         nil,
+	"slices":                                          nil,
+	"sort":                                            nil,
+	"strconv":                                         nil,
+	"strings":                                         nil,
+	"unicode/utf8":                                    nil,
+	"crypto/aes":                                      nil,
+	"crypto/cipher":                                   nil,
+	"crypto/ed25519":                                  nil,
+	"crypto/hkdf":                                     nil,
+	"crypto/hmac":                                     nil,
+	"crypto/sha256":                                   nil,
+	"compress/flate":                                  {"shared/devicesec"},
+	"google.golang.org/protobuf/encoding/protowire":   nil,
+	"google.golang.org/protobuf/proto":                {"shared/devicesec"},
+	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
 }
 
-// forbidden documents why the obvious candidates are excluded; the test also
-// fails if one of them is ever added to allowed.
+// forbidden documents why the sans-IO / ambient-authority candidates are excluded;
+// the test also fails if one of them is ever added to allowed.
 var forbidden = []string{
-	"time", "os", "net", "fmt", "reflect", "regexp", "context", "sync", "sync/atomic", "unsafe",
-	"encoding/hex", "encoding/binary", "encoding/json", "crypto/rand", "crypto/ecdh", "crypto/hpke",
-	"math/rand", "math/rand/v2", "math/big", "log", "log/slog", "runtime",
+	"os", "os/exec", "path/filepath", "syscall", "time", "net", "regexp", "context",
+	"sync", "sync/atomic", "unsafe",
+	"crypto/rand", "crypto/ecdh", "crypto/hpke",
+	"math/rand", "math/rand/v2", "math/big",
+	"log", "log/slog", "runtime",
+	"google.golang.org/protobuf/encoding/protojson",
+	"google.golang.org/protobuf/encoding/prototext",
+	module + "gen/remoteagent/v1/remoteagentv1connect",
 }
 
 // Packages that may appear in the transitive closure only behind a gateway.
-// crypto/ed25519 imports crypto/rand (and so math/big, fmt, reflect) for key
-// generation, and compress/flate imports fmt; shared code calls neither path
-// (see disallowedCalls), so linking cost and behavior stay out of the core.
+// crypto/ed25519 imports crypto/rand for key generation, compress/flate is
+// inflate-only, and protobuf-go reaches os/time via internal detrand/registry;
+// shared code calls none of those ambient paths (see disallowedCalls).
 var sensitive = []string{
-	"crypto/rand", "math/rand", "math/rand/v2", "math/big", "time", "os", "fmt", "reflect",
-	"net", "regexp", "context", "encoding/hex", "encoding/binary", "crypto/ecdh", "crypto/hpke", "log", "log/slog",
+	"crypto/rand", "math/rand", "math/rand/v2", "math/big",
+	"time", "os", "os/exec", "syscall",
+	"net", "regexp", "context",
+	"crypto/ecdh", "crypto/hpke", "log", "log/slog",
 }
 
 // gateways may bring sensitive packages in; the value restricts the importer.
 var gateways = map[string][]string{
-	"crypto/ed25519": nil,
-	"compress/flate": {"shared/devicesec"},
+	"crypto/ed25519":                                  nil,
+	"compress/flate":                                  {"shared/devicesec"},
+	"google.golang.org/protobuf/encoding/protowire":   nil,
+	"google.golang.org/protobuf/proto":                {"shared/devicesec"},
+	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
 }
 
-// disallowedCalls read the process-global random source even though their
-// package is allowed.
+// disallowedCalls read the process-global random source or allocate stateful
+// writers even though their package is allowed.
 var disallowedCalls = map[string][]string{
 	"crypto/ed25519": {"GenerateKey"},
 	"crypto/cipher":  {"NewGCMWithRandomNonce"},
 	"compress/flate": {"NewWriter", "NewWriterDict"},
+}
+
+func isNeverInClosure(imp string) bool {
+	return imp == "net" ||
+		strings.HasPrefix(imp, "net/") ||
+		imp == "os/exec" ||
+		imp == "crypto/ecdh" ||
+		imp == "crypto/hpke" ||
+		strings.HasPrefix(imp, "modernc.org/") ||
+		strings.HasPrefix(imp, "github.com/pion/") ||
+		strings.HasPrefix(imp, "connectrpc.com/") ||
+		strings.HasPrefix(imp, module+"internal/") ||
+		imp == module+"gen/remoteagent/v1/remoteagentv1connect"
 }
 
 func TestSharedImportsOnlyAllowedPackages(t *testing.T) {
@@ -93,6 +125,9 @@ func TestSharedImportsOnlyAllowedPackages(t *testing.T) {
 		names := map[string]string{} // local name -> import path
 		for _, spec := range f.Imports {
 			imp, _ := strconv.Unquote(spec.Path.Value)
+			if spec.Name != nil && spec.Name.Name == "." {
+				t.Errorf("%s uses forbidden dot-import for %q", filepath.ToSlash(filepath.Join("shared", path)), imp)
+			}
 			if !importAllowed(allowed, dir, imp) {
 				t.Errorf("%s imports %q", filepath.ToSlash(filepath.Join("shared", path)), imp)
 			}
@@ -129,7 +164,8 @@ func TestSharedImportsOnlyAllowedPackages(t *testing.T) {
 }
 
 // Transitive dependencies, for the host and for the wasm core: a sensitive
-// package may be reachable only through a gateway.
+// package may be reachable only through a gateway, and network/DB/WebRTC/Connect
+// packages may never appear anywhere in the closure.
 func TestSharedTransitiveDependenciesPassOnlyThroughGateways(t *testing.T) {
 	for _, target := range [][]string{nil, {"GOOS=js", "GOARCH=wasm"}} {
 		cmd := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}\t{{join .Imports \" \"}}", "./...")
@@ -142,6 +178,11 @@ func TestSharedTransitiveDependenciesPassOnlyThroughGateways(t *testing.T) {
 		for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 			pkg, imports, _ := strings.Cut(line, "\t")
 			graph[pkg] = strings.Fields(imports)
+			for _, imp := range graph[pkg] {
+				if isNeverInClosure(imp) {
+					t.Errorf("%v: %s imports forbidden closure package %s", target, pkg, imp)
+				}
+			}
 		}
 		// Walk from every shared package without entering permitted gateways.
 		type step struct{ pkg, via string }
@@ -178,7 +219,7 @@ func TestSharedTransitiveDependenciesPassOnlyThroughGateways(t *testing.T) {
 						t.Errorf("%v: %s reaches %s via %s, not through a gateway", target, s.via, imp, s.pkg)
 					}
 				}
-				if strings.HasPrefix(imp, "google.golang.org/protobuf") || strings.HasPrefix(imp, module) && !strings.HasPrefix(imp, module+"shared/") {
+				if strings.HasPrefix(imp, module) && !strings.HasPrefix(imp, module+"shared/") {
 					t.Errorf("%v: %s reaches %s", target, s.via, imp)
 				}
 			}
