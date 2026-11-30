@@ -159,30 +159,6 @@ message DirectRefreshDiagnosticsAction {
   string machine_id = 1;
 }
 
-message DirectBulkTransferBeginEvent {
-  uint64 call_id = 1;
-  string machine_id = 2;
-  uint32 route_hint = 3;
-  string bulk_file_key = 4;
-  int64 bulk_bytes = 5;
-  bool bulk_upload = 6;
-  int64 deadline_ms = 7;
-  bool force_relay = 8;
-  string upload_transfer_id = 9;
-  bool upload_has_filename = 10;
-  bool interactive_dual = 11;
-}
-
-message DirectBulkTransferDoneEvent {
-  uint64 ticket_id = 1;
-  bool route_was_direct = 2;
-  bool ok = 3;
-  double elapsed_ms = 4;
-  int64 observed_bytes = 5;
-  string finish_upload_transfer_id = 6;
-  string machine_id = 7;
-}
-
 message TerminalStreamEvent {
   string terminal_id = 1;
   TerminalStreamEventKind kind = 2;
@@ -249,14 +225,6 @@ message DirectPcCloseEffect {
 
 message DirectDcReadStatsEffect {
   uint64 pc_id = 1;
-}
-
-message DirectBulkRouteEffect {
-  uint64 call_id = 1;
-  bool use_direct = 2;
-  uint64 pc_id = 3;
-  uint64 ticket_id = 4;
-  int64 timeout_ms = 5;
 }
 
 message TerminalReopenEffect {

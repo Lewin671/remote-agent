@@ -32,7 +32,6 @@ export class SecurityError extends Error {
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
-  CancelPingMachineActionSchema,
   CommandOutcomeEventSchema,
   DirNavigateActionSchema,
   DirPickerCloseActionSchema,
@@ -60,7 +59,6 @@ import {
   NewSessionSelectModelActionSchema,
   NewSessionSubmitActionSchema,
   OutcomeSource,
-  PingMachineActionSchema,
   ProjectAddActionSchema,
   ProjectKeyActionSchema,
   ProjectScreenRequestSchema,
@@ -203,7 +201,6 @@ import {
   type HandoffViewModel,
   type OnboardingViewModel,
 } from "../gen/remoteagent/core/v1/security_view_pb";
-import { renderText } from "./text";
 import {
   CommandRouteLeg,
   DirectPreferenceEntrySchema,
@@ -444,7 +441,6 @@ export interface HostBridge {
   readonly securityClient: SecurityClient;
   dispatchDirectSignal(raw: Uint8Array<ArrayBuffer>): void;
   dispatchDirectSignalDelivery(frameId: Uint8Array<ArrayBuffer>, status: number, retryAfterMs: number): void;
-  pingMachine(machineId: string, signal?: AbortSignal): Promise<void>;
   changeProjectPref(kind: "pin" | "unpin" | "hide" | "unhide", path: string): void;
   dispatchEvent(ev: Event, onProcessed?: () => void): void;
   subscribe(target: ScreenTarget, fn: () => void): () => void;
@@ -961,8 +957,6 @@ export class CoreHost {
   private exitConfirmCache?: { version: number; vm: ExitConfirmView };
   private knownDraftScopes = new Map<string, DraftScope>();
   private usageHydratedMachines = new Set<string>();
-  private nextPingOpId = 0n;
-  private pingWaiters = new Map<bigint, { resolve: () => void; reject: (err: Error) => void }>();
   private inFlightDispatches = new Map<string, Map<string, AbortController>>();
   private retryNowWaiters = new Map<string, Array<(started: boolean) => void>>();
   private terminalReopenListeners = new Map<string, () => void>();
@@ -1189,7 +1183,6 @@ export class CoreHost {
       dispatchDirectSignal: (raw) => this.dispatchDirectSignal(raw),
       dispatchDirectSignalDelivery: (frameId, status, retryAfterMs) =>
         this.dispatchDirectSignalDelivery(frameId, status, retryAfterMs),
-      pingMachine: (machineId, signal) => this.pingMachine(machineId, signal),
       changeProjectPref: (kind, path) =>
         this.emit({ case: kind === "pin" || kind === "unpin" ? "projectTogglePin" : "projectToggleHide", value: create(ProjectKeyActionSchema, { projectKey: path }) }),
       dispatchEvent: (ev, onProcessed) => this.dispatch(ev, onProcessed),
@@ -2858,36 +2851,6 @@ export class CoreHost {
     }
   }
 
-  pingMachine(machineId: string, signal?: AbortSignal): Promise<void> {
-    if (this.closed) return Promise.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
-    if (signal?.aborted) return Promise.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
-    const opId = ++this.nextPingOpId;
-    return new Promise<void>((resolve, reject) => {
-      const onAbort = () => {
-        if (!this.pingWaiters.delete(opId)) return;
-        if (!this.closed) {
-          this.emit({ case: "cancelPingMachine", value: create(CancelPingMachineActionSchema, { opId }) });
-        }
-        reject(new Error(l10n.t("errors.terminal_connection_canceled")));
-      };
-      if (signal) signal.addEventListener("abort", onAbort, { once: true });
-      this.pingWaiters.set(opId, {
-        resolve: () => {
-          signal?.removeEventListener("abort", onAbort);
-          resolve();
-        },
-        reject: (err) => {
-          signal?.removeEventListener("abort", onAbort);
-          reject(err);
-        },
-      });
-      this.emit({
-        case: "pingMachine",
-        value: create(PingMachineActionSchema, { opId, machineId }),
-      });
-    });
-  }
-
   updateClientName(deviceId: string, name: string, restoreDefault = false) {
     if (!deviceId || this.closed) return;
     this.setClientRenameState(deviceId, { saving: false, error: "" });
@@ -3505,10 +3468,6 @@ export class CoreHost {
         });
         break;
       }
-
-      case "pingMachineResult":
-        this.settleMachineWaiter(this.pingWaiters, val.value);
-        break;
 
       case "sessionRestoreComposer": {
         const eff = val.value;
@@ -4205,10 +4164,6 @@ export class CoreHost {
       for (const ac of map.values()) ac.abort();
     }
     this.inFlightDispatches.clear();
-    for (const w of this.pingWaiters.values()) {
-      w.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
-    }
-    this.pingWaiters.clear();
     for (const w of this.pushRpcWaiters.values()) {
       w.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
     }
@@ -4225,21 +4180,6 @@ export class CoreHost {
     this.ownSecExec?.close();
     this.attachments.store.releaseStorageLock?.();
     this.core.close();
-  }
-
-  private settleMachineWaiter(
-    map: Map<bigint, { resolve: () => void; reject: (e: Error) => void }>,
-    res: { opId: bigint; ok: boolean; errorText?: Parameters<typeof renderText>[0]; errorCode: string },
-  ): void {
-    const w = map.get(res.opId);
-    if (!w) return;
-    map.delete(res.opId);
-    if (res.ok) {
-      w.resolve();
-    } else {
-      const msg = renderText(res.errorText) || res.errorCode || l10n.t("errors.connection_timed_out");
-      w.reject(new Error(msg));
-    }
   }
 }
 

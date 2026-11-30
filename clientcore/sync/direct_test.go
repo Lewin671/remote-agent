@@ -1123,41 +1123,61 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatalf("expected late direct outcome to consume ticket and clear map, late=%d pending=%d base=%d", len(h.eng.lateDirectTickets), coord.PendingTicketCount(), basePending)
 	}
 
-	// Bulk relay failure must also release ticket cleanly.
-	bulkRes := h.step(&corev1.Event{
-		Event: &corev1.Event_DirectBulkTransferBegin{
-			DirectBulkTransferBegin: &corev1.DirectBulkTransferBeginEvent{
-				CallId:      77,
-				MachineId:   h.daemon.id,
-				RouteHint:   uint32(corev1.CommandRouteHint_COMMAND_ROUTE_HINT_BULK),
-				BulkFileKey: sid + "/f-fail",
-				BulkBytes:   128,
-				DeadlineMs:  h.now + 30_000,
-				ForceRelay:  true,
+	// Bulk transfer direct failure falls back to relay and releases tickets cleanly on completion.
+	bulkReqID, bulkOK, bulkEffs := h.submitAndDrain(SubmitCommandParams{
+		MachineID:   h.daemon.id,
+		SessionID:   sid,
+		BulkFileKey: sid + "/f-fail",
+		BulkBytes:   128,
+		Command: &v1.Command{
+			Kind: &v1.Command_GetSharedFileChunk{
+				GetSharedFileChunk: &v1.GetSharedFileChunkRequest{SessionId: sid, FileId: "f-fail", Offset: 0},
 			},
 		},
 	})
-	var bulkTicket uint64
-	for _, eff := range bulkRes.Effects {
-		if br := eff.GetDirectBulkRoute(); br != nil && br.CallId == 77 {
-			bulkTicket = br.TicketId
+	var bulkDirectLeg *corev1.DispatchCommandEffect
+	for _, eff := range bulkEffs {
+		if d := eff.GetDispatchCommand(); d != nil {
+			bulkDirectLeg = d
 		}
 	}
-	if bulkTicket == 0 || coord.PendingTicketCount() != basePending+1 {
-		t.Fatalf("expected tracked relay bulk ticket, tid=%d pending=%d base=%d", bulkTicket, coord.PendingTicketCount(), basePending)
+	if !bulkOK || bulkReqID == "" || bulkDirectLeg == nil || coord.PendingTicketCount() != basePending+1 {
+		t.Fatalf("expected tracked direct bulk ticket, ok=%v req=%q leg=%v pending=%d base=%d", bulkOK, bulkReqID, bulkDirectLeg != nil, coord.PendingTicketCount(), basePending)
 	}
+	bulkFallbackRes := h.step(&corev1.Event{
+		Event: &corev1.Event_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:      bulkDirectLeg.RequestId,
+				AttemptId:      bulkDirectLeg.AttemptId,
+				Source:         corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
+				NotForwarded:   true,
+				RouteWasDirect: true,
+				DirectTicketId: bulkDirectLeg.DirectTicketId,
+				TransportCode:  "timeout",
+			},
+		},
+	})
+	var bulkRelayRpc *corev1.RelayRpcEffect
+	for _, eff := range bulkFallbackRes.Effects {
+		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			bulkRelayRpc = r
+		}
+	}
+	if bulkRelayRpc == nil {
+		t.Fatalf("expected fallback relay FORWARD after direct bulk failure")
+	}
+	var bulkFwdReq v1.ForwardRequest
+	_ = proto.Unmarshal(bulkRelayRpc.RequestBytes, &bulkFwdReq)
 	h.step(&corev1.Event{
-		Event: &corev1.Event_DirectBulkTransferDone{
-			DirectBulkTransferDone: &corev1.DirectBulkTransferDoneEvent{
-				TicketId:       bulkTicket,
-				RouteWasDirect: false,
-				Ok:             false,
-				MachineId:      h.daemon.id,
+		Event: &corev1.Event_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          bulkRelayRpc.OpId,
+				ResponseBytes: testrelay.MarshalForwardResp(bulkFwdReq.AttemptId, "rejected", "failed", h.sealCommandResult(bulkReqID, sid, "rejected", "failed")),
 			},
 		},
 	})
 	if coord.PendingTicketCount() != basePending {
-		t.Fatalf("expected failed relay bulk transfer to release ticket, pending=%d base=%d", coord.PendingTicketCount(), basePending)
+		t.Fatalf("expected failed bulk transfer to release all tickets, pending=%d base=%d", coord.PendingTicketCount(), basePending)
 	}
 
 	h.step(&corev1.Event{

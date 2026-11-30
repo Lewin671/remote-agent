@@ -226,21 +226,6 @@ func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEve
 	ctx.Dirty.MarkSessionData()
 }
 
-func (e *Engine) handleSessionPin(ctx *StepContext, ev *corev1.SessionPinEvent) {
-	if ev == nil || ev.SessionId == "" {
-		return
-	}
-	if ev.Pinned {
-		e.pinnedSessions[ev.SessionId] = true
-		if b := e.buffers[ev.SessionId]; b != nil {
-			b.usedAtMs = e.monoMs
-		}
-	} else {
-		delete(e.pinnedSessions, ev.SessionId)
-		e.trimHistory(ctx)
-	}
-}
-
 func (e *Engine) retryEvents(ctx *StepContext, sid string) {
 	if sid == "" || e.sessions[sid] == nil {
 		return
@@ -1002,7 +987,7 @@ func (e *Engine) trimHistory(ctx *StepContext) {
 	var idle []idleEntry
 	var totalBytes int64
 	for sid, b := range e.buffers {
-		if e.watchedSessions[sid] || e.pinnedSessions[sid] {
+		if e.watchedSessions[sid] {
 			continue
 		}
 		idle = append(idle, idleEntry{sid: sid, buf: b})

@@ -156,20 +156,6 @@
     },
     {
       "event": {
-        "monoMs": "1090",
-        "nowMs": "1791078060055",
-        "sessionScheduleHints": {
-          "hints": [
-            {
-              "scheduleName": "Hourly Check",
-              "sessionId": "s-sf"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "event": {
         "monoMs": "1100",
         "nowMs": "1791078060060",
         "sessionOpen": {

@@ -33,10 +33,7 @@ public  final class Event extends
     STREAM_CLOSED(11),
     COMMAND_OUTCOME(20),
     SESSION_WATCH(21),
-    SESSION_PIN(22),
-    RETRY_SESSION_EVENTS(23),
     FETCH_SESSION(24),
-    SESSION_SCHEDULE_HINTS(26),
     DIRECT_EVENTS_RECEIVED(27),
     HOME_SET_SCOPE(30),
     HOME_SET_FILTER(31),
@@ -87,8 +84,6 @@ public  final class Event extends
     NEW_SESSION_CLOSE(391),
     SCHEDULE_CACHE_WRITTEN(392),
     USAGE_CACHE_WRITTEN(393),
-    PING_MACHINE(394),
-    CANCEL_PING_MACHINE(395),
     CONN_CHECK_START(396),
     CONN_CHECK_STOP(397),
     UPDATE_CLIENT_NAME(370),
@@ -215,8 +210,6 @@ public  final class Event extends
     DIRECT_DC_STATS(415),
     DIRECT_RETRY_NOW(416),
     DIRECT_REFRESH_DIAGNOSTICS(417),
-    DIRECT_BULK_TRANSFER_BEGIN(418),
-    DIRECT_BULK_TRANSFER_DONE(419),
     TERMINAL_STREAM(420),
     DIRECT_PREFERENCES_LOADED(421),
     TERMINAL_HISTORY(422),
@@ -297,10 +290,7 @@ public  final class Event extends
         case 11: return STREAM_CLOSED;
         case 20: return COMMAND_OUTCOME;
         case 21: return SESSION_WATCH;
-        case 22: return SESSION_PIN;
-        case 23: return RETRY_SESSION_EVENTS;
         case 24: return FETCH_SESSION;
-        case 26: return SESSION_SCHEDULE_HINTS;
         case 27: return DIRECT_EVENTS_RECEIVED;
         case 30: return HOME_SET_SCOPE;
         case 31: return HOME_SET_FILTER;
@@ -351,8 +341,6 @@ public  final class Event extends
         case 391: return NEW_SESSION_CLOSE;
         case 392: return SCHEDULE_CACHE_WRITTEN;
         case 393: return USAGE_CACHE_WRITTEN;
-        case 394: return PING_MACHINE;
-        case 395: return CANCEL_PING_MACHINE;
         case 396: return CONN_CHECK_START;
         case 397: return CONN_CHECK_STOP;
         case 370: return UPDATE_CLIENT_NAME;
@@ -479,8 +467,6 @@ public  final class Event extends
         case 415: return DIRECT_DC_STATS;
         case 416: return DIRECT_RETRY_NOW;
         case 417: return DIRECT_REFRESH_DIAGNOSTICS;
-        case 418: return DIRECT_BULK_TRANSFER_BEGIN;
-        case 419: return DIRECT_BULK_TRANSFER_DONE;
         case 420: return TERMINAL_STREAM;
         case 421: return DIRECT_PREFERENCES_LOADED;
         case 422: return TERMINAL_HISTORY;
@@ -1179,110 +1165,6 @@ public  final class Event extends
     }
   }
 
-  public static final int SESSION_PIN_FIELD_NUMBER = 22;
-  /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSessionPin() {
-    return eventCase_ == 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionPinEvent getSessionPin() {
-    if (eventCase_ == 22) {
-       return (io.github.lewin671.remoteagent.core.proto.SessionPinEvent) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SessionPinEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSessionPin(io.github.lewin671.remoteagent.core.proto.SessionPinEvent value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSessionPin(io.github.lewin671.remoteagent.core.proto.SessionPinEvent value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 22 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.SessionPinEvent.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.SessionPinEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionPinEvent) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   */
-  private void clearSessionPin() {
-    if (eventCase_ == 22) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int RETRY_SESSION_EVENTS_FIELD_NUMBER = 23;
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRetrySessionEvents() {
-    return eventCase_ == 23;
-  }
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction getRetrySessionEvents() {
-    if (eventCase_ == 23) {
-       return (io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRetrySessionEvents(io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 23;
-  }
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeRetrySessionEvents(io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 23 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction.newBuilder((io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 23;
-  }
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   */
-  private void clearRetrySessionEvents() {
-    if (eventCase_ == 23) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
   public static final int FETCH_SESSION_FIELD_NUMBER = 24;
   /**
    * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 24 [json_name = "fetchSession"];</code>
@@ -1330,58 +1212,6 @@ public  final class Event extends
    */
   private void clearFetchSession() {
     if (eventCase_ == 24) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int SESSION_SCHEDULE_HINTS_FIELD_NUMBER = 26;
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSessionScheduleHints() {
-    return eventCase_ == 26;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent getSessionScheduleHints() {
-    if (eventCase_ == 26) {
-       return (io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSessionScheduleHints(io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 26;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSessionScheduleHints(io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 26 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 26;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   */
-  private void clearSessionScheduleHints() {
-    if (eventCase_ == 26) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -4002,110 +3832,6 @@ public  final class Event extends
    */
   private void clearUsageCacheWritten() {
     if (eventCase_ == 393) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int PING_MACHINE_FIELD_NUMBER = 394;
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPingMachine() {
-    return eventCase_ == 394;
-  }
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.PingMachineAction getPingMachine() {
-    if (eventCase_ == 394) {
-       return (io.github.lewin671.remoteagent.core.proto.PingMachineAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.PingMachineAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPingMachine(io.github.lewin671.remoteagent.core.proto.PingMachineAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 394;
-  }
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergePingMachine(io.github.lewin671.remoteagent.core.proto.PingMachineAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 394 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.PingMachineAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.PingMachineAction.newBuilder((io.github.lewin671.remoteagent.core.proto.PingMachineAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 394;
-  }
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   */
-  private void clearPingMachine() {
-    if (eventCase_ == 394) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int CANCEL_PING_MACHINE_FIELD_NUMBER = 395;
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   */
-  @java.lang.Override
-  public boolean hasCancelPingMachine() {
-    return eventCase_ == 395;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction getCancelPingMachine() {
-    if (eventCase_ == 395) {
-       return (io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCancelPingMachine(io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 395;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeCancelPingMachine(io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 395 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction.newBuilder((io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 395;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   */
-  private void clearCancelPingMachine() {
-    if (eventCase_ == 395) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -10663,110 +10389,6 @@ public  final class Event extends
     }
   }
 
-  public static final int DIRECT_BULK_TRANSFER_BEGIN_FIELD_NUMBER = 418;
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDirectBulkTransferBegin() {
-    return eventCase_ == 418;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent getDirectBulkTransferBegin() {
-    if (eventCase_ == 418) {
-       return (io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDirectBulkTransferBegin(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 418;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDirectBulkTransferBegin(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 418 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 418;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   */
-  private void clearDirectBulkTransferBegin() {
-    if (eventCase_ == 418) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int DIRECT_BULK_TRANSFER_DONE_FIELD_NUMBER = 419;
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDirectBulkTransferDone() {
-    return eventCase_ == 419;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent getDirectBulkTransferDone() {
-    if (eventCase_ == 419) {
-       return (io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDirectBulkTransferDone(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 419;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDirectBulkTransferDone(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 419 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 419;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   */
-  private void clearDirectBulkTransferDone() {
-    if (eventCase_ == 419) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
   public static final int TERMINAL_STREAM_FIELD_NUMBER = 420;
   /**
    * <code>.remoteagent.core.v1.TerminalStreamEvent terminal_stream = 420 [json_name = "terminalStream"];</code>
@@ -14487,102 +14109,6 @@ public  final class Event extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSessionPin() {
-      return instance.hasSessionPin();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionPinEvent getSessionPin() {
-      return instance.getSessionPin();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-     */
-    public Builder setSessionPin(io.github.lewin671.remoteagent.core.proto.SessionPinEvent value) {
-      copyOnWrite();
-      instance.setSessionPin(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-     */
-    public Builder setSessionPin(
-        io.github.lewin671.remoteagent.core.proto.SessionPinEvent.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSessionPin(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-     */
-    public Builder mergeSessionPin(io.github.lewin671.remoteagent.core.proto.SessionPinEvent value) {
-      copyOnWrite();
-      instance.mergeSessionPin(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-     */
-    public Builder clearSessionPin() {
-      copyOnWrite();
-      instance.clearSessionPin();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRetrySessionEvents() {
-      return instance.hasRetrySessionEvents();
-    }
-    /**
-     * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction getRetrySessionEvents() {
-      return instance.getRetrySessionEvents();
-    }
-    /**
-     * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-     */
-    public Builder setRetrySessionEvents(io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction value) {
-      copyOnWrite();
-      instance.setRetrySessionEvents(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-     */
-    public Builder setRetrySessionEvents(
-        io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRetrySessionEvents(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-     */
-    public Builder mergeRetrySessionEvents(io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction value) {
-      copyOnWrite();
-      instance.mergeRetrySessionEvents(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-     */
-    public Builder clearRetrySessionEvents() {
-      copyOnWrite();
-      instance.clearRetrySessionEvents();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 24 [json_name = "fetchSession"];</code>
      */
     @java.lang.Override
@@ -14627,54 +14153,6 @@ public  final class Event extends
     public Builder clearFetchSession() {
       copyOnWrite();
       instance.clearFetchSession();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSessionScheduleHints() {
-      return instance.hasSessionScheduleHints();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent getSessionScheduleHints() {
-      return instance.getSessionScheduleHints();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-     */
-    public Builder setSessionScheduleHints(io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent value) {
-      copyOnWrite();
-      instance.setSessionScheduleHints(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-     */
-    public Builder setSessionScheduleHints(
-        io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSessionScheduleHints(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-     */
-    public Builder mergeSessionScheduleHints(io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent value) {
-      copyOnWrite();
-      instance.mergeSessionScheduleHints(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-     */
-    public Builder clearSessionScheduleHints() {
-      copyOnWrite();
-      instance.clearSessionScheduleHints();
       return this;
     }
 
@@ -17099,102 +16577,6 @@ public  final class Event extends
     public Builder clearUsageCacheWritten() {
       copyOnWrite();
       instance.clearUsageCacheWritten();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPingMachine() {
-      return instance.hasPingMachine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.PingMachineAction getPingMachine() {
-      return instance.getPingMachine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-     */
-    public Builder setPingMachine(io.github.lewin671.remoteagent.core.proto.PingMachineAction value) {
-      copyOnWrite();
-      instance.setPingMachine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-     */
-    public Builder setPingMachine(
-        io.github.lewin671.remoteagent.core.proto.PingMachineAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPingMachine(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-     */
-    public Builder mergePingMachine(io.github.lewin671.remoteagent.core.proto.PingMachineAction value) {
-      copyOnWrite();
-      instance.mergePingMachine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-     */
-    public Builder clearPingMachine() {
-      copyOnWrite();
-      instance.clearPingMachine();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-     */
-    @java.lang.Override
-    public boolean hasCancelPingMachine() {
-      return instance.hasCancelPingMachine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction getCancelPingMachine() {
-      return instance.getCancelPingMachine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-     */
-    public Builder setCancelPingMachine(io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction value) {
-      copyOnWrite();
-      instance.setCancelPingMachine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-     */
-    public Builder setCancelPingMachine(
-        io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setCancelPingMachine(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-     */
-    public Builder mergeCancelPingMachine(io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction value) {
-      copyOnWrite();
-      instance.mergeCancelPingMachine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-     */
-    public Builder clearCancelPingMachine() {
-      copyOnWrite();
-      instance.clearCancelPingMachine();
       return this;
     }
 
@@ -23247,102 +22629,6 @@ public  final class Event extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDirectBulkTransferBegin() {
-      return instance.hasDirectBulkTransferBegin();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent getDirectBulkTransferBegin() {
-      return instance.getDirectBulkTransferBegin();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-     */
-    public Builder setDirectBulkTransferBegin(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent value) {
-      copyOnWrite();
-      instance.setDirectBulkTransferBegin(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-     */
-    public Builder setDirectBulkTransferBegin(
-        io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDirectBulkTransferBegin(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-     */
-    public Builder mergeDirectBulkTransferBegin(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent value) {
-      copyOnWrite();
-      instance.mergeDirectBulkTransferBegin(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-     */
-    public Builder clearDirectBulkTransferBegin() {
-      copyOnWrite();
-      instance.clearDirectBulkTransferBegin();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDirectBulkTransferDone() {
-      return instance.hasDirectBulkTransferDone();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent getDirectBulkTransferDone() {
-      return instance.getDirectBulkTransferDone();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-     */
-    public Builder setDirectBulkTransferDone(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent value) {
-      copyOnWrite();
-      instance.setDirectBulkTransferDone(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-     */
-    public Builder setDirectBulkTransferDone(
-        io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDirectBulkTransferDone(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-     */
-    public Builder mergeDirectBulkTransferDone(io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent value) {
-      copyOnWrite();
-      instance.mergeDirectBulkTransferDone(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-     */
-    public Builder clearDirectBulkTransferDone() {
-      copyOnWrite();
-      instance.clearDirectBulkTransferDone();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.TerminalStreamEvent terminal_stream = 420 [json_name = "terminalStream"];</code>
      */
     @java.lang.Override
@@ -26205,10 +25491,7 @@ public  final class Event extends
             io.github.lewin671.remoteagent.core.proto.StreamClosedEvent.class,
             io.github.lewin671.remoteagent.core.proto.CommandOutcomeEvent.class,
             io.github.lewin671.remoteagent.core.proto.SessionWatchEvent.class,
-            io.github.lewin671.remoteagent.core.proto.SessionPinEvent.class,
-            io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction.class,
             io.github.lewin671.remoteagent.core.proto.FetchSessionAction.class,
-            io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectEventsReceivedEvent.class,
             io.github.lewin671.remoteagent.core.proto.HomeSetScopeAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeSetFilterAction.class,
@@ -26372,8 +25655,6 @@ public  final class Event extends
             io.github.lewin671.remoteagent.core.proto.NewSessionCloseAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleCacheWrittenEvent.class,
             io.github.lewin671.remoteagent.core.proto.UsageCacheWrittenEvent.class,
-            io.github.lewin671.remoteagent.core.proto.PingMachineAction.class,
-            io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction.class,
             io.github.lewin671.remoteagent.core.proto.ConnCheckStartEvent.class,
             io.github.lewin671.remoteagent.core.proto.ConnCheckStopEvent.class,
             io.github.lewin671.remoteagent.core.proto.TransportConfigEvent.class,
@@ -26391,8 +25672,6 @@ public  final class Event extends
             io.github.lewin671.remoteagent.core.proto.DirectDcStatsEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectRetryNowAction.class,
             io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.class,
-            io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent.class,
-            io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent.class,
             io.github.lewin671.remoteagent.core.proto.TerminalStreamEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectPreferencesLoadedEvent.class,
             io.github.lewin671.remoteagent.core.proto.TerminalHistoryEvent.class,
@@ -26448,36 +25727,35 @@ public  final class Event extends
             io.github.lewin671.remoteagent.core.proto.ExitConfirmAction.class,
           };
           java.lang.String info =
-              "\u0000\u00fd\u0001\u0000\u0001\u01f3\u00fd\u0000\u0002\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u00f6\u0001\u0000\u0001\u01f3\u00f6\u0000\u0002\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000" +
-              "\n<\u0000\u000b<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018" +
-              "<\u0000\u001a<\u0000\u001b<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000" +
-              "#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000*<\u0000+<\u0000,<\u0000" +
-              "-<\u0000.<\u0000/<\u00002<\u00003<\u00004<\u00005<\u00006<\u00008<\u00009<\u0000" +
-              ":<\u0000;<\u0000b\u0002c\u0002d\u021ae#\u00c9<\u0000\u00ca<\u0000\u00cd<\u0000\u00ce" +
-              "<\u0000\u00cf<\u0000\u00d0<\u0000\u00d1<\u0000\u00d2<\u0000\u00d3<\u0000\u00d4<\u0000" +
-              "\u00d5<\u0000\u00d6<\u0000\u00d7<\u0000\u00d9<\u0000\u00da<\u0000\u00db<\u0000\u00dc" +
-              "<\u0000\u00dd<\u0000\u00de<\u0000\u00df<\u0000\u00e0<\u0000\u00e1<\u0000\u00e2<\u0000" +
-              "\u00e3<\u0000\u00e4<\u0000\u00e5<\u0000\u00e6<\u0000\u00e7<\u0000\u00e8<\u0000\u00e9" +
-              "<\u0000\u00f0<\u0000\u00f1<\u0000\u00f2<\u0000\u00f3<\u0000\u00f4<\u0000\u00f5<\u0000" +
-              "\u00f6<\u0000\u00f7<\u0000\u00f8<\u0000\u00f9<\u0000\u00fa<\u0000\u00fb<\u0000\u00fc" +
-              "<\u0000\u00fd<\u0000\u00fe<\u0000\u00ff<\u0000\u0100<\u0000\u0101<\u0000\u0102<\u0000" +
-              "\u0103<\u0000\u0104<\u0000\u0105<\u0000\u0106<\u0000\u0107<\u0000\u0108<\u0000\u0109" +
-              "<\u0000\u010a<\u0000\u010b<\u0000\u010e<\u0000\u010f<\u0000\u0110<\u0000\u0111<\u0000" +
-              "\u0112<\u0000\u0113<\u0000\u0114<\u0000\u0115<\u0000\u0116<\u0000\u0117<\u0000\u012c" +
-              "<\u0000\u012d<\u0000\u012e<\u0000\u012f<\u0000\u0130<\u0000\u0136<\u0000\u0137<\u0000" +
-              "\u0138<\u0000\u0139<\u0000\u013a<\u0000\u0140<\u0000\u0141<\u0000\u0142<\u0000\u0143" +
-              "<\u0000\u0144<\u0000\u0145<\u0000\u0146<\u0000\u014a<\u0000\u014b<\u0000\u014c<\u0000" +
-              "\u014d<\u0000\u014e<\u0000\u014f<\u0000\u0152<\u0000\u0153<\u0000\u0154<\u0000\u0155" +
-              "<\u0000\u0156<\u0000\u0157<\u0000\u0158<\u0000\u0159<\u0000\u015a<\u0000\u015b<\u0000" +
-              "\u015c<\u0000\u015d<\u0000\u015e<\u0000\u015f<\u0000\u0160<\u0000\u0161<\u0000\u0162" +
-              "<\u0000\u0163<\u0000\u0168<\u0000\u0169<\u0000\u016a<\u0000\u016b<\u0000\u016c<\u0000" +
-              "\u016e<\u0000\u0172<\u0000\u0177<\u0000\u0178<\u0000\u0179<\u0000\u017a<\u0000\u017b" +
-              "<\u0000\u017c<\u0000\u017d<\u0000\u017e<\u0000\u017f<\u0000\u0180<\u0000\u0181<\u0000" +
-              "\u0186<\u0000\u0187<\u0000\u0188<\u0000\u0189<\u0000\u018a<\u0000\u018b<\u0000\u018c" +
-              "<\u0000\u018d<\u0000\u0190<\u0000\u0192<\u0000\u0193<\u0000\u0196<\u0000\u0197<\u0000" +
-              "\u0198<\u0000\u0199<\u0000\u019a<\u0000\u019b<\u0000\u019c<\u0000\u019d<\u0000\u019e" +
-              "<\u0000\u019f<\u0000\u01a0<\u0000\u01a1<\u0000\u01a2<\u0000\u01a3<\u0000\u01a4<\u0000" +
+              "\n<\u0000\u000b<\u0000\u0014<\u0000\u0015<\u0000\u0018<\u0000\u001b<\u0000\u001e" +
+              "<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<" +
+              "\u0000(<\u0000)<\u0000*<\u0000+<\u0000,<\u0000-<\u0000.<\u0000/<\u00002<\u00003<" +
+              "\u00004<\u00005<\u00006<\u00008<\u00009<\u0000:<\u0000;<\u0000b\u0002c\u0002d\u021a" +
+              "e#\u00c9<\u0000\u00ca<\u0000\u00cd<\u0000\u00ce<\u0000\u00cf<\u0000\u00d0<\u0000" +
+              "\u00d1<\u0000\u00d2<\u0000\u00d3<\u0000\u00d4<\u0000\u00d5<\u0000\u00d6<\u0000\u00d7" +
+              "<\u0000\u00d9<\u0000\u00da<\u0000\u00db<\u0000\u00dc<\u0000\u00dd<\u0000\u00de<\u0000" +
+              "\u00df<\u0000\u00e0<\u0000\u00e1<\u0000\u00e2<\u0000\u00e3<\u0000\u00e4<\u0000\u00e5" +
+              "<\u0000\u00e6<\u0000\u00e7<\u0000\u00e8<\u0000\u00e9<\u0000\u00f0<\u0000\u00f1<\u0000" +
+              "\u00f2<\u0000\u00f3<\u0000\u00f4<\u0000\u00f5<\u0000\u00f6<\u0000\u00f7<\u0000\u00f8" +
+              "<\u0000\u00f9<\u0000\u00fa<\u0000\u00fb<\u0000\u00fc<\u0000\u00fd<\u0000\u00fe<\u0000" +
+              "\u00ff<\u0000\u0100<\u0000\u0101<\u0000\u0102<\u0000\u0103<\u0000\u0104<\u0000\u0105" +
+              "<\u0000\u0106<\u0000\u0107<\u0000\u0108<\u0000\u0109<\u0000\u010a<\u0000\u010b<\u0000" +
+              "\u010e<\u0000\u010f<\u0000\u0110<\u0000\u0111<\u0000\u0112<\u0000\u0113<\u0000\u0114" +
+              "<\u0000\u0115<\u0000\u0116<\u0000\u0117<\u0000\u012c<\u0000\u012d<\u0000\u012e<\u0000" +
+              "\u012f<\u0000\u0130<\u0000\u0136<\u0000\u0137<\u0000\u0138<\u0000\u0139<\u0000\u013a" +
+              "<\u0000\u0140<\u0000\u0141<\u0000\u0142<\u0000\u0143<\u0000\u0144<\u0000\u0145<\u0000" +
+              "\u0146<\u0000\u014a<\u0000\u014b<\u0000\u014c<\u0000\u014d<\u0000\u014e<\u0000\u014f" +
+              "<\u0000\u0152<\u0000\u0153<\u0000\u0154<\u0000\u0155<\u0000\u0156<\u0000\u0157<\u0000" +
+              "\u0158<\u0000\u0159<\u0000\u015a<\u0000\u015b<\u0000\u015c<\u0000\u015d<\u0000\u015e" +
+              "<\u0000\u015f<\u0000\u0160<\u0000\u0161<\u0000\u0162<\u0000\u0163<\u0000\u0168<\u0000" +
+              "\u0169<\u0000\u016a<\u0000\u016b<\u0000\u016c<\u0000\u016e<\u0000\u0172<\u0000\u0177" +
+              "<\u0000\u0178<\u0000\u0179<\u0000\u017a<\u0000\u017b<\u0000\u017c<\u0000\u017d<\u0000" +
+              "\u017e<\u0000\u017f<\u0000\u0180<\u0000\u0181<\u0000\u0186<\u0000\u0187<\u0000\u0188" +
+              "<\u0000\u0189<\u0000\u018c<\u0000\u018d<\u0000\u0190<\u0000\u0192<\u0000\u0193<\u0000" +
+              "\u0196<\u0000\u0197<\u0000\u0198<\u0000\u0199<\u0000\u019a<\u0000\u019b<\u0000\u019c" +
+              "<\u0000\u019d<\u0000\u019e<\u0000\u019f<\u0000\u01a0<\u0000\u01a1<\u0000\u01a4<\u0000" +
               "\u01a5<\u0000\u01a6<\u0000\u01a7<\u0000\u01af<\u0000\u01b0<\u0000\u01b1<\u0000\u01b2" +
               "<\u0000\u01b3<\u0000\u01b4<\u0000\u01b5<\u0000\u01b6<\u0000\u01b7<\u0000\u01b8<\u0000" +
               "\u01b9<\u0000\u01c2<\u0000\u01c4<\u0000\u01c5<\u0000\u01c8<\u0000\u01ca<\u0000\u01cb" +

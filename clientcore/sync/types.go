@@ -467,7 +467,6 @@ type Engine struct {
 	sessionReplacements map[string][]*v1.MachineReplacementProof
 	machineReplacements map[string]string
 	watchedSessions     map[string]bool
-	pinnedSessions      map[string]bool
 	livePollInFlight    map[string]string // session_id -> active request_id
 	livePollReqToSid    map[string]string // request_id -> session_id
 
@@ -587,7 +586,6 @@ func NewEngine() *Engine {
 		sessionReplacements: make(map[string][]*v1.MachineReplacementProof),
 		machineReplacements: make(map[string]string),
 		watchedSessions:     make(map[string]bool),
-		pinnedSessions:      make(map[string]bool),
 		livePollInFlight:    make(map[string]string),
 		livePollReqToSid:    make(map[string]string),
 		inFlightCmds:        make(map[string]*PreparedCommand),
@@ -797,18 +795,10 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 		e.handleCommandOutcome(ctx, k.CommandOutcome)
 	case *corev1.Event_SessionWatch:
 		e.handleSessionWatch(ctx, k.SessionWatch)
-	case *corev1.Event_SessionPin:
-		e.handleSessionPin(ctx, k.SessionPin)
-	case *corev1.Event_RetrySessionEvents:
-		if k.RetrySessionEvents != nil {
-			e.retryEvents(ctx, k.RetrySessionEvents.SessionId)
-		}
 	case *corev1.Event_FetchSession:
 		if k.FetchSession != nil {
 			e.fetchSessionByID(ctx, k.FetchSession.SessionId)
 		}
-	case *corev1.Event_SessionScheduleHints:
-		e.handleScheduleHints(ctx, k.SessionScheduleHints)
 	case *corev1.Event_DirectEventsReceived:
 		e.handleDirectEvents(ctx, k.DirectEventsReceived)
 	case *corev1.Event_TransportConfig:
@@ -845,10 +835,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 		e.handleDirectRetryNow(ctx, k.DirectRetryNow)
 	case *corev1.Event_DirectRefreshDiagnostics:
 		e.handleDirectRefreshDiagnostics(ctx, k.DirectRefreshDiagnostics)
-	case *corev1.Event_DirectBulkTransferBegin:
-		e.handleDirectBulkTransferBegin(ctx, k.DirectBulkTransferBegin)
-	case *corev1.Event_DirectBulkTransferDone:
-		e.handleDirectBulkTransferDone(ctx, k.DirectBulkTransferDone)
 	case *corev1.Event_TerminalStream:
 		e.handleTerminalStream(ctx, k.TerminalStream)
 	case *corev1.Event_SecurityConfig:

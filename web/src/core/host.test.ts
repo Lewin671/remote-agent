@@ -9,6 +9,7 @@ import {
   EventSchema,
   OutcomeSource,
   ScreenTarget,
+  TimerKind,
   type CacheWriteEffect,
   type DispatchCommandEffect,
   type Effect,
@@ -30,7 +31,7 @@ import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { Agent, SessionStatus } from "../gen/remoteagent/v1/event_pb";
 import { SessionSchema } from "../gen/remoteagent/v1/local_pb";
 import { DeviceKind, MachineSchema } from "../gen/remoteagent/v1/relay_pb";
-import { CommandResultSchema, MachineMetaSchema } from "../gen/remoteagent/v1/remote_pb";
+import { MachineMetaSchema } from "../gen/remoteagent/v1/remote_pb";
 import { PEER_PROTOCOL_VERSION } from "../protocol";
 import { localeStore } from "../i18n";
 import { CoreHost, getCoreHost, type CoreExecutor, type StreamLegCallbacks } from "./host";
@@ -340,7 +341,8 @@ test("CoreHost dispatches LocaleChangedEvent on init and locale changes and unsu
   expect(rendered).toEqual([]);
 });
 
-test("cancelPingMachine aborts only the matching request_id signal", async () => {
+test("cancelDispatch aborts only the matching request_id signal", async () => {
+  const { ConnProbeState } = await import("../gen/remoteagent/core/v1/settings_view_pb");
   const attempts: Array<{ eff: DispatchCommandEffect; signal?: AbortSignal; resolve: (ev: ReturnType<typeof create<typeof CommandOutcomeEventSchema>>) => void }> = [];
   const exec = makeExecutor({
     executeCommandAttempt(eff, signal) {
@@ -364,14 +366,19 @@ test("cancelPingMachine aborts only the matching request_id signal", async () =>
             create(DemoMachineSchema, {
               machineId: "m1",
               online: true,
-              rawMeta: toBinary(MachineMetaSchema, create(MachineMetaSchema, { hostname: "Box", protocolVersion: PEER_PROTOCOL_VERSION })),
+              rawMeta: toBinary(MachineMetaSchema, create(MachineMetaSchema, { hostname: "Box1", protocolVersion: PEER_PROTOCOL_VERSION })),
+            }),
+            create(DemoMachineSchema, {
+              machineId: "m2",
+              online: true,
+              rawMeta: toBinary(MachineMetaSchema, create(MachineMetaSchema, { hostname: "Box2", protocolVersion: PEER_PROTOCOL_VERSION })),
             }),
           ],
           security: create(DemoSecuritySchema, {
             isMember: true,
             selfDeviceId: "c1",
             authorityDeviceId: "c1",
-            trustedMachineIds: ["m1"],
+            trustedMachineIds: ["m1", "m2"],
             headEpoch: 1n,
             leaseEndMs: now + 3_600_000n,
           }),
@@ -380,35 +387,19 @@ test("cancelPingMachine aborts only the matching request_id signal", async () =>
     }),
   );
 
-  const ac1 = new AbortController();
-  const ac2 = new AbortController();
-  const p1 = host.pingMachine("m1", ac1.signal);
-  const p2 = host.pingMachine("m1", ac2.signal);
+  host.startConnCheck();
+  host.reportConnCheckStatus(ConnProbeState.WORKING, 10);
   expect(attempts).toHaveLength(2);
   expect(attempts[0].eff.requestId).not.toBe(attempts[1].eff.requestId);
   expect(attempts[0].signal?.aborted).toBe(false);
   expect(attempts[1].signal?.aborted).toBe(false);
 
-  ac1.abort();
-  await expect(p1).rejects.toThrow();
+  host.fireActiveTimer(TimerKind.UI_TRANSIENT, "conncheck:echo:1:m1");
   expect(attempts[0].signal?.aborted).toBe(true);
   expect(attempts[1].signal?.aborted).toBe(false);
 
-  attempts[1].resolve(
-    create(CommandOutcomeEventSchema, {
-      requestId: attempts[1].eff.requestId,
-      attemptId: attempts[1].eff.attemptId,
-      source: OutcomeSource.DAEMON,
-      signed: true,
-      hashesMatch: true,
-      attemptBound: true,
-      outerMatchesInner: true,
-      outerOutcome: "executed",
-      outerReason: "ok",
-      rawResult: toBinary(CommandResultSchema, create(CommandResultSchema, { outcome: "executed", reason: "ok", resultAvailable: true })),
-    }),
-  );
-  await expect(p2).resolves.toBeUndefined();
+  host.stopConnCheck();
+  expect(attempts[1].signal?.aborted).toBe(true);
 });
 
 test("cold-start networkChanged does not forge a signature or tear down the initial Ready stream on first real observation (audit #3)", async () => {

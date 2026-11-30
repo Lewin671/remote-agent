@@ -252,14 +252,12 @@ class CoreHost(
     var onTerminalDeliverOutput: (TerminalDeliverOutputEffect) -> Unit = {}
     var onTerminalStateChanged: (TerminalStateChangedEffect) -> Unit = {}
 
-    private val nextPingOpId = AtomicLong(1L)
     private val nextPushRpcOpId = AtomicLong(1L)
     private val nextImageFetchOpId = AtomicLong(1L)
     private val nextOnboardingEditSeq = AtomicLong(0L)
     private val processedOnboardingEditSeq = AtomicLong(0L)
     private val _settledOnboardingEditSeq = MutableStateFlow(0L)
     val settledOnboardingEditSeq: StateFlow<Long> = _settledOnboardingEditSeq.asStateFlow()
-    private val pendingPings = ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
     private val pendingPushRpcs = ConcurrentHashMap<Long, CompletableDeferred<PushRpcResultEffect>>()
     private val pendingImageFetches = ConcurrentHashMap<Long, CompletableDeferred<SessionImageLoadedEffect>>()
     private val retryNowWaiters = ConcurrentHashMap<String, MutableList<CompletableDeferred<Boolean>>>()
@@ -821,18 +819,6 @@ class CoreHost(
             Effect.EffectCase.DIRECT_PC_CLOSE -> onDirectPcClose(effect.directPcClose)
             Effect.EffectCase.DIRECT_PC_SEND_PROBE -> onDirectPcSendProbe(effect.directPcSendProbe)
             Effect.EffectCase.DIRECT_DC_READ_STATS -> onDirectDcReadStats(effect.directDcReadStats)
-            Effect.EffectCase.PING_MACHINE_RESULT -> {
-                val res = effect.pingMachineResult
-                pendingPings.remove(res.opId)?.let { waiter ->
-                    if (res.ok) {
-                        waiter.complete(Unit)
-                    } else {
-                        val code = res.errorCode.ifEmpty { "failed" }
-                        val msg = if (res.hasErrorText()) coreTextToMessageText(res.errorText) else code.messageText()
-                        waiter.completeExceptionally(CommandException(code, msg))
-                    }
-                }
-            }
             Effect.EffectCase.DIRECT_RETRY_NOW_RESULT -> {
                 val res = effect.directRetryNowResult
                 val list = synchronized(retryNowWaiters) { retryNowWaiters.remove(res.machineId) }
@@ -2588,36 +2574,6 @@ class CoreHost(
         }
     }
 
-    suspend fun pingMachine(machineId: String) {
-        if (closed.get()) throw CommandException("canceled", UiMessages.terminalAndroidClosed().messageText())
-        val opId = nextPingOpId.getAndIncrement()
-        val deferred = CompletableDeferred<Unit>()
-        pendingPings[opId] = deferred
-        dispatch(
-            CoreEvent.newBuilder()
-                .setPingMachine(
-                    PingMachineAction.newBuilder()
-                        .setOpId(opId)
-                        .setMachineId(machineId),
-                )
-                .build(),
-        )
-        try {
-            if (closed.get() && !deferred.isCompleted) {
-                pendingPings.remove(opId, deferred)
-                throw CommandException("canceled", UiMessages.terminalAndroidClosed().messageText())
-            }
-            deferred.await()
-        } catch (e: CancellationException) {
-            if (pendingPings.remove(opId, deferred)) {
-                if (!closed.get()) {
-                    send { setCancelPingMachine(CancelPingMachineAction.newBuilder().setOpId(opId)) }
-                }
-            }
-            throw e
-        }
-    }
-
     fun sendTerminalStream(terminalId: String, kind: TerminalStreamEventKind, opened: Boolean) {
         if (terminalId.isEmpty() || closed.get()) return
         send {
@@ -3061,11 +3017,6 @@ class CoreHost(
             synchronized(machinePollTimers) {
                 machinePollTimers.values.forEach { it.cancel() }
                 machinePollTimers.clear()
-            }
-            for ((k, w) in pendingPings.entries.toList()) {
-                if (pendingPings.remove(k, w)) {
-                    w.completeExceptionally(CommandException("canceled", UiMessages.terminalAndroidClosed().messageText()))
-                }
             }
             for ((k, w) in pendingPushRpcs.entries.toList()) {
                 if (pendingPushRpcs.remove(k, w)) {

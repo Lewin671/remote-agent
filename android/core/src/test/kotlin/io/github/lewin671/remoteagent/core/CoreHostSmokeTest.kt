@@ -7,6 +7,10 @@ import io.github.lewin671.remoteagent.core.proto.CacheBootstrapLoadedEvent
 import io.github.lewin671.remoteagent.core.proto.CacheEventsLoadedEvent
 import io.github.lewin671.remoteagent.core.proto.CacheReadEffect
 import io.github.lewin671.remoteagent.core.proto.CommandOutcomeEvent
+import io.github.lewin671.remoteagent.core.proto.ConnCheckStartEvent
+import io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent
+import io.github.lewin671.remoteagent.core.proto.ConnCheckStopEvent
+import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.DispatchCommandEffect
 import io.github.lewin671.remoteagent.core.proto.DraftOpenAction
@@ -31,6 +35,7 @@ import io.github.lewin671.remoteagent.core.proto.StreamClosedEvent
 import io.github.lewin671.remoteagent.core.proto.StreamReadyEvent
 import io.github.lewin671.remoteagent.core.proto.SyncLifecycleAction
 import io.github.lewin671.remoteagent.core.proto.SyncLifecycleKind
+import io.github.lewin671.remoteagent.core.proto.TimerFiredEvent
 import io.github.lewin671.remoteagent.proto.AccountPrefsObject
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.AgentInfo
@@ -436,6 +441,17 @@ class CoreHostSmokeTest {
             zone = { ZoneId.of("UTC") },
         )
         try {
+            h.onOpenStream = { eff ->
+                h.dispatchOnWorker(
+                    CoreEvent.newBuilder()
+                        .setStreamReady(
+                            StreamReadyEvent.newBuilder()
+                                .setLegId(eff.legId)
+                                .setServerTimeMs(nowMs),
+                        )
+                        .build(),
+                )
+            }
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
                     .setSeedDemoWorld(
@@ -496,7 +512,7 @@ class CoreHostSmokeTest {
     }
 
     @Test
-    fun cancelPingMachineCancelsOnlyMatchingRequestId() = kotlinx.coroutines.runBlocking {
+    fun cancelDispatchCancelsOnlyMatchingRequestId() = kotlinx.coroutines.runBlocking {
         val nowMs = 1_776_000_000_000L
         val h = CoreHost(
             workerDispatcher = Dispatchers.Unconfined,
@@ -504,17 +520,6 @@ class CoreHostSmokeTest {
             zone = { ZoneId.of("UTC") },
         )
         try {
-            h.onOpenStream = { eff ->
-                h.dispatchOnWorker(
-                    CoreEvent.newBuilder()
-                        .setStreamReady(
-                            StreamReadyEvent.newBuilder()
-                                .setLegId(eff.legId)
-                                .setServerTimeMs(nowMs),
-                        )
-                        .build(),
-                )
-            }
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
                     .setSeedDemoWorld(
@@ -532,62 +537,76 @@ class CoreHostSmokeTest {
                                             .toByteString(),
                                     ),
                             )
+                            .addMachines(
+                                io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
+                                    .setMachineId("m2")
+                                    .setOnline(true)
+                                    .setRawMeta(
+                                        MachineMeta.newBuilder()
+                                            .setHostname("Mac Mini")
+                                            .setHome("/Users/dev")
+                                            .setProtocolVersion(PEER_PROTOCOL_VERSION)
+                                            .build()
+                                            .toByteString(),
+                                    ),
+                            )
                             .setSecurity(
                                 DemoSecurity.newBuilder()
                                     .setIsMember(true)
                                     .setSelfDeviceId("c1")
                                     .setAuthorityDeviceId("c1")
                                     .addTrustedMachineIds("m1")
+                                    .addTrustedMachineIds("m2")
                                     .setHeadEpoch(1L)
                                     .setLeaseEndMs(nowMs + 3_600_000L),
                             ),
                     )
                     .build(),
             )
-            h.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)
+            h.dispatchOnWorker(
+                CoreEvent.newBuilder()
+                    .setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START))
+                    .build(),
+            )
             val dispatched = mutableListOf<DispatchCommandEffect>()
             val canceledRequestIds = mutableListOf<String>()
             h.onDispatchCommand = { eff -> dispatched.add(eff) }
             h.onCancelDispatch = { eff -> canceledRequestIds.add(eff.requestId) }
 
-            val first = launch(Dispatchers.Unconfined) { h.pingMachine("m1") }
-            val second = async(Dispatchers.Unconfined) { h.pingMachine("m1") }
-
-            assertEquals(2, dispatched.size)
-            val d1 = dispatched[0]
-            val d2 = dispatched[1]
-            org.junit.Assert.assertNotEquals(d1.requestId, d2.requestId)
-
-            first.cancel()
-            first.join()
-            assertEquals(listOf(d1.requestId), canceledRequestIds)
-
-            h.dispatchOnWorker(
+            h.dispatchOnWorker(CoreEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance()).build())
+            val probeBatch = h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setCommandOutcome(
-                        CommandOutcomeEvent.newBuilder()
-                            .setRequestId(d2.requestId)
-                            .setAttemptId(d2.attemptId)
-                            .setSource(OutcomeSource.OUTCOME_SOURCE_DAEMON)
-                            .setSigned(true)
-                            .setHashesMatch(true)
-                            .setAttemptBound(true)
-                            .setOuterMatchesInner(true)
-                            .setOuterOutcome("executed")
-                            .setOuterReason("ok")
-                            .setRawResult(
-                                io.github.lewin671.remoteagent.proto.CommandResult.newBuilder()
-                                    .setOutcome("executed")
-                                    .setReason("ok")
-                                    .setResultAvailable(true)
-                                    .setGetSettings(io.github.lewin671.remoteagent.proto.GetSettingsResponse.getDefaultInstance())
-                                    .build()
-                                    .toByteString(),
-                            ),
+                    .setConnCheckStatus(
+                        ConnCheckStatusEvent.newBuilder()
+                            .setServerState(ConnProbeState.CONN_PROBE_STATE_WORKING)
+                            .setLatencyMs(10),
                     )
                     .build(),
             )
-            second.await()
+
+            assertEquals(2, dispatched.size)
+            val d1 = dispatched.first { it.machineId == "m1" }
+            val d2 = dispatched.first { it.machineId == "m2" }
+            org.junit.Assert.assertNotEquals(d1.requestId, d2.requestId)
+
+            val echoTimer1 = probeBatch.effectsList
+                .filter { it.effectCase == Effect.EffectCase.SCHEDULE_TIMER }
+                .map { it.scheduleTimer }
+                .first { it.key == "conncheck:echo:1:m1" }
+            h.dispatchOnWorker(
+                CoreEvent.newBuilder()
+                    .setTimerFired(
+                        TimerFiredEvent.newBuilder()
+                            .setTimerId(echoTimer1.timerId)
+                            .setKind(echoTimer1.kind)
+                            .setKey(echoTimer1.key),
+                    )
+                    .build(),
+            )
+            assertEquals(listOf(d1.requestId), canceledRequestIds)
+
+            h.dispatchOnWorker(CoreEvent.newBuilder().setConnCheckStop(ConnCheckStopEvent.getDefaultInstance()).build())
+            assertEquals(listOf(d1.requestId, d2.requestId), canceledRequestIds)
         } finally {
             h.close()
         }

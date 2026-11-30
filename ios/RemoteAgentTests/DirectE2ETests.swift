@@ -265,8 +265,36 @@ struct DirectE2ETests {
         return await MainActor.run { screens.directDiagnostics.report }
     }
 
-    func ping(_ remote: Remote, _ machine: String) async throws {
-        try await remote.pingMachine(machine)
+    func ping(_ host: CoreHost, _ screens: CoreScreens, _ machine: String) async throws {
+        let key = "e2e-read-\(UUID().uuidString)"
+        let token = await host.acquireDirPicker(key: key)
+        await host.dispatch(PBCoreEvent.with {
+            $0.projectOpenDirPicker = .with {
+                $0.machineID = machine
+                $0.pickerKey = key
+            }
+        })
+        do {
+            _ = try await wait("read probe", seconds: 15) {
+                await MainActor.run {
+                    guard let dp = screens.dirPickers[key] else { return false }
+                    return dp.open && !dp.loading
+                }
+            }
+            let errMsg = await MainActor.run { () -> String in
+                guard let dp = screens.dirPickers[key], dp.hasError else { return "" }
+                return dp.error.rendered()
+            }
+            await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = key } })
+            await host.releaseDirPicker(token)
+            if !errMsg.isEmpty {
+                throw CommandError("failed", LocalizedMessage(raw: errMsg))
+            }
+        } catch {
+            await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = key } })
+            await host.releaseDirPicker(token)
+            throw error
+        }
     }
 
     @Test func scenario() async throws {
@@ -311,7 +339,7 @@ struct DirectE2ETests {
         var reads = 0, failures = 0, connected = false
         let t0 = Date()
         while Date().timeIntervalSince(t0) < 25 {
-            do { try await ping(remote, machine); reads += 1 } catch { failures += 1; if failures == 1 { say("first read failure: \(error)") } }
+            do { try await ping(host, screens, machine); reads += 1 } catch { failures += 1; if failures == 1 { say("first read failure: \(error)") } }
             let s = await report(host, screens, machine)
             if s.state == .connected || s.readRoute == .direct || s.fileRoute == .direct { connected = true }
             try await Task.sleep(nanoseconds: 400_000_000)
@@ -329,13 +357,13 @@ struct DirectE2ETests {
         await host.retryDirectNow(machineID: machine)
         _ = try await wait("direct to establish", seconds: 60) { await self.report(host, screens, machine).state == .connected }
         _ = try await wait("reads to go direct", seconds: 60) {
-            try? await self.ping(remote, machine)
+            try? await self.ping(host, screens, machine)
             return await self.report(host, screens, machine).readRoute == .direct
         }
         let made = factory.made
         factory.cut(); say("cut")
         let t = try? await wait("a rebuilt path", seconds: 60) {
-            try? await self.ping(remote, machine)
+            try? await self.ping(host, screens, machine)
             let st = await self.report(host, screens, machine)
             return factory.made > made && st.state == .connected
         }
@@ -356,7 +384,7 @@ struct DirectE2ETests {
         // 2. reads upgrade fast
         var samples = 0
         let upgrade = try await wait("reads to go direct", seconds: 150) {
-            try? await self.ping(remote, machine); samples += 1
+            try? await self.ping(host, screens, machine); samples += 1
             return await self.report(host, screens, machine).readRoute == .direct
         }
         let s2 = await report(host, screens, machine)
@@ -373,7 +401,7 @@ struct DirectE2ETests {
         let cutAt = Date()
         var okReads = 0, badReads = 0, fellBack: Double?, rebuilt: Double?
         while Date().timeIntervalSince(cutAt) < 90, rebuilt == nil {
-            do { try await ping(remote, machine); okReads += 1 } catch { badReads += 1 }
+            do { try await ping(host, screens, machine); okReads += 1 } catch { badReads += 1 }
             let s = await report(host, screens, machine)
             if fellBack == nil, !(s.state == .connected && s.readRoute == .direct) { fellBack = Date().timeIntervalSince(cutAt) }
             if fellBack != nil, s.state == .connected, factory.made > made { rebuilt = Date().timeIntervalSince(cutAt) }
@@ -383,7 +411,7 @@ struct DirectE2ETests {
         say("cut: fell back after \(String(describing: fellBack)), rebuilt after \(String(describing: rebuilt)); reads ok=\(okReads) failed=\(badReads)")
         #expect(fellBack != nil && rebuilt != nil && badReads == 0)
         _ = try? await wait("reads direct again", seconds: 90) {
-            try? await self.ping(remote, machine)
+            try? await self.ping(host, screens, machine)
             return await self.report(host, screens, machine).readRoute == .direct
         }
 
@@ -415,14 +443,14 @@ struct DirectE2ETests {
     func approvals(_ remote: Remote, _ host: CoreHost, _ screens: CoreScreens, _ machine: String, _ r: inout [String: Any]) async throws {
         let stop = Flag()
         var tasks: [Task<Void, Never>] = []
-        for _ in 0..<4 { tasks.append(Task.detached { while !stop.set { try? await remote.pingMachine(machine) } }) }
+        for _ in 0..<4 { tasks.append(Task.detached { while !stop.set { try? await self.ping(host, screens, machine) } }) }
         try await Task.sleep(nanoseconds: 1_000_000_000)
         let before = try await mark("approvals-start")
         var times: [Double] = [], failures = 0
         for _ in 0..<100 {
             let t0 = ContinuousClock.now
             do {
-                try await ping(remote, machine)
+                try await ping(host, screens, machine)
                 await host.sessionSimpleCommand(sessionID: "fx-session", kind: .interrupt)
             } catch { failures += 1; if failures == 1 { say("first approval failure: \(error)") } }
             let d = ContinuousClock.now - t0

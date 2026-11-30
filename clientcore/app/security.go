@@ -1763,29 +1763,6 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 	c.m.sync.StopAllForLogout(ctx)
 	stopEffects := append([]*corev1.Effect(nil), ctx.Raw...)
 	ctx.Raw = nil
-	for _, sc := range ctx.Settled {
-		meta, ok := c.m.pendingCmdMeta[sc.RequestID]
-		if !ok || meta.kind != cmdKindPingMachine {
-			continue
-		}
-		delete(c.m.pendingCmdMeta, sc.RequestID)
-		errCode := sc.ErrorCode
-		if errCode == "" {
-			errCode = "canceled"
-		}
-		errText := screens.ReasonText(sc.ErrorReason)
-		if errText == nil {
-			errText = text.Msg(text.KeyErrorsCommandFailed)
-		}
-		delete(c.m.pingReqByOp, meta.opID)
-		stopEffects = append(stopEffects, &corev1.Effect{
-			Effect: &corev1.Effect_PingMachineResult{
-				PingMachineResult: &corev1.PingMachineResultEffect{
-					OpId: meta.opID, Ok: false, ErrorCode: errCode, ErrorText: errText,
-				},
-			},
-		})
-	}
 	ctx.Settled = nil
 
 	nowMs := c.m.sync.NowMs()

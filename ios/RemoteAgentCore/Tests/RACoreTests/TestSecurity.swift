@@ -464,9 +464,7 @@ final class TestCoreDriver: @unchecked Sendable {
     private let queue = DispatchQueue(label: "ra.tests.core.driver")
     private let lock = NSLock()
     private var closed = false
-    private var nextOpID: UInt64 = 1
     private var timers: [String: (id: UInt64, task: Task<Void, Never>)] = [:]
-    private var pingWaiters: [UInt64: ContinuationWaiter<Void>] = [:]
     private var inFlightDispatches: [String: [String: Task<Void, Never>]] = [:]
     private var watchedRoutes: [PBWatchedSessionRoute] = []
     private var onWatchedSessions: (@Sendable ([PBWatchedSessionRoute]) -> Void)?
@@ -527,40 +525,6 @@ final class TestCoreDriver: @unchecked Sendable {
             let screen = PBCoreScreen.with { $0.home = .with { $0.endedLimit = 50 } }
             return try? core.view(screen).home
         }
-    }
-
-    func pingMachine(machineID: String) async throws {
-        try await awaitWaiter(
-            isClosed: { self.isClosed() },
-            closedError: { CommandError(CommandError.canceled, L10nMessage.errorsTerminalConnectionCanceled()) },
-            register: { waiter in
-                try lock.withLock {
-                    guard !closed else { throw CommandError(CommandError.canceled, L10nMessage.errorsTerminalConnectionCanceled()) }
-                    try Task.checkCancellation()
-                    let id = nextOpID
-                    nextOpID &+= 1
-                    pingWaiters[id] = waiter
-                    return id
-                }
-            },
-            unregister: { [self] id in
-                let removed = lock.withLock { pingWaiters.removeValue(forKey: id) }
-                if removed != nil && !self.isClosed() {
-                    self.enqueueEvent(PBCoreEvent.with {
-                        $0.cancelPingMachine = .with { $0.opID = id }
-                    })
-                }
-                return removed
-            },
-            dispatch: { id in
-                enqueueEvent(PBCoreEvent.with {
-                    $0.pingMachine = .with {
-                        $0.opID = id
-                        $0.machineID = machineID
-                    }
-                })
-            }
-        )
     }
 
     private func dispatchOnWorker(_ initial: PBCoreEvent) {
@@ -688,18 +652,6 @@ final class TestCoreDriver: @unchecked Sendable {
                 eff.requestID.isEmpty ? [] : Array((inFlightDispatches.removeValue(forKey: eff.requestID) ?? [:]).values)
             }
             for task in tasks { task.cancel() }
-        case .pingMachineResult(let res):
-            let waiter = lock.withLock { pingWaiters.removeValue(forKey: res.opID) }
-            if res.ok {
-                waiter?.resolve(.success(()))
-            } else {
-                let code = res.errorCode.isEmpty ? "failed" : res.errorCode
-                let msg = res.hasErrorText ? renderCoreText(res.errorText) : ""
-                waiter?.resolve(.failure(CommandError(
-                    code,
-                    msg.isEmpty ? L10nMessage.errorsCommandFailed() : LocalizedMessage(raw: msg)
-                )))
-            }
         case .sessionImageLoaded(let res):
             onSessionImageLoaded?(res)
         case .terminalDirectSend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
@@ -709,21 +661,18 @@ final class TestCoreDriver: @unchecked Sendable {
     }
 
     func close() {
-        let (pendingTimers, pendingPings, pendingDispatches) = lock.withLock {
-            () -> ([Task<Void, Never>], [ContinuationWaiter<Void>], [Task<Void, Never>]) in
-            guard !closed else { return ([], [], []) }
+        let (pendingTimers, pendingDispatches) = lock.withLock {
+            () -> ([Task<Void, Never>], [Task<Void, Never>]) in
+            guard !closed else { return ([], []) }
             closed = true
             let ts = timers.values.map(\.task)
-            let pings = Array(pingWaiters.values)
             let dispatches = inFlightDispatches.values.flatMap(\.values)
             timers.removeAll()
-            pingWaiters.removeAll()
             inFlightDispatches.removeAll()
-            return (ts, pings, dispatches)
+            return (ts, dispatches)
         }
         for t in pendingTimers { t.cancel() }
         for t in pendingDispatches { t.cancel() }
-        for waiter in pendingPings { waiter.resolve(.failure(CommandError(CommandError.canceled, L10nMessage.errorsTerminalConnectionCanceled()))) }
         queue.sync {
             core.close()
         }
@@ -796,9 +745,6 @@ func attachTestCoreDriver(
         onRefreshDevices: {},
         onCoreEvent: { ev in
             driver.enqueueEvent(ev)
-        },
-        onPingMachine: { machineId in
-            try await driver.pingMachine(machineID: machineId)
         },
         onClose: {
             TestCoreDriverRegistry.unregister(remote: remote)

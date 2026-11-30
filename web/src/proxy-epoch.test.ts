@@ -42,11 +42,15 @@ test.each([true,false])("proxy-only command uses effective API origin (cached=%s
   },
  };
  try {
+  const { ConnProbeState } = await import("./gen/remoteagent/core/v1/settings_view_pb");
   r.start();
   await vi.waitFor(()=>expect(remoteConnState(r)).toBe("online"));
+  await vi.waitFor(()=>expect(getCoreHost(r).viewSettings().machines.length).toBe(1));
   expect(apiBase(r.account.server)).toBe(page);
-  await expect(getCoreHost(r).pingMachine(r.machine)).resolves.toBeUndefined();
-  expect(calls).toBe(1);
+  getCoreHost(r).startConnCheck();
+  getCoreHost(r).reportConnCheckStatus(ConnProbeState.WORKING, 5);
+  await vi.waitFor(()=>expect(calls).toBeGreaterThanOrEqual(1));
+  getCoreHost(r).stopConnCheck();
   expect(healthzCalls).toEqual(warm ? [] : [page + "/healthz"]);
  } finally {await r.dispose();}
 });

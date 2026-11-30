@@ -183,12 +183,24 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
       expect(shellRelay.source).toBe(OutcomeSource.LOCAL);
       expect(shellRelay.transportCode).toBe("failed_precondition");
 
+      const { ConnProbeState, MachineLatencyState } = await import("./gen/remoteagent/core/v1/settings_view_pb");
+      (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
+        cb.onReady(legId, BigInt(Date.now()));
+      const baseLists = {
+        listMachines: async () => ({ machines: [{ id: r.machine, online: true, lastSeenMs: 0n }] }),
+        listRemoteSessions: async () => ({ sessions: [] }),
+        listDevices: async () => ({ devices: [] }),
+        getAccountPrefs: async () => ({}),
+      };
+      holder.api = { ...baseLists };
       r.start();
-      await vi.waitFor(() => expect((r as unknown as { token: string }).token).not.toBe(""));
+      const host = getCoreHost(r);
+      await vi.waitFor(() => expect(host.viewSettings().machines.length).toBe(1));
 
       const boundAttempts: string[] = [];
       let seenRelayEpoch = "";
       holder.api = {
+        ...baseLists,
         forward: async (q: { attemptId: string; relayEpoch: string }) => {
           seenRelayEpoch = q.relayEpoch;
           boundAttempts.push(q.attemptId);
@@ -201,16 +213,18 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
         },
       };
       // Bound NotForwarded proves the daemon never received the command: settles NotSent immediately on 1st attempt.
-      await expect(getCoreHost(r).pingMachine(r.machine)).rejects.toThrow();
+      host.startConnCheck();
+      host.reportConnCheckStatus(ConnProbeState.WORKING, 10);
+      await vi.waitFor(() => expect(host.viewSettings().machines[0]?.latency?.state).toBe(MachineLatencyState.FAILED));
       expect(seenRelayEpoch).not.toBe("");
       expect(boundAttempts).toHaveLength(1);
+      host.stopConnCheck();
 
       const staleAttempts: string[] = [];
-      const staleAc = new AbortController();
       holder.api = {
+        ...baseLists,
         forward: async (q: { attemptId: string }) => {
           staleAttempts.push(q.attemptId);
-          if (staleAttempts.length >= 2) staleAc.abort();
           throw new ConnectError("offline", Code.Unavailable, undefined, [
             {
               desc: NotForwardedSchema,
@@ -220,8 +234,10 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
         },
       };
       // Stale epoch invalidates the NotForwarded proof: Core must treat outcome as unknown and retry instead of settling NotSent.
-      await expect(getCoreHost(r).pingMachine(r.machine, staleAc.signal)).rejects.toThrow();
-      expect(staleAttempts.length).toBeGreaterThanOrEqual(2);
+      host.startConnCheck();
+      host.reportConnCheckStatus(ConnProbeState.WORKING, 10);
+      await vi.waitFor(() => expect(staleAttempts.length).toBeGreaterThanOrEqual(2));
+      host.stopConnCheck();
       expect(staleAttempts[1]).not.toBe(staleAttempts[0]);
     } finally {
       await r.dispose();

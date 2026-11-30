@@ -478,17 +478,6 @@ public interface EffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ScheduleWriteCacheEffect getScheduleWriteCache();
 
   /**
-   * <code>.remoteagent.core.v1.PingMachineResultEffect ping_machine_result = 90 [json_name = "pingMachineResult"];</code>
-   * @return Whether the pingMachineResult field is set.
-   */
-  boolean hasPingMachineResult();
-  /**
-   * <code>.remoteagent.core.v1.PingMachineResultEffect ping_machine_result = 90 [json_name = "pingMachineResult"];</code>
-   * @return The pingMachineResult.
-   */
-  io.github.lewin671.remoteagent.core.proto.PingMachineResultEffect getPingMachineResult();
-
-  /**
    * <code>.remoteagent.core.v1.SessionRestoreComposerEffect session_restore_composer = 40 [json_name = "sessionRestoreComposer"];</code>
    * @return Whether the sessionRestoreComposer field is set.
    */
@@ -751,17 +740,6 @@ public interface EffectOrBuilder extends
    * @return The directDcReadStats.
    */
   io.github.lewin671.remoteagent.core.proto.DirectDcReadStatsEffect getDirectDcReadStats();
-
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkRouteEffect direct_bulk_route = 111 [json_name = "directBulkRoute"];</code>
-   * @return Whether the directBulkRoute field is set.
-   */
-  boolean hasDirectBulkRoute();
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkRouteEffect direct_bulk_route = 111 [json_name = "directBulkRoute"];</code>
-   * @return The directBulkRoute.
-   */
-  io.github.lewin671.remoteagent.core.proto.DirectBulkRouteEffect getDirectBulkRoute();
 
   /**
    * <code>.remoteagent.core.v1.TerminalReopenEffect terminal_reopen = 112 [json_name = "terminalReopen"];</code>

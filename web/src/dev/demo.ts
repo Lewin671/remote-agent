@@ -3370,12 +3370,6 @@ export class DemoRemote extends Remote {
       : 70 + Math.round(Math.random() * 30);
   }
 
-  override async pingMachine(machineId: string, _timeoutMs?: number, _signal?: AbortSignal): Promise<number> {
-    await this.pause(machineId === "vps" ? 1800 : 600);
-    if (machineId === "vps") return 2140;
-    return 150 + Math.round(Math.random() * 60);
-  }
-
   async machineCommand(
     machineId: string,
     kind: CommandKind,

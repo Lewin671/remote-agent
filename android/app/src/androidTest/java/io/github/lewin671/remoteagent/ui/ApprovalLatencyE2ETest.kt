@@ -14,8 +14,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.lewin671.remoteagent.MainActivity
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.CommandException
+import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.DirectPathChoice
 import io.github.lewin671.remoteagent.core.proto.DirectRouteState
+import io.github.lewin671.remoteagent.core.proto.MachineLatencyState
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
@@ -251,13 +253,29 @@ class ApprovalLatencyE2ETest {
             probe.delete()
             metrics.put("fsyncMs", stats(syncMs))
 
-            // Harness relay latency, 2: semantic PingMachine over relay only (direct path off).
+            suspend fun probeMachineRelay() {
+                remote.coreHost.startConnCheck()
+                remote.coreHost.reportConnCheckStatus(ConnProbeState.CONN_PROBE_STATE_WORKING, 1)
+                kotlinx.coroutines.withTimeout(15_000) {
+                    remote.coreHost.settingsView.first { vm ->
+                        vm.machinesList.any {
+                            it.machineId == machineId &&
+                                it.hasLatency() &&
+                                it.latency.state != MachineLatencyState.MACHINE_LATENCY_STATE_NOT_CHECKED &&
+                                it.latency.state != MachineLatencyState.MACHINE_LATENCY_STATE_MEASURING
+                        }
+                    }
+                }
+                remote.coreHost.stopConnCheck()
+            }
+
+            // Harness relay latency, 2: semantic ConnCheck ProbeLatency over relay only (direct path off).
             mark("case relay_ping")
-            repeat(5) { remote.coreHost.pingMachine(machineId) }
+            repeat(5) { probeMachineRelay() }
             val pingMs = ArrayList<Double>()
             repeat(rounds) {
                 val t0 = System.nanoTime()
-                remote.coreHost.pingMachine(machineId)
+                probeMachineRelay()
                 pingMs.add((System.nanoTime() - t0) / 1_000_000.0)
                 delay(20)
             }
@@ -300,7 +318,7 @@ class ApprovalLatencyE2ETest {
                 while (isActive && saturating.get()) {
                     attempted.incrementAndGet()
                     try {
-                        remote.coreHost.pingMachine(machineId)
+                        probeMachineRelay()
                         succeeded.incrementAndGet()
                     } catch (c: CancellationException) {
                         throw c

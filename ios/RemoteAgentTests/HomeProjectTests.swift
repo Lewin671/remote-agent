@@ -1121,63 +1121,20 @@ private final class PipeTraceRecorder: @unchecked Sendable {
         try await waitForObservation(label: "connected for cancel test") { screens.connection.state == .connected }
 
         await host.dispatch(PBCoreEvent.with {
-            $0.pingMachine = .with {
-                $0.opID = 77
-                $0.machineID = executor.machineID
+            $0.connCheckStart = PBConnCheckStartEvent()
+        })
+        await host.dispatch(PBCoreEvent.with {
+            $0.connCheckStatus = .with {
+                $0.serverState = .working
+                $0.latencyMs = 10
             }
         })
         try await eventuallyAsync("forward attempt started") { startedFlag.withLock { $0 } }
 
         await host.dispatch(PBCoreEvent.with {
-            $0.cancelPingMachine = .with { $0.opID = 77 }
+            $0.connCheckStop = PBConnCheckStopEvent()
         })
         try await eventuallyAsync("forward attempt cancelled") { cancelledFlag.withLock { $0 } }
-        #expect(cancelledFlag.withLock { $0 })
-
-        await host.closeAsync()
-        defaults.removePersistentDomain(forName: suiteName)
-    }
-
-    @Test func pingMachineSucceedsAndPropagatesCancellation() async throws {
-        let executor = try await FakeCoreExecutor.makeDefault()
-        let screens = CoreScreens()
-        let suiteName = "corehost-ping-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.removePersistentDomain(forName: suiteName)
-
-        let (host, sharedFileRoot) = try await makeStartedHost(
-            executor: executor,
-            screens: screens,
-            defaults: defaults
-        )
-        defer { try? FileManager.default.removeItem(at: sharedFileRoot) }
-        try await waitForObservation(label: "connected for ping test") { screens.connection.state == .connected }
-
-        // 1. Happy path completes through Core over the relay byte pipe.
-        try await host.pingMachine(machineID: executor.machineID)
-
-        // 2. Cancelling the caller task sends CancelPingMachineAction and cancels the in-flight relay Forward RPC.
-        let startedFlag = OSAllocatedUnfairLock(initialState: false)
-        let cancelledFlag = OSAllocatedUnfairLock(initialState: false)
-        await executor.setForwardHandler { _, _ in
-            startedFlag.withLock { $0 = true }
-            await parkUntilCancelled {
-                cancelledFlag.withLock { $0 = true }
-            }
-            return nil
-        }
-        let task = Task {
-            try await host.pingMachine(machineID: executor.machineID)
-        }
-        try await eventuallyAsync("ping forward started") { startedFlag.withLock { $0 } }
-        task.cancel()
-        do {
-            _ = try await task.value
-            Issue.record("expected CancellationError")
-        } catch is CancellationError {
-            // expected
-        }
-        try await eventuallyAsync("ping forward cancelled") { cancelledFlag.withLock { $0 } }
         #expect(cancelledFlag.withLock { $0 })
 
         await host.closeAsync()

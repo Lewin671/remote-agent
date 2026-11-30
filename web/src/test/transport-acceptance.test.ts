@@ -30,7 +30,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
    const cmd=fromJson(CommandSchema,q.command);
    switch (cmd.kind.case) {
     case "getSettings":
-     await host.pingMachine(q.machine);
+     host.machineSettingsOpen(q.machine);
      break;
     case "resolveApproval":
      host.sessionResolveApproval(q.session, cmd.kind.value.approvalId, cmd.kind.value.allow, cmd.kind.value.always, cmd.kind.value.message);
@@ -48,7 +48,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
      host.sessionSimpleCommand(q.session, SessionSimpleCommandKind.FORK);
      break;
     default:
-     await host.pingMachine(q.machine);
+     host.machineSettingsOpen(q.machine);
    }
    res.setHeader("Content-Type","application/json");res.end(JSON.stringify({ok:true}));
   }catch(error){

@@ -143,28 +143,6 @@ public interface EventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionWatchEvent getSessionWatch();
 
   /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   * @return Whether the sessionPin field is set.
-   */
-  boolean hasSessionPin();
-  /**
-   * <code>.remoteagent.core.v1.SessionPinEvent session_pin = 22 [json_name = "sessionPin"];</code>
-   * @return The sessionPin.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionPinEvent getSessionPin();
-
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   * @return Whether the retrySessionEvents field is set.
-   */
-  boolean hasRetrySessionEvents();
-  /**
-   * <code>.remoteagent.core.v1.RetrySessionEventsAction retry_session_events = 23 [json_name = "retrySessionEvents"];</code>
-   * @return The retrySessionEvents.
-   */
-  io.github.lewin671.remoteagent.core.proto.RetrySessionEventsAction getRetrySessionEvents();
-
-  /**
    * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 24 [json_name = "fetchSession"];</code>
    * @return Whether the fetchSession field is set.
    */
@@ -174,17 +152,6 @@ public interface EventOrBuilder extends
    * @return The fetchSession.
    */
   io.github.lewin671.remoteagent.core.proto.FetchSessionAction getFetchSession();
-
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   * @return Whether the sessionScheduleHints field is set.
-   */
-  boolean hasSessionScheduleHints();
-  /**
-   * <code>.remoteagent.core.v1.SessionScheduleHintsEvent session_schedule_hints = 26 [json_name = "sessionScheduleHints"];</code>
-   * @return The sessionScheduleHints.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionScheduleHintsEvent getSessionScheduleHints();
 
   /**
    * <code>.remoteagent.core.v1.DirectEventsReceivedEvent direct_events_received = 27 [json_name = "directEventsReceived"];</code>
@@ -743,28 +710,6 @@ public interface EventOrBuilder extends
    * @return The usageCacheWritten.
    */
   io.github.lewin671.remoteagent.core.proto.UsageCacheWrittenEvent getUsageCacheWritten();
-
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   * @return Whether the pingMachine field is set.
-   */
-  boolean hasPingMachine();
-  /**
-   * <code>.remoteagent.core.v1.PingMachineAction ping_machine = 394 [json_name = "pingMachine"];</code>
-   * @return The pingMachine.
-   */
-  io.github.lewin671.remoteagent.core.proto.PingMachineAction getPingMachine();
-
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   * @return Whether the cancelPingMachine field is set.
-   */
-  boolean hasCancelPingMachine();
-  /**
-   * <code>.remoteagent.core.v1.CancelPingMachineAction cancel_ping_machine = 395 [json_name = "cancelPingMachine"];</code>
-   * @return The cancelPingMachine.
-   */
-  io.github.lewin671.remoteagent.core.proto.CancelPingMachineAction getCancelPingMachine();
 
   /**
    * <code>.remoteagent.core.v1.ConnCheckStartEvent conn_check_start = 396 [json_name = "connCheckStart"];</code>
@@ -2151,28 +2096,6 @@ public interface EventOrBuilder extends
    * @return The directRefreshDiagnostics.
    */
   io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction getDirectRefreshDiagnostics();
-
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   * @return Whether the directBulkTransferBegin field is set.
-   */
-  boolean hasDirectBulkTransferBegin();
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418 [json_name = "directBulkTransferBegin"];</code>
-   * @return The directBulkTransferBegin.
-   */
-  io.github.lewin671.remoteagent.core.proto.DirectBulkTransferBeginEvent getDirectBulkTransferBegin();
-
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   * @return Whether the directBulkTransferDone field is set.
-   */
-  boolean hasDirectBulkTransferDone();
-  /**
-   * <code>.remoteagent.core.v1.DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419 [json_name = "directBulkTransferDone"];</code>
-   * @return The directBulkTransferDone.
-   */
-  io.github.lewin671.remoteagent.core.proto.DirectBulkTransferDoneEvent getDirectBulkTransferDone();
 
   /**
    * <code>.remoteagent.core.v1.TerminalStreamEvent terminal_stream = 420 [json_name = "terminalStream"];</code>

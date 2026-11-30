@@ -24,7 +24,6 @@ const (
 	cmdKindScheduleUpdate
 	cmdKindToggleMachineAgent
 	cmdKindGetUsageStats
-	cmdKindPingMachine
 	cmdKindConnCheckEcho
 	cmdKindConnCheckWork
 )
@@ -42,7 +41,6 @@ type cmdMeta struct {
 	usageKey      screens.UsageCacheKey
 	toggleEnabled bool
 	pickerKey     string
-	opID          uint64
 	roundID       uint64
 }
 
@@ -65,7 +63,6 @@ type Model struct {
 	sync                    *sync.Engine
 	state                   *screens.State
 	pendingCmdMeta          map[string]cmdMeta
-	pingReqByOp             map[uint64]string
 	settings                *screens.SettingsExtra
 	settingsDirty           settingsDirtyFlags
 	connCheck               *connCheckController
@@ -98,7 +95,6 @@ func newModel() *Model {
 		sync:               eng,
 		state:              screens.NewState(eng.World()),
 		pendingCmdMeta:     make(map[string]cmdMeta),
-		pingReqByOp:        make(map[uint64]string),
 		frozenSchedOps:     make(map[string]frozenSchedOp),
 		lastUsageFetchedMs: make(map[screens.UsageCacheKey]int64),
 		lastUsageParams:    make(map[string]*corev1.UsageScreenOpenEvent),

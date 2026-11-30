@@ -286,22 +286,6 @@ func (e *Engine) handleDevicesFetched(ctx *StepContext, ev devicesFetchedResult)
 	})
 }
 
-func (e *Engine) handleScheduleHints(ctx *StepContext, ev *corev1.SessionScheduleHintsEvent) {
-	if ev == nil {
-		return
-	}
-	for _, h := range ev.Hints {
-		if h == nil || h.SessionId == "" {
-			continue
-		}
-		if s := e.sessions[h.SessionId]; s != nil {
-			s.ScheduleName = h.ScheduleName
-			s.ScheduleUnread = h.Unread
-		}
-	}
-	ctx.Dirty.Add(true, true, false)
-}
-
 func (e *Engine) putMachineDecoded(ctx *StepContext, dm decodedMachine, staleOnline bool, writeCache bool) {
 	if dm.MachineID == "" {
 		return

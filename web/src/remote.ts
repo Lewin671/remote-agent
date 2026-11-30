@@ -1033,25 +1033,6 @@ export class Remote implements CoreExecutor {
     }
   }
 
-  async pingMachine(machineId: string, timeoutMs = 15_000, signal?: AbortSignal): Promise<number> {
-    const stop = new AbortController();
-    let timedOut = false;
-    const onExternalAbort = () => stop.abort();
-    if (signal?.aborted) stop.abort();
-    else signal?.addEventListener("abort", onExternalAbort, { once: true });
-    const timer = setTimeout(() => { timedOut = true; stop.abort(); }, timeoutMs);
-    const started = performance.now();
-    try {
-      await this.ensureHost().pingMachine(machineId, stop.signal);
-      return Math.round(performance.now() - started);
-    } catch (e) {
-      throw timedOut ? new Error(l10n.t("connection.no_response")) : e;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onExternalAbort);
-    }
-  }
-
   async loadDevices(_describe = true): Promise<void> {
     try {
       await this.ensureHost().securityClient.syncNow(false, this.token);

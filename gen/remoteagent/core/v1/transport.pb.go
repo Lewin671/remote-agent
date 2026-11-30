@@ -1449,222 +1449,6 @@ func (x *DirectRefreshDiagnosticsAction) GetMachineId() string {
 	return ""
 }
 
-type DirectBulkTransferBeginEvent struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	CallId            uint64                 `protobuf:"varint,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
-	MachineId         string                 `protobuf:"bytes,2,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	RouteHint         uint32                 `protobuf:"varint,3,opt,name=route_hint,json=routeHint,proto3" json:"route_hint,omitempty"`
-	BulkFileKey       string                 `protobuf:"bytes,4,opt,name=bulk_file_key,json=bulkFileKey,proto3" json:"bulk_file_key,omitempty"`
-	BulkBytes         int64                  `protobuf:"varint,5,opt,name=bulk_bytes,json=bulkBytes,proto3" json:"bulk_bytes,omitempty"`
-	BulkUpload        bool                   `protobuf:"varint,6,opt,name=bulk_upload,json=bulkUpload,proto3" json:"bulk_upload,omitempty"`
-	DeadlineMs        int64                  `protobuf:"varint,7,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
-	ForceRelay        bool                   `protobuf:"varint,8,opt,name=force_relay,json=forceRelay,proto3" json:"force_relay,omitempty"`
-	UploadTransferId  string                 `protobuf:"bytes,9,opt,name=upload_transfer_id,json=uploadTransferId,proto3" json:"upload_transfer_id,omitempty"`
-	UploadHasFilename bool                   `protobuf:"varint,10,opt,name=upload_has_filename,json=uploadHasFilename,proto3" json:"upload_has_filename,omitempty"`
-	InteractiveDual   bool                   `protobuf:"varint,11,opt,name=interactive_dual,json=interactiveDual,proto3" json:"interactive_dual,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *DirectBulkTransferBeginEvent) Reset() {
-	*x = DirectBulkTransferBeginEvent{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DirectBulkTransferBeginEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DirectBulkTransferBeginEvent) ProtoMessage() {}
-
-func (x *DirectBulkTransferBeginEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DirectBulkTransferBeginEvent.ProtoReflect.Descriptor instead.
-func (*DirectBulkTransferBeginEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *DirectBulkTransferBeginEvent) GetCallId() uint64 {
-	if x != nil {
-		return x.CallId
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferBeginEvent) GetMachineId() string {
-	if x != nil {
-		return x.MachineId
-	}
-	return ""
-}
-
-func (x *DirectBulkTransferBeginEvent) GetRouteHint() uint32 {
-	if x != nil {
-		return x.RouteHint
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferBeginEvent) GetBulkFileKey() string {
-	if x != nil {
-		return x.BulkFileKey
-	}
-	return ""
-}
-
-func (x *DirectBulkTransferBeginEvent) GetBulkBytes() int64 {
-	if x != nil {
-		return x.BulkBytes
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferBeginEvent) GetBulkUpload() bool {
-	if x != nil {
-		return x.BulkUpload
-	}
-	return false
-}
-
-func (x *DirectBulkTransferBeginEvent) GetDeadlineMs() int64 {
-	if x != nil {
-		return x.DeadlineMs
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferBeginEvent) GetForceRelay() bool {
-	if x != nil {
-		return x.ForceRelay
-	}
-	return false
-}
-
-func (x *DirectBulkTransferBeginEvent) GetUploadTransferId() string {
-	if x != nil {
-		return x.UploadTransferId
-	}
-	return ""
-}
-
-func (x *DirectBulkTransferBeginEvent) GetUploadHasFilename() bool {
-	if x != nil {
-		return x.UploadHasFilename
-	}
-	return false
-}
-
-func (x *DirectBulkTransferBeginEvent) GetInteractiveDual() bool {
-	if x != nil {
-		return x.InteractiveDual
-	}
-	return false
-}
-
-type DirectBulkTransferDoneEvent struct {
-	state                  protoimpl.MessageState `protogen:"open.v1"`
-	TicketId               uint64                 `protobuf:"varint,1,opt,name=ticket_id,json=ticketId,proto3" json:"ticket_id,omitempty"`
-	RouteWasDirect         bool                   `protobuf:"varint,2,opt,name=route_was_direct,json=routeWasDirect,proto3" json:"route_was_direct,omitempty"`
-	Ok                     bool                   `protobuf:"varint,3,opt,name=ok,proto3" json:"ok,omitempty"`
-	ElapsedMs              float64                `protobuf:"fixed64,4,opt,name=elapsed_ms,json=elapsedMs,proto3" json:"elapsed_ms,omitempty"`
-	ObservedBytes          int64                  `protobuf:"varint,5,opt,name=observed_bytes,json=observedBytes,proto3" json:"observed_bytes,omitempty"`
-	FinishUploadTransferId string                 `protobuf:"bytes,6,opt,name=finish_upload_transfer_id,json=finishUploadTransferId,proto3" json:"finish_upload_transfer_id,omitempty"`
-	MachineId              string                 `protobuf:"bytes,7,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
-}
-
-func (x *DirectBulkTransferDoneEvent) Reset() {
-	*x = DirectBulkTransferDoneEvent{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DirectBulkTransferDoneEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DirectBulkTransferDoneEvent) ProtoMessage() {}
-
-func (x *DirectBulkTransferDoneEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DirectBulkTransferDoneEvent.ProtoReflect.Descriptor instead.
-func (*DirectBulkTransferDoneEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *DirectBulkTransferDoneEvent) GetTicketId() uint64 {
-	if x != nil {
-		return x.TicketId
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferDoneEvent) GetRouteWasDirect() bool {
-	if x != nil {
-		return x.RouteWasDirect
-	}
-	return false
-}
-
-func (x *DirectBulkTransferDoneEvent) GetOk() bool {
-	if x != nil {
-		return x.Ok
-	}
-	return false
-}
-
-func (x *DirectBulkTransferDoneEvent) GetElapsedMs() float64 {
-	if x != nil {
-		return x.ElapsedMs
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferDoneEvent) GetObservedBytes() int64 {
-	if x != nil {
-		return x.ObservedBytes
-	}
-	return 0
-}
-
-func (x *DirectBulkTransferDoneEvent) GetFinishUploadTransferId() string {
-	if x != nil {
-		return x.FinishUploadTransferId
-	}
-	return ""
-}
-
-func (x *DirectBulkTransferDoneEvent) GetMachineId() string {
-	if x != nil {
-		return x.MachineId
-	}
-	return ""
-}
-
 type TerminalStreamEvent struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
 	TerminalId    string                  `protobuf:"bytes,1,opt,name=terminal_id,json=terminalId,proto3" json:"terminal_id,omitempty"`
@@ -1676,7 +1460,7 @@ type TerminalStreamEvent struct {
 
 func (x *TerminalStreamEvent) Reset() {
 	*x = TerminalStreamEvent{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +1472,7 @@ func (x *TerminalStreamEvent) String() string {
 func (*TerminalStreamEvent) ProtoMessage() {}
 
 func (x *TerminalStreamEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +1485,7 @@ func (x *TerminalStreamEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalStreamEvent.ProtoReflect.Descriptor instead.
 func (*TerminalStreamEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *TerminalStreamEvent) GetTerminalId() string {
@@ -1734,7 +1518,7 @@ type DirectPreferencesLoadedEvent struct {
 
 func (x *DirectPreferencesLoadedEvent) Reset() {
 	*x = DirectPreferencesLoadedEvent{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1746,7 +1530,7 @@ func (x *DirectPreferencesLoadedEvent) String() string {
 func (*DirectPreferencesLoadedEvent) ProtoMessage() {}
 
 func (x *DirectPreferencesLoadedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1759,7 +1543,7 @@ func (x *DirectPreferencesLoadedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPreferencesLoadedEvent.ProtoReflect.Descriptor instead.
 func (*DirectPreferencesLoadedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DirectPreferencesLoadedEvent) GetEntries() []*DirectPreferenceEntry {
@@ -1779,7 +1563,7 @@ type DirectPcProbeReceivedEvent struct {
 
 func (x *DirectPcProbeReceivedEvent) Reset() {
 	*x = DirectPcProbeReceivedEvent{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1791,7 +1575,7 @@ func (x *DirectPcProbeReceivedEvent) String() string {
 func (*DirectPcProbeReceivedEvent) ProtoMessage() {}
 
 func (x *DirectPcProbeReceivedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1804,7 +1588,7 @@ func (x *DirectPcProbeReceivedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcProbeReceivedEvent.ProtoReflect.Descriptor instead.
 func (*DirectPcProbeReceivedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DirectPcProbeReceivedEvent) GetPcId() uint64 {
@@ -1835,7 +1619,7 @@ type DirectSignalSendEffect struct {
 
 func (x *DirectSignalSendEffect) Reset() {
 	*x = DirectSignalSendEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1847,7 +1631,7 @@ func (x *DirectSignalSendEffect) String() string {
 func (*DirectSignalSendEffect) ProtoMessage() {}
 
 func (x *DirectSignalSendEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1860,7 +1644,7 @@ func (x *DirectSignalSendEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectSignalSendEffect.ProtoReflect.Descriptor instead.
 func (*DirectSignalSendEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *DirectSignalSendEffect) GetToDevice() []byte {
@@ -1919,7 +1703,7 @@ type DirectPcCreateEffect struct {
 
 func (x *DirectPcCreateEffect) Reset() {
 	*x = DirectPcCreateEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1931,7 +1715,7 @@ func (x *DirectPcCreateEffect) String() string {
 func (*DirectPcCreateEffect) ProtoMessage() {}
 
 func (x *DirectPcCreateEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1944,7 +1728,7 @@ func (x *DirectPcCreateEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcCreateEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcCreateEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DirectPcCreateEffect) GetRoundId() uint64 {
@@ -2000,7 +1784,7 @@ type DirectPcDescribeEffect struct {
 
 func (x *DirectPcDescribeEffect) Reset() {
 	*x = DirectPcDescribeEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2012,7 +1796,7 @@ func (x *DirectPcDescribeEffect) String() string {
 func (*DirectPcDescribeEffect) ProtoMessage() {}
 
 func (x *DirectPcDescribeEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2025,7 +1809,7 @@ func (x *DirectPcDescribeEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcDescribeEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcDescribeEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DirectPcDescribeEffect) GetPcId() uint64 {
@@ -2060,7 +1844,7 @@ type DirectPcSetRemoteEffect struct {
 
 func (x *DirectPcSetRemoteEffect) Reset() {
 	*x = DirectPcSetRemoteEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2072,7 +1856,7 @@ func (x *DirectPcSetRemoteEffect) String() string {
 func (*DirectPcSetRemoteEffect) ProtoMessage() {}
 
 func (x *DirectPcSetRemoteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2085,7 +1869,7 @@ func (x *DirectPcSetRemoteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcSetRemoteEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcSetRemoteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DirectPcSetRemoteEffect) GetPcId() uint64 {
@@ -2120,7 +1904,7 @@ type DirectPcAddCandidatesEffect struct {
 
 func (x *DirectPcAddCandidatesEffect) Reset() {
 	*x = DirectPcAddCandidatesEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2132,7 +1916,7 @@ func (x *DirectPcAddCandidatesEffect) String() string {
 func (*DirectPcAddCandidatesEffect) ProtoMessage() {}
 
 func (x *DirectPcAddCandidatesEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2145,7 +1929,7 @@ func (x *DirectPcAddCandidatesEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcAddCandidatesEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcAddCandidatesEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DirectPcAddCandidatesEffect) GetPcId() uint64 {
@@ -2180,7 +1964,7 @@ type DirectPcConfirmEffect struct {
 
 func (x *DirectPcConfirmEffect) Reset() {
 	*x = DirectPcConfirmEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2192,7 +1976,7 @@ func (x *DirectPcConfirmEffect) String() string {
 func (*DirectPcConfirmEffect) ProtoMessage() {}
 
 func (x *DirectPcConfirmEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2205,7 +1989,7 @@ func (x *DirectPcConfirmEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcConfirmEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcConfirmEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DirectPcConfirmEffect) GetPcId() uint64 {
@@ -2239,7 +2023,7 @@ type DirectPcCloseEffect struct {
 
 func (x *DirectPcCloseEffect) Reset() {
 	*x = DirectPcCloseEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2251,7 +2035,7 @@ func (x *DirectPcCloseEffect) String() string {
 func (*DirectPcCloseEffect) ProtoMessage() {}
 
 func (x *DirectPcCloseEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2264,7 +2048,7 @@ func (x *DirectPcCloseEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcCloseEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcCloseEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *DirectPcCloseEffect) GetPcId() uint64 {
@@ -2290,7 +2074,7 @@ type DirectDcReadStatsEffect struct {
 
 func (x *DirectDcReadStatsEffect) Reset() {
 	*x = DirectDcReadStatsEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2302,7 +2086,7 @@ func (x *DirectDcReadStatsEffect) String() string {
 func (*DirectDcReadStatsEffect) ProtoMessage() {}
 
 func (x *DirectDcReadStatsEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2315,88 +2099,12 @@ func (x *DirectDcReadStatsEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectDcReadStatsEffect.ProtoReflect.Descriptor instead.
 func (*DirectDcReadStatsEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DirectDcReadStatsEffect) GetPcId() uint64 {
 	if x != nil {
 		return x.PcId
-	}
-	return 0
-}
-
-type DirectBulkRouteEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CallId        uint64                 `protobuf:"varint,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
-	UseDirect     bool                   `protobuf:"varint,2,opt,name=use_direct,json=useDirect,proto3" json:"use_direct,omitempty"`
-	PcId          uint64                 `protobuf:"varint,3,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
-	TicketId      uint64                 `protobuf:"varint,4,opt,name=ticket_id,json=ticketId,proto3" json:"ticket_id,omitempty"`
-	TimeoutMs     int64                  `protobuf:"varint,5,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DirectBulkRouteEffect) Reset() {
-	*x = DirectBulkRouteEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DirectBulkRouteEffect) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DirectBulkRouteEffect) ProtoMessage() {}
-
-func (x *DirectBulkRouteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DirectBulkRouteEffect.ProtoReflect.Descriptor instead.
-func (*DirectBulkRouteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *DirectBulkRouteEffect) GetCallId() uint64 {
-	if x != nil {
-		return x.CallId
-	}
-	return 0
-}
-
-func (x *DirectBulkRouteEffect) GetUseDirect() bool {
-	if x != nil {
-		return x.UseDirect
-	}
-	return false
-}
-
-func (x *DirectBulkRouteEffect) GetPcId() uint64 {
-	if x != nil {
-		return x.PcId
-	}
-	return 0
-}
-
-func (x *DirectBulkRouteEffect) GetTicketId() uint64 {
-	if x != nil {
-		return x.TicketId
-	}
-	return 0
-}
-
-func (x *DirectBulkRouteEffect) GetTimeoutMs() int64 {
-	if x != nil {
-		return x.TimeoutMs
 	}
 	return 0
 }
@@ -2410,7 +2118,7 @@ type TerminalReopenEffect struct {
 
 func (x *TerminalReopenEffect) Reset() {
 	*x = TerminalReopenEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2422,7 +2130,7 @@ func (x *TerminalReopenEffect) String() string {
 func (*TerminalReopenEffect) ProtoMessage() {}
 
 func (x *TerminalReopenEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2435,7 +2143,7 @@ func (x *TerminalReopenEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalReopenEffect.ProtoReflect.Descriptor instead.
 func (*TerminalReopenEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *TerminalReopenEffect) GetTerminalId() string {
@@ -2455,7 +2163,7 @@ type DirectRetryNowResultEffect struct {
 
 func (x *DirectRetryNowResultEffect) Reset() {
 	*x = DirectRetryNowResultEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2467,7 +2175,7 @@ func (x *DirectRetryNowResultEffect) String() string {
 func (*DirectRetryNowResultEffect) ProtoMessage() {}
 
 func (x *DirectRetryNowResultEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2480,7 +2188,7 @@ func (x *DirectRetryNowResultEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectRetryNowResultEffect.ProtoReflect.Descriptor instead.
 func (*DirectRetryNowResultEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DirectRetryNowResultEffect) GetMachineId() string {
@@ -2507,7 +2215,7 @@ type DirectPcSendProbeEffect struct {
 
 func (x *DirectPcSendProbeEffect) Reset() {
 	*x = DirectPcSendProbeEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2519,7 +2227,7 @@ func (x *DirectPcSendProbeEffect) String() string {
 func (*DirectPcSendProbeEffect) ProtoMessage() {}
 
 func (x *DirectPcSendProbeEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2532,7 +2240,7 @@ func (x *DirectPcSendProbeEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectPcSendProbeEffect.ProtoReflect.Descriptor instead.
 func (*DirectPcSendProbeEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *DirectPcSendProbeEffect) GetPcId() uint64 {
@@ -2561,7 +2269,7 @@ type TerminalDirectSendEffect struct {
 
 func (x *TerminalDirectSendEffect) Reset() {
 	*x = TerminalDirectSendEffect{}
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2573,7 +2281,7 @@ func (x *TerminalDirectSendEffect) String() string {
 func (*TerminalDirectSendEffect) ProtoMessage() {}
 
 func (x *TerminalDirectSendEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2586,7 +2294,7 @@ func (x *TerminalDirectSendEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalDirectSendEffect.ProtoReflect.Descriptor instead.
 func (*TerminalDirectSendEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *TerminalDirectSendEffect) GetStreamId() string {
@@ -2708,36 +2416,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"?\n" +
 	"\x1eDirectRefreshDiagnosticsAction\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x01 \x01(\tR\tmachineId\"\xa4\x03\n" +
-	"\x1cDirectBulkTransferBeginEvent\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\x04R\x06callId\x12\x1d\n" +
-	"\n" +
-	"machine_id\x18\x02 \x01(\tR\tmachineId\x12\x1d\n" +
-	"\n" +
-	"route_hint\x18\x03 \x01(\rR\trouteHint\x12\"\n" +
-	"\rbulk_file_key\x18\x04 \x01(\tR\vbulkFileKey\x12\x1d\n" +
-	"\n" +
-	"bulk_bytes\x18\x05 \x01(\x03R\tbulkBytes\x12\x1f\n" +
-	"\vbulk_upload\x18\x06 \x01(\bR\n" +
-	"bulkUpload\x12\x1f\n" +
-	"\vdeadline_ms\x18\a \x01(\x03R\n" +
-	"deadlineMs\x12\x1f\n" +
-	"\vforce_relay\x18\b \x01(\bR\n" +
-	"forceRelay\x12,\n" +
-	"\x12upload_transfer_id\x18\t \x01(\tR\x10uploadTransferId\x12.\n" +
-	"\x13upload_has_filename\x18\n" +
-	" \x01(\bR\x11uploadHasFilename\x12)\n" +
-	"\x10interactive_dual\x18\v \x01(\bR\x0finteractiveDual\"\x94\x02\n" +
-	"\x1bDirectBulkTransferDoneEvent\x12\x1b\n" +
-	"\tticket_id\x18\x01 \x01(\x04R\bticketId\x12(\n" +
-	"\x10route_was_direct\x18\x02 \x01(\bR\x0erouteWasDirect\x12\x0e\n" +
-	"\x02ok\x18\x03 \x01(\bR\x02ok\x12\x1d\n" +
-	"\n" +
-	"elapsed_ms\x18\x04 \x01(\x01R\telapsedMs\x12%\n" +
-	"\x0eobserved_bytes\x18\x05 \x01(\x03R\robservedBytes\x129\n" +
-	"\x19finish_upload_transfer_id\x18\x06 \x01(\tR\x16finishUploadTransferId\x12\x1d\n" +
-	"\n" +
-	"machine_id\x18\a \x01(\tR\tmachineId\"\x90\x01\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\"\x90\x01\n" +
 	"\x13TerminalStreamEvent\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12@\n" +
@@ -2791,15 +2470,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\".\n" +
 	"\x17DirectDcReadStatsEffect\x12\x13\n" +
-	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\"\xa0\x01\n" +
-	"\x15DirectBulkRouteEffect\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\x04R\x06callId\x12\x1d\n" +
-	"\n" +
-	"use_direct\x18\x02 \x01(\bR\tuseDirect\x12\x13\n" +
-	"\x05pc_id\x18\x03 \x01(\x04R\x04pcId\x12\x1b\n" +
-	"\tticket_id\x18\x04 \x01(\x04R\bticketId\x12\x1d\n" +
-	"\n" +
-	"timeout_ms\x18\x05 \x01(\x03R\ttimeoutMs\"7\n" +
+	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\"7\n" +
 	"\x14TerminalReopenEffect\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\"U\n" +
@@ -2861,7 +2532,7 @@ func file_remoteagent_core_v1_transport_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_transport_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_remoteagent_core_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_remoteagent_core_v1_transport_proto_goTypes = []any{
 	(CommandRouteLeg)(0),                   // 0: remoteagent.core.v1.CommandRouteLeg
 	(DirectStateKind)(0),                   // 1: remoteagent.core.v1.DirectStateKind
@@ -2887,24 +2558,21 @@ var file_remoteagent_core_v1_transport_proto_goTypes = []any{
 	(*DirectDcStatsEvent)(nil),             // 21: remoteagent.core.v1.DirectDcStatsEvent
 	(*DirectRetryNowAction)(nil),           // 22: remoteagent.core.v1.DirectRetryNowAction
 	(*DirectRefreshDiagnosticsAction)(nil), // 23: remoteagent.core.v1.DirectRefreshDiagnosticsAction
-	(*DirectBulkTransferBeginEvent)(nil),   // 24: remoteagent.core.v1.DirectBulkTransferBeginEvent
-	(*DirectBulkTransferDoneEvent)(nil),    // 25: remoteagent.core.v1.DirectBulkTransferDoneEvent
-	(*TerminalStreamEvent)(nil),            // 26: remoteagent.core.v1.TerminalStreamEvent
-	(*DirectPreferencesLoadedEvent)(nil),   // 27: remoteagent.core.v1.DirectPreferencesLoadedEvent
-	(*DirectPcProbeReceivedEvent)(nil),     // 28: remoteagent.core.v1.DirectPcProbeReceivedEvent
-	(*DirectSignalSendEffect)(nil),         // 29: remoteagent.core.v1.DirectSignalSendEffect
-	(*DirectPcCreateEffect)(nil),           // 30: remoteagent.core.v1.DirectPcCreateEffect
-	(*DirectPcDescribeEffect)(nil),         // 31: remoteagent.core.v1.DirectPcDescribeEffect
-	(*DirectPcSetRemoteEffect)(nil),        // 32: remoteagent.core.v1.DirectPcSetRemoteEffect
-	(*DirectPcAddCandidatesEffect)(nil),    // 33: remoteagent.core.v1.DirectPcAddCandidatesEffect
-	(*DirectPcConfirmEffect)(nil),          // 34: remoteagent.core.v1.DirectPcConfirmEffect
-	(*DirectPcCloseEffect)(nil),            // 35: remoteagent.core.v1.DirectPcCloseEffect
-	(*DirectDcReadStatsEffect)(nil),        // 36: remoteagent.core.v1.DirectDcReadStatsEffect
-	(*DirectBulkRouteEffect)(nil),          // 37: remoteagent.core.v1.DirectBulkRouteEffect
-	(*TerminalReopenEffect)(nil),           // 38: remoteagent.core.v1.TerminalReopenEffect
-	(*DirectRetryNowResultEffect)(nil),     // 39: remoteagent.core.v1.DirectRetryNowResultEffect
-	(*DirectPcSendProbeEffect)(nil),        // 40: remoteagent.core.v1.DirectPcSendProbeEffect
-	(*TerminalDirectSendEffect)(nil),       // 41: remoteagent.core.v1.TerminalDirectSendEffect
+	(*TerminalStreamEvent)(nil),            // 24: remoteagent.core.v1.TerminalStreamEvent
+	(*DirectPreferencesLoadedEvent)(nil),   // 25: remoteagent.core.v1.DirectPreferencesLoadedEvent
+	(*DirectPcProbeReceivedEvent)(nil),     // 26: remoteagent.core.v1.DirectPcProbeReceivedEvent
+	(*DirectSignalSendEffect)(nil),         // 27: remoteagent.core.v1.DirectSignalSendEffect
+	(*DirectPcCreateEffect)(nil),           // 28: remoteagent.core.v1.DirectPcCreateEffect
+	(*DirectPcDescribeEffect)(nil),         // 29: remoteagent.core.v1.DirectPcDescribeEffect
+	(*DirectPcSetRemoteEffect)(nil),        // 30: remoteagent.core.v1.DirectPcSetRemoteEffect
+	(*DirectPcAddCandidatesEffect)(nil),    // 31: remoteagent.core.v1.DirectPcAddCandidatesEffect
+	(*DirectPcConfirmEffect)(nil),          // 32: remoteagent.core.v1.DirectPcConfirmEffect
+	(*DirectPcCloseEffect)(nil),            // 33: remoteagent.core.v1.DirectPcCloseEffect
+	(*DirectDcReadStatsEffect)(nil),        // 34: remoteagent.core.v1.DirectDcReadStatsEffect
+	(*TerminalReopenEffect)(nil),           // 35: remoteagent.core.v1.TerminalReopenEffect
+	(*DirectRetryNowResultEffect)(nil),     // 36: remoteagent.core.v1.DirectRetryNowResultEffect
+	(*DirectPcSendProbeEffect)(nil),        // 37: remoteagent.core.v1.DirectPcSendProbeEffect
+	(*TerminalDirectSendEffect)(nil),       // 38: remoteagent.core.v1.TerminalDirectSendEffect
 }
 var file_remoteagent_core_v1_transport_proto_depIdxs = []int32{
 	2,  // 0: remoteagent.core.v1.DirectStatsPair.local_type:type_name -> remoteagent.core.v1.DirectCandType
@@ -2935,7 +2603,7 @@ func file_remoteagent_core_v1_transport_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_transport_proto_rawDesc), len(file_remoteagent_core_v1_transport_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   37,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

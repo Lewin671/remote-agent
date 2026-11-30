@@ -501,21 +501,24 @@ class RemoteTest {
     private suspend fun refused(protocol: Int): CommandException {
         val r = client()
         r.start()
-        r.watchSession("s1").first { r.conn.isOnline && it.header.found && it.header.computerOnline }
+        val vmFlow = r.watchSession("s1")
+        vmFlow.first { r.conn.isOnline && it.header.found && it.header.computerOnline }
         daemon.putMachine("fake-mac.local", protocol)
         val wantMismatch = protocol.compareTo(PEER_PROTOCOL_VERSION)
         r.awaitUntil("machine protocol") {
             r.machineCard(daemon.id)?.protocolMismatch == wantMismatch
         }
-        try {
-            r.coreHost.pingMachine(daemon.id)
-            throw AssertionError("expected a version error")
-        } catch (e: CommandException) {
-            // Nothing was sent.
-            assertEquals(null, daemon.commands.poll(300, TimeUnit.MILLISECONDS))
-            assertFalse(e.fromDaemon)
-            return e
+        r.coreHost.renameSession("s1", "Updated Title")
+        val failed = vmFlow.first {
+            it.actions.rename.status == io.github.lewin671.remoteagent.core.proto.SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED
         }
+        // Nothing was sent.
+        assertEquals(null, daemon.commands.poll(300, TimeUnit.MILLISECONDS))
+        return CommandException(
+            failed.actions.rename.errorCode,
+            coreTextToMessageText(failed.actions.rename.errorText),
+            fromDaemon = false,
+        )
     }
 
     @Test

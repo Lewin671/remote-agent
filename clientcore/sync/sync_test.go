@@ -765,33 +765,28 @@ func TestEventsTailFirstGapFillBrokenCacheAndLRU(t *testing.T) {
 	}
 	delete(buf.pending, 1202)
 
-	// Verify LRU protection while watched/pinned vs eviction when unwatched after 60s.
-	e.HandleEvent(&corev1.Event{
-		NowMs:  now + 100,
-		MonoMs: 5_000,
-		Event:  &corev1.Event_SessionPin{SessionPin: &corev1.SessionPinEvent{SessionId: "s1", Pinned: true}},
-	})
-	e.HandleEvent(&corev1.Event{
-		NowMs:  now + 100,
-		MonoMs: 5_000,
-		Event:  &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: false}},
-	})
-	// Advance 70s and trigger sweep while still pinned -> must NOT evict.
+	// Verify LRU protection while watched vs eviction when unwatched past 60s idle.
 	e.Run(func(ctx *StepContext) {
 		e.advanceClocks(now+70_100, 75_000, nil)
 		e.trimHistory(ctx)
 	})
 	if e.Buffer("s1") == nil {
-		t.Fatalf("pinned session buffer must survive idle trim")
+		t.Fatalf("watched session buffer must survive idle trim")
 	}
-	// Unpin -> now >60s idle -> evicted!
 	e.HandleEvent(&corev1.Event{
 		NowMs:  now + 70_200,
 		MonoMs: 75_100,
-		Event:  &corev1.Event_SessionPin{SessionPin: &corev1.SessionPinEvent{SessionId: "s1", Pinned: false}},
+		Event:  &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: false}},
+	})
+	if e.Buffer("s1") == nil {
+		t.Fatalf("freshly unwatched session buffer must remain within 60s window")
+	}
+	e.Run(func(ctx *StepContext) {
+		e.advanceClocks(now+131_000, 136_000, nil)
+		e.trimHistory(ctx)
 	})
 	if e.Buffer("s1") != nil {
-		t.Fatalf("unpinned idle session buffer past 60s should be evicted")
+		t.Fatalf("unwatched idle session buffer past 60s should be evicted")
 	}
 	_ = legID
 }

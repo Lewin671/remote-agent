@@ -2306,14 +2306,38 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 		t.Fatalf("expected SyncNow to populate fresh token, got %q", tok)
 	}
 
-	// 2. Forward command (PingMachine) while sync.cachedToken is still empty (cleared by InvalidateAccountAuthForExit)
+	// 2. Forward command (OpenTerminal) while sync.cachedToken is still empty (cleared by InvalidateAccountAuthForExit)
 	// must pass finishForwardAuth (exitingAccount must be false) and emit HEALTHZ -> FORWARD.
+	c.m.sync.SecurityEngine().SeedSessionKey("sess-exit-fwd", make([]byte, 32))
+	termOpenBatch := c.Dispatch(&corev1.Event{
+		NowMs:      59_228,
+		MonoMs:     59_228,
+		RandomIds:  []string{"stream-exit-fwd-1", "req-exit-fwd-1", "att-exit-fwd-1"},
+		UnitFloats: []float64{0.5},
+		Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
+			OpId:      701,
+			SessionId: "sess-exit-fwd",
+			MachineId: machineID,
+		}},
+	})
+	var exitTermStreamID string
+	var exitTermLegID []byte
+	for _, eff := range termOpenBatch.Effects {
+		if open := eff.GetTerminalOpenSocket(); open != nil {
+			exitTermStreamID = open.StreamId
+			exitTermLegID = open.LegId
+		}
+	}
+	if exitTermStreamID == "" {
+		t.Fatal("expected TerminalOpenSocketEffect after failed exit")
+	}
 	cmdBatch := c.Dispatch(&corev1.Event{
 		NowMs:  59_230,
 		MonoMs: 59_230,
-		Event: &corev1.Event_PingMachine{PingMachine: &corev1.PingMachineAction{
-			OpId:      701,
-			MachineId: machineID,
+		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+			StreamId: exitTermStreamID,
+			LegId:    exitTermLegID,
+			Opened:   true,
 		}},
 	})
 	var sealSignOpID uint64
@@ -2337,8 +2361,8 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
 			hzOpID = rpc.OpId
 		}
-		if res := eff.GetPingMachineResult(); res != nil {
-			t.Fatalf("Forward command must NOT fail with auth error after failed exit, got %+v", res)
+		if ts := eff.GetTerminalStateChanged(); ts != nil && ts.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+			t.Fatalf("Forward command must NOT fail with auth error after failed exit, got %+v", ts)
 		}
 	}
 	if hzOpID == 0 {
@@ -2458,26 +2482,29 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	termBatch := c.Dispatch(&corev1.Event{
 		NowMs: 60_104,
 		Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
-			OpId: 903, SessionId: "sess-pipe-1", MachineId: "m-1",
+			OpId: 903, SessionId: "sess-pipe-1", MachineId: machineID,
 		}},
 	})
 	var streamID string
+	var termLegID []byte
 	for _, eff := range termBatch.Effects {
 		if open := eff.GetTerminalOpenSocket(); open != nil {
 			streamID = open.StreamId
+			termLegID = open.LegId
 		}
 	}
 	if streamID == "" {
 		t.Fatal("expected TerminalOpenSocketEffect")
 	}
 
-	// Put a Forward command in flight: PingMachine(906) -> KeySign -> HEALTHZ -> epoch -> FORWARD.
+	// Put a Forward command in flight: TerminalSocket(Opened) -> OpenTerminal -> KeySign -> HEALTHZ -> epoch -> FORWARD.
 	fwdStartBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_PingMachine{PingMachine: &corev1.PingMachineAction{
-			OpId:      906,
-			MachineId: machineID,
+		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+			StreamId: streamID,
+			LegId:    termLegID,
+			Opened:   true,
 		}},
 	})
 	var fwdSignOpID uint64
@@ -2487,14 +2514,7 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 		}
 	}
 	if fwdSignOpID == 0 {
-		for _, eff := range fwdStartBatch.Effects {
-			if r := eff.GetPingMachineResult(); r != nil {
-				t.Logf("fwdStartBatch pingRes: op=%d ok=%v code=%q errText=%+v", r.OpId, r.Ok, r.ErrorCode, r.ErrorText)
-			} else {
-				t.Logf("fwdStartBatch eff: %T", eff.Effect)
-			}
-		}
-		t.Fatal("expected SecurityKeySignEffect for Forward command 906")
+		t.Fatal("expected SecurityKeySignEffect for Forward OpenTerminal command")
 	}
 	fwdHzBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
@@ -2629,7 +2649,7 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 		Event: &corev1.Event_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}},
 	})
 
-	var sawImgCancel, sawPushCancel, sawFwdCancel, sawPrefsPutCancel, sawFwdSettled, sawImgSettled, sawImg401Settled, sawPushSettled, sawPushAuthSettled, sawTermClose, sawTermClosed, sawRuntimeInactive bool
+	var sawImgCancel, sawPushCancel, sawFwdCancel, sawPrefsPutCancel, sawImgSettled, sawImg401Settled, sawPushSettled, sawPushAuthSettled, sawTermClose, sawTermClosed, sawRuntimeInactive bool
 	for _, eff := range resetBatch.Effects {
 		if cxl := eff.GetRelayRpcCancel(); cxl != nil {
 			if cxl.OpId == imgRpcOpID {
@@ -2644,9 +2664,6 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 			if cxl.OpId == prefsPutRpcOpID {
 				sawPrefsPutCancel = true
 			}
-		}
-		if cmdRes := eff.GetPingMachineResult(); cmdRes != nil && cmdRes.OpId == 906 && !cmdRes.Ok {
-			sawFwdSettled = true
 		}
 		if img := eff.GetSessionImageLoaded(); img != nil && img.Status == corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR {
 			if img.OpId == 901 && img.ErrorCode == "canceled" {
@@ -2675,9 +2692,9 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 			sawRuntimeInactive = true
 		}
 	}
-	if !sawImgCancel || !sawPushCancel || !sawFwdCancel || !sawPrefsPutCancel || !sawFwdSettled || !sawImgSettled || !sawImg401Settled || !sawPushSettled || !sawPushAuthSettled || !sawTermClose || !sawTermClosed || !sawRuntimeInactive {
-		t.Fatalf("incomplete exit cleanup: imgCancel=%v pushCancel=%v fwdCancel=%v prefsPutCancel=%v fwdSettled=%v imgSettled=%v img401Settled=%v pushSettled=%v pushAuthSettled=%v termClose=%v termClosed=%v runtimeInactive=%v",
-			sawImgCancel, sawPushCancel, sawFwdCancel, sawPrefsPutCancel, sawFwdSettled, sawImgSettled, sawImg401Settled, sawPushSettled, sawPushAuthSettled, sawTermClose, sawTermClosed, sawRuntimeInactive)
+	if !sawImgCancel || !sawPushCancel || !sawFwdCancel || !sawPrefsPutCancel || !sawImgSettled || !sawImg401Settled || !sawPushSettled || !sawPushAuthSettled || !sawTermClose || !sawTermClosed || !sawRuntimeInactive {
+		t.Fatalf("incomplete exit cleanup: imgCancel=%v pushCancel=%v fwdCancel=%v prefsPutCancel=%v imgSettled=%v img401Settled=%v pushSettled=%v pushAuthSettled=%v termClose=%v termClosed=%v runtimeInactive=%v",
+			sawImgCancel, sawPushCancel, sawFwdCancel, sawPrefsPutCancel, sawImgSettled, sawImg401Settled, sawPushSettled, sawPushAuthSettled, sawTermClose, sawTermClosed, sawRuntimeInactive)
 	}
 
 	// Post-reset invariants: token cache cleared, all op_id counters monotonic.
@@ -2700,12 +2717,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	cHz.Dispatch(&corev1.Event{
 		NowMs: 70_010,
 		Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
-			RandomIds:   []string{"req-hz-only-1", "att-hz-only-1"},
+			RandomIds:   []string{"stream-hz-only-1", "req-hz-only-1", "att-hz-only-1"},
 			UnitFloats:  []float64{0.4},
 			RandomBytes: randBytes,
 		}},
 	})
 	cHz.m.sync.SecurityEngine().SetAuthToken("active-hz-token", 999_999_999)
+	cHz.m.sync.SecurityEngine().SeedSessionKey("sess-hz-only-1", make([]byte, 32))
 	cHz.Dispatch(&corev1.Event{
 		NowMs:  70_020,
 		MonoMs: 70_020,
@@ -2713,12 +2731,33 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 		},
 	})
+	hzTermOpenBatch := cHz.Dispatch(&corev1.Event{
+		NowMs:  70_025,
+		MonoMs: 70_025,
+		Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
+			OpId:      907,
+			SessionId: "sess-hz-only-1",
+			MachineId: hzMachineID,
+		}},
+	})
+	var hzTermStreamID string
+	var hzTermLegID []byte
+	for _, eff := range hzTermOpenBatch.Effects {
+		if open := eff.GetTerminalOpenSocket(); open != nil {
+			hzTermStreamID = open.StreamId
+			hzTermLegID = open.LegId
+		}
+	}
+	if hzTermStreamID == "" {
+		t.Fatal("expected TerminalOpenSocketEffect for Healthz-waiting command 907")
+	}
 	hzCmdBatch := cHz.Dispatch(&corev1.Event{
 		NowMs:  70_030,
 		MonoMs: 70_030,
-		Event: &corev1.Event_PingMachine{PingMachine: &corev1.PingMachineAction{
-			OpId:      907,
-			MachineId: hzMachineID,
+		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+			StreamId: hzTermStreamID,
+			LegId:    hzTermLegID,
+			Opened:   true,
 		}},
 	})
 	var hzSignOpID uint64
@@ -2755,7 +2794,8 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 		if cxl := eff.GetRelayRpcCancel(); cxl != nil && cxl.OpId == healthzOpID {
 			sawHzCancel = true
 		}
-		if cmdRes := eff.GetPingMachineResult(); cmdRes != nil && cmdRes.OpId == 907 && !cmdRes.Ok && cmdRes.ErrorCode == "canceled" {
+		if ts := eff.GetTerminalStateChanged(); ts != nil && ts.OpId == 907 &&
+			ts.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 			sawHzWaiterSettled = true
 		}
 	}

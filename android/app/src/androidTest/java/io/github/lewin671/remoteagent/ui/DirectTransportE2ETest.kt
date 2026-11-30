@@ -17,8 +17,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.lewin671.remoteagent.MainActivity
 import io.github.lewin671.remoteagent.RaApp
+import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.DirectPathChoice
 import io.github.lewin671.remoteagent.core.proto.DirectRouteState
+import io.github.lewin671.remoteagent.core.proto.MachineLatencyState
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.transport.RtcDataChannel
 import io.github.lewin671.remoteagent.core.transport.RtcDataChannelListener
@@ -349,12 +351,29 @@ class DirectTransportE2ETest {
             waitText("ms", 15_000)
             ui.onNodeWithText("完成").performClick()
 
-            // Four Negative Cases via semantic PingMachine
+            suspend fun probeMachine() {
+                remote.coreHost.startConnCheck()
+                remote.coreHost.reportConnCheckStatus(ConnProbeState.CONN_PROBE_STATE_WORKING, 1)
+                val deadline = System.currentTimeMillis() + 15_000
+                while (System.currentTimeMillis() < deadline) {
+                    val done = remote.coreHost.snapshotSettingsView().machinesList.any {
+                        it.machineId == machineId &&
+                            it.hasLatency() &&
+                            it.latency.state != MachineLatencyState.MACHINE_LATENCY_STATE_NOT_CHECKED &&
+                            it.latency.state != MachineLatencyState.MACHINE_LATENCY_STATE_MEASURING
+                    }
+                    if (done) break
+                    delay(50)
+                }
+                remote.coreHost.stopConnCheck()
+            }
+
+            // Four Negative Cases via semantic ConnCheck ProbeLatency
             ctrlPost(ctrlBase, "/set-relay-delay", JSONObject().put("ms", 0).put("bulkMs", 150).put("resetCount", true))
             remote.setDirectEnabled(machineId, false)
             delay(500)
             assertEquals(DirectPathChoice.DIRECT_PATH_CHOICE_RELAY, remote.filePath(machineId))
-            remote.coreHost.pingMachine(machineId)
+            probeMachine()
             remote.setDirectEnabled(machineId, true)
             waitDirectReady(25_000)
 
@@ -370,7 +389,7 @@ class DirectTransportE2ETest {
             }
             delay(6_000)
             assertFalse("Remote DirectPolicy=Off must keep Direct disabled", isDirectConnected())
-            remote.coreHost.pingMachine(machineId)
+            probeMachine()
             ctrlPost(ctrlBase, "/set-direct-policy", JSONObject().put("machineId", machineId).put("enabled", true))
             remote.setDirectEnabled(machineId, false)
             delay(200)
@@ -383,7 +402,7 @@ class DirectTransportE2ETest {
             remote.setDirectEnabled(machineId, true)
             waitDirectReady(25_000)
             assertTrue("STUN unreachable must not block a path that connects", isDirectConnected())
-            remote.coreHost.pingMachine(machineId)
+            probeMachine()
             ctrlPost(ctrlBase, "/stun-control", JSONObject().put("enabled", true))
             remote.setDirectEnabled(machineId, false)
             delay(300)
@@ -396,7 +415,7 @@ class DirectTransportE2ETest {
             remote.setDirectEnabled(machineId, true)
             delay(12_000)
             assertFalse("UDP dropped must stay on relay", isDirectConnected())
-            remote.coreHost.pingMachine(machineId)
+            probeMachine()
             rtcWrapper.blockUdp = false
             remote.setDirectEnabled(machineId, false)
             delay(300)

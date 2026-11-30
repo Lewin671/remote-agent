@@ -2598,258 +2598,31 @@ func TestSessionModelChoiceMaxEffortHint(t *testing.T) {
 	}
 }
 
-func TestPingAndCancelMachineOneShot(t *testing.T) {
+func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	c := bootstrapReadyApp(t, []*corev1.DemoMachine{
 		testrelay.DemoMachine("m-on", true, 0, &v1.MachineMeta{Hostname: "Box", ProtocolVersion: sync.PeerVersion}),
+		testrelay.DemoMachine("m-on-2", true, 0, &v1.MachineMeta{Hostname: "Box2", ProtocolVersion: sync.PeerVersion}),
 	}, nil)
-	now := int64(1_791_078_061_000)
-
-	// 1. Invalid argument (missing machine_id) settles immediately with ok=false.
-	badBatch := c.Dispatch(&corev1.Event{
-		NowMs: now,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 1},
-		},
-	})
-	var badRes *corev1.PingMachineResultEffect
-	for _, ef := range badBatch.GetEffects() {
-		if r := ef.GetPingMachineResult(); r != nil {
-			badRes = r
-		}
-	}
-	if badRes == nil || badRes.Ok || badRes.OpId != 1 || badRes.ErrorCode != "invalid_argument" || badRes.GetErrorText().GetKey() != text.KeyErrorsInvalidCommand {
-		t.Fatalf("expected immediate invalid_argument result with error_text, got %+v", badRes)
-	}
-
-	// 1b. Settled daemon error without error_message still populates fallback error_text.
-	runErrBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 5,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 11, MachineId: "m-on"},
-		},
-	})
-	var dcErr *corev1.DispatchCommandEffect
-	for _, ef := range runErrBatch.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
-			dcErr = d
-		}
-	}
-	if dcErr == nil {
-		t.Fatalf("expected DispatchCommandEffect for op 11")
-	}
-	errDoneBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 8,
-		Event: &corev1.Event_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:         dcErr.RequestId,
-				AttemptId:         dcErr.AttemptId,
-				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				Signed:            true,
-				HashesMatch:       true,
-				AttemptBound:      true,
-				OuterMatchesInner: true,
-				OuterOutcome:      "executed",
-				OuterReason:       "failed",
-				RawResult: testrelay.MustRaw(&v1.CommandResult{
-					Outcome:         "executed",
-					Reason:          "failed",
-					ResultAvailable: true,
-					ErrorCode:       "failed",
-				}),
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_060_040,
+		Event: &corev1.Event_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "dev-1",
+					AuthorityDeviceId: "dev-1",
+					LeaseEndMs:        1_791_164_460_000,
+					TrustedMachineIds: []string{"m-on", "m-on-2"},
+					TrustedClientIds:  []string{"dev-1"},
+				},
 			},
 		},
 	})
-	var errRes *corev1.PingMachineResultEffect
-	for _, ef := range errDoneBatch.GetEffects() {
-		if r := ef.GetPingMachineResult(); r != nil {
-			errRes = r
-		}
-	}
-	if errRes == nil || errRes.Ok || errRes.OpId != 11 || errRes.GetErrorText() == nil {
-		t.Fatalf("expected non-nil error_text on daemon error without message, got %+v", errRes)
-	}
-
-	// 2. Valid one-shot ping dispatches and settles with ok=true.
-	runBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 2, MachineId: "m-on"},
-		},
-	})
-	var dc *corev1.DispatchCommandEffect
-	for _, ef := range runBatch.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
-			dc = d
-		}
-	}
-	if dc == nil {
-		t.Fatalf("expected DispatchCommandEffect, got %+v", runBatch.GetEffects())
-	}
-	doneBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 50,
-		Event: &corev1.Event_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:         dc.RequestId,
-				AttemptId:         dc.AttemptId,
-				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				Signed:            true,
-				HashesMatch:       true,
-				AttemptBound:      true,
-				OuterMatchesInner: true,
-				OuterOutcome:      "executed",
-				OuterReason:       "ok",
-				RawResult: testrelay.MustRaw(&v1.CommandResult{
-					Outcome:         "executed",
-					Reason:          "ok",
-					ResultAvailable: true,
-					Kind:            &v1.CommandResult_GetSettings{GetSettings: &v1.GetSettingsResponse{}},
-				}),
-			},
-		},
-	})
-	var okRes *corev1.PingMachineResultEffect
-	for _, ef := range doneBatch.GetEffects() {
-		if r := ef.GetPingMachineResult(); r != nil {
-			okRes = r
-		}
-	}
-	if okRes == nil || !okRes.Ok || okRes.OpId != 2 {
-		t.Fatalf("expected ok result for op 2, got %+v", okRes)
-	}
-
-	// 3. Canceled one-shot ping suppresses late CommandOutcome.
-	runBatch2 := c.Dispatch(&corev1.Event{
-		NowMs: now + 100,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 3, MachineId: "m-on"},
-		},
-	})
-	var dc2 *corev1.DispatchCommandEffect
-	for _, ef := range runBatch2.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
-			dc2 = d
-		}
-	}
-	if dc2 == nil {
-		t.Fatalf("expected DispatchCommandEffect for op 3")
-	}
-	cancelBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 110,
-		Event: &corev1.Event_CancelPingMachine{
-			CancelPingMachine: &corev1.CancelPingMachineAction{OpId: 3},
-		},
-	})
-	var cancelEff *corev1.CancelDispatchEffect
-	for _, ef := range cancelBatch.GetEffects() {
-		if cd := ef.GetCancelDispatch(); cd != nil {
-			cancelEff = cd
-		}
-	}
-	if cancelEff == nil || cancelEff.RequestId != dc2.RequestId {
-		t.Fatalf("expected CancelDispatchEffect for %q, got %+v", dc2.RequestId, cancelBatch.GetEffects())
-	}
-	lateBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 120,
-		Event: &corev1.Event_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:         dc2.RequestId,
-				AttemptId:         dc2.AttemptId,
-				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				Signed:            true,
-				HashesMatch:       true,
-				AttemptBound:      true,
-				OuterMatchesInner: true,
-				OuterOutcome:      "executed",
-				OuterReason:       "ok",
-				RawResult:         testrelay.MustRaw(&v1.CommandResult{Outcome: "executed", Reason: "ok", ResultAvailable: true}),
-			},
-		},
-	})
-	for _, ef := range lateBatch.GetEffects() {
-		if ef.GetPingMachineResult() != nil {
-			t.Fatalf("canceled one-shot ping must not emit result effect: %+v", ef)
-		}
-	}
-
-	// 4. Canceling one of two concurrent identical pings cancels only its own request_id.
-	runA := c.Dispatch(&corev1.Event{
-		NowMs: now + 200,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 4, MachineId: "m-on"},
-		},
-	})
-	runB := c.Dispatch(&corev1.Event{
-		NowMs: now + 201,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 5, MachineId: "m-on"},
-		},
-	})
-	var dcA, dcB *corev1.DispatchCommandEffect
-	for _, ef := range runA.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
-			dcA = d
-		}
-	}
-	for _, ef := range runB.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
-			dcB = d
-		}
-	}
-	if dcA == nil || dcB == nil || dcA.RequestId == dcB.RequestId {
-		t.Fatalf("expected two distinct dispatches, got %+v and %+v", dcA, dcB)
-	}
-	cancelA := c.Dispatch(&corev1.Event{
-		NowMs: now + 210,
-		Event: &corev1.Event_CancelPingMachine{
-			CancelPingMachine: &corev1.CancelPingMachineAction{OpId: 4},
-		},
-	})
-	var canceledIDs []string
-	for _, ef := range cancelA.GetEffects() {
-		if cd := ef.GetCancelDispatch(); cd != nil {
-			canceledIDs = append(canceledIDs, cd.RequestId)
-		}
-	}
-	if len(canceledIDs) != 1 || canceledIDs[0] != dcA.RequestId {
-		t.Fatalf("expected CancelDispatchEffect only for %q, got %v", dcA.RequestId, canceledIDs)
-	}
-	doneB := c.Dispatch(&corev1.Event{
-		NowMs: now + 220,
-		Event: &corev1.Event_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:         dcB.RequestId,
-				AttemptId:         dcB.AttemptId,
-				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				Signed:            true,
-				HashesMatch:       true,
-				AttemptBound:      true,
-				OuterMatchesInner: true,
-				OuterOutcome:      "executed",
-				OuterReason:       "ok",
-				RawResult:         testrelay.MustRaw(&v1.CommandResult{Outcome: "executed", Reason: "ok", ResultAvailable: true}),
-			},
-		},
-	})
-	var resB *corev1.PingMachineResultEffect
-	for _, ef := range doneB.GetEffects() {
-		if r := ef.GetPingMachineResult(); r != nil {
-			resB = r
-		}
-	}
-	if resB == nil || !resB.Ok || resB.OpId != 5 {
-		t.Fatalf("expected concurrent op 5 to still succeed, got %+v", resB)
-	}
-}
-
-func TestPingMachineSkipConnectivityPreflight(t *testing.T) {
-	c := bootstrapReadyApp(t, []*corev1.DemoMachine{
-		testrelay.DemoMachine("m-off", false, 0, &v1.MachineMeta{Hostname: "Box", ProtocolVersion: sync.PeerVersion}),
-	}, nil)
 	now := int64(1_791_078_061_000)
 
 	// Drop the stream so Connection transitions away from ConnConnected (reconnecting).
 	c.Dispatch(&corev1.Event{
-		NowMs: now,
+		NowMs: now + 10,
 		Event: &corev1.Event_StreamClosed{
 			StreamClosed: &corev1.StreamClosedEvent{LegId: 1},
 		},
@@ -2866,10 +2639,10 @@ func TestPingMachineSkipConnectivityPreflight(t *testing.T) {
 
 	// Normal semantic commands fail connectivity preflight while reconnecting with no DispatchCommandEffect.
 	blocked := c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
+		NowMs: now + 20,
 		Event: &corev1.Event_ToggleMachineAgent{
 			ToggleMachineAgent: &corev1.ToggleMachineAgentEvent{
-				MachineId: "m-off",
+				MachineId: "m-on",
 				Agent:     v1.Agent_AGENT_CODEX,
 				Enabled:   true,
 			},
@@ -2881,87 +2654,83 @@ func TestPingMachineSkipConnectivityPreflight(t *testing.T) {
 		}
 	}
 
-	// Semantic PingMachineAction bypasses connectivity preflight and supports cancellation.
-	pinged := c.Dispatch(&corev1.Event{
-		NowMs: now + 50,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{
-				OpId:      10,
-				MachineId: "m-off",
+	// ConnCheck ProbeLatency bypasses connectivity preflight on both machines; timing out m-on cancels only m-on's request_id,
+	// and ConnCheckStop cancels the remaining m-on-2 request_id.
+	c.Dispatch(&corev1.Event{
+		NowMs:  now + 30,
+		MonoMs: 2_000,
+		Event: &corev1.Event_ConnCheckStart{
+			ConnCheckStart: &corev1.ConnCheckStartEvent{},
+		},
+	})
+	probeBatch := c.Dispatch(&corev1.Event{
+		NowMs:  now + 35,
+		MonoMs: 2_005,
+		Event: &corev1.Event_ConnCheckStatus{
+			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
+				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
+				LatencyMs:   12,
 			},
 		},
 	})
-	var pingDC *corev1.DispatchCommandEffect
-	for _, ef := range pinged.GetEffects() {
+	var dc1, dc2 *corev1.DispatchCommandEffect
+	var echoTimer1 *corev1.ScheduleTimerEffect
+	for _, ef := range probeBatch.GetEffects() {
 		if d := ef.GetDispatchCommand(); d != nil {
-			pingDC = d
+			switch d.MachineId {
+			case "m-on":
+				dc1 = d
+			case "m-on-2":
+				dc2 = d
+			}
 		}
-		if r := ef.GetPingMachineResult(); r != nil {
-			t.Fatalf("expected PingMachine not to fail in preflight, got %+v", r)
-		}
-	}
-	if pingDC == nil {
-		t.Fatalf("expected DispatchCommandEffect for PingMachine, got %+v", pinged.GetEffects())
-	}
-	var pingCmd v1.Command
-	if err := proto.Unmarshal(pingDC.CommandBytes, &pingCmd); err != nil || pingCmd.GetGetSettings() == nil {
-		t.Fatalf("expected PingMachine to dispatch GetSettings, err=%v cmd=%+v", err, &pingCmd)
-	}
-	pingDone := c.Dispatch(&corev1.Event{
-		NowMs: now + 60,
-		Event: &corev1.Event_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:         pingDC.RequestId,
-				AttemptId:         pingDC.AttemptId,
-				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				Signed:            true,
-				HashesMatch:       true,
-				AttemptBound:      true,
-				OuterMatchesInner: true,
-				OuterOutcome:      "executed",
-				OuterReason:       "ok",
-				RawResult:         testrelay.MustRaw(&v1.CommandResult{Outcome: "executed", Reason: "ok", ResultAvailable: true}),
-			},
-		},
-	})
-	var pingOK *corev1.PingMachineResultEffect
-	for _, ef := range pingDone.GetEffects() {
-		if r := ef.GetPingMachineResult(); r != nil {
-			pingOK = r
+		if st := ef.GetScheduleTimer(); st != nil && st.Key == "conncheck:echo:1:m-on" {
+			echoTimer1 = st
 		}
 	}
-	if pingOK == nil || !pingOK.Ok || pingOK.OpId != 10 {
-		t.Fatalf("expected ping op 10 to succeed, got %+v", pingOK)
+	if dc1 == nil || dc2 == nil || dc1.RequestId == dc2.RequestId || echoTimer1 == nil {
+		t.Fatalf("expected two ConnCheck ProbeLatency dispatches and echo timer, got dc1=%+v dc2=%+v timer=%+v", dc1, dc2, echoTimer1)
+	}
+	var probeCmd v1.Command
+	if err := proto.Unmarshal(dc1.CommandBytes, &probeCmd); err != nil || probeCmd.GetProbeLatency() == nil {
+		t.Fatalf("expected ConnCheck to dispatch ProbeLatency, err=%v cmd=%+v", err, &probeCmd)
 	}
 
-	pingCanceled := c.Dispatch(&corev1.Event{
-		NowMs: now + 70,
-		Event: &corev1.Event_PingMachine{
-			PingMachine: &corev1.PingMachineAction{OpId: 11, MachineId: "m-off"},
+	timeout1Batch := c.Dispatch(&corev1.Event{
+		NowMs:  now + 38,
+		MonoMs: 2_008,
+		Event: &corev1.Event_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: echoTimer1.TimerId,
+				Kind:    echoTimer1.Kind,
+				Key:     echoTimer1.Key,
+			},
 		},
 	})
-	var cancelReqID string
-	for _, ef := range pingCanceled.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
-			cancelReqID = d.RequestId
+	var canceledIDs []string
+	for _, ef := range timeout1Batch.GetEffects() {
+		if cd := ef.GetCancelDispatch(); cd != nil {
+			canceledIDs = append(canceledIDs, cd.RequestId)
 		}
 	}
-	if cancelReqID == "" {
-		t.Fatalf("expected DispatchCommandEffect for ping op 11")
+	if len(canceledIDs) != 1 || canceledIDs[0] != dc1.RequestId {
+		t.Fatalf("expected CancelDispatchEffect only for %q, got %v", dc1.RequestId, canceledIDs)
 	}
-	cancelBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 75,
-		Event: &corev1.Event_CancelPingMachine{
-			CancelPingMachine: &corev1.CancelPingMachineAction{OpId: 11},
+
+	stopBatch := c.Dispatch(&corev1.Event{
+		NowMs:  now + 40,
+		MonoMs: 2_010,
+		Event: &corev1.Event_ConnCheckStop{
+			ConnCheckStop: &corev1.ConnCheckStopEvent{},
 		},
 	})
-	var sawCancel bool
-	for _, ef := range cancelBatch.GetEffects() {
-		if cd := ef.GetCancelDispatch(); cd != nil && cd.RequestId == cancelReqID {
-			sawCancel = true
+	var sawCancel2 bool
+	for _, ef := range stopBatch.GetEffects() {
+		if cd := ef.GetCancelDispatch(); cd != nil && cd.RequestId == dc2.RequestId {
+			sawCancel2 = true
 		}
 	}
-	if !sawCancel {
-		t.Fatalf("expected CancelDispatchEffect for canceled ping op 11, got %+v", cancelBatch.GetEffects())
+	if !sawCancel2 {
+		t.Fatalf("expected CancelDispatchEffect for stopped ConnCheck probe %q, got %+v", dc2.RequestId, stopBatch.GetEffects())
 	}
 }

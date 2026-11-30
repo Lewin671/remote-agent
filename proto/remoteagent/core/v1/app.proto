@@ -254,15 +254,6 @@ message SessionWatchEvent {
   bool watched = 2;
 }
 
-message SessionPinEvent {
-  string session_id = 1;
-  bool pinned = 2;
-}
-
-message RetrySessionEventsAction {
-  string session_id = 1;
-}
-
 message FetchSessionAction {
   string session_id = 1;
 }
@@ -275,16 +266,6 @@ message DirectEventsReceivedEvent {
   uint64 pc_id = 4;
   string sender = 5;
   repeated bytes raw_envelopes = 11;
-}
-
-message SessionScheduleHint {
-  string session_id = 1;
-  string schedule_name = 2;
-  bool unread = 3;
-}
-
-message SessionScheduleHintsEvent {
-  repeated SessionScheduleHint hints = 1;
 }
 
 message HomeSetScopeAction {
@@ -374,8 +355,8 @@ message NewSessionSubmitAction {
 }
 
 message Event {
-  reserved 8, 12 to 19, 55, 200, 203, 204, 216, 424 to 430, 457, 462;
-  reserved "token_result", "stream_frame", "lists_fetched", "sessions_page_fetched", "session_by_id_fetched", "events_page_fetched", "account_prefs_fetched", "account_prefs_put_result", "devices_fetched", "new_session_set_prompt", "session_submit_command", "run_machine_command", "cancel_machine_command", "shared_file_local_state", "terminal_direct_open", "terminal_direct_close", "terminal_direct_leg", "terminal_direct_input", "terminal_direct_output", "terminal_direct_confirm_rebuild", "relay_pipe_config", "security_op_request", "security_rpc_result";
+  reserved 8, 12 to 19, 22, 23, 26, 55, 200, 203, 204, 216, 394, 395, 418, 419, 424 to 430, 457, 462;
+  reserved "token_result", "stream_frame", "lists_fetched", "sessions_page_fetched", "session_by_id_fetched", "events_page_fetched", "account_prefs_fetched", "account_prefs_put_result", "devices_fetched", "session_pin", "retry_session_events", "session_schedule_hints", "new_session_set_prompt", "session_submit_command", "run_machine_command", "cancel_machine_command", "shared_file_local_state", "ping_machine", "cancel_ping_machine", "direct_bulk_transfer_begin", "direct_bulk_transfer_done", "terminal_direct_open", "terminal_direct_close", "terminal_direct_leg", "terminal_direct_input", "terminal_direct_output", "terminal_direct_confirm_rebuild", "relay_pipe_config", "security_op_request", "security_rpc_result";
   oneof event {
     LocalCalendar clock_updated = 1;
     EntropyProvided entropy_provided = 2;
@@ -389,10 +370,7 @@ message Event {
     StreamClosedEvent stream_closed = 11;
     CommandOutcomeEvent command_outcome = 20;
     SessionWatchEvent session_watch = 21;
-    SessionPinEvent session_pin = 22;
-    RetrySessionEventsAction retry_session_events = 23;
     FetchSessionAction fetch_session = 24;
-    SessionScheduleHintsEvent session_schedule_hints = 26;
     DirectEventsReceivedEvent direct_events_received = 27;
     HomeSetScopeAction home_set_scope = 30;
     HomeSetFilterAction home_set_filter = 31;
@@ -444,8 +422,6 @@ message Event {
     NewSessionCloseAction new_session_close = 391;
     ScheduleCacheWrittenEvent schedule_cache_written = 392;
     UsageCacheWrittenEvent usage_cache_written = 393;
-    PingMachineAction ping_machine = 394;
-    CancelPingMachineAction cancel_ping_machine = 395;
     ConnCheckStartEvent conn_check_start = 396;
     ConnCheckStopEvent conn_check_stop = 397;
     UpdateClientNameEvent update_client_name = 370;
@@ -572,8 +548,6 @@ message Event {
     DirectDcStatsEvent direct_dc_stats = 415;
     DirectRetryNowAction direct_retry_now = 416;
     DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 417;
-    DirectBulkTransferBeginEvent direct_bulk_transfer_begin = 418;
-    DirectBulkTransferDoneEvent direct_bulk_transfer_done = 419;
     TerminalStreamEvent terminal_stream = 420;
     DirectPreferencesLoadedEvent direct_preferences_loaded = 421;
     TerminalHistoryEvent terminal_history = 422;
@@ -803,25 +777,9 @@ message RequestEntropyEffect {
   int32 min_random_bytes = 3;
 }
 
-message PingMachineAction {
-  uint64 op_id = 1;
-  string machine_id = 2;
-}
-
-message CancelPingMachineAction {
-  uint64 op_id = 1;
-}
-
-message PingMachineResultEffect {
-  uint64 op_id = 1;
-  bool ok = 2;
-  string error_code = 3;
-  Text error_text = 4;
-}
-
 message Effect {
-  reserved 4, 5, 12, 16, 18, 41, 118, 119, 120, 136, 141;
-  reserved "ensure_token", "discard_token", "rpc", "attachments_settled", "run_machine_command_result", "session_resend_attachments", "terminal_direct_deliver", "terminal_direct_attach_relay", "terminal_direct_state", "security_op_result", "security_rpc";
+  reserved 4, 5, 12, 16, 18, 41, 90, 111, 118, 119, 120, 136, 141;
+  reserved "ensure_token", "discard_token", "rpc", "attachments_settled", "run_machine_command_result", "session_resend_attachments", "ping_machine_result", "direct_bulk_route", "terminal_direct_deliver", "terminal_direct_attach_relay", "terminal_direct_state", "security_op_result", "security_rpc";
   oneof effect {
     RenderEffect render = 1;
     OpenStreamEffect open_stream = 2;
@@ -866,7 +824,6 @@ message Effect {
     AttachmentReadChunkEffect attachment_read_chunk = 87;
     AttachmentReleaseLocalEffect attachment_release_local = 88;
     ScheduleWriteCacheEffect schedule_write_cache = 89;
-    PingMachineResultEffect ping_machine_result = 90;
     SessionRestoreComposerEffect session_restore_composer = 40;
     SharedFileScanLocalEffect shared_file_scan_local = 42;
     SharedFileInspectDiskEffect shared_file_inspect_disk = 43;
@@ -891,7 +848,6 @@ message Effect {
     DirectPcConfirmEffect direct_pc_confirm = 107;
     DirectPcCloseEffect direct_pc_close = 108;
     DirectDcReadStatsEffect direct_dc_read_stats = 109;
-    DirectBulkRouteEffect direct_bulk_route = 111;
     TerminalReopenEffect terminal_reopen = 112;
     DirectRetryNowResultEffect direct_retry_now_result = 113;
     TerminalHistorySendRequestEffect terminal_history_send_request = 114;
