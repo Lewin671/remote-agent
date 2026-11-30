@@ -20,7 +20,7 @@ import {
 } from "./test/stored-security-fixture";
 import { GoSecurityFixture, recordFromJSON } from "./test/security-fixture";
 import vectors from "../../internal/deviceauth/testdata/domain-v3.json";
-import { pushContent } from "./sw-notify";
+import { pushContent, resolveCachedCoreWasm } from "./sw-notify";
 import rawSource from "./sw.js?raw";
 
 afterEach(() => { localeStore.overrideForTesting(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -224,4 +224,29 @@ it.each(["zh-CN","en"] as const)("receives verified machine-scoped data-only pus
  expect(result.body).toBe(locale==="en"?"Clean up now or sessions may not start.":"现在清理，否则会话可能启动不了。");
  expect((await pushContent({...payload,machine:"other"})).machineId).toBeUndefined();
  env.signature[0]^=1;expect((await pushContent({...payload,content:btoa(String.fromCharCode(...toBinary(EnvelopeSchema,env)))})).machineId).toBeUndefined();
+});
+
+it("reassembles split core.wasm parts in exact index order and rejects incomplete multi-part sets", async () => {
+  const entries = new Map<string, Response>();
+  const fakeCache = {
+    match: async (req: RequestInfo | URL) => {
+      const path = typeof req === "string" ? req : req instanceof URL ? req.pathname : new URL(req.url).pathname;
+      return entries.get(path)?.clone();
+    },
+    keys: async () => [...entries.keys()].map((p) => new Request("https://app.example.com" + p)),
+  };
+
+  entries.set("/", new Response('<meta name="app-files" content="/assets/core-a1b2c3d4-01-02-BBBBBBBB.wasm /assets/core-a1b2c3d4-00-02-AAAAAAAA.wasm">'));
+  entries.set("/assets/core-a1b2c3d4-00-02-AAAAAAAA.wasm", new Response(new Uint8Array([0, 97, 115, 109])));
+  entries.set("/assets/core-deadbeef-01-02-CCCCCCCC.wasm", new Response(new Uint8Array([9, 9, 9, 9])));
+  await expect(resolveCachedCoreWasm(fakeCache)).rejects.toThrow("core wasm unavailable");
+
+  entries.set("/assets/core-a1b2c3d4-01-02-BBBBBBBB.wasm", new Response(new Uint8Array([1, 0, 0, 0])));
+  const res = await resolveCachedCoreWasm(fakeCache);
+  expect(res.headers.get("content-type")).toBe("application/wasm");
+  expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+
+  entries.delete("/");
+  const fallbackRes = await resolveCachedCoreWasm(fakeCache);
+  expect(new Uint8Array(await fallbackRes.arrayBuffer())).toEqual(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
 });

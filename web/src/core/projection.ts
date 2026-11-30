@@ -75,6 +75,75 @@ export class WasmAppCore {
   }
 }
 
+/**
+ * Joins one or more ordered WASM HTTP/Cache responses into a single streaming
+ * `application/wasm` Response so static hosts with per-file limits (e.g. 25 MiB
+ * on Cloudflare Pages) can serve large WASM binaries as content-hashed parts
+ * without giving up `WebAssembly.instantiateStreaming`.
+ */
+export async function concatWasmResponses(
+  sources: readonly Promise<Response | undefined>[],
+): Promise<Response> {
+  if (sources.length === 0) {
+    throw new Error("core wasm unavailable");
+  }
+  const resolved = await Promise.all(sources);
+  for (const res of resolved) {
+    if (!res) throw new Error("core wasm unavailable");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  }
+  const parts = resolved as Response[];
+  if (parts.length === 1 && parts[0].headers.get("content-type")?.includes("application/wasm")) {
+    return parts[0];
+  }
+  let index = 0;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      while (index < parts.length) {
+        if (!reader) {
+          const body = parts[index].body;
+          if (!body) {
+            const buf = new Uint8Array(await parts[index].arrayBuffer());
+            index++;
+            if (buf.byteLength > 0) {
+              controller.enqueue(buf);
+              return;
+            }
+            continue;
+          }
+          reader = body.getReader();
+        }
+        const { done, value } = await reader.read();
+        if (!done) {
+          if (value && value.byteLength > 0) {
+            controller.enqueue(value);
+            return;
+          }
+          continue;
+        }
+        reader.releaseLock();
+        reader = undefined;
+        index++;
+      }
+      controller.close();
+    },
+    async cancel(reason) {
+      if (reader) {
+        await reader.cancel(reason).catch(() => undefined);
+        reader = undefined;
+      }
+      for (let i = index + 1; i < parts.length; i++) {
+        await parts[i].body?.cancel(reason).catch(() => undefined);
+      }
+    },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { "Content-Type": "application/wasm" },
+  });
+}
+
 export class RemoteAgentCore {
   private readonly api: CoreWasmApi;
 

@@ -17,6 +17,104 @@ const themeScript = readFileSync(new URL("./index.html", import.meta.url), "utf8
 const themeHash = createHash("sha256").update(themeScript).digest("base64");
 const policy = contentSecurityPolicy(themeHash);
 
+const CORE_WASM_VIRTUAL_ID = "virtual:core-wasm-urls";
+const RESOLVED_CORE_WASM_VIRTUAL_ID = "\0" + CORE_WASM_VIRTUAL_ID;
+const CORE_WASM_PATH = fileURLToPath(new URL("../build/core/web/core.wasm", import.meta.url));
+// Cloudflare Pages rejects individual static assets above 25 MiB; cap built
+// files at 24 MiB and split core.wasm into <=16 MiB content-hashed parts.
+const MAX_PAGES_ASSET_BYTES = 24 * 1024 * 1024;
+const WASM_PART_MAX_BYTES = 16 * 1024 * 1024;
+
+function splitWasmBytes(raw: Buffer, maxPartBytes: number): Buffer[] {
+  if (raw.length <= maxPartBytes) return [raw];
+  if (raw.length < 8 || raw[0] !== 0x00 || raw[1] !== 0x61 || raw[2] !== 0x73 || raw[3] !== 0x6d) {
+    throw new Error("core.wasm does not start with WebAssembly magic header");
+  }
+  const sections: Array<[number, number]> = [];
+  let pos = 8;
+  while (pos < raw.length) {
+    const start = pos;
+    pos += 1; // section id
+    let size = 0;
+    let shift = 0;
+    while (true) {
+      if (pos >= raw.length) throw new Error("truncated LEB128 in core.wasm");
+      const byte = raw[pos++];
+      size |= (byte & 0x7f) << shift;
+      if ((byte & 0x80) === 0) break;
+      shift += 7;
+    }
+    const end = pos + size;
+    if (end > raw.length) throw new Error("truncated section payload in core.wasm");
+    sections.push([start, end]);
+    pos = end;
+  }
+
+  const parts: Buffer[] = [];
+  let chunkStart = 0;
+  let chunkEnd = 8;
+  for (const [secStart, secEnd] of sections) {
+    const secLen = secEnd - secStart;
+    if (chunkEnd - chunkStart + secLen <= maxPartBytes) {
+      chunkEnd = secEnd;
+      continue;
+    }
+    if (chunkEnd > chunkStart) {
+      parts.push(raw.subarray(chunkStart, chunkEnd));
+    }
+    if (secLen <= maxPartBytes) {
+      chunkStart = secStart;
+      chunkEnd = secEnd;
+    } else {
+      for (let off = secStart; off < secEnd; off += maxPartBytes) {
+        parts.push(raw.subarray(off, Math.min(off + maxPartBytes, secEnd)));
+      }
+      chunkStart = secEnd;
+      chunkEnd = secEnd;
+    }
+  }
+  if (chunkEnd > chunkStart) {
+    parts.push(raw.subarray(chunkStart, chunkEnd));
+  }
+  if (!Buffer.concat(parts).equals(raw)) {
+    throw new Error("core.wasm split integrity check failed");
+  }
+  return parts;
+}
+
+function coreWasm(): Plugin {
+  let isBuild = false;
+  return {
+    name: "core-wasm",
+    configResolved(cfg) {
+      isBuild = cfg.command === "build";
+    },
+    resolveId(id) {
+      if (id === CORE_WASM_VIRTUAL_ID) return RESOLVED_CORE_WASM_VIRTUAL_ID;
+      return undefined;
+    },
+    load(id) {
+      if (id !== RESOLVED_CORE_WASM_VIRTUAL_ID) return undefined;
+      if (!isBuild) {
+        return `import url from ${JSON.stringify(CORE_WASM_PATH + "?url")};\nexport default [url];\n`;
+      }
+      const raw = readFileSync(CORE_WASM_PATH);
+      const wholeHash = createHash("sha256").update(raw).digest("hex").slice(0, 8);
+      const parts = splitWasmBytes(raw, WASM_PART_MAX_BYTES);
+      const countTag = String(parts.length).padStart(2, "0");
+      const refs = parts.map((part, idx) => {
+        const idxTag = String(idx).padStart(2, "0");
+        return this.emitFile({
+          type: "asset",
+          name: `core-${wholeHash}-${idxTag}-${countTag}.wasm`,
+          source: part,
+        });
+      });
+      return `export default [${refs.map((ref) => `import.meta.ROLLUP_FILE_URL_${ref}`).join(", ")}];\n`;
+    },
+  };
+}
+
 function csp(): Plugin {
   return {
     name: "csp",
@@ -45,6 +143,9 @@ function csp(): Plugin {
         for (const [name, item] of Object.entries(bundle)) {
           if (item.type === "chunk" && item.facadeModuleId?.endsWith("/src/app-entry.tsx")) visit(name);
         }
+        for (const name of Object.keys(bundle)) {
+          if (/^assets\/core-.*\.wasm$/.test(name)) required.add(name);
+        }
         const parts = Object.keys(bundle).filter((name) => /^assets\/.*\.(js|css|wasm)$/.test(name) && !required.has(name) && !html.includes("/" + name)).sort();
         const keep = (required.size ? `\n    <meta name="app-files" content="${[...required].sort().map((name) => "/" + name).join(" ")}">` : "") +
           (parts.length ? `\n    <meta name="on-demand-files" content="${parts.map((name) => "/" + name).join(" ")}">` : "");
@@ -52,6 +153,12 @@ function csp(): Plugin {
       },
     },
     generateBundle(_, bundle) {
+      for (const [name, item] of Object.entries(bundle)) {
+        const size = item.type === "chunk" ? Buffer.byteLength(item.code) : Buffer.byteLength(item.source);
+        if (size > MAX_PAGES_ASSET_BYTES) {
+          this.error(`${name} is ${(size / (1024 * 1024)).toFixed(2)} MiB, exceeding Cloudflare Pages 25 MiB per-file limit`);
+        }
+      }
       // Only the files this build made are kept for good. A name it did
       // not make must not be: a host may answer it with something else
       // (Cloudflare Pages answers a missing path with the page itself while
@@ -113,7 +220,7 @@ export default defineConfig({
     "import.meta.env.VITE_PRODUCT_VERSION": JSON.stringify(version),
     "import.meta.env.VITE_BUILD_COMMIT": JSON.stringify(commit),
   },
-  plugins: [react(), csp(), serviceWorker()],
+  plugins: [coreWasm(), react(), csp(), serviceWorker()],
   build: {
     rollupOptions: {
       output: {

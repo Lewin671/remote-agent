@@ -1,6 +1,6 @@
 import "../../../build/core/web/wasm_exec.js";
-import coreWasmUrl from "../../../build/core/web/core.wasm?url";
-import { RemoteAgentCore } from "./projection";
+import coreWasmUrls from "virtual:core-wasm-urls";
+import { concatWasmResponses, RemoteAgentCore } from "./projection";
 
 let readyCore: RemoteAgentCore | undefined;
 let loading: Promise<RemoteAgentCore> | undefined;
@@ -14,7 +14,7 @@ export async function ensureCore(): Promise<RemoteAgentCore> {
   }
   if (!loading) {
     loading = (async () => {
-      const core = await RemoteAgentCore.load(fetch(coreWasmUrl));
+      const core = await RemoteAgentCore.load(concatWasmResponses(coreWasmUrls.map((u) => fetch(u))));
       readyCore = core;
       return core;
     })().catch((error) => {

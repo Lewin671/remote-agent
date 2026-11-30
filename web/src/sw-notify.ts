@@ -1,6 +1,6 @@
 import "../../build/core/web/wasm_exec.js";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import { RemoteAgentCore } from "./core/projection";
+import { concatWasmResponses, RemoteAgentCore } from "./core/projection";
 import { readV4RecordForNotify } from "./core/security-store-v4";
 import { renderText } from "./core/text";
 import {
@@ -24,6 +24,71 @@ type PushData = { title?: string; body?: string; tag?: string; session?: string;
 let swCore: RemoteAgentCore | undefined;
 let swCoreLoading: Promise<RemoteAgentCore> | undefined;
 
+const MULTI_PART_CORE_WASM_RE = /^\/assets\/core-([0-9a-f]{8})-(\d{2})-(\d{2})-[\w-]+\.wasm$/;
+const ANY_CORE_WASM_RE = /^\/assets\/core-[\w.-]+\.wasm$/;
+
+type WasmCacheLike = Pick<Cache, "match" | "keys">;
+
+function completeOrderedWasmPaths(paths: readonly string[]): string[] | undefined {
+  if (paths.length === 0) return undefined;
+  const groups = new Map<string, { count: number; byIdx: Map<number, string> }>();
+  const singles: string[] = [];
+  for (const path of paths) {
+    const m = MULTI_PART_CORE_WASM_RE.exec(path);
+    if (!m) {
+      if (ANY_CORE_WASM_RE.test(path)) singles.push(path);
+      continue;
+    }
+    const [, wholeHash, idxStr, countStr] = m;
+    const idx = Number(idxStr);
+    const count = Number(countStr);
+    if (!Number.isInteger(idx) || !Number.isInteger(count) || count <= 0 || idx < 0 || idx >= count) continue;
+    let group = groups.get(wholeHash);
+    if (!group) {
+      group = { count, byIdx: new Map() };
+      groups.set(wholeHash, group);
+    }
+    if (group.count === count && !group.byIdx.has(idx)) {
+      group.byIdx.set(idx, path);
+    }
+  }
+  for (const group of groups.values()) {
+    if (group.byIdx.size === group.count) {
+      const ordered: string[] = [];
+      for (let i = 0; i < group.count; i++) {
+        ordered.push(group.byIdx.get(i)!);
+      }
+      return ordered;
+    }
+  }
+  return singles.length > 0 ? [singles[0]] : undefined;
+}
+
+export async function resolveCachedCoreWasm(cache: WasmCacheLike): Promise<Response> {
+  const home = await cache.match("/", ANY_VARY);
+  if (home) {
+    const html = await home.text();
+    const htmlPaths = [...new Set(html.match(/\/assets\/core-[\w.-]+\.wasm/g) ?? [])].sort();
+    const ordered = completeOrderedWasmPaths(htmlPaths);
+    if (ordered) {
+      const matched = await Promise.all(ordered.map((p) => cache.match(p, ANY_VARY)));
+      if (matched.every((r): r is Response => Boolean(r))) {
+        return concatWasmResponses(matched.map((r) => Promise.resolve(r)));
+      }
+    }
+  }
+  const keys = await cache.keys();
+  const keyPaths = keys.map((r) => new URL(r.url).pathname);
+  const fallbackOrdered = completeOrderedWasmPaths(keyPaths);
+  if (fallbackOrdered) {
+    const matched = await Promise.all(fallbackOrdered.map((p) => cache.match(p, ANY_VARY)));
+    if (matched.every((r): r is Response => Boolean(r))) {
+      return concatWasmResponses(matched.map((r) => Promise.resolve(r)));
+    }
+  }
+  throw new Error("core wasm unavailable");
+}
+
 async function ensureSwCore(): Promise<RemoteAgentCore> {
   if (globalThis.__remoteAgentCore) {
     return RemoteAgentCore.fromGlobal();
@@ -32,19 +97,7 @@ async function ensureSwCore(): Promise<RemoteAgentCore> {
   if (!swCoreLoading) {
     swCoreLoading = (async () => {
       const cache = await caches.open(SHELL_CACHE);
-      let res: Response | undefined;
-      const home = await cache.match("/", ANY_VARY);
-      if (home) {
-        const html = await home.text();
-        const m = html.match(/\/assets\/core-[\w.-]+\.wasm/);
-        if (m) res = await cache.match(m[0], ANY_VARY);
-      }
-      if (!res) {
-        const keys = await cache.keys();
-        const req = keys.find((r) => /\/assets\/core-[\w.-]+\.wasm$/.test(new URL(r.url).pathname));
-        if (req) res = await cache.match(req, ANY_VARY);
-      }
-      if (!res) throw new Error("core wasm unavailable");
+      const res = await resolveCachedCoreWasm(cache);
       const core = await RemoteAgentCore.load(Promise.resolve(res));
       swCore = core;
       return core;

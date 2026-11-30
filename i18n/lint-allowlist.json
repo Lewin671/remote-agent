@@ -1375,6 +1375,16 @@
     "reason": "Technical HTTP status code passed into localized error banner via {reason}."
   },
   {
+    "path": "web/src/core/projection.ts",
+    "literal": "HTTP ${res.status}",
+    "reason": "Technical HTTP status code passed into localized error banner via {reason}."
+  },
+  {
+    "path": "web/src/core/projection.ts",
+    "literal": "core wasm unavailable",
+    "reason": "Internal WASM loader/service-worker exception caught by push fallback or localized bootstrap error banner."
+  },
+  {
     "path": "web/src/core/runtime.ts",
     "literal": "RemoteAgentCore is not loaded yet",
     "reason": "Developer contract exception; never rendered as a product message."
