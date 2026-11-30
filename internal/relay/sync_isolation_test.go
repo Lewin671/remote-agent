@@ -39,6 +39,14 @@ func (b *failingSyncBackend) EachEvents(id string, after uint64, fn func(*pb.Eve
 	return b.Backend.EachEvents(id, after, fn)
 }
 
+func (b *failingSyncBackend) EachEventsBackward(id string, before uint64, fn func(*pb.Event) error) error {
+	if id == "bad" && b.stage == "events" && b.broken.Load() {
+		b.attempts.Add(1)
+		return errors.New(marker)
+	}
+	return b.Backend.EachEventsBackward(id, before, fn)
+}
+
 func (b *failingSyncBackend) SessionDir(id string) string {
 	// A key-read attempt reaches SessionDir immediately before opening the
 	// deliberately invalid relay.key. No metadata is published past it.

@@ -32,6 +32,9 @@ type Backend interface {
 	// EachEvents streams one stable snapshot after seq and returns the
 	// channel closed when a later event is appended.
 	EachEvents(id string, after uint64, fn func(*pb.Event) error) (<-chan struct{}, error)
+	// EachEventsBackward visits events before seq (1 <= e.Seq < before) in
+	// descending sequence order from one stable snapshot.
+	EachEventsBackward(id string, before uint64, fn func(*pb.Event) error) error
 	// SessionDir is the session's state directory.
 	SessionDir(id string) string
 	// Local serves the commands.

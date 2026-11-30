@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -655,5 +656,221 @@ func TestLogWithoutBatchMarksLoadsUnchanged(t *testing.T) {
 	reopened(t, l, path, "a", "b", "c")
 	if b, _ := os.ReadFile(path); string(b) != old {
 		t.Fatalf("file changed: %q", b)
+	}
+}
+
+func TestEachBackward(t *testing.T) {
+	l, err := Open(filepath.Join(t.TempDir(), "events.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+
+	for _, before := range []uint64{0, 1, 10} {
+		if err := l.EachBackward(before, func(*pb.Event) error {
+			t.Fatalf("visited event on empty log for before=%d", before)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	const total = 400
+	for i := 1; i <= total; i++ {
+		text := strconv.Itoa(i)
+		if i%50 == 0 {
+			text += ":" + strings.Repeat("z", 4096)
+		}
+		if err := l.Append("s1", []*pb.Event{msg(text)}, "", 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	checkRange := func(before, wantCount uint64) {
+		t.Helper()
+		var got []uint64
+		if err := l.EachBackward(before, func(e *pb.Event) error {
+			got = append(got, e.Seq)
+			wantPrefix := strconv.FormatUint(e.Seq, 10)
+			if txt := e.GetAgentMessage().GetText(); txt != wantPrefix && !strings.HasPrefix(txt, wantPrefix+":") {
+				t.Fatalf("seq %d text = %q", e.Seq, txt)
+			}
+			return nil
+		}); err != nil {
+			t.Fatalf("before=%d: %v", before, err)
+		}
+		if uint64(len(got)) != wantCount {
+			t.Fatalf("before=%d: visited %d events, want %d", before, len(got), wantCount)
+		}
+		for i, seq := range got {
+			wantSeq := wantCount - uint64(i)
+			if seq != wantSeq {
+				t.Fatalf("before=%d: got[%d]=%d, want %d", before, i, seq, wantSeq)
+			}
+		}
+	}
+
+	// Warm cache + disk crossover across anchor boundaries.
+	for _, tc := range []struct {
+		before, want uint64
+	}{
+		{0, 0},
+		{1, 0},
+		{2, 1},
+		{129, 128},
+		{130, 129},
+		{260, 259},
+		{total + 1, total},
+		{total + 50, total},
+	} {
+		checkRange(tc.before, tc.want)
+	}
+
+	// Early stop visits only the requested tail slice.
+	stopErr := errors.New("stop")
+	visited := 0
+	if err := l.EachBackward(total+1, func(*pb.Event) error {
+		visited++
+		if visited == 5 {
+			return stopErr
+		}
+		return nil
+	}); !errors.Is(err, stopErr) || visited != 5 {
+		t.Fatalf("early stop err=%v visited=%d", err, visited)
+	}
+
+	// Cold disk after Release(0), plus tiny chunk boundaries (1 byte and 17 bytes).
+	l.Release(0)
+	for _, tc := range []struct {
+		before, want uint64
+	}{
+		{2, 1},
+		{129, 128},
+		{130, 129},
+		{260, 259},
+		{total + 1, total},
+	} {
+		checkRange(tc.before, tc.want)
+	}
+
+	l.mu.Lock()
+	snap, err := l.snapshotLocked()
+	l.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, chunk := range []int{1, 17} {
+		var seqs []uint64
+		if err := scanBackwardWithChunk(snap, 6, chunk, func(e *pb.Event) error {
+			seqs = append(seqs, e.Seq)
+			return nil
+		}); err != nil {
+			t.Fatalf("chunk=%d: %v", chunk, err)
+		}
+		if len(seqs) != 5 || seqs[0] != 5 || seqs[4] != 1 {
+			t.Fatalf("chunk=%d: seqs=%v", chunk, seqs)
+		}
+	}
+
+	// Single >64 KiB record read through public EachBackward from cold disk,
+	// plus concurrent Append + Release(0) mid-scan snapshot isolation.
+	oversizedText := "oversized:" + strings.Repeat("L", 160<<10)
+	if err := l.Append("s1", []*pb.Event{msg(oversizedText), msg("after-oversized")}, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	snapLast := l.LastSeq()
+	l.Release(0)
+	var visitedSeqs []uint64
+	var gotOversized string
+	mutatedDuringScan := false
+	if err := l.EachBackward(snapLast+1, func(e *pb.Event) error {
+		if !mutatedDuringScan {
+			mutatedDuringScan = true
+			if err := l.Append("s1", []*pb.Event{msg("concurrent-1"), msg("concurrent-2")}, "", 0); err != nil {
+				return err
+			}
+			l.Release(0)
+		}
+		visitedSeqs = append(visitedSeqs, e.Seq)
+		if e.Seq == snapLast-1 {
+			gotOversized = e.GetAgentMessage().GetText()
+		}
+		if len(visitedSeqs) == 4 {
+			return stopErr
+		}
+		return nil
+	}); !errors.Is(err, stopErr) {
+		t.Fatalf("oversized/concurrent scan err = %v", err)
+	}
+	if len(visitedSeqs) != 4 || visitedSeqs[0] != snapLast || visitedSeqs[3] != snapLast-3 {
+		t.Fatalf("snapshot isolation broken: visited %v, want [%d..%d]", visitedSeqs, snapLast, snapLast-3)
+	}
+	if gotOversized != oversizedText {
+		t.Fatalf("oversized payload corrupted: len=%d, want %d", len(gotOversized), len(oversizedText))
+	}
+
+	// Negative table: damaged records on disk are rejected rather than skipped.
+	for _, tc := range []struct {
+		name    string
+		corrupt func([]byte) []byte
+	}{
+		{
+			name: "missing trailing newline",
+			corrupt: func(b []byte) []byte {
+				out := bytes.Clone(b)
+				out[len(out)-1] = ' '
+				return out
+			},
+		},
+		{
+			name: "corrupt json",
+			corrupt: func(b []byte) []byte {
+				i := bytes.IndexByte(b, '\n') + 1
+				out := bytes.Clone(b)
+				copy(out[i:], []byte("not-json"))
+				return out
+			},
+		},
+		{
+			name: "seq mismatch",
+			corrupt: func(b []byte) []byte {
+				out := bytes.Clone(b)
+				target := []byte(`"seq":"2"`)
+				idx := bytes.Index(out, target)
+				if idx < 0 {
+					target = []byte(`"seq": "2"`)
+					idx = bytes.Index(out, target)
+				}
+				if idx < 0 {
+					t.Fatalf("seq field not found in %s", out)
+				}
+				out[idx+len(target)-2] = '9'
+				return out
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := filepath.Join(t.TempDir(), "damaged.jsonl")
+			dl, err := Open(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer dl.Close()
+			if err := dl.Append("s1", []*pb.Event{msg("one"), msg("two"), msg("three")}, "", 0); err != nil {
+				t.Fatal(err)
+			}
+			dl.Release(0)
+			raw, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(p, tc.corrupt(raw), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			err = dl.EachBackward(4, func(*pb.Event) error { return nil })
+			if err == nil || !strings.Contains(err.Error(), "damaged record") {
+				t.Fatalf("expected damaged record error, got %v", err)
+			}
+		})
 	}
 }

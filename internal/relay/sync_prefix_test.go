@@ -45,6 +45,22 @@ func (b *prefixBackend) EachEvents(_ string, after uint64, fn func(*pb.Event) er
 	return make(chan struct{}), nil
 }
 
+func (b *prefixBackend) EachEventsBackward(_ string, before uint64, fn func(*pb.Event) error) error {
+	for i := len(b.events) - 1; i >= 0; i-- {
+		e := b.events[i]
+		if e.Seq >= before {
+			continue
+		}
+		if b.readErr != nil && e.Seq == 3 {
+			return b.readErr
+		}
+		if err := fn(e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 type prefixMachine struct {
 	remoteagentv1connect.MachineServiceClient
 	fail                    string

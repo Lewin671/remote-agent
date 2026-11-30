@@ -125,6 +125,14 @@ func (b *fakeBackend) EachEvents(id string, after uint64, fn func(*pb.Event) err
 	return l.EachSince(after, fn)
 }
 
+func (b *fakeBackend) EachEventsBackward(id string, before uint64, fn func(*pb.Event) error) error {
+	l, err := b.log(id)
+	if err != nil {
+		return err
+	}
+	return l.EachBackward(before, fn)
+}
+
 func (b *fakeBackend) SessionDir(id string) string { return filepath.Join(b.dir, id) }
 
 func (b *fakeBackend) ProbeWork(context.Context) error { return nil }

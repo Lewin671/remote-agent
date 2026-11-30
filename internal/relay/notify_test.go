@@ -9,8 +9,10 @@ import (
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/eventlog"
 	"github.com/Lewin671/remote-agent/internal/eventview"
 	"google.golang.org/protobuf/proto"
+	"path/filepath"
 )
 
 // A retry canceled while it still waited for its turn among the machine's
@@ -239,5 +241,112 @@ func TestTurnSharedFileCountReadFailure(t *testing.T) {
 	c := &conn{r: &Relay{backend: &prefixBackend{events: []*pb.Event{{Seq: 3}}, readErr: failure}}}
 	if _, err := c.turnSharedFileCount(context.Background(), "session", &pb.Event{TurnId: "turn", Seq: 10}); !errors.Is(err, failure) {
 		t.Fatalf("event read error lost: %v", err)
+	}
+}
+
+type logCountingBackend struct {
+	Backend
+	log            *eventlog.Log
+	forwardVisits  int
+	backwardVisits int
+}
+
+func (b *logCountingBackend) EachEvents(_ string, after uint64, fn func(*pb.Event) error) (<-chan struct{}, error) {
+	return b.log.EachSince(after, func(e *pb.Event) error {
+		b.forwardVisits++
+		return fn(e)
+	})
+}
+
+func (b *logCountingBackend) EachEventsBackward(_ string, before uint64, fn func(*pb.Event) error) error {
+	return b.log.EachBackward(before, func(e *pb.Event) error {
+		b.backwardVisits++
+		return fn(e)
+	})
+}
+
+func TestTurnSharedFileCountBoundsLongSessionAndReconnectRetry(t *testing.T) {
+	l, err := eventlog.Open(filepath.Join(t.TempDir(), "events.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+
+	sharedTool := func(turn string, ids ...string) *pb.Event {
+		call := &pb.ToolCall{Kind: pb.ToolKind_TOOL_KIND_MCP, Title: "remote_agent.send_file", Status: "completed"}
+		for _, id := range ids {
+			call.SharedFiles = append(call.SharedFiles, &pb.SharedFile{FileId: id, Name: "report.pdf", Path: "/private/report.pdf"})
+		}
+		return &pb.Event{TurnId: turn, Kind: &pb.Event_ToolCall{ToolCall: call}}
+	}
+
+	// Append 148 historical turns (~600 events), some with shared files.
+	for i := 1; i <= 148; i++ {
+		turn := fmt.Sprintf("turn-%d", i)
+		evs := []*pb.Event{
+			{TurnId: turn, Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}},
+			{TurnId: turn, Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: "hi"}}},
+			sharedTool(turn, fmt.Sprintf("old-%d", i)),
+			{TurnId: turn, Kind: &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "done"}}},
+			{TurnId: turn, Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
+		}
+		if err := l.Append("sess", evs, "", 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Turn 149 includes daemon events with empty TurnId and a late foreign-turn
+	// ApprovalResolved between shared files, ensuring the backward scan only stops
+	// at TurnStarted rather than mid-turn metadata events.
+	end149 := &pb.Event{TurnId: "turn-149", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}}}
+	turn149 := []*pb.Event{
+		{TurnId: "turn-149", Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}},
+		{TurnId: "turn-149", Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: "export"}}},
+		sharedTool("turn-149", "f1", "f2"),
+		{Kind: &pb.Event_TokenUsage{TokenUsage: &pb.TokenUsage{LastTotalTokens: 100}}},
+		{Kind: &pb.Event_TurnContext{TurnContext: &pb.TurnContext{Model: "gpt-6"}}},
+		{TurnId: "turn-140", Kind: &pb.Event_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{ApprovalId: "late"}}},
+		sharedTool("turn-149", "f2", "f3"),
+		{TurnId: "turn-149", Kind: &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "all exported"}}},
+		end149,
+	}
+	if err := l.Append("sess", turn149, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	end149Snapshot := proto.CloneOf(end149)
+
+	// Simulate owedNotify retry after reconnect: later turns have already appended
+	// additional shared files, and the in-memory tail cache was released.
+	turn150 := []*pb.Event{
+		{TurnId: "turn-150", Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}},
+		sharedTool("turn-150", "f4"),
+		{TurnId: "turn-150", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
+	}
+	if err := l.Append("sess", turn150, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	l.Release(0)
+
+	backend := &logCountingBackend{log: l}
+	c := &conn{acct: &Account{DeviceID: "machine"}, r: &Relay{backend: backend}}
+	initializeTestSecurity(t, c)
+
+	req, err := c.notifyRequest(context.Background(), "sess", &pb.Session{Preview: "all exported"}, pb.NotifyKind_NOTIFY_KIND_TURN_ENDED, end149Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := &pb.NotifyContent{}
+	if _, err := openTestSecureMessage(c, nil, req.Content, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_NOTIFY}, got); err != nil {
+		t.Fatal(err)
+	}
+	if got.SharedFileCount != 3 {
+		t.Fatalf("SharedFileCount = %d, want 3", got.SharedFileCount)
+	}
+	if backend.forwardVisits != 0 {
+		t.Fatalf("unexpected forward scan visits: %d", backend.forwardVisits)
+	}
+	// Turn 149 has 8 events before TurnEnded; backward scan must stop at TurnStarted.
+	if backend.backwardVisits != len(turn149)-1 {
+		t.Fatalf("backwardVisits = %d, want %d (total log has %d events)", backend.backwardVisits, len(turn149)-1, l.LastSeq())
 	}
 }

@@ -39,6 +39,16 @@ func (d *Daemon) EachEvents(id string, after uint64, fn func(*pb.Event) error) (
 	return s.log.EachSince(after, fn)
 }
 
+// EachEventsBackward visits the session's events before seq in reverse
+// sequence order from one stable snapshot.
+func (d *Daemon) EachEventsBackward(id string, before uint64, fn func(*pb.Event) error) error {
+	s, err := d.exact(id)
+	if err != nil {
+		return err
+	}
+	return s.log.EachBackward(before, fn)
+}
+
 // SessionDir is the session's state directory.
 func (d *Daemon) SessionDir(id string) string {
 	s, err := d.exact(id)

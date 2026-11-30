@@ -32,13 +32,14 @@ import (
 const (
 	// MaxGroupBatches bounds the number of already-available source lines
 	// sharing a Sync. A single oversized line is committed on its own.
-	MaxGroupBatches = 8
-	maxGroupBytes   = 1 << 20
-	cacheEvents     = 256
-	cacheBytes      = 1 << 20
-	indexStride     = 128
-	indexLimit      = 256
-	pageLimit       = 512
+	MaxGroupBatches    = 8
+	maxGroupBytes      = 1 << 20
+	cacheEvents        = 256
+	cacheBytes         = 1 << 20
+	indexStride        = 128
+	indexLimit         = 256
+	pageLimit          = 512
+	backwardChunkBytes = 64 << 10
 )
 
 var ErrClosed = errors.New("event log is closed")
@@ -570,6 +571,19 @@ func (l *Log) Each(fn func(*pb.Event)) error {
 	return err
 }
 
+// EachBackward visits events before seq (1 <= e.Seq < before) in descending
+// sequence order from one stable snapshot. fn runs without the log mutex and
+// may stop the scan early by returning an error.
+func (l *Log) EachBackward(before uint64, fn func(*pb.Event) error) error {
+	l.mu.Lock()
+	s, err := l.snapshotLocked()
+	l.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return scanBackwardWithChunk(s, before, backwardChunkBytes, fn)
+}
+
 // Poke wakes those waiting on Since without an event: something they
 // send along with the events changed, as the session's title.
 func (l *Log) Poke() {
@@ -634,6 +648,137 @@ func scanRange(s snapshot, after, through uint64, fn func(*pb.Event) error) erro
 			}
 		}
 		seq++
+	}
+	return nil
+}
+
+// scanBackwardWithChunk visits [1, min(before-1, s.n)] in reverse sequence
+// order, serving any cached tail in memory before reading backward from the
+// nearest upper sparse-index anchor on disk.
+func scanBackwardWithChunk(s snapshot, before uint64, chunkBytes int, fn func(*pb.Event) error) error {
+	if s.n == 0 || before <= 1 {
+		return nil
+	}
+	through := min(before-1, s.n)
+	if len(s.events) > 0 {
+		cacheEnd := s.start + uint64(len(s.events)) - 1
+		if through >= s.start && through <= cacheEnd {
+			for seq := through; seq >= s.start; seq-- {
+				if err := fn(s.events[seq-s.start]); err != nil {
+					return err
+				}
+				if seq == 1 {
+					return nil
+				}
+			}
+			through = s.start - 1
+		}
+	}
+
+	endOffset := s.size
+	expectedSeq := s.n
+	for _, a := range s.index {
+		if a.seq > through {
+			endOffset = a.offset
+			expectedSeq = a.seq - 1
+			break
+		}
+	}
+	if endOffset <= 0 {
+		return fmt.Errorf("damaged record at event %d", expectedSeq)
+	}
+	if chunkBytes <= 0 {
+		chunkBytes = backwardChunkBytes
+	}
+
+	f, err := os.Open(s.path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	seq := expectedSeq
+	processLine := func(line []byte) (bool, error) {
+		if seq == 0 {
+			return false, fmt.Errorf("damaged record before event 1")
+		}
+		var rec record
+		e := &pb.Event{}
+		if json.Unmarshal(bytes.TrimSpace(line), &rec) != nil || protojson.Unmarshal(rec.Event, e) != nil || e.Seq != seq {
+			return false, fmt.Errorf("damaged record at event %d", seq)
+		}
+		cur := seq
+		seq--
+		if cur <= through {
+			if err := fn(e); err != nil {
+				return false, err
+			}
+		}
+		return cur == 1, nil
+	}
+
+	buf := make([]byte, min(int64(chunkBytes), endOffset))
+	pos := endOffset
+	firstChunk := true
+	var parts [][]byte
+
+	assemble := func(prefix []byte) []byte {
+		if len(parts) == 0 {
+			return prefix
+		}
+		total := len(prefix)
+		for _, p := range parts {
+			total += len(p)
+		}
+		out := make([]byte, 0, total)
+		out = append(out, prefix...)
+		for i := len(parts) - 1; i >= 0; i-- {
+			out = append(out, parts[i]...)
+		}
+		parts = parts[:0]
+		return out
+	}
+
+	for pos > 0 {
+		readSize := min(int64(len(buf)), pos)
+		pos -= readSize
+		chunk := buf[:readSize]
+		if _, err := io.ReadFull(io.NewSectionReader(f, pos, readSize), chunk); err != nil {
+			return fmt.Errorf("event %d ended during read: %w", seq, err)
+		}
+		if firstChunk {
+			firstChunk = false
+			if chunk[len(chunk)-1] != '\n' {
+				return fmt.Errorf("damaged record at event %d", seq)
+			}
+			chunk = chunk[:len(chunk)-1]
+		}
+		for {
+			i := bytes.LastIndexByte(chunk, '\n')
+			if i < 0 {
+				break
+			}
+			done, err := processLine(assemble(chunk[i+1:]))
+			if err != nil || done {
+				return err
+			}
+			chunk = chunk[:i]
+		}
+		if pos == 0 {
+			done, err := processLine(assemble(chunk))
+			if err != nil {
+				return err
+			}
+			if !done {
+				return fmt.Errorf("event %d ended during read: %w", seq, io.ErrUnexpectedEOF)
+			}
+			return nil
+		}
+		if len(chunk) > 0 {
+			cp := make([]byte, len(chunk))
+			copy(cp, chunk)
+			parts = append(parts, cp)
+		}
 	}
 	return nil
 }

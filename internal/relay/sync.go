@@ -670,28 +670,39 @@ func (c *conn) notifyRequest(ctx context.Context, sessionID string, info *pb.Ses
 	return &pb.NotifyRequest{SessionId: sessionID, Kind: kind, Content: env, DedupeKey: dedupe}, nil
 }
 
-// Read the durable local events, so reconnects/retries use the completed turn,
-// even after later turns or session cleanup. SharedFiles contains only offers
-// the daemon resolved to committed copies of this session's send_file result.
+var errStopEventScan = errors.New("stop event scan")
+
+// Read the durable local events in reverse from end.Seq, so reconnects and
+// retries use only the completed turn even after later turns or session
+// cleanup. Every CLI adapter and daemon turn projection emits at most one
+// TurnStarted per turn (closing any unfinished prior turn with TurnEnded
+// first), so stopping at the first preceding TurnStarted visits every ToolCall
+// of end.TurnId while skipping mid-turn metadata events with empty TurnId and
+// late cross-turn ApprovalResolved events.
 func (c *conn) turnSharedFileCount(ctx context.Context, sessionID string, end *pb.Event) (uint32, error) {
-	if end.TurnId == "" {
+	if end.TurnId == "" || end.Seq <= 1 {
 		return 0, nil
 	}
 	ids := map[string]struct{}{}
-	_, err := c.r.backend.EachEvents(sessionID, 0, func(e *pb.Event) error {
+	err := c.r.backend.EachEventsBackward(sessionID, end.Seq, func(e *pb.Event) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if e.TurnId != end.TurnId || e.Seq >= end.Seq {
-			return nil
-		}
-		for _, f := range e.GetToolCall().GetSharedFiles() {
-			if f.FileId != "" {
-				ids[f.FileId] = struct{}{}
+		if e.TurnId == end.TurnId {
+			for _, f := range e.GetToolCall().GetSharedFiles() {
+				if f.FileId != "" {
+					ids[f.FileId] = struct{}{}
+				}
 			}
+		}
+		if e.GetTurnStarted() != nil {
+			return errStopEventScan
 		}
 		return nil
 	})
+	if errors.Is(err, errStopEventScan) {
+		err = nil
+	}
 	return uint32(len(ids)), err
 }
 
