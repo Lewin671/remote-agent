@@ -8,7 +8,6 @@ import { PEER_PROTOCOL_VERSION } from "../protocol";
 import { describeBrowser } from "../devices";
 import { createStandalonePushUnsubscriber, pushPrefs, pushState, pushSupported, restorePushPrefs, setPushPrefs, unregisterPushOnExit, type PushPrefs } from "../push";
 import { clearEventCache } from "../eventcache";
-import { clearMarkdownCache } from "../markdown";
 import { getTheme, setTheme, type Theme } from "../theme";
 import { checkUpdate } from "../update";
 
@@ -4019,7 +4018,6 @@ export class CoreHost {
           let errMsg = "";
           try {
             this.detachRemote();
-            clearMarkdownCache();
             await clearEventCache().catch(() => undefined);
             try {
               localStorage.removeItem(SCOPE_STORAGE_KEY);

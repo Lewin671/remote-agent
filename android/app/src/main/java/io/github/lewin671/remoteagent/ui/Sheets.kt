@@ -518,13 +518,14 @@ fun PlanPage(sid: String) {
             )
             return@PageScaffold
         }
-        val md = vm.dock.plan.markdown
+        val plan = vm.dock.plan
+        val md = plan.markdown
         if (vm.dock.isSkeleton || md.isEmpty()) {
             Text(copy(UiMessages.sessionSkeleton()), style = T.s13, color = pal.ink2, modifier = Modifier.padding(16.dp))
             return@PageScaffold
         }
         Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp)) {
-            Markdown(md, bleed = 16.dp)
+            Markdown(rememberResolvedMarkdown(plan.document, plan.hasDocument(), md), bleed = 16.dp)
         }
         Column(Modifier.padding(horizontal = 14.dp).topLine(pal.sep).padding(top = 8.dp, bottom = 16.dp)) {
             PlanButtons(sid, vm, full = true, onCard = false) { nav.back() }

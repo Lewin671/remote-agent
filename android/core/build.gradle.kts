@@ -31,13 +31,14 @@ val coreBuildInputs = fileTree(repoRoot) {
         "clientcore/**/*.go",
         "clientcore/go.mod",
         "clientcore/go.sum",
+        "gen/**/*.go",
         "shared/**/*.go",
         "go.mod",
         "go.sum",
         "proto/**/*.proto",
         "scripts/core/build.sh",
     )
-    exclude("clientcore/**/*_test.go", "shared/**/*_test.go")
+    exclude("clientcore/**/*_test.go", "gen/**/*_test.go", "shared/**/*_test.go")
 }
 val buildCorebindAar by tasks.registering(Exec::class) {
     workingDir = repoRoot

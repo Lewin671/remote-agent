@@ -1714,6 +1714,15 @@ public struct PBScheduleResultCardView: @unchecked Sendable {
     set {_uniqueStorage()._showConversationAction = newValue}
   }
 
+  public var markdownDocument: PBMarkdownDocument {
+    get {return _storage._markdownDocument ?? PBMarkdownDocument()}
+    set {_uniqueStorage()._markdownDocument = newValue}
+  }
+  /// Returns true if `markdownDocument` has been explicitly set.
+  public var hasMarkdownDocument: Bool {return _storage._markdownDocument != nil}
+  /// Clears the value of `markdownDocument`. Subsequent reads from it will return its default value.
+  public mutating func clearMarkdownDocument() {_uniqueStorage()._markdownDocument = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4939,7 +4948,7 @@ extension PBScheduleActiveRunView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleResultCardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_result\0\u{3}run_id\0\u{3}session_id\0\u{3}first_seq\0\u{3}unread_on_entry\0\u{3}has_newer_result\0\u{3}time_text\0\u{3}result_title\0\u{3}markdown_body\0\u{3}fallback_reason_text\0\u{3}result_loading\0\u{3}show_conversation_action\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_result\0\u{3}run_id\0\u{3}session_id\0\u{3}first_seq\0\u{3}unread_on_entry\0\u{3}has_newer_result\0\u{3}time_text\0\u{3}result_title\0\u{3}markdown_body\0\u{3}fallback_reason_text\0\u{3}result_loading\0\u{3}show_conversation_action\0\u{3}markdown_document\0")
 
   fileprivate class _StorageClass {
     var _hasResult_p: Bool = false
@@ -4954,6 +4963,7 @@ extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _fallbackReasonText: PBCoreText? = nil
     var _resultLoading: Bool = false
     var _showConversationAction: Bool = false
+    var _markdownDocument: PBMarkdownDocument? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4976,6 +4986,7 @@ extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _fallbackReasonText = source._fallbackReasonText
       _resultLoading = source._resultLoading
       _showConversationAction = source._showConversationAction
+      _markdownDocument = source._markdownDocument
     }
   }
 
@@ -5006,6 +5017,7 @@ extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._fallbackReasonText) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._resultLoading) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._showConversationAction) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._markdownDocument) }()
         default: break
         }
       }
@@ -5054,6 +5066,9 @@ extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if _storage._showConversationAction != false {
         try visitor.visitSingularBoolField(value: _storage._showConversationAction, fieldNumber: 12)
       }
+      try { if let v = _storage._markdownDocument {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5075,6 +5090,7 @@ extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._fallbackReasonText != rhs_storage._fallbackReasonText {return false}
         if _storage._resultLoading != rhs_storage._resultLoading {return false}
         if _storage._showConversationAction != rhs_storage._showConversationAction {return false}
+        if _storage._markdownDocument != rhs_storage._markdownDocument {return false}
         return true
       }
       if !storagesAreEqual {return false}

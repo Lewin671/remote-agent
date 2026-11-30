@@ -17,8 +17,8 @@ GO_QUICK = [
     "agent", "antigravity", "claude", "codex", "contextio", "deviceauth", "e2e",
     "eventview", "i18n", "netpolicy", "paths", "protocol", "schedule", "tail",
 ]
-SWIFT_QUICK = "RAMarkdownTests|AttemptTests|PagedListTests|PrefsTests|TimelineTests|ProjectTests|SchedulesTests|VectorsTests"
-ANDROID_QUICK = ["*AttemptTest", "*PrefsTest", "*ProjectionTest", "*SchedulesTest", "*VectorsTest"]
+SWIFT_QUICK = "RAMarkdownTests|RAMarkdownUITests|CoreTextTests|MessageLocaleTests|ModelTests|VersionTests|VectorsTests"
+ANDROID_QUICK = ["*CoreHostSmokeTest", "*PagedListTest", "*ModelTest", "*AgentsTest", "*ErrorTextTest", "*VectorsTest"]
 
 
 def commands(platform, tier):

@@ -710,7 +710,7 @@
 
 agent 回复里的 Markdown。回复是手机上一列窄文字里的一句回答，不是一篇文档：结构靠留白分出来，不靠放大字号、描边和底色。
 
-三端各有一个解析器，读法由共用的样例 `testdata/markdown/cases.json` 约束：网页的 `markdown.cases.test.ts`、Android 的 `MarkdownCasesTest.kt` 和 iOS 的 `RAMarkdownTests/CasesTests.swift` 都跑它，改读法先改样例。文字始终是文字，不当 HTML 插入。
+块级、行内与保守 LaTeX 公式统一由共享核心 `clientcore/domain/markdown` 解析为 `MarkdownDocument`，读法由 `testdata/markdown/cases.json`（`clientcore/domain/markdown/cases_test.go`）约束，改读法先改样例；三端只保留纯视图渲染器。文字始终是文字，不当 HTML 插入。
 
 **间距**：三档，相邻两块之间取下表里对得上的第一条。
 

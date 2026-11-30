@@ -51,9 +51,16 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(name: "RAWebRTCTests", dependencies: ["RAWebRTC", "RACore"], swiftSettings: [.swiftLanguageMode(.v5)]),
-        // The reply's Markdown: a parser held to testdata/markdown, and the SwiftUI that draws it.
-        .target(name: "RAMarkdown"),
-        .target(name: "RAMarkdownUI", dependencies: ["RAMarkdown", "RACore"]),
+        // Corebind Markdown bridge + layout helpers, and the SwiftUI views that draw PBMarkdownDocument.
+        .target(
+            name: "RAMarkdown",
+            dependencies: [
+                "RAProto",
+                "Corebind",
+                .product(name: "SwiftProtobuf", package: "swift-protobuf"),
+            ]
+        ),
+        .target(name: "RAMarkdownUI", dependencies: ["RAMarkdown", "RACore", "RAProto"]),
         .testTarget(name: "RAMarkdownTests", dependencies: ["RAMarkdown"]),
         .testTarget(name: "RAMarkdownUITests", dependencies: ["RAMarkdownUI"]),
     ]

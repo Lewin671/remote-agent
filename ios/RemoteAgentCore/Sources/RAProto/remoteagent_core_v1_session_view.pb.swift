@@ -2711,9 +2711,20 @@ public struct PBSessionQuestionStepView: Sendable {
 
   public var canFreeText: Bool = false
 
+  public var questionDocument: PBMarkdownDocument {
+    get {return _questionDocument ?? PBMarkdownDocument()}
+    set {_questionDocument = newValue}
+  }
+  /// Returns true if `questionDocument` has been explicitly set.
+  public var hasQuestionDocument: Bool {return self._questionDocument != nil}
+  /// Clears the value of `questionDocument`. Subsequent reads from it will return its default value.
+  public mutating func clearQuestionDocument() {self._questionDocument = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _questionDocument: PBMarkdownDocument? = nil
 }
 
 public struct PBSessionQuestionDockView: @unchecked Sendable {
@@ -2863,11 +2874,21 @@ public struct PBSessionPlanDockView: Sendable {
 
   public var submittedChoice: PBPlanChoice = .unspecified
 
+  public var document: PBMarkdownDocument {
+    get {return _document ?? PBMarkdownDocument()}
+    set {_document = newValue}
+  }
+  /// Returns true if `document` has been explicitly set.
+  public var hasDocument: Bool {return self._document != nil}
+  /// Clears the value of `document`. Subsequent reads from it will return its default value.
+  public mutating func clearDocument() {self._document = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _note: PBCoreText? = nil
+  fileprivate var _document: PBMarkdownDocument? = nil
 }
 
 public struct PBSessionTerminalPopupDockView: @unchecked Sendable {
@@ -3836,9 +3857,20 @@ public struct PBSessionAgentMessageItem: Sendable {
 
   public var intermediate: Bool = false
 
+  public var document: PBMarkdownDocument {
+    get {return _document ?? PBMarkdownDocument()}
+    set {_document = newValue}
+  }
+  /// Returns true if `document` has been explicitly set.
+  public var hasDocument: Bool {return self._document != nil}
+  /// Clears the value of `document`. Subsequent reads from it will return its default value.
+  public mutating func clearDocument() {self._document = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _document: PBMarkdownDocument? = nil
 }
 
 public struct PBSessionReasoningItem: Sendable {
@@ -3850,9 +3882,20 @@ public struct PBSessionReasoningItem: Sendable {
 
   public var streaming: Bool = false
 
+  public var document: PBMarkdownDocument {
+    get {return _document ?? PBMarkdownDocument()}
+    set {_document = newValue}
+  }
+  /// Returns true if `document` has been explicitly set.
+  public var hasDocument: Bool {return self._document != nil}
+  /// Clears the value of `document`. Subsequent reads from it will return its default value.
+  public mutating func clearDocument() {self._document = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _document: PBMarkdownDocument? = nil
 }
 
 public struct PBSessionToolCallItem: @unchecked Sendable {
@@ -4494,9 +4537,30 @@ public struct PBSessionPlanItem: Sendable {
 
   public var markdown: String = String()
 
+  public var document: PBMarkdownDocument {
+    get {return _document ?? PBMarkdownDocument()}
+    set {_document = newValue}
+  }
+  /// Returns true if `document` has been explicitly set.
+  public var hasDocument: Bool {return self._document != nil}
+  /// Clears the value of `document`. Subsequent reads from it will return its default value.
+  public mutating func clearDocument() {self._document = nil}
+
+  public var foldedDocument: PBMarkdownDocument {
+    get {return _foldedDocument ?? PBMarkdownDocument()}
+    set {_foldedDocument = newValue}
+  }
+  /// Returns true if `foldedDocument` has been explicitly set.
+  public var hasFoldedDocument: Bool {return self._foldedDocument != nil}
+  /// Clears the value of `foldedDocument`. Subsequent reads from it will return its default value.
+  public mutating func clearFoldedDocument() {self._foldedDocument = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _document: PBMarkdownDocument? = nil
+  fileprivate var _foldedDocument: PBMarkdownDocument? = nil
 }
 
 public struct PBSessionNoteItem: @unchecked Sendable {
@@ -7781,7 +7845,7 @@ extension PBSessionQuestionOptionView: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionQuestionStepView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}header\0\u{3}question_text\0\u{3}multi_select\0\u{1}options\0\u{3}can_free_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}header\0\u{3}question_text\0\u{3}multi_select\0\u{1}options\0\u{3}can_free_text\0\u{3}question_document\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7794,12 +7858,17 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 3: try { try decoder.decodeSingularBoolField(value: &self.multiSelect) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.options) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.canFreeText) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._questionDocument) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.header.isEmpty {
       try visitor.visitSingularStringField(value: self.header, fieldNumber: 1)
     }
@@ -7815,6 +7884,9 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if self.canFreeText != false {
       try visitor.visitSingularBoolField(value: self.canFreeText, fieldNumber: 5)
     }
+    try { if let v = self._questionDocument {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7824,6 +7896,7 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.multiSelect != rhs.multiSelect {return false}
     if lhs.options != rhs.options {return false}
     if lhs.canFreeText != rhs.canFreeText {return false}
+    if lhs._questionDocument != rhs._questionDocument {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8036,7 +8109,7 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionPlanDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{3}clear_context_available\0\u{1}choices\0\u{3}submitted_choice\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{3}clear_context_available\0\u{1}choices\0\u{3}submitted_choice\0\u{1}document\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8050,6 +8123,7 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 4: try { try decoder.decodeSingularBoolField(value: &self.clearContextAvailable_p) }()
       case 5: try { try decoder.decodeRepeatedMessageField(value: &self.choices) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.submittedChoice) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._document) }()
       default: break
       }
     }
@@ -8078,6 +8152,9 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if self.submittedChoice != .unspecified {
       try visitor.visitSingularEnumField(value: self.submittedChoice, fieldNumber: 6)
     }
+    try { if let v = self._document {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8088,6 +8165,7 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.clearContextAvailable_p != rhs.clearContextAvailable_p {return false}
     if lhs.choices != rhs.choices {return false}
     if lhs.submittedChoice != rhs.submittedChoice {return false}
+    if lhs._document != rhs._document {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9820,7 +9898,7 @@ extension PBSessionUserMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionAgentMessageItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}intermediate\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}intermediate\0\u{1}document\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9830,24 +9908,33 @@ extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.intermediate) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._document) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.markdown.isEmpty {
       try visitor.visitSingularStringField(value: self.markdown, fieldNumber: 1)
     }
     if self.intermediate != false {
       try visitor.visitSingularBoolField(value: self.intermediate, fieldNumber: 2)
     }
+    try { if let v = self._document {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionAgentMessageItem, rhs: PBSessionAgentMessageItem) -> Bool {
     if lhs.markdown != rhs.markdown {return false}
     if lhs.intermediate != rhs.intermediate {return false}
+    if lhs._document != rhs._document {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9855,7 +9942,7 @@ extension PBSessionAgentMessageItem: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionReasoningItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}streaming\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}streaming\0\u{1}document\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9865,24 +9952,33 @@ extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.streaming) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._document) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.markdown.isEmpty {
       try visitor.visitSingularStringField(value: self.markdown, fieldNumber: 1)
     }
     if self.streaming != false {
       try visitor.visitSingularBoolField(value: self.streaming, fieldNumber: 2)
     }
+    try { if let v = self._document {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionReasoningItem, rhs: PBSessionReasoningItem) -> Bool {
     if lhs.markdown != rhs.markdown {return false}
     if lhs.streaming != rhs.streaming {return false}
+    if lhs._document != rhs._document {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10980,7 +11076,7 @@ extension PBSessionAsyncQuestionItem: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBSessionPlanItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionPlanItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{1}document\0\u{3}folded_document\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10989,20 +11085,34 @@ extension PBSessionPlanItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._document) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._foldedDocument) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.markdown.isEmpty {
       try visitor.visitSingularStringField(value: self.markdown, fieldNumber: 1)
     }
+    try { if let v = self._document {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._foldedDocument {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionPlanItem, rhs: PBSessionPlanItem) -> Bool {
     if lhs.markdown != rhs.markdown {return false}
+    if lhs._document != rhs._document {return false}
+    if lhs._foldedDocument != rhs._foldedDocument {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

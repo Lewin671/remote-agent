@@ -39,7 +39,7 @@ iOS 原生 App 要把 iPhone 和 iPad 上的体验做到原生水平。本文写
 - **加密**：Swift 的测试读 `internal/e2e/testdata/` 下 Go 和 Kotlin 写的向量（`vectors.json`、`v2-vectors.json`、`v3-vectors.json`、`kotlin-vectors.json`），以及 `internal/deviceauth/testdata/domain-v3.json` 里的成员状态链、grant 和 `PrevSecret` 走链。同一个 nonce 下封出的信封和 Kotlin 的逐字节相同
 - **同步**：Swift 的测试构建并启动本仓库的 Go server，登记、登录、分页、补缺口、配对、带签名的指令和拒绝重定向都对着它跑；没有 Go 时这些测试跳过
 - **归约和列表规则**：事件归约由共享 Go 核心 `clientcore` 经 `Corebind.xcframework`（gomobile）执行；列表规则、UTF-16 长度与排序稳定性等渲染逻辑在 Swift 里照着结果做，并保留界面层和 live 合并测试
-- **Markdown**：读 `testdata/markdown/cases.json`，和网页、Android 同一份用例
+- **Markdown**：块级、行内与保守 LaTeX 解析统一由 `clientcore/domain/markdown` 完成（由 `testdata/markdown/cases.json` 约束），Swift 只按生成的 `PBMarkdownDocument` 排间距和绘制
 - **协议版本**：`RACore/Version.swift` 里的值由测试对照 Go、网页和 Android 的那三处
 
 CryptoKit 的 Ed25519 签名带随机盐，同一条消息两次签名不同，所以签名只核对「能验过」，不比字节；对端本来也只验签。
@@ -48,7 +48,7 @@ CryptoKit 的 Ed25519 签名带随机盐，同一条消息两次签名不同，�
 
 - **`RACore`**（Swift Package）：不依赖 UIKit，能在 Mac 上用 `swift test` 跑。包括 RPC 和 WebSocket、加密、配对、同步、事件归约、项目分组、图片的编码和分块上传，以及从界面层抽出来的纯逻辑（聊天行、输入区、项目页的配置）
 - **`RAProto`**：生成的协议代码，类型加 `PB` 前缀，和 Foundation、`RACore` 自己的名字分开
-- **`RAMarkdown`、`RAMarkdownUI`**：解析器和它的 SwiftUI 绘制
+- **`RAMarkdown`、`RAMarkdownUI`**：Corebind Markdown 桥接与排版辅助（块间距、表格列宽、diff 行分类），以及 `PBMarkdownDocument` 的 SwiftUI 绘制
 - **App**（`ios/RemoteAgent`）：界面、终端视图、生命周期、钥匙串、GRDB、扫码
 
 ## 同步和生命周期

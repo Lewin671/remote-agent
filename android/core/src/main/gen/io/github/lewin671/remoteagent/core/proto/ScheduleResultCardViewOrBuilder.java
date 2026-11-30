@@ -115,4 +115,15 @@ public interface ScheduleResultCardViewOrBuilder extends
    * @return The showConversationAction.
    */
   boolean getShowConversationAction();
+
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   * @return Whether the markdownDocument field is set.
+   */
+  boolean hasMarkdownDocument();
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   * @return The markdownDocument.
+   */
+  io.github.lewin671.remoteagent.core.proto.MarkdownDocument getMarkdownDocument();
 }

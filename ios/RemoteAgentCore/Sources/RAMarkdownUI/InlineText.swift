@@ -1,41 +1,31 @@
-// A block's inline Markdown as one styled Text.
+// A block's pre-parsed inline Markdown spans/lines rendered as one styled Text.
 import RAMarkdown
+import RAProto
 import SwiftUI
 
-/// How one run of text is set: sizes are in points at the default text size.
 struct TextSpec: Equatable {
     var size: CGFloat
     var weight: Font.Weight = .regular
-    /// A multiple of `size`.
     var lineHeight: CGFloat
     var color: Color
     var codeSize: CGFloat
     var alignment: TextAlignment = .leading
-    /// Digits of one width, for a column of quantities.
     var tabular = false
 }
 
-/// Marks inline code, so that `ChipRenderer` finds where to draw its chip. `id` tells two code spans apart.
 struct CodeChip: TextAttribute {
     let id: Int
 }
 
-/// Draws inline code on a rounded chip (§7: `chip`, radius 4, 4 at the
-/// sides): a background attribute would fill the whole line height with
-/// square corners. The chip is drawn behind the text and takes no room of
-/// its own, so its sides reach into the space around the code, and code that
-/// wraps gets a chip on each line.
 @available(iOS 18.0, macOS 15.0, *)
 struct ChipRenderer: TextRenderer {
     let color: Color
-    /// Half the chip's height: 0.72 of the code's size, as on the other clients.
     let half: CGFloat
 
     var displayPadding: EdgeInsets { EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4) }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout {
-            // One code span can be several runs, where a second font draws part of it.
             var open: (id: Int, rect: CGRect)?
             func close() {
                 guard let r = open?.rect else { return }
@@ -62,14 +52,12 @@ struct ChipRenderer: TextRenderer {
     }
 }
 
-/// Builds the styled text of a block from its spans.
 struct RichBuilder {
     enum Piece {
         case plain(AttributedString)
         case code(AttributedString)
     }
 
-    /// What the spans around a run have decided about it.
     struct Style {
         var weight: Font.Weight
         var italic = false
@@ -79,9 +67,7 @@ struct RichBuilder {
 
     let spec: TextSpec
     let theme: MarkdownTheme
-    /// Dynamic Type's factor on every size.
     let scale: CGFloat
-    /// Whether code is left for `ChipRenderer` to put a chip behind.
     let chips: Bool
     var pieces: [Piece] = []
 
@@ -98,6 +84,10 @@ struct RichBuilder {
         return a
     }
 
+    mutating func appendPlainText(_ text: String, _ style: Style) {
+        plain(run(text, font(spec.size, style), style))
+    }
+
     private mutating func plain(_ a: AttributedString) {
         if case .plain(let last) = pieces.last {
             pieces[pieces.count - 1] = .plain(last + a)
@@ -106,15 +96,16 @@ struct RichBuilder {
         }
     }
 
-    mutating func append(_ spans: [MarkdownSpan], _ style: Style) {
+    mutating func append(_ spans: [PBMarkdownSpan], _ style: Style) {
         for s in spans {
-            switch s {
-            case .text(let v): plain(run(v, font(spec.size, style), style))
-            case .math(let v):
-                var a = run(v, font(spec.size, style), style)
+            switch s.kind {
+            case .text(let v)?:
+                plain(run(v, font(spec.size, style), style))
+            case .math(let m)?:
+                var a = run(m.displayText, font(spec.size, style), style)
                 a.swiftUI.backgroundColor = theme.chip
                 plain(a)
-            case .code(let v):
+            case .code(let v)?:
                 var a = run(v, font(spec.codeSize, style, mono: true), style)
                 if chips {
                     pieces.append(.code(a))
@@ -122,26 +113,27 @@ struct RichBuilder {
                     a.swiftUI.backgroundColor = theme.chip
                     plain(a)
                 }
-            case .bold(let c):
+            case .bold(let c)?:
                 var inner = style
                 inner.weight = .semibold
-                append(c, inner)
-            case .italic(let c):
+                append(c.spans, inner)
+            case .italic(let c)?:
                 var inner = style
                 inner.italic = true
-                append(c, inner)
-            case .strike(let c):
+                append(c.spans, inner)
+            case .strike(let c)?:
                 var inner = style
                 inner.struck = true
                 inner.color = theme.muted
-                append(c, inner)
-            case .link(let v, let href):
-                var a = run(v, font(spec.size, style), style, color: theme.link)
-                // The parser let only http(s) through; one Foundation cannot read stays text.
-                if let url = URL(string: href), isWebLink(url) { a.link = url }
+                append(c.spans, inner)
+            case .link(let l)?:
+                var a = run(l.text, font(spec.size, style), style, color: theme.link)
+                if let url = URL(string: l.href), isWebLink(url) { a.link = url }
                 plain(a)
-            // A target that cannot be opened, mostly a local path: shown as a path, never a link.
-            case .ref(let v, _): plain(run(v, font(theme.inlineCodeSize, style, mono: true), style, color: theme.secondary))
+            case .ref(let r)?:
+                plain(run(r.text, font(theme.inlineCodeSize, style, mono: true), style, color: theme.secondary))
+            case nil:
+                break
             }
         }
     }
@@ -173,16 +165,14 @@ struct RichBuilder {
     }
 }
 
-/// Whether a URL may leave the app: the same rule as `Markdown.safeHref`, asked again where the link is opened.
+/// Secondary URL gate when opening links: only http(s) addresses leave the app.
 func isWebLink(_ url: URL) -> Bool {
-    let scheme = url.scheme?.lowercased()
-    return scheme == "https" || scheme == "http"
+    guard let scheme = url.scheme?.lowercased(), (scheme == "https" || scheme == "http"),
+          let host = url.host, !host.isEmpty else { return false }
+    return true
 }
 
 extension View {
-    /// Sets lines `height` apart. Before the system could do that, the space
-    /// between lines is widened instead, with half of it above the first and
-    /// below the last line, taking a line of the system font as 1.2 of its size.
     @ViewBuilder func lineBox(height: CGFloat, fontSize: CGFloat) -> some View {
         if #available(iOS 26.0, macOS 26.0, *) {
             lineHeight(.exact(points: height))
@@ -193,12 +183,27 @@ extension View {
     }
 }
 
-/// Inline Markdown as text. `lines` keeps the single line breaks of a paragraph or of a cell's `<br>`, except inside a formula; a heading has none.
 struct InlineText: View, Equatable {
-    let source: String
-    var lines = false
+    enum Source: Equatable {
+        case lines([PBMarkdownLine])
+        case spans([PBMarkdownSpan])
+    }
+
+    let source: Source
     let spec: TextSpec
     let look: Look
+
+    init(lines: [PBMarkdownLine], spec: TextSpec, look: Look) {
+        self.source = .lines(lines)
+        self.spec = spec
+        self.look = look
+    }
+
+    init(spans: [PBMarkdownSpan], spec: TextSpec, look: Look) {
+        self.source = .spans(spans)
+        self.spec = spec
+        self.look = look
+    }
 
     private var theme: MarkdownTheme { look.theme }
     private var scale: CGFloat { look.scale }
@@ -206,13 +211,14 @@ struct InlineText: View, Equatable {
     func build(chips: Bool) -> RichBuilder {
         var b = RichBuilder(spec: spec, theme: theme, scale: scale, chips: chips)
         let style = RichBuilder.Style(weight: spec.weight, color: spec.color)
-        if lines {
-            for (i, line) in Markdown.mathLines(source).enumerated() {
-                if i > 0 { b.append([.text("\n")], style) }
-                b.append(Markdown.inlineSpans(line), style)
+        switch source {
+        case .lines(let lines):
+            for (i, line) in lines.enumerated() {
+                if i > 0 { b.appendPlainText("\n", style) }
+                b.append(line.spans, style)
             }
-        } else {
-            b.append(Markdown.inlineSpans(source), style)
+        case .spans(let spans):
+            b.append(spans, style)
         }
         return b
     }
@@ -223,7 +229,6 @@ struct InlineText: View, Equatable {
             .monospacedDigit(spec.tabular)
             .lineBox(height: spec.size * spec.lineHeight * scale, fontSize: spec.size * scale)
             .tint(theme.link)
-            // Text takes the lines it needs, whatever height it is offered: a long word or a run of CJK wraps, nothing is cut.
             .fixedSize(horizontal: false, vertical: true)
     }
 

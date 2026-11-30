@@ -462,7 +462,7 @@ function PlanDock({
           </button>
         ) : undefined
       }
-      body={<div className="plan">{plan.markdown ? <Markdown text={plan.markdown} /> : renderText(dock.summary) || i18n.t("dock.plan_unread")}</div>}
+      body={<div className="plan">{plan.markdown ? <Markdown doc={plan.document} text={plan.markdown} /> : renderText(dock.summary) || i18n.t("dock.plan_unread")}</div>}
       actions={
         <>
           <PlanButtons
@@ -907,7 +907,7 @@ export function PlanPage({
       <NavBar onBack={onBack} title={i18n.t("dock.plan_full")} sub={i18n.t("dock.plan_title", { title })} />
       <div className="body chat">
         <div className="ai">
-          <Markdown text={plan.markdown} />
+          <Markdown doc={plan.document} text={plan.markdown} />
         </div>
       </div>
       <div className="pfoot">

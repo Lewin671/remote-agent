@@ -1,5 +1,5 @@
 import * as l10n from "../i18n";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import {
   ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeKind, ScheduleFormNoticeSeverity,
@@ -15,7 +15,7 @@ import {
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
 } from "../core/host";
 import { renderText } from "../core/text";
-import { Markdown } from "../markdown";
+import { Markdown, plainMarkdownDocument } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, Plus, X } from "../icons";
@@ -721,7 +721,9 @@ export function ScheduleResultCard({ card, onOpenSession, onShowLatestResult }: 
   card: ScheduleResultCardView; onOpenSession: (sessionId: string, runId: string, firstSeq: bigint) => void; onShowLatestResult: () => void;
 }) {
   const [expanded, setExpanded] = useState(false), [long, setLong] = useState(false), body = useRef<HTMLDivElement>(null);
-  const text = card.markdownBody || renderText(card.fallbackReasonText);
+  const fallback = !card.markdownBody ? renderText(card.fallbackReasonText) : "";
+  const text = card.markdownBody || fallback;
+  const fallbackDoc = useMemo(() => (fallback ? plainMarkdownDocument(fallback) : undefined), [fallback]);
   useEffect(() => {
     const el = body.current;
     if (!el) return;
@@ -759,7 +761,9 @@ export function ScheduleResultCard({ card, onOpenSession, onShowLatestResult }: 
         {card.resultTitle && <h4>{card.resultTitle}</h4>}
         {text && (
           <>
-            <div className="ai" ref={body}><Markdown text={text} /></div>
+            <div className="ai" ref={body}>
+              <Markdown doc={card.markdownBody ? card.markdownDocument : fallbackDoc} text={card.markdownBody || undefined} />
+            </div>
             {long && !expanded && <button className="schedule-expand" onClick={() => setExpanded(true)}>{t("markdown.expand")}<ChevronDown /></button>}
           </>
         )}

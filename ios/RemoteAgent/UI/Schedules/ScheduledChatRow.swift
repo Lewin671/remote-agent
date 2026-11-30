@@ -100,10 +100,13 @@ struct ScheduleResultCard: View {
             }
             if card.resultLoading {
                 LoadingRow(L10n.scheduleReadingTasks())
+            } else if !card.markdownBody.isEmpty {
+                let doc = Markdown.resolved(card.markdownDocument, hasDocument: card.hasMarkdownDocument, fallback: card.markdownBody)
+                ScheduleResultBody(blocks: doc.blocks, folds: sizeClass != .regular)
             } else {
-                let text = card.markdownBody.isEmpty ? card.fallbackReasonText.rendered() : card.markdownBody
-                if !text.isEmpty {
-                    ScheduleResultBody(text: text, folds: sizeClass != .regular)
+                let fallback = card.fallbackReasonText.rendered()
+                if !fallback.isEmpty {
+                    ScheduleResultBody(blocks: Markdown.plain(fallback).blocks, folds: sizeClass != .regular)
                 }
             }
         }
@@ -113,14 +116,13 @@ struct ScheduleResultCard: View {
 }
 
 struct ScheduleResultBody: View {
-    let text: String
+    let blocks: [PBMarkdownBlock]
     let folds: Bool
     @State private var expanded = false
     @State private var heights: [Int: CGFloat] = [:]
     @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = 24
 
     var body: some View {
-        let blocks = Markdown.parse(text)
         let measured = (0..<blocks.count).map { heights[$0] ?? lineHeight * 8 + 1 }
         let count = !folds || expanded ? blocks.count : scheduleResultBlockCount(measured, budget: lineHeight * 8)
         let clippedFirst = folds && !expanded && count == 1 && measured.first.map { $0 > lineHeight * 8 } == true

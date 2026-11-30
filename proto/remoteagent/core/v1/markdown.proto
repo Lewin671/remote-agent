@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package remoteagent.core.v1;
+
+enum MarkdownTaskState {
+  MARKDOWN_TASK_STATE_UNSPECIFIED = 0;
+  MARKDOWN_TASK_STATE_TODO = 1;
+  MARKDOWN_TASK_STATE_DONE = 2;
+}
+
+enum MarkdownTableAlign {
+  MARKDOWN_TABLE_ALIGN_UNSPECIFIED = 0;
+  MARKDOWN_TABLE_ALIGN_LEFT = 1;
+  MARKDOWN_TABLE_ALIGN_CENTER = 2;
+  MARKDOWN_TABLE_ALIGN_RIGHT = 3;
+}
+
+// Pre-parsed Markdown + conservative LaTeX AST shared across Web, Android, and iOS.
+message MarkdownDocument {
+  repeated MarkdownBlock blocks = 1;
+}
+
+message MarkdownBlock {
+  oneof kind {
+    MarkdownParagraph paragraph = 1;
+    MarkdownCodeBlock code = 2;
+    MarkdownHeading heading = 3;
+    MarkdownRule rule = 4;
+    MarkdownQuote quote = 5;
+    MarkdownList list = 6;
+    MarkdownTable table = 7;
+  }
+}
+
+// One visual line of inline spans (line breaks outside formulas split lines;
+// multiline display/inline formulas stay intact within a single line).
+message MarkdownLine {
+  repeated MarkdownSpan spans = 1;
+}
+
+message MarkdownParagraph {
+  repeated MarkdownLine lines = 1;
+  // True when the paragraph is a single standalone **bold** line (with optional colon).
+  bool bold_heading = 2;
+}
+
+message MarkdownCodeBlock {
+  string lang = 1;
+  string text = 2;
+}
+
+message MarkdownHeading {
+  int32 level = 1;
+  repeated MarkdownSpan spans = 2;
+}
+
+message MarkdownRule {}
+
+message MarkdownQuote {
+  repeated MarkdownBlock blocks = 1;
+}
+
+message MarkdownListItem {
+  repeated MarkdownLine lines = 1;
+  MarkdownTaskState task = 2;
+  repeated MarkdownBlock children = 3;
+}
+
+message MarkdownList {
+  bool ordered = 1;
+  int32 start = 2;
+  // True when any item contains a line break or exceeds 40 half-width columns.
+  bool loose = 3;
+  repeated MarkdownListItem items = 4;
+}
+
+message MarkdownTableCell {
+  repeated MarkdownLine lines = 1;
+  // True when the raw cell has 1..12 UTF-16 code units (short quantity + unit stays together on Web).
+  bool nowrap = 2;
+}
+
+message MarkdownTableRow {
+  repeated MarkdownTableCell cells = 1;
+}
+
+message MarkdownTable {
+  repeated MarkdownTableCell head = 1;
+  repeated MarkdownTableAlign align = 2;
+  repeated MarkdownTableRow rows = 3;
+  // Per-column quantity flag when align[col] is UNSPECIFIED and non-blank body cells are quantities.
+  repeated bool numeric = 4;
+}
+
+message MarkdownSpanList {
+  repeated MarkdownSpan spans = 1;
+}
+
+message MarkdownMathSpan {
+  // Simplified Unicode formula text (or original source when unsupported).
+  string display_text = 1;
+  string source = 2;
+}
+
+// Only http(s):// destinations that pass SafeHref appear as MarkdownLinkSpan.
+message MarkdownLinkSpan {
+  string text = 1;
+  string href = 2;
+}
+
+// Non-http(s) link targets (local paths, javascript:, data:, etc.): rendered as inert monospace refs.
+message MarkdownRefSpan {
+  string text = 1;
+  string target = 2;
+}
+
+message MarkdownSpan {
+  oneof kind {
+    string text = 1;
+    string code = 2;
+    MarkdownMathSpan math = 3;
+    MarkdownSpanList bold = 4;
+    MarkdownSpanList italic = 5;
+    MarkdownSpanList strike = 6;
+    MarkdownLinkSpan link = 7;
+    MarkdownRefSpan ref = 8;
+  }
+}

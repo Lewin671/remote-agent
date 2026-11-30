@@ -27,4 +27,15 @@ public interface SessionReasoningItemOrBuilder extends
    * @return The streaming.
    */
   boolean getStreaming();
+
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   * @return Whether the document field is set.
+   */
+  boolean hasDocument();
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   * @return The document.
+   */
+  io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument();
 }

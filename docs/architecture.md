@@ -291,7 +291,7 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 
 #### 测试
 
-- `domain`：共享向量（`testdata/projection/`、`testdata/lists/` 等），只在 Go 跑
+- `domain`：共享向量（`testdata/projection/`、`testdata/lists/`、`testdata/markdown/` 等），只在 Go 跑
 - `screens` 和 `app`：一套 Go 金样测试（`clientcore/app/golden_test.go`）——按 `testdata/screens/*.input.json` 喂入一串 Event，用 `proto.Equal` 核对 `EffectBatch` 和各步 `ViewModel`，并将同一批二进制 protobuf 金样（`testdata/screens/*.golden.pb`）导出给三端壳当界面测试输入；更新金样运行 `cd clientcore && CGO_ENABLED=0 go test ./app -run TestScreenGoldens -update`
 - 壳：界面测试从金样 ViewModel 渲染，只验布局和交互，不验规则；执行器各自测与平台 API 的对接；每端一个绑定冒烟测试
 - 金样的输入必须与真实 daemon 的返回一致：响应夹具由 `internal/daemon` 的真实 handler 产出或由契约测试核对（`internal/daemon/screen_fixtures_test.go`），不手写 daemon 不会产出的形状（曾因手写的目录列表把文件夹名写成完整路径而漏掉 bug）。三端直接解析二进制 protobuf 金样（`*.golden.pb`），不再维护 JSON 副本或手写 JSON 加载器
@@ -309,7 +309,7 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 4. schedules、machine status、quota、settings
 5. `security`：S5（信封、成员链、租约、HPKE/加密门入 `clientcore/security` 与 `shared/devicesec`）与 S6（持久安全操作状态机、建号/配对/删除/轮换/交接/恢复流程及统一 v4 本地安全记录管理）已在独立分支完成、拆除 `SecCall` 过渡桥接并完成状态机与三端壳去重瘦身；各端仅保留平台安全存储适配、`Key*`/`CryptoBatch` 密钥执行器与界面，坚持「核心里不自写加密原语」；协议仍保持 `17`、daemon 存储格式不变，客户端遇到旧格式本地安全记录时清掉本地安全记录并提示按正常流程重新配对（不写迁移代码）
 6. 附件上传与共享文件下载的状态机（`clientcore/app/attachments*.go`、`shared_files.go`，规则在 `domain/attachments`、`domain/sharedfiles`）；直连的选路策略（路径可用性、退回与等待、指令两路同发与终端恢复重连的状态机）已按 S4 迁入 `clientcore/transport` 与 `sync`，网页、Android、iOS 三端均已完成接线并拆除过渡桥接，各端仅保留平台原生 WebRTC / WebSocket / Timer / 密钥 / 加密执行器
-7. Markdown 和终端 SGR 的解析（渲染留在壳）：终端回看历史与 SGR 已在 `clientcore/domain/termhistory`；Markdown 与 LaTeX 解析尚在三端各自实现
+7. Markdown 和终端 SGR 的解析（渲染留在壳）：终端回看历史与 SGR 已在 `clientcore/domain/termhistory`；Markdown 块级、行内与保守 LaTeX 数学公式解析已迁入 `clientcore/domain/markdown`（会话与定时等视图模型预带解析好的 `MarkdownDocument` 保持行渲染零跨边界调用，独立本地 `.md` 查看器经无状态 `ParseMarkdown` 单次解析，三端壳仅保留纯视图渲染器）
 
 同步必须先于各界面进核心：第 1 步曾让同步留在壳里、由宿主把壳的状态翻成 Event，三端宿主各写了 600 到 1100 行翻译代码，产品代码不减反增。界面迁移只在核心已持有它所需的状态之后进行。
 

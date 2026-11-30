@@ -172,7 +172,7 @@ val writeRobolectricDeps by tasks.registering(WriteRobolectricDepsTask::class) {
     outputFile.set(robolectricDepsFile)
 }
 
-// The Markdown and terminal history cases the clients read by live outside this build.
+// Shared test vectors and screen goldens read by unit tests live outside this build.
 val corebindHostDir = rootProject.file("../build/core/android-host")
 val corebindHostLib = corebindHostDir.resolve(if (System.getProperty("os.name").lowercase().contains("mac")) "libgojni.dylib" else "libgojni.so")
 tasks.withType<Test>().configureEach {
@@ -194,7 +194,6 @@ tasks.withType<Test>().configureEach {
     systemProperty("projectionVectors", rootProject.file("../testdata/projection/vectors.json").absolutePath)
     inputs.file(rootProject.file("../testdata/schedules/clients.json")).withPathSensitivity(PathSensitivity.NONE)
     systemProperty("scheduleClients", rootProject.file("../testdata/schedules/clients.json").absolutePath)
-    inputs.file(rootProject.file("../testdata/markdown/cases.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.file(rootProject.file("../testdata/terminal/history-sgr.json")).withPathSensitivity(PathSensitivity.NONE)
     inputs.dir(rootProject.file("../testdata/screens")).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("screenGoldens", rootProject.file("../testdata/screens").absolutePath)

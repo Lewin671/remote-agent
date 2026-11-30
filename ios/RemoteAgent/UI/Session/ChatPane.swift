@@ -273,38 +273,16 @@ private struct KeyboardProbe: UIViewRepresentable {
     }
 }
 
-// MARK: Markdown Cache
+// MARK: Timeline Rows
 
-@MainActor
-private final class MarkdownBlockCache {
-    private var entries: [String: (markdown: String, blocks: [MarkdownBlock])] = [:]
-
-    func syncBuild(items: [PBSessionTimelineItem]) -> [ChatTimelineRow] {
-        var nextEntries: [String: (String, [MarkdownBlock])] = [:]
-        var rows: [ChatTimelineRow] = []
-        rows.reserveCapacity(items.count)
-        for item in items {
-            if case .agentMessage(let a)? = item.kind {
-                let blocks: [MarkdownBlock]
-                if let cached = entries[item.id], cached.markdown == a.markdown {
-                    blocks = cached.blocks
-                } else {
-                    blocks = Markdown.parse(a.markdown)
-                }
-                nextEntries[item.id] = (a.markdown, blocks)
-                rows.append(ChatTimelineRow(item: item, blocks: blocks))
-            } else {
-                rows.append(ChatTimelineRow(item: item, blocks: []))
-            }
-        }
-        entries = nextEntries
-        for i in rows.indices {
-            guard case .notifyReceipt? = rows[i].item.kind else { continue }
-            if i > 0, case .notifyReceipt? = rows[i - 1].item.kind { rows[i].receiptBefore = true }
-            if i + 1 < rows.count, case .notifyReceipt? = rows[i + 1].item.kind { rows[i].receiptAfter = true }
-        }
-        return rows
+private func buildTimelineRows(items: [PBSessionTimelineItem]) -> [ChatTimelineRow] {
+    var rows = items.map { ChatTimelineRow(item: $0) }
+    for i in rows.indices {
+        guard case .notifyReceipt? = rows[i].item.kind else { continue }
+        if i > 0, case .notifyReceipt? = rows[i - 1].item.kind { rows[i].receiptBefore = true }
+        if i + 1 < rows.count, case .notifyReceipt? = rows[i + 1].item.kind { rows[i].receiptAfter = true }
     }
+    return rows
 }
 
 // MARK: The pane
@@ -327,7 +305,6 @@ struct ChatPane: View {
     @State private var open = ChatOpen()
     @State private var tracker = ChatScrollTracker()
     @State private var keyboard = KeyboardTrack()
-    @State private var cache = MarkdownBlockCache()
     @State private var selecting: SelectedText?
     @State private var announcer = LiveAnnouncer()
     @State private var appliedScheduledJump: String?
@@ -394,7 +371,7 @@ struct ChatPane: View {
         let composer = vm?.composer ?? PBSessionComposerView()
         let actions = vm?.actions ?? PBSessionActionsView()
         let dock = vm?.dock
-        let rows = cache.syncBuild(items: tl.items)
+        let rows = buildTimelineRows(items: tl.items)
         let online = (header.computerOnline && !header.computerUnlinked) || header.computerReachability == .unknown
         let env = ChatEnv(
             agent: header.agent != .unspecified ? header.agent : defaultAgent,

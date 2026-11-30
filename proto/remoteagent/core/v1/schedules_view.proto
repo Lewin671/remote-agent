@@ -3,6 +3,7 @@ syntax = "proto3";
 package remoteagent.core.v1;
 
 import "remoteagent/core/v1/home_view.proto";
+import "remoteagent/core/v1/markdown.proto";
 import "remoteagent/core/v1/new_session_view.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/event.proto";
@@ -327,6 +328,7 @@ message ScheduleResultCardView {
   Text fallback_reason_text = 10;
   bool result_loading = 11;
   bool show_conversation_action = 12;
+  MarkdownDocument markdown_document = 13;
 }
 
 message ScheduleRunRowView {

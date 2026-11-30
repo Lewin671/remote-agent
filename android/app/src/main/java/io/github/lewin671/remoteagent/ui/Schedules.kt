@@ -593,8 +593,12 @@ internal fun ScheduleLatestResult(card: ScheduleResultCardView, open: () -> Unit
                 if (card.showConversationAction && card.sessionId.isNotEmpty()) TextAction(copy(UiMessages.scheduleConversation()), open, style = T.s13, arrow = true)
             }
             if (card.resultTitle.isNotBlank()) Text(card.resultTitle, style = T.s15b, color = pal.ink, modifier = Modifier.padding(bottom = 8.dp))
-            val body = card.markdownBody.ifBlank { uiText(card.fallbackReasonText) }
-            if (body.isNotBlank()) ScheduleResultMarkdown(body)
+            if (card.markdownBody.isNotBlank()) {
+                ScheduleResultMarkdown(rememberResolvedMarkdown(card.markdownDocument, card.hasMarkdownDocument(), card.markdownBody))
+            } else {
+                val fallback = uiText(card.fallbackReasonText)
+                if (fallback.isNotBlank()) ScheduleResultMarkdown(remember(fallback) { plainMarkdownDocument(fallback) })
+            }
         }
     }
 }

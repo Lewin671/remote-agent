@@ -9,19 +9,13 @@ import RAProto
 import SwiftUI
 import UIKit
 
-/// Timeline item paired with cached parsed Markdown blocks so unchanged rows remain `Equatable`.
+/// Timeline item with neighbour metadata so unchanged rows remain `Equatable`.
 struct ChatTimelineRow: Identifiable, Equatable, Sendable {
     var id: String { item.id }
     let item: PBSessionTimelineItem
-    let blocks: [MarkdownBlock]
     /// Notify receipts in a row sit 4 apart (design-system §7), so a receipt knows its neighbours.
     var receiptBefore = false
     var receiptAfter = false
-
-    static func == (lhs: ChatTimelineRow, rhs: ChatTimelineRow) -> Bool {
-        lhs.item == rhs.item && lhs.blocks.count == rhs.blocks.count
-            && lhs.receiptBefore == rhs.receiptBefore && lhs.receiptAfter == rhs.receiptAfter
-    }
 }
 
 /// Shell environment needed by timeline rows.
@@ -74,10 +68,10 @@ struct ChatRowView: View, Equatable {
     nonisolated static func == (a: ChatRowView, b: ChatRowView) -> Bool { a.row == b.row && a.env == b.env }
 
     var body: some View {
-        rowBody(row.item, blocks: row.blocks)
+        rowBody(row.item)
     }
 
-    @ViewBuilder private func rowBody(_ tlItem: PBSessionTimelineItem, blocks: [MarkdownBlock]) -> some View {
+    @ViewBuilder private func rowBody(_ tlItem: PBSessionTimelineItem) -> some View {
         switch tlItem.kind {
         case .userMessage(let m):
             let caption: String? = m.hasOriginCaption ? m.originCaption.rendered().nilIfEmpty : nil
@@ -98,7 +92,7 @@ struct ChatRowView: View, Equatable {
             }
 
         case .agentMessage(let m):
-            MarkdownView(blocks: blocks, bleed: chatMargin, selectable: false)
+            MarkdownView(Markdown.resolved(m.document, hasDocument: m.hasDocument, fallback: m.markdown), bleed: chatMargin, selectable: false)
                 .padding(.horizontal, chatMargin).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .messageMenu(m.markdown, actions: actions)
@@ -111,7 +105,7 @@ struct ChatRowView: View, Equatable {
                     if !q.header.isEmpty {
                         Text(verbatim: q.header).font(.body.weight(.semibold)).ink(DS.ink)
                     }
-                    MarkdownView(q.questionText, bleed: chatMargin)
+                    MarkdownView(Markdown.resolved(q.questionDocument, hasDocument: q.hasQuestionDocument, fallback: q.questionText), bleed: chatMargin)
                     ForEach(Array(q.options.enumerated()), id: \.offset) { _, o in
                         HStack(alignment: .top, spacing: 8) {
                             Text("•").font(.body).ink(DS.ink2)
@@ -172,7 +166,7 @@ struct ChatRowView: View, Equatable {
             }
 
         case .plan(let p):
-            PlanCard(key: tlItem.id, text: p.markdown)
+            PlanCard(key: tlItem.id, plan: p)
 
         case .inputState(let u):
             let caption = u.statusText.rendered()
@@ -243,10 +237,7 @@ struct ChatRowView: View, Equatable {
     }
 
     private func erasedBody(_ item: PBSessionTimelineItem) -> AnyView {
-        if case .agentMessage(let a)? = item.kind {
-            return AnyView(rowBody(item, blocks: Markdown.parse(a.markdown)))
-        }
-        return AnyView(rowBody(item, blocks: []))
+        AnyView(rowBody(item))
     }
 }
 
@@ -844,17 +835,18 @@ struct ChatExpandable<Content: View>: View {
 
 private struct PlanCard: View {
     let key: String
-    let text: String
+    let plan: PBSessionPlanItem
     @Environment(ChatOpen.self) private var open
     @State private var cut = false
 
     var body: some View {
+        let text = plan.markdown
         let isOpen = open.isOpen(key)
         VStack(alignment: .leading, spacing: 0) {
             Text(L10n.modesPlan()).font(.subheadline.weight(.semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
             Group {
                 if isOpen {
-                    MarkdownView(text)
+                    MarkdownView(Markdown.resolved(plan.document, hasDocument: plan.hasDocument, fallback: text))
                 } else {
                     CutText(planPreview(text, lines: 6), style: .subheadline, color: DS.ink, lines: 6, cut: $cut)
                 }

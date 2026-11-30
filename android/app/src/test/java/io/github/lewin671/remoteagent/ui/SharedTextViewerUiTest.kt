@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -80,6 +81,8 @@ class SharedTextViewerUiTest {
         open("# Preview\n\nReadable **Markdown**".toByteArray())
         ui.onNodeWithTag("text-viewer").assertIsDisplayed()
         ui.onNodeWithTag("text-viewer-toolbar").assertHeightIsEqualTo(56.dp)
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Preview").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Preview").assertIsDisplayed()
         assertEquals("# Preview\n\nReadable **Markdown**", host.textPreview?.text)
         assertNull(shadowOf(context).nextStartedActivity)
     }

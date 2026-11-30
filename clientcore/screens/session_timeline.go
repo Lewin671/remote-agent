@@ -414,6 +414,7 @@ func buildSessionTimeline(
 		if ui.timeline != nil && !ui.timeline.hasFork && ui.timeline.key == cacheKey {
 			folded := foldQuietScheduledItemsWithSpans(ui.timeline.rawItems, ui.timeline.spans, st.Cal, win)
 			applyTimelineWindow(out, folded, win)
+			populateTimelineMarkdown(st, out.Items)
 			out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home)
 			return out
 		}
@@ -713,7 +714,7 @@ func buildSessionTimeline(
 			tools.flush(&rawItems)
 			var steps []*corev1.SessionQuestionStepView
 			for _, q := range k.QuestionAsked.Questions {
-				steps = append(steps, buildQuestionStep(q, caps.Agent))
+				steps = append(steps, buildQuestionStep(st, q, caps.Agent))
 			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
 				Id:          key,
@@ -1033,6 +1034,7 @@ func buildSessionTimeline(
 
 	// Apply window pagination and anchor resolution; viewer_images always covers the full folded timeline.
 	applyTimelineWindow(out, folded, win)
+	populateTimelineMarkdown(st, out.Items)
 	out.ViewerImages = images.CollectViewerImages(folded, refsBySeq, caps.Name, home)
 	return out
 }

@@ -308,6 +308,54 @@ public  final class SessionPlanDockView extends
     submittedChoice_ = 0;
   }
 
+  public static final int DOCUMENT_FIELD_NUMBER = 7;
+  private io.github.lewin671.remoteagent.core.proto.MarkdownDocument document_;
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDocument() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument() {
+    return document_ == null ? io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance() : document_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    document_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    if (document_ != null &&
+        document_ != io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance()) {
+      document_ =
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.newBuilder(document_).mergeFrom(value).buildPartial();
+    } else {
+      document_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+   */
+  private void clearDocument() {
+    document_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionPlanDockView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -705,6 +753,53 @@ public  final class SessionPlanDockView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDocument() {
+      return instance.hasDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument() {
+      return instance.getDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+     */
+    public Builder setDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.setDocument(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+     */
+    public Builder setDocument(
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDocument(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+     */
+    public Builder mergeDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.mergeDocument(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>
+     */
+    public Builder clearDocument() {  copyOnWrite();
+      instance.clearDocument();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPlanDockView)
   }
   @java.lang.Override
@@ -729,10 +824,11 @@ public  final class SessionPlanDockView extends
             "choices_",
             io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView.class,
             "submittedChoice_",
+            "document_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u0208\u0002\n" +
-              "\u0003\u1009\u0000\u0004\u0007\u0005\u001b\u0006\f";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0001\u0000\u0001\u0208\u0002\n" +
+              "\u0003\u1009\u0000\u0004\u0007\u0005\u001b\u0006\f\u0007\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

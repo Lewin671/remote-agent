@@ -10,7 +10,6 @@ import {
 import { ensureCore } from "./core/runtime";
 import { renderText } from "./core/text";
 import { useLocale } from "./i18n";
-import { clearMarkdownCache } from "./markdown";
 import { Startup } from "./Startup";
 import { RetainedIdentityDeniedScreen } from "./Rejoin";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -68,7 +67,6 @@ function CoreDrivenApp({
       if (!eff.active) {
         if (!eff.removed) {
           host.detachRemote();
-          clearMarkdownCache();
           setRemote(null);
           const obMode = host.viewOnboarding().mode;
           location.hash = obMode === OnboardingMode.JOIN ? "/pair?" : "";

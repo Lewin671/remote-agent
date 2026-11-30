@@ -1498,7 +1498,7 @@ func buildSessionDock(
 		var stepView *corev1.SessionQuestionStepView
 		var summaryStr string
 		if total > 0 {
-			stepView = buildQuestionStep(q.Questions[activeIdx], caps.Agent)
+			stepView = buildQuestionStep(st, q.Questions[activeIdx], caps.Agent)
 			summaryStr = stepView.Header
 			if summaryStr == "" {
 				summaryStr = stepView.QuestionText
@@ -1617,6 +1617,7 @@ func buildSessionDock(
 				ClearContextAvailable: caps.PlanClearContext,
 				Choices:               buildPlanChoices(caps),
 				SubmittedChoice:       submittedChoice,
+				Document:              parseScreenMarkdown(st, p.Plan.Text),
 			},
 		}
 		return out
@@ -1763,7 +1764,7 @@ func findQuestionSeq(in world.SessionSnapshot, id string) (uint64, bool) {
 	return 0, false
 }
 
-func buildQuestionStep(q *v1.Question, agent v1.Agent) *corev1.SessionQuestionStepView {
+func buildQuestionStep(st *State, q *v1.Question, agent v1.Agent) *corev1.SessionQuestionStepView {
 	if q == nil {
 		return nil
 	}
@@ -1781,11 +1782,12 @@ func buildQuestionStep(q *v1.Question, agent v1.Agent) *corev1.SessionQuestionSt
 		})
 	}
 	return &corev1.SessionQuestionStepView{
-		Header:       q.Header,
-		QuestionText: q.Text,
-		MultiSelect:  q.MultiSelect,
-		Options:      opts,
-		CanFreeText:  agent == v1.Agent_AGENT_CODEX,
+		Header:           q.Header,
+		QuestionText:     q.Text,
+		MultiSelect:      q.MultiSelect,
+		Options:          opts,
+		CanFreeText:      agent == v1.Agent_AGENT_CODEX,
+		QuestionDocument: parseScreenMarkdown(st, q.Text),
 	}
 }
 

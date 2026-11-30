@@ -121,6 +121,14 @@ func main() {
 		return int(corebind.SniffImageFormat(raw))
 	}))
 
+	api.Set("parseMarkdown", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		var md string
+		if len(args) > 0 {
+			md = args[0].String()
+		}
+		return resultBytes(corebind.ParseMarkdown(md))
+	}))
+
 	api.Set("tiffOrientation", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		var raw []byte
 		if len(args) > 0 {

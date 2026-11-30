@@ -402,10 +402,13 @@ internal fun TimelineItemView(
                 } else null,
             )
         }
-        SessionTimelineItem.KindCase.AGENT_MESSAGE ->
-            Markdown(item.agentMessage.markdown, Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), bleed = ChatSide)
+        SessionTimelineItem.KindCase.AGENT_MESSAGE -> {
+            val a = item.agentMessage
+            Markdown(rememberResolvedMarkdown(a.document, a.hasDocument(), a.markdown), Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), bleed = ChatSide)
+        }
         SessionTimelineItem.KindCase.REASONING -> Expandable(copy(UiMessages.sessionAndroidThinking()), Modifier.padding(horizontal = ChatSide), saveKey = item.id) {
-            Markdown(item.reasoning.markdown, Modifier.padding(top = 4.dp, bottom = 6.dp))
+            val r = item.reasoning
+            Markdown(rememberResolvedMarkdown(r.document, r.hasDocument(), r.markdown), Modifier.padding(top = 4.dp, bottom = 6.dp))
         }
         SessionTimelineItem.KindCase.TOOL_CALL -> ToolCallRow(item.toolCall, item.id, item.seq)
         SessionTimelineItem.KindCase.TOOL_GROUP -> {
@@ -466,12 +469,20 @@ internal fun TimelineItemView(
         }
         SessionTimelineItem.KindCase.PLAN -> {
             var full by rememberSaveable(item.id) { mutableStateOf(false) }
-            val md = item.plan.markdown
-            val cut = planFolds(md, 14) && !full
+            val pl = item.plan
+            val md = pl.markdown
+            val folds = planFolds(md, 14)
+            val cut = folds && !full
+            val doc = if (cut) {
+                if (pl.hasFoldedDocument()) pl.foldedDocument
+                else remember(md) { parseMarkdownDocument(md.lines().take(14).joinToString("\n")) }
+            } else {
+                rememberResolvedMarkdown(pl.document, pl.hasDocument(), md)
+            }
             Column(Modifier.padding(horizontal = ChatSide, vertical = 8.dp).fillMaxWidth().clip(Radii.R18).background(p.gbg).padding(14.dp)) {
                 Text(copy(UiMessages.modesPlan()), style = T.s13b, color = p.ink2, modifier = Modifier.padding(bottom = 6.dp))
-                Markdown(if (cut) md.lines().take(14).joinToString("\n") else md)
-                if (planFolds(md, 14)) Box(Modifier.clickable(role = Role.Button) { full = !full }.padding(top = 8.dp)) {
+                Markdown(doc)
+                if (folds) Box(Modifier.clickable(role = Role.Button) { full = !full }.padding(top = 8.dp)) {
                     ArrowText(if (full) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.blue, T.s13, down = !full, up = full)
                 }
             }

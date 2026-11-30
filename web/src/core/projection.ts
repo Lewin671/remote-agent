@@ -5,6 +5,7 @@ export interface CoreWasmApi {
   dispatch(handle: number, eventBytes?: Uint8Array): CoreWasmResult;
   view(handle: number, screenBytes?: Uint8Array): CoreWasmResult;
   close(handle: number): void;
+  parseMarkdown(md: string): CoreWasmResult;
   sniffImageFormat(header?: Uint8Array): number;
   tiffOrientation(tiff?: Uint8Array): number;
   imagePlanMaxSteps(totalLen: number): number;
@@ -131,6 +132,10 @@ export class RemoteAgentCore {
 
   newAppCore(): WasmAppCore {
     return new WasmAppCore(this.api);
+  }
+
+  parseMarkdown(md: string): Uint8Array {
+    return unwrap(this.api.parseMarkdown(md));
   }
 
   sniffImageFormat(header: Uint8Array): number {

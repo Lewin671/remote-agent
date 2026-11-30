@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/markdown"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -101,6 +102,7 @@ type ScheduleState struct {
 	Mutations         map[string]*ScheduleMutationState
 	ActiveFormKey     string
 	Forms             map[string]*ScheduleFormState
+	Markdown          *markdown.Cache
 
 	// SessionEvents provides settled transcript events for final_answer extraction (wired by app).
 	SessionEvents func(sessionID string) (events []*v1.Event, settled bool)
@@ -116,6 +118,7 @@ func NewScheduleState() *ScheduleState {
 		Seen:      schedule.NewSeenTracker(),
 		Mutations: make(map[string]*ScheduleMutationState),
 		Forms:     make(map[string]*ScheduleFormState),
+		Markdown:  markdown.NewCache(),
 	}
 }
 
@@ -1113,6 +1116,9 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 			resultCard.MarkdownBody = displayedResult.FinalSummary
 		case displayedResult.Reason != "":
 			resultCard.FallbackReasonText = schedule.ReasonText(displayedResult.Reason, false)
+		}
+		if resultCard.MarkdownBody != "" {
+			resultCard.MarkdownDocument = parseScreenMarkdown(st, resultCard.MarkdownBody)
 		}
 	}
 

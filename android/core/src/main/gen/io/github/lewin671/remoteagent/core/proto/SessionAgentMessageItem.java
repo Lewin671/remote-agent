@@ -17,6 +17,7 @@ public  final class SessionAgentMessageItem extends
   private SessionAgentMessageItem() {
     markdown_ = "";
   }
+  private int bitField0_;
   public static final int MARKDOWN_FIELD_NUMBER = 1;
   private java.lang.String markdown_;
   /**
@@ -89,6 +90,54 @@ public  final class SessionAgentMessageItem extends
   private void clearIntermediate() {
 
     intermediate_ = false;
+  }
+
+  public static final int DOCUMENT_FIELD_NUMBER = 3;
+  private io.github.lewin671.remoteagent.core.proto.MarkdownDocument document_;
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDocument() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument() {
+    return document_ == null ? io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance() : document_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    document_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    if (document_ != null &&
+        document_ != io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance()) {
+      document_ =
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.newBuilder(document_).mergeFrom(value).buildPartial();
+    } else {
+      document_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+   */
+  private void clearDocument() {
+    document_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionAgentMessageItem parseFrom(
@@ -265,6 +314,53 @@ public  final class SessionAgentMessageItem extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDocument() {
+      return instance.hasDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument() {
+      return instance.getDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+     */
+    public Builder setDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.setDocument(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+     */
+    public Builder setDocument(
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDocument(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+     */
+    public Builder mergeDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.mergeDocument(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 3 [json_name = "document"];</code>
+     */
+    public Builder clearDocument() {  copyOnWrite();
+      instance.clearDocument();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionAgentMessageItem)
   }
   @java.lang.Override
@@ -281,12 +377,14 @@ public  final class SessionAgentMessageItem extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "markdown_",
             "intermediate_",
+            "document_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0003\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

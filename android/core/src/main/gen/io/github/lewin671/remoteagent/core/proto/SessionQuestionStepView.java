@@ -19,6 +19,7 @@ public  final class SessionQuestionStepView extends
     questionText_ = "";
     options_ = emptyProtobufList();
   }
+  private int bitField0_;
   public static final int HEADER_FIELD_NUMBER = 1;
   private java.lang.String header_;
   /**
@@ -262,6 +263,54 @@ public  final class SessionQuestionStepView extends
   private void clearCanFreeText() {
 
     canFreeText_ = false;
+  }
+
+  public static final int QUESTION_DOCUMENT_FIELD_NUMBER = 6;
+  private io.github.lewin671.remoteagent.core.proto.MarkdownDocument questionDocument_;
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   */
+  @java.lang.Override
+  public boolean hasQuestionDocument() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getQuestionDocument() {
+    return questionDocument_ == null ? io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance() : questionDocument_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setQuestionDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    questionDocument_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeQuestionDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    if (questionDocument_ != null &&
+        questionDocument_ != io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance()) {
+      questionDocument_ =
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.newBuilder(questionDocument_).mergeFrom(value).buildPartial();
+    } else {
+      questionDocument_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   */
+  private void clearQuestionDocument() {
+    questionDocument_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView parseFrom(
@@ -617,6 +666,53 @@ public  final class SessionQuestionStepView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+     */
+    @java.lang.Override
+    public boolean hasQuestionDocument() {
+      return instance.hasQuestionDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getQuestionDocument() {
+      return instance.getQuestionDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+     */
+    public Builder setQuestionDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.setQuestionDocument(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+     */
+    public Builder setQuestionDocument(
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.Builder builderForValue) {
+      copyOnWrite();
+      instance.setQuestionDocument(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+     */
+    public Builder mergeQuestionDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.mergeQuestionDocument(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+     */
+    public Builder clearQuestionDocument() {  copyOnWrite();
+      instance.clearQuestionDocument();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionQuestionStepView)
   }
   @java.lang.Override
@@ -633,16 +729,18 @@ public  final class SessionQuestionStepView extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "header_",
             "questionText_",
             "multiSelect_",
             "options_",
             io.github.lewin671.remoteagent.core.proto.SessionQuestionOptionView.class,
             "canFreeText_",
+            "questionDocument_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u001b\u0005\u0007";
+              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0004\u001b\u0005\u0007\u0006\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

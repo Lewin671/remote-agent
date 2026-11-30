@@ -4,6 +4,7 @@ package remoteagent.core.v1;
 
 import "remoteagent/core/v1/attachments.proto";
 import "remoteagent/core/v1/home_view.proto";
+import "remoteagent/core/v1/markdown.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/event.proto";
 import "remoteagent/v1/local.proto";
@@ -376,6 +377,7 @@ message SessionQuestionStepView {
   bool multi_select = 3;
   repeated SessionQuestionOptionView options = 4;
   bool can_free_text = 5;
+  MarkdownDocument question_document = 6;
 }
 
 message SessionQuestionDockView {
@@ -408,6 +410,7 @@ message SessionPlanDockView {
   bool clear_context_available = 4;
   repeated SessionPlanChoiceOptionView choices = 5;
   remoteagent.v1.PlanChoice submitted_choice = 6;
+  MarkdownDocument document = 7;
 }
 
 message SessionTerminalPopupDockView {
@@ -635,11 +638,13 @@ message SessionUserMessageItem {
 message SessionAgentMessageItem {
   string markdown = 1;
   bool intermediate = 2;
+  MarkdownDocument document = 3;
 }
 
 message SessionReasoningItem {
   string markdown = 1;
   bool streaming = 2;
+  MarkdownDocument document = 3;
 }
 
 enum SessionToolStatus {
@@ -857,6 +862,8 @@ message SessionAsyncQuestionItem {
 
 message SessionPlanItem {
   string markdown = 1;
+  MarkdownDocument document = 2;
+  MarkdownDocument folded_document = 3;
 }
 
 enum SessionNoteTone {

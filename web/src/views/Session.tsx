@@ -2099,7 +2099,7 @@ const TimelineRow = memo(function TimelineRow({
       const a = item.kind.value;
       return (
         <div className={"ai" + (a.intermediate ? " commentary" : "")}>
-          <Markdown text={a.markdown} />
+          <Markdown doc={a.document} text={a.markdown} />
         </div>
       );
     }
@@ -2164,7 +2164,7 @@ const TimelineRow = memo(function TimelineRow({
           {aq.questions.map((q, i) => (
             <div key={i}>
               {q.header && <b>{q.header}</b>}
-              <Markdown text={q.questionText} />
+              <Markdown doc={q.questionDocument} text={q.questionText} />
               {q.options.length > 0 && (
                 <ul>
                   {q.options.map((o, j) => (
@@ -2188,7 +2188,7 @@ const TimelineRow = memo(function TimelineRow({
             <Exp />
           </summary>
           <div className="ai">
-            <Markdown text={item.kind.value.markdown} />
+            <Markdown doc={item.kind.value.document} text={item.kind.value.markdown} />
           </div>
         </RememberDetails>
       );

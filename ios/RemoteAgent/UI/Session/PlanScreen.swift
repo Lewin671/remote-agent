@@ -1,4 +1,5 @@
 import RACore
+import RAMarkdown
 import RAMarkdownUI
 import RAProto
 import SwiftUI
@@ -17,17 +18,24 @@ struct PlanScreen: View {
         let header = vm?.header
         let dock = vm?.dock
         let openPlan = dock.flatMap { $0.hasItem_p && $0.kind == .plan ? $0 : nil }
-        let timelinePlan: String? = vm?.timeline.items.reversed().compactMap {
-            if case .plan(let p)? = $0.kind, !p.markdown.isEmpty { return p.markdown }
+        let timelinePlan: PBMarkdownDocument? = vm?.timeline.items.reversed().compactMap {
+            if case .plan(let p)? = $0.kind, !p.markdown.isEmpty {
+                return Markdown.resolved(p.document, hasDocument: p.hasDocument, fallback: p.markdown)
+            }
             return nil
         }.first
-        let markdown = openPlan?.plan.markdown.nilIfEmpty ?? timelinePlan
+        let planDoc: PBMarkdownDocument? = {
+            if let p = openPlan?.plan, !p.markdown.isEmpty {
+                return Markdown.resolved(p.document, hasDocument: p.hasDocument, fallback: p.markdown)
+            }
+            return timelinePlan
+        }()
         Page {
             VStack(spacing: 0) {
                 ConnectionBar()
-                if let md = markdown, !md.isEmpty {
+                if let doc = planDoc {
                     ScrollView {
-                        MarkdownView(md, bleed: 16)
+                        MarkdownView(doc, bleed: 16)
                             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 16)
                             .readableColumn()
                     }
@@ -56,8 +64,4 @@ struct PlanScreen: View {
         .followCoreSession(session)
         .sessionSamples(session)
     }
-}
-
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

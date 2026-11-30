@@ -17,6 +17,7 @@ public  final class SessionPlanItem extends
   private SessionPlanItem() {
     markdown_ = "";
   }
+  private int bitField0_;
   public static final int MARKDOWN_FIELD_NUMBER = 1;
   private java.lang.String markdown_;
   /**
@@ -63,6 +64,102 @@ public  final class SessionPlanItem extends
     checkByteStringIsUtf8(value);
     markdown_ = value.toStringUtf8();
 
+  }
+
+  public static final int DOCUMENT_FIELD_NUMBER = 2;
+  private io.github.lewin671.remoteagent.core.proto.MarkdownDocument document_;
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDocument() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument() {
+    return document_ == null ? io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance() : document_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    document_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    if (document_ != null &&
+        document_ != io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance()) {
+      document_ =
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.newBuilder(document_).mergeFrom(value).buildPartial();
+    } else {
+      document_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+   */
+  private void clearDocument() {
+    document_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
+  }
+
+  public static final int FOLDED_DOCUMENT_FIELD_NUMBER = 3;
+  private io.github.lewin671.remoteagent.core.proto.MarkdownDocument foldedDocument_;
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+   */
+  @java.lang.Override
+  public boolean hasFoldedDocument() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getFoldedDocument() {
+    return foldedDocument_ == null ? io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance() : foldedDocument_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setFoldedDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    foldedDocument_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeFoldedDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    if (foldedDocument_ != null &&
+        foldedDocument_ != io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance()) {
+      foldedDocument_ =
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.newBuilder(foldedDocument_).mergeFrom(value).buildPartial();
+    } else {
+      foldedDocument_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+   */
+  private void clearFoldedDocument() {
+    foldedDocument_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionPlanItem parseFrom(
@@ -211,6 +308,100 @@ public  final class SessionPlanItem extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDocument() {
+      return instance.hasDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument() {
+      return instance.getDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+     */
+    public Builder setDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.setDocument(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+     */
+    public Builder setDocument(
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDocument(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+     */
+    public Builder mergeDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.mergeDocument(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument document = 2 [json_name = "document"];</code>
+     */
+    public Builder clearDocument() {  copyOnWrite();
+      instance.clearDocument();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+     */
+    @java.lang.Override
+    public boolean hasFoldedDocument() {
+      return instance.hasFoldedDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getFoldedDocument() {
+      return instance.getFoldedDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+     */
+    public Builder setFoldedDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.setFoldedDocument(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+     */
+    public Builder setFoldedDocument(
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.Builder builderForValue) {
+      copyOnWrite();
+      instance.setFoldedDocument(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+     */
+    public Builder mergeFoldedDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.mergeFoldedDocument(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
+     */
+    public Builder clearFoldedDocument() {  copyOnWrite();
+      instance.clearFoldedDocument();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPlanItem)
   }
   @java.lang.Override
@@ -227,10 +418,14 @@ public  final class SessionPlanItem extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "markdown_",
+            "document_",
+            "foldedDocument_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

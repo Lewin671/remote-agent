@@ -465,6 +465,54 @@ public  final class ScheduleResultCardView extends
     showConversationAction_ = false;
   }
 
+  public static final int MARKDOWN_DOCUMENT_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.MarkdownDocument markdownDocument_;
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   */
+  @java.lang.Override
+  public boolean hasMarkdownDocument() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getMarkdownDocument() {
+    return markdownDocument_ == null ? io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance() : markdownDocument_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMarkdownDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    markdownDocument_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeMarkdownDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+    value.getClass();  // minimal bytecode null check
+    if (markdownDocument_ != null &&
+        markdownDocument_ != io.github.lewin671.remoteagent.core.proto.MarkdownDocument.getDefaultInstance()) {
+      markdownDocument_ =
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.newBuilder(markdownDocument_).mergeFrom(value).buildPartial();
+    } else {
+      markdownDocument_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+   */
+  private void clearMarkdownDocument() {
+    markdownDocument_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleResultCardView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1020,6 +1068,53 @@ public  final class ScheduleResultCardView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+     */
+    @java.lang.Override
+    public boolean hasMarkdownDocument() {
+      return instance.hasMarkdownDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MarkdownDocument getMarkdownDocument() {
+      return instance.getMarkdownDocument();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+     */
+    public Builder setMarkdownDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.setMarkdownDocument(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+     */
+    public Builder setMarkdownDocument(
+        io.github.lewin671.remoteagent.core.proto.MarkdownDocument.Builder builderForValue) {
+      copyOnWrite();
+      instance.setMarkdownDocument(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+     */
+    public Builder mergeMarkdownDocument(io.github.lewin671.remoteagent.core.proto.MarkdownDocument value) {
+      copyOnWrite();
+      instance.mergeMarkdownDocument(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MarkdownDocument markdown_document = 13 [json_name = "markdownDocument"];</code>
+     */
+    public Builder clearMarkdownDocument() {  copyOnWrite();
+      instance.clearMarkdownDocument();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleResultCardView)
   }
   @java.lang.Override
@@ -1049,11 +1144,12 @@ public  final class ScheduleResultCardView extends
             "fallbackReasonText_",
             "resultLoading_",
             "showConversationAction_",
+            "markdownDocument_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0007\u0002\u0208\u0003\u0208" +
+              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0000\u0000\u0001\u0007\u0002\u0208\u0003\u0208" +
               "\u0004\u0003\u0005\u0007\u0006\u0007\u0007\u1009\u0000\b\u0208\t\u0208\n\u1009\u0001" +
-              "\u000b\u0007\f\u0007";
+              "\u000b\u0007\f\u0007\r\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

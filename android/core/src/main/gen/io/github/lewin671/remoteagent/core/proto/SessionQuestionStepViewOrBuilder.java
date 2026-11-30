@@ -59,4 +59,15 @@ public interface SessionQuestionStepViewOrBuilder extends
    * @return The canFreeText.
    */
   boolean getCanFreeText();
+
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   * @return Whether the questionDocument field is set.
+   */
+  boolean hasQuestionDocument();
+  /**
+   * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
+   * @return The questionDocument.
+   */
+  io.github.lewin671.remoteagent.core.proto.MarkdownDocument getQuestionDocument();
 }

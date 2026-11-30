@@ -74,8 +74,8 @@ cd web && pnpm install && pnpm run deploy                   # 部署网页到 Cl
 |---|---|---|
 | Go | CLI 解析、调度、协议、加密向量等纯逻辑包；不跑 daemon、server、relay、PTY 和更新器集成测试 | `go test -count=1 -parallel=8 -timeout=5m ./...` |
 | 网页 | 类型检查和全部 Vitest projects | 同 quick，完整运行全部网页用例 |
-| Android | core 的 Attempt、Prefs、EventProjection、Schedules 和共享向量测试；不跑 App UI | core、terminal、app 的全部 JVM 测试，逐任务 `--rerun`，加 Release lint |
-| iOS | SwiftPM 的 Markdown、Attempt、PagedList、Prefs、Timeline、Project、Schedules 与向量测试；不启动模拟器 | `ios/scripts/check.sh`：文案生成、String Catalog 编译、全部 SwiftPM 测试、buf 核对、App 构建与全部单元测试；不含界面自动化 |
+| Android | core 的 CoreHostSmoke、PagedList、Model、Agents、ErrorText 与共享向量测试；不跑 App UI | core、terminal、app 的全部 JVM 测试，逐任务 `--rerun`，加 Release lint |
+| iOS | SwiftPM 的 RAMarkdown、RAMarkdownUI、CoreText、MessageLocale、Model、Version 与向量测试；不启动模拟器 | `ios/scripts/check.sh`：文案生成、String Catalog 编译、全部 SwiftPM 测试、buf 核对、App 构建与全部单元测试；不含界面自动化 |
 
 quick 的整个命令预算为 60 秒，full 为 30 分钟；预算耗尽返回 124，不能记为通过。60 秒目标以依赖和编译缓存已预热为前提，冷编译或共享机器繁忙时可能超时。quick 的通过不能代替 full。Release 工作流仍运行原有全套检查，不因迭代档缩减覆盖；真实 CLI 的隔离端到端验收另按 AGENTS.md 执行。
 
