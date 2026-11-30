@@ -13,17 +13,15 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ed25519"
-	"crypto/hkdf"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"strings"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -33,8 +31,8 @@ const Version = 1
 // Signature contexts. Each signed message starts with its context so that a
 // signature for one purpose never verifies for another.
 const (
-	RegisterContext = "remote-agent/v1/register\x00"
-	LoginContext    = "remote-agent/v1/login\x00"
+	RegisterContext = devicesec.RegisterContext
+	LoginContext    = devicesec.LoginContext
 )
 
 // KeySize is the size of the root key and of every derived key.
@@ -48,16 +46,11 @@ func Derive(root []byte) (*Keys, error) {
 	if len(root) != KeySize {
 		return nil, fmt.Errorf("root key must be %d bytes", KeySize)
 	}
-	k := &Keys{}
-	derive := func(info string) ([]byte, error) {
-		return hkdf.Key(sha256.New, root, nil, "remote-agent/v1/"+info, KeySize)
-	}
-	seed, err := derive("account-sign")
+	seed, err := devicesec.DeriveAccountSignSeed(root)
 	if err != nil {
 		return nil, err
 	}
-	k.Account = ed25519.NewKeyFromSeed(seed)
-	return k, nil
+	return &Keys{Account: ed25519.NewKeyFromSeed(seed)}, nil
 }
 
 // AccountPublicKey returns the public half of the account key.
@@ -75,10 +68,7 @@ func NewKey() []byte {
 }
 
 // DeviceID identifies a device by its Ed25519 public key.
-func DeviceID(pub ed25519.PublicKey) string {
-	sum := sha256.Sum256(pub)
-	return hex.EncodeToString(sum[:16])
-}
+func DeviceID(pub ed25519.PublicKey) string { return devicesec.ID(pub) }
 
 // AccountID identifies an account by its account public key, in the same
 // way: a relay derives it, no client names it.

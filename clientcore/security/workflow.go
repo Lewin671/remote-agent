@@ -13,11 +13,10 @@ import (
 )
 
 const (
-	loginContext        = "remote-agent/v1/login\x00"
-	registerContext     = "remote-agent/v1/register\x00"
-	deleteAccountPrefix = "remote-agent/v1/delete-account\x00"
-	recoveryCtxPrefix   = "ra3/recovery-context\x00"
-	recoveryDonePrefix  = "ra3/recovery-complete\x00"
+	loginContext       = devicesec.LoginContext
+	registerContext    = devicesec.RegisterContext
+	recoveryCtxPrefix  = "ra3/recovery-context\x00"
+	recoveryDonePrefix = "ra3/recovery-complete\x00"
 
 	dayMs                          int64 = 24 * 60 * 60 * 1000
 	halfDayMs                      int64 = 12 * 60 * 60 * 1000

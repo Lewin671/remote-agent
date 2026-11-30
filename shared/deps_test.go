@@ -49,6 +49,7 @@ var allowed = map[string][]string{
 	"google.golang.org/protobuf/encoding/protowire":   nil,
 	"google.golang.org/protobuf/proto":                {"shared/devicesec"},
 	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
+	module + "gen/remoteagent/v1":                     {"shared/devicesec"},
 }
 
 // forbidden documents why the sans-IO / ambient-authority candidates are excluded;
@@ -82,6 +83,7 @@ var gateways = map[string][]string{
 	"google.golang.org/protobuf/encoding/protowire":   nil,
 	"google.golang.org/protobuf/proto":                {"shared/devicesec"},
 	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
+	module + "gen/remoteagent/v1":                     {"shared/devicesec"},
 }
 
 // disallowedCalls read the process-global random source or allocate stateful
@@ -90,6 +92,7 @@ var disallowedCalls = map[string][]string{
 	"crypto/ed25519": {"GenerateKey"},
 	"crypto/cipher":  {"NewGCMWithRandomNonce"},
 	"compress/flate": {"NewWriter", "NewWriterDict"},
+	"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
 }
 
 func isNeverInClosure(imp string) bool {
@@ -102,6 +105,7 @@ func isNeverInClosure(imp string) bool {
 		strings.HasPrefix(imp, "github.com/pion/") ||
 		strings.HasPrefix(imp, "connectrpc.com/") ||
 		strings.HasPrefix(imp, module+"internal/") ||
+		strings.HasPrefix(imp, module+"clientcore/") ||
 		imp == module+"gen/remoteagent/v1/remoteagentv1connect"
 }
 
@@ -228,9 +232,8 @@ func TestSharedTransitiveDependenciesPassOnlyThroughGateways(t *testing.T) {
 }
 
 func importAllowed(list map[string][]string, dir, imp string) bool {
-	if strings.HasPrefix(imp, module) {
-		// Only other shared packages: never internal/, gen/ or clientcore.
-		return strings.HasPrefix(imp, module+"shared/")
+	if strings.HasPrefix(imp, module+"shared/") {
+		return true
 	}
 	only, ok := list[imp]
 	if !ok {

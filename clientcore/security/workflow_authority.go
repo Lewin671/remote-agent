@@ -786,10 +786,7 @@ func (t *deleteAccountTask) step(e *Engine, ev *secEvent) error {
 			return devicesec.ErrStale
 		}
 		t.challenge, t.stage = chal.Challenge, delAcctSign
-		msg := make([]byte, 0, len(deleteAccountPrefix)+len(e.pin.Account)+1+32+len(chal.Challenge))
-		msg = append(append(append(append(msg, deleteAccountPrefix...), e.pin.Account...), 0), t.head[:]...)
-		msg = append(msg, chal.Challenge...)
-		e.waitSign(keyDevEd, "", msg, t, 0)
+		e.waitSign(keyDevEd, "", devicesec.AccountDeletionMessage(e.pin.Account, t.head[:], chal.Challenge), t, 0)
 	case delAcctSign:
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err

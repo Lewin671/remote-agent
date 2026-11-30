@@ -5,8 +5,6 @@ import (
 	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/hkdf"
-	"crypto/sha256"
 	"slices"
 	"strings"
 
@@ -314,10 +312,7 @@ func ParsePairLink(raw string) (code, server string, commit []byte, ok bool) {
 }
 
 func deriveAccountSignSeed(root []byte) ([]byte, error) {
-	if len(root) != 32 {
-		return nil, devicesec.ErrInvalid
-	}
-	return hkdf.Key(sha256.New, root, nil, "remote-agent/v1/account-sign", 32)
+	return devicesec.DeriveAccountSignSeed(root)
 }
 
 func zeroBytes(b []byte) {
