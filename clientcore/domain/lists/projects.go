@@ -1,11 +1,12 @@
 package lists
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // RecentOpsMax is the maximum number of recent operation IDs retained in ProjectPrefs.
@@ -197,9 +198,9 @@ func aggregateProjects(w *World) ([]*projectAgg, map[string]*Machine) {
 	for _, m := range machinesByID {
 		sortedMachines = append(sortedMachines, m)
 	}
-	sortutil.Sort(len(sortedMachines), func(i, j int) bool {
-		return compareUTF16(sortedMachines[i].ID, sortedMachines[j].ID) < 0
-	}, func(i, j int) { sortedMachines[i], sortedMachines[j] = sortedMachines[j], sortedMachines[i] })
+	slices.SortFunc(sortedMachines, func(a, b *Machine) int {
+		return compareUTF16(a.ID, b.ID)
+	})
 
 	var summaries []machineSummary
 	for _, m := range sortedMachines {
@@ -212,7 +213,12 @@ func aggregateProjects(w *World) ([]*projectAgg, map[string]*Machine) {
 			}
 		}
 	}
-	sortutil.StableInterface(machineSummariesSorted(summaries))
+	slices.SortStableFunc(summaries, func(a, b machineSummary) int {
+		if c := cmp.Compare(b.summary.LatestCreatedMs, a.summary.LatestCreatedMs); c != 0 {
+			return c
+		}
+		return compareUTF16(a.machineID, b.machineID)
+	})
 
 	sums := make(map[string]*projectSums)
 	for _, item := range summaries {
@@ -368,15 +374,18 @@ func aggregateProjects(w *World) ([]*projectAgg, map[string]*Machine) {
 		})
 	}
 
-	sortutil.Sort(len(out), func(i, j int) bool {
-		if out[i].hasLive != out[j].hasLive {
-			return out[i].hasLive
+	slices.SortFunc(out, func(a, b *projectAgg) int {
+		if a.hasLive != b.hasLive {
+			if a.hasLive {
+				return -1
+			}
+			return 1
 		}
-		if out[i].latestCreatedMs != out[j].latestCreatedMs {
-			return out[i].latestCreatedMs > out[j].latestCreatedMs
+		if c := cmp.Compare(b.latestCreatedMs, a.latestCreatedMs); c != 0 {
+			return c
 		}
-		return compareUTF16(out[i].key, out[j].key) < 0
-	}, func(i, j int) { out[i], out[j] = out[j], out[i] })
+		return compareUTF16(a.key, b.key)
+	})
 
 	return out, machinesByID
 }
@@ -598,7 +607,7 @@ func buildProjectsFromAgg(w *World, allAgg []*projectAgg, search string, remembe
 func ApplySettings(stored *v1.ProjectSettings, op *PrefsSetSettingsOp, nowMs int64) *v1.ProjectSettings {
 	var b *v1.ProjectSettings
 	if stored != nil {
-		b = stored.Clone()
+		b = proto.CloneOf(stored)
 	} else {
 		b = &v1.ProjectSettings{
 			Path:      op.Path,
@@ -608,7 +617,7 @@ func ApplySettings(stored *v1.ProjectSettings, op *PrefsSetSettingsOp, nowMs int
 	sets := make(map[v1.Agent]*v1.AgentSettings, len(b.Agents))
 	for _, s := range b.Agents {
 		if s != nil {
-			sets[s.Agent] = s.Clone()
+			sets[s.Agent] = proto.CloneOf(s)
 		}
 	}
 	if op.Moved {
@@ -627,16 +636,16 @@ func ApplySettings(stored *v1.ProjectSettings, op *PrefsSetSettingsOp, nowMs int
 			continue
 		}
 		if !op.KeepExisting || sets[s.Agent] == nil {
-			sets[s.Agent] = s.Clone()
+			sets[s.Agent] = proto.CloneOf(s)
 		}
 	}
 	agents := make([]*v1.AgentSettings, 0, len(sets))
 	for _, s := range sets {
 		agents = append(agents, s)
 	}
-	sortutil.Sort(len(agents), func(i, j int) bool {
-		return agents[i].Agent < agents[j].Agent
-	}, func(i, j int) { agents[i], agents[j] = agents[j], agents[i] })
+	slices.SortFunc(agents, func(a, b *v1.AgentSettings) int {
+		return cmp.Compare(a.Agent, b.Agent)
+	})
 	b.Agents = agents
 	b.UpdatedMs = nowMs
 	return b
@@ -646,7 +655,7 @@ func ApplySettings(stored *v1.ProjectSettings, op *PrefsSetSettingsOp, nowMs int
 func ApplyPrefsOp(base *v1.ProjectPrefs, op *FullPrefsOp, opID string, nowMs int64) *v1.ProjectPrefs {
 	var out *v1.ProjectPrefs
 	if base != nil {
-		out = base.Clone()
+		out = proto.CloneOf(base)
 	} else {
 		out = &v1.ProjectPrefs{}
 	}
@@ -745,14 +754,3 @@ type machineSummary struct {
 	machineID string
 	summary   *v1.ProjectSummary
 }
-
-type machineSummariesSorted []machineSummary
-
-func (s machineSummariesSorted) Len() int { return len(s) }
-func (s machineSummariesSorted) Less(i, j int) bool {
-	if s[i].summary.LatestCreatedMs != s[j].summary.LatestCreatedMs {
-		return s[i].summary.LatestCreatedMs > s[j].summary.LatestCreatedMs
-	}
-	return compareUTF16(s[i].machineID, s[j].machineID) < 0
-}
-func (s machineSummariesSorted) Swap(i, j int) { s[i], s[j] = s[j], s[i] }

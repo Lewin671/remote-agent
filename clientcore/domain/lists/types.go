@@ -2,7 +2,7 @@
 // projects, new-session configuration, models, modes, and pagination.
 package lists
 
-import v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+import v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 
 // SessionTone classifies visual urgency on session and card badges.
 type SessionTone uint8

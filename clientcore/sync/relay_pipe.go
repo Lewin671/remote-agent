@@ -4,12 +4,14 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/security"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
+	"slices"
 )
 
 type tokenResult struct {
@@ -241,7 +243,7 @@ func (e *Engine) cancelAllSyncRelayRpcs(ctx *StepContext, forLogout bool) {
 		opIDs = append(opIDs, opID)
 	}
 	// Map order is random; cancel in op order so the emitted effects are deterministic.
-	sortutil.Uint64s(opIDs)
+	slices.Sort(opIDs)
 	for _, opID := range opIDs {
 		op := e.relayRpcOps[opID]
 		if op == nil {
@@ -348,7 +350,7 @@ func (e *Engine) startRefreshViaRelayPipe(ctx *StepContext) {
 		tok,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.ListMachinesRequest{}).AppendMarshal(nil),
+		mustMarshal((&v1.ListMachinesRequest{})),
 		&pendingRelayRpc{kind: relayRpcRefreshMachines, opID: b.refreshOpID, bundle: b},
 	)
 	b.sessionsOpID = e.emitRelayRpc(
@@ -357,7 +359,7 @@ func (e *Engine) startRefreshViaRelayPipe(ctx *StepContext) {
 		tok,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.ListRemoteSessionsRequest{Limit: SessionPageLimit}).AppendMarshal(nil),
+		mustMarshal((&v1.ListRemoteSessionsRequest{Limit: SessionPageLimit})),
 		&pendingRelayRpc{kind: relayRpcRefreshSessions, opID: b.refreshOpID, bundle: b},
 	)
 	b.devicesOpID = e.emitRelayRpc(
@@ -366,7 +368,7 @@ func (e *Engine) startRefreshViaRelayPipe(ctx *StepContext) {
 		tok,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.ListDevicesRequest{}).AppendMarshal(nil),
+		mustMarshal((&v1.ListDevicesRequest{})),
 		&pendingRelayRpc{kind: relayRpcRefreshDevices, opID: b.refreshOpID, bundle: b},
 	)
 }
@@ -457,7 +459,7 @@ func (e *Engine) sendForwardLegWithEpoch(ctx *StepContext, leg *pendingForwardLe
 		e.cachedToken,
 		relayRpcForwardTimeoutMs,
 		leg.attemptID,
-		req.AppendMarshal(nil),
+		mustMarshal(req),
 		&pendingRelayRpc{
 			kind:          relayRpcForward,
 			requestID:     leg.requestID,
@@ -570,7 +572,7 @@ func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, toke
 			token,
 			relayRpcDefaultTimeoutMs,
 			"",
-			(&v1.GetPushKeyRequest{}).AppendMarshal(nil),
+			mustMarshal((&v1.GetPushKeyRequest{})),
 			&pendingRelayRpc{kind: relayRpcPushKey, opID: p.opID, push: p},
 		)
 		return
@@ -583,7 +585,7 @@ func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, toke
 				token,
 				relayRpcDefaultTimeoutMs,
 				"",
-				(&v1.SetPushSubscriptionRequest{}).AppendMarshal(nil),
+				mustMarshal((&v1.SetPushSubscriptionRequest{})),
 				&pendingRelayRpc{kind: relayRpcPushSub, opID: p.opID, push: p},
 			)
 			return
@@ -594,7 +596,7 @@ func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, toke
 			token,
 			relayRpcDefaultTimeoutMs,
 			"",
-			(&v1.GetPushKeyRequest{}).AppendMarshal(nil),
+			mustMarshal((&v1.GetPushKeyRequest{})),
 			&pendingRelayRpc{kind: relayRpcPushKey, opID: p.opID, push: p},
 		)
 		return
@@ -607,7 +609,7 @@ func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, toke
 				token,
 				relayRpcDefaultTimeoutMs,
 				"",
-				(&v1.SetPushTargetRequest{Type: p.pushType}).AppendMarshal(nil),
+				mustMarshal((&v1.SetPushTargetRequest{Type: p.pushType})),
 				&pendingRelayRpc{kind: relayRpcPushTarget, opID: p.opID, push: p},
 			)
 			return
@@ -618,7 +620,7 @@ func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, toke
 			token,
 			relayRpcDefaultTimeoutMs,
 			"",
-			(&v1.GetPushKeyRequest{}).AppendMarshal(nil),
+			mustMarshal((&v1.GetPushKeyRequest{})),
 			&pendingRelayRpc{kind: relayRpcPushKey, opID: p.opID, push: p},
 		)
 	}
@@ -672,15 +674,15 @@ func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFe
 	}
 	if len(act.CachedEnvelope) > 0 && (!e.security.Loaded || e.CanUseMachineCache(machineID)) {
 		var env v1.Envelope
-		if err := env.Unmarshal(act.CachedEnvelope); err == nil && !env.HasUnknown() {
+		if err := proto.Unmarshal(act.CachedEnvelope, &env); err == nil && !devicesec.HasUnknownFields(&env) {
 			e.openSessionImageEnvelope(ctx, act.OpId, act.SessionId, act.ImageId, machineID, &env, nil, true)
 			return
 		}
 	}
-	reqBytes := (&v1.GetImageRequest{
+	reqBytes := mustMarshal((&v1.GetImageRequest{
 		SessionId: act.SessionId,
 		ImageId:   act.ImageId,
-	}).AppendMarshal(nil)
+	}))
 	e.emitRelayRpc(
 		ctx,
 		corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE,
@@ -724,7 +726,7 @@ func (e *Engine) handleGetImageRelayResult(ctx *StepContext, op *pendingRelayRpc
 		return
 	}
 	var resp v1.GetImageResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{
 			OpId:      op.opID,
 			SessionId: op.sid,
@@ -744,7 +746,7 @@ func (e *Engine) handleGetImageRelayResult(ctx *StepContext, op *pendingRelayRpc
 		})
 		return
 	}
-	rawEnv := resp.Image.AppendMarshal(nil)
+	rawEnv := mustMarshal(resp.Image)
 	e.openSessionImageEnvelope(ctx, op.opID, op.sid, op.imageID, op.machineID, resp.Image, rawEnv, false)
 }
 
@@ -940,7 +942,7 @@ func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, 
 	switch op.kind {
 	case relayRpcRefreshMachines:
 		var resp v1.ListMachinesResponse
-		if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+		if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 			e.cancelRefreshBundle(ctx, b)
 			e.refreshBundle = nil
 			e.handleListsFetched(ctx, listsFetchedResult{OpID: b.refreshOpID, Error: err.Error()})
@@ -950,7 +952,7 @@ func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, 
 		b.gotMachines = true
 	case relayRpcRefreshSessions:
 		var resp v1.ListRemoteSessionsResponse
-		if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+		if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 			e.cancelRefreshBundle(ctx, b)
 			e.refreshBundle = nil
 			e.handleListsFetched(ctx, listsFetchedResult{OpID: b.refreshOpID, Error: err.Error()})
@@ -961,7 +963,7 @@ func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, 
 		b.gotSessions = true
 	case relayRpcRefreshDevices:
 		var resp v1.ListDevicesResponse
-		if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+		if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 			e.cancelRefreshBundle(ctx, b)
 			e.refreshBundle = nil
 			e.handleListsFetched(ctx, listsFetchedResult{OpID: b.refreshOpID, Error: err.Error()})
@@ -991,7 +993,7 @@ func (e *Engine) handleSessionsPageRelayResult(ctx *StepContext, op *pendingRela
 		return
 	}
 	var resp v1.ListRemoteSessionsResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleSessionsPageFetched(ctx, sessionsPageResult{OpID: op.opID, Error: err.Error()})
 		return
 	}
@@ -1011,7 +1013,7 @@ func (e *Engine) handleSessionByIDRelayResult(ctx *StepContext, op *pendingRelay
 		return
 	}
 	var resp v1.ListRemoteSessionsResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleSessionByIDFetched(ctx, sessionByIDResult{OpID: op.opID, Error: err.Error()})
 		return
 	}
@@ -1037,7 +1039,7 @@ func (e *Engine) handleDevicesRelayResult(ctx *StepContext, op *pendingRelayRpc,
 		return
 	}
 	var resp v1.ListDevicesResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleDevicesFetched(ctx, devicesFetchedResult{OpID: op.opID, Error: err.Error()})
 		return
 	}
@@ -1057,7 +1059,7 @@ func (e *Engine) handleEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, 
 		return
 	}
 	var resp v1.GetEventsResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleEventsPageFetched(ctx, eventsPageResult{
 			OpID:      op.opID,
 			SessionID: op.sid,
@@ -1082,7 +1084,7 @@ func (e *Engine) handlePrefsGetRelayResult(ctx *StepContext, op *pendingRelayRpc
 		return
 	}
 	var resp v1.GetAccountPrefsResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleAccountPrefsFetched(ctx, accountPrefsResult{OpID: op.opID, Error: err.Error()})
 		return
 	}
@@ -1101,7 +1103,7 @@ func (e *Engine) handlePrefsPutRelayResult(ctx *StepContext, op *pendingRelayRpc
 		return
 	}
 	var resp v1.PutAccountPrefsResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleAccountPrefsPutResult(ctx, accountPrefsPutResult{OpID: op.opID, Error: err.Error()})
 		return
 	}
@@ -1195,7 +1197,7 @@ func (e *Engine) handleForwardRelayResult(ctx *StepContext, op *pendingRelayRpc,
 	}
 
 	var resp v1.ForwardResponse
-	if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 		e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
 			RequestId:       op.requestID,
 			AttemptId:       op.attemptID,
@@ -1245,7 +1247,7 @@ func (e *Engine) handlePushRelayResult(ctx *StepContext, op *pendingRelayRpc, ev
 	switch op.kind {
 	case relayRpcPushKey:
 		var resp v1.GetPushKeyResponse
-		if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+		if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 			e.emitPushRpcResult(ctx, &corev1.PushRpcResultEffect{OpId: p.opID, Ok: false, Error: err.Error()})
 			return
 		}
@@ -1265,10 +1267,10 @@ func (e *Engine) handlePushRelayResult(ctx *StepContext, op *pendingRelayRpc, ev
 				e.cachedToken,
 				relayRpcDefaultTimeoutMs,
 				"",
-				(&v1.SetPushSubscriptionRequest{
+				mustMarshal((&v1.SetPushSubscriptionRequest{
 					SubscriptionJson: p.subscriptionJSON,
 					Kinds:            kinds,
-				}).AppendMarshal(nil),
+				})),
 				&pendingRelayRpc{kind: relayRpcPushSub, opID: p.opID, push: p},
 			)
 			return
@@ -1280,11 +1282,11 @@ func (e *Engine) handlePushRelayResult(ctx *StepContext, op *pendingRelayRpc, ev
 				e.cachedToken,
 				relayRpcDefaultTimeoutMs,
 				"",
-				(&v1.SetPushTargetRequest{
+				mustMarshal((&v1.SetPushTargetRequest{
 					Type:   p.pushType,
 					Target: p.target,
 					Kinds:  kinds,
-				}).AppendMarshal(nil),
+				})),
 				&pendingRelayRpc{kind: relayRpcPushTarget, opID: p.opID, push: p},
 			)
 			return
@@ -1293,7 +1295,7 @@ func (e *Engine) handlePushRelayResult(ctx *StepContext, op *pendingRelayRpc, ev
 		e.emitPushRpcResult(ctx, &corev1.PushRpcResultEffect{OpId: p.opID, Ok: true, Enabled: true})
 	case relayRpcPushTarget:
 		var resp v1.SetPushTargetResponse
-		if err := resp.Unmarshal(ev.ResponseBytes); err != nil {
+		if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
 			e.emitPushRpcResult(ctx, &corev1.PushRpcResultEffect{OpId: p.opID, Ok: false, Error: err.Error()})
 			return
 		}
@@ -1321,7 +1323,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 			e.liveness.OnFrame(e.monoMs, false)
 		}
 		var res v1.PeerFrameResult
-		if res.Unmarshal(rawResult) == nil && len(res.FrameId) > 0 {
+		if proto.Unmarshal(rawResult, &res) == nil && len(res.FrameId) > 0 {
 			e.handleDirectSignalDelivery(ctx, &corev1.DirectSignalDeliveryEvent{
 				FrameId:      res.FrameId,
 				Status:       uint32(res.Status),
@@ -1332,7 +1334,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 	}
 
 	var sf v1.ServerFrame
-	if sf.Unmarshal(ev.RawServerFrame) != nil {
+	if proto.Unmarshal(ev.RawServerFrame, &sf) != nil {
 		return
 	}
 	if ready, ok := sf.Kind.(*v1.ServerFrame_Ready); ok {
@@ -1430,13 +1432,13 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 // or re-encoding the signed peer packet bytes.
 func extractRawPeerFrameFields(b []byte) (delivery []byte, result []byte) {
 	for len(b) > 0 {
-		num, wtyp, n := litewire.ConsumeTag(b)
+		num, wtyp, n := protowire.ConsumeTag(b)
 		if n < 0 {
 			return nil, nil
 		}
 		b = b[n:]
-		if (num == 11 || num == 12) && wtyp == litewire.BytesType {
-			val, m := litewire.ConsumeBytes(b)
+		if (num == 11 || num == 12) && wtyp == protowire.BytesType {
+			val, m := protowire.ConsumeBytes(b)
 			if m < 0 {
 				return nil, nil
 			}
@@ -1448,7 +1450,7 @@ func extractRawPeerFrameFields(b []byte) (delivery []byte, result []byte) {
 			b = b[m:]
 			continue
 		}
-		m := litewire.ConsumeFieldValue(num, wtyp, b)
+		m := protowire.ConsumeFieldValue(num, wtyp, b)
 		if m < 0 {
 			return nil, nil
 		}
@@ -1502,7 +1504,7 @@ func parseNotForwardedDetail(details []*corev1.RpcErrorDetailBytes, attemptID, e
 			continue
 		}
 		var nf v1.NotForwarded
-		if nf.Unmarshal(d.Value) != nil {
+		if proto.Unmarshal(d.Value, &nf) != nil {
 			continue
 		}
 		if nf.AttemptId == attemptID && nf.RelayEpoch == epoch {

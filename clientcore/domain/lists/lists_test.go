@@ -13,8 +13,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -22,10 +21,7 @@ import (
 func stdToLite[Std any, PStd interface {
 	*Std
 	proto.Message
-}, Lite any, PLite interface {
-	*Lite
-	Unmarshal([]byte) error
-}](t testing.TB, raw json.RawMessage) PLite {
+}, _ any, _ any](t testing.TB, raw json.RawMessage) PStd {
 	t.Helper()
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
@@ -34,15 +30,7 @@ func stdToLite[Std any, PStd interface {
 	if err := protojson.Unmarshal(raw, PStd(&std)); err != nil {
 		t.Fatalf("protojson unmarshal %T: %v", std, err)
 	}
-	wire, err := proto.Marshal(PStd(&std))
-	if err != nil {
-		t.Fatalf("proto marshal %T: %v", std, err)
-	}
-	var lite Lite
-	if err := PLite(&lite).Unmarshal(wire); err != nil {
-		t.Fatalf("lite unmarshal %T: %v", lite, err)
-	}
-	return &lite
+	return PStd(&std)
 }
 
 type vecPlace struct {
@@ -115,7 +103,7 @@ func (s *vecSnapshot) toWorld(t testing.TB) *World {
 	for _, m := range s.Machines {
 		var meta *v1.MachineMeta
 		if len(m.Meta) > 0 {
-			meta = stdToLite[stdv1.MachineMeta, *stdv1.MachineMeta, v1.MachineMeta, *v1.MachineMeta](t, m.Meta)
+			meta = stdToLite[v1.MachineMeta, *v1.MachineMeta, v1.MachineMeta, *v1.MachineMeta](t, m.Meta)
 		}
 		w.Machines = append(w.Machines, &Machine{
 			ID:              m.ID,
@@ -131,7 +119,7 @@ func (s *vecSnapshot) toWorld(t testing.TB) *World {
 		le, _ := strconv.ParseInt(sess.ListedEndedMs, 10, 64)
 		var info *v1.Session
 		if len(sess.Info) > 0 {
-			info = stdToLite[stdv1.Session, *stdv1.Session, v1.Session, *v1.Session](t, sess.Info)
+			info = stdToLite[v1.Session, *v1.Session, v1.Session, *v1.Session](t, sess.Info)
 		}
 		w.Sessions = append(w.Sessions, &Session{
 			ID:            sess.ID,
@@ -142,7 +130,7 @@ func (s *vecSnapshot) toWorld(t testing.TB) *World {
 		})
 	}
 	if len(s.Prefs) > 0 {
-		w.Prefs = stdToLite[stdv1.ProjectPrefs, *stdv1.ProjectPrefs, v1.ProjectPrefs, *v1.ProjectPrefs](t, s.Prefs)
+		w.Prefs = stdToLite[v1.ProjectPrefs, *v1.ProjectPrefs, v1.ProjectPrefs, *v1.ProjectPrefs](t, s.Prefs)
 	}
 	return w
 }
@@ -569,7 +557,7 @@ func TestSharedListsVectors(t *testing.T) {
 				Model:     tc.Request.Config.Model,
 				Mode:      v1.ApprovalMode(tc.Request.Config.Mode),
 			}
-			models := stdToLite[stdv1.ListModelsResponse, *stdv1.ListModelsResponse, v1.ListModelsResponse, *v1.ListModelsResponse](t, tc.Request.Models)
+			models := stdToLite[v1.ListModelsResponse, *v1.ListModelsResponse, v1.ListModelsResponse, *v1.ListModelsResponse](t, tc.Request.Models)
 			var modelList []*v1.ModelInfo
 			if tc.Request.HasModels && models != nil {
 				modelList = models.Models
@@ -617,7 +605,7 @@ func TestSharedListsVectors(t *testing.T) {
 
 	for _, tc := range doc.PrefsOps {
 		t.Run("prefsOps/"+tc.Name, func(t *testing.T) {
-			cur := stdToLite[stdv1.ProjectPrefs, *stdv1.ProjectPrefs, v1.ProjectPrefs, *v1.ProjectPrefs](t, tc.Base)
+			cur := stdToLite[v1.ProjectPrefs, *v1.ProjectPrefs, v1.ProjectPrefs, *v1.ProjectPrefs](t, tc.Base)
 			for _, st := range tc.Steps {
 				var op *FullPrefsOp
 				switch {
@@ -732,7 +720,7 @@ func TestSharedListsVectors(t *testing.T) {
 	}
 	for _, tc := range doc.Outcome {
 		t.Run("outcome/"+tc.Name, func(t *testing.T) {
-			res := stdToLite[stdv1.CommandResult, *stdv1.CommandResult, v1.CommandResult, *v1.CommandResult](t, tc.Result)
+			res := stdToLite[v1.CommandResult, *v1.CommandResult, v1.CommandResult, *v1.CommandResult](t, tc.Result)
 			key := bytes.Repeat([]byte{tc.KeyByte}, 32)
 			payload := bytes.Repeat([]byte{tc.PayloadByte}, 32)
 			res.RequestKeyHash = key

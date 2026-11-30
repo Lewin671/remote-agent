@@ -6,13 +6,12 @@ import (
 	"crypto/rand"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
-	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -143,8 +142,8 @@ func findSecurityRPCEffect(batch *corev1.EffectBatch, method corev1.RelayRpcMeth
 	return nil
 }
 
-func makeRelayDetailBytes(reason pb.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
-	raw, err := proto.Marshal(&pb.RelayErrorDetail{Reason: reason})
+func makeRelayDetailBytes(reason v1.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
+	raw, err := proto.Marshal(&v1.RelayErrorDetail{Reason: reason})
 	if err != nil {
 		panic(err)
 	}
@@ -342,7 +341,7 @@ func TestClientInitBootstrapStages(t *testing.T) {
 					OpId:              peek.OpId,
 					ConnectCode:       5,
 					DiagnosticMessage: "opaque",
-					ErrorDetails:      makeRelayDetailBytes(pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED),
+					ErrorDetails:      makeRelayDetailBytes(v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED),
 				},
 			},
 		})
@@ -1439,7 +1438,7 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	}
 
 	// Advance GET_CHALLENGE -> SIGN -> in-flight LOGIN before the 3s timeout fires.
-	chalBytes, _ := proto.Marshal(&pb.GetChallengeResponse{Challenge: []byte("late-challenge-1234567890")})
+	chalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("late-challenge-1234567890")})
 	signBatch := c.Dispatch(&corev1.Event{
 		NowMs: 40_250,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -1490,7 +1489,7 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	})
 
 	// Now deliver the LATE LOGIN response carrying a valid old-account token!
-	loginRespBytes, _ := proto.Marshal(&pb.LoginResponse{Token: "stale-old-account-token", ExpiresMs: 99_999_999})
+	loginRespBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "stale-old-account-token", ExpiresMs: 99_999_999})
 	lateBatch := c.Dispatch(&corev1.Event{
 		NowMs: 43_250,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -1832,7 +1831,7 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		if sharedChalOpID == 0 {
 			t.Fatal("expected GET_CHALLENGE RelayRpcEffect from P2-5 EnsureAuthTokenTag")
 		}
-		chalBytes, _ := proto.Marshal(&pb.GetChallengeResponse{Challenge: []byte("pipe-challenge-1234567890")})
+		chalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("pipe-challenge-1234567890")})
 		signBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_120,
 			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -1897,7 +1896,7 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		}
 		// Clear cached token before GET_SECURITY_STATES finishes so delAcctChallenge takes the non-shared forceLoginToken path.
 		c.m.sync.SecurityEngine().SetAuthToken("", 0)
-		statesBytes, _ := proto.Marshal(&pb.GetSecurityStatesResponse{HeadEpoch: 1})
+		statesBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 1})
 		nsChalBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_145,
 			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -1918,7 +1917,7 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 			}
 			t.Fatal("expected GET_CHALLENGE RelayRpcEffect for non-shared foreground loginTokenTask")
 		}
-		nsChalBytes, _ := proto.Marshal(&pb.GetChallengeResponse{Challenge: []byte("nonshared-chal-1234567890")})
+		nsChalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("nonshared-chal-1234567890")})
 		nsSignBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_150,
 			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -2012,7 +2011,7 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 
 		// 4. Late LOGIN response arrives for the still-registered NON-SHARED op: ONLY accountGen in loginTokenTask.step()
 		// can block it from caching the token, emitting SecurityTokenUpdatedEffect, and starting CREATE_PAIRING.
-		loginRespBytes, _ := proto.Marshal(&pb.LoginResponse{Token: "stale-nonshared-token-must-be-dropped", ExpiresMs: 999_999_999})
+		loginRespBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "stale-nonshared-token-must-be-dropped", ExpiresMs: 999_999_999})
 		lateBatch := c.Dispatch(&corev1.Event{
 			NowMs: 53_350,
 			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -2164,7 +2163,7 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 			})
 			q = append(q, b.Effects...)
 		} else if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
-			stBytes, _ := proto.Marshal(&pb.GetSecurityStatesResponse{HeadEpoch: 2})
+			stBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 2})
 			b := c.Dispatch(&corev1.Event{
 				NowMs: 59_060,
 				Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: stBytes}},
@@ -2264,7 +2263,7 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 		}
 		t.Fatal("expected GET_CHALLENGE from SyncNow after failed exit")
 	}
-	chalBytes, _ := proto.Marshal(&pb.GetChallengeResponse{Challenge: []byte("resume-challenge-12345678")})
+	chalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("resume-challenge-12345678")})
 	signBatch := c.Dispatch(&corev1.Event{
 		NowMs: 59_210,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -2295,7 +2294,7 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	if loginOpID == 0 {
 		t.Fatal("expected LOGIN RelayRpcEffect from SyncNow")
 	}
-	loginRespBytes, _ := proto.Marshal(&pb.LoginResponse{Token: "resumed-tok-1", ExpiresMs: 999_999_999})
+	loginRespBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "resumed-tok-1", ExpiresMs: 999_999_999})
 	c.Dispatch(&corev1.Event{
 		NowMs: 59_220,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -2547,8 +2546,8 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	if prefsGetOpID == 0 {
 		t.Fatal("expected GET_ACCOUNT_PREFS RelayRpcEffect from ProjectTogglePin")
 	}
-	emptyPrefsResp, _ := proto.Marshal(&pb.GetAccountPrefsResponse{
-		Object: &pb.AccountPrefsObject{ObjectId: "project-prefs", Revision: 0},
+	emptyPrefsResp, _ := proto.Marshal(&v1.GetAccountPrefsResponse{
+		Object: &v1.AccountPrefsObject{ObjectId: "project-prefs", Revision: 0},
 	})
 	prefsSignBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,

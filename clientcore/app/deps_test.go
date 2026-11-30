@@ -1,33 +1,65 @@
 package app
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-// The wasm build must not pull in packages that bloat it or break the core's
-// rules (architecture.md, 体积与性能预算): fmt, reflect, math/big, math/rand*, and
-// crypto/rand stay out except behind the explicit crypto/ed25519 (shared/peerwire,
-// shared/devicesec) and inflate-only compress/flate (shared/devicesec) gateways.
-// No package may bypass this check via crypto/internal/*.
+// The wasm core is strictly sans-IO (architecture.md §5): network, filesystem,
+// wall clocks, ambient random sources, goroutine/lock primitives, SQLite,
+// WebRTC, ConnectRPC, and daemon internal packages stay out of clientcore and
+// shared. Pure standard computation packages and official protobuf-go runtime /
+// generated schemas are permitted as controlled gateways.
 func TestCoreWasmDependencies(t *testing.T) {
 	const coreModule = "github.com/Lewin671/remote-agent/"
-	neverAllowed := map[string]bool{
-		"encoding/json": true, "encoding/hex": true, "encoding/binary": true,
+
+	// Never allowed anywhere in the ./cmd/corewasm transitive closure.
+	isNeverInWasmClosure := func(imp string) bool {
+		return imp == "net" ||
+			strings.HasPrefix(imp, "net/") ||
+			imp == "os/exec" ||
+			imp == "regexp" ||
+			imp == "context" ||
+			imp == "crypto/ecdh" ||
+			imp == "crypto/hpke" ||
+			imp == "log" ||
+			imp == "log/slog" ||
+			imp == "google.golang.org/protobuf/encoding/protojson" ||
+			strings.HasPrefix(imp, "golang.org/x/sync/") ||
+			strings.HasPrefix(imp, "modernc.org/") ||
+			strings.HasPrefix(imp, "github.com/pion/") ||
+			strings.HasPrefix(imp, "connectrpc.com/") ||
+			strings.HasPrefix(imp, coreModule+"internal") ||
+			imp == coreModule+"gen/remoteagent/v1/remoteagentv1connect"
+	}
+
+	// Direct imports forbidden in non-test clientcore/** (excluding the thin
+	// cmd/corewasm JS bridge) and shared/** packages.
+	directForbidden := map[string]bool{
+		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true,
 		"net": true, "regexp": true, "context": true,
-		"crypto/ecdh": true, "crypto/hpke": true, "log": true, "log/slog": true,
-	}
-	forbidden := map[string]bool{
-		"fmt": true, "reflect": true, "crypto/rand": true,
+		"sync": true, "sync/atomic": true, "unsafe": true,
+		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
 		"math/rand": true, "math/rand/v2": true, "math/big": true,
-		"os": true, "sort": true,
+		"log": true, "log/slog": true, "runtime": true,
+		coreModule + "gen/remoteagent/v1/remoteagentv1connect": true,
 	}
-	for k := range neverAllowed {
-		forbidden[k] = true
+
+	// Ambient/sensitive packages that clientcore/shared may only reach behind
+	// explicit gateways in the transitive closure.
+	closureSensitive := map[string]bool{
+		"os": true, "path/filepath": true, "time": true, "syscall": true,
+		"crypto/rand": true, "math/rand": true, "math/rand/v2": true, "math/big": true,
 	}
+
 	ed25519Gateways := map[string]bool{
 		coreModule + "shared/peerwire":  true,
 		coreModule + "shared/devicesec": true,
@@ -35,11 +67,32 @@ func TestCoreWasmDependencies(t *testing.T) {
 	flateGateways := map[string]bool{
 		coreModule + "shared/devicesec": true,
 	}
-
-	isDisallowedPrefix := func(imp string) bool {
-		return strings.HasPrefix(imp, "net/") ||
-			strings.HasPrefix(imp, "google.golang.org/protobuf") ||
-			strings.HasPrefix(imp, coreModule+"internal")
+	timeGateways := map[string]bool{
+		coreModule + "clientcore/domain/schedule": true,
+	}
+	protoGateways := map[string]bool{
+		"google.golang.org/protobuf/proto":                   true,
+		"google.golang.org/protobuf/reflect/protoreflect":    true,
+		"google.golang.org/protobuf/runtime/protoimpl":       true,
+		"google.golang.org/protobuf/runtime/protoiface":      true,
+		"google.golang.org/protobuf/encoding/protowire":      true,
+		"google.golang.org/protobuf/types/known/timestamppb": true,
+		coreModule + "gen/remoteagent/v1":                    true,
+		coreModule + "gen/remoteagent/core/v1":               true,
+	}
+	isCoreSansIOPkg := func(pkg string) bool {
+		if pkg == coreModule+"clientcore/cmd/corewasm" {
+			return false
+		}
+		return strings.HasPrefix(pkg, coreModule+"clientcore/") || strings.HasPrefix(pkg, coreModule+"shared/")
+	}
+	isDisallowedDirectImport := func(imp string) bool {
+		return directForbidden[imp] ||
+			strings.HasPrefix(imp, "os/") ||
+			strings.HasPrefix(imp, "syscall/") ||
+			strings.HasPrefix(imp, "golang.org/x/sync/") ||
+			(strings.HasPrefix(imp, "google.golang.org/protobuf/") && !protoGateways[imp]) ||
+			isNeverInWasmClosure(imp)
 	}
 
 	cmd := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}\t{{join .Imports \" \"}}", "./cmd/corewasm")
@@ -54,6 +107,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 		pkg, imports, _ := strings.Cut(line, "\t")
 		graph[pkg] = strings.Fields(imports)
 	}
+
 	edImporters := map[string]bool{}
 	flateImporters := map[string]bool{}
 	for pkg, imports := range graph {
@@ -65,16 +119,22 @@ func TestCoreWasmDependencies(t *testing.T) {
 				}
 			}
 			if imp == "compress/flate" {
-				flateImporters[pkg] = true
-				if !flateGateways[pkg] {
-					t.Errorf("%s imports compress/flate; only shared/devicesec may import it", pkg)
+				if flateGateways[pkg] {
+					flateImporters[pkg] = true
+				} else if pkg != "compress/gzip" {
+					t.Errorf("%s imports compress/flate; only shared/devicesec (and protobuf's compress/gzip) may import it", pkg)
 				}
 			}
-			if neverAllowed[imp] || isDisallowedPrefix(imp) {
+			if isNeverInWasmClosure(imp) {
 				t.Errorf("core wasm dependency %s imports forbidden package %s", pkg, imp)
 			}
-			if (strings.HasPrefix(pkg, coreModule+"clientcore/") || strings.HasPrefix(pkg, coreModule+"shared/")) && forbidden[imp] {
-				t.Errorf("%s directly imports forbidden package %s", pkg, imp)
+			if isCoreSansIOPkg(pkg) {
+				if imp == "time" && timeGateways[pkg] {
+					continue
+				}
+				if isDisallowedDirectImport(imp) {
+					t.Errorf("%s directly imports forbidden package %s", pkg, imp)
+				}
 			}
 		}
 	}
@@ -89,16 +149,18 @@ func TestCoreWasmDependencies(t *testing.T) {
 		}
 	}
 
-	// BFS every clientcore/shared package in the wasm build without skipping crypto/internal/*.
-	// Only three exact edges are exempted:
-	//   1) shared/peerwire or shared/devicesec -> crypto/ed25519 (verified/seeded only; GenerateKey forbidden in shared/deps_test.go),
-	//   2) shared/devicesec -> compress/flate (inflate-only; NewWriter forbidden in shared/deps_test.go),
-	//   3) crypto/internal/sysrand -> os, time (reached under Go 1.26 FIPS AES/HMAC/SHA256).
+	// BFS every sans-IO clientcore/shared package in the wasm build without skipping crypto/internal/*.
+	// Only five exact gateway boundaries are exempted from closureSensitive:
+	//   1) shared/peerwire or shared/devicesec -> crypto/ed25519 (verified/seeded only; GenerateKey forbidden),
+	//   2) shared/devicesec -> compress/flate (inflate-only; NewWriter forbidden),
+	//   3) clientcore/domain/schedule -> time (pure calendar arithmetic; wall-clock/timer calls forbidden),
+	//   4) crypto/internal/sysrand -> os, time (reached under Go 1.26 FIPS AES/HMAC/SHA256),
+	//   5) exact protoGateways (proto, protoreflect, protoimpl, protoiface, protowire, timestamppb, gen/remoteagent/{v1,core/v1}).
 	type step struct{ pkg, via string }
 	var queue []step
 	seen := map[string]bool{}
 	for pkg := range graph {
-		if strings.HasPrefix(pkg, coreModule+"clientcore/") || strings.HasPrefix(pkg, coreModule+"shared/") {
+		if isCoreSansIOPkg(pkg) {
 			queue = append(queue, step{pkg, pkg})
 			seen[pkg] = true
 		}
@@ -113,10 +175,16 @@ func TestCoreWasmDependencies(t *testing.T) {
 			if flateGateways[s.pkg] && imp == "compress/flate" {
 				continue
 			}
+			if timeGateways[s.pkg] && imp == "time" {
+				continue
+			}
+			if protoGateways[imp] {
+				continue
+			}
 			if s.pkg == "crypto/internal/sysrand" && (imp == "os" || imp == "time") {
 				continue
 			}
-			if forbidden[imp] || isDisallowedPrefix(imp) {
+			if closureSensitive[imp] || strings.HasPrefix(imp, "os/") || isNeverInWasmClosure(imp) {
 				t.Errorf("core wasm %s reaches %s via %s outside permitted gateways", s.via, imp, s.pkg)
 			}
 			if seen[imp] {
@@ -128,12 +196,112 @@ func TestCoreWasmDependencies(t *testing.T) {
 	}
 }
 
+// TestClientcoreNonTestImportsAndCalls enforces sans-IO import and ambient-RNG /
+// wall-clock call bans across all non-test production Go files in clientcore
+// (including gomobile-only files not compiled under GOOS=js).
+func TestClientcoreNonTestImportsAndCalls(t *testing.T) {
+	const coreModule = "github.com/Lewin671/remote-agent/"
+	forbidden := map[string]bool{
+		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true,
+		"net": true, "regexp": true, "context": true,
+		"sync": true, "sync/atomic": true, "unsafe": true,
+		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
+		"math/rand": true, "math/rand/v2": true, "math/big": true,
+		"log": true, "log/slog": true, "runtime": true,
+		coreModule + "gen/remoteagent/v1/remoteagentv1connect": true,
+	}
+	allowedProtoImports := map[string]bool{
+		"google.golang.org/protobuf/proto":                   true,
+		"google.golang.org/protobuf/reflect/protoreflect":    true,
+		"google.golang.org/protobuf/runtime/protoimpl":       true,
+		"google.golang.org/protobuf/runtime/protoiface":      true,
+		"google.golang.org/protobuf/encoding/protowire":      true,
+		"google.golang.org/protobuf/types/known/timestamppb": true,
+	}
+	disallowedCalls := map[string][]string{
+		"crypto/ed25519": {"GenerateKey"},
+		"crypto/cipher":  {"NewGCMWithRandomNonce"},
+		"compress/flate": {"NewWriter", "NewWriterDict"},
+		"time":           {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker"},
+		"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
+	}
+
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			if d.Name() == "vendor" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		slash := filepath.ToSlash(path)
+		if strings.HasPrefix(slash, "../cmd/corewasm/") || strings.HasPrefix(slash, "../internal/test/") {
+			return nil
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			return err
+		}
+		names := map[string]string{}
+		for _, spec := range f.Imports {
+			imp, _ := strconv.Unquote(spec.Path.Value)
+			if spec.Name != nil && spec.Name.Name == "." {
+				t.Errorf("%s uses forbidden dot-import for %q", slash, imp)
+			}
+			allowedGateway := (imp == "time" || imp == "time/tzdata") && strings.HasPrefix(slash, "../domain/schedule/") ||
+				imp == "crypto/ecdh" && slash == "../corebind/crypto.go"
+			if !allowedGateway && (forbidden[imp] ||
+				strings.HasPrefix(imp, "os/") ||
+				strings.HasPrefix(imp, "net/") ||
+				strings.HasPrefix(imp, "syscall/") ||
+				strings.HasPrefix(imp, "golang.org/x/sync/") ||
+				(strings.HasPrefix(imp, "google.golang.org/protobuf/") && !allowedProtoImports[imp]) ||
+				strings.HasPrefix(imp, coreModule+"internal/") ||
+				strings.HasPrefix(imp, coreModule+"clientcore/internal/test")) {
+				t.Errorf("%s imports forbidden package %q", slash, imp)
+			}
+			name := imp[strings.LastIndex(imp, "/")+1:]
+			if spec.Name != nil {
+				name = spec.Name.Name
+			}
+			names[name] = imp
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			if x, ok := sel.X.(*ast.Ident); ok {
+				for _, bad := range disallowedCalls[names[x.Name]] {
+					if sel.Sel.Name == bad {
+						t.Errorf("%s uses %s.%s, which reads the global random source", slash, names[x.Name], bad)
+					}
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The direct-path engine is sans-IO (architecture.md, 分层): it imports only
-// shared code, domain rules and standard packages that neither read clocks,
-// draw randomness, start goroutines, log nor bloat the wasm build.
+// shared code, domain rules and pure standard packages that neither read clocks,
+// draw randomness, start goroutines, nor log.
 func TestTransportImports(t *testing.T) {
 	const module = "github.com/Lewin671/remote-agent/"
-	std := map[string]bool{"math": true, "slices": true, "strconv": true, "strings": true, "errors": true, "bytes": true, "unicode/utf8": true}
+	std := map[string]bool{
+		"bytes": true, "cmp": true, "errors": true, "fmt": true,
+		"math": true, "slices": true, "sort": true, "strconv": true,
+		"strings": true, "unicode/utf8": true,
+	}
 	cmd := exec.Command("go", "list", "-f", "{{join .Imports \" \"}}", "./transport/...")
 	cmd.Dir = ".."
 	out, err := cmd.Output()
@@ -187,38 +355,5 @@ func TestCoreLayerDependencies(t *testing.T) {
 				}
 			}
 		}
-	}
-}
-
-// TestCoreNoReflectiveErrorsOrGenericSort prevents non-test clientcore packages
-// from pulling internal/reflectlite (via errors.As) or stdlib/monomorphized sort bloat.
-func TestCoreNoReflectiveErrorsOrGenericSort(t *testing.T) {
-	err := filepath.WalkDir("..", func(path string, d os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if d.IsDir() {
-			if d.Name() == "gen" || d.Name() == "vendor" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		src := string(raw)
-		for _, banned := range []string{"errors.As(", "slices.Sort", "sort."} {
-			if strings.Contains(src, banned) {
-				t.Errorf("%s contains forbidden %q (use concrete Unwrap loops or domain/sortutil)", path, banned)
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }

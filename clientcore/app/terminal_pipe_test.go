@@ -8,12 +8,11 @@ import (
 	"crypto/rand"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -26,7 +25,7 @@ func openDaemonEnvelopeWithSeed(
 ) (devicesec.Header, []byte) {
 	t.Helper()
 	var env v1.Envelope
-	if err := env.Unmarshal(rawEnv); err != nil {
+	if err := proto.Unmarshal(rawEnv, &env); err != nil {
 		t.Fatalf("unmarshal sealed Envelope: %v", err)
 	}
 	ct, err := security.FromProtoEnvelope(&env)
@@ -137,7 +136,7 @@ func openCoreTerminalForTest(
 	if openSock == nil || !openSock.IsInitial || openSock.StreamId == "" {
 		t.Fatalf("expected initial TerminalOpenSocketEffect, got %+v", openBatch.Effects)
 	}
-	var hello stdv1.TermHello
+	var hello v1.TermHello
 	if err := proto.Unmarshal(openSock.HelloBytes, &hello); err != nil {
 		t.Fatalf("unmarshal TermHello: %v", err)
 	}
@@ -195,7 +194,7 @@ func openCoreTerminalForTest(
 			queue = append(queue, next.Effects...)
 		case *corev1.Effect_RelayRpc:
 			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
-				respBytes, _ := proto.Marshal(&stdv1.GetChallengeResponse{Challenge: []byte("chal-term-1")})
+				respBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("chal-term-1")})
 				next := c.Dispatch(&corev1.Event{
 					NowMs:  nowMs + 12,
 					MonoMs: 1212,
@@ -205,7 +204,7 @@ func openCoreTerminalForTest(
 				continue
 			}
 			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
-				respBytes, _ := proto.Marshal(&stdv1.LoginResponse{Token: "tok-term-1", ExpiresMs: nowMs + 86_400_000})
+				respBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "tok-term-1", ExpiresMs: nowMs + 86_400_000})
 				next := c.Dispatch(&corev1.Event{
 					NowMs:  nowMs + 12,
 					MonoMs: 1212,
@@ -230,14 +229,14 @@ func openCoreTerminalForTest(
 			}
 			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 				fwdRpc = k.RelayRpc
-				var fwdReq stdv1.ForwardRequest
+				var fwdReq v1.ForwardRequest
 				if err := proto.Unmarshal(fwdRpc.RequestBytes, &fwdReq); err != nil {
 					t.Fatalf("unmarshal ForwardRequest: %v", err)
 				}
 				// Daemon opens command, computes hashes, and seals executed CommandResult!
 				cmdEnvBytes, _ := proto.Marshal(fwdReq.Command)
 				cmdHdr, cmdPlain := openDaemonEnvelopeWithSeed(t, cmdEnvBytes, sec, nil, phone.edP)
-				var cmd stdv1.Command
+				var cmd v1.Command
 				if err := proto.Unmarshal(cmdPlain, &cmd); err != nil {
 					t.Fatalf("unmarshal Command: %v", err)
 				}
@@ -249,19 +248,19 @@ func openCoreTerminalForTest(
 				if err != nil {
 					t.Fatalf("AuthorizedPayloadHash: %v", err)
 				}
-				resPlain, _ := proto.Marshal(&stdv1.CommandResult{
+				resPlain, _ := proto.Marshal(&v1.CommandResult{
 					Outcome:         "executed",
 					Reason:          "ok",
 					ResultAvailable: true,
 					RequestKeyHash:  reqKeyHash[:],
 					PayloadHash:     payloadHash[:],
-					Kind:            &stdv1.CommandResult_OpenTerminal{OpenTerminal: &stdv1.OpenTerminalResponse{}},
+					Kind:            &v1.CommandResult_OpenTerminal{OpenTerminal: &v1.OpenTerminalResponse{}},
 				})
 				resEnv := sealDaemonWireWithSeed(t, trusted, dom, st, sec, nil, resPlain, devicesec.Result, trusted.id, sid, cmdHdr.Request, 0)
-				rawResEnv, _ := resEnv.Marshal()
-				var stdResEnv stdv1.Envelope
+				rawResEnv, _ := proto.Marshal(resEnv)
+				var stdResEnv v1.Envelope
 				_ = proto.Unmarshal(rawResEnv, &stdResEnv)
-				fwdRespBytes, _ := proto.Marshal(&stdv1.ForwardResponse{
+				fwdRespBytes, _ := proto.Marshal(&v1.ForwardResponse{
 					AttemptId: fwdReq.AttemptId,
 					Outcome:   "executed",
 					Reason:    "ok",
@@ -309,14 +308,14 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 		act         *corev1.TerminalInputAction
 		wantPurpose devicesec.Purpose
 		wantSeq     uint64
-		check       func(t *testing.T, tf *stdv1.TerminalFrame)
+		check       func(t *testing.T, tf *v1.TerminalFrame)
 	}{
 		{
 			name:        "input",
 			act:         &corev1.TerminalInputAction{StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: []byte("ls -la\r")}},
 			wantPurpose: devicesec.TerminalInput,
 			wantSeq:     1,
-			check: func(t *testing.T, tf *stdv1.TerminalFrame) {
+			check: func(t *testing.T, tf *v1.TerminalFrame) {
 				if !bytes.Equal(tf.GetInput(), []byte("ls -la\r")) {
 					t.Fatalf("input mismatch: %q", tf.GetInput())
 				}
@@ -330,7 +329,7 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 			},
 			wantPurpose: devicesec.TerminalResize,
 			wantSeq:     2,
-			check: func(t *testing.T, tf *stdv1.TerminalFrame) {
+			check: func(t *testing.T, tf *v1.TerminalFrame) {
 				r := tf.GetResize()
 				if r == nil || r.Cols != 132 || r.Rows != 43 || !r.Fit {
 					t.Fatalf("resize mismatch: %+v", r)
@@ -345,7 +344,7 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 			},
 			wantPurpose: devicesec.TerminalHistory,
 			wantSeq:     3,
-			check: func(t *testing.T, tf *stdv1.TerminalFrame) {
+			check: func(t *testing.T, tf *v1.TerminalFrame) {
 				h := tf.GetHistoryRequest()
 				if h == nil || h.RequestId != "hr-1" || h.Cursor != "c-42" {
 					t.Fatalf("history request mismatch: %+v", h)
@@ -385,7 +384,7 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 			if hdr.Purpose != tc.wantPurpose || hdr.Seq != tc.wantSeq || hdr.Session != "s-term" || hdr.Request != streamID || hdr.Machine != trusted.id {
 				t.Fatalf("header mismatch: purpose=%v(want %v) seq=%d(want %d) sid=%q req=%q", hdr.Purpose, tc.wantPurpose, hdr.Seq, tc.wantSeq, hdr.Session, hdr.Request)
 			}
-			var tf stdv1.TerminalFrame
+			var tf v1.TerminalFrame
 			if err := proto.Unmarshal(plain, &tf); err != nil {
 				t.Fatalf("unmarshal TerminalFrame: %v", err)
 			}
@@ -394,11 +393,11 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	}
 
 	// 2. Inbound TerminalOutput (Purpose 7): Snapshot + Output -> verify ZERO RenderEffect on hot path!
-	snapBytes, _ := proto.Marshal(&stdv1.TerminalFrame{
-		Kind: &stdv1.TerminalFrame_Snapshot{Snapshot: &stdv1.TerminalSnapshot{Cols: 120, Rows: 40, Data: []byte("hello ")}},
+	snapBytes, _ := proto.Marshal(&v1.TerminalFrame{
+		Kind: &v1.TerminalFrame_Snapshot{Snapshot: &v1.TerminalSnapshot{Cols: 120, Rows: 40, Data: []byte("hello ")}},
 	})
 	snapEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, snapBytes, devicesec.TerminalOutput, trusted.id, "s-term", streamID, 1)
-	snapRaw, _ := snapEnv.Marshal()
+	snapRaw, _ := proto.Marshal(snapEnv)
 	bSnap := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 300,
 		MonoMs: 2300,
@@ -419,11 +418,11 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 		t.Fatalf("unexpected snapshot delivery: %+v", deliveredSnap)
 	}
 
-	outBytes, _ := proto.Marshal(&stdv1.TerminalFrame{
-		Kind: &stdv1.TerminalFrame_Output{Output: []byte("world!")},
+	outBytes, _ := proto.Marshal(&v1.TerminalFrame{
+		Kind: &v1.TerminalFrame_Output{Output: []byte("world!")},
 	})
 	outEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-term", streamID, 2)
-	outRaw, _ := outEnv.Marshal()
+	outRaw, _ := proto.Marshal(outEnv)
 	bOut := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 301,
 		MonoMs: 2301,
@@ -459,9 +458,9 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	if histReq == nil || histReq.RequestId == "" {
 		t.Fatalf("expected TerminalHistorySendRequestEffect")
 	}
-	hpBytes, _ := proto.Marshal(&stdv1.TerminalFrame{
-		Kind: &stdv1.TerminalFrame_HistoryPage{
-			HistoryPage: &stdv1.TerminalHistoryPage{
+	hpBytes, _ := proto.Marshal(&v1.TerminalFrame{
+		Kind: &v1.TerminalFrame_HistoryPage{
+			HistoryPage: &v1.TerminalHistoryPage{
 				RequestId:  histReq.RequestId,
 				Lines:      []string{"line 1", "line 2"},
 				NextCursor: "next-1",
@@ -469,7 +468,7 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 		},
 	})
 	hpEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, hpBytes, devicesec.TerminalOutput, trusted.id, "s-term", streamID, 3)
-	hpRaw, _ := hpEnv.Marshal()
+	hpRaw, _ := proto.Marshal(hpEnv)
 	bHP := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 315,
 		MonoMs: 2315,
@@ -496,10 +495,10 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 
 	// Case 1: Tampered direct frame is silently dropped without closing stream; tampered relay frame closes stream!
 	streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-neg-t", "", nowMs+100)
-	outBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: []byte("ok")}})
+	outBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("ok")}})
 	tamperedEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg-t", streamID, 1)
 	tamperedEnv.Ciphertext[0] ^= 0xff
-	tamperedRaw, _ := tamperedEnv.Marshal()
+	tamperedRaw, _ := proto.Marshal(tamperedEnv)
 
 	bDirectBad := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 120, MonoMs: 1300,
@@ -518,7 +517,7 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 
 	// Wrong Purpose (Event instead of TerminalOutput) on relay -> closes stream!
 	wrongPurposeEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.Event, trusted.id, "s-neg-t", "", 1)
-	wrongPurposeRaw, _ := wrongPurposeEnv.Marshal()
+	wrongPurposeRaw, _ := proto.Marshal(wrongPurposeEnv)
 	bWrongP := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 125, MonoMs: 1305,
 		Event: &corev1.Event_TerminalInboundBytes{
@@ -538,7 +537,7 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	// Case 2: Wrong sessionSeed -> rejected & closed!
 	stream2, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-neg-t", "", nowMs+200)
 	wrongSeedEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, wrongSeed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg-t", stream2, 1)
-	wrongSeedRaw, _ := wrongSeedEnv.Marshal()
+	wrongSeedRaw, _ := proto.Marshal(wrongSeedEnv)
 	bWrongSeed := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 220, MonoMs: 1400,
 		Event: &corev1.Event_TerminalInboundBytes{
@@ -558,16 +557,16 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	// Case 3: Conflicting payload at replayed seq -> CLOSED with reason "conflict" + localized KeyErrorsTerminalFramesAreOutOfOrder!
 	stream3, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-neg-t", "", nowMs+300)
 	env1 := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg-t", stream3, 1)
-	raw1, _ := env1.Marshal()
+	raw1, _ := proto.Marshal(env1)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 320, MonoMs: 1500,
 		Event: &corev1.Event_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: stream3, RawEnvelope: raw1},
 		},
 	})
-	conflictBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: []byte("DIFFERENT")}})
+	conflictBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("DIFFERENT")}})
 	envConflict := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, conflictBytes, devicesec.TerminalOutput, trusted.id, "s-neg-t", stream3, 1)
-	rawConflict, _ := envConflict.Marshal()
+	rawConflict, _ := proto.Marshal(envConflict)
 	bConflict := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 325, MonoMs: 1505,
 		Event: &corev1.Event_TerminalInboundBytes{
@@ -641,7 +640,7 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 		t.Fatalf("expected 1 CryptoBatch + TerminalDirectSendEffect for >16 KiB input, got batches=%d sent=%v", batches, sent != nil)
 	}
 	hdr, plain := openDaemonEnvelopeWithSeed(t, sent.SealedEnvelope, sec, seed, phone.edP)
-	var tf stdv1.TerminalFrame
+	var tf v1.TerminalFrame
 	_ = proto.Unmarshal(plain, &tf)
 	if hdr.Purpose != devicesec.TerminalInput || !bytes.Equal(tf.GetInput(), bigIn) {
 		t.Fatalf("decrypted >16 KiB input mismatch")
@@ -649,9 +648,9 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 
 	// Inbound >16 KiB output offloads AES-GCM open via SecurityCryptoBatchEffect!
 	bigOut := bytes.Repeat([]byte("B"), 24*1024)
-	outBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: bigOut}})
+	outBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: bigOut}})
 	outEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-big-t", streamID, 1)
-	outRaw, _ := outEnv.Marshal()
+	outRaw, _ := proto.Marshal(outEnv)
 	bOut := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200, MonoMs: 1600,
 		Event: &corev1.Event_TerminalInboundBytes{
@@ -692,11 +691,11 @@ func BenchmarkTerminalHotPath5MB(b *testing.B) {
 	const framesPer5MB = (5 * 1024 * 1024) / 4096 // 1280 frames = 5 MiB
 
 	streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-bench", "", nowMs+100)
-	frameBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: chunk}})
+	frameBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: chunk}})
 	rawFrames := make([][]byte, framesPer5MB)
 	for i := 0; i < framesPer5MB; i++ {
 		env := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, frameBytes, devicesec.TerminalOutput, trusted.id, "s-bench", streamID, uint64(i+1))
-		rawFrames[i], _ = env.Marshal()
+		rawFrames[i], _ = proto.Marshal(env)
 	}
 	b.SetBytes(5 * 1024 * 1024)
 	b.ResetTimer()
@@ -711,7 +710,7 @@ func BenchmarkTerminalHotPath5MB(b *testing.B) {
 			streamID, _ = openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-bench", "", nowMs+600)
 			for i := 0; i < framesPer5MB; i++ {
 				env := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, frameBytes, devicesec.TerminalOutput, trusted.id, "s-bench", streamID, uint64(i+1))
-				rawFrames[i], _ = env.Marshal()
+				rawFrames[i], _ = proto.Marshal(env)
 			}
 			b.StartTimer()
 		}
@@ -753,9 +752,9 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		// Frame 1: incompressible >16 KiB payload holds openInFlight in async SecurityCryptoBatchEffect.
 		big := make([]byte, 20*1024)
 		_, _ = rand.Read(big)
-		bigBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: big}})
+		bigBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: big}})
 		bigEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, bigBytes, devicesec.TerminalOutput, trusted.id, "s-bp1", streamID, 1)
-		bigRaw, _ := bigEnv.Marshal()
+		bigRaw, _ := proto.Marshal(bigEnv)
 		b1 := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 200, MonoMs: 2000,
 			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: bigRaw}},
@@ -771,9 +770,9 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		}
 
 		// Frames 2..512 fill the 512-frame budget without closing.
-		smallBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: []byte("x")}})
+		smallBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("x")}})
 		smallEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, smallBytes, devicesec.TerminalOutput, trusted.id, "s-bp1", streamID, 2)
-		smallRaw, _ := smallEnv.Marshal()
+		smallRaw, _ := proto.Marshal(smallEnv)
 		for i := 0; i < 511; i++ {
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 2001,
@@ -812,9 +811,9 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 
 		chunk := make([]byte, 32*1024)
 		_, _ = rand.Read(chunk)
-		chunkBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: chunk}})
+		chunkBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: chunk}})
 		chunkEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, chunkBytes, devicesec.TerminalOutput, trusted.id, "s-bp2", streamID, 1)
-		chunkRaw, _ := chunkEnv.Marshal()
+		chunkRaw, _ := proto.Marshal(chunkEnv)
 		var closed *corev1.TerminalStateChangedEffect
 		for i := 0; i < 80 && closed == nil; i++ {
 			b := c.Dispatch(&corev1.Event{
@@ -914,14 +913,14 @@ func TestTerminalPipe_PolicyViolation1008ChecksPerLegToken(t *testing.T) {
 		if r := eff.GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
-				rb, _ := proto.Marshal(&stdv1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{5}, 32)})
+				rb, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{5}, 32)})
 				next := c.Dispatch(&corev1.Event{
 					NowMs: nowMs + 161, MonoMs: 1511,
 					Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, ResponseBytes: rb}},
 				})
 				q = append(q, next.Effects...)
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
-				rb, _ := proto.Marshal(&stdv1.LoginResponse{Token: "term-test-tok-newer", ExpiresMs: nowMs + 7*24*3600*1000})
+				rb, _ := proto.Marshal(&v1.LoginResponse{Token: "term-test-tok-newer", ExpiresMs: nowMs + 7*24*3600*1000})
 				next := c.Dispatch(&corev1.Event{
 					NowMs: nowMs + 163, MonoMs: 1513,
 					Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, ResponseBytes: rb}},
@@ -1048,7 +1047,7 @@ func TestTerminalPipe_InputSealErrNeedEntropyRetriesAfterEntropyProvided(t *test
 	if hdr.Seq != stalledSeq {
 		t.Fatalf("expected unwound seq=%d after ErrNeedEntropy retry, got %d", stalledSeq, hdr.Seq)
 	}
-	var tf stdv1.TerminalFrame
+	var tf v1.TerminalFrame
 	_ = proto.Unmarshal(plain, &tf)
 	if string(tf.GetInput()) != "entropy-step" {
 		t.Fatalf("retried plaintext = %q, want entropy-step", string(tf.GetInput()))
@@ -1059,7 +1058,7 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 	c, phone, trusted, other, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
 	seed := bytes.Repeat([]byte{0x66}, 32)
 	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-neg2", seed, nil, nowMs+50)
-	outBytes, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: []byte("ok")}})
+	outBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("ok")}})
 
 	assertRelayCloses := func(t *testing.T, label string, makeRaw func(t *testing.T, streamID string) []byte) {
 		t.Helper()
@@ -1086,27 +1085,27 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 	assertRelayCloses(t, "tampered_relay_frame", func(t *testing.T, sid string) []byte {
 		env := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg2", sid, 1)
 		env.Ciphertext[0] ^= 0xaa
-		raw, _ := env.Marshal()
+		raw, _ := proto.Marshal(env)
 		return raw
 	})
 	assertRelayCloses(t, "mismatched_request_id", func(t *testing.T, _ string) []byte {
 		env := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg2", "wrong-stream-id-0001", 1)
-		raw, _ := env.Marshal()
+		raw, _ := proto.Marshal(env)
 		return raw
 	})
 	assertRelayCloses(t, "mismatched_session_id", func(t *testing.T, sid string) []byte {
 		env := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "other-session", sid, 1)
-		raw, _ := env.Marshal()
+		raw, _ := proto.Marshal(env)
 		return raw
 	})
 	assertRelayCloses(t, "mismatched_machine_id", func(t *testing.T, sid string) []byte {
 		env := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, other.id, "s-neg2", sid, 1)
-		raw, _ := env.Marshal()
+		raw, _ := proto.Marshal(env)
 		return raw
 	})
 	assertRelayCloses(t, "non_member_signer", func(t *testing.T, sid string) []byte {
 		env := sealDaemonWireWithSeed(t, other, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg2", sid, 1)
-		raw, _ := env.Marshal()
+		raw, _ := proto.Marshal(env)
 		return raw
 	})
 
@@ -1115,7 +1114,7 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 	t.Run("identical_replay_and_seq_jump", func(t *testing.T) {
 		streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-neg2", "", nowMs+200)
 		env1 := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg2", streamID, 1)
-		raw1, _ := env1.Marshal()
+		raw1, _ := proto.Marshal(env1)
 		bFirst := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 210, MonoMs: 2100,
 			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: raw1}},
@@ -1152,7 +1151,7 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 
 		// Seq jump (seq=3 skipping seq=2) must NOT deliver out-of-order and triggers replay/gap handling or closes on overflow.
 		envJump := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg2", streamID, 3)
-		rawJump, _ := envJump.Marshal()
+		rawJump, _ := proto.Marshal(envJump)
 		bJump := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 212, MonoMs: 2102,
 			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: rawJump}},
@@ -1169,7 +1168,7 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 	t.Run("outbound_missing_seed", func(t *testing.T) {
 		c2, phone2, trusted2, _, _, dom2, s12, sec2, _, _, now2 := setupOpaqueCacheTestCore(t, true)
 		// 1. Session with valid Meta but NO SessionKey cannot open a terminal.
-		metaBytes, _ := proto.Marshal(&stdv1.Session{Id: "s-noseed"})
+		metaBytes, _ := proto.Marshal(&v1.Session{Id: "s-noseed"})
 		metaEnv := sealDaemonWireWithSeed(t, trusted2, dom2, s12, sec2, nil, metaBytes, devicesec.SessionMeta, trusted2.id, "s-noseed", "", 1)
 		c2.Dispatch(&corev1.Event{
 			NowMs: now2 + 40, MonoMs: 1040,
@@ -1272,16 +1271,16 @@ func TestTerminalPipe_DaemonWireRoundTrip(t *testing.T) {
 		t.Fatal("expected sealed envelope from TerminalInputAction")
 	}
 	hdrIn, plainIn := openDaemonEnvelopeWithSeed(t, sealedIn, sec, seed, phone.edP)
-	var tfIn stdv1.TerminalFrame
+	var tfIn v1.TerminalFrame
 	_ = proto.Unmarshal(plainIn, &tfIn)
 	if hdrIn.Purpose != devicesec.TerminalInput || hdrIn.Seq != 1 || string(tfIn.GetInput()) != "compat-in" {
 		t.Fatalf("daemon-opened input mismatch: hdr=%+v input=%q", hdrIn, string(tfIn.GetInput()))
 	}
 
 	// Direction 2: Daemon-sealed TerminalOutput envelope opens cleanly via TerminalInboundBytesEvent.
-	outPlain, _ := proto.Marshal(&stdv1.TerminalFrame{Kind: &stdv1.TerminalFrame_Output{Output: []byte("compat-out")}})
+	outPlain, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("compat-out")}})
 	outEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outPlain, devicesec.TerminalOutput, trusted.id, "s-compat", streamID, 1)
-	rawOut, _ := outEnv.Marshal()
+	rawOut, _ := proto.Marshal(outEnv)
 	bDel := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 220, MonoMs: 2020,
 		Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{

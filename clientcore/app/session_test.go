@@ -5,15 +5,14 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -145,7 +144,7 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 	for _, eff := range submitBatch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetCreateSession() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetCreateSession() != nil {
 				createReqID = dc.RequestId
 				createAttID = dc.AttemptId
 			}
@@ -255,7 +254,7 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 	for _, eff := range forkBatch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetForkSession() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetForkSession() != nil {
 				forkReqID = dc.RequestId
 				forkAttID = dc.AttemptId
 			}
@@ -373,7 +372,7 @@ func TestSessionMissingLookupMismatchOfflineAndRichTimeline(t *testing.T) {
 	})
 	var fetchedByID string
 	if rpc := testrelay.FindRelayRpc(openMissing.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
-		var req stdv1.ListRemoteSessionsRequest
+		var req v1.ListRemoteSessionsRequest
 		if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) > 0 {
 			fetchedByID = req.SessionIds[0]
 		}
@@ -533,7 +532,7 @@ func findDispatchedCommands(batch *corev1.EffectBatch) ([]*corev1.DispatchComman
 	for _, eff := range batch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil {
 				effs = append(effs, dc)
 				cmds = append(cmds, &cmd)
 			}
@@ -1074,7 +1073,7 @@ func startSessionForStartupPromptTest(t *testing.T, sid, prompt string) (*Core, 
 	for _, eff := range submitBatch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetCreateSession() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetCreateSession() != nil {
 				createReqID = dc.RequestId
 				createAttID = dc.AttemptId
 			}
@@ -1410,7 +1409,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 	for _, eff := range submitBatch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetCreateSession() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetCreateSession() != nil {
 				createReqID = dc.RequestId
 				createAttID = dc.AttemptId
 			}
@@ -1643,7 +1642,7 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	})
 	var op1 uint64
 	if rpc := testrelay.FindRelayRpc(eff1.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
-		var req stdv1.ListRemoteSessionsRequest
+		var req v1.ListRemoteSessionsRequest
 		if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) == 1 && req.SessionIds[0] == "s-retry" {
 			op1 = rpc.OpId
 		}
@@ -1683,7 +1682,7 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	var renderedSession bool
 	for _, ef := range effRetry.GetEffects() {
 		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
-			var req stdv1.ListRemoteSessionsRequest
+			var req v1.ListRemoteSessionsRequest
 			if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) == 1 && req.SessionIds[0] == "s-retry" {
 				op2 = rpc.OpId
 			}
@@ -2905,7 +2904,7 @@ func TestPingMachineSkipConnectivityPreflight(t *testing.T) {
 		t.Fatalf("expected DispatchCommandEffect for PingMachine, got %+v", pinged.GetEffects())
 	}
 	var pingCmd v1.Command
-	if err := pingCmd.Unmarshal(pingDC.CommandBytes); err != nil || pingCmd.GetGetSettings() == nil {
+	if err := proto.Unmarshal(pingDC.CommandBytes, &pingCmd); err != nil || pingCmd.GetGetSettings() == nil {
 		t.Fatalf("expected PingMachine to dispatch GetSettings, err=%v cmd=%+v", err, &pingCmd)
 	}
 	pingDone := c.Dispatch(&corev1.Event{

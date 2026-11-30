@@ -1,9 +1,8 @@
 package schedule
 
 import (
+	"cmp"
 	"slices"
-
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 )
 
 // SeenToken is an opaque (task_id, run_id) read marker persisted per machine.
@@ -92,17 +91,6 @@ func visibleNotifiedTokens(tasks []*Task) map[SeenToken]bool {
 	return out
 }
 
-type seenTokensSorted []SeenToken
-
-func (s seenTokensSorted) Len() int { return len(s) }
-func (s seenTokensSorted) Less(i, j int) bool {
-	if s[i].TaskID != s[j].TaskID {
-		return s[i].TaskID < s[j].TaskID
-	}
-	return s[i].RunID < s[j].RunID
-}
-func (s seenTokensSorted) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-
 // TokensFor returns sorted seen tokens for machineID.
 func (s *SeenTracker) TokensFor(machineID string) []SeenToken {
 	m := s.seen[machineID]
@@ -110,7 +98,12 @@ func (s *SeenTracker) TokensFor(machineID string) []SeenToken {
 	for tok := range m {
 		out = append(out, tok)
 	}
-	sortutil.SortInterface(seenTokensSorted(out))
+	slices.SortFunc(out, func(a, b SeenToken) int {
+		if c := cmp.Compare(a.TaskID, b.TaskID); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.RunID, b.RunID)
+	})
 	return out
 }
 

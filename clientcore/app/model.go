@@ -5,10 +5,10 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/termhistory"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 type cmdKind uint8
@@ -62,23 +62,23 @@ type frozenSchedOp struct {
 // Model holds the sync engine, screen state, and pending UI command metadata.
 // state reads the engine's world in place; only the engine writes it.
 type Model struct {
-	sync                  *sync.Engine
-	state                 *screens.State
-	pendingCmdMeta        map[string]cmdMeta
-	pingReqByOp           map[uint64]string
-	settings              *screens.SettingsExtra
-	settingsDirty         settingsDirtyFlags
-	connCheck             *connCheckController
-	sessions              *sessionStore
-	sharedFiles           *sfManager
-	attachments           *attManager
-	termHistories         map[string]*termhistory.Machine
-	schedActive           bool
-	schedDirty            scheduleDirty
-	nextScheduleCacheOpID uint64
-	frozenSchedOps        map[string]frozenSchedOp
-	usageDirty            bool
-	usageActive           bool
+	sync                    *sync.Engine
+	state                   *screens.State
+	pendingCmdMeta          map[string]cmdMeta
+	pingReqByOp             map[uint64]string
+	settings                *screens.SettingsExtra
+	settingsDirty           settingsDirtyFlags
+	connCheck               *connCheckController
+	sessions                *sessionStore
+	sharedFiles             *sfManager
+	attachments             *attManager
+	termHistories           map[string]*termhistory.Machine
+	schedActive             bool
+	schedDirty              scheduleDirty
+	nextScheduleCacheOpID   uint64
+	frozenSchedOps          map[string]frozenSchedOp
+	usageDirty              bool
+	usageActive             bool
 	lastUsageFetchedMs      map[screens.UsageCacheKey]int64
 	activeUsageReq          *corev1.UsageScreenRequest
 	lastUsageParams         map[string]*corev1.UsageScreenOpenEvent

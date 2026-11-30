@@ -4,15 +4,16 @@
 package usage
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const MinTrendRequests = 3
@@ -100,22 +101,6 @@ func ComputeDeltas(s *v1.UsageSeries, prevBackfilling bool) Deltas {
 	return out
 }
 
-type activeSeriesSorted []*v1.UsageSeries
-
-func (s activeSeriesSorted) Len() int      { return len(s) }
-func (s activeSeriesSorted) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s activeSeriesSorted) Less(i, j int) bool {
-	ti := TotalTokens(s[i].Current)
-	tj := TotalTokens(s[j].Current)
-	if ti != tj {
-		return ti > tj
-	}
-	if s[i].Agent != s[j].Agent {
-		return s[i].Agent < s[j].Agent
-	}
-	return s[i].Model < s[j].Model
-}
-
 // ActiveSeries returns all series with at least 1 request in the current period,
 // sorted by current total tokens descending (tie-broken by agent, model).
 func ActiveSeries(resp *v1.UsageStatsResponse) []*v1.UsageSeries {
@@ -129,49 +114,64 @@ func ActiveSeries(resp *v1.UsageStatsResponse) []*v1.UsageSeries {
 		}
 		out = append(out, s)
 	}
-	sortutil.SortInterface(activeSeriesSorted(out))
+	slices.SortFunc(out, func(a, b *v1.UsageSeries) int {
+		if c := cmp.Compare(TotalTokens(b.Current), TotalTokens(a.Current)); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(a.Agent, b.Agent); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Model, b.Model)
+	})
 	return out
 }
 
-type usageRowsSorted struct {
-	rows   []*corev1.UsageModelRowView
-	sortBy corev1.UsageSortColumn
-}
-
-func (s usageRowsSorted) Len() int      { return len(s.rows) }
-func (s usageRowsSorted) Swap(i, j int) { s.rows[i], s.rows[j] = s.rows[j], s.rows[i] }
-func (s usageRowsSorted) Less(i, j int) bool {
-	a, b := s.rows[i], s.rows[j]
-	switch s.sortBy {
+func compareUsageRows(sortBy corev1.UsageSortColumn, a, b *corev1.UsageModelRowView) int {
+	switch sortBy {
 	case corev1.UsageSortColumn_USAGE_SORT_COLUMN_CACHE_HIT:
 		if a.HasCacheHit != b.HasCacheHit {
-			return a.HasCacheHit
+			if a.HasCacheHit {
+				return -1
+			}
+			return 1
 		}
-		if a.HasCacheHit && a.CacheHitRate != b.CacheHitRate {
-			return a.CacheHitRate > b.CacheHitRate
+		if a.HasCacheHit {
+			if c := cmp.Compare(b.CacheHitRate, a.CacheHitRate); c != 0 {
+				return c
+			}
 		}
 	case corev1.UsageSortColumn_USAGE_SORT_COLUMN_SPEED:
 		if a.HasSpeed != b.HasSpeed {
-			return a.HasSpeed
+			if a.HasSpeed {
+				return -1
+			}
+			return 1
 		}
-		if a.HasSpeed && a.SpeedP50 != b.SpeedP50 {
-			return a.SpeedP50 > b.SpeedP50
+		if a.HasSpeed {
+			if c := cmp.Compare(b.SpeedP50, a.SpeedP50); c != 0 {
+				return c
+			}
 		}
 	case corev1.UsageSortColumn_USAGE_SORT_COLUMN_TTFT:
 		if a.HasTtft != b.HasTtft {
-			return a.HasTtft
+			if a.HasTtft {
+				return -1
+			}
+			return 1
 		}
-		if a.HasTtft && a.TtftP50Ms != b.TtftP50Ms {
-			return a.TtftP50Ms < b.TtftP50Ms
+		if a.HasTtft {
+			if c := cmp.Compare(a.TtftP50Ms, b.TtftP50Ms); c != 0 {
+				return c
+			}
 		}
 	}
-	if a.TotalTokens != b.TotalTokens {
-		return a.TotalTokens > b.TotalTokens
+	if c := cmp.Compare(b.TotalTokens, a.TotalTokens); c != 0 {
+		return c
 	}
-	if a.Agent != b.Agent {
-		return a.Agent < b.Agent
+	if c := cmp.Compare(a.Agent, b.Agent); c != 0 {
+		return c
 	}
-	return a.Model < b.Model
+	return cmp.Compare(a.Model, b.Model)
 }
 
 // NiceCeiling picks the smallest clean chart ceiling from {1, 1.5, 2, 3, 4, 5, 8, 10} * 10^p >= peak.
@@ -327,7 +327,7 @@ func buildStripView(
 	} else {
 		sorted := make([]float64, len(validVals))
 		copy(sorted, validVals)
-		sortutil.Float64s(sorted)
+		slices.Sort(sorted)
 		hasValue = true
 		curValue = sorted[len(sorted)/2]
 	}
@@ -473,7 +473,9 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 	if sortBy == corev1.UsageSortColumn_USAGE_SORT_COLUMN_UNSPECIFIED {
 		sortBy = corev1.UsageSortColumn_USAGE_SORT_COLUMN_TOKENS
 	}
-	sortutil.StableInterface(usageRowsSorted{rows: rows, sortBy: sortBy})
+	slices.SortStableFunc(rows, func(a, b *corev1.UsageModelRowView) int {
+		return compareUsageRows(sortBy, a, b)
+	})
 
 	bucketCount := 0
 	for _, s := range active {

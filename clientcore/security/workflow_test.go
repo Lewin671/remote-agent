@@ -12,9 +12,8 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -1065,14 +1064,14 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
 	})
 	machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{0x93}, 32))
-	joinBytes, _ := (&v1.JoinPairingRequest{
+	joinBytes, _ := proto.Marshal((&v1.JoinPairingRequest{
 		Code:                pMach.Pairing.Code,
 		JoinerPublic:        machEphem.PublicKey().Bytes(),
 		JoinerKind:          v1.DeviceKind_DEVICE_KIND_MACHINE,
 		DevicePublicKey:     machMem.EdPublic[:],
 		DeviceHpkePublicKey: machMem.XPublic[:],
 		ProtocolVersion:     testRelayVersion,
-	}).Marshal()
+	}))
 	_, _ = relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes)
 	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
 		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: pMach.Pairing.PairingId}},
@@ -1092,10 +1091,10 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	headState, _ := devicesec.ParseState(headBytes)
 	headHash, _ := headState.Hash()
 	sec := h.eng.epochSecrets[headState.Core.ContentEpoch]
-	ncBytes, _ := proto.Marshal(&stdv1.NotifyContent{
+	ncBytes, _ := proto.Marshal(&v1.NotifyContent{
 		MachineId:      machMem.ID,
 		SessionId:      "sess-1",
-		Kind:           stdv1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
+		Kind:           v1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
 		SourceEventSeq: 1,
 		Title:          "Done",
 		Text:           "Finished turn",
@@ -1123,7 +1122,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rawEnv, err := pbEnv.Marshal()
+	rawEnv, err := proto.Marshal(pbEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1210,7 +1209,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rawEnvAfter, err := pbEnvAfter.Marshal()
+	rawEnvAfter, err := proto.Marshal(pbEnvAfter)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1255,7 +1254,7 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	_ = prepA.RecoveryCode
 
 	pp := &v1.ProjectPrefs{Schema: 1, RecentOps: []string{"/repo/app"}}
-	ppBytes, _ := pp.Marshal()
+	ppBytes, _ := proto.Marshal(pp)
 	hHash := a.eng.headHash
 	sec0 := a.eng.epochSecrets[a.eng.head.Core.ContentEpoch]
 	pHdr := devicesec.Header{
@@ -1944,8 +1943,8 @@ func TestStructuredSecurityErrorCodeAndNotifyDisplayValidation(t *testing.T) {
 
 	// Verify finishNotifyPlain emits fail-closed outcome with no plaintext fields on invalid notifications.
 	eng := NewEngine(&entropy.Pool{}, 0)
-	plainBytes, err := proto.Marshal(&stdv1.NotifyContent{
-		Kind:           stdv1.NotifyKind_NOTIFY_KIND_SCHEDULED,
+	plainBytes, err := proto.Marshal(&v1.NotifyContent{
+		Kind:           v1.NotifyKind_NOTIFY_KIND_SCHEDULED,
 		MachineId:      schedNC.MachineId,
 		SessionId:      schedNC.SessionId,
 		SourceEventSeq: schedNC.SourceEventSeq,
@@ -1958,7 +1957,7 @@ func TestStructuredSecurityErrorCodeAndNotifyDisplayValidation(t *testing.T) {
 	eng.finishNotifyPlain(
 		&corev1.SecurityOpenNotifyEvent{
 			OpId:         42,
-			RawEnvelope:  (&v1.Envelope{Header: []byte("hdr")}).AppendMarshal(nil),
+			RawEnvelope:  mustMarshal((&v1.Envelope{Header: []byte("hdr")})),
 			SessionId:    "s1",
 			Tag:          "s1/scheduled:7/NOTIFY_KIND_SCHEDULED",
 			EventKey:     "scheduled:999", // mismatch -> invalid
@@ -2447,14 +2446,14 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 			machX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed + 1}, 32))
 			machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed + 2}, 32))
 			machMem, _ := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machX.PublicKey().Bytes(), devicesec.Machine)
-			joinBytes, _ := (&v1.JoinPairingRequest{
+			joinBytes, _ := proto.Marshal((&v1.JoinPairingRequest{
 				Code:                p.Pairing.Code,
 				JoinerPublic:        machEphem.PublicKey().Bytes(),
 				JoinerKind:          v1.DeviceKind_DEVICE_KIND_MACHINE,
 				DevicePublicKey:     machMem.EdPublic[:],
 				DeviceHpkePublicKey: machMem.XPublic[:],
 				ProtocolVersion:     testRelayVersion,
-			}).Marshal()
+			}))
 			if _, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes); rpcErr != nil {
 				t.Fatalf("machine join failed: %+v", rpcErr)
 			}
@@ -2741,4 +2740,3 @@ func TestPairingOldDeviceRemovalFailurePersistsAndResumesAcrossRestart(t *testin
 		t.Fatalf("expected PendingRemoveDeviceIds cleared after successful removal, got %+v", st.Status)
 	}
 }
-

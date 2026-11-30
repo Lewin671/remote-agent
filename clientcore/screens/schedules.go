@@ -1,15 +1,16 @@
 package screens
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const (
@@ -1841,25 +1842,21 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	}
 }
 
-type schedSessionStripTasks []schedule.TaskEntry
-
-func (s schedSessionStripTasks) Len() int      { return len(s) }
-func (s schedSessionStripTasks) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s schedSessionStripTasks) Less(i, j int) bool {
-	na, nb := s[i].Task.NextRunAt, s[j].Task.NextRunAt
+func compareStripTasks(a, b schedule.TaskEntry) int {
+	na, nb := a.Task.NextRunAt, b.Task.NextRunAt
 	if na == "" {
 		na = "~"
 	}
 	if nb == "" {
 		nb = "~"
 	}
-	if na != nb {
-		return na < nb
+	if c := cmp.Compare(na, nb); c != 0 {
+		return c
 	}
-	if s[i].MachineID != s[j].MachineID {
-		return s[i].MachineID < s[j].MachineID
+	if c := cmp.Compare(a.MachineID, b.MachineID); c != 0 {
+		return c
 	}
-	return s[i].Task.ID < s[j].Task.ID
+	return cmp.Compare(a.Task.ID, b.Task.ID)
 }
 
 // BuildScheduleSessionStrip constructs the ScheduleSessionStripViewModel for one conversation.
@@ -1892,7 +1889,7 @@ func BuildScheduleSessionStrip(st *State, sessionID string) *corev1.ScheduleSess
 		return &corev1.ScheduleSessionStripViewModel{SessionId: sessionID, Visible: false}
 	}
 
-	sortutil.SortInterface(schedSessionStripTasks(matching))
+	slices.SortFunc(matching, compareStripTasks)
 
 	first := matching[0]
 	writable := schedule.Writable(&st.World, first.MachineID)

@@ -1,12 +1,12 @@
 package screens
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 // BuildProject constructs the ProjectViewModel for project detail (with endedLimit window) or management.
@@ -203,19 +203,6 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	}
 }
 
-type dirPickerMachinesSorted []*lists.Machine
-
-func (s dirPickerMachinesSorted) Len() int      { return len(s) }
-func (s dirPickerMachinesSorted) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s dirPickerMachinesSorted) Less(i, j int) bool {
-	oa := lists.MachineReachable(s[i])
-	ob := lists.MachineReachable(s[j])
-	if oa != ob {
-		return oa
-	}
-	return s[i].ID < s[j].ID
-}
-
 func buildDirPickerView(st *State, pickerKey string) *corev1.DirPickerView {
 	dp := st.DirPickerFor(pickerKey)
 	var sorted []*lists.Machine
@@ -224,7 +211,16 @@ func buildDirPickerView(st *State, pickerKey string) *corev1.DirPickerView {
 			sorted = append(sorted, m)
 		}
 	}
-	sortutil.SortInterface(dirPickerMachinesSorted(sorted))
+	slices.SortFunc(sorted, func(a, b *lists.Machine) int {
+		oa, ob := lists.MachineReachable(a), lists.MachineReachable(b)
+		if oa != ob {
+			if oa {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(a.ID, b.ID)
+	})
 
 	machines := make([]*corev1.DirPickerMachineView, 0, len(sorted))
 	for _, m := range sorted {

@@ -8,9 +8,8 @@ import (
 	"time"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 // TimingKind mirrors ScheduleTiming.Kind across clients.
@@ -127,7 +126,7 @@ func uniqueSortedWeekdays(days []int) []int {
 			out = append(out, d)
 		}
 	}
-	sortutil.Ints(out)
+	slices.Sort(out)
 	return out
 }
 
@@ -139,7 +138,7 @@ func JitterOptionMinutes(current int64) []int64 {
 	out := slices.Clone(defaultJitterOptions)
 	if current > 0 && !slices.Contains(out, current) {
 		out = append(out, current)
-		sortutil.Int64s(out)
+		slices.Sort(out)
 	}
 	return out
 }

@@ -12,15 +12,14 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func seedEntropy(n int) ([]string, []float64) {
@@ -94,7 +93,7 @@ func startAndConnectWithFixture(t *testing.T, e *Engine, fx *testrelay.Fixture, 
 	respondSyncRpc := func(effs []*corev1.Effect) {
 		for _, eff := range effs {
 			if sr := eff.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
-				emptyStatesRaw, _ := proto.Marshal(&stdv1.GetSecurityStatesResponse{HeadEpoch: e.security.HeadEpoch})
+				emptyStatesRaw, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: e.security.HeadEpoch})
 				e.HandleEvent(&corev1.Event{
 					NowMs: nowMs + 25,
 					Event: &corev1.Event_RelayRpcResult{
@@ -419,7 +418,7 @@ func TestForceLoginSemantics(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          chalOp,
-				ResponseBytes: testrelay.MarshalStd(&stdv1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{0x21}, 32)}),
+				ResponseBytes: testrelay.MarshalStd(&v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{0x21}, 32)}),
 			},
 		},
 	})
@@ -449,7 +448,7 @@ func TestForceLoginSemantics(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          loginRpc.OpId,
-				ResponseBytes: testrelay.MarshalStd(&stdv1.LoginResponse{Token: "tok-fresh", ExpiresMs: now + 7*86_400_000}),
+				ResponseBytes: testrelay.MarshalStd(&v1.LoginResponse{Token: "tok-fresh", ExpiresMs: now + 7*86_400_000}),
 			},
 		},
 	})
@@ -957,11 +956,11 @@ func TestPrefsCASLoopConflictIdempotencyAndMaxAttempts(t *testing.T) {
 		if putRpc == nil {
 			t.Fatalf("expected PUT_ACCOUNT_PREFS RelayRpc on attempt %d", attempt)
 		}
-		var putReq stdv1.PutAccountPrefsRequest
+		var putReq v1.PutAccountPrefsRequest
 		_ = proto.Unmarshal(putRpc.RequestBytes, &putReq)
 		if putReq.Envelope != nil {
 			var nextPrefs v1.ProjectPrefs
-			_ = nextPrefs.Unmarshal(fx.OpenEnvelope(putReq.Envelope))
+			_ = proto.Unmarshal(fx.OpenEnvelope(putReq.Envelope), &nextPrefs)
 			if len(nextPrefs.RecentOps) > 0 {
 				recordedOpID = nextPrefs.RecentOps[len(nextPrefs.RecentOps)-1]
 			}
@@ -1079,7 +1078,7 @@ func TestCommandLifecycleFrozenRetryAndObservedActions(t *testing.T) {
 		t.Fatalf("expected initial DispatchCommandEffect")
 	}
 	var decoded v1.Command
-	if err := decoded.Unmarshal(dc1.CommandBytes); err != nil || decoded.GetCreateSession().GetMode() != v1.ApprovalMode_APPROVAL_MODE_AUTO {
+	if err := proto.Unmarshal(dc1.CommandBytes, &decoded); err != nil || decoded.GetCreateSession().GetMode() != v1.ApprovalMode_APPROVAL_MODE_AUTO {
 		t.Fatalf("expected ApprovalMode AUTO serialized inside command bytes, got %+v", &decoded)
 	}
 
@@ -1363,9 +1362,9 @@ func TestSecurityAndDevicesGenerationChecks(t *testing.T) {
 	if secOp == 0 {
 		t.Fatalf("expected MachineRemoved stream frame to emit GET_SECURITY_STATES RelayRpcEffect with non-zero OpId")
 	}
-	statesRespRaw, err := proto.Marshal(&stdv1.GetSecurityStatesResponse{
+	statesRespRaw, err := proto.Marshal(&v1.GetSecurityStatesResponse{
 		HeadEpoch: 3,
-		States:    []*stdv1.SecurityState{{State: s2Raw}},
+		States:    []*v1.SecurityState{{State: s2Raw}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -1431,7 +1430,7 @@ func TestSecurityAndDevicesGenerationChecks(t *testing.T) {
 				q = append(q, nextRes.Effects...)
 			}
 		} else if sr := eff.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
-			emptyStates3Raw, _ := proto.Marshal(&stdv1.GetSecurityStatesResponse{HeadEpoch: 3})
+			emptyStates3Raw, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 3})
 			_, nextRes := e.HandleEvent(&corev1.Event{
 				NowMs: now + 42,
 				Event: &corev1.Event_RelayRpcResult{
@@ -1597,7 +1596,7 @@ func TestResumeAfterStopAndBackgroundEmitsSyncStatesRpc(t *testing.T) {
 	if startRpcOp == 0 || e.networkGen == 0 {
 		t.Fatalf("expected START after STOP to emit GET_SECURITY_STATES RelayRpcEffect and advance networkGen, got op=%d gen=%d", startRpcOp, e.networkGen)
 	}
-	emptyStatesRaw, _ := proto.Marshal(&stdv1.GetSecurityStatesResponse{HeadEpoch: 1})
+	emptyStatesRaw, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 1})
 	e.HandleEvent(&corev1.Event{
 		NowMs: 2_110 + now,
 		Event: &corev1.Event_RelayRpcResult{
@@ -1987,7 +1986,7 @@ func TestColdStartGraceHoldsUnknownReachabilityUntilListsOrExpiry(t *testing.T) 
 						NowMs: 1_020 + int64(attempt*10),
 						Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 							OpId:          chal.OpId,
-							ResponseBytes: testrelay.MarshalStd(&stdv1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{0x12}, 32)}),
+							ResponseBytes: testrelay.MarshalStd(&v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{0x12}, 32)}),
 						}},
 					})
 					var ks *corev1.SecurityKeySignEffect
@@ -2705,7 +2704,7 @@ func TestStreamFrameDeviceAndMachineSecuritySync(t *testing.T) {
 			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
 				MachineId:    mNew,
 				SessionId:    "s-new",
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: (&v1.Event{Seq: 1, SessionId: "s-new"}).AppendMarshal(nil)}}),
+				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: mustMarshal((&v1.Event{Seq: 1, SessionId: "s-new"}))}}),
 			},
 		},
 	})

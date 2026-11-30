@@ -9,12 +9,12 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/usage"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"slices"
 )
 
 const (
@@ -2553,7 +2553,7 @@ func collectRetainedAttachmentIDs(p *projection.State, ui *SessionUIState) []str
 	for id := range set {
 		out = append(out, id)
 	}
-	sortutil.Strings(out)
+	slices.Sort(out)
 	return out
 }
 

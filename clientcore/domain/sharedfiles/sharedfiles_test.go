@@ -5,20 +5,20 @@ import (
 	"strings"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 func TestClassify(t *testing.T) {
 	cases := []struct {
-		name        string
-		wantKind    corev1.SharedFileKind
-		wantLabel   string
-		wantAlbum   bool
-		wantDur     bool
-		wantPrev    corev1.SharedFileWebPreviewKind
-		wantMime    string
+		name      string
+		wantKind  corev1.SharedFileKind
+		wantLabel string
+		wantAlbum bool
+		wantDur   bool
+		wantPrev  corev1.SharedFileWebPreviewKind
+		wantMime  string
 	}{
 		{"clip.MP4", corev1.SharedFileKind_SHARED_FILE_KIND_VIDEO, text.KeySharedFileTypeVideo, true, true, corev1.SharedFileWebPreviewKind_SHARED_FILE_WEB_PREVIEW_KIND_VIDEO, "video/mp4"},
 		{"clip.mov", corev1.SharedFileKind_SHARED_FILE_KIND_VIDEO, text.KeySharedFileTypeVideo, true, true, corev1.SharedFileWebPreviewKind_SHARED_FILE_WEB_PREVIEW_KIND_VIDEO, "video/quicktime"},
@@ -129,8 +129,8 @@ func TestFormatFileSizeAndProgress(t *testing.T) {
 	}
 
 	progCases := []struct {
-		done, total   int64
-		wantD, wantT  string
+		done, total  int64
+		wantD, wantT string
 	}{
 		{0, 512, "0", "512 B"},
 		{512 * kibBytes, 24 * mibBytes, "512.0 KB", "24.0 MB"},
@@ -298,11 +298,11 @@ func TestBuildCardMenusAndActions(t *testing.T) {
 
 	// 2. Downloaded video with duration -> duration subtitle & album save menu item first.
 	dl := BuildCard(CardInput{
-		File:        videoFile,
-		Local:       &LocalState{Status: TransferStatusDownloaded, HasDuration: true, DurationMs: 102_000},
-		MachineName: "MacBook",
-		MachineHome: "/Users/me",
-		Online:      false,
+		File:          videoFile,
+		Local:         &LocalState{Status: TransferStatusDownloaded, HasDuration: true, DurationMs: 102_000},
+		MachineName:   "MacBook",
+		MachineHome:   "/Users/me",
+		Online:        false,
 		SessionExited: true,
 	})
 	if dl.Status != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED ||

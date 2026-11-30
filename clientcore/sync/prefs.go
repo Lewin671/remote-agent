@@ -3,8 +3,9 @@ package sync
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 type prefsPhase uint8
@@ -55,7 +56,7 @@ func (e *Engine) startLoadPrefs(ctx *StepContext) {
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.GetAccountPrefsRequest{ObjectId: ProjectPrefsObjectID}).AppendMarshal(nil),
+		mustMarshal((&v1.GetAccountPrefsRequest{ObjectId: ProjectPrefsObjectID})),
 		&pendingRelayRpc{kind: relayRpcPrefsGet, opID: e.prefsLoadOpID},
 	)
 }
@@ -161,7 +162,7 @@ func (e *Engine) startNextPrefsOp(ctx *StepContext) {
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.GetAccountPrefsRequest{ObjectId: ProjectPrefsObjectID}).AppendMarshal(nil),
+		mustMarshal((&v1.GetAccountPrefsRequest{ObjectId: ProjectPrefsObjectID})),
 		&pendingRelayRpc{kind: relayRpcPrefsGet, opID: head.ActiveOpID},
 	)
 }
@@ -292,7 +293,7 @@ func (e *Engine) applyAccountPrefsDecoded(in *decodedPrefs, forceAccept bool) {
 	if !e.prefs.Loaded || in.Revision > e.prefs.Revision || (forceAccept && in.Revision == e.prefs.Revision) {
 		var clone *v1.ProjectPrefs
 		if in.Prefs != nil {
-			clone = in.Prefs.Clone()
+			clone = proto.CloneOf(in.Prefs)
 		}
 		e.prefs = PrefsState{
 			Loaded:   true,

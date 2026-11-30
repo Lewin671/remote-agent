@@ -1,7 +1,7 @@
 package security
 
 import (
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
@@ -18,7 +18,7 @@ func ValidateAndDecodeBody(h devicesec.Header, p []byte) (any, []byte, error) {
 	switch h.Purpose {
 	case devicesec.Event:
 		var m v1.Event
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		if m.SessionId != h.Session || m.Seq != h.Seq || m.Kind == nil {
@@ -27,7 +27,7 @@ func ValidateAndDecodeBody(h devicesec.Header, p []byte) (any, []byte, error) {
 		return &m, plain, nil
 	case devicesec.SessionMeta:
 		var m v1.Session
-		if m.Unmarshal(plain) != nil || m.HasUnknown() || m.Id != h.Session {
+		if devicesec.UnmarshalKnown(plain, &m) != nil || m.Id != h.Session {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil
@@ -38,25 +38,25 @@ func ValidateAndDecodeBody(h devicesec.Header, p []byte) (any, []byte, error) {
 		return plain, plain, nil
 	case devicesec.MachineMeta:
 		var m v1.MachineMeta
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil
 	case devicesec.Command:
 		var m v1.Command
-		if m.Unmarshal(plain) != nil || m.HasUnknown() || m.Kind == nil {
+		if devicesec.UnmarshalKnown(plain, &m) != nil || m.Kind == nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil
 	case devicesec.Result:
 		var m v1.CommandResult
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil
 	case devicesec.TerminalInput, devicesec.TerminalResize, devicesec.TerminalHistory, devicesec.TerminalOutput:
 		var m v1.TerminalFrame
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		switch h.Purpose {
@@ -82,7 +82,7 @@ func ValidateAndDecodeBody(h devicesec.Header, p []byte) (any, []byte, error) {
 		return &m, plain, nil
 	case devicesec.Notify:
 		var m v1.NotifyContent
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		if m.MachineId != h.Machine || m.SessionId != h.Session ||
@@ -102,19 +102,19 @@ func ValidateAndDecodeBody(h devicesec.Header, p []byte) (any, []byte, error) {
 		return &m, plain, nil
 	case devicesec.Image:
 		var m v1.ImagePayload
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil
 	case devicesec.Prefs:
 		var m v1.ProjectPrefs
-		if m.Unmarshal(plain) != nil || m.HasUnknown() || m.Schema != 1 {
+		if devicesec.UnmarshalKnown(plain, &m) != nil || m.Schema != 1 {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil
 	case devicesec.DeviceMeta:
 		var m v1.DeviceMeta
-		if m.Unmarshal(plain) != nil || m.HasUnknown() {
+		if devicesec.UnmarshalKnown(plain, &m) != nil {
 			return nil, nil, devicesec.ErrInvalid
 		}
 		return &m, plain, nil

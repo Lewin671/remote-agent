@@ -2,8 +2,9 @@ package sync
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func (e *Engine) canPollLive(sid string) bool {
@@ -96,13 +97,13 @@ func (e *Engine) ApplyLiveSnapshot(ctx *StepContext, sid string, snap *v1.LiveSn
 	if s == nil {
 		return
 	}
-	s.Checkpoint = snap.Clone()
+	s.Checkpoint = proto.CloneOf(snap)
 	s.CheckpointInvalid = false
 	if snap.Session != nil {
 		if snap.Session.LastSeq > s.LastSeq {
 			s.LastSeq = snap.Session.LastSeq
 		}
-		s.setInfo(snap.Session.Clone())
+		s.setInfo(proto.CloneOf(snap.Session))
 	}
 	e.refreshSessionPending(s)
 	ctx.Dirty.Add(true, true, false)

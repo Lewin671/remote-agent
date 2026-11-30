@@ -5,9 +5,10 @@ import (
 	"slices"
 	"strings"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 type renewLeaseTask struct {
@@ -86,7 +87,7 @@ func (t *renewLeaseTask) step(e *Engine, ev *secEvent) error {
 			var existingCert *devicesec.LeaseCertificate
 			if len(pending.Retry) > 0 {
 				var retryReq v1.PutSecurityStateRequest
-				if retryReq.Unmarshal(pending.Retry) == nil && len(retryReq.Lease) > 0 {
+				if proto.Unmarshal(pending.Retry, &retryReq) == nil && len(retryReq.Lease) > 0 {
 					if lc, err := devicesec.ParseLease(retryReq.Lease); err == nil && lc.Head == e.headHash && lc.Verify(e.head) == nil {
 						existingCert = &lc
 					}
@@ -110,7 +111,7 @@ func (t *renewLeaseTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		lb, _ := ev.lease.MarshalBinary()
-		reqBytes := (&v1.PutSecurityStateRequest{Lease: lb}).AppendMarshal(nil)
+		reqBytes := mustMarshal((&v1.PutSecurityStateRequest{Lease: lb}))
 		nextP := *t.pending
 		nextP.Retry, t.leaseRaw, t.reqBytes, t.stage = reqBytes, lb, reqBytes, renewLeasePendingSave
 		e.saveOperationCAS(t.pending, &nextP, parentTarget(t, 0))
@@ -201,10 +202,10 @@ func (t *prepareCreationTask) buildDraft(e *Engine, xBytes []byte) error {
 		return err
 	}
 	now := max(1, uint64(max(1, e.lastNowMs)))
-	regBody, err := (&v1.DeviceRegistration{
+	regBody, err := proto.Marshal((&v1.DeviceRegistration{
 		AccountPublicKey: slices.Clone(acctPub), DevicePublicKey: slices.Clone(member.EdPublic[:]),
 		Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: int64(now),
-	}).Marshal()
+	}))
 	if err != nil {
 		return err
 	}
@@ -212,7 +213,7 @@ func (t *prepareCreationTask) buildDraft(e *Engine, xBytes []byte) error {
 	if err != nil {
 		return err
 	}
-	regReqBytes, err := (&v1.RegisterDeviceRequest{Registration: regBody, Signature: regSig, ProtocolVersion: e.relayVersion}).Marshal()
+	regReqBytes, err := proto.Marshal((&v1.RegisterDeviceRequest{Registration: regBody, Signature: regSig, ProtocolVersion: e.relayVersion}))
 	if err != nil {
 		return err
 	}
@@ -299,7 +300,7 @@ type continueCreationTask struct {
 	taskBase
 	setupToken, edSlot, tok string
 	op                      *PersistedOperation
-	baseReq                 v1.RegisterDeviceRequest
+	baseReq                 *v1.RegisterDeviceRequest
 	isPowRetry              bool
 	regReq, leaseBytes      []byte
 	genesis                 devicesec.State
@@ -319,9 +320,9 @@ const (
 )
 
 func (t *continueCreationTask) startRegisterAttempt(e *Engine, curOp *PersistedOperation, proof *v1.SignupProof, isPow bool) {
-	req := t.baseReq
+	req := proto.CloneOf(t.baseReq)
 	req.SetupToken, req.SignupProof = t.setupToken, proof
-	reqBytes, _ := (&req).Marshal()
+	reqBytes, _ := proto.Marshal(req)
 	next := *curOp
 	next.Retry, t.isPowRetry, t.regReq, t.stage = reqBytes, isPow, reqBytes, contCreateSaveRetry
 	e.saveOperationCAS(curOp, &next, parentTarget(t, 0))
@@ -357,12 +358,13 @@ func (t *continueCreationTask) step(e *Engine, ev *secEvent) error {
 			e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{NeedsRecoveryRotation: true})
 			return nil
 		}
-		if t.baseReq.Unmarshal(op.Signed) != nil {
+		t.baseReq = &v1.RegisterDeviceRequest{}
+		if proto.Unmarshal(op.Signed, t.baseReq) != nil {
 			return devicesec.ErrInvalid
 		}
 		if t.setupToken == "" && len(op.Retry) > 0 {
 			var prevRetry v1.RegisterDeviceRequest
-			if prevRetry.Unmarshal(op.Retry) == nil {
+			if proto.Unmarshal(op.Retry, &prevRetry) == nil {
 				t.setupToken = prevRetry.SetupToken
 			}
 		}
@@ -392,7 +394,7 @@ func (t *continueCreationTask) step(e *Engine, ev *secEvent) error {
 				return ev.err
 			}
 			var resp v1.RegisterDeviceResponse
-			if resp.Unmarshal(ev.bytes) != nil || resp.DeviceId != t.op.MemberID {
+			if proto.Unmarshal(ev.bytes, &resp) != nil || resp.DeviceId != t.op.MemberID {
 				return devicesec.ErrUntrusted
 			}
 			t.stage = contCreatePostRegLogin
@@ -406,7 +408,7 @@ func (t *continueCreationTask) step(e *Engine, ev *secEvent) error {
 		e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SIGNUP_CHALLENGE, t.op.Server, "", &v1.GetSignupChallengeRequest{}, t)
 	case contCreatePowChal:
 		var sc v1.GetSignupChallengeResponse
-		if sc.Unmarshal(ev.bytes) != nil || len(sc.Challenge) == 0 || sc.DifficultyBits > 24 || (e.lastNowMs > 0 && sc.ExpiresMs <= e.lastNowMs) {
+		if proto.Unmarshal(ev.bytes, &sc) != nil || len(sc.Challenge) == 0 || sc.DifficultyBits > 24 || (e.lastNowMs > 0 && sc.ExpiresMs <= e.lastNowMs) {
 			return newWfError("failed_precondition", WorkflowReasonRegPowInvalidOrExpired)
 		}
 		if err := e.checkFG(t.fgGen); err != nil {
@@ -635,7 +637,7 @@ func (t *removeDeviceTask) step(e *Engine, ev *secEvent) error {
 			return t.proceedAfterPre(e)
 		}
 		var orig v1.PutSecurityStateRequest
-		if orig.Unmarshal(pending.Signed) != nil || len(orig.States) == 0 {
+		if proto.Unmarshal(pending.Signed, &orig) != nil || len(orig.States) == 0 {
 			return devicesec.ErrStale
 		}
 		ts, err := devicesec.ParseState(orig.States[len(orig.States)-1].State)
@@ -727,7 +729,7 @@ func (t *deleteMachineRecordsTask) step(e *Engine, ev *secEvent) error {
 		t.stage = delMachClaim
 		op := e.newPreparedOp(e.effectiveServer(), e.selfDeviceID, PendingOpKindDeleteRecords, "", hh)
 		op.TargetDeviceID = t.machineID
-		op.Signed = (&v1.DeleteMachineRecordsRequest{MachineId: t.machineID}).AppendMarshal(nil)
+		op.Signed = mustMarshal((&v1.DeleteMachineRecordsRequest{MachineId: t.machineID}))
 		e.claimOperationCAS(op, &hh, e.selfDeviceID, parentTarget(t, 0))
 	case delMachClaim:
 		e.startResumePendingOp(t.fgGen, t.target)
@@ -774,7 +776,7 @@ func (t *deleteAccountTask) step(e *Engine, ev *secEvent) error {
 		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE, t.server, t.fgGen, &v1.GetChallengeRequest{DeviceId: e.selfDeviceID}, parentTarget(t, 0))
 	case delAcctChallenge:
 		var chal v1.GetChallengeResponse
-		if chal.Unmarshal(ev.bytes) != nil || len(chal.Challenge) != 32 {
+		if proto.Unmarshal(ev.bytes, &chal) != nil || len(chal.Challenge) != 32 {
 			return devicesec.ErrInvalid
 		}
 		if err := e.checkFG(t.fgGen); err != nil {
@@ -1030,7 +1032,7 @@ func (t *listHandoffCandidatesTask) step(e *Engine, ev *secEvent) error {
 			return nil
 		}
 		var lr v1.ListDevicesResponse
-		if lr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
 		items, devIDs := make([]OpenItem, 0, len(lr.Devices)), make([]string, 0, len(lr.Devices))
@@ -1124,7 +1126,7 @@ func (t *handoffAuthorityTask) step(e *Engine, ev *secEvent) error {
 			return t.proceed(e, e.verifiedHandoffCandidates(wf.devicesSnap))
 		}
 		var lr v1.ListDevicesResponse
-		if lr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
 		d := findDeviceByID(lr.Devices, t.incomingID)
@@ -1205,7 +1207,7 @@ func (t *updateDeviceMetaTask) tryCAS(e *Engine) error {
 func (t *updateDeviceMetaTask) applyUpdate(e *Engine, cur *v1.DeviceMeta) error {
 	nextMeta := &v1.DeviceMeta{}
 	if cur != nil {
-		nextMeta = cur.Clone()
+		nextMeta = proto.CloneOf(cur)
 	}
 	if !t.act.DescribeSelfOnly {
 		nextMeta.Name = t.act.Name
@@ -1216,7 +1218,7 @@ func (t *updateDeviceMetaTask) applyUpdate(e *Engine, cur *v1.DeviceMeta) error 
 	if nextMeta.Description == "" && t.act.Description != "" {
 		nextMeta.Description = t.act.Description
 	}
-	plain, err := nextMeta.Marshal()
+	plain, err := proto.Marshal(nextMeta)
 	if err != nil {
 		return err
 	}
@@ -1232,7 +1234,7 @@ func (t *updateDeviceMetaTask) step(e *Engine, ev *secEvent) error {
 	switch t.stage {
 	case metaUpdateList:
 		var lr v1.ListDevicesResponse
-		if lr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
 		own := findDeviceByID(lr.Devices, e.selfDeviceID)
@@ -1262,7 +1264,7 @@ func (t *updateDeviceMetaTask) step(e *Engine, ev *secEvent) error {
 		}, parentTarget(t, 0))
 	case metaUpdatePut:
 		var pr v1.PutDeviceMetaResponse
-		if pr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &pr) != nil {
 			return devicesec.ErrInvalid
 		}
 		if pr.Applied {

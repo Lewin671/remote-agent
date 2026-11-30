@@ -3,10 +3,10 @@ package security
 import (
 	"slices"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 func storageConflict(ev *secEvent) bool {
@@ -377,7 +377,7 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 		}
 		if len(t.op.Signed) > 0 {
 			var req v1.PutDeviceMetaRequest
-			if req.Unmarshal(t.op.Signed) != nil {
+			if proto.Unmarshal(t.op.Signed, &req) != nil {
 				return devicesec.ErrInvalid
 			}
 			t.req, t.reqBytes = &req, t.op.Signed
@@ -389,7 +389,7 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 		e.okTarget(t.target, nil)
 	case offerListDevices:
 		var lr v1.ListDevicesResponse
-		if lr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
 		if ownDev := findDeviceByID(lr.Devices, e.selfDeviceID); ownDev != nil && ownDev.Meta != nil && ownDev.MetaRevision > 0 {
@@ -403,9 +403,9 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 			return ev.opened[0].Err
 		}
 		dm, _ := ev.opened[0].Body.(*v1.DeviceMeta)
-		t.startSealForMeta(e, dm.Clone())
+		t.startSealForMeta(e, proto.CloneOf(dm))
 	case offerEntropy:
-		plain, err := t.baseMeta.Marshal()
+		plain, err := proto.Marshal(t.baseMeta)
 		if err != nil {
 			return err
 		}
@@ -416,7 +416,7 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		req := &v1.PutDeviceMetaRequest{DeviceId: e.selfDeviceID, ExpectedRevision: t.metaRev, Meta: ev.seal.Envelope}
-		reqBytes, err := req.Marshal()
+		reqBytes, err := proto.Marshal(req)
 		if err != nil {
 			return err
 		}
@@ -429,7 +429,7 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 		return t.sendPutReq(e)
 	case offerPutMeta:
 		var resp v1.PutDeviceMetaResponse
-		if resp.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &resp) != nil {
 			return devicesec.ErrInvalid
 		}
 		if resp.Applied {
@@ -439,7 +439,7 @@ func (t *resumeOfferTask) step(e *Engine, ev *secEvent) error {
 		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES, t.op.Server, t.fgGen, &v1.ListDevicesRequest{}, parentTarget(t, 0))
 	case offerVerifyList:
 		var lr v1.ListDevicesResponse
-		if lr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
 		ownDev := findDeviceByID(lr.Devices, e.selfDeviceID)
@@ -507,7 +507,7 @@ func (t *resumeDeleteRecordsTask) step(e *Engine, ev *secEvent) error {
 			t.sendRPC(e, t.op)
 			return nil
 		}
-		reqBytes, err := (&v1.DeleteMachineRecordsRequest{MachineId: t.op.TargetDeviceID}).Marshal()
+		reqBytes, err := proto.Marshal((&v1.DeleteMachineRecordsRequest{MachineId: t.op.TargetDeviceID}))
 		if err != nil {
 			return err
 		}
@@ -569,7 +569,7 @@ func (e *Engine) startResumeLeaseOp(op *PersistedOperation, fgGen uint64, target
 		raw = op.Signed
 	}
 	var req v1.PutSecurityStateRequest
-	if req.Unmarshal(raw) != nil {
+	if proto.Unmarshal(raw, &req) != nil {
 		e.failTarget(target, devicesec.ErrInvalid)
 		return
 	}
@@ -607,7 +607,7 @@ func (t *resumeLeaseTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		lb, _ := ev.lease.MarshalBinary()
-		reqBytes, _ := (&v1.PutSecurityStateRequest{Lease: lb}).Marshal()
+		reqBytes, _ := proto.Marshal((&v1.PutSecurityStateRequest{Lease: lb}))
 		next := *t.op
 		t.leaseRaw, t.reqBytes = lb, reqBytes
 		if t.stage == leaseSignSigned {
@@ -704,7 +704,7 @@ func (t *signStateDraftTask) finishWithLease(e *Engine, leaseCert *devicesec.Lea
 	if leaseCert != nil {
 		leaseRaw, _ = leaseCert.MarshalBinary()
 	}
-	signedBytes, err := (&v1.PutSecurityStateRequest{States: []*v1.SecurityState{{State: nextStateBytes}}, Lease: leaseRaw}).Marshal()
+	signedBytes, err := proto.Marshal((&v1.PutSecurityStateRequest{States: []*v1.SecurityState{{State: nextStateBytes}}, Lease: leaseRaw}))
 	if err != nil {
 		return err
 	}
@@ -750,7 +750,7 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 		return t.beginDraftEntropy(e)
 	case draftGetPairing:
 		var st v1.GetPairingResponse
-		if st.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &st) != nil {
 			return devicesec.ErrInvalid
 		}
 		if st.State != v1.PairingState_PAIRING_STATE_REVEALED || uint32(st.JoinerKind) != t.op.Pair.CandidateKind ||
@@ -788,7 +788,7 @@ func (t *signStateDraftTask) step(e *Engine, ev *secEvent) error {
 				}
 			}
 			removed := append(slices.Clone(parent.Core.Removed), t.op.TargetDeviceID)
-			sortutil.Strings(removed)
+			slices.Sort(removed)
 			kemMembers, params.kind, params.members, params.removed = members, kemBuildMembership, members, removed
 		case PendingOpActionRecovery:
 			if len(t.op.RecoveryEd) != 32 {
@@ -938,28 +938,28 @@ func (t *buildPairDeliveryTask) step(e *Engine, ev *secEvent) error {
 		if !e.readRandom(nonce[:]) || !e.readRandom(t.envNonce[:]) {
 			return ErrNeedEntropy
 		}
-		apBytes, err := (&v1.PairApproval{
+		apBytes, err := proto.Marshal((&v1.PairApproval{
 			AccountId: e.pin.Account, PairingId: p.PairingID, ApproverDeviceId: e.selfDeviceID,
 			ApproverPublicKey: slices.Clone(t.authPub[:]), CandidateDevicePublicKey: slices.Clone(p.CandidateEd),
 			CandidateKind: v1.DeviceKind(p.CandidateKind), ExpiresMs: p.ExpiresMs, Nonce: nonce[:], ReplacesDeviceId: p.ReplacesDeviceID,
-		}).Marshal()
+		}))
 		if err != nil {
 			return err
 		}
 		t.apBytes, t.stage = apBytes, deliverySign
 		e.waitSign(keyDevEd, "", append(append([]byte{}, PairApprovalContext...), apBytes...), t, 0)
 	case deliverySign:
-		plain, err := (&v1.PairingPayload{
+		plain, err := proto.Marshal((&v1.PairingPayload{
 			Server: t.op.Server, Approval: t.apBytes, ApprovalSignature: ev.bytes,
 			SecurityStates: t.chainStates, AccountPublicKey: slices.Clone(t.acctPub), Lease: slices.Clone(t.leaseRaw),
-		}).Marshal()
+		}))
 		if err != nil {
 			return err
 		}
-		hdrBytes, err := (&v1.Header{
+		hdrBytes, err := proto.Marshal((&v1.Header{
 			Version: 1, Kind: v1.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.PairingID,
 			Sender: e.selfDeviceID, Compression: v1.Compression_COMPRESSION_NONE,
-		}).Marshal()
+		}))
 		if err != nil {
 			return err
 		}
@@ -967,10 +967,10 @@ func (t *buildPairDeliveryTask) step(e *Engine, ev *secEvent) error {
 		if err != nil {
 			return err
 		}
-		reqBytes, err := (&v1.ApprovePairingRequest{
+		reqBytes, err := proto.Marshal((&v1.ApprovePairingRequest{
 			PairingId: p.PairingID, Payload: &v1.Envelope{Header: hdrBytes, Nonce: t.envNonce[:], Ciphertext: ct},
 			Approval: t.apBytes, ApprovalSignature: ev.bytes,
-		}).Marshal()
+		}))
 		if err != nil {
 			return err
 		}
@@ -1015,7 +1015,7 @@ type continueStateOpTask struct {
 
 func (e *Engine) startContinueStateOpAfterSign(op *PersistedOperation, fgGen uint64, target taskTarget) {
 	var orig v1.PutSecurityStateRequest
-	if orig.Unmarshal(op.Signed) != nil || len(orig.States) == 0 {
+	if proto.Unmarshal(op.Signed, &orig) != nil || len(orig.States) == 0 {
 		e.failTarget(target, devicesec.ErrInvalid)
 		return
 	}
@@ -1140,7 +1140,7 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 			reqRaw = t.op.Signed
 		}
 		var req v1.PutSecurityStateRequest
-		if req.Unmarshal(reqRaw) != nil {
+		if proto.Unmarshal(reqRaw, &req) != nil {
 			return devicesec.ErrInvalid
 		}
 		var leaseCert *devicesec.LeaseCertificate
@@ -1164,7 +1164,7 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		lb, _ := ev.lease.MarshalBinary()
-		newReqBytes, _ := (&v1.PutSecurityStateRequest{States: t.origStates, Lease: lb}).Marshal()
+		newReqBytes, _ := proto.Marshal((&v1.PutSecurityStateRequest{States: t.origStates, Lease: lb}))
 		nextOp := *t.op
 		nextOp.Retry, t.curReqLease, t.curReqBytes, t.stage = newReqBytes, lb, newReqBytes, contStateSaveLease
 		e.saveOperationCAS(t.op, &nextOp, parentTarget(t, 0))
@@ -1172,7 +1172,7 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 		t.proceedPublish(e, ev.op, t.curReqLease, t.curReqBytes)
 	case contStatePutState:
 		var resp v1.PutSecurityStateResponse
-		if resp.Unmarshal(ev.bytes) != nil || resp.HeadEpoch != t.targetState.Core.Epoch {
+		if proto.Unmarshal(ev.bytes, &resp) != nil || resp.HeadEpoch != t.targetState.Core.Epoch {
 			return devicesec.ErrStale
 		}
 		respHead, err := devicesec.ParseState(resp.Head)
@@ -1197,7 +1197,7 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 			return nil
 		}
 		var delivery v1.ApprovePairingRequest
-		if delivery.Unmarshal(saved.Delivery) != nil {
+		if proto.Unmarshal(saved.Delivery, &delivery) != nil {
 			return devicesec.ErrInvalid
 		}
 		t.delivery, t.stage = &delivery, contStateApprovePair
@@ -1219,7 +1219,7 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		var gr v1.GetPairingResponse
-		if gr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &gr) != nil {
 			return devicesec.ErrInvalid
 		}
 		switch gr.State {
@@ -1232,7 +1232,7 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 		}
 	case contStateListDevices:
 		var lr v1.ListDevicesResponse
-		if lr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lr) != nil {
 			return devicesec.ErrInvalid
 		}
 		ap, err := VerifyPairApproval(t.delivery.Approval, t.delivery.ApprovalSignature)

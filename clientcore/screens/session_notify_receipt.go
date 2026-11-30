@@ -5,9 +5,9 @@ import (
 	"unicode"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 // receiptFoldColumns is how wide a notification's text may be before its

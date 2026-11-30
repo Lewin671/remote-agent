@@ -3,9 +3,10 @@ package app
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func seedDualCLIMachine(t *testing.T, c *Core) {
@@ -158,7 +159,7 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	for _, eff := range tBatch.Effects {
 		if eff.GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(eff.GetDispatchCommand().CommandBytes); err == nil && cmd.GetUpdateSettings() != nil {
+			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
 				dc = eff.GetDispatchCommand()
 				toggleReq = cmd.GetUpdateSettings()
 			}
@@ -247,7 +248,7 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	for _, eff := range cBatch.Effects {
 		if eff.GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(eff.GetDispatchCommand().CommandBytes); err == nil && cmd.GetUpdateSettings() != nil {
+			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
 				dc2 = eff.GetDispatchCommand()
 			}
 		}
@@ -264,7 +265,7 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	for _, eff := range rBatch.Effects {
 		if eff.GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(eff.GetDispatchCommand().CommandBytes); err == nil && cmd.GetGetSettings() != nil {
+			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetSettings() != nil {
 				gotRefresh = true
 			}
 		}
@@ -350,7 +351,7 @@ func TestUsageScreenFetchCacheWriteAndSessionEntry(t *testing.T) {
 	for _, eff := range uBatch.Effects {
 		if eff.GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(eff.GetDispatchCommand().CommandBytes); err == nil && cmd.GetGetUsageStats() != nil {
+			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
 				dc = eff.GetDispatchCommand()
 			}
 		}
@@ -458,10 +459,10 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 		})),
 	})
 
-	raw7d := (&v1.UsageStatsResponse{
+	raw7d := mustMarshal((&v1.UsageStatsResponse{
 		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 		GeneratedAtMs: 1_791_633_000_000,
-	}).AppendMarshal(nil)
+	}))
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_060,
 		Event: &corev1.Event_UsageCacheLoaded{
@@ -472,7 +473,7 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 			},
 		},
 	})
-	raw30d := (&v1.UsageStatsResponse{
+	raw30d := mustMarshal((&v1.UsageStatsResponse{
 		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS,
 		GeneratedAtMs: 1_791_633_100_000,
 		Series: []*v1.UsageSeries{
@@ -491,7 +492,7 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 				},
 			},
 		},
-	}).AppendMarshal(nil)
+	}))
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_070,
 		Event: &corev1.Event_UsageCacheLoaded{
@@ -559,7 +560,7 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 	for _, eff := range uBatch.Effects {
 		if eff.GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(eff.GetDispatchCommand().CommandBytes); err == nil && cmd.GetGetUsageStats() != nil {
+			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
 				dc = eff.GetDispatchCommand()
 			}
 		}
@@ -747,7 +748,7 @@ func TestMachineSettingsOpenPrefetchesAllAgentsAndUsage(t *testing.T) {
 			continue
 		}
 		var cmd v1.Command
-		if err := cmd.Unmarshal(dc.CommandBytes); err != nil {
+		if err := proto.Unmarshal(dc.CommandBytes, &cmd); err != nil {
 			t.Fatalf("unmarshal command: %v", err)
 		}
 		if lm := cmd.GetListModels(); lm != nil {
@@ -784,7 +785,7 @@ func TestUpdateMachineAgentDefaultsClearsEffortOnModelChangeWithoutEffort(t *tes
 	for _, eff := range openBatch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetGetSettings() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetGetSettings() != nil {
 				getDC = dc
 			}
 		}
@@ -820,7 +821,7 @@ func TestUpdateMachineAgentDefaultsClearsEffortOnModelChangeWithoutEffort(t *tes
 	for _, eff := range batch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetUpdateSettings() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
 				updated = cmd.GetUpdateSettings().GetSettings()
 			}
 		}
@@ -855,7 +856,7 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	for _, eff := range bOpen.Effects {
 		if eff.GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(eff.GetDispatchCommand().CommandBytes); err == nil && cmd.GetGetUsageStats() != nil {
+			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
 				dc = eff.GetDispatchCommand()
 			}
 		}

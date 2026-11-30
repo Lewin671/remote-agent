@@ -4,7 +4,8 @@ import (
 	"errors"
 
 	"github.com/Lewin671/remote-agent/clientcore/app"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 var errNilCore = errors.New("corebind: nil Core handle")
@@ -26,12 +27,12 @@ func (c *Core) Dispatch(eventBytes []byte) ([]byte, error) {
 	}
 	var ev corev1.Event
 	if len(eventBytes) > 0 {
-		if err := ev.Unmarshal(eventBytes); err != nil {
+		if err := proto.Unmarshal(eventBytes, &ev); err != nil {
 			return nil, err
 		}
 	}
 	effects := c.inner.Dispatch(&ev)
-	return effects.Marshal()
+	return proto.Marshal(effects)
 }
 
 // View computes a serialized ViewModel protobuf for a serialized Screen protobuf.
@@ -41,7 +42,7 @@ func (c *Core) View(screenBytes []byte) ([]byte, error) {
 	}
 	var sc corev1.Screen
 	if len(screenBytes) > 0 {
-		if err := sc.Unmarshal(screenBytes); err != nil {
+		if err := proto.Unmarshal(screenBytes, &sc); err != nil {
 			return nil, err
 		}
 	}
@@ -49,7 +50,7 @@ func (c *Core) View(screenBytes []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return vm.Marshal()
+	return proto.Marshal(vm)
 }
 
 // Close releases internal state associated with Core.

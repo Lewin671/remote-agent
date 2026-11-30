@@ -119,7 +119,7 @@ core_output_current() {
   [[ "$ROOT/go.mod" -nt "$ref" ]] && return 1
   [[ "$ROOT/go.sum" -nt "$ref" ]] && return 1
   local newer
-  newer="$(find "$CORE_ROOT" "$ROOT/shared" "$ROOT/proto" -type f \( -name '*.go' -o -name '*.proto' -o -name 'go.mod' -o -name 'go.sum' \) -newer "$ref" | head -n 1)"
+  newer="$(find "$CORE_ROOT" "$ROOT/shared" "$ROOT/gen" "$ROOT/proto" -type f \( -name '*.go' -o -name '*.proto' -o -name 'go.mod' -o -name 'go.sum' \) -newer "$ref" | head -n 1)"
   [[ -z "$newer" ]]
 }
 

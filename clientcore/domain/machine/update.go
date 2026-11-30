@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 // Semver holds major.minor.patch parsed from a release tag.

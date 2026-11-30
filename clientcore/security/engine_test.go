@@ -13,11 +13,11 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type testIdentity struct {
@@ -307,7 +307,7 @@ func sealEventProto(t *testing.T, signer testIdentity, dom devicesec.Hash, s dev
 			UserMessage: &v1.UserMessage{Text: textMsg},
 		},
 	}
-	plain, err := evMsg.Marshal()
+	plain, err := proto.Marshal(evMsg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -451,7 +451,7 @@ func TestEngineUnlockSealOpenAndBatchThresholds(t *testing.T) {
 				},
 			},
 		}
-		bigPlain, err := bigCmd.Marshal()
+		bigPlain, err := proto.Marshal(bigCmd)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -554,13 +554,13 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 		Time:      &timestamppb.Timestamp{Seconds: 100},
 		Kind:      &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "ok"}},
 	}
-	rawEv, _ := baseEv.Marshal()
+	rawEv, _ := proto.Marshal(baseEv)
 	// Append unknown tag 999 varint 1.
 	withUnknownEv := append(append([]byte(nil), rawEv...), 0xb8, 0x3e, 0x01)
-	rawTS, _ := (&timestamppb.Timestamp{Seconds: 100}).Marshal()
+	rawTS, _ := proto.Marshal((&timestamppb.Timestamp{Seconds: 100}))
 	rawTSUnknown := append(append([]byte(nil), rawTS...), 0x50, 0x01) // tag 10 varint 1 on Timestamp
 	var tsBad timestamppb.Timestamp
-	if err := tsBad.Unmarshal(rawTSUnknown); err != nil || !tsBad.HasUnknown() {
+	if err := proto.Unmarshal(rawTSUnknown, &tsBad); err != nil || !devicesec.HasUnknownFields(&tsBad) {
 		t.Fatalf("expected nested Timestamp HasUnknown()=true")
 	}
 
@@ -589,7 +589,7 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 	goodEnv := sealEventProto(t, machine, dom, states[1], sec2, seed, acct, "sess-u", 1, uint64(nowMs+100), "hi")
 	tamperedProj := Projection(hdr)
 	tamperedProj.Seq = 999
-	goodEnv.Header, _ = tamperedProj.Marshal()
+	goodEnv.Header, _ = proto.Marshal(tamperedProj)
 	eng.OpenBatch(nowMs+100, []OpenItem{{Env: goodEnv, ExpectedPurpose: devicesec.Event, SessionID: "sess-u", History: true}}, func(r []OpenResult) {
 		openRes = r
 	})
@@ -706,7 +706,7 @@ func TestEngineRecoveryContentKeysAndNonEventUnavailable(t *testing.T) {
 	seed := bytes.Repeat([]byte{0x77}, 32)
 	oldEv := sealEventProto(t, machine, dom, sRetParsed, sec2Ret, seed, acct, "sess-pre", 1, uint64(nowMs+15), "before rec")
 	shRet, _ := sRetParsed.Hash()
-	prefsPlain, _ := (&v1.ProjectPrefs{Schema: 1}).Marshal()
+	prefsPlain, _ := proto.Marshal((&v1.ProjectPrefs{Schema: 1}))
 	prefsHdr := devicesec.Header{
 		Account: acct, Domain: dom, Epoch: sRetParsed.Core.Epoch, State: shRet,
 		ContentEpoch: sRetParsed.Core.ContentEpoch, Sender: retained.id,
@@ -932,7 +932,7 @@ func TestEngineOverrideSessionSeedAndNotifyOpening(t *testing.T) {
 	}))
 
 	overrideSeed := bytes.Repeat([]byte{0x5a}, 32)
-	msgRaw := litewire.AppendBytes(nil, 10, []byte("ls\n"))
+	msgRaw := mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: []byte("ls\n")}})
 	var sealedRes SealResult
 	var sealDone bool
 	opEffs := eng.SealEnvelope(
@@ -978,13 +978,14 @@ func TestEngineOverrideSessionSeedAndNotifyOpening(t *testing.T) {
 	}
 
 	sh2, _ := states[1].Hash()
-	var notifyPlain []byte
-	notifyPlain = litewire.AppendString(notifyPlain, 1, machine.id)
-	notifyPlain = litewire.AppendString(notifyPlain, 2, "s-n")
-	notifyPlain = litewire.AppendVarint(notifyPlain, 3, uint64(v1.NotifyKind_NOTIFY_KIND_TURN_ENDED))
-	notifyPlain = litewire.AppendString(notifyPlain, 4, "done")
-	notifyPlain = litewire.AppendString(notifyPlain, 5, "body")
-	notifyPlain = litewire.AppendVarint(notifyPlain, 7, 1) // source_event_seq = 1
+	notifyPlain := mustMarshal(&v1.NotifyContent{
+		MachineId:      machine.id,
+		SessionId:      "s-n",
+		Kind:           v1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
+		Title:          "done",
+		Text:           "body",
+		SourceEventSeq: 1,
+	})
 	nhb, nkey, nnonce, err := devicesec.PrepareCiphertext(sec2, nil, devicesec.Header{
 		Account: acct, Domain: dom, Epoch: states[1].Core.Epoch, State: sh2,
 		ContentEpoch: states[1].Core.ContentEpoch, Sender: machine.id,
@@ -1009,7 +1010,7 @@ func TestEngineOverrideSessionSeedAndNotifyOpening(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rawNEnv, err := nEnv.Marshal()
+	rawNEnv, err := proto.Marshal(nEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1104,7 +1105,7 @@ func TestDevicesecVerifyTransitionAndSecurityGates(t *testing.T) {
 		t.Fatalf("expected clock skew to clear when nowMs advances, got %v", err)
 	}
 
-	metaPlain, _ := (&v1.DeviceMeta{Name: "phone"}).Marshal()
+	metaPlain, _ := proto.Marshal((&v1.DeviceMeta{Name: "phone"}))
 	var metaSeal SealResult
 	executeHostEffects(t, eng, phone, nowMs+100, eng.SealEnvelope(nowMs+100, devicesec.DeviceMeta, "", "", machine.id, 1, 0, metaPlain, false, nil, func(sr SealResult) {
 		metaSeal = sr
@@ -1113,7 +1114,7 @@ func TestDevicesecVerifyTransitionAndSecurityGates(t *testing.T) {
 		t.Fatalf("expected DeviceMeta for another device to fail with ErrUntrusted on seal, got %+v", metaSeal)
 	}
 
-	cmdPlain, _ := (&v1.Command{Kind: &v1.Command_Interrupt{Interrupt: &v1.InterruptRequest{SessionId: "s"}}}).Marshal()
+	cmdPlain, _ := proto.Marshal((&v1.Command{Kind: &v1.Command_Interrupt{Interrupt: &v1.InterruptRequest{SessionId: "s"}}}))
 	var cmdSeal SealResult
 	executeHostEffects(t, eng, phone, nowMs+100, eng.SealEnvelope(nowMs+100, devicesec.Command, machine.id, "s", "req-cmd-0123456789", 1, uint64(nowMs+devicesec.Lease), cmdPlain, false, nil, func(sr SealResult) {
 		cmdSeal = sr
@@ -1174,7 +1175,7 @@ func TestRetiredHistoryEnvelopeRejectedWithoutMutatingVerifiedState(t *testing.T
 		return env
 	}
 	keyEnv := sealMachine(devicesec.SessionKey, 1, seed)
-	metaPlain, _ := (&v1.Session{Id: "known", Title: "current title"}).Marshal()
+	metaPlain, _ := proto.Marshal((&v1.Session{Id: "known", Title: "current title"}))
 	metaEnv := sealMachine(devicesec.SessionMeta, 2, metaPlain)
 
 	var validRes []OpenResult
@@ -1201,7 +1202,7 @@ func TestRetiredHistoryEnvelopeRejectedWithoutMutatingVerifiedState(t *testing.T
 		{v1.PayloadKind_PAYLOAD_KIND_IMAGE, devicesec.Image, 0},
 	}
 	for _, tc := range cases {
-		hdrBytes, err := (&v1.Header{Version: 1, Kind: tc.kind}).Marshal()
+		hdrBytes, err := proto.Marshal((&v1.Header{Version: 1, Kind: tc.kind}))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -14,13 +14,11 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
@@ -385,11 +383,11 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	}
 
 	// Feed wire list responses with encrypted MachineMeta, SessionKey, SessionMeta (+ Checkpoint), DeviceMeta.
-	mmRaw, _ := (&v1.MachineMeta{Hostname: "host-a", ProtocolVersion: PeerVersion}).Marshal()
+	mmRaw, _ := proto.Marshal((&v1.MachineMeta{Hostname: "host-a", ProtocolVersion: PeerVersion}))
 	sessSeed := bytes.Repeat([]byte{0x5a}, 32)
-	cpRaw, _ := (&v1.LiveSnapshot{Session: &v1.Session{Id: "s1", LastSeq: 10}, Running: true}).Marshal()
-	smRaw, _ := (&v1.Session{Id: "s1", Title: "wire session", LastSeq: 10, CurrentCheckpoint: cpRaw, Agent: v1.Agent_AGENT_CODEX}).Marshal()
-	dmRaw, _ := (&v1.DeviceMeta{Name: "my phone"}).Marshal()
+	cpRaw, _ := proto.Marshal((&v1.LiveSnapshot{Session: &v1.Session{Id: "s1", LastSeq: 10}, Running: true}))
+	smRaw, _ := proto.Marshal((&v1.Session{Id: "s1", Title: "wire session", LastSeq: 10, CurrentCheckpoint: cpRaw, Agent: v1.Agent_AGENT_CODEX}))
+	dmRaw, _ := proto.Marshal((&v1.DeviceMeta{Name: "my phone"}))
 
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 80,
@@ -441,7 +439,7 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 				Machine: &v1.Machine{
 					Id:     "unsigned-fake-m",
 					Online: true,
-					Meta:   &v1.Envelope{Ciphertext: (&v1.MachineMeta{Hostname: "evil", ProtocolVersion: PeerVersion}).AppendMarshal(nil)},
+					Meta:   &v1.Envelope{Ciphertext: mustMarshal((&v1.MachineMeta{Hostname: "evil", ProtocolVersion: PeerVersion}))},
 				},
 			},
 		},
@@ -471,7 +469,7 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	stored := make([]*v1.StoredEvent, 10)
 	for i := range stored {
 		seq := uint64(i + 1)
-		evRaw, _ := (&v1.Event{Seq: seq, SessionId: "s1", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "msg"}}}).Marshal()
+		evRaw, _ := proto.Marshal((&v1.Event{Seq: seq, SessionId: "s1", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "msg"}}}))
 		stored[i] = &v1.StoredEvent{
 			Seq:      seq,
 			Envelope: sealWireObj(t, machine, dom, s1, sec, sessSeed, evRaw, devicesec.Event, machine.id, "s1", "", seq),
@@ -519,17 +517,18 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	if fwdRpc == nil {
 		t.Fatalf("expected FORWARD RelayRpcEffect for %s (effs=%v)", reqID, cmdEffs)
 	}
-	var fwdReq stdv1.ForwardRequest
+	var fwdReq v1.ForwardRequest
 	if err := proto.Unmarshal(fwdRpc.RequestBytes, &fwdReq); err != nil || fwdReq.Command == nil {
 		t.Fatalf("expected ForwardRequest with sealed Command, err=%v", err)
 	}
 	prep := e.inFlightCmds[reqID]
-	var resRaw []byte
-	resRaw = litewire.AppendString(resRaw, 3, "executed")
-	resRaw = litewire.AppendString(resRaw, 4, "ok")
-	resRaw = litewire.AppendBytes(resRaw, 6, prep.RequestKeyHash)
-	resRaw = litewire.AppendBytes(resRaw, 7, prep.PayloadHash)
-	resRaw = litewire.AppendBool(resRaw, 8, true)
+	resRaw := mustMarshal(&v1.CommandResult{
+		Outcome:        "executed",
+		Reason:         "ok",
+		RequestKeyHash:  prep.RequestKeyHash,
+		PayloadHash:     prep.PayloadHash,
+		ResultAvailable: true,
+	})
 	sealedRes := sealWireObj(t, machine, dom, s1, sec, nil, resRaw, devicesec.Result, machine.id, "s1", reqID, 0)
 	_, outRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 120,
@@ -564,17 +563,18 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	if badFwd == nil {
 		t.Fatalf("expected FORWARD RelayRpcEffect for %s", badReqID)
 	}
-	var badFwdReq stdv1.ForwardRequest
+	var badFwdReq v1.ForwardRequest
 	if err := proto.Unmarshal(badFwd.RequestBytes, &badFwdReq); err != nil {
 		t.Fatal(err)
 	}
 	badPrep := e.inFlightCmds[badReqID]
-	var badResRaw []byte
-	badResRaw = litewire.AppendString(badResRaw, 3, "executed")
-	badResRaw = litewire.AppendString(badResRaw, 4, "ok")
-	badResRaw = litewire.AppendBytes(badResRaw, 6, badPrep.RequestKeyHash)
-	badResRaw = litewire.AppendBytes(badResRaw, 7, bytes.Repeat([]byte{0xde}, 32))
-	badResRaw = litewire.AppendBool(badResRaw, 8, true)
+	badResRaw := mustMarshal(&v1.CommandResult{
+		Outcome:        "executed",
+		Reason:         "ok",
+		RequestKeyHash:  badPrep.RequestKeyHash,
+		PayloadHash:     bytes.Repeat([]byte{0xde}, 32),
+		ResultAvailable: true,
+	})
 	badSealed := sealWireObj(t, machine, dom, s1, sec, nil, badResRaw, devicesec.Result, machine.id, "s1", badReqID, 0)
 	_, badOutRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 125,
@@ -616,7 +616,7 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 			putReqBytes = rpc.RequestBytes
 		}
 	}
-	var putReq stdv1.PutAccountPrefsRequest
+	var putReq v1.PutAccountPrefsRequest
 	if len(putReqBytes) == 0 || proto.Unmarshal(putReqBytes, &putReq) != nil || putReq.Envelope == nil {
 		t.Fatalf("expected PUT_ACCOUNT_PREFS RelayRpc with sealed Envelope")
 	}
@@ -967,9 +967,9 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	}
 
 	// Deliver sealed WireMachines + WireSessions, watch session, then verify sender checks on DirectEventsReceived.
-	mmRaw, _ := (&v1.MachineMeta{Hostname: "ws-direct", ProtocolVersion: PeerVersion}).Marshal()
+	mmRaw, _ := proto.Marshal((&v1.MachineMeta{Hostname: "ws-direct", ProtocolVersion: PeerVersion}))
 	sessSeed := bytes.Repeat([]byte{0x42}, 32)
-	smRaw, _ := (&v1.Session{Id: sid, Cwd: "/tmp/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING, LastSeq: 1}).Marshal()
+	smRaw, _ := proto.Marshal((&v1.Session{Id: sid, Cwd: "/tmp/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING, LastSeq: 1}))
 	refreshStep := h.eng.Run(func(ctx *StepContext) {
 		h.eng.startRefresh(ctx)
 	})
@@ -1022,7 +1022,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	b := h.eng.Buffer(sid)
 	h.step(&corev1.Event{Event: &corev1.Event_CacheEventsLoaded{CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: b.activeCacheOpID, SessionId: sid}}})
 
-	evRaw, _ := (&v1.Event{Seq: 1, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "direct"}}}).Marshal()
+	evRaw, _ := proto.Marshal((&v1.Event{Seq: 1, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "direct"}}}))
 	badEnv := sealWireObj(t, impostor, h.domain, s2, sec, sessSeed, evRaw, devicesec.Event, machine.id, sid, "", 1)
 	badRes := h.step(&corev1.Event{
 		Event: &corev1.Event_DirectEventsReceived{
@@ -1182,7 +1182,7 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 		}
 	}
 	if initSyncOp != 0 {
-		respBytes, _ := proto.Marshal(&stdv1.GetSecurityStatesResponse{HeadEpoch: 2})
+		respBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 2})
 		_, initSyncRes := e.HandleEvent(&corev1.Event{
 			NowMs:  nowMs + 15,
 			MonoMs: 15,
@@ -1329,7 +1329,7 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 			}
 		}
 	}
-	mmRaw, _ := (&v1.MachineMeta{Hostname: "host-reseal", ProtocolVersion: PeerVersion}).Marshal()
+	mmRaw, _ := proto.Marshal((&v1.MachineMeta{Hostname: "host-reseal", ProtocolVersion: PeerVersion}))
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 25,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -1376,7 +1376,7 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	if fwd1 == nil {
 		t.Fatalf("expected initial FORWARD RelayRpcEffect (effs=%v)", eff1)
 	}
-	var fwdReq1 stdv1.ForwardRequest
+	var fwdReq1 v1.ForwardRequest
 	if err := proto.Unmarshal(fwd1.RequestBytes, &fwdReq1); err != nil || fwdReq1.Command == nil {
 		t.Fatalf("unmarshal initial ForwardRequest: %v", err)
 	}
@@ -1462,7 +1462,7 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	if fwd2 == nil {
 		t.Fatalf("expected retried FORWARD RelayRpcEffect")
 	}
-	var fwdReq2 stdv1.ForwardRequest
+	var fwdReq2 v1.ForwardRequest
 	if err := proto.Unmarshal(fwd2.RequestBytes, &fwdReq2); err != nil || fwdReq2.Command == nil {
 		t.Fatalf("unmarshal retried ForwardRequest: %v", err)
 	}
@@ -1561,7 +1561,7 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 	}
 
 	// 2. Server returns a WireSession whose encrypted metadata is tampered -> read failure with error reason, NOT missing.
-	metaBytes, _ := (&v1.Session{Id: "s-bad", Cwd: "/repo"}).Marshal()
+	metaBytes, _ := proto.Marshal((&v1.Session{Id: "s-bad", Cwd: "/repo"}))
 	badEnv := sealWireObj(t, machine, dom, s1, sec, nil, metaBytes, devicesec.SessionMeta, machine.id, "s-bad", "", 1)
 	badEnv.Ciphertext[0] ^= 0xff // tamper ciphertext so opening fails
 
@@ -1678,7 +1678,7 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 	e.HandleEvent(&corev1.Event{NowMs: nowMs, Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}})
 
 	// Pre-recovery ProjectPrefs sealed under epoch 1 (oldPhone's secret).
-	oldPrefsRaw, err := (&v1.ProjectPrefs{Schema: 1, Pinned: []*v1.ProjectPref{{Path: "/old"}}}).Marshal()
+	oldPrefsRaw, err := proto.Marshal((&v1.ProjectPrefs{Schema: 1, Pinned: []*v1.ProjectPref{{Path: "/old"}}}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1724,7 +1724,7 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 			putReqBytes = rpc.RequestBytes
 		}
 	}
-	var putReq stdv1.PutAccountPrefsRequest
+	var putReq v1.PutAccountPrefsRequest
 	if len(putReqBytes) == 0 || proto.Unmarshal(putReqBytes, &putReq) != nil || putReq.ExpectedRevision != 3 || putReq.Envelope == nil {
 		t.Fatalf("expected rebuilt PUT_ACCOUNT_PREFS RelayRpc at ExpectedRevision=3, got %+v", &putReq)
 	}
@@ -1818,7 +1818,7 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 				Machines: []*corev1.DemoMachine{{
 					MachineId: "demo-m1",
 					Online:    true,
-					RawMeta:   (&v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: PeerVersion}).AppendMarshal(nil),
+					RawMeta:   mustMarshal((&v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: PeerVersion})),
 				}},
 			},
 		},
@@ -1877,7 +1877,7 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 				Machine: &v1.Machine{
 					Id:     "evil-unsigned-m",
 					Online: true,
-					Meta:   &v1.Envelope{Ciphertext: (&v1.MachineMeta{Hostname: "EvilHost", ProtocolVersion: PeerVersion}).AppendMarshal(nil)},
+					Meta:   &v1.Envelope{Ciphertext: mustMarshal((&v1.MachineMeta{Hostname: "EvilHost", ProtocolVersion: PeerVersion}))},
 				},
 			},
 		},

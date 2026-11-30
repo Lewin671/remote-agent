@@ -6,6 +6,7 @@ package testrelay
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
@@ -14,13 +15,12 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"slices"
 	"testing"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/security"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -89,14 +89,14 @@ type Fixture struct {
 	Account        string
 	AccountPub     []byte
 	Domain         devicesec.Hash
-	Genesis  devicesec.Hash
+	Genesis        devicesec.Hash
 	State          devicesec.State
 	S0Raw          []byte
 	S1Raw          []byte
 	ExtraStates    [][]byte
 	RecoveryProofs [][]byte
 	LeaseRaw       []byte
-	Secret   []byte
+	Secret         []byte
 
 	Client   Actor
 	Machines []Actor
@@ -142,7 +142,7 @@ func New(t testing.TB, nowMs int64) *Fixture {
 	members := []devicesec.Member{client.member(devicesec.Client)}
 	for i, m := range machines {
 		members = append(members, m.member(devicesec.Machine))
-		sortutil.Sort(len(members), func(i, j int) bool { return members[i].ID < members[j].ID }, func(i, j int) { members[i], members[j] = members[j], members[i] })
+		slices.SortFunc(members, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
 		nextSec := bytes.Repeat([]byte{byte(0x61 + i)}, 32)
 		u, err := devicesec.NewMembershipState(curState, members, nil, curSec, nextSec, uint64(nowMs+int64(i+1)), testHPKE{}, rand.Reader)
 		if err != nil {
@@ -378,7 +378,7 @@ func (f *Fixture) Pump(dispatch func(*corev1.Event) []*corev1.Effect, nowMs int6
 					},
 				})...)
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
-				resp := MarshalStd(&stdv1.GetChallengeResponse{
+				resp := MarshalStd(&v1.GetChallengeResponse{
 					Challenge: bytes.Repeat([]byte{0x42}, 32),
 				})
 				all = append(all, dispatch(&corev1.Event{
@@ -388,7 +388,7 @@ func (f *Fixture) Pump(dispatch func(*corev1.Event) []*corev1.Effect, nowMs int6
 					},
 				})...)
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
-				resp := MarshalStd(&stdv1.LoginResponse{
+				resp := MarshalStd(&v1.LoginResponse{
 					Token:     "test-token",
 					ExpiresMs: nowMs + 86_400_000,
 				})
@@ -399,14 +399,14 @@ func (f *Fixture) Pump(dispatch func(*corev1.Event) []*corev1.Effect, nowMs int6
 					},
 				})...)
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
-				respStates := []*stdv1.SecurityState{
+				respStates := []*v1.SecurityState{
 					{State: f.S0Raw},
 					{State: f.S1Raw},
 				}
 				for _, extra := range f.ExtraStates {
-					respStates = append(respStates, &stdv1.SecurityState{State: extra})
+					respStates = append(respStates, &v1.SecurityState{State: extra})
 				}
-				resp := MarshalStd(&stdv1.GetSecurityStatesResponse{
+				resp := MarshalStd(&v1.GetSecurityStatesResponse{
 					States:    respStates,
 					HeadEpoch: f.State.Core.Epoch,
 					Lease:     f.LeaseRaw,
@@ -442,7 +442,7 @@ func (f *Fixture) sessionSeed(sid string) []byte {
 }
 
 // OpenEnvelope decrypts a wire envelope sealed with f.Secret (e.g. ProjectPrefs, MachineMeta).
-func (f *Fixture) OpenEnvelope(env *stdv1.Envelope) []byte {
+func (f *Fixture) OpenEnvelope(env *v1.Envelope) []byte {
 	f.t.Helper()
 	if env == nil {
 		f.t.Fatal("testrelay.OpenEnvelope: nil envelope")
@@ -507,7 +507,7 @@ func NewWithRecovery(t testing.TB, nowMs int64) (*Fixture, func(sid, mid string,
 	mems1 := []devicesec.Member{oldClient.member(devicesec.Client)}
 	for i, m := range machines {
 		mems1 = append(mems1, m.member(devicesec.Machine))
-		sortutil.Sort(len(mems1), func(i, j int) bool { return mems1[i].ID < mems1[j].ID }, func(i, j int) { mems1[i], mems1[j] = mems1[j], mems1[i] })
+		slices.SortFunc(mems1, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
 		nextSec := bytes.Repeat([]byte{byte(0x50 + i)}, 32)
 		u, err := devicesec.NewMembershipState(curState, mems1, nil, curSec, nextSec, uint64(nowMs+int64(i+1)), testHPKE{}, rand.Reader)
 		if err != nil {
@@ -532,7 +532,7 @@ func NewWithRecovery(t testing.TB, nowMs int64) (*Fixture, func(sid, mid string,
 	for _, m := range machines {
 		mems2 = append(mems2, m.member(devicesec.Machine))
 	}
-	sortutil.Sort(len(mems2), func(i, j int) bool { return mems2[i].ID < mems2[j].ID }, func(i, j int) { mems2[i], mems2[j] = mems2[j], mems2[i] })
+	slices.SortFunc(mems2, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
 	u2, err := devicesec.NewRecovery(s1, client.member(devicesec.Client), mems2, sec2, [32]byte(rec2.EdPub), uint64(nowMs+10), testHPKE{})
 	if err != nil {
 		t.Fatalf("NewRecovery: %v", err)
@@ -577,19 +577,19 @@ func NewWithRecovery(t testing.TB, nowMs int64) (*Fixture, func(sid, mid string,
 		RecoveryProofs: proofs,
 		LeaseRaw:       leaseRaw,
 		Secret:         sec2,
-		Client:       client,
-		Machines:     machines,
-		M1:           machines[0].ID,
-		M2:           machines[1].ID,
-		M3:           machines[2].ID,
-		actorsByID:   byID,
-		sessionSeeds: make(map[string][]byte),
-		sessionMach:  make(map[string]string),
+		Client:         client,
+		Machines:       machines,
+		M1:             machines[0].ID,
+		M2:             machines[1].ID,
+		M3:             machines[2].ID,
+		actorsByID:     byID,
+		sessionSeeds:   make(map[string][]byte),
+		sessionMach:    make(map[string]string),
 	}
 	preRec := func(sid, mid string, seq uint64) *v1.StoredEvent {
 		t.Helper()
 		sh1, _ := s1.Hash()
-		evRaw := (&v1.Event{Seq: seq, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "old"}}}).AppendMarshal(nil)
+		evRaw := MarshalStd((&v1.Event{Seq: seq, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "old"}}}))
 		hdr := devicesec.Header{
 			Account:      s1.Core.Account,
 			Domain:       dom,
@@ -662,7 +662,7 @@ func (f *Fixture) Seal(signer Actor, seed, plain []byte, purpose devicesec.Purpo
 func (f *Fixture) MachineWire(id string, online bool, lastSeenMs int64, meta *v1.MachineMeta) *v1.Machine {
 	m := &v1.Machine{Id: id, Online: online, LastSeenMs: lastSeenMs}
 	if meta != nil {
-		m.Meta = f.Seal(f.actorFor(id), nil, meta.AppendMarshal(nil), devicesec.MachineMeta, id, "", "", 1)
+		m.Meta = f.Seal(f.actorFor(id), nil, MarshalStd(meta), devicesec.MachineMeta, id, "", "", 1)
 	}
 	return m
 }
@@ -681,8 +681,7 @@ func (f *Fixture) SessionWire(sid, mid string, lastSeq uint64, updatedMs, endedM
 	}
 	var m *v1.Session
 	if meta != nil {
-		mCopy := *meta
-		m = &mCopy
+		m = proto.CloneOf(meta)
 	} else if cp != nil {
 		m = &v1.Session{Id: sid}
 	}
@@ -691,13 +690,11 @@ func (f *Fixture) SessionWire(sid, mid string, lastSeq uint64, updatedMs, endedM
 			m.Id = sid
 		}
 		if cp != nil {
-			cpCopy := *cp
+			cpCopy := proto.CloneOf(cp)
 			if cpCopy.Session == nil {
 				cpCopy.Session = &v1.Session{Id: sid, LastSeq: lastSeq}
 			} else if cpCopy.Session.Id == "" {
-				sCopy := *cpCopy.Session
-				sCopy.Id = sid
-				cpCopy.Session = &sCopy
+				cpCopy.Session.Id = sid
 			}
 			maxSeq := max(lastSeq, cpCopy.Session.LastSeq)
 			for _, a := range cpCopy.Actions {
@@ -713,9 +710,9 @@ func (f *Fixture) SessionWire(sid, mid string, lastSeq uint64, updatedMs, endedM
 			if m.LastSeq < maxSeq {
 				m.LastSeq = maxSeq
 			}
-			m.CurrentCheckpoint = cpCopy.AppendMarshal(nil)
+			m.CurrentCheckpoint = MarshalStd(cpCopy)
 		}
-		rs.Meta = f.Seal(signer, nil, m.AppendMarshal(nil), devicesec.SessionMeta, mid, sid, "", 1)
+		rs.Meta = f.Seal(signer, nil, MarshalStd(m), devicesec.SessionMeta, mid, sid, "", 1)
 	}
 	return rs
 }
@@ -735,7 +732,7 @@ func (f *Fixture) DeviceWire(id string, kind v1.DeviceKind, createdMs, lastSeenM
 		if !ok {
 			signer = f.Client
 		}
-		d.Meta = f.Seal(signer, nil, meta.AppendMarshal(nil), devicesec.DeviceMeta, "", "", id, metaRev)
+		d.Meta = f.Seal(signer, nil, MarshalStd(meta), devicesec.DeviceMeta, "", "", id, metaRev)
 	}
 	return d
 }
@@ -746,7 +743,7 @@ func (f *Fixture) PrefsWire(rev uint64, prefs *v1.ProjectPrefs) *v1.AccountPrefs
 		Revision: rev,
 	}
 	if prefs != nil {
-		obj.Envelope = f.Seal(f.Client, nil, prefs.AppendMarshal(nil), devicesec.Prefs, "", "", ProjectPrefsObjectID, rev)
+		obj.Envelope = f.Seal(f.Client, nil, MarshalStd(prefs), devicesec.Prefs, "", "", ProjectPrefsObjectID, rev)
 	}
 	return obj
 }
@@ -767,7 +764,7 @@ func (f *Fixture) StoredEventWireForMachine(sid, mid string, seq uint64, ev *v1.
 			Kind:      &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "ev"}},
 		}
 	} else {
-		evCopy := *ev
+		evCopy := proto.CloneOf(ev)
 		if evCopy.Seq == 0 {
 			evCopy.Seq = seq
 		}
@@ -777,9 +774,9 @@ func (f *Fixture) StoredEventWireForMachine(sid, mid string, seq uint64, ev *v1.
 		if evCopy.Kind == nil {
 			evCopy.Kind = &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "ev"}}
 		}
-		ev = &evCopy
+		ev = evCopy
 	}
-	env := f.Seal(f.actorFor(mid), f.sessionSeed(sid), ev.AppendMarshal(nil), devicesec.Event, mid, sid, "", seq)
+	env := f.Seal(f.actorFor(mid), f.sessionSeed(sid), MarshalStd(ev), devicesec.Event, mid, sid, "", seq)
 	return &v1.StoredEvent{Seq: seq, Envelope: env}
 }
 
@@ -795,21 +792,17 @@ func MarshalStd(m proto.Message) []byte {
 
 func MustRaw[T any, PT interface {
 	*T
-	Marshal() ([]byte, error)
+	proto.Message
 }](m PT) []byte {
 	if m == nil {
 		return nil
 	}
-	b, err := m.Marshal()
-	if err != nil {
-		panic(err)
-	}
-	return b
+	return MarshalStd(m)
 }
 
 func MustRawSlice[T any, PT interface {
 	*T
-	Marshal() ([]byte, error)
+	proto.Message
 }](ms []PT) [][]byte {
 	if len(ms) == 0 {
 		return nil
@@ -823,122 +816,39 @@ func MustRawSlice[T any, PT interface {
 	return out
 }
 
-func ToStdEnv(e *v1.Envelope) *stdv1.Envelope {
-	if e == nil {
-		return nil
-	}
-	return &stdv1.Envelope{
-		Header:         e.Header,
-		Ciphertext:     e.Ciphertext,
-		SecurityHeader: e.SecurityHeader,
-		Nonce:          e.Nonce,
-		Signature:      e.Signature,
-	}
-}
+func ToStdEnv(e *v1.Envelope) *v1.Envelope { return e }
 
-func FromStdEnv(e *stdv1.Envelope) *v1.Envelope {
-	if e == nil {
-		return nil
-	}
-	return &v1.Envelope{
-		Header:         e.Header,
-		Ciphertext:     e.Ciphertext,
-		SecurityHeader: e.SecurityHeader,
-		Nonce:          e.Nonce,
-		Signature:      e.Signature,
-	}
-}
+func FromStdEnv(e *v1.Envelope) *v1.Envelope { return e }
 
-func ToStdMachine(m *v1.Machine) *stdv1.Machine {
-	if m == nil {
-		return nil
-	}
-	return &stdv1.Machine{Id: m.Id, Online: m.Online, LastSeenMs: m.LastSeenMs, Meta: ToStdEnv(m.Meta)}
-}
-
-func ToStdSession(s *v1.RemoteSession) *stdv1.RemoteSession {
-	if s == nil {
-		return nil
-	}
-	return &stdv1.RemoteSession{
-		SessionId: s.SessionId, MachineId: s.MachineId, LastSeq: s.LastSeq,
-		UpdatedMs: s.UpdatedMs, EndedMs: s.EndedMs, Key: ToStdEnv(s.Key), Meta: ToStdEnv(s.Meta),
-	}
-}
-
-func ToStdDevice(d *v1.Device) *stdv1.Device {
-	if d == nil {
-		return nil
-	}
-	return &stdv1.Device{
-		Id: d.Id, Kind: stdv1.DeviceKind(d.Kind), CreatedMs: d.CreatedMs, LastSeenMs: d.LastSeenMs, Meta: ToStdEnv(d.Meta),
-	}
-}
-
-func ToStdStoredEvent(ev *v1.StoredEvent) *stdv1.StoredEvent {
-	if ev == nil {
-		return nil
-	}
-	return &stdv1.StoredEvent{Seq: ev.Seq, Envelope: ToStdEnv(ev.Envelope)}
-}
-
-func ToStdPrefsObj(p *v1.AccountPrefsObject) *stdv1.AccountPrefsObject {
-	if p == nil {
-		return nil
-	}
-	return &stdv1.AccountPrefsObject{ObjectId: p.ObjectId, Revision: p.Revision, Envelope: ToStdEnv(p.Envelope)}
-}
-
-func ToStdCursor(c *v1.SessionCursor) *stdv1.SessionCursor {
-	if c == nil {
-		return nil
-	}
-	return &stdv1.SessionCursor{EndedMs: c.EndedMs, SessionId: c.SessionId}
-}
+func ToStdSession(s *v1.RemoteSession) *v1.RemoteSession { return s }
 
 func MarshalListMachinesResp(ms []*v1.Machine) []byte {
-	out := make([]*stdv1.Machine, len(ms))
-	for i, m := range ms {
-		out[i] = ToStdMachine(m)
-	}
-	return MarshalStd(&stdv1.ListMachinesResponse{Machines: out})
+	return MarshalStd(&v1.ListMachinesResponse{Machines: ms})
 }
 
 func MarshalListSessionsResp(ss []*v1.RemoteSession, next *v1.SessionCursor) []byte {
-	out := make([]*stdv1.RemoteSession, len(ss))
-	for i, s := range ss {
-		out[i] = ToStdSession(s)
-	}
-	return MarshalStd(&stdv1.ListRemoteSessionsResponse{Sessions: out, Next: ToStdCursor(next)})
+	return MarshalStd(&v1.ListRemoteSessionsResponse{Sessions: ss, Next: next})
 }
 
 func MarshalListDevicesResp(ds []*v1.Device) []byte {
-	out := make([]*stdv1.Device, len(ds))
-	for i, d := range ds {
-		out[i] = ToStdDevice(d)
-	}
-	return MarshalStd(&stdv1.ListDevicesResponse{Devices: out})
+	return MarshalStd(&v1.ListDevicesResponse{Devices: ds})
 }
 
 func MarshalGetEventsResp(evs []*v1.StoredEvent, more bool) []byte {
-	out := make([]*stdv1.StoredEvent, len(evs))
-	for i, ev := range evs {
-		out[i] = ToStdStoredEvent(ev)
-	}
-	return MarshalStd(&stdv1.GetEventsResponse{Events: out, More: more})
+	return MarshalStd(&v1.GetEventsResponse{Events: evs, More: more})
 }
 
 func MarshalGetPrefsResp(obj *v1.AccountPrefsObject) []byte {
-	return MarshalStd(&stdv1.GetAccountPrefsResponse{Object: ToStdPrefsObj(obj)})
+	return MarshalStd(&v1.GetAccountPrefsResponse{Object: obj})
 }
 
 func MarshalPutPrefsResp(applied bool, obj *v1.AccountPrefsObject) []byte {
-	return MarshalStd(&stdv1.PutAccountPrefsResponse{Applied: applied, Object: ToStdPrefsObj(obj)})
+	return MarshalStd(&v1.PutAccountPrefsResponse{Applied: applied, Object: obj})
 }
 
 func MarshalForwardResp(attemptID, out, reason string, res *v1.Envelope) []byte {
-	return MarshalStd(&stdv1.ForwardResponse{
-		AttemptId: attemptID, Outcome: out, Reason: reason, Result: ToStdEnv(res),
+	return MarshalStd(&v1.ForwardResponse{
+		AttemptId: attemptID, Outcome: out, Reason: reason, Result: res,
 	})
 }
 
@@ -946,50 +856,7 @@ func MarshalServerFrame(sf *v1.ServerFrame) []byte {
 	if sf == nil {
 		return nil
 	}
-	var out stdv1.ServerFrame
-	switch k := sf.Kind.(type) {
-	case *v1.ServerFrame_Ready:
-		var st int64
-		if k.Ready != nil {
-			st = k.Ready.ServerTimeMs
-		}
-		out.Kind = &stdv1.ServerFrame_Ready{Ready: &stdv1.Ready{ServerTimeMs: st}}
-	case *v1.ServerFrame_Heartbeat:
-		out.Kind = &stdv1.ServerFrame_Heartbeat{Heartbeat: &stdv1.Heartbeat{}}
-	case *v1.ServerFrame_MachineUpdated:
-		if k.MachineUpdated != nil {
-			out.Kind = &stdv1.ServerFrame_MachineUpdated{MachineUpdated: &stdv1.MachineUpdated{Machine: ToStdMachine(k.MachineUpdated.Machine)}}
-		}
-	case *v1.ServerFrame_MachineRemoved:
-		if k.MachineRemoved != nil {
-			out.Kind = &stdv1.ServerFrame_MachineRemoved{MachineRemoved: &stdv1.MachineRemoved{MachineId: k.MachineRemoved.MachineId}}
-		}
-	case *v1.ServerFrame_SessionUpdated:
-		if k.SessionUpdated != nil {
-			out.Kind = &stdv1.ServerFrame_SessionUpdated{SessionUpdated: &stdv1.SessionUpdated{Session: ToStdSession(k.SessionUpdated.Session)}}
-		}
-	case *v1.ServerFrame_EventsAppended:
-		if k.EventsAppended != nil {
-			evs := make([]*stdv1.StoredEvent, len(k.EventsAppended.Events))
-			for i, ev := range k.EventsAppended.Events {
-				evs[i] = ToStdStoredEvent(ev)
-			}
-			out.Kind = &stdv1.ServerFrame_EventsAppended{EventsAppended: &stdv1.EventsAppended{SessionId: k.EventsAppended.SessionId, Events: evs}}
-		}
-	case *v1.ServerFrame_AccountPrefsUpdated:
-		if k.AccountPrefsUpdated != nil {
-			out.Kind = &stdv1.ServerFrame_AccountPrefsUpdated{AccountPrefsUpdated: &stdv1.AccountPrefsUpdated{Object: ToStdPrefsObj(k.AccountPrefsUpdated.Object)}}
-		}
-	case *v1.ServerFrame_DeviceUpdated:
-		if k.DeviceUpdated != nil {
-			out.Kind = &stdv1.ServerFrame_DeviceUpdated{DeviceUpdated: &stdv1.DeviceUpdated{Device: ToStdDevice(k.DeviceUpdated.Device)}}
-		}
-	case *v1.ServerFrame_DeviceRemoved:
-		if k.DeviceRemoved != nil {
-			out.Kind = &stdv1.ServerFrame_DeviceRemoved{DeviceRemoved: &stdv1.DeviceRemoved{DeviceId: k.DeviceRemoved.DeviceId}}
-		}
-	}
-	return MarshalStd(&out)
+	return MarshalStd(sf)
 }
 
 func RawFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_StreamRawFrame {
@@ -1001,7 +868,7 @@ func RawFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_StreamRawFrame {
 	}
 }
 
-func RawStdFrame(legID uint64, sf *stdv1.ServerFrame) *corev1.Event_StreamRawFrame {
+func RawStdFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_StreamRawFrame {
 	return &corev1.Event_StreamRawFrame{
 		StreamRawFrame: &corev1.StreamRawFrameEvent{
 			LegId:          legID,
@@ -1011,24 +878,20 @@ func RawStdFrame(legID uint64, sf *stdv1.ServerFrame) *corev1.Event_StreamRawFra
 }
 
 func MachineUpdatedFrame(legID uint64, m *v1.Machine) *corev1.Event_StreamRawFrame {
-	return RawStdFrame(legID, &stdv1.ServerFrame{
-		Kind: &stdv1.ServerFrame_MachineUpdated{MachineUpdated: &stdv1.MachineUpdated{Machine: ToStdMachine(m)}},
+	return RawStdFrame(legID, &v1.ServerFrame{
+		Kind: &v1.ServerFrame_MachineUpdated{MachineUpdated: &v1.MachineUpdated{Machine: m}},
 	})
 }
 
 func SessionUpdatedFrame(legID uint64, s *v1.RemoteSession) *corev1.Event_StreamRawFrame {
-	return RawStdFrame(legID, &stdv1.ServerFrame{
-		Kind: &stdv1.ServerFrame_SessionUpdated{SessionUpdated: &stdv1.SessionUpdated{Session: ToStdSession(s)}},
+	return RawStdFrame(legID, &v1.ServerFrame{
+		Kind: &v1.ServerFrame_SessionUpdated{SessionUpdated: &v1.SessionUpdated{Session: s}},
 	})
 }
 
 func EventsAppendedFrame(legID uint64, sid string, evs ...*v1.StoredEvent) *corev1.Event_StreamRawFrame {
-	out := make([]*stdv1.StoredEvent, len(evs))
-	for i, ev := range evs {
-		out[i] = ToStdStoredEvent(ev)
-	}
-	return RawStdFrame(legID, &stdv1.ServerFrame{
-		Kind: &stdv1.ServerFrame_EventsAppended{EventsAppended: &stdv1.EventsAppended{SessionId: sid, Events: out}},
+	return RawStdFrame(legID, &v1.ServerFrame{
+		Kind: &v1.ServerFrame_EventsAppended{EventsAppended: &v1.EventsAppended{SessionId: sid, Events: evs}},
 	})
 }
 
@@ -1080,7 +943,7 @@ func FindRelayRpc(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.R
 func FindGetEventsOp(effs []*corev1.Effect, sid string) (uint64, uint64) {
 	for _, eff := range effs {
 		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_EVENTS {
-			var req stdv1.GetEventsRequest
+			var req v1.GetEventsRequest
 			if proto.Unmarshal(r.RequestBytes, &req) == nil && (sid == "" || req.SessionId == sid) {
 				return r.OpId, req.AfterSeq
 			}
@@ -1103,7 +966,7 @@ func FindOpenStreamLeg(effs []*corev1.Effect) uint64 {
 func DemoMachine(id string, online bool, lastSeenMs int64, meta *v1.MachineMeta) *corev1.DemoMachine {
 	dm := &corev1.DemoMachine{MachineId: id, Online: online, LastSeenMs: lastSeenMs}
 	if meta != nil {
-		dm.RawMeta = meta.AppendMarshal(nil)
+		dm.RawMeta = MarshalStd(meta)
 	}
 	return dm
 }
@@ -1117,27 +980,25 @@ func DemoSession(sid, mid string, lastSeq uint64, updatedMs, endedMs int64, meta
 		ListedEndedMs: endedMs,
 	}
 	if meta != nil {
-		mCopy := *meta
+		mCopy := proto.CloneOf(meta)
 		if mCopy.Id == "" {
 			mCopy.Id = sid
 		}
-		ds.RawMeta = mCopy.AppendMarshal(nil)
+		ds.RawMeta = MarshalStd(mCopy)
 	}
 	if cp != nil {
-		cpCopy := *cp
+		cpCopy := proto.CloneOf(cp)
 		if cpCopy.Session == nil {
 			cpCopy.Session = &v1.Session{Id: sid, LastSeq: lastSeq}
 		} else if cpCopy.Session.Id == "" {
-			sCopy := *cpCopy.Session
-			sCopy.Id = sid
-			cpCopy.Session = &sCopy
+			cpCopy.Session.Id = sid
 		}
 		for _, a := range cpCopy.Actions {
 			if a != nil && a.SessionId == "" {
 				a.SessionId = sid
 			}
 		}
-		ds.RawCheckpoint = cpCopy.AppendMarshal(nil)
+		ds.RawCheckpoint = MarshalStd(cpCopy)
 	}
 	return ds
 }
@@ -1148,11 +1009,11 @@ func DemoSessionEvents(sid string, evs ...*v1.Event) *corev1.DemoSessionEvents {
 		if ev == nil {
 			continue
 		}
-		cp := *ev
+		cp := proto.CloneOf(ev)
 		if cp.SessionId == "" {
 			cp.SessionId = sid
 		}
-		se.RawEvents = append(se.RawEvents, cp.AppendMarshal(nil))
+		se.RawEvents = append(se.RawEvents, MarshalStd(cp))
 	}
 	return se
 }
@@ -1161,16 +1022,16 @@ func DemoSessionEventsSeq(sid string, seq uint64, ev *v1.Event) *corev1.DemoSess
 	if ev == nil {
 		ev = &v1.Event{Seq: seq, SessionId: sid}
 	} else {
-		cp := *ev
+		cp := proto.CloneOf(ev)
 		if cp.Seq == 0 {
 			cp.Seq = seq
 		}
 		if cp.SessionId == "" {
 			cp.SessionId = sid
 		}
-		ev = &cp
+		ev = cp
 	}
-	return &corev1.DemoSessionEvents{SessionId: sid, RawEvents: [][]byte{ev.AppendMarshal(nil)}}
+	return &corev1.DemoSessionEvents{SessionId: sid, RawEvents: [][]byte{MarshalStd(ev)}}
 }
 
 func DemoMachineEvent(ms ...*corev1.DemoMachine) *corev1.Event_SeedDemoWorld {
@@ -1190,7 +1051,7 @@ func DemoEventsEvent(sid string, evs ...*v1.Event) *corev1.Event_SeedDemoWorld {
 func DemoPrefsEvent(rev uint64, prefs *v1.ProjectPrefs) *corev1.Event_SeedDemoWorld {
 	var raw []byte
 	if prefs != nil {
-		raw = prefs.AppendMarshal(nil)
+		raw = MarshalStd(prefs)
 	}
 	return &corev1.Event_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 		RawPrefs:      raw,

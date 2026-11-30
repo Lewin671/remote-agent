@@ -3,13 +3,12 @@ package security
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
 )
 
-func mustMarshalDetail(t *testing.T, d *pb.RelayErrorDetail) []byte {
+func mustMarshalDetail(t *testing.T, d *v1.RelayErrorDetail) []byte {
 	t.Helper()
 	b, err := proto.Marshal(d)
 	if err != nil {
@@ -19,16 +18,16 @@ func mustMarshalDetail(t *testing.T, d *pb.RelayErrorDetail) []byte {
 }
 
 func TestParseRelayErrorDetail(t *testing.T) {
-	mismatchBytes := mustMarshalDetail(t, &pb.RelayErrorDetail{
-		Reason:             pb.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH,
+	mismatchBytes := mustMarshalDetail(t, &v1.RelayErrorDetail{
+		Reason:             v1.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH,
 		ServerRelayVersion: 17,
 	})
-	clockAheadBytes := mustMarshalDetail(t, &pb.RelayErrorDetail{
-		Reason:       pb.RelayErrorReason_RELAY_ERROR_REASON_CLOCK_AHEAD,
+	clockAheadBytes := mustMarshalDetail(t, &v1.RelayErrorDetail{
+		Reason:       v1.RelayErrorReason_RELAY_ERROR_REASON_CLOCK_AHEAD,
 		ServerTimeMs: 1_760_000_000_123,
 	})
-	unspecifiedBytes := mustMarshalDetail(t, &pb.RelayErrorDetail{
-		Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED,
+	unspecifiedBytes := mustMarshalDetail(t, &v1.RelayErrorDetail{
+		Reason: v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED,
 	})
 
 	cases := []struct {
@@ -99,9 +98,9 @@ func TestParseRelayErrorDetail(t *testing.T) {
 }
 
 func TestRpcErrorRelayReasonPrecedenceAndFallback(t *testing.T) {
-	detailOf := func(r pb.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
+	detailOf := func(r v1.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
 		return []*corev1.RpcErrorDetailBytes{
-			{TypeName: RelayErrorDetailTypeName, Value: mustMarshalDetail(t, &pb.RelayErrorDetail{Reason: r})},
+			{TypeName: RelayErrorDetailTypeName, Value: mustMarshalDetail(t, &v1.RelayErrorDetail{Reason: r})},
 		}
 	}
 
@@ -119,7 +118,7 @@ func TestRpcErrorRelayReasonPrecedenceAndFallback(t *testing.T) {
 		OpId:              opID,
 		ConnectCode:       connectCodeFailedPrecondition,
 		DiagnosticMessage: "relay protocol version mismatch",
-		ErrorDetails:      detailOf(pb.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH),
+		ErrorDetails:      detailOf(v1.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH),
 	})
 	if captured == nil || captured.relayReason() != v1.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH {
 		t.Fatalf("captured rpcErr = %+v, want PROTOCOL_MISMATCH", captured)
@@ -131,7 +130,7 @@ func TestRpcErrorRelayReasonPrecedenceAndFallback(t *testing.T) {
 	// Explicit SIGNUP_POW_REQUIRED triggers PoW, and UNSPECIFIED falls back to Connect code.
 	powExplicit := &rpcError{
 		code:   connectCodeFailedPrecondition,
-		detail: ParseRelayErrorDetail(detailOf(pb.RelayErrorReason_RELAY_ERROR_REASON_SIGNUP_POW_REQUIRED)),
+		detail: ParseRelayErrorDetail(detailOf(v1.RelayErrorReason_RELAY_ERROR_REASON_SIGNUP_POW_REQUIRED)),
 	}
 	if !powExplicit.isSignupPowRequired() {
 		t.Fatal("SIGNUP_POW_REQUIRED must trigger PoW")
@@ -142,21 +141,21 @@ func TestRpcErrorRelayReasonPrecedenceAndFallback(t *testing.T) {
 	}
 
 	// Token refresh: explicit TOKEN_INVALID vs UNSPECIFIED Unauthenticated vs unrelated reason.
-	if !(&rpcError{code: connectCodeUnauthenticated, detail: ParseRelayErrorDetail(detailOf(pb.RelayErrorReason_RELAY_ERROR_REASON_TOKEN_INVALID))}).isTokenInvalid() {
+	if !(&rpcError{code: connectCodeUnauthenticated, detail: ParseRelayErrorDetail(detailOf(v1.RelayErrorReason_RELAY_ERROR_REASON_TOKEN_INVALID))}).isTokenInvalid() {
 		t.Fatal("TOKEN_INVALID must trigger token refresh")
 	}
 	if !(&rpcError{code: connectCodeUnauthenticated}).isTokenInvalid() {
 		t.Fatal("UNSPECIFIED Unauthenticated must fall back to token refresh")
 	}
-	if (&rpcError{code: connectCodeUnauthenticated, detail: ParseRelayErrorDetail(detailOf(pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED))}).isTokenInvalid() {
+	if (&rpcError{code: connectCodeUnauthenticated, detail: ParseRelayErrorDetail(detailOf(v1.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED))}).isTokenInvalid() {
 		t.Fatal("ACCOUNT_SUSPENDED must not be treated as TOKEN_INVALID")
 	}
 
 	// Create-account initial login: LOGIN_FAILED proceeds to RegisterDevice; ACCOUNT_SUSPENDED does not.
-	if !(&rpcError{code: connectCodePermissionDenied, detail: ParseRelayErrorDetail(detailOf(pb.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED))}).isCreateInitLoginMissing() {
+	if !(&rpcError{code: connectCodePermissionDenied, detail: ParseRelayErrorDetail(detailOf(v1.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED))}).isCreateInitLoginMissing() {
 		t.Fatal("LOGIN_FAILED must proceed to RegisterDevice")
 	}
-	if (&rpcError{code: connectCodePermissionDenied, detail: ParseRelayErrorDetail(detailOf(pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED))}).isCreateInitLoginMissing() {
+	if (&rpcError{code: connectCodePermissionDenied, detail: ParseRelayErrorDetail(detailOf(v1.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED))}).isCreateInitLoginMissing() {
 		t.Fatal("ACCOUNT_SUSPENDED must not fall through to RegisterDevice")
 	}
 	if !(&rpcError{code: connectCodePermissionDenied}).isCreateInitLoginMissing() {
@@ -175,7 +174,7 @@ func (c *captureRPCTask) step(_ *Engine, ev *secEvent) error {
 
 func TestUnknownRelayErrorReasonFallsBackToConnectCode(t *testing.T) {
 	// Every generated non-zero RelayErrorReason must be recognized as known.
-	for num, name := range pb.RelayErrorReason_name {
+	for num, name := range v1.RelayErrorReason_name {
 		r := v1.RelayErrorReason(num)
 		want := num != 0
 		if got := isKnownRelayErrorReason(r); got != want {
@@ -191,7 +190,7 @@ func TestUnknownRelayErrorReasonFallsBackToConnectCode(t *testing.T) {
 	unknownDetail := ParseRelayErrorDetail([]*corev1.RpcErrorDetailBytes{
 		{
 			TypeName: RelayErrorDetailTypeName,
-			Value:    mustMarshalDetail(t, &pb.RelayErrorDetail{Reason: pb.RelayErrorReason(99)}),
+			Value:    mustMarshalDetail(t, &v1.RelayErrorDetail{Reason: v1.RelayErrorReason(99)}),
 		},
 	})
 	if unknownDetail == nil || unknownDetail.Reason != v1.RelayErrorReason(99) {
@@ -267,24 +266,24 @@ func hasSecurityPollTimer(effs []*corev1.Effect) bool {
 }
 
 func TestRelayErrorWorkflowDecisions(t *testing.T) {
-	makeDetails := func(reason pb.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
-		if reason == pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED {
+	makeDetails := func(reason v1.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
+		if reason == v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED {
 			return nil
 		}
 		return []*corev1.RpcErrorDetailBytes{
-			{TypeName: RelayErrorDetailTypeName, Value: mustMarshalDetail(t, &pb.RelayErrorDetail{Reason: reason})},
+			{TypeName: RelayErrorDetailTypeName, Value: mustMarshalDetail(t, &v1.RelayErrorDetail{Reason: reason})},
 		}
 	}
 
 	// Drive forceLoginToken's GET_CHALLENGE -> SecurityKeySign -> LOGIN sequence
 	// and fail the LOGIN RPC with the specified connect code and RelayErrorReason.
-	failLoginRPC := func(t *testing.T, e *Engine, effs []*corev1.Effect, code int32, reason pb.RelayErrorReason) []*corev1.Effect {
+	failLoginRPC := func(t *testing.T, e *Engine, effs []*corev1.Effect, code int32, reason v1.RelayErrorReason) []*corev1.Effect {
 		t.Helper()
 		chalEff := findRPCEffect(effs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE)
 		if chalEff == nil {
 			t.Fatalf("expected GET_CHALLENGE effect, got %d effects", len(effs))
 		}
-		chalBytes, err := proto.Marshal(&pb.GetChallengeResponse{Challenge: make([]byte, 32)})
+		chalBytes, err := proto.Marshal(&v1.GetChallengeResponse{Challenge: make([]byte, 32)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -305,23 +304,23 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 			t.Fatalf("expected LOGIN effect after signing challenge")
 		}
 		return e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-			OpId:         loginEff.OpId,
-			ConnectCode:  code,
+			OpId:              loginEff.OpId,
+			ConnectCode:       code,
 			DiagnosticMessage: "login error",
-			ErrorDetails: makeDetails(reason),
+			ErrorDetails:      makeDetails(reason),
 		})
 	}
 
 	t.Run("continueCreationTask_RegisterDevice_PoW", func(t *testing.T) {
 		cases := []struct {
 			name        string
-			reason      pb.RelayErrorReason
+			reason      v1.RelayErrorReason
 			wantPowCall bool
 		}{
-			{"protocol_mismatch_blocks_pow", pb.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH, false},
-			{"signup_pow_required_triggers_pow", pb.RelayErrorReason_RELAY_ERROR_REASON_SIGNUP_POW_REQUIRED, true},
-			{"no_detail_legacy_falls_back_to_pow", pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
-			{"unknown_reason_falls_back_to_pow", pb.RelayErrorReason(99), true},
+			{"protocol_mismatch_blocks_pow", v1.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH, false},
+			{"signup_pow_required_triggers_pow", v1.RelayErrorReason_RELAY_ERROR_REASON_SIGNUP_POW_REQUIRED, true},
+			{"no_detail_legacy_falls_back_to_pow", v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"unknown_reason_falls_back_to_pow", v1.RelayErrorReason(99), true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -339,10 +338,10 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 					t.Fatal("missing REGISTER_DEVICE effect")
 				}
 				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-					OpId:         regEff.OpId,
-					ConnectCode:  connectCodeFailedPrecondition,
+					OpId:              regEff.OpId,
+					ConnectCode:       connectCodeFailedPrecondition,
 					DiagnosticMessage: "failed precondition",
-					ErrorDetails: makeDetails(tc.reason),
+					ErrorDetails:      makeDetails(tc.reason),
 				})
 				gotPow := findRPCEffect(out, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SIGNUP_CHALLENGE) != nil
 				if gotPow != tc.wantPowCall {
@@ -362,12 +361,12 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 	t.Run("continueCreationTask_InitLogin", func(t *testing.T) {
 		cases := []struct {
 			name         string
-			reason       pb.RelayErrorReason
+			reason       v1.RelayErrorReason
 			wantRegister bool
 		}{
-			{"login_failed_proceeds_to_register", pb.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED, true},
-			{"account_suspended_stops_creation", pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED, false},
-			{"no_detail_falls_back_to_register", pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"login_failed_proceeds_to_register", v1.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED, true},
+			{"account_suspended_stops_creation", v1.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED, false},
+			{"no_detail_falls_back_to_register", v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -375,7 +374,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				e.SetForeground(true)
 				const actionID uint64 = 102
 				wf := e.ensureWF()
-				signedReq := (&v1.RegisterDeviceRequest{ProtocolVersion: 17}).AppendMarshal(nil)
+				signedReq := mustMarshal((&v1.RegisterDeviceRequest{ProtocolVersion: 17}))
 				wf.pendingOp = &PersistedOperation{
 					ID:       "op-1",
 					Revision: 1,
@@ -409,12 +408,12 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 	t.Run("authedRPCTask_TokenRefresh", func(t *testing.T) {
 		cases := []struct {
 			name        string
-			reason      pb.RelayErrorReason
+			reason      v1.RelayErrorReason
 			wantRefresh bool
 		}{
-			{"token_invalid_refreshes_token", pb.RelayErrorReason_RELAY_ERROR_REASON_TOKEN_INVALID, true},
-			{"account_suspended_does_not_refresh", pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED, false},
-			{"no_detail_unauthenticated_refreshes", pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"token_invalid_refreshes_token", v1.RelayErrorReason_RELAY_ERROR_REASON_TOKEN_INVALID, true},
+			{"account_suspended_does_not_refresh", v1.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED, false},
+			{"no_detail_unauthenticated_refreshes", v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -430,10 +429,10 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 					t.Fatal("missing LIST_DEVICES effect")
 				}
 				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-					OpId:         listEff.OpId,
-					ConnectCode:  connectCodeUnauthenticated,
+					OpId:              listEff.OpId,
+					ConnectCode:       connectCodeUnauthenticated,
 					DiagnosticMessage: "unauthenticated",
-					ErrorDetails: makeDetails(tc.reason),
+					ErrorDetails:      makeDetails(tc.reason),
 				})
 				gotRefresh := findRPCEffect(out, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE) != nil
 				if gotRefresh != tc.wantRefresh {
@@ -449,12 +448,12 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 	t.Run("checkRetainedDeniedTask", func(t *testing.T) {
 		cases := []struct {
 			name       string
-			reason     pb.RelayErrorReason
+			reason     v1.RelayErrorReason
 			wantDenied bool
 		}{
-			{"login_failed_reports_denied", pb.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED, true},
-			{"not_authority_does_not_report_denied", pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY, false},
-			{"no_detail_permission_denied_reports_denied", pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"login_failed_reports_denied", v1.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED, true},
+			{"not_authority_does_not_report_denied", v1.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY, false},
+			{"no_detail_permission_denied_reports_denied", v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -479,12 +478,12 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 	t.Run("pollInitiatorPairing_PairingGone", func(t *testing.T) {
 		cases := []struct {
 			name     string
-			reason   pb.RelayErrorReason
+			reason   v1.RelayErrorReason
 			wantGone bool
 		}{
-			{"pairing_invalid_or_expired_drops_session", pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED, true},
-			{"recovery_invalid_keeps_session", pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID, false},
-			{"no_detail_not_found_drops_session", pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"pairing_invalid_or_expired_drops_session", v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED, true},
+			{"recovery_invalid_keeps_session", v1.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID, false},
+			{"no_detail_not_found_drops_session", v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -507,10 +506,10 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 					t.Fatal("missing GET_PAIRING effect")
 				}
 				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-					OpId:         getEff.OpId,
-					ConnectCode:  connectCodeNotFound,
+					OpId:              getEff.OpId,
+					ConnectCode:       connectCodeNotFound,
 					DiagnosticMessage: "not found",
-					ErrorDetails: makeDetails(tc.reason),
+					ErrorDetails:      makeDetails(tc.reason),
 				})
 				_, stillPresent := wf.initPairings["p1"]
 				if stillPresent == tc.wantGone {
@@ -534,12 +533,12 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 		cases := []struct {
 			name     string
 			code     int32
-			reason   pb.RelayErrorReason
+			reason   v1.RelayErrorReason
 			wantGone bool
 		}{
-			{"pairing_invalid_or_expired_cancels", connectCodeNotFound, pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED, true},
-			{"rate_limited_schedules_retry", connectCodePermissionDenied, pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED, false},
-			{"no_detail_not_found_cancels", connectCodeNotFound, pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"pairing_invalid_or_expired_cancels", connectCodeNotFound, v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED, true},
+			{"rate_limited_schedules_retry", connectCodePermissionDenied, v1.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED, false},
+			{"no_detail_not_found_cancels", connectCodeNotFound, v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -560,10 +559,10 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 					t.Fatal("missing GET_PAIRING effect")
 				}
 				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-					OpId:         getEff.OpId,
-					ConnectCode:  tc.code,
+					OpId:              getEff.OpId,
+					ConnectCode:       tc.code,
 					DiagnosticMessage: "rpc error",
-					ErrorDetails: makeDetails(tc.reason),
+					ErrorDetails:      makeDetails(tc.reason),
 				})
 				gotTimer := hasSecurityPollTimer(out)
 				if gotTimer == tc.wantGone {
@@ -583,11 +582,11 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 	t.Run("resumeRegistrationTask_FallbackLogin", func(t *testing.T) {
 		cases := []struct {
 			name              string
-			reason            pb.RelayErrorReason
+			reason            v1.RelayErrorReason
 			wantFallbackLogin bool
 		}{
-			{"no_detail_permission_denied_probes_login", pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
-			{"account_suspended_fails_without_login_probe", pb.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED, false},
+			{"no_detail_permission_denied_probes_login", v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"account_suspended_fails_without_login_probe", v1.RelayErrorReason_RELAY_ERROR_REASON_ACCOUNT_SUSPENDED, false},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -605,10 +604,10 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 					t.Fatal("missing REGISTER_DEVICE effect")
 				}
 				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-					OpId:         regEff.OpId,
-					ConnectCode:  connectCodePermissionDenied,
+					OpId:              regEff.OpId,
+					ConnectCode:       connectCodePermissionDenied,
 					DiagnosticMessage: "permission denied",
-					ErrorDetails: makeDetails(tc.reason),
+					ErrorDetails:      makeDetails(tc.reason),
 				})
 				gotProbe := findRPCEffect(out, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE) != nil
 				if gotProbe != tc.wantFallbackLogin {
@@ -626,12 +625,12 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 		cases := []struct {
 			name             string
 			code             int32
-			reason           pb.RelayErrorReason
+			reason           v1.RelayErrorReason
 			wantListFallback bool
 		}{
-			{"pairing_invalid_or_expired_falls_back_to_list_devices", connectCodeNotFound, pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED, true},
-			{"not_authority_fails_without_list_devices", connectCodeFailedPrecondition, pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY, false},
-			{"no_detail_not_found_falls_back_to_list_devices", connectCodeNotFound, pb.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
+			{"pairing_invalid_or_expired_falls_back_to_list_devices", connectCodeNotFound, v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED, true},
+			{"not_authority_fails_without_list_devices", connectCodeFailedPrecondition, v1.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY, false},
+			{"no_detail_not_found_falls_back_to_list_devices", connectCodeNotFound, v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED, true},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -652,10 +651,10 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 					t.Fatal("missing APPROVE_PAIRING effect")
 				}
 				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
-					OpId:         approveEff.OpId,
-					ConnectCode:  tc.code,
+					OpId:              approveEff.OpId,
+					ConnectCode:       tc.code,
 					DiagnosticMessage: "approve error",
-					ErrorDetails: makeDetails(tc.reason),
+					ErrorDetails:      makeDetails(tc.reason),
 				})
 				gotList := findRPCEffect(out, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES) != nil
 				if gotList != tc.wantListFallback {

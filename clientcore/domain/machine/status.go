@@ -1,14 +1,15 @@
 package machine
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const (
@@ -436,7 +437,9 @@ func BuildChart(
 		}
 		pts = append(pts, &corev1.MachineChartPoint{TimeMs: s.TimeMs, Value: v})
 	}
-	sortutil.Sort(len(pts), func(i, j int) bool { return pts[i].TimeMs < pts[j].TimeMs }, func(i, j int) { pts[i], pts[j] = pts[j], pts[i] })
+	slices.SortFunc(pts, func(a, b *corev1.MachineChartPoint) int {
+		return cmp.Compare(a.TimeMs, b.TimeMs)
+	})
 	if len(pts) == 0 && status.ObservedMs > 0 {
 		v := status.CpuPercent
 		if memory {
@@ -558,13 +561,12 @@ func StableUsage(previousIDs []string, rows []*v1.ResourceUsage, memory bool) []
 	for _, r := range byID {
 		remaining = append(remaining, r)
 	}
-	sortutil.Sort(len(remaining), func(i, j int) bool {
-		di, dj := metric(remaining[i]), metric(remaining[j])
-		if di != dj {
-			return di > dj
+	slices.SortFunc(remaining, func(a, b *v1.ResourceUsage) int {
+		if c := cmp.Compare(metric(b), metric(a)); c != 0 {
+			return c
 		}
-		return remaining[i].Id < remaining[j].Id
-	}, func(i, j int) { remaining[i], remaining[j] = remaining[j], remaining[i] })
+		return cmp.Compare(a.Id, b.Id)
+	})
 	ordered = append(ordered, remaining...)
 
 	threshold := CPUHysteresis
@@ -739,15 +741,18 @@ func BuildDiskReminders(machines []*lists.Machine) []*corev1.DiskReminderView {
 			ActionLabel:    text.Msg(text.KeyMachineStatusCleanupAction),
 		})
 	}
-	sortutil.Sort(len(out), func(i, j int) bool {
-		if out[i].Critical != out[j].Critical {
-			return out[i].Critical
+	slices.SortFunc(out, func(a, b *corev1.DiskReminderView) int {
+		if a.Critical != b.Critical {
+			if a.Critical {
+				return -1
+			}
+			return 1
 		}
-		if out[i].AvailableBytes != out[j].AvailableBytes {
-			return out[i].AvailableBytes < out[j].AvailableBytes
+		if c := cmp.Compare(a.AvailableBytes, b.AvailableBytes); c != 0 {
+			return c
 		}
-		return out[i].MachineId < out[j].MachineId
-	}, func(i, j int) { out[i], out[j] = out[j], out[i] })
+		return cmp.Compare(a.MachineId, b.MachineId)
+	})
 	return out
 }
 

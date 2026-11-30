@@ -5,9 +5,10 @@ import (
 	"errors"
 	"slices"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 const maxSyncPages = 512
@@ -340,9 +341,9 @@ func (t *syncStatesTask) fetchAfterTouch(e *Engine, rec *PersistedRecord) {
 		return
 	}
 	t.cur, t.head, t.stage = rec, head, syncStageFetch
-	reqBytes := (&v1.GetSecurityStatesRequest{
+	reqBytes := mustMarshal((&v1.GetSecurityStatesRequest{
 		AfterEpoch: head.Core.Epoch, Limit: 8,
-	}).AppendMarshal(nil)
+	}))
 	e.callAuthedRpc(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES, t.server, t.authToken, false, 0, reqBytes, parentTarget(t, 0))
 }
 
@@ -363,7 +364,7 @@ func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		var resp v1.GetSecurityStatesResponse
-		if resp.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &resp) != nil {
 			wf.recoveryStatusStale = true
 			return devicesec.ErrInvalid
 		}
@@ -516,7 +517,7 @@ func (t *republishObjsTask) step(e *Engine, ev *secEvent) error {
 	switch t.stage {
 	case repubStageGet:
 		var resp v1.GetAccountPrefsResponse
-		if resp.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &resp) != nil {
 			return devicesec.ErrInvalid
 		}
 		obj := resp.Object
@@ -544,7 +545,7 @@ func (t *republishObjsTask) step(e *Engine, ev *secEvent) error {
 			return devicesec.ErrInvalid
 		}
 		pp.Schema = 1
-		raw, err := pp.Marshal()
+		raw, err := proto.Marshal(pp)
 		if err != nil {
 			return err
 		}
@@ -560,7 +561,7 @@ func (t *republishObjsTask) step(e *Engine, ev *secEvent) error {
 		}, parentTarget(t, 0))
 	case repubStagePut:
 		var pr v1.PutAccountPrefsResponse
-		if pr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &pr) != nil {
 			return devicesec.ErrInvalid
 		}
 		if pr.Applied {

@@ -2,8 +2,9 @@ package screens
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // BuildHome constructs the HomeViewModel using an optional ended-list data window (endedLimit).
@@ -99,24 +100,24 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		switch st.HomeFocus.Kind {
 		case HomeFocusApproval:
 			if st.HomeFocus.HeldApproval != nil {
-				cardCopy := *st.HomeFocus.HeldApproval
+				cardCopy := proto.CloneOf(st.HomeFocus.HeldApproval)
 				cardCopy.Phase = st.HomeFocus.Phase
 				cardCopy.ResolutionText = st.HomeFocus.ResolutionText
 				cardCopy.DenyingOpen = false
 				cardCopy.HoldOpenCard = false
 				vm.TopAttentionSessionId = st.HomeFocus.SessionID
 				vm.TopAttentionActionable = true
-				vm.TopAttentionCard = &cardCopy
+				vm.TopAttentionCard = cardCopy
 			}
 		case HomeFocusQuestion:
 			if st.HomeFocus.HeldQuestion != nil {
-				qCopy := *st.HomeFocus.HeldQuestion
+				qCopy := proto.CloneOf(st.HomeFocus.HeldQuestion)
 				qCopy.Phase = st.HomeFocus.Phase
 				qCopy.ResolutionText = st.HomeFocus.ResolutionText
 				qCopy.PickedOptionNum = st.HomeFocus.PickedOptionNum
 				vm.TopAttentionSessionId = st.HomeFocus.SessionID
 				vm.TopAttentionActionable = true
-				vm.TopAttentionQuestion = &qCopy
+				vm.TopAttentionQuestion = qCopy
 			}
 		}
 	}

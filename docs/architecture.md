@@ -225,7 +225,7 @@ RelayPath 的指令由客户端 HTTPS `Forward` 经 server 转给 daemon 主 Web
 │ sync      同步引擎（sans-IO）：连接状态机、缓冲与补缺口、分页、指令生命周期 │
 │ security  加密信封、成员链、配对、恢复、安全操作状态机                 │
 │ domain    纯规则：projection、lists、outcome、agents、schedule、quota…  │
-│ wire      lite protobuf 生成代码（无反射）                              │
+│ wire      官方 protobuf-go 生成代码（gen/remoteagent/{v1,core/v1}）     │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -283,11 +283,11 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 #### 体积与性能预算
 
 - 体积：2026-11-22 用户决定，客户端逻辑迁进核心的这个阶段不设体积上限，网页首屏和原生库都不作为发布门槛。网页每次 `pnpm build` 由 `web/scripts/report-first-paint-size.mjs` 报告首屏下载的 JS、CSS 与 wasm 合计 brotli 体积，`scripts/core/build.sh web` 报告 `core.wasm` 的 brotli 体积，用来比较迁移前后的变化。Android 正式包（release APK）仅打包 **`arm64-v8a`**，debug / `.dev` 包继续保留 `x86_64` 给模拟器使用；`.so` 在 APK 内以 **Stored（不压缩）** 存放，体积按 APK 内实际占用记
-- 控制体积的手段：生成器只为核心可达的 wire 消息生成代码（`cmd/protoc-gen-go-lite/entries.txt`）并按数据方向生成（只从核心流向壳的视图模型和 Effect 只要序列化，只从壳流向核心的 Event 只要反序列化），只读结构体序列化与定向编解码按实际流向裁剪；序列化不单独算长度，嵌套消息先占一个字节的长度位、写完再补（`litewire.BeginMessage`/`EndMessage`），输出字节与先算长度相同（`clientcore/corebind/wire_bytes_test.go` 守住）；核心不使用 `protobuf-go`，且 `clientcore/app/deps_test.go` 在 `GOOS=js GOARCH=wasm` 依赖图上不跳过 `crypto/internal/*` 地检查传递依赖：`fmt`、`reflect`、`sort`、`math/big`、`math/rand*`、`crypto/rand`、`os`、`time` 等仅允许经 `shared/peerwire` / `shared/devicesec` → `crypto/ed25519`（仅验签/seed，禁止密钥生成）、`shared/devicesec` → `compress/flate`（仅解压 inflate，禁止 `NewWriter`）与 Go 1.26 FIPS 标准库 `crypto/internal/sysrand` → `os`、`time` 三条显式网关边界进入，同时 `TestCoreNoReflectiveErrorsOrGenericSort` 禁止非测试包使用 `errors.As(`、`slices.Sort` 与 `sort.`，防止引入 `internal/reflectlite` 与泛型单态化膨胀，`clientcore/security` 全流程以显式状态机结构体代替层层闭包嵌套
+- 依赖与确定性门禁：`clientcore` 与 `shared` 统一使用官方 `google.golang.org/protobuf` 与主 module 生成的 `gen/remoteagent/{v1,core/v1}`（由 `scripts/core/check_proto_gen.py` 校验与 `buf.gen.yaml` 零漂移），需拒绝未知字段的安全与持久化边界统一走 `shared/devicesec.{HasUnknownFields,UnmarshalKnown}` 递归校验 `protoreflect` 消息树。纯计算标准库（`fmt`、`cmp`、`slices`、`sort`、`encoding/binary`、`encoding/hex`、`encoding/json`、`reflect`）不设限制；`shared/deps_test.go` 与 `clientcore/app/deps_test.go` 严格守住 sans-IO 与确定性边界——非测试代码禁止直接引入 `os`、`os/exec`、`syscall`、`time`（仅 `clientcore/domain/schedule` 受控用于纯日历换算且禁用墙钟与定时器调用）、`net`、`context`、`sync`、`unsafe`、`crypto/rand`、`crypto/hpke`、`math/rand*`、`log*`、`runtime` 与主 module `internal/*`；`GOOS=js GOARCH=wasm` 传递闭包禁止出现 `net/*`、`os/exec`、`crypto/ecdh`、`crypto/hpke`、`modernc.org/*`、`github.com/pion/*`、`connectrpc.com/*` 与 `internal/*`，敏感标准库包仅允许经受控网关（`shared/peerwire` / `shared/devicesec` → `crypto/ed25519` 禁 `GenerateKey`、`shared/devicesec` → `compress/flate` 禁 `NewWriter`、`clientcore/domain/schedule` → `time` 禁墙钟、Go 1.26 FIPS `crypto/internal/sysrand` → `os`/`time`、以及官方 `protobuf-go` 运行时与生成包）进入
 - 现状（2026-11-22，S5+S6 在独立任务分支完成并经首轮状态机与去重瘦身，`86f20dc98`，Go 1.26.11，`-s -w`）：`core.wasm` 原始 `11,674,344 B`、brotli（q11）`2,095,457 B`，网页首屏合计 brotli（`fpJs=267,301 B` + `fpCss=26,817 B` + `fpWasm=2,095,457 B`）为 `2,389,575 B`（合入 v0.98.1 后实测 `2,383,185 B`）。Android release APK 仅含 `lib/arm64-v8a/libgojni.so`，APK 内 **Stored** 体积为 `8,442,016 B`。iOS `Corebind.xcframework` `ios-arm64` 切片文件 `10,178,240 B`（`__TEXT` `5,764,518 B`、`__DATA_CONST` `1,196,360 B`、`__DATA` `300,847 B`，非零填充 `__TEXT+__DATA_CONST+__DATA` 合计 `7,261,725 B`）
 - 性能：一次 `Dispatch` 典型小于 1 ms，`View(home)` 在 1000 个会话时小于 5 ms，聊天按窗口取；一次界面刷新跨边界不超过一两次，禁止在行渲染、比较器里调用核心
-- 构建：核心不用 protobuf-go 反射，用 `cmd/protoc-gen-go-lite` 生成只依赖 `protowire` 的类型；不 import 会带进 sqlite、webrtc、net/http 的主 module 包，确需复用的先拆出纯逻辑子包；gomobile 经中性路径构建，产物里不留检出路径（见 `scripts/core/build.sh`）
-- 独立 module：gomobile 的依赖只进 `clientcore/go.mod`，不影响 daemon 和 server；测试可以引用主 module 做 wire 兼容和向量检查
+- 构建：`clientcore` 直接通过本地 `replace` 复用主 module 的 `gen/remoteagent/{v1,core/v1}` 与 `shared/*`，不 import 会带进 sqlite、webrtc、net/http、connectrpc 的主 module 包，确需复用的先拆出纯逻辑子包；gomobile 经中性路径构建，产物里不留检出路径（见 `scripts/core/build.sh`）
+- 独立 module：gomobile 的依赖只进 `clientcore/go.mod`，不影响 daemon 和 server
 
 #### 测试
 
@@ -295,7 +295,7 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 - `screens` 和 `app`：一套 Go 金样测试（`clientcore/app/golden_test.go`）——按 `testdata/screens/*.input.json` 喂入一串 Event，用 `proto.Equal` 核对 `EffectBatch` 和各步 `ViewModel`，并将同一批二进制 protobuf 金样（`testdata/screens/*.golden.pb`）导出给三端壳当界面测试输入；更新金样运行 `cd clientcore && CGO_ENABLED=0 go test ./app -run TestScreenGoldens -update`
 - 壳：界面测试从金样 ViewModel 渲染，只验布局和交互，不验规则；执行器各自测与平台 API 的对接；每端一个绑定冒烟测试
 - 金样的输入必须与真实 daemon 的返回一致：响应夹具由 `internal/daemon` 的真实 handler 产出或由契约测试核对（`internal/daemon/screen_fixtures_test.go`），不手写 daemon 不会产出的形状（曾因手写的目录列表把文件夹名写成完整路径而漏掉 bug）。三端直接解析二进制 protobuf 金样（`*.golden.pb`），不再维护 JSON 副本或手写 JSON 加载器
-- 依赖方向由测试守住：`clientcore` 非测试包不得反向依赖上层（如 `sync` 引用 `screens`），不得引入主 module 的 `internal`、`net`、`os`、`time` 和反射
+- 依赖方向由测试守住：`clientcore` 非测试包不得反向依赖上层（如 `sync` 引用 `screens`），不得引入主 module 的 `internal` 及违反 sans-IO 边界的网络、文件系统、墙钟与全局随机源包
 - 端到端：真实 server、daemon 和 CLI 的链路，按 AGENTS.md 执行
 - 迁移的验收看产品代码净减少，不只看删了多少：壳里不应出现「把旧类型组装成请求、再把结果转回旧类型」的转换层
 

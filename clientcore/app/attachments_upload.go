@@ -7,13 +7,12 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 func uploadCompleteSlotKey(machineID, transferID string) string {
@@ -1420,7 +1419,7 @@ func (c *Core) pauseAllActiveUploadsOnStop(effects *[]*corev1.Effect) {
 	for k := range mgr.drafts {
 		keys = append(keys, k)
 	}
-	sortutil.Strings(keys)
+	slices.Sort(keys)
 	for _, k := range keys {
 		d := mgr.drafts[k]
 		if d == nil {
@@ -1444,7 +1443,7 @@ func (c *Core) pauseAllActiveUploadsOnStop(effects *[]*corev1.Effect) {
 	for k := range mgr.resendJobs {
 		resendKeys = append(resendKeys, k)
 	}
-	sortutil.Strings(resendKeys)
+	slices.Sort(resendKeys)
 	for _, rk := range resendKeys {
 		job := mgr.resendJobs[rk]
 		if job == nil || job.aborted {
@@ -1483,7 +1482,7 @@ func (c *Core) resumeStoppedUploadsOnStart(effects *[]*corev1.Effect) {
 	for k := range mgr.drafts {
 		keys = append(keys, k)
 	}
-	sortutil.Strings(keys)
+	slices.Sort(keys)
 	for _, k := range keys {
 		d := mgr.drafts[k]
 		if d == nil {
@@ -1510,7 +1509,7 @@ func (c *Core) resumeStoppedUploadsOnStart(effects *[]*corev1.Effect) {
 	for k := range mgr.resendJobs {
 		resendKeys = append(resendKeys, k)
 	}
-	sortutil.Strings(resendKeys)
+	slices.Sort(resendKeys)
 	for _, rk := range resendKeys {
 		job := mgr.resendJobs[rk]
 		if job == nil || job.aborted {
@@ -1546,7 +1545,7 @@ func (c *Core) refreshAllExpiredDraftsOnForeground(effects *[]*corev1.Effect) {
 	for k := range mgr.drafts {
 		keys = append(keys, k)
 	}
-	sortutil.Strings(keys)
+	slices.Sort(keys)
 	for _, k := range keys {
 		d := mgr.drafts[k]
 		if d == nil {
@@ -1580,7 +1579,7 @@ func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.Dirty
 		for k := range mgr.drafts {
 			draftKeys = append(draftKeys, k)
 		}
-		sortutil.Strings(draftKeys)
+		slices.Sort(draftKeys)
 		for _, k := range draftKeys {
 			d := mgr.drafts[k]
 			if d == nil {
@@ -1624,7 +1623,7 @@ func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.Dirty
 		for k := range mgr.resendJobs {
 			resendKeys = append(resendKeys, k)
 		}
-		sortutil.Strings(resendKeys)
+		slices.Sort(resendKeys)
 		for _, rk := range resendKeys {
 			job := mgr.resendJobs[rk]
 			if job == nil || job.aborted {

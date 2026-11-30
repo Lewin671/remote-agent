@@ -5,12 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func decodeDispatchedCommands(t *testing.T, batch *corev1.EffectBatch) ([]*corev1.DispatchCommandEffect, []*v1.Command) {
@@ -26,7 +27,7 @@ func decodeDispatchedCommands(t *testing.T, batch *corev1.EffectBatch) ([]*corev
 			continue
 		}
 		var cmd v1.Command
-		if err := cmd.Unmarshal(dc.CommandBytes); err != nil {
+		if err := proto.Unmarshal(dc.CommandBytes, &cmd); err != nil {
 			t.Fatalf("unmarshal CommandBytes: %v", err)
 		}
 		effs = append(effs, dc)

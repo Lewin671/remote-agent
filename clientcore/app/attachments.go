@@ -8,11 +8,10 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 type attUploadPhase uint8
@@ -538,7 +537,7 @@ func (c *Core) handleAttachmentConfig(ctx *sync.StepContext, ev *corev1.Attachme
 		for k := range mgr.drafts {
 			keys = append(keys, k)
 		}
-		sortutil.Strings(keys)
+		slices.Sort(keys)
 		for _, k := range keys {
 			d := mgr.drafts[k]
 			if d == nil {
@@ -651,7 +650,7 @@ func (c *Core) handleDraftStorageListed(ctx *sync.StepContext, ev *corev1.DraftS
 		for k := range mgr.drafts {
 			keys = append(keys, k)
 		}
-		sortutil.Strings(keys)
+		slices.Sort(keys)
 		for _, k := range keys {
 			d := mgr.drafts[k]
 			if d != nil && d.loadState == draftLoadUnloaded && len(d.pendingAppends) > 0 {
@@ -1989,16 +1988,16 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 		Notice:                       d.notice,
 		FailureSummary:               failureSummary,
 		StorageError:                 storageErr,
-		CanPickImages:              canPickImages,
-		CanPickFiles:               canPickFiles,
-		CanPickGallery:             canPickGallery,
-		LibraryRoom:                room,
-		GalleryAllowsVideo:         caps.SupportsFiles,
-		GalleryAcceptMime:          attachments.GalleryAcceptMime(caps.SupportsFiles),
-		ImagesPickBlockedReason:    imagesPickBlocked,
-		FilesPickBlockedReason:     filesPickBlocked,
-		GalleryBlockedReason:       galleryBlocked,
-		ImageViewer:                viewer,
+		CanPickImages:                canPickImages,
+		CanPickFiles:                 canPickFiles,
+		CanPickGallery:               canPickGallery,
+		LibraryRoom:                  room,
+		GalleryAllowsVideo:           caps.SupportsFiles,
+		GalleryAcceptMime:            attachments.GalleryAcceptMime(caps.SupportsFiles),
+		ImagesPickBlockedReason:      imagesPickBlocked,
+		FilesPickBlockedReason:       filesPickBlocked,
+		GalleryBlockedReason:         galleryBlocked,
+		ImageViewer:                  viewer,
 	}
 }
 
@@ -2222,7 +2221,7 @@ func (c *Core) emitUnreferencedLocalReleases(candidates []string, effects *[]*co
 	if len(toRelease) == 0 {
 		return
 	}
-	sortutil.Strings(toRelease)
+	slices.Sort(toRelease)
 	*effects = append(*effects, &corev1.Effect{
 		Effect: &corev1.Effect_AttachmentReleaseLocal{
 			AttachmentReleaseLocal: &corev1.AttachmentReleaseLocalEffect{

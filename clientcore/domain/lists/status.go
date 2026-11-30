@@ -5,8 +5,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // compareUTF16 compares two strings by UTF-16 code units, matching JS/Kotlin/Swift ordering.

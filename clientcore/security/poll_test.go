@@ -3,9 +3,8 @@ package security
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -88,7 +87,7 @@ func TestManagedInitiatorJoinAndMetaPollCap(t *testing.T) {
 	}
 	wf.activePoll = &activePoll{kind: PollInitiatorJoinerMeta, pairingID: "p-meta"}
 
-	revealedBytes, _ := proto.Marshal(&pb.GetPairingResponse{State: pb.PairingState_PAIRING_STATE_REVEALED})
+	revealedBytes, _ := proto.Marshal(&v1.GetPairingResponse{State: v1.PairingState_PAIRING_STATE_REVEALED})
 	for i := 1; i <= pairInitMetaMaxPolls; i++ {
 		tickEffs := e.HandleSecurityPollTick(int64(10_000 + i*1_000))
 		rpcEff := findRPCEffect(tickEffs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PAIRING)
@@ -162,7 +161,7 @@ func TestManagedRecoveryWindowPollAdaptiveIntervalsAndForeground(t *testing.T) {
 	if chalRPC == nil {
 		t.Fatal("foreground resume must fire immediate recovery poll")
 	}
-	chalBytes, _ := proto.Marshal(&pb.GetRecoveryChallengeResponse{Challenge: []byte("0123456789abcdef0123456789abcdef")})
+	chalBytes, _ := proto.Marshal(&v1.GetRecoveryChallengeResponse{Challenge: []byte("0123456789abcdef0123456789abcdef")})
 	signEffs := e.HandleRelayRpcResult(92_000, &corev1.RelayRpcResultEvent{OpId: chalRPC.OpId, ResponseBytes: chalBytes})
 	var signOpID uint64
 	for _, eff := range signEffs {
@@ -178,9 +177,9 @@ func TestManagedRecoveryWindowPollAdaptiveIntervalsAndForeground(t *testing.T) {
 	if ctxRPC == nil {
 		t.Fatal("expected GET_RECOVERY_CONTEXT RPC")
 	}
-	pendingBytes, _ := proto.Marshal(&pb.GetRecoveryContextResponse{
+	pendingBytes, _ := proto.Marshal(&v1.GetRecoveryContextResponse{
 		RecoveryId: "rec-1",
-		Phase:      pb.GetRecoveryContextResponse_PHASE_PENDING,
+		Phase:      v1.GetRecoveryContextResponse_PHASE_PENDING,
 		ReadyMs:    100_000,
 	})
 	nextEffs := e.HandleRelayRpcResult(92_000, &corev1.RelayRpcResultEvent{OpId: ctxRPC.OpId, ResponseBytes: pendingBytes})
@@ -200,9 +199,9 @@ func TestManagedRecoveryWindowPollAdaptiveIntervalsAndForeground(t *testing.T) {
 	}
 	ctxEffs2 := e.HandleKeySigned(100_000, &corev1.SecurityKeySignedEvent{OpId: signOpID, Signature: make([]byte, 64)})
 	ctxRPC2 := findRPCEffect(ctxEffs2, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_RECOVERY_CONTEXT)
-	readyBytes, _ := proto.Marshal(&pb.GetRecoveryContextResponse{
+	readyBytes, _ := proto.Marshal(&v1.GetRecoveryContextResponse{
 		RecoveryId: "rec-1",
-		Phase:      pb.GetRecoveryContextResponse_PHASE_READY,
+		Phase:      v1.GetRecoveryContextResponse_PHASE_READY,
 		ReadyMs:    100_000,
 	})
 	doneEffs := e.HandleRelayRpcResult(100_000, &corev1.RelayRpcResultEvent{OpId: ctxRPC2.OpId, ResponseBytes: readyBytes})

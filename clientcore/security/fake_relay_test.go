@@ -10,10 +10,11 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
 )
 
 type fakePairingRow struct {
@@ -176,19 +177,6 @@ func (r *fakeRelay) isAuthorityLocked(acctID, devID string) bool {
 	return head.Core.AuthorityID == devID
 }
 
-func lwMarshalDevice(d *v1.Device) []byte {
-	var b []byte
-	b = litewire.AppendString(b, 1, d.Id)
-	b = litewire.AppendInt32(b, 2, int32(d.Kind))
-	b = litewire.AppendVarint(b, 3, uint64(d.CreatedMs))
-	if d.Meta != nil {
-		b = litewire.AppendMessage(b, 4, d.Meta)
-	}
-	b = litewire.AppendVarint(b, 5, d.MetaRevision)
-	b = litewire.AppendVarint(b, 6, uint64(d.LastSeenMs))
-	return b
-}
-
 func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []byte) ([]byte, *rpcError) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -212,48 +200,29 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SIGNUP_CHALLENGE:
 		ch := make([]byte, 32)
 		_, _ = rand.Read(ch)
-		var out []byte
-		out = litewire.AppendBytes(out, 1, ch)
-		out = litewire.AppendVarint(out, 2, uint64(r.powBits))
-		out = litewire.AppendVarint(out, 3, uint64(r.nowMs+60_000))
-		return out, nil
+		return mustMarshal(&v1.GetSignupChallengeResponse{
+			Challenge:      ch,
+			DifficultyBits: uint32(r.powBits),
+			ExpiresMs:      r.nowMs + 60_000,
+		}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_REGISTER_DEVICE:
-		var rawReg, sig, app, appSig []byte
-		var proof v1.SignupProof
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, err := litewire.ReadTag(&b)
-			if err != nil {
-				return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
-			}
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				rawReg, _ = litewire.ReadBytes(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				sig, _ = litewire.ReadBytes(&b)
-			case num == 4 && wtyp == litewire.BytesType:
-				_ = litewire.ReadMessage(&b, &proof)
-			case num == 5 && wtyp == litewire.BytesType:
-				app, _ = litewire.ReadBytes(&b)
-			case num == 6 && wtyp == litewire.BytesType:
-				appSig, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
+		var req v1.RegisterDeviceRequest
+		if err := proto.Unmarshal(reqBytes, &req); err != nil {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
 		var reg v1.DeviceRegistration
-		if err := reg.Unmarshal(rawReg); err != nil || len(reg.AccountPublicKey) != 32 || len(reg.DevicePublicKey) != 32 {
+		if err := proto.Unmarshal(req.Registration, &reg); err != nil || len(reg.AccountPublicKey) != 32 || len(reg.DevicePublicKey) != 32 {
 			return nil, &rpcError{code: connectCodeInvalidArgument, msg: "bad registration"}
 		}
 		acctID := devicesec.ID(reg.AccountPublicKey)
 		devID := devicesec.ID(reg.DevicePublicKey)
 		if _, exists := r.accounts[acctID]; !exists {
 			if r.powBits > 0 {
-				if len(proof.Challenge) == 0 {
+				if req.SignupProof == nil || len(req.SignupProof.Challenge) == 0 {
 					return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "pow required"}
 				}
-				buf := append(slices.Clone(proof.Challenge), proof.Nonce...)
+				buf := append(slices.Clone(req.SignupProof.Challenge), req.SignupProof.Nonce...)
 				sum := sha256.Sum256(buf)
 				for bit := range r.powBits {
 					if (sum[bit>>3] & (128 >> (bit & 7))) != 0 {
@@ -261,16 +230,16 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 					}
 				}
 			}
-			signMsg := append([]byte(registerContext), rawReg...)
-			if !ed25519.Verify(reg.AccountPublicKey, signMsg, sig) {
+			signMsg := append([]byte(registerContext), req.Registration...)
+			if !ed25519.Verify(reg.AccountPublicKey, signMsg, req.Signature) {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad root sig"}
 			}
 			r.accounts[acctID] = slices.Clone(reg.AccountPublicKey)
 		} else {
-			if len(app) == 0 {
+			if len(req.Approval) == 0 {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "missing approval"}
 			}
-			ap, err := VerifyPairApproval(app, appSig)
+			ap, err := VerifyPairApproval(req.Approval, req.ApprovalSignature)
 			if err != nil || ap.AccountId != acctID || !bytes.Equal(ap.CandidateDevicePublicKey, reg.DevicePublicKey) {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad approval"}
 			}
@@ -279,91 +248,56 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		r.deviceAcct[devID] = acctID
 		r.devicePubs[devID] = slices.Clone(reg.DevicePublicKey)
 		r.devices[devID] = &v1.Device{Id: devID, Kind: reg.Kind}
-		return litewire.AppendString(nil, 1, devID), nil
+		return mustMarshal(&v1.RegisterDeviceResponse{DeviceId: devID}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
-		var devID string
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, err := litewire.ReadTag(&b)
-			if err != nil {
-				return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
-			}
-			if num == 1 && wtyp == litewire.BytesType {
-				devID, _ = litewire.ReadString(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
+		var req v1.GetChallengeRequest
+		if err := proto.Unmarshal(reqBytes, &req); err != nil {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
 		ch := make([]byte, 32)
 		r.challengeSeq++
 		ch[0] = byte(r.challengeSeq >> 8)
 		ch[1] = byte(r.challengeSeq)
-		r.loginChal[hex.EncodeToString(ch)] = devID
-		return litewire.AppendBytes(nil, 1, ch), nil
+		r.loginChal[hex.EncodeToString(ch)] = req.DeviceId
+		return mustMarshal(&v1.GetChallengeResponse{Challenge: ch}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
-		var devID string
-		var chal, sig []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, err := litewire.ReadTag(&b)
-			if err != nil {
-				return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
-			}
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				devID, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				chal, _ = litewire.ReadBytes(&b)
-			case num == 3 && wtyp == litewire.BytesType:
-				sig, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
+		var req v1.LoginRequest
+		if err := proto.Unmarshal(reqBytes, &req); err != nil {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
+		devID := req.DeviceId
 		pub := r.devicePubs[devID]
 		if r.devices[devID] == nil || len(pub) != 32 || r.removedDevices[devID] {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "unknown or removed device"}
 		}
-		if r.loginChal[hex.EncodeToString(chal)] != devID {
+		if r.loginChal[hex.EncodeToString(req.Challenge)] != devID {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad challenge"}
 		}
-		msg := append([]byte(loginContext), chal...)
-		if !ed25519.Verify(pub, msg, sig) {
+		msg := append([]byte(loginContext), req.Challenge...)
+		if !ed25519.Verify(pub, msg, req.Signature) {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad sig"}
 		}
-		tok := "tok-" + devID + "-" + hex.EncodeToString(chal[:4])
+		tok := "tok-" + devID + "-" + hex.EncodeToString(req.Challenge[:4])
 		r.tokens[tok] = devID
-		var out []byte
-		out = litewire.AppendString(out, 1, tok)
-		out = litewire.AppendVarint(out, 2, uint64(r.nowMs+7*dayMs))
-		return out, nil
+		return mustMarshal(&v1.LoginResponse{Token: tok, ExpiresMs: r.nowMs + 7*dayMs}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PIN_SECURITY_DOMAIN:
 		devID, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var genBytes []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, err := litewire.ReadTag(&b)
-			if err != nil {
-				return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
-			}
-			if num == 1 && wtyp == litewire.BytesType {
-				genBytes, _ = litewire.ReadBytes(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
+		var req v1.PinSecurityDomainRequest
+		if err := proto.Unmarshal(reqBytes, &req); err != nil {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
-		gen, err := devicesec.ParseState(genBytes)
+		gen, err := devicesec.ParseState(req.GenesisState)
 		if err != nil || gen.Core.Account != acctID || gen.Core.AuthorityID != devID {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad genesis"}
 		}
 		if len(r.states[acctID]) == 0 {
-			if rErr := r.appendStateLocked(acctID, genBytes); rErr != nil {
+			if rErr := r.appendStateLocked(acctID, req.GenesisState); rErr != nil {
 				return nil, rErr
 			}
 		}
@@ -374,26 +308,11 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if aErr != nil {
 			return nil, aErr
 		}
-		var reqStates []*v1.SecurityState
-		var reqLease []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, err := litewire.ReadTag(&b)
-			if err != nil {
-				return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
-			}
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				el := &v1.SecurityState{}
-				_ = litewire.ReadMessage(&b, el)
-				reqStates = append(reqStates, el)
-			case num == 2 && wtyp == litewire.BytesType:
-				reqLease, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
+		var req v1.PutSecurityStateRequest
+		if err := proto.Unmarshal(reqBytes, &req); err != nil {
+			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
-		for _, ss := range reqStates {
+		for _, ss := range req.States {
 			if !r.isAuthorityLocked(acctID, devID) {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "not authority"}
 			}
@@ -411,7 +330,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 				return nil, rErr
 			}
 		}
-		if len(reqLease) > 0 {
+		if len(req.Lease) > 0 {
 			if len(r.states[acctID]) == 0 {
 				return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "no states"}
 			}
@@ -420,45 +339,31 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			if head.Core.AuthorityID != devID {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "not authority for lease"}
 			}
-			l, err := devicesec.ParseLease(reqLease)
+			l, err := devicesec.ParseLease(req.Lease)
 			if err != nil || l.Verify(head) != nil {
 				return nil, &rpcError{code: connectCodeInvalidArgument, msg: "bad lease"}
 			}
-			r.leases[acctID] = slices.Clone(reqLease)
+			r.leases[acctID] = slices.Clone(req.Lease)
 		}
 		cur := r.states[acctID]
 		headBytes := cur[len(cur)-1].State
 		head, _ := devicesec.ParseState(headBytes)
-		var out []byte
-		out = litewire.AppendVarint(out, 1, head.Core.Epoch)
-		out = litewire.AppendBytes(out, 2, headBytes)
-		return out, nil
+		return mustMarshal(&v1.PutSecurityStateResponse{HeadEpoch: head.Core.Epoch, Head: headBytes}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
 		_, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var afterEpoch, limit uint64
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.VarintType:
-				afterEpoch, _ = litewire.ReadVarint(&b)
-			case num == 2 && wtyp == litewire.VarintType:
-				limit, _ = litewire.ReadVarint(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
+		var req v1.GetSecurityStatesRequest
+		_ = proto.Unmarshal(reqBytes, &req)
 		all := r.states[acctID]
 		var slice []*v1.SecurityState
 		for _, ss := range all {
 			st, _ := devicesec.ParseState(ss.State)
-			if st.Core.Epoch > afterEpoch {
+			if st.Core.Epoch > req.AfterEpoch {
 				slice = append(slice, ss)
-				if limit > 0 && len(slice) >= int(limit) {
+				if req.Limit > 0 && len(slice) >= int(req.Limit) {
 					break
 				}
 			}
@@ -475,24 +380,23 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			}
 		}
 		var recPending bool
-		var recReady uint64
+		var recReady int64
 		if rec := r.recoveries[acctID]; rec != nil && !rec.completed && !rec.rejected {
 			recPending = true
-			recReady = uint64(max(0, rec.readyMs))
+			recReady = max(0, rec.readyMs)
 		}
-		var out []byte
-		for _, ss := range slice {
-			out = litewire.AppendMessage(out, 1, ss)
+		resp := &v1.GetSecurityStatesResponse{
+			States:          slice,
+			HeadEpoch:       headEpoch,
+			RecoveryPending: recPending,
+			RecoveryReadyMs: uint64(recReady),
 		}
-		out = litewire.AppendVarint(out, 2, headEpoch)
-		out = litewire.AppendBool(out, 3, recPending)
-		out = litewire.AppendVarint(out, 4, recReady)
 		if lease := r.leases[acctID]; len(lease) > 0 && hasHeadState {
 			if l, err := devicesec.ParseLease(lease); err == nil && l.Verify(headState) == nil {
-				out = litewire.AppendBytes(out, 5, lease)
+				resp.Lease = lease
 			}
 		}
-		return out, nil
+		return mustMarshal(resp), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_CREATE_PAIRING:
 		devID, acctID, aErr := r.auth(token)
@@ -502,16 +406,9 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if !r.isAuthorityLocked(acctID, devID) {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "not authority"}
 		}
-		var commit []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			if num == 1 && wtyp == litewire.BytesType {
-				commit, _ = litewire.ReadBytes(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
+		var req v1.CreatePairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		commit := req.Commit
 		if len(commit) != 32 {
 			return nil, &rpcError{code: connectCodeInvalidArgument, msg: "bad commit"}
 		}
@@ -532,99 +429,54 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		}
 		r.pairings[pid] = row
 		r.byPairCode[code] = row
-		var out []byte
-		out = litewire.AppendString(out, 1, pid)
-		out = litewire.AppendString(out, 2, code)
-		out = litewire.AppendVarint(out, 3, uint64(row.expiresMs))
-		out = litewire.AppendBytes(out, 4, row.approverEd)
-		return out, nil
+		return mustMarshal(&v1.CreatePairingResponse{
+			PairingId:         pid,
+			Code:              code,
+			ExpiresMs:         row.expiresMs,
+			ApproverPublicKey: row.approverEd,
+		}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PEEK_PAIRING:
-		var code string
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			if num == 1 && wtyp == litewire.BytesType {
-				code, _ = litewire.ReadString(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		row := r.byPairCode[code]
+		var req v1.PeekPairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		row := r.byPairCode[req.Code]
 		if row == nil || row.state == v1.PairingState_PAIRING_STATE_CANCELED {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
-		var out []byte
-		out = litewire.AppendString(out, 1, row.id)
-		out = litewire.AppendBytes(out, 2, row.commit)
-		return out, nil
+		return mustMarshal(&v1.PeekPairingResponse{PairingId: row.id, Commit: row.commit}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING:
-		var code string
-		var jPub, devPub, devX []byte
-		var jKind v1.DeviceKind
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				code, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				jPub, _ = litewire.ReadBytes(&b)
-			case num == 3 && wtyp == litewire.VarintType:
-				v, _ := litewire.ReadVarint(&b)
-				jKind = v1.DeviceKind(v)
-			case num == 4 && wtyp == litewire.BytesType:
-				devPub, _ = litewire.ReadBytes(&b)
-			case num == 5 && wtyp == litewire.BytesType:
-				devX, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		row := r.byPairCode[code]
+		var req v1.JoinPairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		row := r.byPairCode[req.Code]
 		if row == nil || row.state != v1.PairingState_PAIRING_STATE_OPEN {
 			return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "not open"}
 		}
 		row.state = v1.PairingState_PAIRING_STATE_JOINED
-		row.joinerPub = slices.Clone(jPub)
-		row.joinerKind = jKind
-		row.candEd = slices.Clone(devPub)
-		row.candX = slices.Clone(devX)
+		row.joinerPub = slices.Clone(req.JoinerPublic)
+		row.joinerKind = req.JoinerKind
+		row.candEd = slices.Clone(req.DevicePublicKey)
+		row.candX = slices.Clone(req.DeviceHpkePublicKey)
 		row.candToken = "cand-" + row.id
-		var out []byte
-		out = litewire.AppendString(out, 1, row.id)
-		out = litewire.AppendBytes(out, 2, row.commit)
-		out = litewire.AppendString(out, 3, row.candToken)
-		return out, nil
+		return mustMarshal(&v1.JoinPairingResponse{
+			PairingId:      row.id,
+			Commit:         row.commit,
+			CandidateToken: row.candToken,
+		}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_REVEAL_PAIRING:
 		devID, _, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var pid string
-		var initPub, trust []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				pid, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				initPub, _ = litewire.ReadBytes(&b)
-			case num == 3 && wtyp == litewire.BytesType:
-				trust, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		row := r.pairings[pid]
+		var req v1.RevealPairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		row := r.pairings[req.PairingId]
 		if row == nil || row.initiator != devID {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
-		row.initPub = slices.Clone(initPub)
-		row.trust = slices.Clone(trust)
+		row.initPub = slices.Clone(req.InitiatorPublic)
+		row.trust = slices.Clone(req.Trust)
 		row.state = v1.PairingState_PAIRING_STATE_REVEALED
 		return nil, nil
 
@@ -633,88 +485,46 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if aErr != nil {
 			return nil, aErr
 		}
-		var pid string
-		var payload v1.Envelope
-		var hasPayload bool
-		var app, appSig []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				pid, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				hasPayload = true
-				_ = litewire.ReadMessage(&b, &payload)
-			case num == 3 && wtyp == litewire.BytesType:
-				app, _ = litewire.ReadBytes(&b)
-			case num == 4 && wtyp == litewire.BytesType:
-				appSig, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
+		var req v1.ApprovePairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
 		if r.forceApproveNotFound {
 			r.forceApproveNotFound = false
 			return nil, &rpcError{code: connectCodeNotFound, msg: "expired"}
 		}
-		row := r.pairings[pid]
+		row := r.pairings[req.PairingId]
 		if row == nil || row.initiator != devID {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
 		if row.state == v1.PairingState_PAIRING_STATE_DELIVERED {
 			return nil, nil
 		}
-		if row.state == v1.PairingState_PAIRING_STATE_APPROVED && bytes.Equal(row.approval, app) && bytes.Equal(row.appSig, appSig) {
+		if row.state == v1.PairingState_PAIRING_STATE_APPROVED && bytes.Equal(row.approval, req.Approval) && bytes.Equal(row.appSig, req.ApprovalSignature) {
 			return nil, nil
 		}
-		if hasPayload {
-			row.payload = &payload
+		if req.Payload != nil {
+			row.payload = req.Payload
 		}
-		row.approval = slices.Clone(app)
-		row.appSig = slices.Clone(appSig)
+		row.approval = slices.Clone(req.Approval)
+		row.appSig = slices.Clone(req.ApprovalSignature)
 		row.state = v1.PairingState_PAIRING_STATE_APPROVED
 		return nil, nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PAIRING:
-		var pid, candTok string
-		var received bool
-		var joinerMeta v1.Envelope
-		var hasJoinerMeta bool
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				pid, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				candTok, _ = litewire.ReadString(&b)
-			case num == 3 && wtyp == litewire.VarintType:
-				v, _ := litewire.ReadVarint(&b)
-				received = litewire.DecodeBool(v)
-			case num == 4 && wtyp == litewire.BytesType:
-				raw, _ := litewire.ReadBytes(&b)
-				if joinerMeta.Unmarshal(raw) == nil {
-					hasJoinerMeta = true
-				}
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		row := r.pairings[pid]
+		var req v1.GetPairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		row := r.pairings[req.PairingId]
 		if row == nil {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
 		initiator := false
-		if candTok != "" {
-			if candTok != row.candToken {
+		if req.CandidateToken != "" {
+			if req.CandidateToken != row.candToken {
 				return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad token"}
 			}
-			if hasJoinerMeta && row.joinerMeta == nil && len(row.initPub) > 0 {
-				jm := joinerMeta
-				row.joinerMeta = &jm
+			if req.JoinerMeta != nil && row.joinerMeta == nil && len(row.initPub) > 0 {
+				row.joinerMeta = proto.CloneOf(req.JoinerMeta)
 			}
-			if received {
+			if req.Received {
 				row.payload = nil
 				row.joinerMeta = nil
 				row.state = v1.PairingState_PAIRING_STATE_DELIVERED
@@ -726,35 +536,26 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			}
 			initiator = true
 		}
-		var out []byte
-		out = litewire.AppendInt32(out, 1, int32(row.state))
-		out = litewire.AppendBytes(out, 2, row.commit)
-		out = litewire.AppendBytes(out, 3, row.joinerPub)
-		out = litewire.AppendInt32(out, 4, int32(row.joinerKind))
-		out = litewire.AppendBytes(out, 5, row.initPub)
-		if row.payload != nil {
-			out = litewire.AppendMessage(out, 6, row.payload)
+		resp := &v1.GetPairingResponse{
+			State:               row.state,
+			Commit:              row.commit,
+			JoinerPublic:        row.joinerPub,
+			JoinerKind:          row.joinerKind,
+			InitiatorPublic:     row.initPub,
+			Payload:             row.payload,
+			DevicePublicKey:     row.candEd,
+			DeviceHpkePublicKey: row.candX,
+			Trust:               row.trust,
 		}
-		out = litewire.AppendBytes(out, 7, row.candEd)
-		out = litewire.AppendBytes(out, 8, row.candX)
-		out = litewire.AppendBytes(out, 9, row.trust)
 		if initiator && row.joinerMeta != nil {
-			out = litewire.AppendMessage(out, 10, row.joinerMeta)
+			resp.JoinerMeta = row.joinerMeta
 		}
-		return out, nil
+		return mustMarshal(resp), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_CANCEL_PAIRING:
-		var pid string
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			if num == 1 && wtyp == litewire.BytesType {
-				pid, _ = litewire.ReadString(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		if row := r.pairings[pid]; row != nil {
+		var req v1.CancelPairingRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		if row := r.pairings[req.PairingId]; row != nil {
 			row.state = v1.PairingState_PAIRING_STATE_CANCELED
 			delete(r.byPairCode, row.code)
 		}
@@ -765,65 +566,48 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if aErr != nil {
 			return nil, aErr
 		}
-		var out []byte
+		var devs []*v1.Device
 		for id, d := range r.devices {
 			if r.deviceAcct[id] == acctID {
-				out = litewire.AppendBytes(out, 1, lwMarshalDevice(d))
+				devs = append(devs, d)
 			}
 		}
-		return out, nil
+		return mustMarshal(&v1.ListDevicesResponse{Devices: devs}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 		_, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var out []byte
+		var ms []*v1.Machine
 		for mid, ok := range r.machines[acctID] {
 			if ok {
-				out = litewire.AppendMessage(out, 1, &v1.Machine{Id: mid})
+				ms = append(ms, &v1.Machine{Id: mid})
 			}
 		}
-		return out, nil
+		return mustMarshal(&v1.ListMachinesResponse{Machines: ms}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_META:
 		_, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var devID string
-		var expRev uint64
-		var meta v1.Envelope
-		var hasMeta bool
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				devID, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.VarintType:
-				expRev, _ = litewire.ReadVarint(&b)
-			case num == 3 && wtyp == litewire.BytesType:
-				hasMeta = true
-				_ = litewire.ReadMessage(&b, &meta)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		dev := r.devices[devID]
-		if dev == nil || r.deviceAcct[devID] != acctID {
+		var req v1.PutDeviceMetaRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		dev := r.devices[req.DeviceId]
+		if dev == nil || r.deviceAcct[req.DeviceId] != acctID {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no device"}
 		}
 		if r.bumpMetaOnPutOnce {
 			r.bumpMetaOnPutOnce = false
 			dev.MetaRevision++
 		}
-		applied := expRev == dev.MetaRevision
-		if applied && hasMeta {
-			dev.Meta = &meta
+		applied := req.ExpectedRevision == dev.MetaRevision
+		if applied && req.Meta != nil {
+			dev.Meta = req.Meta
 			dev.MetaRevision++
 		}
-		return litewire.AppendBool(nil, 1, applied), nil
+		return mustMarshal(&v1.PutDeviceMetaResponse{Applied: applied}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS:
 		devID, acctID, aErr := r.auth(token)
@@ -833,17 +617,9 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if !r.isAuthorityLocked(acctID, devID) {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "not authority"}
 		}
-		var mid string
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			if num == 1 && wtyp == litewire.BytesType {
-				mid, _ = litewire.ReadString(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		delete(r.machines[acctID], mid)
+		var req v1.DeleteMachineRecordsRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		delete(r.machines[acctID], req.MachineId)
 		return nil, nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
@@ -874,27 +650,12 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		ch[0] = byte(r.challengeSeq >> 8)
 		ch[1] = byte(r.challengeSeq)
 		r.recChals[hex.EncodeToString(ch)] = true
-		return litewire.AppendBytes(nil, 1, ch), nil
+		return mustMarshal(&v1.GetRecoveryChallengeResponse{Challenge: ch}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_RECOVERY_CONTEXT:
-		var recEd, chal, sig []byte
-		var recID string
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				recEd, _ = litewire.ReadBytes(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				recID, _ = litewire.ReadString(&b)
-			case num == 3 && wtyp == litewire.BytesType:
-				chal, _ = litewire.ReadBytes(&b)
-			case num == 4 && wtyp == litewire.BytesType:
-				sig, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
+		var req v1.GetRecoveryContextRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		recEd, recID, chal, sig := req.RecoveryEd, req.RecoveryId, req.Challenge, req.Signature
 		if !r.recChals[hex.EncodeToString(chal)] {
 			return nil, &rpcError{code: connectCodePermissionDenied, msg: "bad rec challenge"}
 		}
@@ -933,49 +694,35 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 				return nil, &rpcError{code: connectCodeNotFound, msg: "unknown rec key"}
 			}
 		}
-		var out []byte
-		out = litewire.AppendString(out, 1, acctID)
-		for _, ss := range r.states[acctID] {
-			out = litewire.AppendMessage(out, 2, ss)
+		resp := &v1.GetRecoveryContextResponse{
+			AccountId:        acctID,
+			States:           r.states[acctID],
+			AccountPublicKey: r.accounts[acctID],
 		}
 		if recRow != nil {
-			var phase v1.GetRecoveryContextResponse_Phase
 			switch {
 			case recRow.rejected:
-				phase = v1.GetRecoveryContextResponse_PHASE_REJECTED
+				resp.Phase = v1.GetRecoveryContextResponse_PHASE_REJECTED
 			case recRow.completed:
-				phase = v1.GetRecoveryContextResponse_PHASE_PUBLISHED
+				resp.Phase = v1.GetRecoveryContextResponse_PHASE_PUBLISHED
 			case r.nowMs < recRow.readyMs:
-				phase = v1.GetRecoveryContextResponse_PHASE_PENDING
+				resp.Phase = v1.GetRecoveryContextResponse_PHASE_PENDING
 			default:
-				phase = v1.GetRecoveryContextResponse_PHASE_READY
+				resp.Phase = v1.GetRecoveryContextResponse_PHASE_READY
 			}
-			out = litewire.AppendInt32(out, 3, int32(phase))
-			out = litewire.AppendVarint(out, 4, uint64(max(0, recRow.readyMs)))
-			out = litewire.AppendString(out, 5, recRow.id)
+			resp.ReadyMs = uint64(max(0, recRow.readyMs))
+			resp.RecoveryId = recRow.id
 		}
-		out = litewire.AppendBytes(out, 6, r.accounts[acctID])
-		return out, nil
+		return mustMarshal(resp), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_SUBMIT_RECOVERY:
-		var stmtBytes, stBytes []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				stmtBytes, _ = litewire.ReadBytes(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				stBytes, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		stmt, err := devicesec.ParseRecoveryStatement(stmtBytes)
+		var req v1.SubmitRecoveryRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		stmt, err := devicesec.ParseRecoveryStatement(req.Statement)
 		if err != nil {
 			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
-		st, err := devicesec.ParseState(stBytes)
+		st, err := devicesec.ParseState(req.State)
 		if err != nil {
 			return nil, &rpcError{code: connectCodeInvalidArgument, msg: err.Error()}
 		}
@@ -997,26 +744,12 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			newRecEd:  slices.Clone(stmt.NewRecoveryEd[:]),
 			readyMs:   readyMs,
 		}
-		var out []byte
-		out = litewire.AppendString(out, 1, rid)
-		out = litewire.AppendVarint(out, 2, uint64(readyMs))
-		return out, nil
+		return mustMarshal(&v1.SubmitRecoveryResponse{RecoveryId: rid, ReadyMs: uint64(max(0, readyMs))}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_COMPLETE_RECOVERY:
-		var rid string
-		var sig []byte
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				rid, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.BytesType:
-				sig, _ = litewire.ReadBytes(&b)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
+		var req v1.CompleteRecoveryRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		rid, sig := req.RecoveryId, req.Signature
 		var rec *fakeRecoveryRow
 		for _, row := range r.recoveries {
 			if row.id == rid {
@@ -1062,79 +795,43 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			}
 			rec.completed = true
 		}
-		var out []byte
-		out = litewire.AppendString(out, 1, rec.stmt.NewAuthorityID)
-		out = litewire.AppendBytes(out, 2, r.accounts[rec.accountID])
-		return out, nil
+		return mustMarshal(&v1.CompleteRecoveryResponse{
+			DeviceId:         rec.stmt.NewAuthorityID,
+			AccountPublicKey: r.accounts[rec.accountID],
+		}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS:
 		_, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var objID string
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			if num == 1 && wtyp == litewire.BytesType {
-				objID, _ = litewire.ReadString(&b)
-			} else {
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		var out []byte
-		if obj := r.prefs[acctID+":"+objID]; obj != nil {
-			out = litewire.AppendMessage(out, 1, obj)
-		}
-		return out, nil
+		var req v1.GetAccountPrefsRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		return mustMarshal(&v1.GetAccountPrefsResponse{Object: r.prefs[acctID+":"+req.ObjectId]}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS:
 		_, acctID, aErr := r.auth(token)
 		if aErr != nil {
 			return nil, aErr
 		}
-		var objID string
-		var expRev uint64
-		var env v1.Envelope
-		var hasEnv bool
-		b := reqBytes
-		for len(b) > 0 {
-			num, wtyp, _ := litewire.ReadTag(&b)
-			switch {
-			case num == 1 && wtyp == litewire.BytesType:
-				objID, _ = litewire.ReadString(&b)
-			case num == 2 && wtyp == litewire.VarintType:
-				expRev, _ = litewire.ReadVarint(&b)
-			case num == 3 && wtyp == litewire.BytesType:
-				hasEnv = true
-				_ = litewire.ReadMessage(&b, &env)
-			default:
-				_ = litewire.Skip(&b, num, wtyp)
-			}
-		}
-		key := acctID + ":" + objID
+		var req v1.PutAccountPrefsRequest
+		_ = proto.Unmarshal(reqBytes, &req)
+		key := acctID + ":" + req.ObjectId
 		cur := r.prefs[key]
 		var curRev uint64
 		if cur != nil {
 			curRev = cur.Revision
 		}
-		if expRev != curRev {
-			return litewire.AppendBool(nil, 1, false), nil
-		}
-		var ep *v1.Envelope
-		if hasEnv {
-			ep = &env
+		if req.ExpectedRevision != curRev {
+			return mustMarshal(&v1.PutAccountPrefsResponse{Applied: false}), nil
 		}
 		obj := &v1.AccountPrefsObject{
-			ObjectId: objID,
+			ObjectId: req.ObjectId,
 			Revision: curRev + 1,
-			Envelope: ep,
+			Envelope: req.Envelope,
 		}
 		r.prefs[key] = obj
-		var out []byte
-		out = litewire.AppendBool(out, 1, true)
-		out = litewire.AppendMessage(out, 2, obj)
-		return out, nil
+		return mustMarshal(&v1.PutAccountPrefsResponse{Applied: true, Object: obj}), nil
 	}
 
 	return nil, &rpcError{code: connectCodeInvalidArgument, msg: "unhandled rpc"}
@@ -1152,17 +849,23 @@ var relayVersionField = map[corev1.RelayRpcMethod]int32{
 
 func readVarintField(b []byte, field int32) uint64 {
 	for len(b) > 0 {
-		num, wtyp, err := litewire.ReadTag(&b)
-		if err != nil {
+		num, wtyp, n := protowire.ConsumeTag(b)
+		if n < 0 {
 			return 0
 		}
-		if int32(num) == field && wtyp == litewire.VarintType {
-			v, _ := litewire.ReadVarint(&b)
+		b = b[n:]
+		if int32(num) == field && wtyp == protowire.VarintType {
+			v, m := protowire.ConsumeVarint(b)
+			if m < 0 {
+				return 0
+			}
 			return v
 		}
-		if litewire.Skip(&b, num, wtyp) != nil {
+		m := protowire.ConsumeFieldValue(num, wtyp, b)
+		if m < 0 {
 			return 0
 		}
+		b = b[m:]
 	}
 	return 0
 }

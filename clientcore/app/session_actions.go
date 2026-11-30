@@ -7,13 +7,13 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -755,7 +755,7 @@ func (c *Core) handleSessionRetryCommand(ctx *sync.StepContext, store *sessionSt
 		rec.Status != corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN {
 		return nil, false
 	}
-	cmd := rec.Command.Clone()
+	cmd := proto.CloneOf(rec.Command)
 	summary := rec.SubmittedSummary
 	denySubmit := rec.DenySubmit
 	submittedOpts := append([]int32(nil), rec.SubmittedOptionNums...)
@@ -1031,7 +1031,7 @@ func isExternalNoticeOutcome(outcome corev1.ResolutionOutcome) bool {
 }
 
 func sortStringsDet(ss []string) {
-	sortutil.Sort(len(ss), func(i, j int) bool { return ss[i] < ss[j] }, func(i, j int) { ss[i], ss[j] = ss[j], ss[i] })
+	slices.Sort(ss)
 }
 
 func (c *Core) notifyHomeAttentionSettled(

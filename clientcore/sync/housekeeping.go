@@ -2,9 +2,9 @@ package sync
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"slices"
 )
 
 const internalSelfDescribeActionBase uint64 = 1 << 62
@@ -21,7 +21,7 @@ func (e *Engine) emitWatchedSessionsIfChanged(ctx *StepContext) {
 			sids = append(sids, sid)
 		}
 	}
-	sortutil.Strings(sids)
+	slices.Sort(sids)
 
 	next := make([]watchedRoute, len(sids))
 	for i, sid := range sids {
@@ -92,7 +92,7 @@ func (e *Engine) pruneUntrustedCaches(ctx *StepContext) {
 	for mid := range candidateSet {
 		candidates = append(candidates, mid)
 	}
-	sortutil.Strings(candidates)
+	slices.Sort(candidates)
 
 	for _, mid := range candidates {
 		if !pruneAll && trusted[mid] {

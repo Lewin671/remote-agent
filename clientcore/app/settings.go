@@ -6,12 +6,13 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
+	"slices"
 )
 
 const (
@@ -218,7 +219,7 @@ func (c *Core) onGetSettingsSettled(sc sync.SettledCommand, meta cmdMeta) []*cor
 	extra := c.m.ensureSettings()
 	if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetGetSettings() != nil {
 		me := extra.EnsureMachine(meta.machineID)
-		me.ImageStorage = sc.Result.GetGetSettings().GetImageStorage().Clone()
+		me.ImageStorage = proto.CloneOf(sc.Result.GetGetSettings().GetImageStorage())
 		if me.SaveUnknown {
 			me.SaveUnknown = false
 			me.SavePending = false
@@ -252,7 +253,7 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 			},
 		})
 		if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetMachineStatus() != nil {
-			val := sc.Result.GetMachineStatus().Clone()
+			val := proto.CloneOf(sc.Result.GetMachineStatus())
 			if feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_STALE ||
 				feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE {
 				feed.CurveSinceMs = val.ObservedMs
@@ -296,11 +297,11 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 					se = &screens.SettingsCacheEntry{}
 					c.m.state.MachineSettings[meta.machineID] = se
 				}
-				se.Settings = resp.GetSettings().Clone()
+				se.Settings = proto.CloneOf(resp.GetSettings())
 				se.Loaded = true
 				se.Error = ""
 				se.ErrorText = nil
-				me.ImageStorage = resp.GetImageStorage().Clone()
+				me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
 			}
 		case outcome.Unknown:
 			me.SaveUnknown = true
@@ -512,7 +513,7 @@ func (c *Core) reconcileWatchedMachinePolls(effects *[]*corev1.Effect) {
 	if len(ids) == 0 {
 		return
 	}
-	sortutil.Strings(ids)
+	slices.Sort(ids)
 	prevStep, ctx := c.m.sync.BeginStep()
 	for _, id := range ids {
 		*effects = append(*effects, c.reconcilePollFeed(ctx, id, c.m.settings.PollFeeds[id], false)...)
@@ -708,7 +709,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		se := c.m.state.MachineSettings[u.MachineId]
 		var cur *v1.DaemonSettings
 		if se != nil && se.Settings != nil {
-			cur = se.Settings.Clone()
+			cur = proto.CloneOf(se.Settings)
 		} else {
 			cur = &v1.DaemonSettings{}
 		}
@@ -728,7 +729,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		se := c.m.state.MachineSettings[u.MachineId]
 		var next *v1.DaemonSettings
 		if se != nil && se.Settings != nil {
-			next = se.Settings.Clone()
+			next = proto.CloneOf(se.Settings)
 		} else {
 			next = &v1.DaemonSettings{}
 		}
@@ -1009,11 +1010,11 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 				se = &screens.SettingsCacheEntry{}
 				c.m.state.MachineSettings[meta.machineID] = se
 			}
-			se.Settings = st.Clone()
+			se.Settings = proto.CloneOf(st)
 			se.Loaded = true
 			se.Error = ""
 			se.ErrorText = nil
-			me.ImageStorage = resp.GetImageStorage().Clone()
+			me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
 			c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, st)
 		}
 		me.ToggleBanner = nil

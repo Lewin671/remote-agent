@@ -1,6 +1,7 @@
 package schedule
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strconv"
@@ -10,8 +11,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const quietSpanPrefix = "quiet-"
@@ -141,36 +141,22 @@ func NotificationTimeMs(r *Run) int64 {
 	return RunTimeMs(r)
 }
 
-type runsByTimeDesc []*Run
-
-func (s runsByTimeDesc) Len() int { return len(s) }
-func (s runsByTimeDesc) Less(i, j int) bool {
-	ta, tb := RunTimeMs(s[i]), RunTimeMs(s[j])
-	if ta != tb {
-		return ta > tb
+func compareRunsByTimeDesc(a, b *Run) int {
+	if c := cmp.Compare(RunTimeMs(b), RunTimeMs(a)); c != 0 {
+		return c
 	}
-	return s[i].ID > s[j].ID
-}
-func (s runsByTimeDesc) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-
-type inboxEntriesSorted struct {
-	items []TaskEntry
-	group InboxGroup
+	return cmp.Compare(b.ID, a.ID)
 }
 
-func (s inboxEntriesSorted) Len() int { return len(s.items) }
-func (s inboxEntriesSorted) Less(i, j int) bool {
-	a, b := s.items[i], s.items[j]
-	switch s.group {
+func compareInboxEntries(group InboxGroup, a, b TaskEntry) int {
+	switch group {
 	case InboxAttention:
-		sa, sb := StoppedTimeMs(a.Task), StoppedTimeMs(b.Task)
-		if sa != sb {
-			return sa > sb
+		if c := cmp.Compare(StoppedTimeMs(b.Task), StoppedTimeMs(a.Task)); c != 0 {
+			return c
 		}
 	case InboxEnded:
-		na, nb := NotificationTimeMs(LatestNotification(a.Task)), NotificationTimeMs(LatestNotification(b.Task))
-		if na != nb {
-			return na > nb
+		if c := cmp.Compare(NotificationTimeMs(LatestNotification(b.Task)), NotificationTimeMs(LatestNotification(a.Task))); c != 0 {
+			return c
 		}
 		ua, ub := ParseRFC3339Ms(a.Task.UpdatedAt), ParseRFC3339Ms(b.Task.UpdatedAt)
 		if ua == 0 {
@@ -179,13 +165,12 @@ func (s inboxEntriesSorted) Less(i, j int) bool {
 		if ub == 0 {
 			ub = ParseRFC3339Ms(b.Task.CreatedAt)
 		}
-		if ua != ub {
-			return ua > ub
+		if c := cmp.Compare(ub, ua); c != 0 {
+			return c
 		}
 	case InboxRecent:
-		na, nb := NotificationTimeMs(LatestNotification(a.Task)), NotificationTimeMs(LatestNotification(b.Task))
-		if na != nb {
-			return na > nb
+		if c := cmp.Compare(NotificationTimeMs(LatestNotification(b.Task)), NotificationTimeMs(LatestNotification(a.Task))); c != 0 {
+			return c
 		}
 		xa, xb := ParseRFC3339Ms(a.Task.NextRunAt), ParseRFC3339Ms(b.Task.NextRunAt)
 		if xa == 0 {
@@ -194,34 +179,22 @@ func (s inboxEntriesSorted) Less(i, j int) bool {
 		if xb == 0 {
 			xb = math.MaxInt64
 		}
-		if xa != xb {
-			return xa < xb
+		if c := cmp.Compare(xa, xb); c != 0 {
+			return c
 		}
 	}
-	if a.MachineID != b.MachineID {
-		return a.MachineID < b.MachineID
+	if c := cmp.Compare(a.MachineID, b.MachineID); c != 0 {
+		return c
 	}
-	return a.Task.ID < b.Task.ID
+	return cmp.Compare(a.Task.ID, b.Task.ID)
 }
-func (s inboxEntriesSorted) Swap(i, j int) { s.items[i], s.items[j] = s.items[j], s.items[i] }
 
-type runsByNotifyDesc []*Run
-
-func (s runsByNotifyDesc) Len() int { return len(s) }
-func (s runsByNotifyDesc) Less(i, j int) bool {
-	ta, tb := NotificationTimeMs(s[i]), NotificationTimeMs(s[j])
-	if ta != tb {
-		return ta > tb
+func compareRunsByNotifyDesc(a, b *Run) int {
+	if c := cmp.Compare(NotificationTimeMs(b), NotificationTimeMs(a)); c != 0 {
+		return c
 	}
-	return s[i].ID > s[j].ID
+	return cmp.Compare(b.ID, a.ID)
 }
-func (s runsByNotifyDesc) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-
-type eventsBySeq []*v1.Event
-
-func (s eventsBySeq) Len() int           { return len(s) }
-func (s eventsBySeq) Less(i, j int) bool { return s[i].GetSeq() < s[j].GetSeq() }
-func (s eventsBySeq) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
 
 func isScheduleTrimRune(r rune) bool {
 	return r == ',' || r == '，' || r == ':' || r == '：' || r == ';' || r == '；' || isScheduleSpace(r)
@@ -254,7 +227,7 @@ func AllRuns(t *Task) []*Run {
 	for _, r := range byID {
 		out = append(out, r)
 	}
-	sortutil.SortInterface(runsByTimeDesc(out))
+	slices.SortFunc(out, compareRunsByTimeDesc)
 	return out
 }
 
@@ -303,7 +276,9 @@ func SortInbox(entries []TaskEntry, group InboxGroup, seen *SeenTracker) []TaskE
 			out = append(out, e)
 		}
 	}
-	sortutil.SortInterface(inboxEntriesSorted{items: out, group: group})
+	slices.SortFunc(out, func(a, b TaskEntry) int {
+		return compareInboxEntries(group, a, b)
+	})
 	return out
 }
 
@@ -501,7 +476,7 @@ func EditAccess(t *Task, writable, busy, frozen bool) Access {
 // RunGroups groups runs ordered by notificationTime desc, folding same-local-day quiet runs.
 func RunGroups(runs []*Run, bounds CalendarBounds) []RunGroup {
 	ordered := slices.Clone(runs)
-	sortutil.SortInterface(runsByNotifyDesc(ordered))
+	slices.SortFunc(ordered, compareRunsByNotifyDesc)
 
 	groups := make([]RunGroup, 0, len(ordered))
 	quietByDay := make(map[string]*RunGroup)
@@ -550,7 +525,9 @@ func FinalAnswer(runID string, events []*v1.Event) string {
 		return ""
 	}
 	ordered := slices.Clone(events)
-	sortutil.SortInterface(eventsBySeq(ordered))
+	slices.SortFunc(ordered, func(a, b *v1.Event) int {
+		return cmp.Compare(a.GetSeq(), b.GetSeq())
+	})
 	start := -1
 	for i, e := range ordered {
 		if e != nil && e.GetUserMessage() != nil && e.GetOrigin().GetScheduledRunId() == runID {

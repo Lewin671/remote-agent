@@ -6,8 +6,9 @@ package security
 import (
 	"bytes"
 
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 // Projection builds the unauthenticated routing header projection from h.
@@ -49,7 +50,7 @@ func ToProtoEnvelope(w devicesec.Ciphertext) (*v1.Envelope, error) {
 	if _, err := w.MarshalBinary(); err != nil {
 		return nil, err
 	}
-	raw, err := Projection(h).Marshal()
+	raw, err := proto.Marshal(Projection(h))
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +66,7 @@ func ToProtoEnvelope(w devicesec.Ciphertext) (*v1.Envelope, error) {
 // FromProtoEnvelope validates unknown fields, header projection consistency, and
 // wire constraints before returning a devicesec.Ciphertext.
 func FromProtoEnvelope(env *v1.Envelope) (devicesec.Ciphertext, error) {
-	if env == nil || len(env.Header) > devicesec.MaxHeaderBytes || env.HasUnknown() {
+	if env == nil || len(env.Header) > devicesec.MaxHeaderBytes || devicesec.HasUnknownFields(env) {
 		return devicesec.Ciphertext{}, devicesec.ErrInvalid
 	}
 	w := devicesec.Ciphertext{
@@ -79,7 +80,7 @@ func FromProtoEnvelope(env *v1.Envelope) (devicesec.Ciphertext, error) {
 		return devicesec.Ciphertext{}, err
 	}
 	var projection v1.Header
-	if err := projection.Unmarshal(env.Header); err != nil || projection.HasUnknown() {
+	if err := proto.Unmarshal(env.Header, &projection); err != nil || devicesec.HasUnknownFields(&projection) {
 		return devicesec.Ciphertext{}, devicesec.ErrUntrusted
 	}
 	if !headersEqual(&projection, Projection(h)) {

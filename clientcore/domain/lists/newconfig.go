@@ -3,8 +3,8 @@ package lists
 import (
 	"slices"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // OfflineMachineOption describes an online fallback machine that has previously used a project.
@@ -48,7 +48,7 @@ func newInheritance(w *World, allProjects []*projectAgg, key string) *inheritanc
 			all = append(all, s)
 		}
 	}
-	sortutil.Sort(len(all), func(i, j int) bool { return CompareSession(all[i], all[j]) < 0 }, func(i, j int) { all[i], all[j] = all[j], all[i] })
+	slices.SortFunc(all, CompareSession)
 
 	var sure []*Session
 	var exitedCount int32
@@ -115,7 +115,7 @@ func agentSet(from *inheritance, agent v1.Agent, saved *v1.ProjectSettings) *v1.
 				continue
 			}
 			if s.Agent == want {
-				out := s.Clone()
+				out := proto.CloneOf(s)
 				out.Mode = v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED
 				return out
 			}
@@ -124,7 +124,7 @@ func agentSet(from *inheritance, agent v1.Agent, saved *v1.ProjectSettings) *v1.
 			}
 		}
 		if fallback != nil {
-			out := fallback.Clone()
+			out := proto.CloneOf(fallback)
 			out.Agent = want
 			out.Mode = v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED
 			return out
@@ -209,7 +209,7 @@ func ResolveProjectStart(w *World, key, pickMachineID string, pickAgent v1.Agent
 		for mid := range machinesByID {
 			projectMachines = append(projectMachines, mid)
 		}
-		sortutil.Sort(len(projectMachines), func(i, j int) bool { return compareUTF16(projectMachines[i], projectMachines[j]) < 0 }, func(i, j int) { projectMachines[i], projectMachines[j] = projectMachines[j], projectMachines[i] })
+		slices.SortFunc(projectMachines, compareUTF16)
 	}
 	res.ProjectMachines = projectMachines
 
@@ -298,7 +298,7 @@ func ResolveProjectStart(w *World, key, pickMachineID string, pickAgent v1.Agent
 		for mid := range machinesByID {
 			allIDs = append(allIDs, mid)
 		}
-		sortutil.Sort(len(allIDs), func(i, j int) bool { return compareUTF16(allIDs[i], allIDs[j]) < 0 }, func(i, j int) { allIDs[i], allIDs[j] = allIDs[j], allIDs[i] })
+		slices.SortFunc(allIDs, compareUTF16)
 		machineID = pickFallbackMachine(allIDs)
 	}
 	if machineID == "" {

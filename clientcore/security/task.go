@@ -4,9 +4,10 @@ import (
 	"errors"
 	"slices"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 type secEventKind uint8
@@ -403,26 +404,32 @@ func (e *Engine) fireRPC(method corev1.RelayRpcMethod, server, token string, req
 	e.waitRPC(method, server, token, reqBytes, nil, 0)
 }
 
-type wireMarshaler interface{ AppendMarshal([]byte) []byte }
-
-//go:noinline
-func (e *Engine) waitProtoRPC(method corev1.RelayRpcMethod, server, token string, msg wireMarshaler, task secTask) {
-	e.waitRPC(method, server, token, msg.AppendMarshal(nil), task, 0)
+func mustMarshal(m proto.Message) []byte {
+	b, err := proto.Marshal(m)
+	if err != nil {
+		panic(err)
+	}
+	return b
 }
 
 //go:noinline
-func (e *Engine) waitProtoRPCTimeout(method corev1.RelayRpcMethod, server, token string, msg wireMarshaler, timeoutMs int64, task secTask) uint64 {
-	return e.waitRPCTimeout(method, server, token, msg.AppendMarshal(nil), timeoutMs, task, 0)
+func (e *Engine) waitProtoRPC(method corev1.RelayRpcMethod, server, token string, msg proto.Message, task secTask) {
+	e.waitRPC(method, server, token, mustMarshal(msg), task, 0)
 }
 
 //go:noinline
-func (e *Engine) fireProtoRPC(method corev1.RelayRpcMethod, server, token string, msg wireMarshaler) {
-	e.fireRPC(method, server, token, msg.AppendMarshal(nil))
+func (e *Engine) waitProtoRPCTimeout(method corev1.RelayRpcMethod, server, token string, msg proto.Message, timeoutMs int64, task secTask) uint64 {
+	return e.waitRPCTimeout(method, server, token, mustMarshal(msg), timeoutMs, task, 0)
 }
 
 //go:noinline
-func (e *Engine) callAuthedProtoRPC(method corev1.RelayRpcMethod, server string, fgGen uint64, msg wireMarshaler, target taskTarget) {
-	e.callAuthedRpc(method, server, "", fgGen != 0, fgGen, msg.AppendMarshal(nil), target)
+func (e *Engine) fireProtoRPC(method corev1.RelayRpcMethod, server, token string, msg proto.Message) {
+	e.fireRPC(method, server, token, mustMarshal(msg))
+}
+
+//go:noinline
+func (e *Engine) callAuthedProtoRPC(method corev1.RelayRpcMethod, server string, fgGen uint64, msg proto.Message, target taskTarget) {
+	e.callAuthedRpc(method, server, "", fgGen != 0, fgGen, mustMarshal(msg), target)
 }
 
 //go:noinline

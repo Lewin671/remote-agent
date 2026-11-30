@@ -3,9 +3,10 @@ package app
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func seedTermHistoryCore() *Core {
@@ -80,11 +81,11 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 	}
 
 	// 2. Receive first page -> cancels timer, parses SGR runs once, opens reader.
-	rawPage, err := (&v1.TerminalHistoryPage{
+	rawPage, err := proto.Marshal((&v1.TerminalHistoryPage{
 		RequestId:  "th-1",
 		Lines:      []string{"\x1b[31mred\x1b[0m 中文"},
 		NextCursor: "cap:200",
-	}).Marshal()
+	}))
 	if err != nil {
 		t.Fatalf("marshal page: %v", err)
 	}

@@ -1,15 +1,16 @@
 package screens
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
@@ -632,8 +633,6 @@ type diagCandRow struct {
 	n int
 }
 
-type diagCandRows []diagCandRow
-
 func diagCandTypeRank(ct transport.CandType) int {
 	switch ct {
 	case transport.CandHost:
@@ -649,16 +648,6 @@ func diagCandTypeRank(ct transport.CandType) int {
 	}
 }
 
-func (r diagCandRows) Len() int      { return len(r) }
-func (r diagCandRows) Swap(i, j int) { r[i], r[j] = r[j], r[i] }
-func (r diagCandRows) Less(i, j int) bool {
-	ri, rj := diagCandTypeRank(r[i].k.Type), diagCandTypeRank(r[j].k.Type)
-	if ri != rj {
-		return ri < rj
-	}
-	return r[i].k.Class < r[j].k.Class
-}
-
 func diagFamilyText(t transport.Tally, fam transport.Family) *corev1.Text {
 	var rows []diagCandRow
 	for k, n := range t {
@@ -669,7 +658,12 @@ func diagFamilyText(t transport.Tally, fam transport.Family) *corev1.Text {
 	if len(rows) == 0 {
 		return text.Msg(text.KeyTransportDiagNone)
 	}
-	sortutil.SortInterface(diagCandRows(rows))
+	slices.SortFunc(rows, func(a, b diagCandRow) int {
+		if c := cmp.Compare(diagCandTypeRank(a.k.Type), diagCandTypeRank(b.k.Type)); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.k.Class, b.k.Class)
+	})
 	parts := make([]*corev1.Text, 0, len(rows))
 	for _, r := range rows {
 		parts = append(parts, text.Msg(text.KeyTransportDiagCand,

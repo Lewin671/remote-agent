@@ -7,11 +7,10 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 type sfKey struct {
@@ -1277,7 +1276,7 @@ func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 			if len(activeKeys) == 0 {
 				return
 			}
-			sortutil.Strings(activeKeys)
+			slices.Sort(activeKeys)
 			stepPrev, ctx := c.m.sync.BeginStep()
 			for _, tk := range activeKeys {
 				if key, ok := parseSFTimerKey(tk); ok {
@@ -1328,7 +1327,7 @@ func (c *Core) reconcileSharedFileDownloads(effects *[]*corev1.Effect, dirty *sy
 	if len(ordered) == 0 {
 		return
 	}
-	sortutil.Strings(ordered)
+	slices.Sort(ordered)
 
 	stepPrev, ctx := c.m.sync.BeginStep()
 	var extraEffects []*corev1.Effect

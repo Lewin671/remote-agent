@@ -92,11 +92,13 @@ jobs:
           python3 scripts/i18n.py lint
       - name: Release policy tests
         run: python3 -m unittest discover -s scripts -p '*_test.py'
-      - name: Lite protobuf generation drift check
+      - name: Protobuf generation drift check
         run: |
           go install github.com/bufbuild/buf/cmd/buf@v1.73.0
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.0
           export PATH="$(go env GOPATH)/bin:$PATH"
-          python3 scripts/core/check_lite_gen.py
+          python3 scripts/core/check_proto_gen.py
       - name: Go tests
         # The restored build cache also holds test results; a release runs them.
         run: |
@@ -144,7 +146,7 @@ jobs:
         id: core-web-cache
         with:
           path: build/core/web
-          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached web core timestamp
         if: steps.core-web-cache.outputs.cache-hit == 'true'
         run: touch build/core/web/core.wasm
@@ -201,7 +203,7 @@ jobs:
         id: core-web-cache
         with:
           path: build/core/web
-          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached web core timestamp
         if: steps.core-web-cache.outputs.cache-hit == 'true'
         run: touch build/core/web/core.wasm
@@ -316,7 +318,7 @@ jobs:
         id: core-android-cache
         with:
           path: build/core/android
-          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android core AAR timestamp
         if: steps.core-android-cache.outputs.cache-hit == 'true'
         run: touch build/core/android/corebind.aar
@@ -324,7 +326,7 @@ jobs:
         id: core-android-host-cache
         with:
           path: build/core/android-host
-          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android host JNI timestamp
         if: steps.core-android-host-cache.outputs.cache-hit == 'true'
         run: touch build/core/android-host/libgojni.so
@@ -398,7 +400,7 @@ jobs:
         id: core-android-cache
         with:
           path: build/core/android
-          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android core AAR timestamp
         if: steps.core-android-cache.outputs.cache-hit == 'true'
         run: touch build/core/android/corebind.aar
@@ -485,14 +487,14 @@ jobs:
         id: core-ios-cache
         with:
           path: build/core/ios
-          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Corebind timestamp
         if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/RemoteAgentCore/.build
-          key: spm-core-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: spm-core-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
           restore-keys: spm-core-${{ runner.os }}-
       - name: Build Corebind.xcframework and validate localization
         run: |
@@ -534,14 +536,14 @@ jobs:
         id: core-ios-cache
         with:
           path: build/core/ios
-          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Corebind timestamp
         if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/RemoteAgentCore/.build
-          key: spm-core-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'clientcore/**', 'proto/**', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: spm-core-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
           restore-keys: spm-core-${{ runner.os }}-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

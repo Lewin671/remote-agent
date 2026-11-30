@@ -1,19 +1,20 @@
 package screens
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/quota"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/usage"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 // MachineSettingsExtra holds per-machine transient and UI-owned settings state in Core.
@@ -74,7 +75,7 @@ type MachineLatencySnapshot struct {
 	SampleCount int
 	MinTotalMs  int64
 	MaxTotalMs  int64
-	ErrorText        *corev1.Text
+	ErrorText   *corev1.Text
 }
 
 // UpdateState holds shell-reported client release check/download state.
@@ -162,13 +163,8 @@ func machineDirectInputs(st *State, _ *SettingsExtra, machineID string) (bool, *
 	return true, nil
 }
 
-type settingsMachinesSorted struct {
-	list    []*lists.Machine
-	removed bool
-}
-
-func (s settingsMachinesSorted) rank(m *lists.Machine) int {
-	if m.Archived || s.removed {
+func settingsMachineRank(m *lists.Machine, removed bool) int {
+	if m.Archived || removed {
 		return 2
 	}
 	if lists.MachineReachable(m) {
@@ -177,19 +173,16 @@ func (s settingsMachinesSorted) rank(m *lists.Machine) int {
 	return 1
 }
 
-func (s settingsMachinesSorted) Len() int      { return len(s.list) }
-func (s settingsMachinesSorted) Swap(i, j int) { s.list[i], s.list[j] = s.list[j], s.list[i] }
-func (s settingsMachinesSorted) Less(i, j int) bool {
-	ri, rj := s.rank(s.list[i]), s.rank(s.list[j])
-	if ri != rj {
-		return ri < rj
+func compareSettingsMachines(removed bool, a, b *lists.Machine) int {
+	if c := cmp.Compare(settingsMachineRank(a, removed), settingsMachineRank(b, removed)); c != 0 {
+		return c
 	}
-	ni := strings.ToLower(lists.MachineName(s.list[i], s.list[i].ID))
-	nj := strings.ToLower(lists.MachineName(s.list[j], s.list[j].ID))
-	if ni != nj {
-		return ni < nj
+	na := strings.ToLower(lists.MachineName(a, a.ID))
+	nb := strings.ToLower(lists.MachineName(b, b.ID))
+	if c := cmp.Compare(na, nb); c != 0 {
+		return c
 	}
-	return s.list[i].ID < s.list[j].ID
+	return cmp.Compare(a.ID, b.ID)
 }
 
 func isReadDirectActive(online, unlinked, archived bool, mismatch int32, report *corev1.DirectRouteReport) bool {
@@ -223,7 +216,9 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 	}
 	clientVer := st.World.ClientVersion
 	removed := st.Removed || syncView.Removed
-	sortutil.SortInterface(settingsMachinesSorted{list: sorted, removed: removed})
+	slices.SortFunc(sorted, func(a, b *lists.Machine) int {
+		return compareSettingsMachines(removed, a, b)
+	})
 
 	var inDir map[string]bool
 	if len(syncView.Devices) > 0 {

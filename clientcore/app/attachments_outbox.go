@@ -6,12 +6,11 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 func (c *Core) protectTransfer(machineID, transferID, owner string) {
@@ -1334,7 +1333,7 @@ func (c *Core) pruneSettledOutboxRecords(ctx *sync.StepContext, effects *[]*core
 	for sid := range mgr.outboxBySession {
 		sids = append(sids, sid)
 	}
-	sortutil.Strings(sids)
+	slices.Sort(sids)
 
 	for _, sid := range sids {
 		snap := c.m.sync.SessionSnapshot(sid)
@@ -1693,7 +1692,7 @@ func (c *Core) handleDraftClearAll(ctx *sync.StepContext) []*corev1.Effect {
 	for k := range mgr.drafts {
 		draftKeys = append(draftKeys, k)
 	}
-	sortutil.Strings(draftKeys)
+	slices.Sort(draftKeys)
 	for _, k := range draftKeys {
 		d := mgr.drafts[k]
 		if d == nil {

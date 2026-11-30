@@ -3,9 +3,10 @@ package app
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestMachineStatusWatchStartsPollOnceMachineBecomesOnline(t *testing.T) {
@@ -82,7 +83,7 @@ func TestMachineStatusWatchStartsPollOnceMachineBecomesOnline(t *testing.T) {
 	for _, eff := range batch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil && dc.MachineId == "m-1" {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetGetMachineStatus() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetGetMachineStatus() != nil {
 				dispatched = true
 			}
 		}
@@ -176,7 +177,7 @@ func TestMachineStatusWatchBeforeConnectedStartsPollOnStreamReady(t *testing.T) 
 	for _, eff := range readyBatch.Effects {
 		if dc := eff.GetDispatchCommand(); dc != nil && dc.MachineId == "m-1" {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil && cmd.GetGetMachineStatus() != nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetGetMachineStatus() != nil {
 				dispatched = true
 			}
 		}

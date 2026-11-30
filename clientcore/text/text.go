@@ -2,7 +2,7 @@
 package text
 
 import (
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 // Plain constructs a literal Text rendered verbatim without translation.

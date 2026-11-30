@@ -1,14 +1,17 @@
 package sync
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/security"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 type eventFetchPhase uint8
@@ -368,7 +371,7 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 			continue
 		}
 		var se v1.StoredEvent
-		if err := se.Unmarshal(raw); err != nil {
+		if err := proto.Unmarshal(raw, &se); err != nil {
 			e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
 			return
 		}
@@ -591,7 +594,7 @@ func (e *Engine) emitGetEvents(ctx *StepContext, sid string, b *EventBuffer, aft
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.GetEventsRequest{SessionId: sid, AfterSeq: after, Limit: EventsPageLimit}).AppendMarshal(nil),
+		mustMarshal((&v1.GetEventsRequest{SessionId: sid, AfterSeq: after, Limit: EventsPageLimit})),
 		&pendingRelayRpc{kind: relayRpcEvents, opID: b.activeFetchOpID, sid: sid},
 	)
 }
@@ -773,7 +776,7 @@ func (e *Engine) handleDirectEvents(ctx *StepContext, ev *corev1.DirectEventsRec
 			continue
 		}
 		var env v1.Envelope
-		if err := env.Unmarshal(raw); err != nil {
+		if err := proto.Unmarshal(raw, &env); err != nil {
 			continue
 		}
 		items = append(items, security.OpenItem{
@@ -850,7 +853,7 @@ func (e *Engine) ingestDecodedEvents(
 		if ev == nil {
 			ev = &v1.Event{Seq: pe.Seq}
 		} else if ev.Seq == 0 {
-			ev = ev.Clone()
+			ev = proto.CloneOf(ev)
 			ev.Seq = pe.Seq
 		}
 
@@ -942,7 +945,7 @@ func (e *Engine) ingestDecodedEvents(
 			if se == nil {
 				continue
 			}
-			if b, err := se.Marshal(); err == nil && len(b) > 0 {
+			if b, err := proto.Marshal(se); err == nil && len(b) > 0 {
 				rawBytes = append(rawBytes, b)
 			}
 		}
@@ -987,12 +990,6 @@ type idleEntry struct {
 	buf *EventBuffer
 }
 
-type idleEntriesByUsedAt []idleEntry
-
-func (s idleEntriesByUsedAt) Len() int           { return len(s) }
-func (s idleEntriesByUsedAt) Less(i, j int) bool { return s[i].buf.usedAtMs < s[j].buf.usedAtMs }
-func (s idleEntriesByUsedAt) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
-
 func (e *Engine) trimHistory(ctx *StepContext) {
 	if e.demoMode {
 		for sid := range e.buffers {
@@ -1011,7 +1008,9 @@ func (e *Engine) trimHistory(ctx *StepContext) {
 		idle = append(idle, idleEntry{sid: sid, buf: b})
 		totalBytes += b.approxBytes
 	}
-	sortutil.SortInterface(idleEntriesByUsedAt(idle))
+	slices.SortFunc(idle, func(a, b idleEntry) int {
+		return cmp.Compare(a.buf.usedAtMs, b.buf.usedAtMs)
+	})
 	count := len(idle)
 	for _, it := range idle {
 		missingSession := e.sessions[it.sid] == nil

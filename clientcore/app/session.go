@@ -10,11 +10,12 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 type sessionSlotKind uint8
@@ -644,7 +645,7 @@ func (c *Core) submitPlanPreflight(
 		sessionID: sid,
 		machineID: machineID,
 		slotKey:   slotKey,
-		command:   cmd.Clone(),
+		command:   proto.CloneOf(cmd),
 		shownSeq:  ap.ObservedEventSeq,
 		shownHash: slices.Clone(ap.ObservedScreenHash),
 	}
@@ -707,7 +708,7 @@ func (c *Core) settlePlanPreflight(
 			setPlanPreflightFailed(rec, "failed_precondition", text.Msg(text.KeyErrorsThePlanDisplayChangedReviewItAgain))
 			store.pendingDirty = true
 		} else {
-			cmd := pf.command.Clone()
+			cmd := proto.CloneOf(pf.command)
 			if ap := cmd.GetAnswerPlan(); ap != nil {
 				ap.ObservedEventSeq = fresh.PlanEventSeq
 				ap.ObservedScreenHash = slices.Clone(fresh.PlanScreenHash)

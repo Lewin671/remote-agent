@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // SkeletonNote marks terminal-only skeleton events and rewritten oversized IDs.
@@ -352,7 +352,7 @@ func ApprovalCallIDs(events []*v1.Event, resolved map[string]*ResolvedApproval) 
 }
 
 func retainInputDetails(st, before *v1.InputState) *v1.InputState {
-	res := st.Clone()
+	res := proto.CloneOf(st)
 	if before != nil {
 		if res.Mode == v1.SendMode_SEND_MODE_UNSPECIFIED {
 			res.Mode = before.Mode
@@ -424,6 +424,6 @@ func sortedSeqs(m map[uint64]struct{}) []uint64 {
 	for k := range m {
 		out = append(out, k)
 	}
-	sortutil.Uint64s(out)
+	slices.Sort(out)
 	return out
 }

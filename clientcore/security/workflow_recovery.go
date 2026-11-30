@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"slices"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 func mapWireRecoveryPhase(p v1.GetRecoveryContextResponse_Phase) corev1.SecurityRecoveryPhase {
@@ -93,7 +93,7 @@ func (t *fetchRecoveryCtxTask) step(e *Engine, ev *secEvent) error {
 			}
 		}
 		var cr v1.GetRecoveryChallengeResponse
-		if cr.Unmarshal(ev.bytes) != nil || len(cr.Challenge) == 0 {
+		if proto.Unmarshal(ev.bytes, &cr) != nil || len(cr.Challenge) == 0 {
 			return devicesec.ErrInvalid
 		}
 		t.challenge = cr.Challenge
@@ -113,7 +113,7 @@ func (t *fetchRecoveryCtxTask) step(e *Engine, ev *secEvent) error {
 		t.sendContextRPC(e, ev.bytes)
 	case recCtxFetch:
 		var resp v1.GetRecoveryContextResponse
-		if resp.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &resp) != nil {
 			return devicesec.ErrInvalid
 		}
 		if !t.verifyChain {
@@ -438,7 +438,7 @@ func (t *signRecoveryDraftTask) step(e *Engine, ev *secEvent) error {
 		if err != nil {
 			return err
 		}
-		reqBytes, err := (&v1.SubmitRecoveryRequest{Statement: proofBytes, State: targetBytes}).Marshal()
+		reqBytes, err := proto.Marshal((&v1.SubmitRecoveryRequest{Statement: proofBytes, State: targetBytes}))
 		if err != nil {
 			return err
 		}
@@ -507,7 +507,7 @@ func (t *continueRecoverySigningTask) step(e *Engine, ev *secEvent) error {
 		t.submitSigned(e, ev.op)
 	case contRecSubmitRPC:
 		var sr v1.SubmitRecoveryResponse
-		if sr.Unmarshal(ev.bytes) != nil || sr.RecoveryId == "" {
+		if proto.Unmarshal(ev.bytes, &sr) != nil || sr.RecoveryId == "" {
 			return devicesec.ErrInvalid
 		}
 		nextDraft := *t.op.Recovery
@@ -574,7 +574,7 @@ func (t *resumeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		t.fetchContext(e, op)
 	case resumeRecSubmitRPC:
 		var sr v1.SubmitRecoveryResponse
-		if sr.Unmarshal(ev.bytes) != nil || sr.RecoveryId == "" {
+		if proto.Unmarshal(ev.bytes, &sr) != nil || sr.RecoveryId == "" {
 			return devicesec.ErrInvalid
 		}
 		nextDraft := *t.op.Recovery
@@ -745,7 +745,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		nextDraft := *t.op.Recovery
-		nextDraft.CompleteRequest = (&v1.CompleteRecoveryRequest{RecoveryId: t.op.Recovery.RecoveryID, Signature: ev.bytes}).AppendMarshal(nil)
+		nextDraft.CompleteRequest = mustMarshal((&v1.CompleteRecoveryRequest{RecoveryId: t.op.Recovery.RecoveryID, Signature: ev.bytes}))
 		nextOp := *t.op
 		nextOp.Recovery, t.stage = &nextDraft, compRecSave
 		e.saveOperationCAS(t.op, &nextOp, parentTarget(t, 0))
@@ -753,7 +753,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		t.callComplete(e, ev.op)
 	case compRecRPC:
 		var resp v1.CompleteRecoveryResponse
-		if resp.Unmarshal(ev.bytes) != nil || resp.DeviceId != t.op.MemberID {
+		if proto.Unmarshal(ev.bytes, &resp) != nil || resp.DeviceId != t.op.MemberID {
 			return devicesec.ErrUntrusted
 		}
 		t.stage = compRecLogin
@@ -786,7 +786,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 			if _, stillMember := t.targetState.Core.Member(retiring); stillMember {
 				if len(curOp.Recovery.RetirementRequest) > 0 {
 					var rr v1.PutSecurityStateRequest
-					if rr.Unmarshal(curOp.Recovery.RetirementRequest) == nil && len(rr.States) == 1 {
+					if proto.Unmarshal(curOp.Recovery.RetirementRequest, &rr) == nil && len(rr.States) == 1 {
 						if rs, rErr := devicesec.ParseState(rr.States[0].State); rErr == nil {
 							t.publishRetirement(e, rs, rr.States[0].State, rr.Lease, curOp.Recovery.RetirementRequest)
 							return nil
@@ -811,7 +811,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 			}
 		}
 		removed := append(slices.Clone(t.targetState.Core.Removed), t.retiring)
-		sortutil.Strings(removed)
+		slices.Sort(removed)
 		rNow := max(t.signAt, t.targetState.Core.IssuedAt)
 		t.retNow, t.retSecret = rNow, retSecret
 		copy(secret32[:], t.op.Recovery.Secret)
@@ -827,7 +827,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		e.buildAndSignLease(*ev.state, keyCandEd, t.op.Recovery.EdSlot, t.retNow, parentTarget(t, 0))
 	case compRecRetLease:
 		retLeaseRaw, _ := ev.lease.MarshalBinary()
-		putRetBytes := (&v1.PutSecurityStateRequest{States: []*v1.SecurityState{{State: t.retStateRaw}}, Lease: retLeaseRaw}).AppendMarshal(nil)
+		putRetBytes := mustMarshal((&v1.PutSecurityStateRequest{States: []*v1.SecurityState{{State: t.retStateRaw}}, Lease: retLeaseRaw}))
 		t.contentKeys = append(t.contentKeys, ContentKeyEntry{Epoch: t.retState.Core.ContentEpoch, Secret: t.retSecret})
 		zeroBytes(t.retSecret[:])
 		nextDraft := *t.op.Recovery

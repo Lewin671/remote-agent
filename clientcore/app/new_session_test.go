@@ -4,9 +4,10 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestNewSessionProjectAddAndLatePrefsReloadModels(t *testing.T) {
@@ -72,7 +73,7 @@ func TestNewSessionProjectAddAndLatePrefsReloadModels(t *testing.T) {
 			continue
 		}
 		var cmd v1.Command
-		if err := cmd.Unmarshal(dc.CommandBytes); err != nil {
+		if err := proto.Unmarshal(dc.CommandBytes, &cmd); err != nil {
 			t.Fatalf("unmarshal command: %v", err)
 		}
 		if lm := cmd.GetListModels(); lm != nil && lm.Agent == v1.Agent_AGENT_CLAUDE {

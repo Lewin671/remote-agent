@@ -3,8 +3,8 @@ package sync
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
@@ -442,11 +442,11 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 	e.connStep = world.ConnectStepEstablishingPush
 	legID := e.allocLegID()
 	e.legID = legID
-	helloFrame := (&v1.PeerFrame{
+	helloFrame := mustMarshal((&v1.PeerFrame{
 		Kind: &v1.PeerFrame_Hello{
 			Hello: &v1.StreamHello{Token: ev.Token},
 		},
-	}).AppendMarshal(nil)
+	}))
 	ctx.emit(&corev1.Effect{
 		Effect: &corev1.Effect_OpenStream{
 			OpenStream: &corev1.OpenStreamEffect{

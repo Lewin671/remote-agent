@@ -6,9 +6,10 @@ import (
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -311,14 +312,14 @@ type PollObserver interface {
 }
 
 type workflowState struct {
-	server              string
-	foreground          bool
-	fgGen               uint64
-	bootstrapped        bool
-	bootstrapInvalid    bool
-	bootstrapErrReason  WorkflowReason
-	bootstrapError      string
-	legacyRepairNotice  bool
+	server             string
+	foreground         bool
+	fgGen              uint64
+	bootstrapped       bool
+	bootstrapInvalid   bool
+	bootstrapErrReason WorkflowReason
+	bootstrapError     string
+	legacyRepairNotice bool
 
 	cachedToken        string
 	tokenExpiresMs     int64
@@ -1520,7 +1521,7 @@ func (t *loginTokenTask) step(e *Engine, ev *secEvent) error {
 	switch t.stage {
 	case loginStageChallenge:
 		var chal v1.GetChallengeResponse
-		if chal.Unmarshal(ev.bytes) != nil || len(chal.Challenge) == 0 {
+		if proto.Unmarshal(ev.bytes, &chal) != nil || len(chal.Challenge) == 0 {
 			return devicesec.ErrInvalid
 		}
 		if fg != 0 {
@@ -1549,7 +1550,7 @@ func (t *loginTokenTask) step(e *Engine, ev *secEvent) error {
 		)
 	case loginStageLogin:
 		var lr v1.LoginResponse
-		if lr.Unmarshal(ev.bytes) != nil || lr.Token == "" {
+		if proto.Unmarshal(ev.bytes, &lr) != nil || lr.Token == "" {
 			return devicesec.ErrInvalid
 		}
 		if t.cacheResult {

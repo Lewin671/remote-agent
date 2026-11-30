@@ -10,48 +10,28 @@ import (
 	"strconv"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
-	stdcorev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
-	stdtimestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func stdEventToLite(t testing.TB, raw json.RawMessage) *v1.Event {
 	t.Helper()
-	var std stdv1.Event
-	if err := protojson.Unmarshal(raw, &std); err != nil {
+	var ev v1.Event
+	if err := protojson.Unmarshal(raw, &ev); err != nil {
 		t.Fatal(err)
 	}
-	wire, err := proto.Marshal(&std)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lite v1.Event
-	if err := lite.Unmarshal(wire); err != nil {
-		t.Fatal(err)
-	}
-	return &lite
+	return &ev
 }
 
 func stdLiveToLite(t testing.TB, raw json.RawMessage) *v1.LiveSnapshot {
 	t.Helper()
-	var std stdv1.LiveSnapshot
-	if err := protojson.Unmarshal(raw, &std); err != nil {
+	var snap v1.LiveSnapshot
+	if err := protojson.Unmarshal(raw, &snap); err != nil {
 		t.Fatal(err)
 	}
-	wire, err := proto.Marshal(&std)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lite v1.LiveSnapshot
-	if err := lite.Unmarshal(wire); err != nil {
-		t.Fatal(err)
-	}
-	return &lite
+	return &snap
 }
 
 func normalizeForVectors(s *State) map[string]any {
@@ -532,287 +512,6 @@ func TestAdditionalProjectionRules(t *testing.T) {
 	})
 }
 
-// TestLiteWireCompatibility verifies standard protobuf <-> lite protobuf wire compatibility
-// across representative features: Timestamp, oneof, optional scalars, bytes, enum, repeated, and map.
-// Direction-only types are tested in their generated direction (Unmarshal for inbound, Marshal/Size for outbound).
-func TestLiteWireCompatibility(t *testing.T) {
-	exitCode := int32(0)
-	usedPct := float64(42.5)
-	totalBytes := uint64(4096)
-
-	roundTripCases := []struct {
-		name string
-		std  proto.Message
-		lite interface {
-			Marshal() ([]byte, error)
-			Unmarshal([]byte) error
-		}
-		freshStd func() proto.Message
-	}{
-		{
-			name: "event-tool-call-oneof-optional-timestamp-bytes",
-			std: &stdv1.Event{
-				Seq:       42,
-				SessionId: "s-wire",
-				Time:      &stdtimestamppb.Timestamp{Seconds: 1700000123, Nanos: 456000000},
-				TurnId:    "t-1",
-				Origin: &stdv1.Origin{
-					Kind:               stdv1.OriginKind_ORIGIN_KIND_CLIENT,
-					DeviceId:           "dev-1",
-					RequestId:          "req-1",
-					ObservedEventSeq:   41,
-					ObservedScreenHash: []byte{1, 2, 3, 4},
-				},
-				Kind: &stdv1.Event_ToolCall{
-					ToolCall: &stdv1.ToolCall{
-						CallId:          "call-1",
-						Kind:            stdv1.ToolKind_TOOL_KIND_COMMAND,
-						Title:           "go test ./...",
-						ExitCode:        &exitCode,
-						DurationMs:      1250,
-						Background:      stdv1.ToolBackground_TOOL_BACKGROUND_TIMED_OUT,
-						OutputTruncated: true,
-						SharedFiles: []*stdv1.SharedFile{
-							{FileId: "f1", Name: "out.log", SizeBytes: 128, Sha256: []byte{0xaa, 0xbb}},
-						},
-					},
-				},
-			},
-			lite:     &v1.Event{},
-			freshStd: func() proto.Message { return &stdv1.Event{} },
-		},
-		{
-			name: "token-usage-double-nested",
-			std: &stdv1.Event{
-				Seq: 9,
-				Kind: &stdv1.Event_TokenUsage{
-					TokenUsage: &stdv1.TokenUsage{
-						InputTokens:     1000,
-						OutputTokens:    200,
-						LastTotalTokens: 1200,
-						ContextWindow:   200000,
-						PrimaryLimit:    &stdv1.RateLimit{UsedPercent: 37.5, WindowMinutes: 300, ResetsAt: 1700009999},
-					},
-				},
-			},
-			lite:     &v1.Event{},
-			freshStd: func() proto.Message { return &stdv1.Event{} },
-		},
-		{
-			name: "machine-capabilities-packed-enum",
-			std: &stdv1.MachineCapabilities{
-				ImageUpload:    true,
-				FileUpload:     true,
-				MaxUploadBytes: 10485760,
-				MaxChunkBytes:  65536,
-				UploadFormats: []stdv1.ImageFormat{
-					stdv1.ImageFormat_IMAGE_FORMAT_PNG,
-					stdv1.ImageFormat_IMAGE_FORMAT_WEBP,
-				},
-			},
-			lite:     &v1.MachineCapabilities{},
-			freshStd: func() proto.Message { return &stdv1.MachineCapabilities{} },
-		},
-		{
-			name: "answer-question-packed-int32-optional",
-			std: &stdv1.AnswerQuestionRequest{
-				SessionId:        "s1",
-				QuestionId:       "q1",
-				Option:           -1,
-				QuestionIndex:    &exitCode,
-				Options:          []int32{0, 1, -2, 100},
-				ObservedEventSeq: 77,
-			},
-			lite:     &v1.AnswerQuestionRequest{},
-			freshStd: func() proto.Message { return &stdv1.AnswerQuestionRequest{} },
-		},
-		{
-			name:     "maps-string-scalar",
-			std:      &stdv1.CreateSessionRequest{Cwd: "/w", Env: map[string]string{"A": "1", "B": ""}},
-			lite:     &v1.CreateSessionRequest{},
-			freshStd: func() proto.Message { return &stdv1.CreateSessionRequest{} },
-		},
-		{
-			name: "nested-project-prefs",
-			std: &stdv1.ProjectPrefs{
-				Schema:    1,
-				Pinned:    []*stdv1.ProjectPref{{Path: "/repo", SinceMs: 123456}},
-				RecentOps: []string{"op-1", "op-2"},
-				Settings: []*stdv1.ProjectSettings{
-					{
-						Path:      "/repo",
-						Agent:     stdv1.Agent_AGENT_CLAUDE,
-						MachineId: "m-1",
-						UpdatedMs: 999,
-						Agents: []*stdv1.AgentSettings{
-							{Agent: stdv1.Agent_AGENT_CLAUDE, Model: "opus", Effort: "high", Mode: stdv1.ApprovalMode_APPROVAL_MODE_AUTO, StandardContext: true},
-						},
-					},
-				},
-			},
-			lite:     &v1.ProjectPrefs{},
-			freshStd: func() proto.Message { return &stdv1.ProjectPrefs{} },
-		},
-	}
-
-	for _, tc := range roundTripCases {
-		t.Run(tc.name, func(t *testing.T) {
-			wire, err := proto.Marshal(tc.std)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := tc.lite.Unmarshal(wire); err != nil {
-				t.Fatal(err)
-			}
-			roundWire, err := tc.lite.Marshal()
-			if err != nil {
-				t.Fatal(err)
-			}
-			gotStd := tc.freshStd()
-			if err := proto.Unmarshal(roundWire, gotStd); err != nil {
-				t.Fatal(err)
-			}
-			if !proto.Equal(tc.std, gotStd) {
-				t.Fatalf("round-trip mismatch:\ngot:  %v\nwant: %v", gotStd, tc.std)
-			}
-		})
-	}
-
-	t.Run("shared-file-chunk-bytes-optional-fixed64", func(t *testing.T) {
-		std := &stdv1.GetSharedFileChunkResponse{
-			Data:       []byte("hello"),
-			TotalBytes: &totalBytes,
-		}
-		wire, err := proto.Marshal(std)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var lite v1.GetSharedFileChunkResponse
-		if err := lite.Unmarshal(wire); err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(lite.Data, std.Data) || lite.TotalBytes == nil || *lite.TotalBytes != totalBytes {
-			t.Fatalf("decoded GetSharedFileChunkResponse mismatch: %+v", lite)
-		}
-	})
-
-	t.Run("quota-window-optional-double", func(t *testing.T) {
-		std := &stdv1.QuotaWindow{
-			Name:          "five_hour",
-			UsedPercent:   &usedPct,
-			ResetsAtMs:    1700005000000,
-			WindowMinutes: 300,
-		}
-		wire, err := proto.Marshal(std)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var lite v1.QuotaWindow
-		if err := lite.Unmarshal(wire); err != nil {
-			t.Fatal(err)
-		}
-		if lite.Name != "five_hour" || lite.UsedPercent == nil || *lite.UsedPercent != usedPct ||
-			lite.ResetsAtMs != 1700005000000 || lite.WindowMinutes != 300 {
-			t.Fatalf("decoded QuotaWindow mismatch: %+v", lite)
-		}
-	})
-
-	t.Run("entropy-packed-double", func(t *testing.T) {
-		std := &stdcorev1.EntropyProvided{
-			RandomIds:   []string{"id1", "id2"},
-			UnitFloats:  []float64{0.0, 0.25, 0.75, 1.0},
-			RandomBytes: []byte{1, 2, 3, 4},
-		}
-		wire, err := proto.Marshal(std)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var lite corev1.EntropyProvided
-		if err := lite.Unmarshal(wire); err != nil {
-			t.Fatal(err)
-		}
-		if !reflect.DeepEqual(lite.RandomIds, std.RandomIds) || !reflect.DeepEqual(lite.UnitFloats, std.UnitFloats) || !bytes.Equal(lite.RandomBytes, std.RandomBytes) {
-			t.Fatalf("decoded EntropyProvided mismatch: %+v", lite)
-		}
-	})
-
-	marshalCases := []struct {
-		name string
-		lite interface {
-			Marshal() ([]byte, error)
-		}
-		want     proto.Message
-		freshStd func() proto.Message
-	}{
-		{
-			name: "deep-nested-viewmodel-home",
-			lite: &corev1.ViewModel{
-				View: &corev1.ViewModel_Home{
-					Home: &corev1.HomeViewModel{
-						Headline: &corev1.HomeHeadlineView{
-							Title: &corev1.Text{
-								Key: "home.running",
-								Args: []*corev1.TextArg{
-									{Name: "count", Value: &corev1.TextArg_IntValue{IntValue: 3}},
-									{Name: "sub", Value: &corev1.TextArg_TextValue{TextValue: &corev1.Text{Key: "common.ok"}}},
-								},
-							},
-						},
-						Running: []*corev1.SessionRowView{
-							{
-								SessionId:  "s-1",
-								Title:      &corev1.Text{Key: "common.plain", Args: []*corev1.TextArg{{Name: "value", Value: &corev1.TextArg_StrValue{StrValue: "Fix bug"}}}},
-								SecondLine: &corev1.Text{Key: "status.running"},
-								Agent:      v1.Agent_AGENT_CODEX,
-							},
-						},
-					},
-				},
-			},
-			want: &stdcorev1.ViewModel{
-				View: &stdcorev1.ViewModel_Home{
-					Home: &stdcorev1.HomeViewModel{
-						Headline: &stdcorev1.HomeHeadlineView{
-							Title: &stdcorev1.Text{
-								Key: "home.running",
-								Args: []*stdcorev1.TextArg{
-									{Name: "count", Value: &stdcorev1.TextArg_IntValue{IntValue: 3}},
-									{Name: "sub", Value: &stdcorev1.TextArg_TextValue{TextValue: &stdcorev1.Text{Key: "common.ok"}}},
-								},
-							},
-						},
-						Running: []*stdcorev1.SessionRowView{
-							{
-								SessionId:  "s-1",
-								Title:      &stdcorev1.Text{Key: "common.plain", Args: []*stdcorev1.TextArg{{Name: "value", Value: &stdcorev1.TextArg_StrValue{StrValue: "Fix bug"}}}},
-								SecondLine: &stdcorev1.Text{Key: "status.running"},
-								Agent:      stdv1.Agent_AGENT_CODEX,
-							},
-						},
-					},
-				},
-			},
-			freshStd: func() proto.Message { return &stdcorev1.ViewModel{} },
-		},
-	}
-
-	for _, tc := range marshalCases {
-		t.Run(tc.name, func(t *testing.T) {
-			wire, err := tc.lite.Marshal()
-			if err != nil {
-				t.Fatal(err)
-			}
-			gotStd := tc.freshStd()
-			if err := proto.Unmarshal(wire, gotStd); err != nil {
-				t.Fatal(err)
-			}
-			if !proto.Equal(tc.want, gotStd) {
-				t.Fatalf("marshal mismatch:\ngot:  %v\nwant: %v", gotStd, tc.want)
-			}
-		})
-	}
-}
-
 func BenchmarkDerive10K(b *testing.B) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "projection", "vectors.json"))
 	if err != nil {
@@ -842,9 +541,9 @@ func BenchmarkDerive10K(b *testing.B) {
 	events := make([]*v1.Event, target)
 	for i := 0; i < target; i++ {
 		src := longest[i%len(longest)]
-		cp := *src
+		cp := proto.CloneOf(src)
 		cp.Seq = uint64(i + 1)
-		events[i] = &cp
+		events[i] = cp
 	}
 
 	b.ResetTimer()

@@ -10,13 +10,11 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
@@ -306,7 +304,7 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 			legID = os.LegId
 		}
 		if sr := eff.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
-			emptyStatesRaw, _ := proto.Marshal(&stdv1.GetSecurityStatesResponse{HeadEpoch: s1.Core.Epoch})
+			emptyStatesRaw, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: s1.Core.Epoch})
 			h.step(&corev1.Event{
 				Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: sr.OpId, ResponseBytes: emptyStatesRaw}},
 			})
@@ -328,12 +326,12 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 			}
 		}
 	}
-	mMeta := (&v1.MachineMeta{
+	mMeta := mustMarshal((&v1.MachineMeta{
 		Hostname:        "Workstation",
 		ProtocolVersion: PeerVersion,
 		Capabilities:    &v1.MachineCapabilities{ImageUpload: true, FileUpload: true},
-	}).AppendMarshal(nil)
-	sMeta := (&v1.Session{Id: sessionID, Cwd: "/tmp/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}).AppendMarshal(nil)
+	}))
+	sMeta := mustMarshal((&v1.Session{Id: sessionID, Cwd: "/tmp/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}))
 	seed := bytes.Repeat([]byte{0x42}, 32)
 	h.step(&corev1.Event{
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -418,7 +416,7 @@ func (h *directSyncHarness) sealDirectEvent(sid string, seq uint64, signer *dire
 		x:    signer.xPriv,
 		xPub: signer.xPub,
 	}
-	evRaw := (&v1.Event{Seq: seq, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "e"}}}).AppendMarshal(nil)
+	evRaw := mustMarshal((&v1.Event{Seq: seq, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "e"}}}))
 	return sealWireObj(h.t, actor, h.domain, s1, sec, seed, evRaw, devicesec.Event, h.daemon.id, sid, "", seq)
 }
 
@@ -440,12 +438,13 @@ func (h *directSyncHarness) sealCommandResult(reqID, sid, out, reason string) *v
 		x:    h.daemon.xPriv,
 		xPub: h.daemon.xPub,
 	}
-	var resRaw []byte
-	resRaw = litewire.AppendString(resRaw, 3, out)
-	resRaw = litewire.AppendString(resRaw, 4, reason)
-	resRaw = litewire.AppendBytes(resRaw, 6, prep.RequestKeyHash)
-	resRaw = litewire.AppendBytes(resRaw, 7, prep.PayloadHash)
-	resRaw = litewire.AppendBool(resRaw, 8, true)
+	resRaw := mustMarshal(&v1.CommandResult{
+		Outcome:         out,
+		Reason:          reason,
+		RequestKeyHash:  prep.RequestKeyHash,
+		PayloadHash:     prep.PayloadHash,
+		ResultAvailable: true,
+	})
 	return sealWireObj(h.t, actor, h.domain, s1, sec, nil, resRaw, devicesec.Result, h.daemon.id, sid, reqID, 0)
 }
 
@@ -464,7 +463,7 @@ func (h *directSyncHarness) sealSessionMeta(sid string, lastSeq uint64, updatedM
 		x:    h.daemon.xPriv,
 		xPub: h.daemon.xPub,
 	}
-	smRaw := (&v1.Session{Id: sid, LastSeq: lastSeq, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}).AppendMarshal(nil)
+	smRaw := mustMarshal((&v1.Session{Id: sid, LastSeq: lastSeq, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}))
 	return &v1.RemoteSession{
 		SessionId: sid,
 		MachineId: h.daemon.id,
@@ -934,7 +933,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	if len(waitRes.Settled) != 0 {
 		t.Fatalf("expected dual-send to wait for relay sibling, got %+v", waitRes.Settled)
 	}
-	var fwdReq4 stdv1.ForwardRequest
+	var fwdReq4 v1.ForwardRequest
 	_ = proto.Unmarshal(relayRpc.RequestBytes, &fwdReq4)
 	winRes := h.step(&corev1.Event{
 		Event: &corev1.Event_RelayRpcResult{
@@ -1056,7 +1055,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				SessionId:    sid,
 				PcId:         0,
 				Sender:       h.daemon.id,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: (&v1.Event{Seq: uint64(bufBefore + 1), SessionId: sid}).AppendMarshal(nil)}}),
+				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: mustMarshal((&v1.Event{Seq: uint64(bufBefore + 1), SessionId: sid}))}}),
 			},
 		},
 	})
@@ -1094,7 +1093,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	if dLeg == nil || rLeg == nil || coord.PendingTicketCount() != basePending+1 {
 		t.Fatalf("expected active direct ticket during dual-send, base=%d pending=%d", basePending, coord.PendingTicketCount())
 	}
-	var fwdReqLate stdv1.ForwardRequest
+	var fwdReqLate v1.ForwardRequest
 	_ = proto.Unmarshal(rLeg.RequestBytes, &fwdReqLate)
 	h.step(&corev1.Event{
 		Event: &corev1.Event_RelayRpcResult{
@@ -1201,11 +1200,11 @@ func TestSyncDirectCreateSessionDualSendAndBulkSingleLeg(t *testing.T) {
 	if directEff == nil || relayRpc == nil {
 		t.Fatalf("expected CreateSession dual-send on both DIRECT and RELAY Forward, got direct=%v relay=%v", directEff, relayRpc)
 	}
-	var fwdReq stdv1.ForwardRequest
+	var fwdReq v1.ForwardRequest
 	if err := proto.Unmarshal(relayRpc.RequestBytes, &fwdReq); err != nil {
 		t.Fatalf("unmarshal ForwardRequest: %v", err)
 	}
-	var directEnv stdv1.Envelope
+	var directEnv v1.Envelope
 	if err := proto.Unmarshal(directEff.RawSealedEnvelope, &directEnv); err != nil {
 		t.Fatalf("unmarshal RawSealedEnvelope: %v", err)
 	}

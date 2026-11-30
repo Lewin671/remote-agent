@@ -3,8 +3,9 @@ package security
 import (
 	"strings"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // RelayErrorDetailTypeName is the protobuf full name used by Connect error details
@@ -12,7 +13,7 @@ import (
 const RelayErrorDetailTypeName = "remoteagent.v1.RelayErrorDetail"
 
 // ParseRelayErrorDetail decodes the first valid non-unspecified RelayErrorDetail
-// from opaque Connect error detail bytes using litewire. Returns nil when absent,
+// from opaque Connect error detail bytes. Returns nil when absent,
 // malformed, or UNSPECIFIED so callers fall back to Connect status code semantics.
 func ParseRelayErrorDetail(details []*corev1.RpcErrorDetailBytes) *v1.RelayErrorDetail {
 	for _, d := range details {
@@ -23,7 +24,7 @@ func ParseRelayErrorDetail(details []*corev1.RpcErrorDetailBytes) *v1.RelayError
 			continue
 		}
 		var detail v1.RelayErrorDetail
-		if detail.Unmarshal(d.Value) != nil {
+		if proto.Unmarshal(d.Value, &detail) != nil {
 			continue
 		}
 		if detail.Reason == v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED {

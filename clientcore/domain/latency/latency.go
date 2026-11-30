@@ -7,7 +7,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
+	"slices"
 )
 
 // Initial connection-check latency thresholds and probe parameters.
@@ -81,7 +81,7 @@ func MedianInt64(samples []int64) (int64, bool) {
 	}
 	s := make([]int64, len(samples))
 	copy(s, samples)
-	sortutil.Int64s(s)
+	slices.Sort(s)
 	return s[len(s)/2], true
 }
 
@@ -92,7 +92,7 @@ func MedianFloat64Ms(samples []float64) (int64, bool) {
 	}
 	s := make([]float64, len(samples))
 	copy(s, samples)
-	sortutil.Float64s(s)
+	slices.Sort(s)
 	v := s[len(s)/2]
 	if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0, true

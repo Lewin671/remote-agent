@@ -1,11 +1,13 @@
 package sync
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 func protoConnState(c lists.ConnectionKind) corev1.ConnState {
@@ -55,12 +57,6 @@ func (e *Engine) buildSyncDevice(d *DeviceEntry) *world.SyncDevice {
 	}
 }
 
-type syncDevicesByID []*world.SyncDevice
-
-func (s syncDevicesByID) Len() int           { return len(s) }
-func (s syncDevicesByID) Less(i, j int) bool { return s[i].DeviceID < s[j].DeviceID }
-func (s syncDevicesByID) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
-
 func (e *Engine) sortedSyncDevices() []*world.SyncDevice {
 	if len(e.devices) == 0 {
 		return nil
@@ -71,7 +67,9 @@ func (e *Engine) sortedSyncDevices() []*world.SyncDevice {
 			devices = append(devices, dv)
 		}
 	}
-	sortutil.SortInterface(syncDevicesByID(devices))
+	slices.SortFunc(devices, func(a, b *world.SyncDevice) int {
+		return cmp.Compare(a.DeviceID, b.DeviceID)
+	})
 	return devices
 }
 

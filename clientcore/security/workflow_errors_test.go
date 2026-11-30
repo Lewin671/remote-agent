@@ -3,16 +3,15 @@ package security
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
 func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
-	detail := func(r pb.RelayErrorReason) *v1.RelayErrorDetail {
-		b, err := proto.Marshal(&pb.RelayErrorDetail{Reason: r})
+	detail := func(r v1.RelayErrorReason) *v1.RelayErrorDetail {
+		b, err := proto.Marshal(&v1.RelayErrorDetail{Reason: r})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -33,7 +32,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 	}{
 		{
 			name:          "protocol_mismatch_overrides_failed_precondition",
-			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "arbitrary text", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH)},
+			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "arbitrary text", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_PROTOCOL_MISMATCH)},
 			wantReason:    WorkflowReasonProtocolMismatch,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_FAILED_PRECONDITION,
 			wantRetryable: false,
@@ -41,7 +40,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "pairing_invalid_or_expired",
-			err:           &rpcError{code: connectCodeNotFound, msg: "gone", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED)},
+			err:           &rpcError{code: connectCodeNotFound, msg: "gone", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED)},
 			wantReason:    WorkflowReasonPairingCodeInvalidOrUsed,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_NOT_FOUND,
 			wantRetryable: false,
@@ -49,7 +48,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "pairing_already_joined",
-			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "used", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_ALREADY_JOINED)},
+			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "used", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_ALREADY_JOINED)},
 			wantReason:    WorkflowReasonPairingCodeInvalidOrUsed,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_NOT_FOUND,
 			wantRetryable: false,
@@ -57,7 +56,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "rate_limited",
-			err:           &rpcError{code: connectCodeResourceExhausted, msg: "slow down", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)},
+			err:           &rpcError{code: connectCodeResourceExhausted, msg: "slow down", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)},
 			wantReason:    WorkflowReasonRateLimited,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_RESOURCE_EXHAUSTED,
 			wantRetryable: true,
@@ -65,7 +64,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "clock_ahead",
-			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "clock", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_CLOCK_AHEAD)},
+			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "clock", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_CLOCK_AHEAD)},
 			wantReason:    WorkflowReasonClockBehind,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_CLOCK_SKEWED,
 			wantRetryable: true,
@@ -73,7 +72,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "security_chain_full",
-			err:           &rpcError{code: connectCodeResourceExhausted, msg: "full", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_SECURITY_CHAIN_FULL)},
+			err:           &rpcError{code: connectCodeResourceExhausted, msg: "full", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_SECURITY_CHAIN_FULL)},
 			wantReason:    WorkflowReasonSecurityChainFull,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_CAPACITY,
 			wantRetryable: false,
@@ -81,7 +80,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "setup_token_required",
-			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "need token", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_SETUP_TOKEN_REQUIRED)},
+			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "need token", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_SETUP_TOKEN_REQUIRED)},
 			wantReason:    WorkflowReasonSetupTokenRequired,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_FAILED_PRECONDITION,
 			wantRetryable: false,
@@ -89,7 +88,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "login_failed",
-			err:           &rpcError{code: connectCodePermissionDenied, msg: "bad sig", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED)},
+			err:           &rpcError{code: connectCodePermissionDenied, msg: "bad sig", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED)},
 			wantReason:    WorkflowReasonPermissionDenied,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_PERMISSION_DENIED,
 			wantRetryable: false,
@@ -97,7 +96,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "recovery_not_ready",
-			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "wait", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_NOT_READY)},
+			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "wait", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_NOT_READY)},
 			wantReason:    WorkflowReasonRecoveryNotReady,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_FAILED_PRECONDITION,
 			wantRetryable: true,
@@ -105,7 +104,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		},
 		{
 			name:          "recovery_rejected",
-			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "vetoed", detail: detail(pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_REJECTED)},
+			err:           &rpcError{code: connectCodeFailedPrecondition, msg: "vetoed", detail: detail(v1.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_REJECTED)},
 			wantReason:    WorkflowReasonRecoveryRejected,
 			wantCode:      corev1.SecurityErrorCode_SECURITY_ERROR_CODE_FAILED_PRECONDITION,
 			wantRetryable: false,

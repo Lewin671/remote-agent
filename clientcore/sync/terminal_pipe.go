@@ -7,11 +7,12 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 // DeliveredTermHistoryPage carries a decrypted TerminalHistoryPage from Core's
@@ -152,11 +153,11 @@ func (e *Engine) emitTerminalInitialSocket(ctx *StepContext, ts *activeTerminal,
 		ts.legTokens = make(map[string]string)
 	}
 	ts.legTokens[string(ts.initialLegID)] = token
-	helloBytes := (&v1.TermHello{
+	helloBytes := mustMarshal((&v1.TermHello{
 		Token:     token,
 		StreamId:  ts.streamID,
 		MachineId: ts.machineID,
-	}).AppendMarshal(nil)
+	}))
 	ctx.emit(&corev1.Effect{
 		Effect: &corev1.Effect_TerminalOpenSocket{
 			TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
@@ -438,7 +439,7 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 		e.failTerminalOpen(ctx, ts, "input_backlog", nil)
 		return
 	}
-	frameBytes := frame.AppendMarshal(nil)
+	frameBytes := mustMarshal(&frame)
 	ts.sendPendingFrames++
 	ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
 		purpose:    purpose,
@@ -523,7 +524,7 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 	if ts.sendPendingFrames > 0 {
 		ts.sendPendingFrames--
 	}
-	sealedBytes := sr.Envelope.AppendMarshal(nil)
+	sealedBytes := mustMarshal(sr.Envelope)
 	sum := sha256.Sum256(op.termFrameBytes)
 	e.emitCoordEffects(stepCtx, e.ensureTransportCoord().TerminalDirectInput(
 		e.nowMs, ts.streamID, op.termSeq, op.termIsInput, sealedBytes, sum[:],
@@ -548,7 +549,7 @@ func (e *Engine) handleTerminalInboundBytes(ctx *StepContext, ev *corev1.Termina
 		return
 	}
 	var env v1.Envelope
-	if err := env.Unmarshal(ev.RawEnvelope); err != nil || env.HasUnknown() {
+	if err := proto.Unmarshal(ev.RawEnvelope, &env); err != nil || devicesec.HasUnknownFields(&env) {
 		if !ev.FromDirect {
 			e.failTerminalOpen(ctx, ts, "invalid", nil)
 			return
@@ -666,7 +667,7 @@ func (e *Engine) handleTerminalCoordDeliver(ctx *StepContext, eff transport.Coor
 	var frames []*corev1.TerminalDeliveredFrame
 	for _, raw := range eff.Payloads {
 		var tf v1.TerminalFrame
-		if err := tf.Unmarshal(raw); err != nil {
+		if err := proto.Unmarshal(raw, &tf); err != nil {
 			continue
 		}
 		switch k := tf.Kind.(type) {
@@ -730,11 +731,11 @@ func (e *Engine) handleTerminalCoordAttachRelay(ctx *StepContext, eff transport.
 		ts.legTokens = make(map[string]string)
 	}
 	ts.legTokens[string(eff.LegID)] = e.cachedToken
-	helloBytes := (&v1.TermHello{
+	helloBytes := mustMarshal((&v1.TermHello{
 		Token:     e.cachedToken,
 		StreamId:  string(eff.LegID),
 		MachineId: eff.MachineID,
-	}).AppendMarshal(nil)
+	}))
 	ctx.emit(&corev1.Effect{
 		Effect: &corev1.Effect_TerminalOpenSocket{
 			TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{

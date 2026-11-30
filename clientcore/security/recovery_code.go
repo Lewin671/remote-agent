@@ -2,6 +2,7 @@ package security
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
@@ -9,7 +10,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
@@ -362,14 +362,10 @@ func sameBytes(a, b []byte) bool {
 	return bytes.Equal(a, b)
 }
 
-type membersByID []devicesec.Member
-
-func (s membersByID) Len() int           { return len(s) }
-func (s membersByID) Less(i, j int) bool { return s[i].ID < s[j].ID }
-func (s membersByID) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
-
 func sortedMembersCopy(members []devicesec.Member) []devicesec.Member {
 	out := slices.Clone(members)
-	sortutil.SortInterface(membersByID(out))
+	slices.SortFunc(out, func(a, b devicesec.Member) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
 	return out
 }

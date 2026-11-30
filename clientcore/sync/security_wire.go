@@ -10,13 +10,13 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/imageparse"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 type decodedMachine struct {
@@ -309,7 +309,7 @@ func (e *Engine) recomputeMachineReplacements() {
 	for sid := range e.sessions {
 		sids = append(sids, sid)
 	}
-	sortutil.Sort(len(sids), func(i, j int) bool { return sids[i] < sids[j] }, func(i, j int) { sids[i], sids[j] = sids[j], sids[i] })
+	slices.Sort(sids)
 	next := make(map[string]string)
 	for _, sid := range sids {
 		sess := e.sessions[sid]
@@ -328,7 +328,7 @@ func (e *Engine) recomputeMachineReplacements() {
 		for oldID := range origins {
 			originIDs = append(originIDs, oldID)
 		}
-		sortutil.Sort(len(originIDs), func(i, j int) bool { return originIDs[i] < originIDs[j] }, func(i, j int) { originIDs[i], originIDs[j] = originIDs[j], originIDs[i] })
+		slices.Sort(originIDs)
 		for _, oldID := range originIDs {
 			if oldID == "" || oldID == sess.MachineID {
 				continue
@@ -557,7 +557,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 			var meta *v1.MachineMeta
 			if len(m.RawMeta) > 0 {
 				var parsed v1.MachineMeta
-				if err := parsed.Unmarshal(m.RawMeta); err == nil {
+				if err := proto.Unmarshal(m.RawMeta, &parsed); err == nil {
 					meta = &parsed
 				}
 			}
@@ -575,14 +575,14 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 			var meta *v1.Session
 			if len(s.RawMeta) > 0 {
 				var parsed v1.Session
-				if err := parsed.Unmarshal(s.RawMeta); err == nil {
+				if err := proto.Unmarshal(s.RawMeta, &parsed); err == nil {
 					meta = &parsed
 				}
 			}
 			var cp *v1.LiveSnapshot
 			if len(s.RawCheckpoint) > 0 {
 				var parsed v1.LiveSnapshot
-				if err := parsed.Unmarshal(s.RawCheckpoint); err == nil {
+				if err := proto.Unmarshal(s.RawCheckpoint, &parsed); err == nil {
 					cp = &parsed
 				}
 			}
@@ -610,7 +610,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 				var meta *v1.DeviceMeta
 				if len(d.RawMeta) > 0 {
 					var parsed v1.DeviceMeta
-					if err := parsed.Unmarshal(d.RawMeta); err == nil {
+					if err := proto.Unmarshal(d.RawMeta, &parsed); err == nil {
 						meta = &parsed
 					}
 				}
@@ -637,7 +637,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 		}
 		if len(ev.RawPrefs) > 0 {
 			var prefs v1.ProjectPrefs
-			if err := prefs.Unmarshal(ev.RawPrefs); err == nil {
+			if err := proto.Unmarshal(ev.RawPrefs, &prefs); err == nil {
 				rev := ev.PrefsRevision
 				if rev == 0 {
 					rev = max(e.prefs.Revision, 1)
@@ -700,7 +700,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 					continue
 				}
 				var item v1.Event
-				if err := item.Unmarshal(raw); err != nil || item.Seq == 0 {
+				if err := proto.Unmarshal(raw, &item); err != nil || item.Seq == 0 {
 					continue
 				}
 				if se.Unavailable {
@@ -744,7 +744,7 @@ func validateSessionCheckpoint(sid string, meta *v1.Session) (*v1.LiveSnapshot, 
 		return nil, false
 	}
 	var cp v1.LiveSnapshot
-	if err := cp.Unmarshal(meta.CurrentCheckpoint); err != nil || cp.HasUnknown() {
+	if err := proto.Unmarshal(meta.CurrentCheckpoint, &cp); err != nil || devicesec.HasUnknownFields(&cp) {
 		return nil, true
 	}
 	if cp.Session == nil || cp.Session.Id != sid || cp.Session.LastSeq > meta.LastSeq {
@@ -1266,7 +1266,7 @@ func (e *Engine) openWireDirectoryBatchTag(
 
 func (e *Engine) writePrefsCache(stepCtx *StepContext, wire *v1.AccountPrefsObject) {
 	if wire != nil && wire.Revision > 0 {
-		if raw, err := wire.Marshal(); err == nil && len(raw) > 0 {
+		if raw, err := proto.Marshal(wire); err == nil && len(raw) > 0 {
 			stepCtx.emit(&corev1.Effect{
 				Effect: &corev1.Effect_CacheWrite{
 					CacheWrite: &corev1.CacheWriteEffect{Kind: &corev1.CacheWriteEffect_RawWritePrefs{RawWritePrefs: raw}},
@@ -1983,7 +1983,7 @@ func (e *Engine) sealAndEmitPrefsPut(ctx *StepContext, head *prefsQueueItem, bas
 	} else {
 		nextPrefs.Schema = 1
 	}
-	raw, err := nextPrefs.Marshal()
+	raw, err := proto.Marshal(nextPrefs)
 	if err != nil {
 		e.finishPrefsOp(ctx, world.PlainReason(err.Error()))
 		return
@@ -2017,11 +2017,11 @@ func (e *Engine) finishSealPrefs(stepCtx *StepContext, op *pendingSecOp, sr secu
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.PutAccountPrefsRequest{
+		mustMarshal((&v1.PutAccountPrefsRequest{
 			ObjectId:         ProjectPrefsObjectID,
 			ExpectedRevision: op.baseRev,
 			Envelope:         sr.Envelope,
-		}).AppendMarshal(nil),
+		})),
 		&pendingRelayRpc{kind: relayRpcPrefsPut, opID: curHead.ActiveOpID},
 	)
 }
@@ -2162,7 +2162,7 @@ func (e *Engine) StopAllForLogout(ctx *StepContext) {
 		for tag := range e.secOps {
 			tags = append(tags, tag)
 		}
-		sortutil.Uint64s(tags)
+		slices.Sort(tags)
 		for _, tag := range tags {
 			op := e.secOps[tag]
 			if op == nil {

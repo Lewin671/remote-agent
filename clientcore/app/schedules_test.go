@@ -3,11 +3,12 @@ package app
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func bootConnectedScheduleHost(t *testing.T, caps bool, rev uint64, defaultMode v1.ApprovalMode) (*Core, *corev1.EffectBatch) {
@@ -111,7 +112,7 @@ func findScheduleDispatches(batch *corev1.EffectBatch, op string) []*corev1.Disp
 			continue
 		}
 		var cmd v1.Command
-		if err := cmd.Unmarshal(dc.CommandBytes); err != nil {
+		if err := proto.Unmarshal(dc.CommandBytes, &cmd); err != nil {
 			continue
 		}
 		if s := cmd.GetSchedule(); s != nil && (op == "" || s.Operation == op) {

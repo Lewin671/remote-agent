@@ -5,10 +5,11 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func attTestHash(b byte) []byte {
@@ -312,7 +313,7 @@ func findDispatchedCmds(b *corev1.EffectBatch) []attDispatchedCmd {
 	for _, ef := range b.GetEffects() {
 		if dc := ef.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.GetCommandBytes()); err == nil {
+			if err := proto.Unmarshal(dc.GetCommandBytes(), &cmd); err == nil {
 				out = append(out, attDispatchedCmd{dc: dc, cmd: &cmd})
 			}
 		}

@@ -6,10 +6,11 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/usage"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 const usageStaleMs int64 = 60_000
@@ -215,7 +216,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 			return nil
 		}
 		var parsed v1.UsageStatsResponse
-		if parsed.Unmarshal(k.UsageCacheLoaded.RawSnapshot) != nil {
+		if proto.Unmarshal(k.UsageCacheLoaded.RawSnapshot, &parsed) != nil {
 			return nil
 		}
 		snap := &parsed
@@ -225,7 +226,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		}
 		key := usageCacheKey(k.UsageCacheLoaded.MachineId, preset, 0, 0)
 		entry := c.m.ensureUsageEntry(key)
-		entry.Cached = snap.Clone()
+		entry.Cached = proto.CloneOf(snap)
 		entry.CachedAtMs = snap.GeneratedAtMs
 		if c.m.usageActive {
 			c.m.usageDirty = true
@@ -385,7 +386,7 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 	nowMs := c.m.sync.NowMs()
 
 	if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetUsageStats() != nil {
-		resp := sc.Result.GetUsageStats().Clone()
+		resp := proto.CloneOf(sc.Result.GetUsageStats())
 		entry.Live = resp
 		entry.LiveAtMs = nowMs
 		entry.Error = ""
@@ -396,7 +397,7 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 		c.m.lastUsageFetchedMs[meta.usageKey] = nowMs
 
 		if meta.usageKey.Preset != v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM && c.m.sync.CanUseMachineCache(meta.machineID) {
-			entry.Cached = resp.Clone()
+			entry.Cached = proto.CloneOf(resp)
 			entry.CachedAtMs = resp.GeneratedAtMs
 			if entry.CachedAtMs == 0 {
 				entry.CachedAtMs = nowMs
@@ -404,7 +405,7 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 			eff := &corev1.UsageCacheWriteEffect{
 				MachineId:   meta.machineID,
 				Preset:      resp.Preset,
-				RawSnapshot: resp.AppendMarshal(nil),
+				RawSnapshot: mustMarshal(resp),
 			}
 			out = append(out, &corev1.Effect{
 				Effect: &corev1.Effect_UsageCacheWrite{UsageCacheWrite: eff},

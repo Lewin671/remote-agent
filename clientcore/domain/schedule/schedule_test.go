@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func testBounds() CalendarBounds {

@@ -14,9 +14,8 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -338,7 +337,7 @@ func TestFrozenChainRecoveryAndReplacementVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v3Proj, _ := Projection(v3Hdr).Marshal()
+	v3Proj, _ := proto.Marshal(Projection(v3Hdr))
 	ct, err := FromProtoEnvelope(&v1.Envelope{
 		Header:         v3Proj,
 		Nonce:          mustB64(t, v3v.Nonce),
@@ -425,8 +424,8 @@ func TestDevicesecBuildersNotifyAndSeedSigningRoundTrip(t *testing.T) {
 	}
 
 	// Seal NotifyContent and open via Engine.HandleOpenNotify using PersistedNotifyRecord.
-	nPlain, err := proto.Marshal(&stdv1.NotifyContent{
-		Kind:           stdv1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
+	nPlain, err := proto.Marshal(&v1.NotifyContent{
+		Kind:           v1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
 		MachineId:      machine.id,
 		SessionId:      "sess-n1",
 		SourceEventSeq: 1,
@@ -471,7 +470,7 @@ func TestDevicesecBuildersNotifyAndSeedSigningRoundTrip(t *testing.T) {
 	eng := NewEngine(&entropy.Pool{}, 0)
 	eng.Configure(&corev1.SecurityConfigEvent{Account: phone.id, DeviceId: phone.id, InlineCrypto: true})
 	_ = leaseRaw
-	rawNEnv, err := nEnv.Marshal()
+	rawNEnv, err := proto.Marshal(nEnv)
 	if err != nil {
 		t.Fatal(err)
 	}

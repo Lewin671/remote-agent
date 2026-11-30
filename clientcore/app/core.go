@@ -10,12 +10,21 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/usage"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
+
+func mustMarshal(m proto.Message) []byte {
+	b, err := proto.Marshal(m)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
 
 // Core wraps the unified sync Engine and screen ViewModel builders behind a single Dispatch/View API.
 type Core struct {
@@ -405,7 +414,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 			}
 			me.Loading = false
 			if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetListModels() != nil {
-				me.Response = sc.Result.GetListModels().Clone()
+				me.Response = proto.CloneOf(sc.Result.GetListModels())
 				me.Loaded = true
 				me.Error = ""
 				me.ErrorText = nil
@@ -429,7 +438,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 			}
 			se.Loading = false
 			if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetGetSettings() != nil {
-				se.Settings = sc.Result.GetGetSettings().GetSettings().Clone()
+				se.Settings = proto.CloneOf(sc.Result.GetGetSettings().GetSettings())
 				se.Loaded = true
 				se.Error = ""
 				se.ErrorText = nil

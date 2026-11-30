@@ -5,9 +5,8 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
@@ -324,7 +323,7 @@ func sortedMachines(entries map[string]*MachineEntry) []*lists.Machine {
 			ids = append(ids, id)
 		}
 	}
-	sortutil.Strings(ids)
+	slices.Sort(ids)
 	out := make([]*lists.Machine, len(ids))
 	for i, id := range ids {
 		out[i] = &entries[id].Machine
@@ -339,7 +338,7 @@ func sortedSessions(entries map[string]*SessionEntry) []*lists.Session {
 			ids = append(ids, id)
 		}
 	}
-	sortutil.Strings(ids)
+	slices.Sort(ids)
 	out := make([]*lists.Session, len(ids))
 	for i, id := range ids {
 		out[i] = &entries[id].Session

@@ -2,7 +2,7 @@ package sync
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 func (e *Engine) scheduleTimer(ctx *StepContext, kind corev1.TimerKind, key string, delayMs int64) uint64 {

@@ -147,7 +147,7 @@ jobs:
         id: core-ios-cache
         with:
           path: product/build/core/ios
-          key: core-ios-${{ runner.os }}-${{ hashFiles('product/clientcore/**', 'product/proto/**', 'product/scripts/core/build.sh', 'product/go.mod', 'product/go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('product/clientcore/**', 'product/shared/**', 'product/gen/**', 'product/proto/**', 'product/buf.gen.yaml', 'product/scripts/core/build.sh', 'product/go.mod', 'product/go.sum') }}
       - name: Refresh cached Corebind timestamp
         if: steps.plan.outputs.skip != 'true' && steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch product/build/core/ios/Corebind.xcframework/Info.plist

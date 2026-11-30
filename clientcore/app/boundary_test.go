@@ -1,16 +1,15 @@
 package app
 
 import (
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
 
-	stdcorev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
@@ -37,21 +36,6 @@ var allowedWireEnums = map[protoreflect.FullName]bool{
 	"remoteagent.v1.UsageSourceState":       true,
 	"remoteagent.v1.ImageFormat":            true,
 	"remoteagent.v1.NotifyKind":             true,
-}
-
-// Permitted remoteagent.core.v1 root entries in cmd/protoc-gen-go-lite/entries.txt.
-var allowedCoreLiteEntries = map[string]bool{
-	"in:remoteagent.core.v1.Screen":                    true,
-	"in:remoteagent.core.v1.Event":                     true,
-	"in:remoteagent.core.v1.PersistedDraftRecord":      true,
-	"in:remoteagent.core.v1.PersistedOutboxRecord":     true,
-	"out:remoteagent.core.v1.ViewModel":                true,
-	"out:remoteagent.core.v1.EffectBatch":              true,
-	"out:remoteagent.core.v1.Effect":                   true,
-	"out:remoteagent.core.v1.PersistedDraftRecord":     true,
-	"out:remoteagent.core.v1.PersistedOutboxRecord":    true,
-	"strict:remoteagent.core.v1.PersistedDraftRecord":  true,
-	"strict:remoteagent.core.v1.PersistedOutboxRecord": true,
 }
 
 func shortWireName(d protoreflect.Descriptor) string {
@@ -137,56 +121,48 @@ func sortedKeys(m map[string]string) []string {
 	return keys
 }
 
-func parseCoreLiteEntries(path string) (map[string]bool, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	entries := map[string]bool{}
-	for _, line := range strings.Split(string(raw), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		dir := "both"
-		name := line
-		if prefix, rest, ok := strings.Cut(line, ":"); ok {
-			dir = strings.TrimSpace(prefix)
-			name = strings.TrimSpace(rest)
-		}
-		if strings.HasPrefix(name, string(coreProtoPkg)+".") {
-			entries[dir+":"+name] = true
-		}
-	}
-	return entries, nil
-}
-
 // TestCoreContractWireBoundary enforces the shell/core contract boundary
 // (docs/architecture.md §5 壳的两层职责边界):
 //   - Zero remoteagent.v1 messages or disallowed enums may be reachable from
-//     Screen, ViewModel, Event, or Effect.
-//   - cmd/protoc-gen-go-lite/entries.txt may only export permitted core contract roots.
+//     Screen, ViewModel, Event, Effect, EffectBatch, PersistedDraftRecord,
+//     PersistedOutboxRecord, or any standalone message defined under
+//     remoteagent.core.v1.
 func TestCoreContractWireBoundary(t *testing.T) {
 	roots := []protoreflect.MessageDescriptor{
-		(&stdcorev1.Screen{}).ProtoReflect().Descriptor(),
-		(&stdcorev1.ViewModel{}).ProtoReflect().Descriptor(),
-		(&stdcorev1.Event{}).ProtoReflect().Descriptor(),
-		(&stdcorev1.Effect{}).ProtoReflect().Descriptor(),
+		(&corev1.Screen{}).ProtoReflect().Descriptor(),
+		(&corev1.ViewModel{}).ProtoReflect().Descriptor(),
+		(&corev1.Event{}).ProtoReflect().Descriptor(),
+		(&corev1.Effect{}).ProtoReflect().Descriptor(),
+		(&corev1.EffectBatch{}).ProtoReflect().Descriptor(),
+		(&corev1.PersistedDraftRecord{}).ProtoReflect().Descriptor(),
+		(&corev1.PersistedOutboxRecord{}).ProtoReflect().Descriptor(),
 	}
+	var appendNested func(mds protoreflect.MessageDescriptors)
+	appendNested = func(mds protoreflect.MessageDescriptors) {
+		for i := 0; i < mds.Len(); i++ {
+			md := mds.Get(i)
+			if !md.IsMapEntry() {
+				roots = append(roots, md)
+			}
+			appendNested(md.Messages())
+		}
+	}
+	var coreFiles []protoreflect.FileDescriptor
+	protoregistry.GlobalFiles.RangeFilesByPackage(coreProtoPkg, func(fd protoreflect.FileDescriptor) bool {
+		coreFiles = append(coreFiles, fd)
+		return true
+	})
+	sort.Slice(coreFiles, func(a, b int) bool { return coreFiles[a].Path() < coreFiles[b].Path() })
+	if len(coreFiles) == 0 {
+		t.Fatalf("expected registered descriptors for %s", coreProtoPkg)
+	}
+	for _, fd := range coreFiles {
+		appendNested(fd.Messages())
+	}
+
 	found := scanCoreWireReferences(roots)
 	for _, edge := range sortedKeys(found) {
 		t.Errorf("forbidden remoteagent.v1 reference in core contract: %q (path: %s)", edge, found[edge])
-	}
-
-	entriesPath := filepath.Join("..", "..", "cmd", "protoc-gen-go-lite", "entries.txt")
-	coreEntries, err := parseCoreLiteEntries(entriesPath)
-	if err != nil {
-		t.Fatalf("read entries.txt: %v", err)
-	}
-	for entry := range coreEntries {
-		if !allowedCoreLiteEntries[entry] {
-			t.Errorf("forbidden remoteagent.core.v1 root in entries.txt: %q", entry)
-		}
 	}
 }
 

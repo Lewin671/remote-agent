@@ -1,18 +1,19 @@
 package app
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/latency"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const (
@@ -150,10 +151,8 @@ func (c *Core) onConnCheckStart(ctx *sync.StepContext) {
 		}
 		targets = append(targets, m)
 	}
-	sortutil.Sort(len(targets), func(i, j int) bool {
-		return targets[i].ID < targets[j].ID
-	}, func(i, j int) {
-		targets[i], targets[j] = targets[j], targets[i]
+	slices.SortFunc(targets, func(a, b *lists.Machine) int {
+		return cmp.Compare(a.ID, b.ID)
 	})
 
 	for _, m := range targets {
@@ -201,7 +200,7 @@ func (c *Core) stopConnCheck(ctx *sync.StepContext, resetMeasuring bool) {
 	for id := range cc.jobs {
 		ids = append(ids, id)
 	}
-	sortutil.Strings(ids)
+	slices.Sort(ids)
 	for _, id := range ids {
 		job := cc.jobs[id]
 		if job == nil {
@@ -249,7 +248,7 @@ func (c *Core) onConnCheckStatusUpdated(ctx *sync.StepContext) {
 	for id := range cc.jobs {
 		ids = append(ids, id)
 	}
-	sortutil.Strings(ids)
+	slices.Sort(ids)
 
 	changed := false
 	for _, id := range ids {
@@ -294,7 +293,7 @@ func (c *Core) onConnCheckDirectProbeReceived(effects *[]*corev1.Effect) {
 	if len(waitingIDs) == 0 {
 		return
 	}
-	sortutil.Strings(waitingIDs)
+	slices.Sort(waitingIDs)
 
 	prev, stepCtx := c.m.sync.BeginStep()
 	changed := false

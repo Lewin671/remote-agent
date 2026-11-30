@@ -11,12 +11,11 @@ import (
 	"encoding/binary"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -341,10 +340,10 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 			nav = sn
 		}
 		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
-			var fwd stdv1.ForwardRequest
+			var fwd v1.ForwardRequest
 			if proto.Unmarshal(rpc.RequestBytes, &fwd) == nil && fwd.MachineId == r.M1 {
 				var cmd v1.Command
-				if cmd.Unmarshal(r.OpenEnvelope(fwd.Command)) == nil && cmd.GetSchedule().GetOperation() == "list" {
+				if proto.Unmarshal(r.OpenEnvelope(fwd.Command), &cmd) == nil && cmd.GetSchedule().GetOperation() == "list" {
 					sawRefreshCmd = true
 				}
 			}
@@ -386,7 +385,7 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	})
 	var lookupOp uint64
 	if rpc := testrelay.FindRelayRpc(b.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
-		var req stdv1.ListRemoteSessionsRequest
+		var req v1.ListRemoteSessionsRequest
 		if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) == 1 && req.SessionIds[0] == "s-lookup" {
 			lookupOp = rpc.OpId
 		}
@@ -438,7 +437,7 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 			timerID = st.TimerId
 		}
 		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
-			var req stdv1.ListRemoteSessionsRequest
+			var req v1.ListRemoteSessionsRequest
 			if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) == 1 && req.SessionIds[0] == "s-missing" {
 				sawLookup = true
 			}
@@ -1075,7 +1074,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 			legID = os.LegId
 		}
 		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
-			emptyResp, _ := proto.Marshal(&stdv1.GetSecurityStatesResponse{HeadEpoch: 1})
+			emptyResp, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 1})
 			pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+66, c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 66,
 				Event: &corev1.Event_RelayRpcResult{
@@ -1090,11 +1089,11 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		Event:  &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 70}},
 	})
 	ops := testrelay.MustFindRefreshOps(t, bReady.Effects)
-	mmRaw, _ := (&v1.MachineMeta{
+	mmRaw, _ := proto.Marshal((&v1.MachineMeta{
 		Hostname:        "TrustedMac",
 		ProtocolVersion: sync.PeerVersion,
 		Capabilities:    &v1.MachineCapabilities{ScheduledTasks: true},
-	}).Marshal()
+	}))
 	trustedMetaEnv := sealAppWireObj(t, trusted, dom, s1, sec, mmRaw, devicesec.MachineMeta, trusted.id, "", "", 1)
 	untrustedMetaEnv := sealAppWireObj(t, untrusted, dom, s1, sec, mmRaw, devicesec.MachineMeta, untrusted.id, "", "", 1)
 	bLists := deliverAppRefresh(c, nowMs+80, ops,
@@ -1107,10 +1106,10 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+80, bLists)
 
 	// Opening schedule list reads cache ONLY for trusted, NEVER for untrusted, and seals schedule.list command via RelayPipe.
-	listCmdBytes, err := (&v1.Command{
+	listCmdBytes, err := proto.Marshal((&v1.Command{
 		ProtocolVersion: sync.PeerVersion,
 		Kind:            &v1.Command_Schedule{Schedule: &v1.ScheduleRequest{Operation: "list"}},
-	}).Marshal()
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1148,7 +1147,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	if fwd1 == nil {
 		t.Fatal("expected sealed schedule.list FORWARD RelayRpcEffect for trusted machine")
 	}
-	var fwdReq1 stdv1.ForwardRequest
+	var fwdReq1 v1.ForwardRequest
 	if err := proto.Unmarshal(fwd1.RequestBytes, &fwdReq1); err != nil {
 		t.Fatal(err)
 	}
@@ -1164,7 +1163,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resRaw, err := (&v1.CommandResult{
+	resRaw, err := proto.Marshal((&v1.CommandResult{
 		Outcome:         "executed",
 		Reason:          "ok",
 		RequestKeyHash:  keyHash[:],
@@ -1173,7 +1172,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		Kind: &v1.CommandResult_Schedule{
 			Schedule: &v1.ScheduleResponse{ResultJson: []byte(`{"tasks":[]}`)},
 		},
-	}).Marshal()
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1192,7 +1191,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: fwd1.OpId,
-				ResponseBytes: testrelay.MarshalStd(&stdv1.ForwardResponse{
+				ResponseBytes: testrelay.MarshalStd(&v1.ForwardResponse{
 					AttemptId: fwdReq1.AttemptId,
 					Outcome:   "executed",
 					Reason:    "ok",
@@ -1225,7 +1224,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	if fwd2 == nil {
 		t.Fatal("expected second sealed schedule.list FORWARD RelayRpcEffect after refresh")
 	}
-	var fwdReq2 stdv1.ForwardRequest
+	var fwdReq2 v1.ForwardRequest
 	if err := proto.Unmarshal(fwd2.RequestBytes, &fwdReq2); err != nil {
 		t.Fatal(err)
 	}
@@ -1238,7 +1237,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resRaw2, err := (&v1.CommandResult{
+	resRaw2, err := proto.Marshal((&v1.CommandResult{
 		Outcome:         "executed",
 		Reason:          "ok",
 		RequestKeyHash:  keyHash2[:],
@@ -1247,7 +1246,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		Kind: &v1.CommandResult_Schedule{
 			Schedule: &v1.ScheduleResponse{ResultJson: []byte(`{"tasks":[]}`)},
 		},
-	}).Marshal()
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1259,7 +1258,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: fwd2.OpId,
-				ResponseBytes: testrelay.MarshalStd(&stdv1.ForwardResponse{
+				ResponseBytes: testrelay.MarshalStd(&v1.ForwardResponse{
 					AttemptId: fwdReq2.AttemptId,
 					Outcome:   "executed",
 					Reason:    "ok",
@@ -1300,9 +1299,9 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	if rpcOp == 0 {
 		t.Fatal("expected GET_SECURITY_STATES RPC on security sync")
 	}
-	respBytes, err := proto.Marshal(&stdv1.GetSecurityStatesResponse{
+	respBytes, err := proto.Marshal(&v1.GetSecurityStatesResponse{
 		HeadEpoch: 2,
-		States:    []*stdv1.SecurityState{{State: s2Raw}},
+		States:    []*v1.SecurityState{{State: s2Raw}},
 		Lease:     lease2Raw,
 	})
 	if err != nil {

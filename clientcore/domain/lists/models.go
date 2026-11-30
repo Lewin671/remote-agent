@@ -5,7 +5,7 @@ import (
 	"unicode"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 // StandardContextWindow is the 200k token limit used by Claude Code standard context mode.

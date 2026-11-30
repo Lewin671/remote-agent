@@ -1,14 +1,14 @@
 package lists
 
 import (
+	"cmp"
 	"crypto/hmac"
 	"crypto/sha256"
 	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const (
@@ -658,23 +658,23 @@ func computeTimeline(w *World, allProjects []*projectAgg, scope Scope, query str
 	}
 
 	if len(waiting) > 1 {
-		sortutil.Sort(len(waiting), func(i, j int) bool { return CompareAttention(waiting[i], waiting[j]) < 0 }, func(i, j int) { waiting[i], waiting[j] = waiting[j], waiting[i] })
+		slices.SortFunc(waiting, CompareAttention)
 	}
 	if len(runEntries) > 1 {
-		sortutil.Sort(len(runEntries), func(i, j int) bool {
-			if runEntries[i].ms != runEntries[j].ms {
-				return runEntries[i].ms > runEntries[j].ms
+		slices.SortFunc(runEntries, func(a, b sortEntry) int {
+			if c := cmp.Compare(b.ms, a.ms); c != 0 {
+				return c
 			}
-			return compareUTF16(runEntries[i].s.ID, runEntries[j].s.ID) < 0
-		}, func(i, j int) { runEntries[i], runEntries[j] = runEntries[j], runEntries[i] })
+			return compareUTF16(a.s.ID, b.s.ID)
+		})
 	}
 	if len(endedEntries) > 1 {
-		sortutil.Sort(len(endedEntries), func(i, j int) bool {
-			if endedEntries[i].ms != endedEntries[j].ms {
-				return endedEntries[i].ms > endedEntries[j].ms
+		slices.SortFunc(endedEntries, func(a, b sortEntry) int {
+			if c := cmp.Compare(b.ms, a.ms); c != 0 {
+				return c
 			}
-			return compareUTF16(endedEntries[i].s.ID, endedEntries[j].s.ID) < 0
-		}, func(i, j int) { endedEntries[i], endedEntries[j] = endedEntries[j], endedEntries[i] })
+			return compareUTF16(a.s.ID, b.s.ID)
+		})
 	}
 
 	running := make([]*Session, len(runEntries))
@@ -1129,7 +1129,7 @@ func BuildProjectPage(w *World, key string, endedLimit int, cal Calendar) *Proje
 			sessions = append(sessions, s)
 		}
 	}
-	sortutil.Sort(len(sessions), func(i, j int) bool { return CompareSession(sessions[i], sessions[j]) < 0 }, func(i, j int) { sessions[i], sessions[j] = sessions[j], sessions[i] })
+	slices.SortFunc(sessions, CompareSession)
 
 	var pr *projectAgg
 	for _, p := range allAgg {

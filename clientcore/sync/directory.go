@@ -6,8 +6,9 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func pushedSince(current, snapshot map[string]uint64, id string) bool {
@@ -42,7 +43,7 @@ func (e *Engine) handleCacheBootstrapLoaded(ctx *StepContext, ev *corev1.CacheBo
 			continue
 		}
 		var m v1.Machine
-		if err := m.Unmarshal(raw); err == nil {
+		if err := proto.Unmarshal(raw, &m); err == nil {
 			wireMachines = append(wireMachines, &m)
 		}
 	}
@@ -52,14 +53,14 @@ func (e *Engine) handleCacheBootstrapLoaded(ctx *StepContext, ev *corev1.CacheBo
 			continue
 		}
 		var s v1.RemoteSession
-		if err := s.Unmarshal(raw); err == nil {
+		if err := proto.Unmarshal(raw, &s); err == nil {
 			wireSessions = append(wireSessions, &s)
 		}
 	}
 	var prefsSlice []*v1.AccountPrefsObject
 	if len(ev.RawPrefs) > 0 {
 		var p v1.AccountPrefsObject
-		if err := p.Unmarshal(ev.RawPrefs); err == nil {
+		if err := proto.Unmarshal(ev.RawPrefs, &p); err == nil {
 			prefsSlice = []*v1.AccountPrefsObject{&p}
 		}
 	}
@@ -109,7 +110,7 @@ func (e *Engine) startRefreshDevices(ctx *StepContext, force bool) {
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.ListDevicesRequest{}).AppendMarshal(nil),
+		mustMarshal((&v1.ListDevicesRequest{})),
 		&pendingRelayRpc{kind: relayRpcDevices, opID: e.devicesOpID},
 	)
 }
@@ -154,7 +155,7 @@ func (e *Engine) RequestMoreSessions(ctx *StepContext) {
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.ListRemoteSessionsRequest{After: after, Limit: SessionPageLimit}).AppendMarshal(nil),
+		mustMarshal((&v1.ListRemoteSessionsRequest{After: after, Limit: SessionPageLimit})),
 		&pendingRelayRpc{kind: relayRpcSessionsPage, opID: e.pageOpID},
 	)
 	ctx.Dirty.Add(true, true, false)
@@ -187,7 +188,7 @@ func (e *Engine) fetchSessionByID(ctx *StepContext, sessionID string) {
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		(&v1.ListRemoteSessionsRequest{SessionIds: []string{sessionID}, Limit: 1}).AppendMarshal(nil),
+		mustMarshal((&v1.ListRemoteSessionsRequest{SessionIds: []string{sessionID}, Limit: 1})),
 		&pendingRelayRpc{kind: relayRpcSessionByID, opID: opID, sid: sessionID},
 	)
 }
@@ -316,14 +317,14 @@ func (e *Engine) putMachineDecoded(ctx *StepContext, dm decodedMachine, staleOnl
 			entry.MetaRev = cur.MetaRev
 		}
 		if cur.Meta != nil && entry.Meta != nil && cur.Meta.SettingsRevision > entry.Meta.SettingsRevision {
-			entry.Meta = entry.Meta.Clone()
+			entry.Meta = proto.CloneOf(entry.Meta)
 			entry.Meta.DisabledAgents = append([]v1.Agent(nil), cur.Meta.DisabledAgents...)
 			entry.Meta.SettingsRevision = cur.Meta.SettingsRevision
 		}
 	}
 	e.storeMachine(entry)
 	if writeCache && dm.Wire != nil {
-		if raw, err := dm.Wire.Marshal(); err == nil && len(raw) > 0 {
+		if raw, err := proto.Marshal(dm.Wire); err == nil && len(raw) > 0 {
 			ctx.emit(&corev1.Effect{
 				Effect: &corev1.Effect_CacheWrite{
 					CacheWrite: &corev1.CacheWriteEffect{
@@ -368,7 +369,7 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 
 	if ds.OpenFailed && ds.MachineID != "" && e.isTrustedMachine(ds.MachineID) {
 		if ds.Wire != nil {
-			if raw, err := ds.Wire.Marshal(); err == nil && len(raw) > 0 {
+			if raw, err := proto.Marshal(ds.Wire); err == nil && len(raw) > 0 {
 				ctx.emit(&corev1.Effect{
 					Effect: &corev1.Effect_CacheWrite{
 						CacheWrite: &corev1.CacheWriteEffect{
@@ -379,7 +380,7 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 			}
 		}
 	} else if writeCache && ds.Wire != nil {
-		if raw, err := ds.Wire.Marshal(); err == nil && len(raw) > 0 {
+		if raw, err := proto.Marshal(ds.Wire); err == nil && len(raw) > 0 {
 			ctx.emit(&corev1.Effect{
 				Effect: &corev1.Effect_CacheWrite{
 					CacheWrite: &corev1.CacheWriteEffect{
@@ -430,7 +431,7 @@ func (e *Engine) SeedSession(ctx *StepContext, machineID string, meta *v1.Sessio
 		SessionID: meta.Id,
 		MachineID: machineID,
 		UpdatedMs: updated,
-		Meta:      meta.Clone(),
+		Meta:      proto.CloneOf(meta),
 	}, false)
 	e.updateLivePollers(ctx)
 	e.refreshWorld()
@@ -482,7 +483,7 @@ func (e *Engine) reconcileDecodedDevices(items []decodedDevice, removedSnapshot,
 func decodedToMachineEntry(dm decodedMachine) *MachineEntry {
 	var meta *v1.MachineMeta
 	if dm.Meta != nil {
-		meta = dm.Meta.Clone()
+		meta = proto.CloneOf(dm.Meta)
 	}
 	return &MachineEntry{
 		Machine: lists.Machine{
@@ -512,10 +513,10 @@ func decodedToSessionEntry(ds decodedSession, prev *SessionEntry) *SessionEntry 
 		OpenFailed:        ds.OpenFailed,
 	}
 	if ds.Meta != nil {
-		entry.setInfo(ds.Meta.Clone())
+		entry.setInfo(proto.CloneOf(ds.Meta))
 	}
 	if ds.Checkpoint != nil {
-		entry.Checkpoint = ds.Checkpoint.Clone()
+		entry.Checkpoint = proto.CloneOf(ds.Checkpoint)
 	}
 	if prev != nil {
 		if entry.MachineID == "" {
@@ -550,7 +551,7 @@ func decodedToSessionEntry(ds decodedSession, prev *SessionEntry) *SessionEntry 
 func decodedToDeviceEntry(dd decodedDevice) *DeviceEntry {
 	var meta *v1.DeviceMeta
 	if dd.Meta != nil {
-		meta = dd.Meta.Clone()
+		meta = proto.CloneOf(dd.Meta)
 	}
 	return &DeviceEntry{
 		ID:         dd.DeviceID,

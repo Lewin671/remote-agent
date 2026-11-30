@@ -1,14 +1,15 @@
 package machine
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const (
@@ -56,7 +57,7 @@ func BuildIdleCloseChoices(current int32) []*corev1.IdleCloseChoiceView {
 	}
 	if !found {
 		vals = append(vals, cur)
-		sortutil.Int32s(vals)
+		slices.Sort(vals)
 	}
 	out := make([]*corev1.IdleCloseChoiceView, 0, len(vals))
 	for _, v := range vals {
@@ -97,7 +98,7 @@ func BuildTimeoutChoices(current int32) []*corev1.TimeoutChoiceView {
 		}
 		if !found {
 			vals = append(vals, current)
-			sortutil.Int32s(vals)
+			slices.Sort(vals)
 		}
 	}
 	out := make([]*corev1.TimeoutChoiceView, 0, len(vals))
@@ -124,7 +125,7 @@ func BuildImageQuotaChoices(current int64) []*corev1.QuotaSizeChoiceView {
 		}
 		if !found {
 			vals = append(vals, current)
-			sortutil.Int64s(vals)
+			slices.Sort(vals)
 		}
 	}
 	out := make([]*corev1.QuotaSizeChoiceView, 0, len(vals))
@@ -358,21 +359,23 @@ func SortClients(devices []*world.SyncDevice, selfID string) []*world.SyncDevice
 			out = append(out, d)
 		}
 	}
-	sortutil.Sort(len(out), func(i, j int) bool {
-		a, b := out[i], out[j]
+	slices.SortFunc(out, func(a, b *world.SyncDevice) int {
 		aSelf := a.DeviceID == selfID
 		bSelf := b.DeviceID == selfID
 		if aSelf != bSelf {
-			return aSelf
+			if aSelf {
+				return -1
+			}
+			return 1
 		}
-		if a.LastSeenMs != b.LastSeenMs {
-			return a.LastSeenMs > b.LastSeenMs
+		if c := cmp.Compare(b.LastSeenMs, a.LastSeenMs); c != 0 {
+			return c
 		}
-		if a.CreatedMs != b.CreatedMs {
-			return a.CreatedMs > b.CreatedMs
+		if c := cmp.Compare(b.CreatedMs, a.CreatedMs); c != 0 {
+			return c
 		}
-		return a.DeviceID < b.DeviceID
-	}, func(i, j int) { out[i], out[j] = out[j], out[i] })
+		return cmp.Compare(a.DeviceID, b.DeviceID)
+	})
 	return out
 }
 
@@ -455,12 +458,12 @@ func CollectMachineProjects(m *lists.Machine, sessions []*lists.Session) []Machi
 	for _, v := range byPath {
 		out = append(out, v)
 	}
-	sortutil.Sort(len(out), func(i, j int) bool {
-		if out[i].LastActiveMs != out[j].LastActiveMs {
-			return out[i].LastActiveMs > out[j].LastActiveMs
+	slices.SortFunc(out, func(a, b MachineProjectEntry) int {
+		if c := cmp.Compare(b.LastActiveMs, a.LastActiveMs); c != 0 {
+			return c
 		}
-		return out[i].Path < out[j].Path
-	}, func(i, j int) { out[i], out[j] = out[j], out[i] })
+		return cmp.Compare(a.Path, b.Path)
+	})
 	return out
 }
 

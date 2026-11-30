@@ -7,12 +7,13 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	"google.golang.org/protobuf/encoding/protowire"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func isScheduleCmdKind(k cmdKind) bool {
@@ -547,10 +548,12 @@ func (c *Core) evictUntrustedScheduleSnapshots() {
 func encodeScheduleCacheBlob(requestID string, sealedResult []byte) []byte {
 	var b []byte
 	if requestID != "" {
-		b = litewire.AppendString(b, 1, requestID)
+		b = protowire.AppendTag(b, 1, protowire.BytesType)
+		b = protowire.AppendString(b, requestID)
 	}
 	if len(sealedResult) > 0 {
-		b = litewire.AppendBytes(b, 2, sealedResult)
+		b = protowire.AppendTag(b, 2, protowire.BytesType)
+		b = protowire.AppendBytes(b, sealedResult)
 	}
 	return b
 }
@@ -559,28 +562,28 @@ func encodeScheduleCacheBlob(requestID string, sealedResult []byte) []byte {
 func decodeScheduleCacheBlob(raw []byte) (requestID string, sealedResult []byte, ok bool) {
 	b := raw
 	for len(b) > 0 {
-		num, typ, n := litewire.ConsumeTag(b)
+		num, typ, n := protowire.ConsumeTag(b)
 		if n < 0 {
 			return "", nil, false
 		}
 		b = b[n:]
 		switch {
-		case num == 1 && typ == litewire.BytesType:
-			v, m := litewire.ConsumeString(b)
+		case num == 1 && typ == protowire.BytesType:
+			v, m := protowire.ConsumeString(b)
 			if m < 0 {
 				return "", nil, false
 			}
 			requestID = v
 			b = b[m:]
-		case num == 2 && typ == litewire.BytesType:
-			v, m := litewire.ConsumeBytes(b)
+		case num == 2 && typ == protowire.BytesType:
+			v, m := protowire.ConsumeBytes(b)
 			if m < 0 {
 				return "", nil, false
 			}
 			sealedResult = append([]byte(nil), v...)
 			b = b[m:]
 		default:
-			m := litewire.ConsumeFieldValue(num, typ, b)
+			m := protowire.ConsumeFieldValue(num, typ, b)
 			if m < 0 {
 				return "", nil, false
 			}
@@ -709,7 +712,7 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 					}
 					if sc.SealedResult != nil && len(sc.Result.GetSchedule().GetResultJson()) > 0 {
 						if c.m.sync.CanUseMachineCache(meta.machineID) {
-							if sealedBytes, err := sc.SealedResult.Marshal(); err == nil && len(sealedBytes) > 0 {
+							if sealedBytes, err := proto.Marshal(sc.SealedResult); err == nil && len(sealedBytes) > 0 {
 								eff := &corev1.ScheduleWriteCacheEffect{
 									MachineId: meta.machineID,
 									Blob:      encodeScheduleCacheBlob(sc.RequestID, sealedBytes),
@@ -1158,7 +1161,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		// Opaque persisted blob path (Web/Android): decode ScheduleCacheBlob and open signed envelope in Core.
 		if act.Error == "" && len(act.RawBlob) > 0 && !snap.Live {
 			var env v1.Envelope
-			if reqID, sealedResult, ok := decodeScheduleCacheBlob(act.RawBlob); ok && env.Unmarshal(sealedResult) == nil {
+			if reqID, sealedResult, ok := decodeScheduleCacheBlob(act.RawBlob); ok && proto.Unmarshal(sealedResult, &env) == nil {
 				snap.CacheReading = true
 				c.m.sync.OpenScheduleCache(ctx, act.OpId, act.MachineId, reqID, &env)
 				if len(ctx.OpenedScheduleCaches) > 0 {

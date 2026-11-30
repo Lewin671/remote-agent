@@ -9,13 +9,12 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -158,17 +157,17 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	c, _, trusted, other, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
 	reqID := "req-sched-opaque-1"
 	taskJSON := []byte(`{"tasks":[{"id":"t1","spec":{"title":"Morning backup"}}]}`)
-	resBytes, err := (&v1.CommandResult{
+	resBytes, err := proto.Marshal((&v1.CommandResult{
 		Kind: &v1.CommandResult_Schedule{
 			Schedule: &v1.ScheduleResponse{ResultJson: taskJSON},
 		},
-	}).Marshal()
+	}))
 	if err != nil {
 		t.Fatalf("marshal CommandResult: %v", err)
 	}
 	// Cross-verify: seal using daemon-format devicesec.PrepareCiphertext + AssembleCiphertext.
 	sealedEnv := sealAppWireObj(t, trusted, dom, s1, sec, resBytes, devicesec.Result, trusted.id, "", reqID, 0)
-	sealedBytes, err := sealedEnv.Marshal()
+	sealedBytes, err := proto.Marshal(sealedEnv)
 	if err != nil {
 		t.Fatalf("marshal Envelope: %v", err)
 	}
@@ -182,7 +181,7 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 		Signature:      sealedEnv.Signature,
 	}
 	tamperedEnv.Ciphertext[0] ^= 0xff
-	tamperedBytes, _ := tamperedEnv.Marshal()
+	tamperedBytes, _ := proto.Marshal(tamperedEnv)
 	tamperedBlob := encodeScheduleCacheBlob(reqID, tamperedBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 100, MonoMs: 1100,
@@ -208,7 +207,7 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 
 	// Negative 3: Wrong Purpose (MachineMeta instead of Result) signed by trusted machine must be rejected.
 	wrongPurposeEnv := sealAppWireObj(t, trusted, dom, s1, sec, resBytes, devicesec.MachineMeta, trusted.id, "", "", 1)
-	wrongPurposeBytes, _ := wrongPurposeEnv.Marshal()
+	wrongPurposeBytes, _ := proto.Marshal(wrongPurposeEnv)
 	wrongPurposeBlob := encodeScheduleCacheBlob(reqID, wrongPurposeBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 102, MonoMs: 1102,
@@ -273,16 +272,16 @@ func TestOpaqueScheduleCache_AsyncWebCryptoBatchAndRevocationMidFlight(t *testin
 	reqID := "req-sched-large-1"
 	padding := strings.Repeat("x", 20*1024)
 	taskJSON := []byte(`{"tasks":[{"id":"big-1","spec":{"title":"Big task","message":"` + padding + `"}}]}`)
-	resBytes, err := (&v1.CommandResult{
+	resBytes, err := proto.Marshal((&v1.CommandResult{
 		Kind: &v1.CommandResult_Schedule{
 			Schedule: &v1.ScheduleResponse{ResultJson: taskJSON},
 		},
-	}).Marshal()
+	}))
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
 	sealedEnv := sealAppWireObj(t, trusted, dom, s1, sec, resBytes, devicesec.Result, trusted.id, "", reqID, 0)
-	sealedBytes, _ := sealedEnv.Marshal()
+	sealedBytes, _ := proto.Marshal(sealedEnv)
 	blob := encodeScheduleCacheBlob(reqID, sealedBytes)
 
 	b := c.Dispatch(&corev1.Event{
@@ -302,9 +301,9 @@ func TestOpaqueScheduleCache_AsyncWebCryptoBatchAndRevocationMidFlight(t *testin
 	}
 
 	// Revoke machine trust mid-flight by advancing membership state to epoch 2 (which removes trusted).
-	s2RespBytes, err := proto.Marshal(&stdv1.GetSecurityStatesResponse{
+	s2RespBytes, err := proto.Marshal(&v1.GetSecurityStatesResponse{
 		HeadEpoch: 2,
-		States:    []*stdv1.SecurityState{{State: s2Raw}},
+		States:    []*v1.SecurityState{{State: s2Raw}},
 		Lease:     lease2Raw,
 	})
 	if err != nil {
@@ -369,7 +368,7 @@ func TestOpaqueUsageCache_RoundTripAndUntrustedRejection(t *testing.T) {
 		StartMs:       nowMs - 7*24*3600_000,
 		EndMs:         nowMs,
 	}
-	rawSnap := orig.AppendMarshal(nil)
+	rawSnap := mustMarshal(orig)
 
 	// Corrupt bytes must be ignored safely.
 	c.Dispatch(&corev1.Event{
@@ -429,63 +428,63 @@ func TestOpaqueCache_SingleFormatByRelayPipeMode(t *testing.T) {
 	c, _, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
 	_ = nowMs
 
-			// 1. Schedule cache write: check single-format contract via real settle handler.
-			snapBytes := []byte(`{"tasks":[{"id":"t1","spec":{"title":"Check"}}]}`)
-			schedRes := &v1.CommandResult{
-				Kind: &v1.CommandResult_Schedule{Schedule: &v1.ScheduleResponse{ResultJson: snapBytes}},
-			}
-			schedPlain, _ := schedRes.Marshal()
-			reqID := "req-sched-single"
-			env := sealAppWireObj(t, trusted, dom, s1, sec, schedPlain, devicesec.Result, trusted.id, "", reqID, 0)
-			c.m.pendingCmdMeta[reqID] = cmdMeta{kind: cmdKindScheduleList, machineID: trusted.id}
-			var schedEffs []*corev1.Effect
-			c.processSchedulesSyncStep(sync.StepResult{
-				Settled: []sync.SettledCommand{{
-					RequestID:    reqID,
-					Category:     outcome.Executed,
-					Result:       schedRes,
-					SealedResult: env,
-				}},
-			}, &schedEffs)
-			var wc *corev1.ScheduleWriteCacheEffect
-			for _, eff := range schedEffs {
-				if w := eff.GetScheduleWriteCache(); w != nil {
-					wc = w
-				}
-			}
-			if wc == nil {
-				t.Fatal("expected ScheduleWriteCacheEffect")
-			}
-			if len(wc.Blob) == 0 {
-				t.Fatal("ScheduleWriteCacheEffect must populate opaque Blob")
-			}
+	// 1. Schedule cache write: check single-format contract via real settle handler.
+	snapBytes := []byte(`{"tasks":[{"id":"t1","spec":{"title":"Check"}}]}`)
+	schedRes := &v1.CommandResult{
+		Kind: &v1.CommandResult_Schedule{Schedule: &v1.ScheduleResponse{ResultJson: snapBytes}},
+	}
+	schedPlain, _ := proto.Marshal(schedRes)
+	reqID := "req-sched-single"
+	env := sealAppWireObj(t, trusted, dom, s1, sec, schedPlain, devicesec.Result, trusted.id, "", reqID, 0)
+	c.m.pendingCmdMeta[reqID] = cmdMeta{kind: cmdKindScheduleList, machineID: trusted.id}
+	var schedEffs []*corev1.Effect
+	c.processSchedulesSyncStep(sync.StepResult{
+		Settled: []sync.SettledCommand{{
+			RequestID:    reqID,
+			Category:     outcome.Executed,
+			Result:       schedRes,
+			SealedResult: env,
+		}},
+	}, &schedEffs)
+	var wc *corev1.ScheduleWriteCacheEffect
+	for _, eff := range schedEffs {
+		if w := eff.GetScheduleWriteCache(); w != nil {
+			wc = w
+		}
+	}
+	if wc == nil {
+		t.Fatal("expected ScheduleWriteCacheEffect")
+	}
+	if len(wc.Blob) == 0 {
+		t.Fatal("ScheduleWriteCacheEffect must populate opaque Blob")
+	}
 
-			// 2. Usage cache write: always emits opaque RawSnapshot bytes.
-			usageSnap := &v1.UsageStatsResponse{
-				Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
-				GeneratedAtMs: nowMs + 20,
-				StartMs:       nowMs - 7*24*3600_000,
-				EndMs:         nowMs + 20,
-			}
-			var dirty sync.DirtyFlags
-			uEffs := c.onUsageStatsSettled(sync.SettledCommand{
-				RequestID: "req-usage-single",
-				Category:  outcome.Executed,
-				Result:    &v1.CommandResult{Kind: &v1.CommandResult_UsageStats{UsageStats: usageSnap}},
-			}, cmdMeta{
-				kind:      cmdKindGetUsageStats,
-				machineID: trusted.id,
-				usageKey:  screens.UsageCacheKey{MachineID: trusted.id, Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS},
-			}, &dirty)
-			var uw *corev1.UsageCacheWriteEffect
-			for _, eff := range uEffs {
-				if w := eff.GetUsageCacheWrite(); w != nil {
-					uw = w
-				}
-			}
-			if uw == nil {
-				t.Fatal("expected UsageCacheWriteEffect")
-			}
+	// 2. Usage cache write: always emits opaque RawSnapshot bytes.
+	usageSnap := &v1.UsageStatsResponse{
+		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+		GeneratedAtMs: nowMs + 20,
+		StartMs:       nowMs - 7*24*3600_000,
+		EndMs:         nowMs + 20,
+	}
+	var dirty sync.DirtyFlags
+	uEffs := c.onUsageStatsSettled(sync.SettledCommand{
+		RequestID: "req-usage-single",
+		Category:  outcome.Executed,
+		Result:    &v1.CommandResult{Kind: &v1.CommandResult_UsageStats{UsageStats: usageSnap}},
+	}, cmdMeta{
+		kind:      cmdKindGetUsageStats,
+		machineID: trusted.id,
+		usageKey:  screens.UsageCacheKey{MachineID: trusted.id, Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS},
+	}, &dirty)
+	var uw *corev1.UsageCacheWriteEffect
+	for _, eff := range uEffs {
+		if w := eff.GetUsageCacheWrite(); w != nil {
+			uw = w
+		}
+	}
+	if uw == nil {
+		t.Fatal("expected UsageCacheWriteEffect")
+	}
 	if len(uw.RawSnapshot) == 0 {
 		t.Fatal("UsageCacheWriteEffect must populate opaque RawSnapshot")
 	}

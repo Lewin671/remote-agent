@@ -10,7 +10,7 @@ import (
 	"math"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/latency"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
+	"slices"
 )
 
 // Route is the path a request takes.
@@ -178,7 +178,7 @@ func median(s []sample) float64 {
 	for i, x := range s {
 		v[i] = x.ms
 	}
-	sortutil.Float64s(v)
+	slices.Sort(v)
 	return v[len(v)/2]
 }
 

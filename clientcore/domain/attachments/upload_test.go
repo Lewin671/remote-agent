@@ -3,9 +3,10 @@ package attachments
 import (
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func Test3AGapFormatters(t *testing.T) {
@@ -196,9 +197,12 @@ func TestPersistenceStrictSchemaAndScopeHelpers(t *testing.T) {
 	if _, ok := DecodePersistedDraft([]byte(`{"text":"old web json","original":false,"sources":[]}`)); ok {
 		t.Fatalf("expected legacy JSON draft rejected")
 	}
-	badVer, _ := (&corev1.PersistedDraftRecord{SchemaVersion: 2, Scope: scope}).Marshal()
+	badVer, _ := proto.Marshal((&corev1.PersistedDraftRecord{SchemaVersion: 2, Scope: scope}))
 	if _, ok := DecodePersistedDraft(badVer); ok {
 		t.Fatalf("expected schema_version=2 draft rejected")
+	}
+	if _, ok := DecodePersistedDraft(append(append([]byte(nil), rawDraft...), 0xb8, 0x3e, 0x01)); ok {
+		t.Fatalf("expected unknown field in persisted draft rejected")
 	}
 
 	rawOutbox, err := EncodePersistedOutbox(&corev1.PersistedOutboxRecord{
@@ -218,5 +222,8 @@ func TestPersistenceStrictSchemaAndScopeHelpers(t *testing.T) {
 	}
 	if _, ok := DecodePersistedOutbox([]byte("old\ttext\tformat")); ok {
 		t.Fatalf("expected legacy outbox format rejected")
+	}
+	if _, ok := DecodePersistedOutbox(append(append([]byte(nil), rawOutbox...), 0xb8, 0x3e, 0x01)); ok {
+		t.Fatalf("expected unknown field in persisted outbox rejected")
 	}
 }

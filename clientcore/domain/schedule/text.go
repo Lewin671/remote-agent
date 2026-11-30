@@ -7,9 +7,8 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/sortutil"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 const (
@@ -219,7 +218,7 @@ func FrequencyText(tr Trigger, b CalendarBounds) *corev1.Text {
 		return text.Msg(text.KeyScheduleOnceSchedules)
 	case triggerTypeCalendar:
 		days := slices.Clone(tr.Weekdays)
-		sortutil.Ints(days)
+		slices.Sort(days)
 		clock := text.Str("time", tr.Time)
 		if hr, mn, ok := parseHHMM(tr.Time); ok && tr.JitterMinutes > 0 {
 			end := min(hr*60+mn+int(tr.JitterMinutes), 23*60+59)

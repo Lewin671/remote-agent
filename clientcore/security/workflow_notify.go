@@ -5,9 +5,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -293,7 +294,7 @@ func (e *Engine) handleOpenNotifyErr(ev *corev1.SecurityOpenNotifyEvent) error {
 		return devicesec.ErrInvalid
 	}
 	var env v1.Envelope
-	if err := env.Unmarshal(ev.RawEnvelope); err != nil {
+	if err := proto.Unmarshal(ev.RawEnvelope, &env); err != nil {
 		return devicesec.ErrInvalid
 	}
 	ct, err := FromProtoEnvelope(&env)

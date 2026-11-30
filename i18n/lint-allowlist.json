@@ -2390,26 +2390,6 @@
     "reason": "Developer contract exception; never rendered as a product message."
   },
   {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "unsupported field kind: %v",
-    "reason": "Build-time code generator panic diagnostic, never shipped to end users."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "unsupported wire kind: %v",
-    "reason": "Build-time code generator panic diagnostic, never shipped to end users."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "unsupported kind: %v",
-    "reason": "Build-time code generator panic diagnostic, never shipped to end users."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "unsupported raw scalar kind: %v",
-    "reason": "Build-time code generator panic diagnostic, never shipped to end users."
-  },
-  {
     "path": "clientcore/domain/projection/helpers.go",
     "literal": "\\n…（remote-agent：内容过大，请在终端查看/回答）",
     "reason": "Relay wire marker suffix checked when classifying skeleton events; never emitted as UI copy."
@@ -2518,21 +2498,6 @@
     "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Remote.kt",
     "literal": "storage_exhausted",
     "reason": "Relay CommandException wire error code matched before mapping to CommandResult; never displayed as UI copy."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "protoc-gen-go-lite: unknown entry directive ",
-    "reason": "Build-tool error message for developers running buf generate; never shown in the product."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": " in ",
-    "reason": "Build-tool error message for developers running buf generate; never shown in the product."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "protoc-gen-go-lite: clone directive cannot target enum ",
-    "reason": "Build-tool error message for developers running buf generate; never shown in the product."
   },
   {
     "path": "ios/RemoteAgentCore/Sources/RACore/Remote.swift",
@@ -5368,41 +5333,6 @@
     "path": "clientcore/security/workflow_notify.go",
     "literal": "invalid notify",
     "reason": "Internal fallback diagnostic string for malformed server notify envelopes; never displayed directly in client UI."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "m.clone%sPart%d(&cp)",
-    "reason": "Go code generator template string emitted into generated protobuf files; developer build tool only."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "\\tif m.",
-    "reason": "Go code generator template fragment emitted into generated protobuf files; developer build tool only."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": " != nil {",
-    "reason": "Go code generator template fragment emitted into generated protobuf files; developer build tool only."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "unsupported litewire field kind: %v",
-    "reason": "Developer compiler panic in internal protobuf codegen tool when encountering an unsupported descriptor kind."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "\\t\\t{Num: %d, Offset: %s(%s{}.%s), Kind: %s",
-    "reason": "Go code generator template fragment emitted into generated protobuf files; developer build tool only."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": "%s.Fields[%d].Sub = %s",
-    "reason": "Go code generator template fragment emitted into generated protobuf files; developer build tool only."
-  },
-  {
-    "path": "cmd/protoc-gen-go-lite/main.go",
-    "literal": ", Sub: ",
-    "reason": "Go code generator template fragment emitted into generated protobuf files; developer build tool only."
   },
   {
     "path": "web/src/core/security-store-v4.ts",

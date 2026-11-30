@@ -4,14 +4,12 @@ import (
 	"fmt"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/clientcore/gen/timestamppb"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
-	stdcorev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func seedBenchmarkCore(tb testing.TB, numMachines, numProjects, numSessions int) (*Core, *testrelay.Fixture, uint64) {
@@ -205,7 +203,7 @@ func BenchmarkMarshalViewHome1000Sessions(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		raw, err := vm.Marshal()
+		raw, err := proto.Marshal(vm)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -231,17 +229,17 @@ func BenchmarkMarshalDispatchSessionPush1000Sessions(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		sfBytes := testrelay.MarshalStd(&stdv1.ServerFrame{
-			Kind: &stdv1.ServerFrame_SessionUpdated{
-				SessionUpdated: &stdv1.SessionUpdated{
+		sfBytes := testrelay.MarshalStd(&v1.ServerFrame{
+			Kind: &v1.ServerFrame_SessionUpdated{
+				SessionUpdated: &v1.SessionUpdated{
 					Session: testrelay.ToStdSession(fx.SessionWire("s-0001", fx.M2, uint64(500+i), baseNow+int64(i), 0, sessMeta, nil)),
 				},
 			},
 		})
-		ev := &stdcorev1.Event{
+		ev := &corev1.Event{
 			NowMs: baseNow + int64(i),
-			Event: &stdcorev1.Event_StreamRawFrame{
-				StreamRawFrame: &stdcorev1.StreamRawFrameEvent{
+			Event: &corev1.Event_StreamRawFrame{
+				StreamRawFrame: &corev1.StreamRawFrameEvent{
 					LegId:          legID,
 					RawServerFrame: sfBytes,
 				},
@@ -252,11 +250,11 @@ func BenchmarkMarshalDispatchSessionPush1000Sessions(b *testing.B) {
 			b.Fatal(err)
 		}
 		var dec corev1.Event
-		if err := dec.Unmarshal(evBytes); err != nil {
+		if err := proto.Unmarshal(evBytes, &dec); err != nil {
 			b.Fatal(err)
 		}
 		batch := c.Dispatch(&dec)
-		out, err := batch.Marshal()
+		out, err := proto.Marshal(batch)
 		if err != nil {
 			b.Fatal(err)
 		}

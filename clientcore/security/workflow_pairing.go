@@ -4,9 +4,10 @@ import (
 	"slices"
 	"strings"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 func (e *Engine) scheduleSecurityPollTimerDelay(delayMs int64) {
@@ -332,7 +333,7 @@ func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
 		t.beginCreate(e)
 	case startPairListMachines:
 		var lmr v1.ListMachinesResponse
-		if lmr.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &lmr) != nil {
 			return devicesec.ErrInvalid
 		}
 		var hasArchive bool
@@ -365,7 +366,7 @@ func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
 		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_CREATE_PAIRING, t.server, t.fgGen, &v1.CreatePairingRequest{Commit: commit}, parentTarget(t, 0))
 	case startPairCreateRPC:
 		var resp v1.CreatePairingResponse
-		if resp.Unmarshal(ev.bytes) != nil || resp.PairingId == "" || resp.Code == "" {
+		if proto.Unmarshal(ev.bytes, &resp) != nil || resp.PairingId == "" || resp.Code == "" {
 			return devicesec.ErrInvalid
 		}
 		if len(resp.ApproverPublicKey) > 0 && wf.deviceEdPresent && !sameBytes(resp.ApproverPublicKey, wf.deviceEdPub) {
@@ -395,7 +396,7 @@ type pollPairingInitiatorTask struct {
 	taskBase
 	pairingID, candID string
 	sess              *initiatorPairingSession
-	st                v1.GetPairingResponse
+	st                *v1.GetPairingResponse
 	ps                *devicesec.PairSecrets
 }
 
@@ -438,7 +439,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		var st v1.GetPairingResponse
-		if st.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &st) != nil {
 			return devicesec.ErrInvalid
 		}
 		switch st.State {
@@ -481,7 +482,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 			}
 			var peerX32 [32]byte
 			copy(peerX32[:], st.JoinerPublic)
-			t.st, t.candID, t.stage = st, candID, pollInitAgree
+			t.st, t.candID, t.stage = &st, candID, pollInitAgree
 			e.waitAgree(keyEphemX, sess.ephemSlot, peerX32, false, t, 0)
 			return nil
 		case v1.PairingState_PAIRING_STATE_REVEALED:
@@ -532,17 +533,17 @@ func sealJoinerMetaEnvelope(pairKey, nonce []byte, pairingID string, meta *v1.De
 	if len(pairKey) != 32 || len(nonce) != 12 || pairingID == "" || meta == nil {
 		return nil
 	}
-	plain, err := meta.Marshal()
+	plain, err := proto.Marshal(meta)
 	if err != nil || len(plain) == 0 {
 		return nil
 	}
-	hdrBytes, err := (&v1.Header{
+	hdrBytes, err := proto.Marshal((&v1.Header{
 		Version:     1,
 		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
 		RequestId:   pairingID,
 		Seq:         joinerMetaHeaderSeq,
 		Compression: v1.Compression_COMPRESSION_NONE,
-	}).Marshal()
+	}))
 	if err != nil {
 		return nil
 	}
@@ -558,7 +559,7 @@ func openJoinerMetaEnvelope(pairKey []byte, pairingID string, env *v1.Envelope) 
 		return nil
 	}
 	var hdr v1.Header
-	if hdr.Unmarshal(env.Header) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != pairingID || hdr.Seq != joinerMetaHeaderSeq || hdr.Compression != v1.Compression_COMPRESSION_NONE {
+	if devicesec.UnmarshalKnown(env.Header, &hdr) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != pairingID || hdr.Seq != joinerMetaHeaderSeq || hdr.Compression != v1.Compression_COMPRESSION_NONE {
 		return nil
 	}
 	plain, err := openPairingEnvelopeAESGCM(pairKey, env.Nonce, env.Header, env.Ciphertext)
@@ -566,7 +567,7 @@ func openJoinerMetaEnvelope(pairKey []byte, pairingID string, env *v1.Envelope) 
 		return nil
 	}
 	var dm v1.DeviceMeta
-	if dm.Unmarshal(plain) != nil {
+	if devicesec.UnmarshalKnown(plain, &dm) != nil {
 		return nil
 	}
 	return &dm
@@ -872,7 +873,7 @@ type startJoinPairingTask struct {
 	platform, description                  string
 	commitHint, edPub, xPub, ephemPub      []byte
 	existingRepair                         bool
-	peekResp                               v1.PeekPairingResponse
+	peekResp                               *v1.PeekPairingResponse
 	cleanLevel                             uint8 // 0:none 1:ed 2:ed+x 3:all 4:deleteCand+all
 }
 
@@ -880,7 +881,7 @@ func (t *startJoinPairingTask) discardSlots(e *Engine, lvl uint8) {
 	if lvl >= 3 && t.ephemSlot != "" {
 		e.reqKeyDiscard(keyEphemX, t.ephemSlot)
 	}
-	if lvl >= 4 && t.peekResp.PairingId != "" {
+	if lvl >= 4 && t.peekResp != nil && t.peekResp.PairingId != "" {
 		e.fireDeleteStorage(bktCand, PairingCandidateStorageKey(t.server, t.peekResp.PairingId))
 	}
 	ed, x := "", ""
@@ -989,7 +990,7 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 		e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_PEEK_PAIRING, t.server, "", &v1.PeekPairingRequest{Code: t.code, ProtocolVersion: e.relayVersion}, t)
 	case joinStartPeek:
 		var pr v1.PeekPairingResponse
-		if pr.Unmarshal(ev.bytes) != nil || pr.PairingId == "" || len(pr.Commit) != 32 {
+		if proto.Unmarshal(ev.bytes, &pr) != nil || pr.PairingId == "" || len(pr.Commit) != 32 {
 			return devicesec.ErrInvalid
 		}
 		if len(t.commitHint) == 32 && !sameBytes(pr.Commit, t.commitHint) {
@@ -1002,7 +1003,7 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 		if err != nil {
 			return err
 		}
-		t.peekResp, t.stage = pr, joinStartSaveCand
+		t.peekResp, t.stage = &pr, joinStartSaveCand
 		e.writeStorageCAS(bktCand, PairingCandidateStorageKey(t.server, pr.PairingId), "", e.nextWorkflowToken(), false, candBytes, t)
 	case joinStartSaveCand:
 		t.cleanLevel, t.stage = 4, joinStartRPC
@@ -1012,7 +1013,7 @@ func (t *startJoinPairingTask) step(e *Engine, ev *secEvent) error {
 		}, t)
 	case joinStartRPC:
 		var jr v1.JoinPairingResponse
-		if jr.Unmarshal(ev.bytes) != nil || jr.PairingId == "" || jr.CandidateToken == "" || len(jr.Commit) != 32 {
+		if proto.Unmarshal(ev.bytes, &jr) != nil || jr.PairingId == "" || jr.CandidateToken == "" || len(jr.Commit) != 32 {
 			return devicesec.ErrInvalid
 		}
 		if jr.PairingId != t.peekResp.PairingId || !sameBytes(jr.Commit, t.peekResp.Commit) || (len(t.commitHint) == 32 && !sameBytes(jr.Commit, t.commitHint)) {
@@ -1097,9 +1098,9 @@ type pollJoinTask struct {
 	pairingID, approver, selfID, intentRev string
 	want                                   v1.PairingState
 	sess                                   *joinerPairingSession
-	st                                     v1.GetPairingResponse
+	st                                     *v1.GetPairingResponse
 	pin                                    devicesec.Pin
-	payload                                v1.PairingPayload
+	payload                                *v1.PairingPayload
 	regBody                                []byte
 	acctPub32                              [32]byte
 	newRec                                 *PersistedRecord
@@ -1142,7 +1143,7 @@ func (t *pollJoinTask) handleRevealed(e *Engine, st *v1.GetPairingResponse) erro
 	}
 	var initX32 [32]byte
 	copy(initX32[:], st.InitiatorPublic)
-	t.st, t.pin, t.approver, t.stage = *st, pin, approver, pollJoinRevealAgree
+	t.st, t.pin, t.approver, t.stage = st, pin, approver, pollJoinRevealAgree
 	e.waitAgree(keyEphemX, sess.ephemSlot, initX32, false, t, 0)
 	return nil
 }
@@ -1154,7 +1155,7 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 		return nil
 	}
 	var hdr v1.Header
-	if hdr.Unmarshal(st.Payload.Header) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != sess.pairingID || hdr.Seq != 0 {
+	if devicesec.UnmarshalKnown(st.Payload.Header, &hdr) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != sess.pairingID || hdr.Seq != 0 {
 		return devicesec.ErrUntrusted
 	}
 	plain, err := openPairingEnvelopeAESGCM(sess.pairKey, st.Payload.Nonce, st.Payload.Header, st.Payload.Ciphertext)
@@ -1169,7 +1170,7 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 		return devicesec.ErrInvalid
 	}
 	var payload v1.PairingPayload
-	if payload.Unmarshal(plain) != nil {
+	if devicesec.UnmarshalKnown(plain, &payload) != nil {
 		return devicesec.ErrInvalid
 	}
 	if pSrv, err := CheckServerURL(payload.Server); err != nil || pSrv != sess.server || len(payload.AccountPublicKey) != 32 ||
@@ -1224,10 +1225,10 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 		Pin: sess.trust, MemberID: selfID, Member: true, Server: sess.server, AccountPublicKey: slices.Clone(acctPub32[:]),
 		States: rawStates, RecoveryProofs: rawProofs, Lease: slices.Clone(payload.Lease), FloorMs: floorMs, ContentKeys: priorKeys,
 	}
-	regBody, err := (&v1.DeviceRegistration{
+	regBody, err := proto.Marshal((&v1.DeviceRegistration{
 		AccountPublicKey: slices.Clone(payload.AccountPublicKey), DevicePublicKey: slices.Clone(sess.edPublic),
 		Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: max(1, e.lastNowMs),
-	}).Marshal()
+	}))
 	if err != nil {
 		return err
 	}
@@ -1235,7 +1236,7 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 	if sess.reusesDeviceEd {
 		signKind, signSlot = keyDevEd, ""
 	}
-	t.payload, t.regBody, t.selfID, t.acctPub32, t.newRec = payload, regBody, selfID, acctPub32, newRec
+	t.payload, t.regBody, t.selfID, t.acctPub32, t.newRec = &payload, regBody, selfID, acctPub32, newRec
 	sess.registering, t.signingPhase, t.stage = true, true, pollJoinSignReg
 	e.waitSign(signKind, signSlot, append(append([]byte{}, registerContext...), regBody...), t, 0)
 	return nil
@@ -1261,7 +1262,7 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 			return ev.err
 		}
 		var st v1.GetPairingResponse
-		if st.Unmarshal(ev.bytes) != nil {
+		if proto.Unmarshal(ev.bytes, &st) != nil {
 			return devicesec.ErrInvalid
 		}
 		if st.State == v1.PairingState_PAIRING_STATE_CANCELED {
@@ -1309,10 +1310,10 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 	case pollJoinSendMeta:
 		e.resolveActivePoll(t.pairingID, &corev1.SecurityWorkflowResultEffect{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinSignReg:
-		regReqBytes, err := (&v1.RegisterDeviceRequest{
+		regReqBytes, err := proto.Marshal((&v1.RegisterDeviceRequest{
 			Registration: t.regBody, Signature: ev.bytes, Approval: slices.Clone(t.payload.Approval),
 			ApprovalSignature: slices.Clone(t.payload.ApprovalSignature), ProtocolVersion: e.relayVersion,
-		}).Marshal()
+		}))
 		if err != nil {
 			return err
 		}
@@ -1426,7 +1427,7 @@ func (t *resumeRegistrationTask) step(e *Engine, ev *secEvent) error {
 				return ev.err
 			}
 			var resp v1.RegisterDeviceResponse
-			if resp.Unmarshal(ev.bytes) != nil || resp.DeviceId != intent.DeviceID {
+			if proto.Unmarshal(ev.bytes, &resp) != nil || resp.DeviceId != intent.DeviceID {
 				return devicesec.ErrUntrusted
 			}
 			return t.commitIntent(e)

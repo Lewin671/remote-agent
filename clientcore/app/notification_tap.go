@@ -2,8 +2,8 @@ package app
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 const (

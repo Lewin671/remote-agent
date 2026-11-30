@@ -2,10 +2,11 @@ package app
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/termhistory"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func (m *Model) ensureTermHistory(terminalID string) *termhistory.Machine {
@@ -65,7 +66,7 @@ func (c *Core) handleTerminalHistoryEvent(ctx *sync.StepContext, ev *corev1.Term
 		var page *v1.TerminalHistoryPage
 		if len(ev.RawPage) > 0 {
 			var decoded v1.TerminalHistoryPage
-			if err := decoded.Unmarshal(ev.RawPage); err == nil {
+			if err := proto.Unmarshal(ev.RawPage, &decoded); err == nil {
 				page = &decoded
 			}
 		}

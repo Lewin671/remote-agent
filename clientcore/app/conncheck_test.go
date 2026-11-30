@@ -7,12 +7,11 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/latency"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
-	stdcorev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -73,7 +72,7 @@ func fireTimer(c *Core, now int64, st *corev1.ScheduleTimerEffect) *corev1.Effec
 func decodeCommand(t *testing.T, raw []byte) *v1.Command {
 	t.Helper()
 	var cmd v1.Command
-	if err := cmd.Unmarshal(raw); err != nil {
+	if err := proto.Unmarshal(raw, &cmd); err != nil {
 		t.Fatalf("unmarshal command: %v", err)
 	}
 	return &cmd
@@ -881,11 +880,11 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read settings_overview.golden.pb: %v", err)
 	}
-	var bundle stdcorev1.ScreenGoldenFile
+	var bundle corev1.ScreenGoldenFile
 	if err := proto.Unmarshal(raw, &bundle); err != nil {
 		t.Fatalf("unmarshal golden bundle: %v", err)
 	}
-	var breakdown *stdcorev1.SettingsViewModel
+	var breakdown *corev1.SettingsViewModel
 	for _, step := range bundle.Steps {
 		for _, v := range step.Views {
 			if v.Name == "connCheckBreakdown" {
@@ -900,23 +899,23 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 	if breakdown.GetConnCheck().GetMachinesBusy() {
 		t.Fatalf("expected connCheckBreakdown machines_busy=false, got true")
 	}
-	byID := map[string]*stdcorev1.MachineListCardView{}
+	byID := map[string]*corev1.MachineListCardView{}
 	for _, m := range breakdown.GetMachines() {
 		byID[m.MachineId] = m
 	}
-	if lat := byID["m-cc-1-ok"].GetLatency(); lat.GetState() != stdcorev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || lat.GetSlow() {
+	if lat := byID["m-cc-1-ok"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || lat.GetSlow() {
 		t.Fatalf("m-cc-1-ok expected normal DONE, got %+v", lat)
 	}
-	if lat := byID["m-cc-2-slow"].GetLatency(); lat.GetState() != stdcorev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetSegments()[1].GetDetailText().GetKey() != text.KeyConnectionLatencyMostlyQueued {
+	if lat := byID["m-cc-2-slow"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetSegments()[1].GetDetailText().GetKey() != text.KeyConnectionLatencyMostlyQueued {
 		t.Fatalf("m-cc-2-slow expected slow computer queued, got %+v", lat)
 	}
-	if lat := byID["m-cc-3-reroute"].GetLatency(); lat.GetState() != stdcorev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetSummaryOverrideText().GetKey() != text.KeyConnectionLatencyRerouted {
+	if lat := byID["m-cc-3-reroute"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetSummaryOverrideText().GetKey() != text.KeyConnectionLatencyRerouted {
 		t.Fatalf("m-cc-3-reroute expected rerouted with 3 segments, got %+v", lat)
 	}
-	if lat := byID["m-cc-4-outdated"].GetLatency(); lat.GetState() != stdcorev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED || lat.GetNoteText().GetKey() != text.KeyConnectionLatencyOutdatedAll {
+	if lat := byID["m-cc-4-outdated"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED || lat.GetNoteText().GetKey() != text.KeyConnectionLatencyOutdatedAll {
 		t.Fatalf("m-cc-4-outdated expected UNSUPPORTED, got %+v", lat)
 	}
-	if lat := byID["m-cc-5-timeout"].GetLatency(); lat.GetState() != stdcorev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED || len(lat.GetSegments()) != 2 || !lat.GetSegments()[1].GetStuck() {
+	if lat := byID["m-cc-5-timeout"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED || len(lat.GetSegments()) != 2 || !lat.GetSegments()[1].GetStuck() {
 		t.Fatalf("m-cc-5-timeout expected FAILED computer timeout, got %+v", lat)
 	}
 }

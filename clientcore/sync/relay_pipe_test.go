@@ -6,11 +6,10 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"github.com/Lewin671/remote-agent/clientcore/gen/litewire"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	"google.golang.org/protobuf/encoding/protowire"
 	"github.com/Lewin671/remote-agent/clientcore/security"
-	genpb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -87,7 +86,7 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	if openStream == nil {
 		t.Fatal("expected OpenStreamEffect")
 	}
-	var pf genpb.PeerFrame
+	var pf v1.PeerFrame
 	if err := proto.Unmarshal(openStream.HelloFrame, &pf); err != nil {
 		t.Fatalf("unmarshal HelloFrame: %v", err)
 	}
@@ -96,8 +95,8 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	}
 
 	// Send Ready raw frame with server clock >5min behind client clock (triggers serverAhead).
-	readyRaw := mustMarshalStd(t, &genpb.ServerFrame{
-		Kind: &genpb.ServerFrame_Ready{Ready: &genpb.Ready{ServerTimeMs: 1_000_100 - MaxClockSkewMs - 1_000}},
+	readyRaw := mustMarshalStd(t, &v1.ServerFrame{
+		Kind: &v1.ServerFrame_Ready{Ready: &v1.Ready{ServerTimeMs: 1_000_100 - MaxClockSkewMs - 1_000}},
 	})
 	_, readyRes := e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_100,
@@ -138,7 +137,7 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES].OpId,
 			RelayEpoch:    "epoch-abc",
-			ResponseBytes: mustMarshalStd(t, &genpb.ListMachinesResponse{Machines: []*genpb.Machine{{Id: "m1", Online: true}}}),
+			ResponseBytes: mustMarshalStd(t, &v1.ListMachinesResponse{Machines: []*v1.Machine{{Id: "m1", Online: true}}}),
 		}},
 	})
 	if e.relayEpoch != "epoch-abc" {
@@ -170,7 +169,8 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 func TestRelayPipe_ExtractRawPeerFrameDeliveryBytesExact(t *testing.T) {
 	rawDelivery := []byte{0x0a, 0x02, 'm', '1', 0x2a, 0x05, 0xde, 0xad, 0xbe, 0xef, 0x00}
 	var frame []byte
-	frame = litewire.AppendBytes(frame, 11, rawDelivery)
+	frame = protowire.AppendTag(frame, 11, protowire.BytesType)
+	frame = protowire.AppendBytes(frame, rawDelivery)
 	gotDel, gotRes := extractRawPeerFrameFields(frame)
 	if !bytes.Equal(gotDel, rawDelivery) {
 		t.Fatalf("raw delivery mismatch: got %x want %x", gotDel, rawDelivery)
@@ -229,7 +229,7 @@ func TestRelayPipe_ForwardHealthzNotForwardedAndCancel(t *testing.T) {
 	if fwdRpcs[0].AttemptHeader == "" {
 		t.Fatal("expected non-empty AttemptHeader on FORWARD")
 	}
-	var fwdReq genpb.ForwardRequest
+	var fwdReq v1.ForwardRequest
 	if err := proto.Unmarshal(fwdRpcs[0].RequestBytes, &fwdReq); err != nil {
 		t.Fatalf("unmarshal ForwardRequest: %v", err)
 	}
@@ -238,7 +238,7 @@ func TestRelayPipe_ForwardHealthzNotForwardedAndCancel(t *testing.T) {
 	}
 
 	// Return NotForwarded with matching attemptId + epoch -> settles NotSent immediately!
-	nfBytes := mustMarshalStd(t, &genpb.NotForwarded{
+	nfBytes := mustMarshalStd(t, &v1.NotForwarded{
 		AttemptId:  fwdReq.AttemptId,
 		Reason:     "machine_offline",
 		RelayEpoch: "ep-42",
@@ -311,18 +311,18 @@ func TestRelayPipe_PushRpcAction(t *testing.T) {
 		NowMs: 1010,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          rpcs1[0].OpId,
-			ResponseBytes: mustMarshalStd(t, &genpb.GetPushKeyResponse{PublicKey: "vapid", MachineDiskNotifications: true}),
+			ResponseBytes: mustMarshalStd(t, &v1.GetPushKeyResponse{PublicKey: "vapid", MachineDiskNotifications: true}),
 		}},
 	})
 	rpcs2 := findRelayRpcs(step2.Effects)
 	if len(rpcs2) != 1 || rpcs2[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET {
 		t.Fatalf("expected SET_PUSH_TARGET, got %+v", rpcs2)
 	}
-	var setReq genpb.SetPushTargetRequest
+	var setReq v1.SetPushTargetRequest
 	if err := proto.Unmarshal(rpcs2[0].RequestBytes, &setReq); err != nil {
 		t.Fatalf("unmarshal SetPushTargetRequest: %v", err)
 	}
-	if len(setReq.Kinds) != 2 || setReq.Kinds[1] != genpb.NotifyKind_NOTIFY_KIND_MACHINE_DISK {
+	if len(setReq.Kinds) != 2 || setReq.Kinds[1] != v1.NotifyKind_NOTIFY_KIND_MACHINE_DISK {
 		t.Fatalf("expected MACHINE_DISK appended, got %v", setReq.Kinds)
 	}
 
@@ -330,7 +330,7 @@ func TestRelayPipe_PushRpcAction(t *testing.T) {
 		NowMs: 1020,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          rpcs2[0].OpId,
-			ResponseBytes: mustMarshalStd(t, &genpb.SetPushTargetResponse{Enabled: true}),
+			ResponseBytes: mustMarshalStd(t, &v1.SetPushTargetResponse{Enabled: true}),
 		}},
 	})
 	var pushRes *corev1.PushRpcResultEffect
@@ -399,7 +399,7 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          chalRpc.OpId,
-				ResponseBytes: mustMarshalStd(t, &genpb.GetChallengeResponse{Challenge: bytes.Repeat([]byte{9}, 32)}),
+				ResponseBytes: mustMarshalStd(t, &v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{9}, 32)}),
 			},
 		},
 	})
@@ -432,7 +432,7 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 		Event: &corev1.Event_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          loginRpc.OpId,
-				ResponseBytes: mustMarshalStd(t, &genpb.LoginResponse{Token: "fresh-tok", ExpiresMs: now + 7*24*3600_000}),
+				ResponseBytes: mustMarshalStd(t, &v1.LoginResponse{Token: "fresh-tok", ExpiresMs: now + 7*24*3600_000}),
 			},
 		},
 	})
@@ -492,8 +492,8 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 		NowMs: now + 5, MonoMs: 1_005,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: getPrefsRpcs[0].OpId,
-			ResponseBytes: mustMarshalStd(t, &genpb.GetAccountPrefsResponse{
-				Object: &genpb.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 0},
+			ResponseBytes: mustMarshalStd(t, &v1.GetAccountPrefsResponse{
+				Object: &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 0},
 			}),
 		}},
 	})
@@ -509,7 +509,7 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 		putCtx := newStepContext()
 		e.activeStepCtx = putCtx
 		e.emitRelayRpc(putCtx, corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS, e.cachedToken, relayRpcDefaultTimeoutMs, "",
-			(&v1.PutAccountPrefsRequest{ObjectId: ProjectPrefsObjectID, ExpectedRevision: 0}).AppendMarshal(nil),
+			mustMarshal((&v1.PutAccountPrefsRequest{ObjectId: ProjectPrefsObjectID, ExpectedRevision: 0})),
 			&pendingRelayRpc{kind: relayRpcPrefsPut, opID: e.prefsQueue[0].ActiveOpID})
 		e.activeStepCtx = nil
 		putOpID = findRelayRpcs(putCtx.Raw)[0].OpId
@@ -519,7 +519,7 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	imgCtx := newStepContext()
 	e.activeStepCtx = imgCtx
 	e.emitRelayRpc(imgCtx, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE, e.cachedToken, relayRpcDefaultTimeoutMs, "",
-		(&v1.GetImageRequest{SessionId: "s1", ImageId: "img1"}).AppendMarshal(nil),
+		mustMarshal((&v1.GetImageRequest{SessionId: "s1", ImageId: "img1"})),
 		&pendingRelayRpc{kind: relayRpcGetImage, opID: 501})
 	e.activeStepCtx = nil
 	imgOpID := findRelayRpcs(imgCtx.Raw)[0].OpId
@@ -593,8 +593,8 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 		NowMs: now + 60, MonoMs: 1_060,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: putOpID,
-			ResponseBytes: mustMarshalStd(t, &genpb.PutAccountPrefsResponse{
-				Object: &genpb.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 2},
+			ResponseBytes: mustMarshalStd(t, &v1.PutAccountPrefsResponse{
+				Object: &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 2},
 			}),
 		}},
 	})
@@ -604,7 +604,7 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	_ = putDone
 
 	// Complete the preserved Forward while stopped -> settles cleanly.
-	nfBytes := mustMarshalStd(t, &genpb.NotForwarded{AttemptId: findRelayRpcs(ctx.Raw)[0].AttemptHeader, Reason: "machine_offline", RelayEpoch: "ep-1"})
+	nfBytes := mustMarshalStd(t, &v1.NotForwarded{AttemptId: findRelayRpcs(ctx.Raw)[0].AttemptHeader, Reason: "machine_offline", RelayEpoch: "ep-1"})
 	_, fwdDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 70, MonoMs: 1_070,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
@@ -772,7 +772,7 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 		NowMs: now + 20, MonoMs: 1_030,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          keyRpcs[0].OpId,
-			ResponseBytes: mustMarshalStd(t, &genpb.GetPushKeyResponse{PublicKey: "vapid"}),
+			ResponseBytes: mustMarshalStd(t, &v1.GetPushKeyResponse{PublicKey: "vapid"}),
 		}},
 	})
 	setRpcs := findRelayRpcs(step3.Effects)
@@ -783,7 +783,7 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 		NowMs: now + 30, MonoMs: 1_040,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          setRpcs[0].OpId,
-			ResponseBytes: mustMarshalStd(t, &genpb.SetPushTargetResponse{Enabled: true}),
+			ResponseBytes: mustMarshalStd(t, &v1.SetPushTargetResponse{Enabled: true}),
 		}},
 	})
 	var pushRes *corev1.PushRpcResultEffect
@@ -821,7 +821,7 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	ctxB := newStepContext()
 	e.activeStepCtx = ctxB
 	e.emitRelayRpc(ctxB, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE, e.cachedToken, relayRpcDefaultTimeoutMs, "",
-		(&v1.GetImageRequest{SessionId: "s1", ImageId: "img-stagger"}).AppendMarshal(nil),
+		mustMarshal((&v1.GetImageRequest{SessionId: "s1", ImageId: "img-stagger"})),
 		&pendingRelayRpc{kind: relayRpcGetImage, opID: 901})
 	e.activeStepCtx = nil
 	opB := findRelayRpcs(ctxB.Raw)[0].OpId
@@ -837,7 +837,7 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	_, chalDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 20, MonoMs: 1_120,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId: chalRpc.OpId, ResponseBytes: mustMarshalStd(t, &genpb.GetChallengeResponse{Challenge: bytes.Repeat([]byte{3}, 32)}),
+			OpId: chalRpc.OpId, ResponseBytes: mustMarshalStd(t, &v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{3}, 32)}),
 		}},
 	})
 	var signOp uint64
@@ -856,7 +856,7 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	_, loginDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 40, MonoMs: 1_140,
 		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId: loginRpc.OpId, ResponseBytes: mustMarshalStd(t, &genpb.LoginResponse{Token: "tok-new", ExpiresMs: now + 7*24*3600_000}),
+			OpId: loginRpc.OpId, ResponseBytes: mustMarshalStd(t, &v1.LoginResponse{Token: "tok-new", ExpiresMs: now + 7*24*3600_000}),
 		}},
 	})
 	if rA := findRelayRpcs(loginDone.Effects); len(rA) != 1 || rA[0].AuthToken != "tok-new" {
@@ -1000,7 +1000,7 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	if legID == 0 {
 		t.Fatalf("expected OpenStreamEffect on START, got %+v", startRes.Effects)
 	}
-	readyRaw := mustMarshalStd(t, &genpb.ServerFrame{Kind: &genpb.ServerFrame_Ready{Ready: &genpb.Ready{ServerTimeMs: now + 55}}})
+	readyRaw := mustMarshalStd(t, &v1.ServerFrame{Kind: &v1.ServerFrame_Ready{Ready: &v1.Ready{ServerTimeMs: now + 55}}})
 	_, readyRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 55, MonoMs: 1_055,
 		Event: &corev1.Event_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: readyRaw}},

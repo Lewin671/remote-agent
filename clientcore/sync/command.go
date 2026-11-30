@@ -6,8 +6,9 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -47,12 +48,12 @@ type cmdOutcome struct {
 }
 
 func cloneCmdOutcome(ev *cmdOutcome) cmdOutcome {
-	var inner corev1.CommandOutcomeEvent
+	inner := &corev1.CommandOutcomeEvent{}
 	if ev.CommandOutcomeEvent != nil {
-		inner = *ev.CommandOutcomeEvent
+		inner = proto.CloneOf(ev.CommandOutcomeEvent)
 	}
 	return cmdOutcome{
-		CommandOutcomeEvent: &inner,
+		CommandOutcomeEvent: inner,
 		Result:              ev.Result,
 		SealedResult:        ev.SealedResult,
 	}
@@ -71,14 +72,14 @@ type CommandLeg struct {
 
 // PreparedCommand preserves a fixed RequestID, DeadlineMs, and serialized command payload across retries.
 type PreparedCommand struct {
-	RequestID          string
-	SlotKey            string
-	MachineID          string
-	SessionID          string
-	DeadlineMs         int64
-	RecoveryDeadlineMs int64
-	Command            *v1.Command
-	CommandBytes       []byte
+	RequestID                 string
+	SlotKey                   string
+	MachineID                 string
+	SessionID                 string
+	DeadlineMs                int64
+	RecoveryDeadlineMs        int64
+	Command                   *v1.Command
+	CommandBytes              []byte
 	RouteHint                 corev1.CommandRouteHint
 	ForceRelay                bool
 	NoControlSample           bool
@@ -89,21 +90,21 @@ type PreparedCommand struct {
 	TriedDirect               bool
 	WinningDirect             bool
 	WinningElapsedMs          float64
-	RecoveryUntilMs    int64
-	PendingAttempts    map[string]bool
-	DualMode           bool
-	ActiveLegs         map[string]*CommandLeg
-	DirectLegID        string
-	RelayLegID         string
-	BulkFileKey        string
-	BulkBytes          int64
-	BulkUpload         bool
-	Sealing         bool
-	SealingRetry    bool
-	SealedEnvelope  *v1.Envelope
-	SealedHeadHash  [32]byte
-	RequestKeyHash  []byte
-	PayloadHash     []byte
+	RecoveryUntilMs           int64
+	PendingAttempts           map[string]bool
+	DualMode                  bool
+	ActiveLegs                map[string]*CommandLeg
+	DirectLegID               string
+	RelayLegID                string
+	BulkFileKey               string
+	BulkBytes                 int64
+	BulkUpload                bool
+	Sealing                   bool
+	SealingRetry              bool
+	SealedEnvelope            *v1.Envelope
+	SealedHeadHash            [32]byte
+	RequestKeyHash            []byte
+	PayloadHash               []byte
 
 	VerifiedSealedResult *v1.Envelope
 }
@@ -146,10 +147,10 @@ func (e *Engine) SubmitCommand(ctx *StepContext, in SubmitCommandParams) (reques
 		}
 		if tracker.Expired {
 			ctx.Settled = append(ctx.Settled, SettledCommand{
-				SlotKey:   in.SlotKey,
-				MachineID: in.MachineID,
-				SessionID: in.SessionID,
-				Category:  outcome.Unknown,
+				SlotKey:     in.SlotKey,
+				MachineID:   in.MachineID,
+				SessionID:   in.SessionID,
+				Category:    outcome.Unknown,
 				Expired:     true,
 				Frozen:      true,
 				ErrorCode:   errCodeUnknown,
@@ -164,24 +165,24 @@ func (e *Engine) SubmitCommand(ctx *StepContext, in SubmitCommandParams) (reques
 	}
 
 	if prep == nil {
-		cmd := in.Command.Clone()
+		cmd := proto.CloneOf(in.Command)
 		cmd.ProtocolVersion = PeerVersion
-		raw, err := cmd.Marshal()
+		raw, err := proto.Marshal(cmd)
 		if err != nil {
 			return "", false
 		}
 		deadline := e.nowMs + CommandTTLMs
 		prep = &PreparedCommand{
-			RequestID:          e.nextID(ctx),
-			SlotKey:            in.SlotKey,
-			MachineID:          in.MachineID,
-			SessionID:          in.SessionID,
-			DeadlineMs:         deadline,
-			RecoveryDeadlineMs: deadline + ResultRetentionMs,
-			Command:            cmd,
-			CommandBytes:       raw,
-			RouteHint:          routeHintFor(cmd),
-			PendingAttempts:    make(map[string]bool),
+			RequestID:                 e.nextID(ctx),
+			SlotKey:                   in.SlotKey,
+			MachineID:                 in.MachineID,
+			SessionID:                 in.SessionID,
+			DeadlineMs:                deadline,
+			RecoveryDeadlineMs:        deadline + ResultRetentionMs,
+			Command:                   cmd,
+			CommandBytes:              raw,
+			RouteHint:                 routeHintFor(cmd),
+			PendingAttempts:           make(map[string]bool),
 			BulkFileKey:               in.BulkFileKey,
 			BulkBytes:                 in.BulkBytes,
 			BulkUpload:                in.BulkUpload,
@@ -370,7 +371,7 @@ func (e *Engine) emitCommandLeg(
 	}
 	var rawSealed []byte
 	if prep.SealedEnvelope != nil {
-		rawSealed, _ = prep.SealedEnvelope.Marshal()
+		rawSealed, _ = proto.Marshal(prep.SealedEnvelope)
 	}
 	ctx.emit(&corev1.Effect{
 		Effect: &corev1.Effect_DispatchCommand{
@@ -510,13 +511,13 @@ func (e *Engine) handleCommandOutcome(ctx *StepContext, ev *corev1.CommandOutcom
 	oc := &cmdOutcome{CommandOutcomeEvent: ev}
 	if len(ev.RawResult) > 0 {
 		var res v1.CommandResult
-		if err := res.Unmarshal(ev.RawResult); err == nil {
+		if err := proto.Unmarshal(ev.RawResult, &res); err == nil {
 			oc.Result = &res
 		}
 	}
 	if len(ev.RawSealedResult) > 0 {
 		var env v1.Envelope
-		if err := env.Unmarshal(ev.RawSealedResult); err == nil {
+		if err := proto.Unmarshal(ev.RawSealedResult, &env); err == nil {
 			oc.SealedResult = &env
 		}
 	}

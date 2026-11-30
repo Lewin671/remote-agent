@@ -3,7 +3,7 @@ package outcome
 import (
 	"bytes"
 
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 // Verify applies binding and outer/inner consistency checks after envelope authentication.

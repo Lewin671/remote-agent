@@ -7,7 +7,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // DefaultAgent is the fallback CLI when a session or machine does not specify one.
@@ -196,12 +197,12 @@ func DefaultsFor(settings *v1.DaemonSettings, agent v1.Agent) *v1.AgentDefaults 
 		}
 	case v1.Agent_AGENT_CLAUDE:
 		if settings.Claude != nil {
-			return settings.Claude.Clone()
+			return proto.CloneOf(settings.Claude)
 		}
 		return &v1.AgentDefaults{}
 	case v1.Agent_AGENT_ANTIGRAVITY:
 		if settings.Antigravity != nil {
-			return settings.Antigravity.Clone()
+			return proto.CloneOf(settings.Antigravity)
 		}
 		return &v1.AgentDefaults{}
 	default:
@@ -213,7 +214,7 @@ func DefaultsFor(settings *v1.DaemonSettings, agent v1.Agent) *v1.AgentDefaults 
 func WithDefaults(settings *v1.DaemonSettings, agent v1.Agent, model, effort *string, mode *v1.ApprovalMode) *v1.DaemonSettings {
 	out := &v1.DaemonSettings{}
 	if settings != nil {
-		out = settings.Clone()
+		out = proto.CloneOf(settings)
 	}
 	switch EffectiveAgent(agent) {
 	case v1.Agent_AGENT_CODEX:
@@ -267,10 +268,10 @@ func MachineVersions(meta *v1.MachineMeta) []*v1.AgentInfo {
 		}
 		if a.Agent == v1.Agent_AGENT_CODEX {
 			if primary == nil {
-				primary = a.Clone()
+				primary = proto.CloneOf(a)
 			}
 		} else {
-			others = append(others, a.Clone())
+			others = append(others, proto.CloneOf(a))
 		}
 	}
 	if primary == nil && (meta.CodexVersion != "" || len(meta.Agents) == 0) {

@@ -9,12 +9,11 @@ import (
 	"slices"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
-	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
@@ -77,12 +76,12 @@ func sealDaemonImageEnvelope(
 	signer appTestActor,
 	machineID, sid, imageID string,
 	purpose devicesec.Purpose,
-	format stdv1.ImageFormat,
+	format v1.ImageFormat,
 	w, h int32,
 	data []byte,
 ) *v1.Envelope {
 	t.Helper()
-	plain, err := proto.Marshal(&stdv1.ImagePayload{
+	plain, err := proto.Marshal(&v1.ImagePayload{
 		Format: format,
 		Width:  w,
 		Height: h,
@@ -109,13 +108,13 @@ func seedSessionInCore(
 	machine appTestActor,
 	sid string,
 	seed []byte,
-	repls []*stdv1.MachineReplacementProof,
+	repls []*v1.MachineReplacementProof,
 	nowMs int64,
 ) {
 	t.Helper()
 	// SessionKey plaintext is the raw 32-byte seed (devicesec requires Seq >= 1).
 	keyEnv := sealDaemonWireWithSeed(t, machine, dom, st, sec, nil, seed, devicesec.SessionKey, machine.id, sid, "", 1)
-	metaBytes, err := proto.Marshal(&stdv1.Session{
+	metaBytes, err := proto.Marshal(&v1.Session{
 		Id:                  sid,
 		MachineReplacements: repls,
 	})
@@ -184,18 +183,18 @@ func runTestCryptoBatch(t *testing.T, cb *corev1.SecurityCryptoBatchEffect) *cor
 
 func marshalStdGetImageResp(t *testing.T, env *v1.Envelope, expired bool) []byte {
 	t.Helper()
-	var stdEnv *stdv1.Envelope
+	var stdEnv *v1.Envelope
 	if env != nil {
-		raw, err := env.Marshal()
+		raw, err := proto.Marshal(env)
 		if err != nil {
 			t.Fatalf("marshal lite Envelope: %v", err)
 		}
-		stdEnv = &stdv1.Envelope{}
+		stdEnv = &v1.Envelope{}
 		if err := proto.Unmarshal(raw, stdEnv); err != nil {
 			t.Fatalf("unmarshal std Envelope: %v", err)
 		}
 	}
-	b, err := proto.Marshal(&stdv1.GetImageResponse{Image: stdEnv, Expired: expired})
+	b, err := proto.Marshal(&v1.GetImageResponse{Image: stdEnv, Expired: expired})
 	if err != nil {
 		t.Fatalf("marshal GetImageResponse: %v", err)
 	}
@@ -259,14 +258,14 @@ func TestSessionImageFetchVerifySniffAndCache(t *testing.T) {
 
 	cases := []struct {
 		name   string
-		format stdv1.ImageFormat
+		format v1.ImageFormat
 		mime   string
 		bytes  []byte
 	}{
-		{"png", stdv1.ImageFormat_IMAGE_FORMAT_PNG, "image/png", []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2}},
-		{"jpeg", stdv1.ImageFormat_IMAGE_FORMAT_JPEG, "image/jpeg", []byte{0xff, 0xd8, 0xff, 0xe0, 0, 16}},
-		{"webp", stdv1.ImageFormat_IMAGE_FORMAT_WEBP, "image/webp", []byte{'R', 'I', 'F', 'F', 12, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '}},
-		{"gif", stdv1.ImageFormat_IMAGE_FORMAT_GIF, "image/gif", []byte{'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0}},
+		{"png", v1.ImageFormat_IMAGE_FORMAT_PNG, "image/png", []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2}},
+		{"jpeg", v1.ImageFormat_IMAGE_FORMAT_JPEG, "image/jpeg", []byte{0xff, 0xd8, 0xff, 0xe0, 0, 16}},
+		{"webp", v1.ImageFormat_IMAGE_FORMAT_WEBP, "image/webp", []byte{'R', 'I', 'F', 'F', 12, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '}},
+		{"gif", v1.ImageFormat_IMAGE_FORMAT_GIF, "image/gif", []byte{'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0}},
 	}
 	for i, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -315,7 +314,7 @@ func TestSessionImageWebCryptoBatchOver16KiB(t *testing.T) {
 	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-big", seed, nil, nowMs+50)
 
 	bigPNG := append([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}, bytes.Repeat([]byte{0xCD}, 24*1024)...)
-	env := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-big", "img-big", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 1024, 768, bigPNG)
+	env := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-big", "img-big", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_PNG, 1024, 768, bigPNG)
 	respBytes := marshalStdGetImageResp(t, env, false)
 
 	got, rpcs, batches := runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{
@@ -340,7 +339,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	png := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3}
 
 	// 1. SVG claiming PNG -> BAD format_mismatch.
-	svgEnv := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "svg", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, []byte("<svg onload=x>"))
+	svgEnv := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "svg", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, []byte("<svg onload=x>"))
 	got, _, _ := runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 1, SessionId: "s-neg", ImageId: "svg"}, nowMs+100, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: marshalStdGetImageResp(t, svgEnv, false)}
 	})
@@ -349,7 +348,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	}
 
 	// 2. PNG bytes claiming JPEG -> BAD format_mismatch.
-	mismatchEnv := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "mismatch", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_JPEG, 10, 10, png)
+	mismatchEnv := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "mismatch", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_JPEG, 10, 10, png)
 	got, _, _ = runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 2, SessionId: "s-neg", ImageId: "mismatch"}, nowMs+100, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: marshalStdGetImageResp(t, mismatchEnv, false)}
 	})
@@ -358,7 +357,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	}
 
 	// 3. Tampered ciphertext -> BAD.
-	tampered := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "tamper", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
+	tampered := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "tamper", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
 	tampered.Ciphertext[0] ^= 0xff
 	got, _, _ = runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 3, SessionId: "s-neg", ImageId: "tamper"}, nowMs+100, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: marshalStdGetImageResp(t, tampered, false)}
@@ -368,7 +367,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	}
 
 	// 4. Wrong image_id (request_id replay) -> BAD.
-	wrongID := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "other-img", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
+	wrongID := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "other-img", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
 	got, _, _ = runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 4, SessionId: "s-neg", ImageId: "moved"}, nowMs+100, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: marshalStdGetImageResp(t, wrongID, false)}
 	})
@@ -377,7 +376,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	}
 
 	// 5. Wrong Purpose (Event instead of Image) -> BAD.
-	wrongPurpose := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "wrong-p", devicesec.Event, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
+	wrongPurpose := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "wrong-p", devicesec.Event, v1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
 	got, _, _ = runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 5, SessionId: "s-neg", ImageId: "wrong-p"}, nowMs+100, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: marshalStdGetImageResp(t, wrongPurpose, false)}
 	})
@@ -405,9 +404,9 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 
 	// 7. After machine is revoked in s2, historical image decrypt still works for archived history,
 	//    but CacheEnvelopeBytes MUST be suppressed because CanUseMachineCache(trusted.id) is false.
-	s2RespBytes, err := proto.Marshal(&stdv1.GetSecurityStatesResponse{
+	s2RespBytes, err := proto.Marshal(&v1.GetSecurityStatesResponse{
 		HeadEpoch: 2,
-		States:    []*stdv1.SecurityState{{State: s2Raw}},
+		States:    []*v1.SecurityState{{State: s2Raw}},
 		Lease:     lease2Raw,
 	})
 	if err != nil {
@@ -438,7 +437,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	if c.m.sync.CanUseMachineCache(trusted.id) {
 		t.Fatal("expected trusted machine to be revoked at epoch 2")
 	}
-	archEnv := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "archived", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
+	archEnv := sealDaemonImageEnvelope(t, dom, s1, sec, seed, trusted, trusted.id, "s-neg", "archived", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_PNG, 10, 10, png)
 	got, _, _ = runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 9, SessionId: "s-neg", ImageId: "archived", MachineId: trusted.id}, nowMs+250, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: marshalStdGetImageResp(t, archEnv, false)}
 	})
@@ -586,13 +585,13 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 	pumpCoreSecurityEffects(t, c, phone, secStore, now+27, b2)
 
 	// Build authority-signed PairApproval proving newM replaced oldM.
-	approvalBytes, err := proto.Marshal(&stdv1.PairApproval{
+	approvalBytes, err := proto.Marshal(&v1.PairApproval{
 		AccountId:                phone.id,
 		PairingId:                phone.id,
 		ApproverDeviceId:         phone.id,
 		ApproverPublicKey:        phone.edP,
 		CandidateDevicePublicKey: newM.edP,
-		CandidateKind:            stdv1.DeviceKind_DEVICE_KIND_MACHINE,
+		CandidateKind:            v1.DeviceKind_DEVICE_KIND_MACHINE,
 		ReplacesDeviceId:         oldM.id,
 		Nonce:                    bytes.Repeat([]byte{0x42}, 16),
 		ExpiresMs:                now + 60_000,
@@ -601,17 +600,17 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 		t.Fatalf("marshal PairApproval: %v", err)
 	}
 	sigMsg := append([]byte(security.PairApprovalContext), approvalBytes...)
-	proof := &stdv1.MachineReplacementProof{
+	proof := &v1.MachineReplacementProof{
 		Approval:  approvalBytes,
 		Signature: ed25519.Sign(phone.ed, sigMsg),
 	}
 
 	seed := bytes.Repeat([]byte{0x8D}, 32)
-	seedSessionInCore(t, c, d, st3, s1Sec, newM, "s-repl", seed, []*stdv1.MachineReplacementProof{proof}, now+30)
+	seedSessionInCore(t, c, d, st3, s1Sec, newM, "s-repl", seed, []*v1.MachineReplacementProof{proof}, now+30)
 
 	// Seal historical image under oldM at st1 (before replacement)!
 	png := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 8, 7}
-	oldImgEnv := sealDaemonImageEnvelope(t, d, st1, s0Sec, seed, oldM, oldM.id, "s-repl", "hist-1", devicesec.Image, stdv1.ImageFormat_IMAGE_FORMAT_PNG, 32, 32, png)
+	oldImgEnv := sealDaemonImageEnvelope(t, d, st1, s0Sec, seed, oldM, oldM.id, "s-repl", "hist-1", devicesec.Image, v1.ImageFormat_IMAGE_FORMAT_PNG, 32, 32, png)
 	got, _, _ := runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{
 		OpId: 1, SessionId: "s-repl", ImageId: "hist-1",
 	}, now+50, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {

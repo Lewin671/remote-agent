@@ -5,8 +5,9 @@ import (
 	"errors"
 	"slices"
 
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 // PairApprovalContext is the fixed domain-separation prefix for pair approvals.
@@ -23,7 +24,7 @@ func VerifyPairApproval(raw, signature []byte) (*v1.PairApproval, error) {
 		return nil, errPairApproval
 	}
 	var a v1.PairApproval
-	if err := a.Unmarshal(raw); err != nil || a.HasUnknown() {
+	if err := proto.Unmarshal(raw, &a); err != nil || devicesec.HasUnknownFields(&a) {
 		return nil, errPairApproval
 	}
 	if !devicesec.IsDeviceID(a.AccountId) || !devicesec.IsDeviceID(a.PairingId) || !devicesec.IsDeviceID(a.ApproverDeviceId) {
@@ -67,7 +68,7 @@ func MachineReplacementOrigins(account, target string, states []devicesec.State,
 	cur := target
 	for i := len(proofs) - 1; i >= 0; i-- {
 		p := proofs[i]
-		if p == nil || p.HasUnknown() {
+		if p == nil || devicesec.HasUnknownFields(p) {
 			return nil, errPairApproval
 		}
 		a, err := VerifyPairApproval(p.Approval, p.Signature)

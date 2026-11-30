@@ -8,8 +8,7 @@ import (
 	"sort"
 	"testing"
 
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	stdcorev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -32,45 +31,16 @@ type fixtureInput struct {
 	Steps []fixtureStep `json:"steps"`
 }
 
-func stdJSONToLite[Std any, PStd interface {
-	*Std
+func unmarshalGoldenJSON[T any, PT interface {
+	*T
 	proto.Message
-}, Lite any, PLite interface {
-	*Lite
-	Unmarshal([]byte) error
-}](t testing.TB, raw json.RawMessage) PLite {
+}](t testing.TB, raw json.RawMessage) PT {
 	t.Helper()
-	var std Std
-	if err := protojson.Unmarshal(raw, PStd(&std)); err != nil {
-		t.Fatalf("protojson unmarshal %T: %v\ninput=%s", std, err, string(raw))
+	var msg T
+	if err := protojson.Unmarshal(raw, PT(&msg)); err != nil {
+		t.Fatalf("protojson unmarshal %T: %v\ninput=%s", msg, err, string(raw))
 	}
-	wire, err := proto.Marshal(PStd(&std))
-	if err != nil {
-		t.Fatalf("proto marshal %T: %v", std, err)
-	}
-	var lite Lite
-	if err := PLite(&lite).Unmarshal(wire); err != nil {
-		t.Fatalf("lite unmarshal %T: %v", lite, err)
-	}
-	return &lite
-}
-
-func liteToStd[Lite interface {
-	Marshal() ([]byte, error)
-}, Std any, PStd interface {
-	*Std
-	proto.Message
-}](t testing.TB, l Lite) PStd {
-	t.Helper()
-	wire, err := l.Marshal()
-	if err != nil {
-		t.Fatalf("lite marshal %T: %v", l, err)
-	}
-	var std Std
-	if err := proto.Unmarshal(wire, PStd(&std)); err != nil {
-		t.Fatalf("std unmarshal %T: %v", std, err)
-	}
-	return PStd(&std)
+	return PT(&msg)
 }
 
 func formatGoldenDiffJSON(msg proto.Message) string {
@@ -115,24 +85,23 @@ func TestScreenGoldens(t *testing.T) {
 			c := New()
 			defer c.Close()
 
-			actualPB := &stdcorev1.ScreenGoldenFile{
-				Steps: make([]*stdcorev1.ScreenGoldenStep, 0, len(in.Steps)),
+			actualPB := &corev1.ScreenGoldenFile{
+				Steps: make([]*corev1.ScreenGoldenStep, 0, len(in.Steps)),
 			}
 			seenViews := make(map[string]int)
 
 			for i, step := range in.Steps {
-				ev := stdJSONToLite[stdcorev1.Event, *stdcorev1.Event, corev1.Event, *corev1.Event](t, step.Event)
+				ev := unmarshalGoldenJSON[corev1.Event](t, step.Event)
 				effects := c.Dispatch(ev)
-				stdEffects := liteToStd[*corev1.EffectBatch, stdcorev1.EffectBatch](t, effects)
-				stepPB := &stdcorev1.ScreenGoldenStep{
-					Effects: stdEffects,
+				stepPB := &corev1.ScreenGoldenStep{
+					Effects: effects,
 				}
 				if len(step.Views) > 0 {
 					// Sort view probes by name within a step so binary slice order is
 					// deterministic and matches sorted-key iteration on all clients.
 					probes := append([]screenProbe(nil), step.Views...)
 					sort.Slice(probes, func(a, b int) bool { return probes[a].Name < probes[b].Name })
-					stepPB.Views = make([]*stdcorev1.ScreenGoldenView, 0, len(probes))
+					stepPB.Views = make([]*corev1.ScreenGoldenView, 0, len(probes))
 					for _, probe := range probes {
 						if probe.Name == "" {
 							t.Fatalf("step %d has empty view probe name", i)
@@ -141,15 +110,14 @@ func TestScreenGoldens(t *testing.T) {
 							t.Fatalf("duplicate view name %q (first at step %d, repeated at step %d)", probe.Name, prevStep, i)
 						}
 						seenViews[probe.Name] = i
-						sc := stdJSONToLite[stdcorev1.Screen, *stdcorev1.Screen, corev1.Screen, *corev1.Screen](t, probe.Screen)
+						sc := unmarshalGoldenJSON[corev1.Screen](t, probe.Screen)
 						vm, err := c.View(sc)
 						if err != nil {
 							t.Fatalf("step %d view %s: %v", i, probe.Name, err)
 						}
-						stdVM := liteToStd[*corev1.ViewModel, stdcorev1.ViewModel](t, vm)
-						stepPB.Views = append(stepPB.Views, &stdcorev1.ScreenGoldenView{
+						stepPB.Views = append(stepPB.Views, &corev1.ScreenGoldenView{
 							Name:      probe.Name,
-							ViewModel: stdVM,
+							ViewModel: vm,
 						})
 					}
 				}
@@ -171,7 +139,7 @@ func TestScreenGoldens(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read binary golden %s (run `%s` to generate): %v", goldenPBPath, updateGoldenCmd, err)
 			}
-			var wantPB stdcorev1.ScreenGoldenFile
+			var wantPB corev1.ScreenGoldenFile
 			if err := proto.Unmarshal(wantPBBytes, &wantPB); err != nil {
 				t.Fatalf("unmarshal binary golden %s (run `%s` to regenerate): %v", goldenPBPath, updateGoldenCmd, err)
 			}

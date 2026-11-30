@@ -7,8 +7,10 @@ import (
 	"unicode"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -412,7 +414,7 @@ func EncodePersistedDraft(rec *corev1.PersistedDraftRecord) ([]byte, error) {
 		return nil, nil
 	}
 	rec.SchemaVersion = PersistedSchemaVersion
-	return rec.Marshal()
+	return proto.Marshal(rec)
 }
 
 // DecodePersistedDraft strictly decodes a persisted draft blob, rejecting legacy formats,
@@ -422,7 +424,7 @@ func DecodePersistedDraft(raw []byte) (*corev1.PersistedDraftRecord, bool) {
 		return nil, false
 	}
 	var rec corev1.PersistedDraftRecord
-	if err := rec.Unmarshal(raw); err != nil {
+	if err := devicesec.UnmarshalKnown(raw, &rec); err != nil {
 		return nil, false
 	}
 	if rec.SchemaVersion != PersistedSchemaVersion || ScopeStorageKey(rec.Scope) == "" {
@@ -437,7 +439,7 @@ func EncodePersistedOutbox(rec *corev1.PersistedOutboxRecord) ([]byte, error) {
 		return nil, nil
 	}
 	rec.SchemaVersion = PersistedSchemaVersion
-	return rec.Marshal()
+	return proto.Marshal(rec)
 }
 
 // DecodePersistedOutbox strictly decodes a persisted outbox blob, rejecting legacy formats,
@@ -447,7 +449,7 @@ func DecodePersistedOutbox(raw []byte) (*corev1.PersistedOutboxRecord, bool) {
 		return nil, false
 	}
 	var rec corev1.PersistedOutboxRecord
-	if err := rec.Unmarshal(raw); err != nil {
+	if err := devicesec.UnmarshalKnown(raw, &rec); err != nil {
 		return nil, false
 	}
 	if rec.SchemaVersion != PersistedSchemaVersion || rec.SessionId == "" || rec.RequestId == "" {

@@ -4,14 +4,15 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
-	corev1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/core/v1"
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func bootstrapTrayApp(t *testing.T, agent v1.Agent, status v1.SessionStatus, running bool) (*Core, string) {
@@ -76,7 +77,7 @@ func extractCommands(batch *corev1.EffectBatch) []dispatchedCmd {
 	for _, eff := range batch.GetEffects() {
 		if dc := eff.GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := cmd.Unmarshal(dc.CommandBytes); err == nil {
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil {
 				out = append(out, dispatchedCmd{reqID: dc.RequestId, attID: dc.AttemptId, cmd: &cmd})
 			}
 		}

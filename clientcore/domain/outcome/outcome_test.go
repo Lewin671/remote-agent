@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	v1 "github.com/Lewin671/remote-agent/clientcore/gen/remoteagent/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 func TestOutcomeVectors(t *testing.T) {
