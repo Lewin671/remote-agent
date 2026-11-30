@@ -65,36 +65,6 @@
     "reason": "上下文窗口选择的稳定内部代码，用于选择标准窗口；显示标签独立翻译，不以文案判断状态。"
   },
   {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Timeline.kt",
-    "literal": "mon",
-    "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Timeline.kt",
-    "literal": "tue",
-    "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Timeline.kt",
-    "literal": "wed",
-    "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Timeline.kt",
-    "literal": "thu",
-    "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Timeline.kt",
-    "literal": "fri",
-    "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Timeline.kt",
-    "literal": "sat",
-    "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
-  },
-  {
     "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/Project.kt",
     "literal": "machine",
     "reason": "项目设置子页的稳定路由代码，用于选择电脑页面，不显示给用户；提取附近文案后被词法扫描器误判。"
@@ -102,16 +72,6 @@
   {
     "path": "ios/RemoteAgent/UI/Project/NewTaskModelPicker.swift",
     "literal": "extended",
-    "reason": "Stable context-window option code; the label closure renders generated localized text."
-  },
-  {
-    "path": "ios/RemoteAgent/UI/Project/ProjectSettingsSheet.swift",
-    "literal": "extended",
-    "reason": "Stable context-window option code; the label closure renders generated localized text."
-  },
-  {
-    "path": "ios/RemoteAgent/UI/Project/ProjectSettingsSheet.swift",
-    "literal": "standard",
     "reason": "Stable context-window option code; the label closure renders generated localized text."
   },
   {
@@ -150,21 +110,6 @@
     "reason": "Lexical JSX scanner false positive: conditional render control flow between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/image-problem.ts",
-    "literal": "source_missing",
-    "reason": "Stable local image failure category, used by switch/aggregation; displayed wording is resolved separately from image.* messages."
-  },
-  {
-    "path": "web/src/image-problem.ts",
-    "literal": "storage_full",
-    "reason": "Stable local image failure category, used by switch/aggregation; displayed wording is resolved separately from image.* messages."
-  },
-  {
-    "path": "web/src/image-problem.ts",
-    "literal": "upload_failed",
-    "reason": "Stable local image failure category, used by switch/aggregation; displayed wording is resolved separately from image.* messages."
-  },
-  {
     "path": "web/src/views/Session.tsx",
     "literal": "imageGenerated",
     "reason": "Protocol event discriminant, never rendered; the event row uses image.* display messages."
@@ -193,16 +138,6 @@
     "path": "web/src/views/Terminal.tsx",
     "literal": ", \"\\x1b[C\", i18n.t(\"terminal.right\")], [",
     "reason": "Lexical JSX scanner false positive between icon elements: tuple of terminal control sequence and localized accessibility label, not a text node."
-  },
-  {
-    "path": "web/src/image-problem.ts",
-    "literal": "dimensions",
-    "reason": "Stable local image failure category; the display error mapping remains in batch C. Not user-facing text."
-  },
-  {
-    "path": "web/src/image-problem.ts",
-    "literal": "decode",
-    "reason": "Stable local image failure category; the display error mapping remains in batch C. Not user-facing text."
   },
   {
     "path": "web/src/views/Attach.tsx",
@@ -250,16 +185,6 @@
     "reason": "External CLI family placeholder in the legacy mode-help getter; replaced with the selected CLI name before display."
   },
   {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/ImageDrafts.kt",
-    "literal": "remote-agent",
-    "reason": "Constant diagnostic log tag; not UI text."
-  },
-  {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/ImageDrafts.kt",
-    "literal": "pending images not kept: ${it.javaClass.simpleName}",
-    "reason": "Existing developer diagnostic logging only the exception class, never user content."
-  },
-  {
     "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Model.kt",
     "literal": "MCP",
     "reason": "Native tool protocol/brand identifier, preserved verbatim."
@@ -278,56 +203,6 @@
     "path": "ios/RemoteAgent/UI/Session/SessionComposer.swift",
     "literal": "session-send",
     "reason": "Accessibility identifier for the visible send control, distinct from the hidden keyboard shortcut; never displayed to users."
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "recent",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "ended",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "sun",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "mon",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "tue",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "wed",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "thu",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "fri",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/pairing.ts",
-    "literal": "expired_or_canceled",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
-  },
-  {
-    "path": "web/src/pairing.ts",
-    "literal": "refused",
-    "reason": "语言无关的内部状态/错误类别/星期选择值；用于业务判别或字典分支，不向用户直接显示。"
   },
   {
     "path": "web/src/images.ts",
@@ -420,16 +295,6 @@
     "reason": "语言无关的星期选择代码，交给生成的 weekday selector；不是显示文案。"
   },
   {
-    "path": "ios/RemoteAgentCore/Sources/RACore/ImageProblem.swift",
-    "literal": "20\\\\s*(mb|mib)|原图超过",
-    "reason": "仅用于识别未本地化的 codec、transport、daemon 诊断原文；产品失败先按显式 Kind / 错误码 / 消息 key 分类，不把显示文案送进该适配器。"
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/ImageProblem.swift",
-    "literal": "quota|空间|配额|storage.*full|disk.*full",
-    "reason": "仅用于识别未本地化的 codec、transport、daemon 诊断原文；产品失败先按显式 Kind / 错误码 / 消息 key 分类，不把显示文案送进该适配器。"
-  },
-  {
     "path": "ios/RemoteAgentCore/Sources/RACore/Agents.swift",
     "literal": "Gemini",
     "reason": "外部 CLI 模型品牌名称，作为额度窗口名称参数按原名显示，不翻译。"
@@ -438,26 +303,6 @@
     "path": "ios/RemoteAgentCore/Sources/RACore/Agents.swift",
     "literal": "Gemini 4 Argon",
     "reason": "外部 CLI 模型品牌名称，作为额度窗口名称参数按原名显示，不翻译。"
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/ImageProblem.swift",
-    "literal": "尺寸|像素|pixels|dimensions|canvas|too large|图片超过|图片太大",
-    "reason": "仅用于识别未本地化的 codec、transport、daemon 诊断原文；产品失败先按显式 Kind / 错误码 / 消息 key 分类，不把显示文案送进该适配器。"
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/ImageProblem.swift",
-    "literal": "本机副本|重新选择|source.*missing|source.*read",
-    "reason": "仅用于识别未本地化的 codec、transport、daemon 诊断原文；产品失败先按显式 Kind / 错误码 / 消息 key 分类，不把显示文案送进该适配器。"
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/ImageProblem.swift",
-    "literal": "decode|解不出|读不出|读不到|格式|规范|png|jpeg|heic|webp|metadata|exif|corrupt|unsupported",
-    "reason": "仅用于识别未本地化的 codec、transport、daemon 诊断原文；产品失败先按显式 Kind / 错误码 / 消息 key 分类，不把显示文案送进该适配器。"
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/ImageProblem.swift",
-    "literal": "network|offline|unavailable|fetch|timeout|deadline|expired|网络|连接|离线|断线|超时|过期|重新传",
-    "reason": "仅用于识别未本地化的 codec、transport、daemon 诊断原文；产品失败先按显式 Kind / 错误码 / 消息 key 分类，不把显示文案送进该适配器。"
   },
   {
     "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/Schedules.kt",
@@ -530,81 +375,6 @@
     "reason": "Internal Throwable diagnostic identity; the product error is carried separately as MessageText and resolved at display."
   },
   {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Pair.kt",
-    "literal": "remote-agent/v1/pair-sas",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "reason",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "daemon",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "agent_and_daemon",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "undeliverable",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "notified",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "notification_text",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "completed",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "list",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Schedules.kt",
-    "literal": "update",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/ScheduleTime.kt",
-    "literal": "type",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/ScheduleTime.kt",
-    "literal": "at",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/ScheduleTime.kt",
-    "literal": "weekdays",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/ScheduleTime.kt",
-    "literal": "interval",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/ScheduleTime.kt",
-    "literal": "interval_seconds",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
     "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Update.kt",
     "literal": "version",
     "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
@@ -637,21 +407,6 @@
   {
     "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Update.kt",
     "literal": "notes",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Files.kt",
-    "literal": "invalid_argument",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Files.kt",
-    "literal": "already_exists",
-    "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Files.kt",
-    "literal": "aborted",
     "reason": "Protocol/JSON field, status code, cryptographic context, URL, or binary-format marker. Never used as translated prose; the lexical sink scanner now sees it beside deferred error factories."
   },
   {
@@ -755,18 +510,8 @@
     "reason": "Internal command outcome/state code used for classification; displayed text comes from existing localized messages."
   },
   {
-    "path": "web/src/attempt.ts",
-    "literal": "expired",
-    "reason": "Internal command outcome/state code used for classification; displayed text comes from existing localized messages."
-  },
-  {
     "path": "web/src/dev/demo.ts",
     "literal": "unknown_outcome",
-    "reason": "Internal command outcome/state code used for classification; displayed text comes from existing localized messages."
-  },
-  {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Files.kt",
-    "literal": "generation_conflict",
     "reason": "Internal command outcome/state code used for classification; displayed text comes from existing localized messages."
   },
   {
@@ -1100,11 +845,6 @@
     "reason": "电脑状态内部采样/解析诊断、结构化标识或本机日志字段，不作产品文案展示；状态 RPC 对外失败统一使用 machine_status.unavailable，磁盘错误使用 disk_full。"
   },
   {
-    "path": "ios/RemoteAgentCore/Sources/RACore/MachineStatus.swift",
-    "literal": "unavailable",
-    "reason": "电脑状态内部采样/解析诊断、结构化标识或本机日志字段，不作产品文案展示；状态 RPC 对外失败统一使用 machine_status.unavailable，磁盘错误使用 disk_full。"
-  },
-  {
     "path": "internal/relay/machine_status.go",
     "literal": "zh-CN",
     "reason": "电脑状态内部采样/解析诊断、结构化标识或本机日志字段，不作产品文案展示；状态 RPC 对外失败统一使用 machine_status.unavailable，磁盘错误使用 disk_full。"
@@ -1320,11 +1060,6 @@
     "reason": "Protocol-15 outcome/reason/diagnostic identifier or generated message key, never display copy; presentation uses the i18n wrapper."
   },
   {
-    "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Files.kt",
-    "literal": "business",
-    "reason": "Protocol-15 outcome/reason/diagnostic identifier or generated message key, never display copy; presentation uses the i18n wrapper."
-  },
-  {
     "path": "internal/server/services.go",
     "literal": "sender_mismatch",
     "reason": "Protocol-15 outcome/reason/diagnostic identifier or generated message key, never display copy; presentation uses the i18n wrapper."
@@ -1435,11 +1170,6 @@
     "reason": "Diagnostic code paired with an existing localized message; never user-facing text."
   },
   {
-    "path": "web/src/attempt.ts",
-    "literal": "not_sent",
-    "reason": "Authenticated outcome enum gates the diagnostic expired code; this is a protocol identifier, not display copy."
-  },
-  {
     "path": "scripts/migrate-security-v4/accepted_v3.go",
     "literal": "v3_acceptance_corrupt",
     "reason": "Legacy v3 checksum domain separator or internal validation sentinel. The CLI displays the localized security.migration_acceptance_corrupt message and never exposes this value."
@@ -1448,11 +1178,6 @@
     "path": "scripts/migrate-security-v4/accepted_v3.go",
     "literal": "ra3/accepted-entry\\x00",
     "reason": "Legacy v3 checksum domain separator or internal validation sentinel. The CLI displays the localized security.migration_acceptance_corrupt message and never exposes this value."
-  },
-  {
-    "path": "web/src/dispatch.ts",
-    "literal": "dispatch_handle_closed",
-    "reason": "Internal dispatch-owner invariant exception, never rendered in normal product flows."
   },
   {
     "path": "web/src/remote.ts",
@@ -1488,21 +1213,6 @@
     "path": "internal/remoteclient/epoch.go",
     "literal": "relay_epoch_unavailable",
     "reason": "Machine-readable pre-dispatch discovery diagnostic; command outcome presentation remains with the caller."
-  },
-  {
-    "path": "web/src/transport/request.ts",
-    "literal": "dispatch_prior_required",
-    "reason": "Existing internal dispatch/outcome diagnostic moved into Link; the displayed message still comes from i18n."
-  },
-  {
-    "path": "web/src/transport/request.ts",
-    "literal": "disk_full",
-    "reason": "Existing internal dispatch/outcome diagnostic moved into Link; the displayed message still comes from i18n."
-  },
-  {
-    "path": "web/src/transport/dispatch.ts",
-    "literal": "dispatch_handle_closed",
-    "reason": "Existing internal dispatch/outcome diagnostic moved into Link; the displayed message still comes from i18n."
   },
   {
     "path": "web/src/transport/link.ts",
@@ -1630,701 +1340,6 @@
     "reason": "Internal sentinel for a refused direct session configuration; the executor maps it to its own error and it is never rendered or logged."
   },
   {
-    "path": "web/src/transport/peer/sender.js",
-    "literal": "mutable frame",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sender.js",
-    "literal": "batch cap",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "SDP hash",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "short",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "integer",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "length",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate bounds",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Candidate",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "bbbuu",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate ASCII",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "ufrag",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "batch",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "closed",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Probe record",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale Probe",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Challenge record",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale Challenge",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "ACK schema",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "ACK range",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "bootstrap ACK scope",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Challenge ACK",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "unproven ACK",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "bootstrap body",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate shape",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "EndCandidates",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "end shape",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Confirm",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Confirm shape",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Restart binding",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "local role/state",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale SDK callback",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "generation",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "authorization",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "binding",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale preflight",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "conflict",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "cache full",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "bootstrap scope",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Probe",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Challenge",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "bbb",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "bootstrap binding",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "Challenge correlation",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale bootstrap callback",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "new peer needs new connection",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale bootstrap",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "scope",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "generation role",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "old seq",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "gap full",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale buffered signal",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale drain",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "SDP role",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "stale SDK install",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate state",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate cap",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "candidate binding",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "end state",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "buu",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "end counts",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "confirm",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/signal.js",
-    "literal": "restart role",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "size",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "utf-8",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "lines",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "media",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "a=ice-lite",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "ice-lite",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "attribute",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "duplicate",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "line",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "fingerprint",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "fingerprint-conflict",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "ice-ufrag",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "ice-pwd",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "setup",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "ice-inheritance",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "credentials",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "active",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "passive",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "actpass",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "sctp-port",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "sctp",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/sdp.js",
-    "literal": "mid",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "schema size",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "short integer",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "overflow",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "nonminimal",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "integer",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "schema field",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "range",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "length",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "wire type",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "count",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "packed",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "packed overflow",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "packed integer",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "body relation",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "body bounds",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "Restart targets",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/schema.js",
-    "literal": "Restart empty",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "utf-8",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "integer",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "size",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "short",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "overflow",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "nonminimal",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "fields",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "length",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "wire",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "schema",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "scope",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "remote-agent/peer-hkdf/v1",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "sent identity",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "PeerFrameDelivery",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "bbubb",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "route",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "SealedPeerPacket",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "bbbbb",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "signature",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "context",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "machine",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "bootstrap",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "shape",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "recipient binding",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "signal",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "control",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "domain",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "instance",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "peer-scope type",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "type",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "unknown recipient type",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "stale policy reply",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "policy binding",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "policy fields",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "policy reply",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "web/src/transport/peer/wire.js",
-    "literal": "wire_type",
-    "reason": "Internal peer transport validation token, crypto domain, or schema literal. The transport owner discards validation errors and reports localized path status; this literal is never rendered or logged."
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/Peer/PeerWire.swift",
-    "literal": "remote-agent/peer-hkdf/v1",
-    "reason": "Cryptographic domain separator, never displayed."
-  },
-  {
     "path": "web/src/remote.ts",
     "literal": "getSharedFileChunk",
     "reason": "Protobuf command case used by route classification, never displayed."
@@ -2335,34 +1350,9 @@
     "reason": "Authenticated outcome enum, never displayed without its localized message."
   },
   {
-    "path": "web/src/transport/direct-diag.ts",
-    "literal": "string",
-    "reason": "typeof check on an SDK value; not text."
-  },
-  {
     "path": "web/src/dev/direct-demo.ts",
     "literal": "gather",
     "reason": "Collector state name in dev-only demo data; the sheet shows it through transport.diag_state_* messages."
-  },
-  {
-    "path": "web/src/views/direct-diag-view.ts",
-    "literal": "dtls",
-    "reason": "Collector state kind used as a key, never displayed."
-  },
-  {
-    "path": "web/src/views/direct-diag-view.ts",
-    "literal": "dc",
-    "reason": "Collector state kind used as a key, never displayed."
-  },
-  {
-    "path": "web/src/views/DirectDiagSheet.tsx",
-    "literal": "ok",
-    "reason": "Internal copy-result state value, never displayed; the labels use transport.* and common.* messages."
-  },
-  {
-    "path": "web/src/views/DirectDiagSheet.tsx",
-    "literal": "fail",
-    "reason": "Internal copy-result state value, never displayed; the labels use transport.* and common.* messages."
   },
   {
     "path": "web/src/core/projection.ts",
@@ -2463,21 +1453,6 @@
     "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/DarkCard.kt",
     "literal": "deny:$approvalId",
     "reason": "Internal Drafts state map key for pending approval denial reasons; never displayed as UI copy."
-  },
-  {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/LegacyNewSettings.kt",
-    "literal": "model",
-    "reason": "Legacy subpage route identifier used by M2/M3 settings navigation; never displayed as UI copy."
-  },
-  {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/LegacyNewSettings.kt",
-    "literal": "machine",
-    "reason": "Legacy subpage route identifier used by M2/M3 settings navigation; never displayed as UI copy."
-  },
-  {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/LegacyNewSettings.kt",
-    "literal": "mode",
-    "reason": "Legacy subpage route identifier used by M2/M3 settings navigation; never displayed as UI copy."
   },
   {
     "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/Project.kt",
@@ -2875,31 +1850,6 @@
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
-    "path": "web/src/views/ScheduleConfig.tsx",
-    "literal": "agentOf(s) === a && !remote.pastPages(s)); const unread = unreadFor(agent); const [watch, setWatch] = useState",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/ScheduleConfig.tsx",
-    "literal": "s.path === key && (!fixedMachine || s.machineId === fixedMachine)); const [local, setLocal] = useState",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/ScheduleConfig.tsx",
-    "literal": "; return (",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/ScheduleConfig.tsx",
-    "literal": "listDirectories",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/ScheduleConfig.tsx",
-    "literal": "(); const [picked, setPicked] = useState",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
     "path": "internal/antigravity/usage.go",
     "literal": "agy /usage unsupported",
     "reason": "Internal sentinel error mapped to localized i18n quota.agy_probe_* message in daemon; never rendered directly to UI."
@@ -2988,11 +1938,6 @@
     "path": "web/src/Workspace.tsx",
     "literal": "; let page; if (kind === \"s\") page = (",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
-  },
-  {
-    "path": "web/src/schedules.ts",
-    "literal": "skeleton",
-    "reason": "Protobuf oneof case discriminant string, never displayed."
   },
   {
     "path": "web/src/sheets.tsx",
@@ -4715,44 +3660,14 @@
     "reason": "Internal Go sentinel error classified via ErrorCode; never rendered directly to users."
   },
   {
-    "path": "clientcore/security/replacement.go",
+    "path": "shared/devicesec/approval.go",
     "literal": "remote-agent/v1/pair-approval\\x00",
     "reason": "Fixed cryptographic domain-separation constant for Ed25519 pair-approval signatures; never displayed to users."
   },
   {
-    "path": "clientcore/security/replacement.go",
+    "path": "shared/devicesec/approval.go",
     "literal": "security: invalid pair approval",
     "reason": "Internal Go sentinel error returned during pair-approval verification; mapped to error codes and never rendered directly to users."
-  },
-  {
-    "path": "clientcore/security/seccall.go",
-    "literal": "remote-agent/v1/delete-account\\x00",
-    "reason": "Fixed cryptographic domain-separation constant for Ed25519 account-deletion signatures; never displayed to users."
-  },
-  {
-    "path": "web/src/authority-security.ts",
-    "literal": "storage",
-    "reason": "Internal SecurityError code token mapped to localized prose by errorText(); moved out of deleted device-security-client.ts and never displayed raw."
-  },
-  {
-    "path": "web/src/authority-security.ts",
-    "literal": "untrusted",
-    "reason": "Internal SecurityError code token mapped to localized prose by errorText(); moved out of deleted device-security-client.ts and never displayed raw."
-  },
-  {
-    "path": "web/src/authority-security.ts",
-    "literal": "clock",
-    "reason": "Internal SecurityError code token mapped to localized prose by errorText(); moved out of deleted device-security-client.ts and never displayed raw."
-  },
-  {
-    "path": "web/src/authority-security.ts",
-    "literal": "stale",
-    "reason": "Internal SecurityError code token mapped to localized prose by errorText(); moved out of deleted device-security-client.ts and never displayed raw."
-  },
-  {
-    "path": "web/src/authority-security.ts",
-    "literal": "capacity",
-    "reason": "Internal SecurityError code token mapped to localized prose by errorText(); moved out of deleted device-security-client.ts and never displayed raw."
   },
   {
     "path": "web/src/core/host.ts",
@@ -4763,16 +3678,6 @@
     "path": "web/src/core/host.ts",
     "literal": "lease",
     "reason": "Internal SecurityError code token and error substring check mapped to localized prose; never rendered to users."
-  },
-  {
-    "path": "web/src/device-security.ts",
-    "literal": "lease",
-    "reason": "Internal SecurityError code token mapped to localized prose by errorText(); never rendered to users."
-  },
-  {
-    "path": "web/src/pair.ts",
-    "literal": "derivePairSecrets",
-    "reason": "Internal SecCallRequest protobuf oneof case discriminant; never displayed to users."
   },
   {
     "path": "web/src/remote.ts",
@@ -4833,16 +3738,6 @@
     "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Remote.kt",
     "literal": "unsupported_history",
     "reason": "Internal Go clientcore SecurityOpResult errorCode token inspected before mapping to UnsupportedHistoryException; never rendered to users."
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/CoreSecurityRunner.swift",
-    "literal": "unsupported_history",
-    "reason": "Internal Go clientcore SecurityOpResult errorCode token inspected before mapping to UnsupportedHistoryError; never rendered to users."
-  },
-  {
-    "path": "ios/RemoteAgentCore/Sources/RACore/CoreSecurityRunner.swift",
-    "literal": "recovery_unavailable",
-    "reason": "Internal Go clientcore SecurityOpResult errorCode token inspected before mapping to DeviceSecurity.Failure.unavailable; never rendered to users."
   },
   {
     "path": "web/src/App.tsx",
@@ -5230,12 +4125,12 @@
     "reason": "Internal workflow error code or action identifier returned by clientcore; not rendered directly to users."
   },
   {
-    "path": "clientcore/security/workflow.go",
+    "path": "shared/devicesec/approval.go",
     "literal": "remote-agent/v1/login\\x00",
     "reason": "Wire protocol domain-separation prefix constant; never shown to users."
   },
   {
-    "path": "clientcore/security/workflow.go",
+    "path": "shared/devicesec/approval.go",
     "literal": "remote-agent/v1/register\\x00",
     "reason": "Wire protocol domain-separation prefix constant; never shown to users."
   },
@@ -5453,11 +4348,6 @@
     "path": "web/src/views/Usage.tsx",
     "literal": "u-base",
     "reason": "CSS class name ('u-base') on SVG chart baseline, never displayed to users."
-  },
-  {
-    "path": "web/src/attach.ts",
-    "literal": "failed",
-    "reason": "Internal state, CSS class, attribute value or React key; never rendered as text."
   },
   {
     "path": "web/src/views/SharedFiles.tsx",
@@ -6068,5 +4958,35 @@
     "path": "web/src/views/AuthoritySetup.tsx",
     "literal": "https://ra.example.com",
     "reason": "RFC 2606 example URL placeholder for relay server input."
+  },
+  {
+    "path": "clientcore/security/workflow.go",
+    "literal": "ra3/recovery-context\\x00",
+    "reason": "Wire protocol domain-separation prefix constant; never shown to users."
+  },
+  {
+    "path": "internal/daemon/machine_status.go",
+    "literal": "init usage stats collector",
+    "reason": "Internal structured slog warning message on daemon startup; never displayed in UI."
+  },
+  {
+    "path": "internal/eventlog/eventlog.go",
+    "literal": "event %d ended during read: %w",
+    "reason": "Internal storage reader diagnostic error; never rendered directly as product UI text."
+  },
+  {
+    "path": "internal/eventlog/eventlog.go",
+    "literal": "damaged record at event %d",
+    "reason": "Internal storage corruption error from eventlog reader; never rendered directly as product UI text."
+  },
+  {
+    "path": "internal/eventlog/eventlog.go",
+    "literal": "damaged record before event 1",
+    "reason": "Internal storage corruption error from backward eventlog reader; never rendered directly as product UI text."
+  },
+  {
+    "path": "internal/relay/sync.go",
+    "literal": "stop event scan",
+    "reason": "Private loop-termination sentinel error (errStopEventScan) caught inside turnSharedFileCount; never leaves the function."
   }
 ]
