@@ -1,0 +1,1070 @@
+import AVFoundation
+import CryptoKit
+import Foundation
+import RACore
+import RAProto
+
+/// Process-wide single FIFO queue serializing all shared-file disk operations across
+/// CoreHost lifetimes (e.g., logout ClearAll followed by a new account's ScanLocal).
+final class SharedFileStorageQueue: Sendable {
+    static let shared = SharedFileStorageQueue()
+
+    private let queue = PriorityEscalatingSerialQueue()
+
+    var hasPending: Bool { queue.hasPending }
+
+    func enqueue(_ op: @escaping @Sendable () async -> Void) {
+        queue.enqueue(op)
+    }
+
+    /// Waits until all queued operations and any follow-up operations synchronously
+    /// enqueued during their completion callbacks have finished.
+    func drain() async {
+        await queue.drain()
+    }
+
+    #if DEBUG
+    func setOnDrainWaitForTesting(_ hook: (@Sendable () -> Void)?) {
+        queue.setOnDrainWaitForTesting(hook)
+    }
+    #endif
+}
+
+/// Process-wide single FIFO queue serializing all draft/outbox storage and local-ref
+/// release operations across CoreHost lifetimes (e.g., logout ClearAll followed by a
+/// new account's startup DraftStorageList).
+final class DraftStorageQueue: Sendable {
+    static let shared = DraftStorageQueue()
+
+    private let queue = PriorityEscalatingSerialQueue()
+
+    var hasPending: Bool { queue.hasPending }
+
+    func enqueue(_ op: @escaping @Sendable () async -> Void) {
+        queue.enqueue(op)
+    }
+
+    /// Waits until all queued operations and any follow-up operations synchronously
+    /// enqueued during their completion callbacks (such as coalesced `dirtyWrite`
+    /// flushes or post-write deletes/releases) have finished.
+    func drain() async {
+        await queue.drain()
+    }
+
+    #if DEBUG
+    func setOnDrainWaitForTesting(_ hook: (@Sendable () -> Void)?) {
+        queue.setOnDrainWaitForTesting(hook)
+    }
+    #endif
+}
+
+extension CoreHost {
+    struct SharedFileHandlers: Sendable {
+        var onCompleted: @MainActor @Sendable (PBSharedFileCompletedEffect, Bool) -> Void = { _, _ in }
+        var onClearThumbnail: @MainActor @Sendable (SharedFileKey) -> Void = { _ in }
+        var onClearSessionThumbnails: @MainActor @Sendable (String) -> Void = { _ in }
+        var onClearAllThumbnails: @MainActor @Sendable () -> Void = {}
+    }
+
+    struct AttachmentHandlers: Sendable {
+        var onReleaseLocalRefs: @MainActor @Sendable ([String]) -> Void = { _ in }
+        var onClearAllLocal: @MainActor @Sendable () -> Void = {}
+    }
+
+    /// Sends `AttachmentConfigEvent` once per host lifetime before any `Draft*`/`Attachment*` event.
+    func configureAttachments(
+        persistDrafts: Bool? = nil,
+        persistOutbox: Bool? = nil,
+        scanStorage: Bool? = nil
+    ) async {
+        guard !closed, !attachmentConfigured else { return }
+        attachmentConfigured = true
+        let pd = persistDrafts ?? !demoMode
+        let po = persistOutbox ?? !demoMode
+        let scan = scanStorage ?? !demoMode
+        await dispatch {
+            $0.attachmentConfig = .with {
+                $0.persistDrafts = pd
+                $0.persistOutbox = po
+                $0.scanStorage = scan
+                $0.maxChunkBytes = 0
+                $0.hasPersistedPreparedImages_p = true
+            }
+        }
+    }
+
+    // MARK: - Session, Shared File, Image Viewer, Draft & Attachment Actions
+
+    func acquireSessionWatch(
+        _ sid: String,
+        initialWindow: PBSessionWindowRequest = .with { $0.limit = 80 }
+    ) async -> UUID? {
+        guard !closed, !sid.isEmpty else { return nil }
+        let token = UUID()
+        let wasWatched = sessionWatches.values.contains { $0.sessionID == sid }
+        sessionWatches[token] = SessionWatchEntry(token: token, sessionID: sid, window: initialWindow)
+        sessionWatchOrder.append(token)
+        if !wasWatched {
+            await dispatch {
+                $0.sessionWatch = .with {
+                    $0.sessionID = sid
+                    $0.watched = true
+                }
+            }
+        }
+        await refreshSessionViews(for: [sid])
+        return token
+    }
+
+    func updateSessionWindow(token: UUID?, window: PBSessionWindowRequest) async {
+        guard !closed, let token, var entry = sessionWatches[token] else { return }
+        if entry.window != window {
+            entry.window = window
+            sessionWatches[token] = entry
+        }
+        await refreshSessionViews(for: [entry.sessionID])
+    }
+
+    func releaseSessionWatch(_ token: UUID?) async {
+        guard let token, let entry = sessionWatches.removeValue(forKey: token) else { return }
+        sessionWatchOrder.removeAll { $0 == token }
+        guard !closed else { return }
+        let stillWatched = sessionWatches.values.contains { $0.sessionID == entry.sessionID }
+        if !stillWatched {
+            await dispatch {
+                $0.sessionWatch = .with {
+                    $0.sessionID = entry.sessionID
+                    $0.watched = false
+                }
+            }
+        }
+    }
+
+    func openSession(_ sid: String, refreshModels: Bool = false, refreshSettings: Bool = false) async {
+        guard !closed, !sid.isEmpty else { return }
+        await dispatch {
+            $0.sessionOpen = .with {
+                $0.sessionID = sid
+                $0.refreshModels = refreshModels
+                $0.refreshSettings = refreshSettings
+            }
+        }
+    }
+
+    func retryLoadSession(_ sid: String) async {
+        guard !closed, !sid.isEmpty else { return }
+        await dispatch { $0.sessionRetryLoad.sessionID = sid }
+    }
+
+    func setSharedFileHandlers(_ handlers: SharedFileHandlers) {
+        sharedFileHandlers = handlers
+    }
+
+    func startSharedFileDownload(sessionID: String, fileID: String, autoOpenIfStaying: Bool) async {
+        guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
+        await dispatch {
+            $0.sharedFileStartDownload = .with {
+                $0.sessionID = sessionID
+                $0.fileID = fileID
+                $0.autoOpenIfStaying = autoOpenIfStaying
+            }
+        }
+    }
+
+    func pauseSharedFileDownload(sessionID: String, fileID: String) async {
+        guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
+        await dispatch {
+            $0.sharedFilePauseDownload = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+        }
+    }
+
+    func cancelSharedFileDownload(sessionID: String, fileID: String) async {
+        guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
+        await dispatch {
+            $0.sharedFileCancelDownload = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+        }
+    }
+
+    func deleteSharedFileLocal(sessionID: String, fileID: String) async {
+        guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
+        await dispatch {
+            $0.sharedFileDeleteLocal = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+        }
+    }
+
+    func enterVisibleSession(_ sid: String) async -> UUID {
+        let token = UUID()
+        guard !closed, !sid.isEmpty else { return token }
+        visibleSessions.append((token: token, sessionID: sid))
+        await syncVisibleSession()
+        return token
+    }
+
+    func leaveVisibleSession(_ token: UUID) async {
+        visibleSessions.removeAll { $0.token == token }
+        guard !closed else { return }
+        await syncVisibleSession()
+    }
+
+    func syncVisibleSession() async {
+        let next = visibleSessions.last?.sessionID ?? ""
+        guard next != currentVisibleSessionID else { return }
+        currentVisibleSessionID = next
+        await dispatch {
+            $0.sharedFileSetVisibleSession = .with { $0.sessionID = next }
+        }
+    }
+
+    func forgetSharedFileSession(_ sessionID: String) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch { $0.sharedFileForgetSession = .with { $0.sessionID = sessionID } }
+    }
+
+    func clearAllSharedFiles() async {
+        guard !closed else { return }
+        await dispatch { $0.sharedFileClearAll = PBSharedFileClearAllAction() }
+        await drainSharedFileQueue()
+    }
+
+    func recordSharedFileDuration(sessionID: String, fileID: String, durationMs: Int64) async {
+        guard !closed, !sessionID.isEmpty, !fileID.isEmpty, durationMs > 0 else { return }
+        let store = self.sharedFileStore
+        let key = SharedFileKey(sessionId: sessionID, fileId: fileID)
+        enqueueSharedFileOp {
+            store.recordDuration(key, ms: durationMs)
+        }
+        await dispatch {
+            $0.sharedFileDurationProbed = .with {
+                $0.sessionID = sessionID
+                $0.fileID = fileID
+                $0.durationMs = durationMs
+            }
+        }
+    }
+
+    func reportSharedFileLocalMissing(sessionID: String, fileID: String) async {
+        guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
+        await dispatch {
+            $0.sharedFileLocalMissing = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+        }
+    }
+
+    func drainSharedFileQueue() async {
+        await sharedFileQueue.drain()
+    }
+
+    func enqueueSharedFileOp(_ op: @escaping @Sendable () async -> Void) {
+        sharedFileQueue.enqueue(op)
+    }
+
+    func openSessionImageViewer(sessionID: String, seq: UInt64, imageIndex: Int32 = 0, viewerIndex: Int32 = 0) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch {
+            $0.sessionImageViewerOpen = .with {
+                $0.sessionID = sessionID
+                $0.seq = seq
+                $0.imageIndex = imageIndex
+                $0.viewerIndex = viewerIndex
+            }
+        }
+    }
+
+    func navigateSessionImageViewer(sessionID: String, delta: Int32 = 0, setIndex: Bool = false, index: Int32 = 0) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch {
+            $0.sessionImageViewerNavigate = .with {
+                $0.sessionID = sessionID
+                $0.delta = delta
+                $0.setIndex = setIndex
+                $0.index = index
+            }
+        }
+    }
+
+    func closeSessionImageViewer(sessionID: String) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch { $0.sessionImageViewerClose = .with { $0.sessionID = sessionID } }
+    }
+
+    func evaluateAttachments(_ request: PBAttachmentEvalScreenRequest) -> PBAttachmentEvalViewModel {
+        guard !closed else { return PBAttachmentEvalViewModel() }
+        return (try? client.view(PBCoreScreen.with {
+            $0.attachmentEval = request
+        }).attachmentEval) ?? PBAttachmentEvalViewModel()
+    }
+
+    /// Queries Core's authoritative per-file byte limit for `scope` (0 when unavailable).
+    func maxFileBytes(for scope: PBDraftScope) -> Int64 {
+        guard !closed else { return 0 }
+        switch scope.kind {
+        case .session:
+            return evaluateAttachments(.with { $0.sessionID = scope.id }).maxFileBytes
+        case .newSession:
+            return (try? client.view(PBCoreScreen.with {
+                $0.newSession = .with { $0.projectKey = scope.id }
+            }).newSession.maxFileBytes) ?? 0
+        default:
+            return 0
+        }
+    }
+
+    func editApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
+        await dispatch {
+            $0.sessionEditApprovalDeny = .with {
+                $0.sessionID = sessionID
+                $0.approvalID = approvalID
+                $0.denyingOpen = denyingOpen
+            }
+        }
+    }
+
+    func resolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {
+        await dispatch {
+            $0.sessionResolveApproval = .with {
+                $0.sessionID = sessionID
+                $0.approvalID = approvalID
+                $0.allow = allow
+                $0.always = always
+                $0.denyReason = denyReason
+            }
+        }
+    }
+
+    func toggleQuestionOption(sessionID: String, questionID: String, optionNum: Int32) async {
+        await dispatch {
+            $0.sessionToggleQuestionOption = .with {
+                $0.sessionID = sessionID
+                $0.questionID = questionID
+                $0.optionNum = optionNum
+            }
+        }
+    }
+
+    func answerQuestion(sessionID: String, questionID: String, optionNum: Int32 = 0, optionNums: [Int32] = []) async {
+        await dispatch {
+            $0.sessionAnswerQuestion = .with {
+                $0.sessionID = sessionID
+                $0.questionID = questionID
+                if optionNum > 0 { $0.optionNum = optionNum }
+                if !optionNums.isEmpty { $0.optionNums = optionNums }
+            }
+        }
+    }
+
+    func answerPlan(sessionID: String, choice: PBPlanChoice) async {
+        await dispatch {
+            $0.sessionAnswerPlan = .with { $0.sessionID = sessionID; $0.choice = choice }
+        }
+    }
+
+    func sessionSimpleCommand(sessionID: String, kind: PBSessionSimpleCommandKind) async {
+        await dispatch {
+            $0.sessionSimpleCommand = .with { $0.sessionID = sessionID; $0.kind = kind }
+        }
+    }
+
+    func renameSession(sessionID: String, title: String) async {
+        await dispatch {
+            $0.sessionRename = .with { $0.sessionID = sessionID; $0.title = title }
+        }
+    }
+
+    func setApprovalMode(sessionID: String, mode: PBApprovalMode) async {
+        await dispatch {
+            $0.sessionSetApprovalMode = .with { $0.sessionID = sessionID; $0.mode = mode }
+        }
+    }
+
+    func setSessionModel(sessionID: String, model: String, effort: String = "") async {
+        await dispatch {
+            $0.sessionSetModel = .with {
+                $0.sessionID = sessionID
+                $0.model = model
+                $0.effort = effort
+            }
+        }
+    }
+
+    func retrySessionCommand(sessionID: String, slotKey: String) async {
+        await dispatch {
+            $0.sessionRetryCommand = .with { $0.sessionID = sessionID; $0.slotKey = slotKey }
+        }
+    }
+
+    func abandonSessionCommand(sessionID: String, slotKey: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionAbandonCommand = .with { $0.slotKey = slotKey; $0.sessionID = sessionID }
+        }
+    }
+
+    func cancelTrayItem(sessionID: String, requestID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionCancelTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func ignoreTrayItem(sessionID: String, requestID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionIgnoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func promoteTrayItem(sessionID: String, requestID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionPromoteTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func restoreTrayItem(sessionID: String, requestID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionRestoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func retryTrayItem(sessionID: String, requestID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionRetryTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func resumeTrayItem(sessionID: String, requestID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionResumeTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func cancelAllPaused(sessionID: String) async {
+        guard !closed else { return }
+        await dispatch { $0.sessionCancelAllPaused = .with { $0.sessionID = sessionID } }
+    }
+
+    func undoCancel(sessionID: String) async {
+        guard !closed else { return }
+        await dispatch { $0.sessionUndoCancel = .with { $0.sessionID = sessionID } }
+    }
+
+    func setSessionQuestionIndex(sessionID: String, questionID: String, questionIndex: Int32) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.sessionSetQuestionIndex = .with {
+                $0.sessionID = sessionID
+                $0.questionID = questionID
+                $0.questionIndex = questionIndex
+            }
+        }
+    }
+
+    func loadEarlierSessionHistory(_ sid: String) async {
+        guard !closed, !sid.isEmpty else { return }
+        await dispatch { $0.sessionLoadEarlier = .with { $0.sessionID = sid } }
+    }
+
+    // MARK: - Attachment & Draft Actions
+
+    func setAttachmentHandlers(_ handlers: AttachmentHandlers) {
+        attachmentHandlers = handlers
+    }
+
+    func drainDraftStorageQueue() async {
+        await draftStorageQueue.drain()
+    }
+
+    func enqueueDraftStorageOp(_ op: @escaping @Sendable () async -> Void) {
+        draftStorageQueue.enqueue(op)
+    }
+
+    func openDraft(scope: PBDraftScope, machineID: String = "") async {
+        guard !closed else { return }
+        await dispatch { $0.draftOpen = .with { $0.scope = scope; $0.machineID = machineID } }
+    }
+
+    func setDraftText(scope: PBDraftScope, text: String) async {
+        guard !closed else { return }
+        await dispatch { $0.draftSetText = .with { $0.scope = scope; $0.text = text } }
+    }
+
+    func appendDraftText(scope: PBDraftScope, text: String, machineID: String = "") async {
+        guard !closed, !text.isEmpty else { return }
+        await dispatch {
+            $0.draftAppendText = .with { $0.scope = scope; $0.text = text; $0.machineID = machineID }
+        }
+    }
+
+    func setDraftTargetMachine(scope: PBDraftScope, machineID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftSetTargetMachine = .with { $0.scope = scope; $0.machineID = machineID }
+        }
+    }
+
+    func reserveDraftSlots(scope: PBDraftScope, reservationID: String, imageSlots: Int32, fileSlots: Int32) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftReserveSlots = .with {
+                $0.scope = scope
+                $0.reservationID = reservationID
+                $0.imageSlots = imageSlots
+                $0.fileSlots = fileSlots
+            }
+        }
+    }
+
+    func releaseDraftSlots(scope: PBDraftScope, reservationID: String) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftReleaseSlots = .with { $0.scope = scope; $0.reservationID = reservationID }
+        }
+    }
+
+    func addDraftItems(scope: PBDraftScope, reservationID: String = "", items: [PBDraftPickedItem]) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftAddItems = .with { $0.scope = scope; $0.reservationID = reservationID; $0.items = items }
+        }
+    }
+
+    func removeDraftItem(scope: PBDraftScope, itemID: String) async {
+        guard !closed, !itemID.isEmpty else { return }
+        await dispatch {
+            $0.draftRemoveItem = .with { $0.scope = scope; $0.itemID = itemID }
+        }
+    }
+
+    func retryDraftItem(scope: PBDraftScope, itemID: String) async {
+        guard !closed, !itemID.isEmpty else { return }
+        await dispatch {
+            $0.draftRetryItem = .with { $0.scope = scope; $0.itemID = itemID }
+        }
+    }
+
+    func setDraftOriginal(scope: PBDraftScope, original: Bool) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftSetOriginal = .with { $0.scope = scope; $0.original = original }
+        }
+    }
+
+    func clearDraft(scope: PBDraftScope) async {
+        guard !closed else { return }
+        await dispatch { $0.draftClear = .with { $0.scope = scope } }
+    }
+
+    func forgetDraftSession(_ sessionID: String) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch { $0.draftForgetSession = .with { $0.sessionID = sessionID } }
+    }
+
+    @discardableResult
+    func clearAllDrafts() async -> (any Error)? {
+        guard !closed else { return nil }
+        lastDraftClearError = nil
+        await dispatch { $0.draftClearAll = PBDraftClearAllAction() }
+        await drainDraftStorageQueue()
+        return lastDraftClearError
+    }
+
+    func recordDraftClearError(_ error: any Error) {
+        if lastDraftClearError == nil {
+            lastDraftClearError = error
+        }
+    }
+
+    func dismissDraftNotice(scope: PBDraftScope) async {
+        guard !closed else { return }
+        await dispatch { $0.draftDismissNotice = .with { $0.scope = scope } }
+    }
+
+    func pauseAttachmentUpload(scope: PBDraftScope, itemID: String) async {
+        guard !closed, !itemID.isEmpty else { return }
+        await dispatch {
+            $0.attachmentPauseUpload = .with { $0.scope = scope; $0.itemID = itemID }
+        }
+    }
+
+    func resumeAttachmentUpload(scope: PBDraftScope, itemID: String) async {
+        guard !closed, !itemID.isEmpty else { return }
+        await dispatch {
+            $0.attachmentResumeUpload = .with { $0.scope = scope; $0.itemID = itemID }
+        }
+    }
+
+    func sendSessionDraft(sessionID: String, mode: PBSendMode) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch {
+            $0.draftSendSession = .with { $0.sessionID = sessionID; $0.mode = mode }
+        }
+    }
+
+    func putBackInput(sessionID: String, requestID: String) async {
+        guard !closed, !sessionID.isEmpty, !requestID.isEmpty else { return }
+        await dispatch {
+            $0.draftPutBackInput = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+        }
+    }
+
+    func openDraftImageViewer(scope: PBDraftScope, index: Int32) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftImageViewerOpen = .with { $0.scope = scope; $0.index = index }
+        }
+    }
+
+    func navigateDraftImageViewer(scope: PBDraftScope, delta: Int32 = 0, setIndex: Bool = false, index: Int32 = 0) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.draftImageViewerNavigate = .with {
+                $0.scope = scope
+                $0.delta = delta
+                $0.setIndex = setIndex
+                $0.index = index
+            }
+        }
+    }
+
+    func closeDraftImageViewer(scope: PBDraftScope) async {
+        guard !closed else { return }
+        await dispatch { $0.draftImageViewerClose = .with { $0.scope = scope } }
+    }
+
+    // MARK: - Media & Draft Storage Queues & Effect Handler
+
+    /// Synchronously enqueues every draft/outbox storage and local-ref release Effect in `effects`
+    /// onto the process-wide single FIFO queue before any `await` in `handleEffects` can allow
+    /// Swift actor reentrancy to reorder a later dispatch ahead of this batch.
+    func enqueueDraftStorageEffects(_ effects: [PBCoreEffect]) {
+        guard !closed else { return }
+        for eff in effects {
+            switch eff.effect {
+            case .draftStorageList(let eff):
+                let store = self.pendingStore
+                enqueueDraftStorageOp { [weak self] in
+                    let result = store.list(opID: eff.opID)
+                    await self?.dispatch { $0.draftStorageListed = result }
+                }
+
+            case .draftStorageRead(let eff):
+                let store = self.pendingStore
+                enqueueDraftStorageOp { [weak self] in
+                    let result = store.read(opID: eff.opID, bucket: eff.bucket, key: eff.key)
+                    await self?.dispatch { $0.draftStorageReadResult = result }
+                }
+
+            case .draftStorageWrite(let eff):
+                let store = self.pendingStore
+                enqueueDraftStorageOp { [weak self] in
+                    let result = store.write(opID: eff.opID, bucket: eff.bucket, key: eff.key, data: eff.data)
+                    await self?.dispatch { $0.draftStorageWriteResult = result }
+                }
+
+            case .draftStorageDelete(let eff):
+                let store = self.pendingStore
+                enqueueDraftStorageOp {
+                    store.delete(bucket: eff.bucket, key: eff.key)
+                }
+
+            case .draftStorageClearAll:
+                let store = self.pendingStore
+                let clearAll = self.attachmentHandlers?.onClearAllLocal
+                enqueueDraftStorageOp { [weak self] in
+                    do {
+                        try store.clearAll()
+                    } catch {
+                        await self?.recordDraftClearError(error)
+                    }
+                    if let clearAll {
+                        await MainActor.run { clearAll() }
+                    }
+                }
+
+            case .attachmentReleaseLocal(let eff):
+                let store = self.pendingStore
+                let refs = eff.refs
+                let onRelease = self.attachmentHandlers?.onReleaseLocalRefs
+                enqueueDraftStorageOp {
+                    store.releaseLocal(refs: refs)
+                    if let onRelease, !refs.isEmpty {
+                        await MainActor.run { onRelease(refs) }
+                    }
+                }
+
+            default:
+                break
+            }
+        }
+    }
+
+    /// Synchronously enqueues every shared-file storage Effect in `effects` onto the single
+    /// global FIFO queue before any `await` in `handleEffects` can allow actor reentrancy to
+    /// interleave a later dispatch's storage Effects ahead of this batch.
+    func enqueueSharedFileStorageEffects(_ effects: [PBCoreEffect]) {
+        guard !closed else { return }
+        for eff in effects {
+            switch eff.effect {
+            case .sharedFileScanLocal(let eff):
+                let store = self.sharedFileStore
+                enqueueSharedFileOp { [weak self] in
+                    let result = store.scanLocal(opID: eff.opID)
+                    await self?.dispatch { $0.sharedFileLocalScanned = result }
+                }
+
+            case .sharedFileInspectDisk(let eff):
+                let store = self.sharedFileStore
+                enqueueSharedFileOp { [weak self] in
+                    let result = store.inspectDisk(eff)
+                    await self?.dispatch { $0.sharedFileDiskInspected = result }
+                }
+
+            case .sharedFileWriteChunk(let eff):
+                let store = self.sharedFileStore
+                enqueueSharedFileOp { [weak self] in
+                    let result = store.writeChunk(eff)
+                    await self?.dispatch { $0.sharedFileWriteChunkResult = result }
+                }
+
+            case .sharedFileVerifyAndCommit(let eff):
+                let store = self.sharedFileStore
+                enqueueSharedFileOp { [weak self] in
+                    let result = store.verifyAndCommit(eff)
+                    await self?.dispatch { $0.sharedFileVerifyAndCommitResult = result }
+                }
+
+            case .sharedFileDeletePartial(let eff):
+                let store = self.sharedFileStore
+                enqueueSharedFileOp {
+                    store.deletePartial(sessionID: eff.sessionID, fileID: eff.fileID)
+                }
+
+            case .sharedFileDeleteLocal(let eff):
+                let store = self.sharedFileStore
+                let clearThumb = self.sharedFileHandlers?.onClearThumbnail
+                let key = SharedFileKey(sessionId: eff.sessionID, fileId: eff.fileID)
+                enqueueSharedFileOp {
+                    store.deleteLocal(sessionID: eff.sessionID, fileID: eff.fileID)
+                    if let clearThumb {
+                        await MainActor.run { clearThumb(key) }
+                    }
+                }
+
+            case .sharedFileDeleteSession(let eff):
+                let store = self.sharedFileStore
+                let clearSession = self.sharedFileHandlers?.onClearSessionThumbnails
+                enqueueSharedFileOp {
+                    store.deleteSession(sessionID: eff.sessionID)
+                    if let clearSession {
+                        await MainActor.run { clearSession(eff.sessionID) }
+                    }
+                }
+
+            case .sharedFileClearAll:
+                let store = self.sharedFileStore
+                let clearAll = self.sharedFileHandlers?.onClearAllThumbnails
+                enqueueSharedFileOp {
+                    store.clearAll()
+                    if let clearAll {
+                        await MainActor.run { clearAll() }
+                    }
+                }
+
+            default:
+                break
+            }
+        }
+    }
+
+    func handleMediaEffect(
+        _ eff: PBCoreEffect,
+        restoredComposers: inout [PBSessionRestoreComposerEffect],
+        completedSharedFiles: inout [PBSharedFileCompletedEffect]
+    ) -> Bool {
+        switch eff.effect {
+        case .sessionRestoreComposer(let r):
+            restoredComposers.append(r)
+            return true
+
+        case .sessionImageLoaded(let imgEff):
+            executor?.handleSessionImageLoaded(imgEff)
+            return true
+
+        case .sharedFileScanLocal,
+             .sharedFileInspectDisk,
+             .sharedFileWriteChunk,
+             .sharedFileVerifyAndCommit,
+             .sharedFileDeletePartial,
+             .sharedFileDeleteLocal,
+             .sharedFileDeleteSession,
+             .sharedFileClearAll:
+            return true
+
+        case .sharedFileCompleted(let compEff):
+            completedSharedFiles.append(compEff)
+            return true
+
+        case .draftStorageList,
+             .draftStorageRead,
+             .draftStorageWrite,
+             .draftStorageDelete,
+             .draftStorageClearAll,
+             .attachmentReleaseLocal:
+            return true
+
+        case .attachmentPrepareImage(let prepEff):
+            spawnIO { host in
+                await host.executePrepareImage(prepEff)
+            }
+            return true
+
+        case .attachmentHashFile(let hashEff):
+            spawnIO { host in
+                await host.executeHashFile(hashEff)
+            }
+            return true
+
+        case .attachmentReadChunk(let chunkEff):
+            spawnIO { host in
+                await host.executeReadChunk(chunkEff)
+            }
+            return true
+
+        default:
+            return false
+        }
+    }
+
+    // MARK: - Attachment I/O Executors (guaranteed op_id replies)
+
+    private static func runCancellableDetached<T: Sendable>(
+        priority: TaskPriority = .userInitiated,
+        operation: @escaping @Sendable (_ preCancelled: Bool) async -> T
+    ) async -> T {
+        let preCancelled = Task.isCancelled
+        let worker = Task.detached(priority: priority) {
+            await operation(preCancelled)
+        }
+        if preCancelled { worker.cancel() }
+        return await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+
+    func executePrepareImage(_ eff: PBAttachmentPrepareImageEffect) async {
+        let result = await runPrepareImage(eff)
+        await dispatch { $0.attachmentPrepareImageResult = result }
+    }
+
+    func runPrepareImage(_ eff: PBAttachmentPrepareImageEffect) async -> PBAttachmentPrepareImageResultEvent {
+        let store = self.pendingStore
+        return await Self.runCancellableDetached { preCancelled in
+            var ev = PBAttachmentPrepareImageResultEvent.with {
+                $0.opID = eff.opID
+                $0.scope = eff.scope
+                $0.outboxRequestID = eff.outboxRequestID
+                $0.itemID = eff.itemID
+            }
+            var readingSource = true
+            var storedPreparedRef: String?
+            var storedThumbRef: String?
+            do {
+                if preCancelled { throw CancellationError() }
+                try Task.checkCancellation()
+                let raw = try store.readBlob(eff.sourceRef)
+                readingSource = false
+                try Task.checkCancellation()
+                let prepared = try await prepareImage(
+                    raw,
+                    original: eff.original,
+                    originalMaxBytes: eff.maxOriginalBytes,
+                    maxDimensionPx: Int(eff.maxDimensionPx),
+                    maxCompressedBytes: Int(eff.maxCompressedBytes)
+                )
+                try Task.checkCancellation()
+                let digest = Data(SHA256.hash(data: prepared.bytes))
+                let prepRef = try store.storeBlob(prepared.bytes, prefix: "prep")
+                storedPreparedRef = prepRef
+                var thumbRef = ""
+                if let thumbBytes = thumbnailData(prepared.bytes, maxLong: 256) {
+                    thumbRef = try store.storeBlob(thumbBytes, prefix: "thumb")
+                    storedThumbRef = thumbRef
+                }
+                ev.ok = true
+                ev.preparedRef = prepRef
+                ev.thumbRef = thumbRef
+                ev.format = prepared.format
+                ev.width = Int32(prepared.width)
+                ev.height = Int32(prepared.height)
+                ev.sizeBytes = Int64(prepared.bytes.count)
+                ev.sha256 = digest
+            } catch {
+                var toClean: [String] = []
+                if let r = storedPreparedRef { toClean.append(r) }
+                if let r = storedThumbRef { toClean.append(r) }
+                if !toClean.isEmpty { store.releaseLocal(refs: toClean) }
+                ev.ok = false
+                // Locked/unavailable Keychain is a transient storage failure, not a corrupt image decode.
+                ev.isReadingSource = readingSource && !(error is VaultError)
+                ev.errorKind = error is CancellationError ? .other : attachmentIOErrorKind(for: error)
+                ev.errorDetail = PendingStore.asciiErrorDetail(error)
+            }
+            return ev
+        }
+    }
+
+    func executeHashFile(_ eff: PBAttachmentHashFileEffect) async {
+        let result = await runHashFile(eff)
+        await dispatch { $0.attachmentHashFileResult = result }
+    }
+
+    func runHashFile(_ eff: PBAttachmentHashFileEffect) async -> PBAttachmentHashFileResultEvent {
+        let store = self.pendingStore
+        return await Self.runCancellableDetached { preCancelled in
+            var ev = PBAttachmentHashFileResultEvent.with {
+                $0.opID = eff.opID
+                $0.scope = eff.scope
+                $0.outboxRequestID = eff.outboxRequestID
+                $0.itemID = eff.itemID
+            }
+            do {
+                if preCancelled { throw CancellationError() }
+                try Task.checkCancellation()
+                let ref = eff.sourceRef
+                if ref.hasPrefix("bmk:") {
+                    let bmk = try store.readBookmark(ref)
+                    let hashed = try PickedFile.hashBookmark(bmk, maxBytes: eff.maxBytes)
+                    if let refreshed = hashed.refreshedBookmark {
+                        try? store.updateBookmark(ref, bookmark: refreshed)
+                    }
+                    ev.ok = true
+                    ev.sizeBytes = hashed.sizeBytes
+                    ev.sha256 = hashed.sha256
+                    if eff.isVideo {
+                        let dur = await Self.probeVideoDurationMs(at: hashed.url, securityScoped: true)
+                        if dur > 0 {
+                            ev.hasDuration_p = true
+                            ev.durationMs = dur
+                        }
+                    }
+                } else if ref.hasPrefix("blob:") {
+                    let hashed = try store.hashBlob(ref, maxBytes: eff.maxBytes)
+                    ev.ok = true
+                    ev.sizeBytes = hashed.sizeBytes
+                    ev.sha256 = hashed.sha256
+                } else {
+                    throw AttachmentFileIOError(.sourceMissing)
+                }
+            } catch {
+                ev.ok = false
+                ev.errorKind = error is CancellationError ? .other : attachmentIOErrorKind(for: error)
+                ev.errorDetail = PendingStore.asciiErrorDetail(error)
+            }
+            return ev
+        }
+    }
+
+    func executeReadChunk(_ eff: PBAttachmentReadChunkEffect) async {
+        let result = await runReadChunk(eff)
+        await dispatch { $0.attachmentReadChunkResult = result }
+    }
+
+    func runReadChunk(_ eff: PBAttachmentReadChunkEffect) async -> PBAttachmentReadChunkResultEvent {
+        let store = self.pendingStore
+        return await Self.runCancellableDetached { preCancelled in
+            var ev = PBAttachmentReadChunkResultEvent.with {
+                $0.opID = eff.opID
+                $0.scope = eff.scope
+                $0.outboxRequestID = eff.outboxRequestID
+                $0.itemID = eff.itemID
+                $0.offset = eff.offset
+            }
+            do {
+                if preCancelled { throw CancellationError() }
+                try Task.checkCancellation()
+                let ref: String
+                switch eff.kind {
+                case .image:
+                    ref = eff.preparedRef
+                case .file:
+                    ref = eff.sourceRef
+                case .unspecified, .UNRECOGNIZED:
+                    throw AttachmentFileIOError(.sourceMissing)
+                }
+                let data: Data
+                if ref.hasPrefix("blob:") {
+                    data = try store.readBlobChunk(
+                        ref,
+                        offset: eff.offset,
+                        length: Int(eff.length),
+                        expectedSizeBytes: eff.expectedSizeBytes
+                    )
+                } else if ref.hasPrefix("bmk:") {
+                    let bmk = try store.readBookmark(ref)
+                    data = try PickedFile.readBookmarkChunk(
+                        bmk,
+                        offset: eff.offset,
+                        length: Int(eff.length),
+                        expectedSizeBytes: eff.expectedSizeBytes
+                    )
+                } else {
+                    throw AttachmentFileIOError(.sourceMissing)
+                }
+                ev.ok = true
+                ev.data = data
+            } catch {
+                ev.ok = false
+                ev.errorKind = error is CancellationError ? .other : attachmentIOErrorKind(for: error)
+                ev.errorDetail = PendingStore.asciiErrorDetail(error)
+            }
+            return ev
+        }
+    }
+
+    #if DEBUG
+    func prepareImageForTesting(_ eff: PBAttachmentPrepareImageEffect) async -> PBAttachmentPrepareImageResultEvent {
+        await runPrepareImage(eff)
+    }
+
+    func hashFileForTesting(_ eff: PBAttachmentHashFileEffect) async -> PBAttachmentHashFileResultEvent {
+        await runHashFile(eff)
+    }
+
+    func readChunkForTesting(_ eff: PBAttachmentReadChunkEffect) async -> PBAttachmentReadChunkResultEvent {
+        await runReadChunk(eff)
+    }
+
+    /// Waits until all in-flight CoreHost I/O tasks (`prepareImage`, `hashFile`, `readChunk`, etc.)
+    /// and the draft storage queue reach a fixed point with zero pending work.
+    func drainAttachmentWorkForTesting() async {
+        while true {
+            if !ioTasks.isEmpty {
+                let current = Array(ioTasks.values)
+                for task in current {
+                    await task.value
+                }
+                continue
+            }
+            if draftStorageQueue.hasPending {
+                await draftStorageQueue.drain()
+                continue
+            }
+            break
+        }
+    }
+    #endif
+
+    static func probeVideoDurationMs(at url: URL, securityScoped: Bool) async -> Int64 {
+        let scoped = securityScoped ? url.startAccessingSecurityScopedResource() : false
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let asset = AVURLAsset(url: url)
+        guard let duration = try? await asset.load(.duration) else { return 0 }
+        let seconds = CMTimeGetSeconds(duration)
+        guard seconds.isFinite && seconds > 0 else { return 0 }
+        return Int64((seconds * 1000).rounded())
+    }
+}

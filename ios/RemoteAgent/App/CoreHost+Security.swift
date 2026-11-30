@@ -1,0 +1,522 @@
+import Foundation
+import os
+import RACore
+import RAProto
+
+protocol CoreHostExecutor: AnyObject, Sendable {
+    var account: Account { get }
+    var directSupported: Bool { get }
+    var directServerHost: String { get }
+    var directConfiguredStun: String { get }
+    func installCoreHooks(_ hooks: Remote.CoreHooks) async
+    func openStream(legId: UInt64, helloFrame: Data, callbacks: Remote.StreamCallbacks) async
+    func closeStream(legId: UInt64) async
+    func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent
+    func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async
+    func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async
+    func dispatchCommandAttempt(_ effect: PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent
+    func setWatchedSessions(_ routes: [PBWatchedSessionRoute]) async
+    func readScheduleCacheBlob(_ machineId: String) async -> Data?
+    func writeScheduleCacheBlob(_ machineId: String, blob: Data) async
+    func deleteScheduleCache(_ machineId: String) async
+    func renameDevice(_ id: String, name: String) async throws
+    func loadDirectPreferences() -> [String: Bool]
+    func persistDirectPreference(_ machineId: String, enabled: Bool)
+    func detachDirectStreams()
+    func applySecurityTokenUpdated(_ eff: PBSecurityTokenUpdatedEffect) async
+    func applySecurityStatusSnapshot(_ status: PBSecurityWorkflowStatus) async
+    func handleDirectSignalSend(_ eff: PBCoreDirectSignalSendEffect) -> Bool
+    func handleDirectPcCreate(_ eff: PBCoreDirectPcCreateEffect)
+    func handleDirectPcDescribe(_ eff: PBCoreDirectPcDescribeEffect) async
+    func handleDirectPcSetRemote(_ eff: PBCoreDirectPcSetRemoteEffect) async
+    func handleDirectPcAddCandidates(_ eff: PBCoreDirectPcAddCandidatesEffect) async
+    func handleDirectPcConfirm(_ eff: PBCoreDirectPcConfirmEffect)
+    func handleDirectPcClose(_ eff: PBCoreDirectPcCloseEffect)
+    func handleDirectPcSendProbe(_ eff: PBCoreDirectPcSendProbeEffect)
+    func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async
+    func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect)
+    func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect)
+    func handleTerminalCloseSocket(_ eff: PBTerminalCloseSocketEffect)
+    func handleTerminalDeliverOutput(_ eff: PBTerminalDeliverOutputEffect)
+    func handleTerminalStateChanged(_ eff: PBTerminalStateChangedEffect)
+    func handleSessionImageLoaded(_ eff: PBSessionImageLoadedEffect)
+    func close() async
+}
+
+extension CoreHostExecutor {
+    var directSupported: Bool { false }
+    var directServerHost: String { "" }
+    var directConfiguredStun: String { "" }
+    func applySecurityTokenUpdated(_ eff: PBSecurityTokenUpdatedEffect) async {}
+    func applySecurityStatusSnapshot(_ status: PBSecurityWorkflowStatus) async {}
+    func readScheduleCacheBlob(_ machineId: String) async -> Data? { nil }
+    func writeScheduleCacheBlob(_ machineId: String, blob: Data) async {}
+    func deleteScheduleCache(_ machineId: String) async {}
+    func loadDirectPreferences() -> [String: Bool] { [:] }
+    func persistDirectPreference(_ machineId: String, enabled: Bool) {}
+    func detachDirectStreams() {}
+    func handleDirectSignalSend(_ eff: PBCoreDirectSignalSendEffect) -> Bool { false }
+    func handleDirectPcCreate(_ eff: PBCoreDirectPcCreateEffect) {}
+    func handleDirectPcDescribe(_ eff: PBCoreDirectPcDescribeEffect) async {}
+    func handleDirectPcSetRemote(_ eff: PBCoreDirectPcSetRemoteEffect) async {}
+    func handleDirectPcAddCandidates(_ eff: PBCoreDirectPcAddCandidatesEffect) async {}
+    func handleDirectPcConfirm(_ eff: PBCoreDirectPcConfirmEffect) {}
+    func handleDirectPcClose(_ eff: PBCoreDirectPcCloseEffect) {}
+    func handleDirectPcSendProbe(_ eff: PBCoreDirectPcSendProbeEffect) {}
+    func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {}
+    func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect) {}
+    func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect) {}
+    func handleTerminalCloseSocket(_ eff: PBTerminalCloseSocketEffect) {}
+    func handleTerminalDeliverOutput(_ eff: PBTerminalDeliverOutputEffect) {}
+    func handleTerminalStateChanged(_ eff: PBTerminalStateChangedEffect) {}
+    func handleSessionImageLoaded(_ eff: PBSessionImageLoadedEffect) {}
+    func setWatchedSessions(_ routes: [PBWatchedSessionRoute]) async {}
+    func renameDevice(_ id: String, name: String) async throws {}
+}
+
+extension Remote: CoreHostExecutor {}
+
+extension CoreHost {
+    struct SecurityHostCallbacks: Sendable {
+        var onRequestStoragePersist: (@Sendable (PBRequestStoragePersistEffect) async -> Void)?
+        var onUnregisterPushOnExit: @Sendable (PBUnregisterPushOnExitEffect) async -> Void = { _ in }
+        var onClearAccountCaches: @Sendable (PBClearAccountCachesEffect) async -> Void = { _ in }
+        var onAccountRuntimeChanged: @Sendable (PBAccountRuntimeChangedEffect) async -> Void = { _ in }
+        var onDismissUpgradeNotice: @Sendable () -> Void = {}
+        var onPersistLastServer: @Sendable (String) async -> Void = { _ in }
+    }
+
+    /// Creates a process-wide single-core host that starts via `ClientInitEvent` before any
+    /// account is loaded and keeps one `CoreClient` + `SecurityExecutor` across account lifecycles.
+    static func singleCore(
+        store: any SecurityStoreV4,
+        http: HTTP,
+        allowPlainHttp: Bool,
+        screens: CoreScreens,
+        defaults: UserDefaults = .standard,
+        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
+        sharedFileQueue: SharedFileStorageQueue = .shared,
+        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
+        draftStorageQueue: DraftStorageQueue = .shared,
+        demoDirectories: DirectorySource? = nil,
+        demoModels: [String: PBListModelsResponse] = [:],
+        demoMode: Bool = false,
+        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        sleep: @escaping Sleeper = realSleep,
+        relayRpcOverride: SecurityExecutor.RelayRpcOverride? = nil,
+        callbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
+        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
+        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
+    ) throws -> CoreHost {
+        let client = try CoreClient()
+        let holder = WeakHost()
+        let closedFlag = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let secExec = SecurityExecutor(
+            store: store,
+            http: http,
+            allowPlainHttp: allowPlainHttp,
+            relayRpcOverride: relayRpcOverride,
+            emit: { ev in
+                await holder.host?.dispatch(ev)
+            }
+        )
+        let secClient = SecurityClient(
+            dispatchEvent: { ev in
+                Task { await holder.host?.dispatch(ev) }
+            },
+            setForegroundFn: { fg in
+                Task { await holder.host?.setSecurityForeground(fg) }
+            },
+            isClosedFn: { closedFlag.withLock { $0 } }
+        )
+        let host = CoreHost(
+            client: client,
+            executor: nil,
+            sharedSecurityExecutor: secExec,
+            sharedSecurityClient: secClient,
+            closedFlag: closedFlag,
+            securityCallbacks: callbacks,
+            screens: screens,
+            defaults: ScopeDefaults(defaults),
+            scopeHmacKey: Data(),
+            sharedFileStore: sharedFileStore,
+            sharedFileQueue: sharedFileQueue,
+            pendingStore: pendingStore,
+            draftStorageQueue: draftStorageQueue,
+            clock: clock,
+            monoClock: hostMonoMs,
+            sleep: sleep,
+            demoDirectories: demoDirectories,
+            demoModels: demoModels,
+            demoMode: demoMode,
+            onNavigate: onNavigate,
+            onScheduleNavigate: onScheduleNavigate
+        )
+        holder.host = host
+        return host
+    }
+
+    func setSecurityCallbacks(_ callbacks: SecurityHostCallbacks) {
+        securityCallbacks = callbacks
+    }
+
+    // MARK: - Single-Core Security Lifecycle & Semantic UI Actions
+
+    func clientInit(
+        platform: String = "ios",
+        deviceDescription: String,
+        inlineCrypto: Bool = true,
+        foreground: Bool,
+        networkAvailable: Bool,
+        networkSignature: String,
+        initialURL: String = "",
+        defaultServer: String = "",
+        requestStoragePersist: Bool = false
+    ) async {
+        guard !closed else { return }
+        foregrounded = foreground
+        startClockTicker()
+        replenishEntropy(minIds: 16, minFloats: 16)
+        let initIds = randomIdPool
+        let initFloats = unitFloatPool
+        randomIdPool.removeAll(keepingCapacity: true)
+        unitFloatPool.removeAll(keepingCapacity: true)
+        await dispatch {
+            $0.entropyProvided = .with {
+                $0.randomIds = initIds
+                $0.unitFloats = initFloats
+                $0.randomBytes = Self.randomBytes(4096)
+            }
+        }
+        await dispatchClockUpdated()
+        let locale = MessageLocale.current
+        await dispatch {
+            $0.clientInit = .with {
+                $0.uiLocale = locale
+                $0.platform = platform
+                $0.deviceDescription = deviceDescription
+                $0.inlineCrypto = inlineCrypto
+                $0.foreground = foreground
+                $0.networkAvailable = networkAvailable
+                $0.networkSignature = networkSignature
+                $0.initialURL = initialURL
+                $0.defaultServer = defaultServer
+                $0.requestStoragePersist = requestStoragePersist
+            }
+        }
+    }
+
+    func setSecurityForeground(_ foreground: Bool) async {
+        foregrounded = foreground
+        await dispatch { $0.securityForeground = .with { $0.foreground = foreground } }
+    }
+
+    func storagePersistResult(opID: UInt64, persisted: Bool) async {
+        await dispatch { $0.storagePersistResult = .with { $0.opID = opID; $0.persisted = persisted } }
+    }
+
+    func pushUnregistered(opID: UInt64) async {
+        await dispatch { $0.pushUnregistered = .with { $0.opID = opID } }
+    }
+
+    func accountCachesCleared(opID: UInt64, error: String = "") async {
+        await dispatch { $0.accountCachesCleared = .with { $0.opID = opID; $0.error = error } }
+    }
+
+    func externalLogout() async {
+        await dispatch { $0.externalLogout = PBExternalLogoutEvent() }
+    }
+
+    func appRootRetryBootstrap() async {
+        await dispatch { $0.appRootRetryBootstrap = PBAppRootRetryBootstrapAction() }
+    }
+
+    func appRootVerifyPendingOp() async {
+        await dispatch { $0.appRootVerifyPendingOp = PBAppRootVerifyPendingOpAction() }
+    }
+
+    func appRootDismissUpgradeNotice() async {
+        await dispatch { $0.appRootDismissUpgradeNotice = PBAppRootDismissUpgradeNoticeAction() }
+    }
+
+    nonisolated func nextOnboardingEditSeq() -> UInt64 {
+        onboardingEditSeqLock.withLock { seq in
+            seq &+= 1
+            return seq
+        }
+    }
+
+    func settleOnboardingEditSeq(_ seq: UInt64) async {
+        guard seq > 0 else { return }
+        await MainActor.run { [screens, seq] in
+            if seq > screens.settledOnboardingEditSeq {
+                screens.settledOnboardingEditSeq = seq
+            }
+        }
+    }
+
+    func onboardingSetMode(
+        _ mode: PBOnboardingMode,
+        initialURL: String = "",
+        existingRepair: Bool = false,
+        existingServer: String = ""
+    ) async {
+        await dispatch {
+            $0.onboardingSetMode = .with {
+                $0.mode = mode
+                $0.initialURL = initialURL
+                $0.existingRepair = existingRepair
+                $0.existingServer = existingServer
+            }
+        }
+    }
+
+    func onboardingCreateEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
+        await dispatch {
+            $0.onboardingCreateEdit = .with {
+                if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
+                if let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
+            }
+        }
+        await settleOnboardingEditSeq(seq)
+    }
+
+    func onboardingCreateSubmit(
+        serverInput: String = "",
+        setupToken: String = "",
+        confirmCodeSaved: Bool = false
+    ) async {
+        await dispatch {
+            $0.onboardingCreateSubmit = .with {
+                $0.serverInput = serverInput
+                $0.setupToken = setupToken
+                $0.confirmCodeSaved = confirmCodeSaved
+            }
+        }
+    }
+
+    func onboardingJoinEdit(codeInput: String? = nil, serverInput: String? = nil, seq: UInt64 = 0) async {
+        await dispatch {
+            $0.onboardingJoinEdit = .with {
+                if let codeInput { $0.hasCodeInput_p = true; $0.codeInput = codeInput }
+                if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
+            }
+        }
+        await settleOnboardingEditSeq(seq)
+    }
+
+    func onboardingJoinSubmit(rawLink: String = "", serverInput: String = "", codeInput: String = "") async {
+        await dispatch {
+            $0.onboardingJoinSubmit = .with {
+                $0.rawLink = rawLink
+                $0.serverInput = serverInput
+                $0.codeInput = codeInput
+            }
+        }
+    }
+
+    func onboardingJoinConfirmSAS() async {
+        await dispatch { $0.onboardingJoinConfirmSas = PBOnboardingJoinConfirmSasAction() }
+    }
+
+    func onboardingJoinCancel() async {
+        await dispatch { $0.onboardingJoinCancel = PBOnboardingJoinCancelAction() }
+    }
+
+    func onboardingJoinBannerAction() async {
+        await dispatch { $0.onboardingJoinBannerAction = PBOnboardingJoinBannerAction() }
+    }
+
+    func onboardingRecoveryEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
+        await dispatch {
+            $0.onboardingRecoveryEdit = .with {
+                if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
+                if let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
+            }
+        }
+        await settleOnboardingEditSeq(seq)
+    }
+
+    func onboardingRecoveryAction(
+        _ kind: PBOnboardingRecoveryActionKind,
+        serverInput: String = "",
+        oldCode: String = ""
+    ) async {
+        await dispatch {
+            $0.onboardingRecoveryAction = .with {
+                $0.kind = kind
+                $0.serverInput = serverInput
+                $0.oldCode = oldCode
+            }
+        }
+    }
+
+    func addDeviceOpen(replacesDeviceID: String = "", webOrigin: String = "", autoStart: Bool = true) async {
+        await dispatch {
+            $0.addDeviceOpen = .with {
+                $0.replacesDeviceID = replacesDeviceID
+                $0.webOrigin = webOrigin
+                $0.autoStart = autoStart
+            }
+        }
+    }
+
+    func addDeviceClose(replacesDeviceID: String = "") async {
+        await dispatch { $0.addDeviceClose = .with { $0.replacesDeviceID = replacesDeviceID } }
+    }
+
+    func addDeviceAction(_ kind: PBAddDeviceActionKind, flag: Bool = false, deviceID: String = "") async {
+        await dispatch {
+            $0.addDeviceAction = .with {
+                $0.kind = kind
+                $0.flag = flag
+                $0.deviceID = deviceID
+            }
+        }
+    }
+
+    func accountSecurityOpen(subpage: PBAccountSecuritySubpage = .overview) async {
+        await dispatch { $0.accountSecurityOpen = .with { $0.subpage = subpage } }
+    }
+
+    func accountSecurityClose() async {
+        await dispatch { $0.accountSecurityClose = PBAccountSecurityCloseAction() }
+    }
+
+    func accountSecurityAction(
+        _ kind: PBAccountSecurityActionKind,
+        subpage: PBAccountSecuritySubpage = .unspecified,
+        flag: Bool = false
+    ) async {
+        await dispatch {
+            $0.accountSecurityAction = .with {
+                $0.kind = kind
+                $0.subpage = subpage
+                $0.flag = flag
+            }
+        }
+    }
+
+    func handoffAction(
+        _ kind: PBHandoffActionKind,
+        targetDeviceID: String = "",
+        flag: Bool = false,
+        recoveryCode: String = ""
+    ) async {
+        await dispatch {
+            $0.handoffAction = .with {
+                $0.kind = kind
+                $0.targetDeviceID = targetDeviceID
+                $0.flag = flag
+                $0.recoveryCode = recoveryCode
+            }
+        }
+    }
+
+    func exitRequest(intent: PBExitIntentKind, server: String = "") async {
+        await dispatch { $0.exitRequest = .with { $0.intent = intent; $0.server = server } }
+    }
+
+    func exitConfirm(_ confirm: Bool) async {
+        await dispatch { $0.exitConfirm = .with { $0.confirm = confirm } }
+    }
+
+    // MARK: - Security & Account Lifecycle Effect Handler
+
+    func handleSecurityEffect(_ eff: PBCoreEffect) async -> Bool {
+        switch eff.effect {
+        case .securityNotifyOpened:
+            return true
+
+        case .relayRpc,
+             .relayRpcCancel,
+             .securityKeyGenerate,
+             .securityKeySign,
+             .securityKeyAgree,
+             .securityKeyEncapsulate,
+             .securityKeyDiscard,
+             .securityStorage:
+            guard !demoMode else { return true }
+            _ = sharedSecurityExecutor?.handleEffect(eff)
+            return true
+
+        case .securityTokenUpdated(let tokenEff):
+            guard !demoMode else { return true }
+            if let executor {
+                await executor.applySecurityTokenUpdated(tokenEff)
+            }
+            return true
+
+        case .securityWorkflowResult(let resEff):
+            guard !demoMode else { return true }
+            sharedSecurityClient?.handleWorkflowResult(resEff)
+            if resEff.hasStatus, let exec = executor {
+                let st = resEff.status
+                spawnIO { _ in
+                    await exec.applySecurityStatusSnapshot(st)
+                }
+            }
+            return true
+
+        case .securityStatusChanged(let stEff):
+            guard !demoMode else { return true }
+            if stEff.hasStatus {
+                let st = stEff.status
+                sharedSecurityClient?.handleStatusChanged(st)
+                if let exec = executor {
+                    spawnIO { _ in
+                        await exec.applySecurityStatusSnapshot(st)
+                    }
+                }
+            }
+            return true
+
+        case .securityCryptoBatch(let batchEff):
+            await dispatch {
+                $0.securityCryptoBatchDone = .with {
+                    $0.opID = batchEff.opID
+                    $0.error = "crypto batch unavailable on iOS"
+                }
+            }
+            return true
+
+        case .pushRpcResult:
+            return true
+
+        case .requestStoragePersist(let persistEff):
+            if let handler = securityCallbacks.onRequestStoragePersist {
+                Task { await handler(persistEff) }
+            } else {
+                await storagePersistResult(opID: persistEff.opID, persisted: true)
+            }
+            return true
+
+        case .unregisterPushOnExit(let exitEff):
+            let handler = securityCallbacks.onUnregisterPushOnExit
+            Task { await handler(exitEff) }
+            return true
+
+        case .clearAccountCaches_p(let clearEff):
+            let handler = securityCallbacks.onClearAccountCaches
+            Task { await handler(clearEff) }
+            return true
+
+        case .accountRuntimeChanged(let runtimeEff):
+            let handler = securityCallbacks.onAccountRuntimeChanged
+            Task { await handler(runtimeEff) }
+            return true
+
+        case .dismissUpgradeNotice:
+            securityCallbacks.onDismissUpgradeNotice()
+            return true
+
+        case .persistLastServer(let srvEff):
+            let handler = securityCallbacks.onPersistLastServer
+            Task { await handler(srvEff.server) }
+            return true
+
+        default:
+            return false
+        }
+    }
+}

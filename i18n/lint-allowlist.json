@@ -2535,7 +2535,7 @@
     "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-transport.ts",
     "literal": "updateDirectPreference",
     "reason": "Internal developer log or state key; never displayed as product text."
   },
@@ -4645,7 +4645,7 @@
     "reason": "Internal ImageErrorCode enum discriminator; localized user message comes from error.ts i18n lookup."
   },
   {
-    "path": "ios/RemoteAgent/App/CoreHost.swift",
+    "path": "ios/RemoteAgent/App/CoreHost+Media.swift",
     "literal": "blob:",
     "reason": "Internal opaque local blob reference prefix matched near AttachmentFileIOError; never rendered as user-facing text."
   },
@@ -4755,12 +4755,12 @@
     "reason": "DEBUG-only Swift test/preview golden loader fatalError diagnostic; never shipped or shown to end users."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-transport.ts",
     "literal": "abort",
     "reason": "DOM AbortSignal event name; not user-facing text."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-media.ts",
     "literal": "sessionRestoreComposer",
     "reason": "Protobuf oneof case discriminant; not user-facing text."
   },
@@ -4845,7 +4845,7 @@
     "reason": "Internal canonical command slot key prefix; never rendered as UI copy."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-media.ts",
     "literal": "sessionRename",
     "reason": "Protobuf oneof discriminator case name for SessionRenameAction; never rendered as UI copy."
   },
@@ -4915,17 +4915,17 @@
     "reason": "Internal AbortController cancellation reason on executor shutdown; never rendered to users."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-transport.ts",
     "literal": "closed",
     "reason": "Internal host shutdown rejection code; never rendered as product copy."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-transport.ts",
     "literal": "push rpc failed",
     "reason": "Internal fallback rejection diagnostic when PushRpcResultEffect has empty error."
   },
   {
-    "path": "web/src/core/host.ts",
+    "path": "web/src/core/host-transport.ts",
     "literal": "dispatchCommand",
     "reason": "TypeScript discriminated-union case tag; matched by lexical sink scanner near adjacent Error() call."
   },
