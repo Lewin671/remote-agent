@@ -335,6 +335,10 @@ export class WebSecurityExecutor {
     this.caches.clear();
   }
 
+  clearKeyCache() {
+    this.store.clearMemoryCache();
+  }
+
   private emit(event: CoreEvent["event"]) {
     if (!this.closed) this.options.emit(create(CoreEventSchema, { event }));
   }

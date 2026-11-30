@@ -358,4 +358,62 @@ describe("SecurityStoreV4", () => {
     expect(retried.deviceXPub).toEqual(xPub);
     await expect(store.signKey(SecurityKeyKind.CANDIDATE_ED, "slot-retry", probe)).rejects.toThrow();
   });
+
+  it("caches persistent keys in memory across signs and invalidates on discard, clear, and rotation", async () => {
+    const idb = new IDBFactory();
+    const openSpy = vi.spyOn(idb, "open");
+    const store = new SecurityStoreV4(() => idb);
+
+    const edPub1 = new Uint8Array(await store.generateKey(SecurityKeyKind.DEVICE_ED, "", true));
+    const msg = new TextEncoder().encode("cached-sign");
+
+    // Repeated signs after generateKey(persist=true) must not reopen IndexedDB.
+    openSpy.mockClear();
+    const sig1 = new Uint8Array(await store.signKey(SecurityKeyKind.DEVICE_ED, "", msg));
+    const sig2 = new Uint8Array(await store.signKey(SecurityKeyKind.DEVICE_ED, "", msg));
+    expect(openSpy).not.toHaveBeenCalled();
+    const verKey1 = await crypto.subtle.importKey("raw", edPub1, "Ed25519", false, ["verify"]);
+    expect(await crypto.subtle.verify("Ed25519", verKey1, sig1, msg)).toBe(true);
+    expect(await crypto.subtle.verify("Ed25519", verKey1, sig2, msg)).toBe(true);
+
+    // Cold store warms DEVICE_ED cache on READ_BOOTSTRAP so subsequent signs avoid IDB.
+    const store2 = new SecurityStoreV4(() => idb);
+    await store2.executeStorage(create(SecurityStorageEffectSchema, { opId: 1n, op: SecurityStorageOp.READ_BOOTSTRAP }));
+    openSpy.mockClear();
+    const sig3 = new Uint8Array(await store2.signKey(SecurityKeyKind.DEVICE_ED, "", msg));
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(await crypto.subtle.verify("Ed25519", verKey1, sig3, msg)).toBe(true);
+
+    // Promoting a candidate replaces DEVICE_ED in cache and evicts the candidate slot.
+    const edPub2 = new Uint8Array(await store2.generateKey(SecurityKeyKind.CANDIDATE_ED, "rot-1", true));
+    await store2.executeStorage(
+      create(SecurityStorageEffectSchema, {
+        opId: 2n,
+        op: SecurityStorageOp.BATCH_COMMIT,
+        promoteEdSlot: "rot-1",
+      }),
+    );
+    openSpy.mockClear();
+    const sigRot = new Uint8Array(await store2.signKey(SecurityKeyKind.DEVICE_ED, "", msg));
+    expect(openSpy).not.toHaveBeenCalled();
+    const verKey2 = await crypto.subtle.importKey("raw", edPub2, "Ed25519", false, ["verify"]);
+    expect(await crypto.subtle.verify("Ed25519", verKey2, sigRot, msg)).toBe(true);
+    await expect(store2.signKey(SecurityKeyKind.CANDIDATE_ED, "rot-1", msg)).rejects.toThrow();
+
+    // Another instance (simulating another tab) reconciles cache on READ after external rotation.
+    await store.executeStorage(
+      create(SecurityStorageEffectSchema, { opId: 3n, op: SecurityStorageOp.READ, bucket: SecurityStoreBucket.RECORD, key: "record" }),
+    );
+    openSpy.mockClear();
+    const sigReconciled = new Uint8Array(await store.signKey(SecurityKeyKind.DEVICE_ED, "", msg));
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(await crypto.subtle.verify("Ed25519", verKey2, sigReconciled, msg)).toBe(true);
+
+    // discardKey and CLEAR_ALL evict cached keys immediately.
+    await store2.discardKey(create(SecurityKeyDiscardEffectSchema, { keyKind: SecurityKeyKind.DEVICE_ED, slot: "" }));
+    await expect(store2.signKey(SecurityKeyKind.DEVICE_ED, "", msg)).rejects.toThrow();
+
+    await store.executeStorage(create(SecurityStorageEffectSchema, { opId: 4n, op: SecurityStorageOp.CLEAR_ALL }));
+    await expect(store.signKey(SecurityKeyKind.DEVICE_ED, "", msg)).rejects.toThrow();
+  });
 });

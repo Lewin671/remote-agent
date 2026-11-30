@@ -131,7 +131,12 @@ let logoutChannel: BroadcastChannel | undefined;
 export function watchAccountLogout(onLogout: () => void): () => void {
   const channel = new BroadcastChannel("ra-account-logout");
   logoutChannel = channel;
-  channel.onmessage = (e) => e.data === "logout" && onLogout();
+  channel.onmessage = (e) => {
+    if (e.data === "logout") {
+      securityStoreV4.clearMemoryCache();
+      onLogout();
+    }
+  };
   return () => {
     channel.close();
     if (logoutChannel === channel) logoutChannel = undefined;
@@ -193,10 +198,14 @@ function readPubsFromTx(tx: IDBTransaction) {
     const edRow = edReq.result;
     const xRow = xReq.result;
     return {
-      hasDeviceEd: !!edRow?.privateKey,
-      deviceEdPub: edRow?.publicKey ? toAB(edRow.publicKey) : new Uint8Array(),
-      hasDeviceX: !!xRow?.privateKey,
-      deviceXPub: xRow?.publicKey ? toAB(xRow.publicKey) : new Uint8Array(),
+      edRow,
+      xRow,
+      pubs: {
+        hasDeviceEd: !!edRow?.privateKey,
+        deviceEdPub: edRow?.publicKey ? toAB(edRow.publicKey) : new Uint8Array(),
+        hasDeviceX: !!xRow?.privateKey,
+        deviceXPub: xRow?.publicKey ? toAB(xRow.publicKey) : new Uint8Array(),
+      },
     };
   };
 }
@@ -207,9 +216,36 @@ function readPubsFromTx(tx: IDBTransaction) {
  */
 export class SecurityStoreV4 {
   private readonly ephemeralKeys = new Map<string, StoredKeyRow>();
+  private readonly persistentKeys = new Map<string, StoredKeyRow>();
+  private cachedIDB?: IDBFactory;
+  private cacheGeneration = 0;
   private legacyClearedFlag = tryGetLocalFlag();
 
   constructor(private readonly getIDB: () => IDBFactory = () => indexedDB) {}
+
+  clearMemoryCache(): void {
+    this.cacheGeneration++;
+    this.ephemeralKeys.clear();
+    this.persistentKeys.clear();
+  }
+
+  private ensureIDBCache(idb: IDBFactory): void {
+    if (this.cachedIDB !== idb) {
+      this.cachedIDB = idb;
+      this.cacheGeneration++;
+      this.persistentKeys.clear();
+    }
+  }
+
+  private syncDeviceKeyCache(edRow: StoredKeyRow | undefined, xRow: StoredKeyRow | undefined, gen: number): void {
+    if (this.cacheGeneration !== gen) return;
+    const edId = keyId(SecurityKeyKind.DEVICE_ED, "");
+    const xId = keyId(SecurityKeyKind.DEVICE_X, "");
+    if (edRow?.privateKey) this.persistentKeys.set(edId, edRow);
+    else this.persistentKeys.delete(edId);
+    if (xRow?.privateKey) this.persistentKeys.set(xId, xRow);
+    else this.persistentKeys.delete(xId);
+  }
 
   private idbOrUndefined(): IDBFactory | undefined {
     try { return this.getIDB(); } catch { return undefined; }
@@ -312,16 +348,25 @@ export class SecurityStoreV4 {
     const pair = (await crypto.subtle.generateKey({ name: alg }, false, alg === "Ed25519" ? ["sign", "verify"] : ["deriveBits"])) as CryptoKeyPair;
     const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
     const row: StoredKeyRow = { privateKey: pair.privateKey, publicKey };
+    const id = keyId(kind, slot);
     if (!persist || kind === SecurityKeyKind.EPHEMERAL_X) {
-      this.ephemeralKeys.set(keyId(kind, slot), row);
+      this.persistentKeys.delete(id);
+      this.ephemeralKeys.set(id, row);
       return publicKey;
     }
-    await withDB(this.getIDB(), (db) =>
+    const idb = this.getIDB();
+    this.ensureIDBCache(idb);
+    this.persistentKeys.delete(id);
+    const gen = ++this.cacheGeneration;
+    await withDB(idb, (db) =>
       runTx(db, V4_STORE_KEYS, "readwrite", "key store write failed", (tx) => {
-        tx.objectStore(V4_STORE_KEYS).put(row, keyId(kind, slot));
+        tx.objectStore(V4_STORE_KEYS).put(row, id);
         return () => undefined;
       }),
     );
+    if (this.cacheGeneration === gen) {
+      this.persistentKeys.set(id, row);
+    }
     return publicKey;
   }
 
@@ -329,12 +374,21 @@ export class SecurityStoreV4 {
     const id = keyId(kind, slot);
     const mem = this.ephemeralKeys.get(id);
     if (mem || kind === SecurityKeyKind.EPHEMERAL_X) return mem;
-    return withDB(this.getIDB(), (db) =>
+    const idb = this.getIDB();
+    this.ensureIDBCache(idb);
+    const cached = this.persistentKeys.get(id);
+    if (cached) return cached;
+    const gen = this.cacheGeneration;
+    const row = await withDB(idb, (db) =>
       runTx(db, V4_STORE_KEYS, "readonly", "key store read failed", (tx) => {
         const req = tx.objectStore(V4_STORE_KEYS).get(id) as IDBRequest<StoredKeyRow | undefined>;
         return () => req.result;
       }),
     );
+    if (row?.privateKey && this.cacheGeneration === gen) {
+      this.persistentKeys.set(id, row);
+    }
+    return row;
   }
 
   async signKey(kind: SecurityKeyKind, slot: string, message: Uint8Array): Promise<Uint8Array> {
@@ -364,21 +418,28 @@ export class SecurityStoreV4 {
   }
 
   async discardKey(eff: SecurityKeyDiscardEffect): Promise<void> {
-    this.ephemeralKeys.delete(keyId(eff.keyKind, eff.slot));
+    const id = keyId(eff.keyKind, eff.slot);
+    this.cacheGeneration++;
+    this.ephemeralKeys.delete(id);
+    this.persistentKeys.delete(id);
     if (eff.keyKind === SecurityKeyKind.EPHEMERAL_X) return;
-    await withDB(this.getIDB(), (db) =>
+    const idb = this.getIDB();
+    this.ensureIDBCache(idb);
+    await withDB(idb, (db) =>
       runTx(db, V4_STORE_KEYS, "readwrite", "key discard failed", (tx) => {
-        tx.objectStore(V4_STORE_KEYS).delete(keyId(eff.keyKind, eff.slot));
+        tx.objectStore(V4_STORE_KEYS).delete(id);
         return () => undefined;
       }),
     );
   }
 
   async executeStorage(eff: SecurityStorageEffect): Promise<SecurityStorageResultEvent> {
+    const idb = this.getIDB();
+    this.ensureIDBCache(idb);
     if (eff.op === SecurityStorageOp.CLEAR_ALL) {
-      this.ephemeralKeys.clear();
+      this.clearMemoryCache();
       this.dismissUpgradeNotice();
-      await withDB(this.getIDB(), (db) =>
+      await withDB(idb, (db) =>
         runTx(db, [V4_STORE_BUCKETS, V4_STORE_KEYS, V4_STORE_META], "readwrite", "clear all failed", (tx) => {
           for (const s of [V4_STORE_BUCKETS, V4_STORE_KEYS, V4_STORE_META]) tx.objectStore(s).clear();
           return () => undefined;
@@ -389,19 +450,22 @@ export class SecurityStoreV4 {
       return create(SecurityStorageResultEventSchema, { opId: eff.opId });
     }
 
-    return withDB(this.getIDB(), async (db) => {
+    const gen = this.cacheGeneration;
+    return withDB(idb, async (db) => {
       if (eff.op === SecurityStorageOp.READ) {
         return runTx(db, [V4_STORE_BUCKETS, V4_STORE_KEYS], "readonly", "storage read failed", (tx) => {
           const bReq = tx.objectStore(V4_STORE_BUCKETS).get(bucketId(eff.bucket, eff.key)) as IDBRequest<StoredBucketRow | undefined>;
           const readPubs = readPubsFromTx(tx);
           return () => {
             const row = bReq.result;
+            const pubsInfo = readPubs();
+            this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
             return create(SecurityStorageResultEventSchema, {
               opId: eff.opId,
               found: !!row,
               revision: row?.revision ?? "",
               data: row?.data ? toAB(row.data) : new Uint8Array(),
-              ...readPubs(),
+              ...pubsInfo.pubs,
             });
           };
         });
@@ -424,7 +488,9 @@ export class SecurityStoreV4 {
               if (eff.bucket !== SecurityStoreBucket.UNSPECIFIED && bucket !== eff.bucket) continue;
               entries.push({ bucket, key, revision: vals[i].revision, data: vals[i].data });
             }
-            return { entries, pubs: readPubs() };
+            const pubsInfo = readPubs();
+            this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
+            return { entries, pubs: pubsInfo.pubs };
           };
         });
         const hasV4 = res.entries.some(
@@ -461,11 +527,13 @@ export class SecurityStoreV4 {
           };
           return () => {
             if (dismissNotice) this.dismissUpgradeNotice();
+            const pubsInfo = readPubs();
+            this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, gen);
             return create(SecurityStorageResultEventSchema, {
               opId: eff.opId,
               conflict,
               revision: conflict || eff.op === SecurityStorageOp.DELETE_CAS ? "" : eff.nextRevision,
-              ...readPubs(),
+              ...pubsInfo.pubs,
             });
           };
         });
@@ -497,14 +565,19 @@ export class SecurityStoreV4 {
                 return;
               }
               const ephemeralDeletes: string[] = [];
+              const persistentDeletes: string[] = [];
+              const promotedKeys: Array<[string, StoredKeyRow]> = [];
               let recordCommitted = false;
               const promote = (slot: string, id: string, req: IDBRequest<StoredKeyRow | undefined> | undefined, target: SecurityKeyKind, label: string) => {
                 if (!slot) return;
                 const cand = req?.result ?? this.ephemeralKeys.get(id);
                 if (!cand?.privateKey) throw new Error(`missing promote ${label} slot`);
-                kStore.put(cand, keyId(target, ""));
+                const targetId = keyId(target, "");
+                kStore.put(cand, targetId);
                 kStore.delete(id);
                 ephemeralDeletes.push(id);
+                persistentDeletes.push(id);
+                promotedKeys.push([targetId, cand]);
               };
               promote(eff.promoteEdSlot, candEdId, edCandReq, SecurityKeyKind.DEVICE_ED, "ed");
               promote(eff.promoteXSlot, candXId, xCandReq, SecurityKeyKind.DEVICE_X, "x");
@@ -518,13 +591,20 @@ export class SecurityStoreV4 {
               }
               for (const slot of eff.discardSlots) {
                 for (const kind of [SecurityKeyKind.CANDIDATE_ED, SecurityKeyKind.CANDIDATE_X, SecurityKeyKind.EPHEMERAL_X]) {
-                  ephemeralDeletes.push(keyId(kind, slot));
-                  if (kind !== SecurityKeyKind.EPHEMERAL_X) kStore.delete(keyId(kind, slot));
+                  const id = keyId(kind, slot);
+                  ephemeralDeletes.push(id);
+                  if (kind !== SecurityKeyKind.EPHEMERAL_X) {
+                    kStore.delete(id);
+                    persistentDeletes.push(id);
+                  }
                 }
               }
               if (eff.clearLoginToken) mStore.delete(LOGIN_TOKEN_KEY);
               onCommitted = () => {
+                this.cacheGeneration++;
                 for (const id of ephemeralDeletes) this.ephemeralKeys.delete(id);
+                for (const id of persistentDeletes) this.persistentKeys.delete(id);
+                for (const [id, row] of promotedKeys) this.persistentKeys.set(id, row);
                 if (recordCommitted) this.dismissUpgradeNotice();
               };
               readPubs = readPubsFromTx(tx);
@@ -543,11 +623,15 @@ export class SecurityStoreV4 {
           }
           tx.oncomplete = () => {
             onCommitted?.();
+            const pubsInfo = readPubs?.();
+            if (pubsInfo) {
+              this.syncDeviceKeyCache(pubsInfo.edRow, pubsInfo.xRow, onCommitted ? this.cacheGeneration : gen);
+            }
             resolve(create(SecurityStorageResultEventSchema, {
               opId: eff.opId,
               conflict,
               error: outcomeErr,
-              ...(readPubs ? readPubs() : {}),
+              ...(pubsInfo ? pubsInfo.pubs : {}),
             }));
           };
           tx.onabort = tx.onerror = () => {

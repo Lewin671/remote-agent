@@ -1496,6 +1496,7 @@ export class CoreHost {
   }
 
   externalLogout() {
+    this.ownSecExec?.clearKeyCache();
     this.emit({
       case: "externalLogout",
       value: create(ExternalLogoutEventSchema, {}),
