@@ -2,8 +2,10 @@ package security
 
 import (
 	"bytes"
+	"encoding/hex"
 	"errors"
 	"slices"
+	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -382,7 +384,7 @@ func (e *Engine) nextWorkflowToken() string {
 	wf.seqCounter++
 	var b [16]byte
 	if _, err := e.entropy.Read(b[:]); err == nil {
-		return hexStr(b[:])
+		return hex.EncodeToString(b[:])
 	}
 	if id, ok := e.entropy.TakeID(); ok {
 		return id
@@ -390,19 +392,7 @@ func (e *Engine) nextWorkflowToken() string {
 	return "wf-" + u64Str(wf.seqCounter)
 }
 
-func u64Str(v uint64) string {
-	if v == 0 {
-		return "0"
-	}
-	var buf [20]byte
-	i := len(buf)
-	for v > 0 {
-		i--
-		buf[i] = byte('0' + v%10)
-		v /= 10
-	}
-	return string(buf[i:])
-}
+func u64Str(v uint64) string { return strconv.FormatUint(v, 10) }
 
 // SetNetworkGeneration records the latest network generation from sync lifecycle/network transitions.
 func (e *Engine) SetNetworkGeneration(gen uint64) {

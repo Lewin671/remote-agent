@@ -2,6 +2,7 @@ package peerwire
 
 import (
 	"bytes"
+	"encoding/hex"
 	"errors"
 	"strconv"
 	"strings"
@@ -21,7 +22,6 @@ func all(v string, ok func(byte) bool) bool {
 	return true
 }
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
-func isHex(c byte) bool   { _, ok := unhexDigit(c); return ok }
 func isBase64(c byte) bool {
 	return isDigit(c) || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '+' || c == '/'
 }
@@ -41,19 +41,30 @@ func typedLine(l string) bool {
 // ^sha-256 ([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$
 func fingerprintValue(fp string) bool {
 	v, ok := strings.CutPrefix(fp, "sha-256 ")
-	if !ok || len(v) != 95 {
+	if !ok {
 		return false
 	}
-	for i := 0; i < len(v); i++ {
-		if i%3 == 2 {
-			if v[i] != ':' {
-				return false
-			}
-		} else if !isHex(v[i]) {
-			return false
-		}
+	_, valid := decodeFingerprint(v)
+	return valid
+}
+
+func decodeFingerprint(v string) ([]byte, bool) {
+	if len(v) != 95 {
+		return nil, false
 	}
-	return true
+	var compact [64]byte
+	for i := range 32 {
+		if i > 0 && v[i*3-1] != ':' {
+			return nil, false
+		}
+		compact[i*2] = v[i*3]
+		compact[i*2+1] = v[i*3+1]
+	}
+	out := make([]byte, 32)
+	if _, err := hex.Decode(out, compact[:]); err != nil {
+		return nil, false
+	}
+	return out, true
 }
 
 // ^[A-Za-z0-9+/]{min,256}$
@@ -170,11 +181,6 @@ func InspectSDP(raw []byte) (SDPInfo, error) {
 
 // fingerprintBytes decodes a fingerprint ValidateSDP already accepted.
 func fingerprintBytes(v string) []byte {
-	out := make([]byte, 0, 32)
-	for i := 0; i+1 < len(v); i += 3 {
-		hi, _ := unhexDigit(v[i])
-		lo, _ := unhexDigit(v[i+1])
-		out = append(out, hi<<4|lo)
-	}
+	out, _ := decodeFingerprint(v)
 	return out
 }

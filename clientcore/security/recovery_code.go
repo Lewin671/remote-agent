@@ -5,6 +5,8 @@ import (
 	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
+	"encoding/base64"
+	"encoding/hex"
 	"slices"
 	"strings"
 
@@ -130,79 +132,28 @@ func CheckServerURL(raw string) (string, error) {
 	return scheme + "://" + rest, nil
 }
 
-const b64urlAlpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-
 func b64urlEncode(src []byte) string {
-	if len(src) == 0 {
-		return ""
-	}
-	var out strings.Builder
-	out.Grow((len(src)*4 + 2) / 3)
-	for i := 0; i < len(src); i += 3 {
-		var b uint32
-		rem := len(src) - i
-		b = uint32(src[i]) << 16
-		if rem > 1 {
-			b |= uint32(src[i+1]) << 8
-		}
-		if rem > 2 {
-			b |= uint32(src[i+2])
-		}
-		out.WriteByte(b64urlAlpha[(b>>18)&63])
-		out.WriteByte(b64urlAlpha[(b>>12)&63])
-		if rem > 1 {
-			out.WriteByte(b64urlAlpha[(b>>6)&63])
-		}
-		if rem > 2 {
-			out.WriteByte(b64urlAlpha[b&63])
-		}
-	}
-	return out.String()
+	return base64.RawURLEncoding.EncodeToString(src)
 }
 
 func b64urlDecode(s string) ([]byte, bool) {
-	s = strings.TrimRight(s, "=")
-	if len(s)%4 == 1 {
-		return nil, false
-	}
-	var out []byte
-	for i := 0; i < len(s); i += 4 {
-		rem := len(s) - i
-		var vals [4]int
-		for j := range 4 {
-			if j < rem {
-				idx := strings.IndexByte(b64urlAlpha, s[i+j])
-				if idx < 0 {
-					return nil, false
-				}
-				vals[j] = idx
-			}
-		}
-		v := uint32(vals[0])<<18 | uint32(vals[1])<<12 | uint32(vals[2])<<6 | uint32(vals[3])
-		out = append(out, byte((v>>16)&0xff))
-		if rem > 2 {
-			out = append(out, byte((v>>8)&0xff))
-		}
-		if rem > 3 {
-			out = append(out, byte(v&0xff))
-		}
-	}
-	return out, true
+	out, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+	return out, err == nil
 }
 
 func urlQueryEscape(s string) string {
-	const hex = "0123456789ABCDEF"
 	var b strings.Builder
 	b.Grow(len(s))
+	var enc [2]byte
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
 			c == '-' || c == '_' || c == '.' || c == '~' {
 			b.WriteByte(c)
 		} else {
+			hex.Encode(enc[:], []byte{c})
 			b.WriteByte('%')
-			b.WriteByte(hex[c>>4])
-			b.WriteByte(hex[c&15])
+			b.WriteString(strings.ToUpper(string(enc[:])))
 		}
 	}
 	return b.String()
@@ -211,6 +162,7 @@ func urlQueryEscape(s string) string {
 func urlQueryUnescape(s string) (string, bool) {
 	var b strings.Builder
 	b.Grow(len(s))
+	var dec [1]byte
 	for i := 0; i < len(s); i++ {
 		switch s[i] {
 		case '+':
@@ -219,31 +171,16 @@ func urlQueryUnescape(s string) (string, bool) {
 			if i+2 >= len(s) {
 				return "", false
 			}
-			hi, ok1 := fromHexNibble(s[i+1])
-			lo, ok2 := fromHexNibble(s[i+2])
-			if !ok1 || !ok2 {
+			if _, err := hex.Decode(dec[:], []byte{s[i+1], s[i+2]}); err != nil {
 				return "", false
 			}
-			b.WriteByte((hi << 4) | lo)
+			b.WriteByte(dec[0])
 			i += 2
 		default:
 			b.WriteByte(s[i])
 		}
 	}
 	return b.String(), true
-}
-
-func fromHexNibble(c byte) (byte, bool) {
-	switch {
-	case c >= '0' && c <= '9':
-		return c - '0', true
-	case c >= 'a' && c <= 'f':
-		return c - 'a' + 10, true
-	case c >= 'A' && c <= 'F':
-		return c - 'A' + 10, true
-	default:
-		return 0, false
-	}
 }
 
 func is8Digits(s string) bool {

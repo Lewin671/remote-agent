@@ -181,7 +181,8 @@ func TestCoreWasmDependencies(t *testing.T) {
 			if protoGateways[imp] {
 				continue
 			}
-			if s.pkg == "crypto/internal/sysrand" && (imp == "os" || imp == "time") {
+			if (s.pkg == "crypto/internal/sysrand" && (imp == "os" || imp == "time")) ||
+				(s.pkg == "fmt" && imp == "os") {
 				continue
 			}
 			if closureSensitive[imp] || strings.HasPrefix(imp, "os/") || isNeverInWasmClosure(imp) {
@@ -222,6 +223,7 @@ func TestClientcoreNonTestImportsAndCalls(t *testing.T) {
 		"crypto/ed25519": {"GenerateKey"},
 		"crypto/cipher":  {"NewGCMWithRandomNonce"},
 		"compress/flate": {"NewWriter", "NewWriterDict"},
+		"fmt":            {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
 		"time":           {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker"},
 		"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
 	}

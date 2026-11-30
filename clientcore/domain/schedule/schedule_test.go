@@ -414,11 +414,20 @@ func TestJSONCodec(t *testing.T) {
 	if err != nil || len(tasks) != 1 || tasks[0].Spec.Title != "日报🚀" || tasks[0].Takeover.Via != "local" {
 		t.Fatalf("DecodeTaskList = (%+v, %v)", tasks, err)
 	}
-	if _, err := DecodeTaskList([]byte(`{"other":[]}`)); err == nil {
-		t.Fatalf("expected error on missing tasks field")
+	if _, err := DecodeTaskList(nil); err != errEmptyListResponse {
+		t.Fatalf("DecodeTaskList(nil) err = %v, want %v", err, errEmptyListResponse)
 	}
-	if _, err := DecodeTask([]byte(`{"id":"t1"}{"id":"t2"}`)); err == nil {
-		t.Fatalf("expected error on trailing JSON")
+	if _, err := DecodeTaskList([]byte(`{"other":[]}`)); err != errMissingTasksField {
+		t.Fatalf("expected errMissingTasksField on missing tasks field, got %v", err)
+	}
+	if empty, err := DecodeTaskList([]byte(`{"tasks":null}`)); err != nil || len(empty) != 0 {
+		t.Fatalf("DecodeTaskList(null tasks) = (%+v, %v)", empty, err)
+	}
+	if _, err := DecodeTask([]byte(`{"id":"t1"}{"id":"t2"}`)); err != errTrailingTaskJSON {
+		t.Fatalf("expected errTrailingTaskJSON on trailing JSON, got %v", err)
+	}
+	if got, err := DecodeTask([]byte(`null`)); err != nil || got != nil {
+		t.Fatalf("DecodeTask(null) = (%+v, %v)", got, err)
 	}
 }
 

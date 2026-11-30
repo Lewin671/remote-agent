@@ -92,6 +92,7 @@ var disallowedCalls = map[string][]string{
 	"crypto/ed25519": {"GenerateKey"},
 	"crypto/cipher":  {"NewGCMWithRandomNonce"},
 	"compress/flate": {"NewWriter", "NewWriterDict"},
+	"fmt":            {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
 	"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
 }
 
@@ -213,7 +214,7 @@ func TestSharedTransitiveDependenciesPassOnlyThroughGateways(t *testing.T) {
 				// crypto package and reaches os/time through crypto/internal/sysrand.
 				// Shared code cannot import it; disallowedCalls blocks the APIs
 				// that would draw from it.
-				if strings.HasPrefix(imp, "crypto/internal/") {
+				if strings.HasPrefix(imp, "crypto/internal/") || (s.pkg == "fmt" && imp == "os") {
 					continue
 				}
 				seen[imp] = true

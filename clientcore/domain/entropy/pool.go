@@ -2,7 +2,12 @@
 // bytes supplied by the host shell. It contains no PRNG or DRBG expansion.
 package entropy
 
-import "errors"
+import (
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"strconv"
+)
 
 const (
 	// RefillBytes is the chunk size requested from the shell's OS CSPRNG.
@@ -103,8 +108,7 @@ func (p *Pool) TakeUnitFloat() (float64, bool) {
 	}
 	var b [8]byte
 	if _, err := p.Read(b[:]); err == nil {
-		u := uint64(b[0]) | uint64(b[1])<<8 | uint64(b[2])<<16 | uint64(b[3])<<24 |
-			uint64(b[4])<<32 | uint64(b[5])<<40 | uint64(b[6])<<48 | uint64(b[7])<<56
+		u := binary.LittleEndian.Uint64(b[:])
 		return float64(u>>11) / (1 << 53), true
 	}
 	if len(p.unitFloats) > 0 {
@@ -136,7 +140,7 @@ func (p *Pool) TakeID() (string, bool) {
 	}
 	var raw [16]byte
 	if _, err := p.Read(raw[:]); err == nil {
-		return encodeHex(raw[:]), true
+		return hex.EncodeToString(raw[:]), true
 	}
 	if len(p.randomIDs) > 0 {
 		out := p.randomIDs[0]
@@ -155,29 +159,5 @@ func (p *Pool) TakeIDOrFallback() string {
 		return "core-1"
 	}
 	p.fallbackSeq++
-	return "core-" + formatUint(p.fallbackSeq)
-}
-
-func encodeHex(b []byte) string {
-	const digits = "0123456789abcdef"
-	out := make([]byte, len(b)*2)
-	for i, c := range b {
-		out[2*i] = digits[c>>4]
-		out[2*i+1] = digits[c&0x0f]
-	}
-	return string(out)
-}
-
-func formatUint(v uint64) string {
-	if v == 0 {
-		return "0"
-	}
-	var buf [20]byte
-	i := len(buf)
-	for v > 0 {
-		i--
-		buf[i] = byte('0' + v%10)
-		v /= 10
-	}
-	return string(buf[i:])
+	return "core-" + strconv.FormatUint(p.fallbackSeq, 10)
 }

@@ -12,6 +12,7 @@ package devicesec
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"math"
 )
@@ -66,16 +67,7 @@ func Digest(label string, parts ...[]byte) Hash {
 }
 
 // String is lowercase hex.
-func (h Hash) String() string { return hexString(h[:]) }
-
-func hexString(b []byte) string {
-	const digits = "0123456789abcdef"
-	out := make([]byte, 2*len(b))
-	for i, c := range b {
-		out[2*i], out[2*i+1] = digits[c>>4], digits[c&15]
-	}
-	return string(out)
-}
+func (h Hash) String() string { return hex.EncodeToString(h[:]) }
 
 // Encoder appends the big-endian, length-prefixed fields every signed object
 // in this package is made of.

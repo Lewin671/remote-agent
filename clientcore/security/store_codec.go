@@ -2,6 +2,7 @@ package security
 
 import (
 	"bytes"
+	"encoding/hex"
 	"errors"
 	"slices"
 
@@ -223,19 +224,9 @@ func pinValid(p devicesec.Pin) bool {
 	return devicesec.IsDeviceID(p.Account) && p.Domain != (devicesec.Hash{}) && p.Genesis != (devicesec.Hash{})
 }
 
-func hexStr(b []byte) string {
-	const digits = "0123456789abcdef"
-	out := make([]byte, len(b)*2)
-	for i, c := range b {
-		out[2*i] = digits[c>>4]
-		out[2*i+1] = digits[c&0x0f]
-	}
-	return string(out)
-}
-
 // PublicProfileStorageKey returns the canonical storage key for a pinned account profile.
 func PublicProfileStorageKey(server string, pin devicesec.Pin) string {
-	return server + "|" + pin.Account + "|" + hexStr(pin.Genesis[:])
+	return server + "|" + pin.Account + "|" + hex.EncodeToString(pin.Genesis[:])
 }
 
 // PairingCandidateStorageKey returns the canonical storage key for a pending pairing candidate.
