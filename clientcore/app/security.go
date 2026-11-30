@@ -19,6 +19,14 @@ const (
 	exitPushUnregisterTimeoutMs int64  = 3_000
 )
 
+type secPersistKind uint8
+
+const (
+	secPersistCreate secPersistKind = iota + 1
+	secPersistRecovery
+	secPersistHandoff
+)
+
 // Static init-time client configuration preserved across in-place account exit resets.
 // Runtime state (locale, foreground, network) is read directly from the outgoing Model/Engine.
 type clientInitConfig struct {
@@ -39,21 +47,10 @@ type securityDirtyFlags struct {
 }
 
 func (d *securityDirtyFlags) markAll() {
-	d.AppRoot = true
-	d.Onboarding = true
-	d.AddDevice = true
-	d.AccountSecurity = true
-	d.Handoff = true
-	d.ExitConfirm = true
+	d.AppRoot, d.Onboarding, d.AddDevice, d.AccountSecurity, d.Handoff, d.ExitConfirm = true, true, true, true, true, true
 }
 
-var (
-	clearBanner screens.SecurityBannerState
-	emptySec    = &corev1.SecurityActionEmpty{}
-)
-
-func secStr(v string) *corev1.SecurityStringAction { return &corev1.SecurityStringAction{Value: v} }
-func secBool(v bool) *corev1.SecurityBoolAction    { return &corev1.SecurityBoolAction{Flag: v} }
+var clearBanner screens.SecurityBannerState
 
 func errBanner(t *corev1.Text) screens.SecurityBannerState {
 	return screens.SecurityBannerState{Visible: true, Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR, Text: t}
@@ -71,13 +68,18 @@ func infoBanner(t *corev1.Text) screens.SecurityBannerState {
 	return screens.SecurityBannerState{Visible: true, Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_INFO, Text: t}
 }
 
-type secDoneFn func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, meta security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect
+type secDoneFn func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect
 
 type secPendingPersist struct {
 	opID    uint64
-	kind    string // "create", "recovery", "handoff"
+	kind    secPersistKind
 	server  string
 	oldCode string
+}
+
+type parsedPairLink struct {
+	code, server, raw string
+	commit            []byte
 }
 
 type secControllerState struct {
@@ -85,11 +87,7 @@ type secControllerState struct {
 	dirty                   securityDirtyFlags
 	pendingActions          map[uint64]secDoneFn
 	pendingPersist          *secPendingPersist
-	initialPairCode         string
-	initialPairServer       string
-	initialPairCommit       []byte
-	initialPairRawLink      string
-	hasInitialPairLink      bool
+	initialPair             *parsedPairLink
 	refreshDevicesRequested bool
 	lastRuntimeEmitted      bool
 	lastRuntimeActive       bool
@@ -177,65 +175,38 @@ func (c *Core) viewSecurity(screen *corev1.Screen) (*corev1.ViewModel, bool, err
 	}
 }
 
-// runSecOp dispatches an async I/O security workflow action to the in-process security.Engine
-// and invokes onDone when its SecurityWorkflowResultEffect completes.
-func (c *Core) runSecOp(ctx *sync.StepContext, ev *corev1.SecurityWorkflowActionEvent, onDone secDoneFn) {
+// runSecOp dispatches a typed workflow request directly to the in-process security.Engine
+// and invokes onDone when its WorkflowResult completes.
+func (c *Core) runSecOp(ctx *sync.StepContext, req security.WorkflowRequest, onDone secDoneFn) {
 	sc := c.m.ensureSec()
-	id := c.allocSecActionID()
-	ev.ActionId = id
+	req.ID = c.allocSecActionID()
+	req.EmitEffect = false
 	if onDone != nil {
-		sc.pendingActions[id] = onDone
+		sc.pendingActions[req.ID] = onDone
 	} else {
-		sc.pendingActions[id] = func(*sync.StepContext, *corev1.SecurityWorkflowResultEffect, security.WorkflowMeta, *corev1.Text) []*corev1.Effect {
-			return nil
-		}
+		sc.pendingActions[req.ID] = func(*sync.StepContext, *security.WorkflowResult, *corev1.Text) []*corev1.Effect { return nil }
 	}
-	effs := c.m.sync.SecurityEngine().HandleWorkflowAction(c.m.sync.NowMs(), ev, c.m.sync.SecurityDeviceOffers(), nil)
+	effs := c.m.sync.SecurityEngine().RunWorkflow(c.m.sync.NowMs(), req, c.m.sync.SecurityDeviceOffers())
 	c.m.sync.EmitSecurityEffects(ctx, effs)
 }
 
-func (c *Core) runAccountOp(ctx *sync.StepContext, ev *corev1.SecurityWorkflowActionEvent, onOK func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect)) {
-	sc := c.m.ensureSec()
-	ui := &sc.ui
-	ui.SecBusy, ui.SecSuccessNotice, ui.SecErrorBanner, sc.dirty.AccountSecurity = true, nil, clearBanner, true
-	c.runSecOp(ctx, ev, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.SecBusy, sc.dirty.AccountSecurity = false, true
+func (c *Core) runPanelOp(
+	ctx *sync.StepContext,
+	req security.WorkflowRequest,
+	busy *bool,
+	banner *screens.SecurityBannerState,
+	dirty *bool,
+	clearNotice **corev1.Text,
+	onOK func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect,
+) {
+	*busy, *banner, *dirty = true, clearBanner, true
+	if clearNotice != nil {
+		*clearNotice = nil
+	}
+	c.runSecOp(ctx, req, func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+		*busy, *dirty = false, true
 		if !res.Ok {
-			ui.SecErrorBanner = errBanner(errTxt)
-			return nil
-		}
-		if onOK != nil {
-			onOK(ctx, res)
-		}
-		return nil
-	})
-}
-
-func (c *Core) runHandoffOp(ctx *sync.StepContext, ev *corev1.SecurityWorkflowActionEvent, onOK func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect)) {
-	sc := c.m.ensureSec()
-	ui := &sc.ui
-	ui.HandoffBusy, ui.HandoffMessageBanner, ui.HandoffErrorBanner, sc.dirty.Handoff = true, nil, clearBanner, true
-	c.runSecOp(ctx, ev, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.HandoffBusy, sc.dirty.Handoff = false, true
-		if !res.Ok {
-			ui.HandoffErrorBanner = errBanner(errTxt)
-			return nil
-		}
-		if onOK != nil {
-			onOK(ctx, res)
-		}
-		return nil
-	})
-}
-
-func (c *Core) runRecOp(ctx *sync.StepContext, ev *corev1.SecurityWorkflowActionEvent, onOK func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) []*corev1.Effect) {
-	sc := c.m.ensureSec()
-	ui := &sc.ui
-	ui.RecBusy, ui.RecBanner, sc.dirty.Onboarding = true, clearBanner, true
-	c.runSecOp(ctx, ev, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.RecBusy, sc.dirty.Onboarding = false, true
-		if !res.Ok {
-			ui.RecBanner = errBanner(errTxt)
+			*banner = errBanner(errTxt)
 			return nil
 		}
 		if onOK != nil {
@@ -245,7 +216,55 @@ func (c *Core) runRecOp(ctx *sync.StepContext, ev *corev1.SecurityWorkflowAction
 	})
 }
 
-func (c *Core) requestPersistEffect(kind, server, oldCode string) []*corev1.Effect {
+func (c *Core) runAccountOp(ctx *sync.StepContext, req security.WorkflowRequest, onOK func(ctx *sync.StepContext, res *security.WorkflowResult)) {
+	sc := c.m.ensureSec()
+	var fn func(*sync.StepContext, *security.WorkflowResult) []*corev1.Effect
+	if onOK != nil {
+		fn = func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect { onOK(ctx, res); return nil }
+	}
+	c.runPanelOp(ctx, req, &sc.ui.SecBusy, &sc.ui.SecErrorBanner, &sc.dirty.AccountSecurity, &sc.ui.SecSuccessNotice, fn)
+}
+
+func (c *Core) runHandoffOp(ctx *sync.StepContext, req security.WorkflowRequest, onOK func(ctx *sync.StepContext, res *security.WorkflowResult)) {
+	sc := c.m.ensureSec()
+	var fn func(*sync.StepContext, *security.WorkflowResult) []*corev1.Effect
+	if onOK != nil {
+		fn = func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect { onOK(ctx, res); return nil }
+	}
+	c.runPanelOp(ctx, req, &sc.ui.HandoffBusy, &sc.ui.HandoffErrorBanner, &sc.dirty.Handoff, &sc.ui.HandoffMessageBanner, fn)
+}
+
+func (c *Core) runRecOp(ctx *sync.StepContext, req security.WorkflowRequest, onOK func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect) {
+	sc := c.m.ensureSec()
+	c.runPanelOp(ctx, req, &sc.ui.RecBusy, &sc.ui.RecBanner, &sc.dirty.Onboarding, nil, onOK)
+}
+
+func (c *Core) runCreateOp(ctx *sync.StepContext, req security.WorkflowRequest, onOK func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect) {
+	sc := c.m.ensureSec()
+	c.runPanelOp(ctx, req, &sc.ui.CreateBusy, &sc.ui.CreateBanner, &sc.dirty.Onboarding, nil, onOK)
+}
+
+func isAdoptedReady(res *security.WorkflowResult) bool {
+	return res.AccountAdopted != nil || (res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY)
+}
+
+func parsePairLinkStruct(raw string) *parsedPairLink {
+	if code, srv, commit, ok := security.ParsePairLink(raw); ok {
+		return &parsedPairLink{code: code, server: srv, raw: raw, commit: commit}
+	}
+	return nil
+}
+
+func applyParsedPairLink(ui *screens.SecurityUIState, p *parsedPairLink) {
+	ui.JoinCodeDigits, ui.JoinCommitHint, ui.JoinRawLink = p.code, p.commit, p.raw
+	if ui.JoinExistingRepair && ui.JoinExistingServer != "" {
+		ui.JoinServerInput = ui.JoinExistingServer
+	} else if !ui.JoinExistingRepair {
+		ui.JoinServerInput = p.server
+	}
+}
+
+func (c *Core) requestPersistEffect(kind secPersistKind, server, oldCode string) []*corev1.Effect {
 	opID := c.allocSecEffectOpID()
 	c.m.ensureSec().pendingPersist = &secPendingPersist{opID: opID, kind: kind, server: server, oldCode: oldCode}
 	return []*corev1.Effect{{Effect: &corev1.Effect_RequestStoragePersist{RequestStoragePersist: &corev1.RequestStoragePersistEffect{OpId: opID}}}}
@@ -339,8 +358,7 @@ func (c *Core) applyInitiatorPairingInfo(info *corev1.SecurityPairingInfo) {
 	if info == nil {
 		return
 	}
-	sc := c.m.ensureSec()
-	ui := &sc.ui
+	ui := &c.m.ensureSec().ui
 	if info.PairingId != "" {
 		ui.AddPairingID = info.PairingId
 	}
@@ -478,24 +496,14 @@ func (c *Core) handleClientInit(ctx *sync.StepContext, ev *corev1.ClientInitEven
 	)
 
 	sc := c.m.ensureSec()
+	defSrv := c.clientCfg.defaultServer
 	sc.ui.Initialized = true
-	sc.ui.EntryDefaultServer = c.clientCfg.defaultServer
-	sc.ui.CreateServerInput = c.clientCfg.defaultServer
-	sc.ui.JoinServerInput = c.clientCfg.defaultServer
-	sc.ui.RecServerInput = c.clientCfg.defaultServer
-	sc.ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_LOADING
-	sc.ui.BootstrapErrText = nil
+	sc.ui.EntryDefaultServer, sc.ui.CreateServerInput, sc.ui.JoinServerInput, sc.ui.RecServerInput = defSrv, defSrv, defSrv, defSrv
+	sc.ui.Stage, sc.ui.BootstrapErrText = corev1.AppRootStage_APP_ROOT_STAGE_LOADING, nil
 
-	sc.hasInitialPairLink = false
-	sc.initialPairCode, sc.initialPairServer, sc.initialPairCommit, sc.initialPairRawLink = "", "", nil, ""
+	sc.initialPair = nil
 	if ev.InitialUrl != "" {
-		if code, srv, commit, ok := security.ParsePairLink(ev.InitialUrl); ok {
-			sc.hasInitialPairLink = true
-			sc.initialPairCode = code
-			sc.initialPairServer = srv
-			sc.initialPairCommit = commit
-			sc.initialPairRawLink = ev.InitialUrl
-		}
+		sc.initialPair = parsePairLinkStruct(ev.InitialUrl)
 	}
 
 	c.runBootstrap(ctx)
@@ -524,14 +532,14 @@ func (c *Core) applyRuntimeConfigToModel(uiLocale string, foreground, networkAva
 func (c *Core) runBootstrap(ctx *sync.StepContext) {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: emptySec}},
-		func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowBootstrap},
+		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 			sc.dirty.AppRoot, sc.dirty.Onboarding = true, true
 			if !res.Ok {
 				ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_BOOTSTRAP_ERROR
 				ui.BootstrapErrText = text.Msg(text.KeyErrorsSetupRequestPreserved, text.ArgText("reason", errTxt))
 				ui.BootstrapCanRetry = true
-				ui.BootstrapCanReset = res.StructuredErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE
+				ui.BootstrapCanReset = res.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE
 				return nil
 			}
 			st := res.Status
@@ -567,8 +575,8 @@ func (c *Core) runBootstrap(ctx *sync.StepContext) {
 					ui.RecServerInput = st.Server
 				}
 				if st.PendingOp != nil && st.PendingOp.RecoveryId != "" {
-					c.runRecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: emptySec}},
-						func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
+					c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowResumeRecovery},
+						func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
 							c.syncRecoveryPhase(ctx, res)
 							return nil
 						})
@@ -584,8 +592,8 @@ func (c *Core) runBootstrap(ctx *sync.StepContext) {
 				if st.DeviceId != "" && st.Server != "" {
 					srv := st.Server
 					ui.RetainedServer = srv
-					c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_CheckRetainedDenied{CheckRetainedDenied: emptySec}},
-						func(ctx *sync.StepContext, r *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, _ *corev1.Text) []*corev1.Effect {
+					c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCheckRetainedDenied},
+						func(ctx *sync.StepContext, r *security.WorkflowResult, _ *corev1.Text) []*corev1.Effect {
 							sc.dirty.AppRoot, sc.dirty.Onboarding = true, true
 							if r.Ok && r.Flag {
 								ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_RETAINED_DENIED
@@ -602,12 +610,16 @@ func (c *Core) runBootstrap(ctx *sync.StepContext) {
 		})
 }
 
+func (c *Core) joinErrorBanner(res *security.WorkflowResult, errTxt *corev1.Text) screens.SecurityBannerState {
+	return screens.BuildJoinBannerState(errTxt, res.ErrorCode, res.Meta.ErrReason, res.Retryable, res.Uncertain, res.ErrorAction)
+}
+
 func (c *Core) resumePendingRegistration(ctx *sync.StepContext) {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
 	ui.JoinBusy, ui.JoinStep = true, corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumePendingOp{ResumePendingOp: emptySec}},
-		func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, meta security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowResumePendingOp},
+		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 			ui.JoinBusy, sc.dirty.AppRoot, sc.dirty.Onboarding = false, true, true
 			if res.Ok && res.Status != nil {
 				if res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY {
@@ -618,7 +630,7 @@ func (c *Core) resumePendingRegistration(ctx *sync.StepContext) {
 					return nil
 				}
 			}
-			ui.JoinBanner = screens.BuildJoinBannerState(errTxt, res.StructuredErrorCode, meta.ErrReason, res.Retryable, res.Uncertain, res.ErrorAction)
+			ui.JoinBanner = c.joinErrorBanner(res, errTxt)
 			return nil
 		})
 }
@@ -637,8 +649,8 @@ func (c *Core) handleAppRootVerifyPendingOp(ctx *sync.StepContext) []*corev1.Eff
 		return nil
 	}
 	ui.RemovedVerifyBusy, ui.RemovedVerifyResultText, sc.dirty.AppRoot = true, nil, true
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumePendingOp{ResumePendingOp: emptySec}},
-		func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowResumePendingOp},
+		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 			ui.RemovedVerifyBusy, sc.dirty.AppRoot = false, true
 			if !res.Ok {
 				ui.RemovedVerifyResultText = errTxt
@@ -662,11 +674,9 @@ func (c *Core) handleAppRootDismissUpgradeNotice(ctx *sync.StepContext) []*corev
 	if sc.ui.Status != nil {
 		sc.ui.Status.LegacyRepairNotice = false
 	}
-	sc.dirty.AppRoot = true
-	sc.dirty.Onboarding = true
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_DismissUpgradeNotice{DismissUpgradeNotice: emptySec}}, func(_ *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, _ *corev1.Text) []*corev1.Effect {
-		sc.dirty.AppRoot = true
-		sc.dirty.Onboarding = true
+	sc.dirty.AppRoot, sc.dirty.Onboarding = true, true
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowDismissUpgradeNotice}, func(*sync.StepContext, *security.WorkflowResult, *corev1.Text) []*corev1.Effect {
+		sc.dirty.AppRoot, sc.dirty.Onboarding = true, true
 		return nil
 	})
 	return []*corev1.Effect{{Effect: &corev1.Effect_DismissUpgradeNotice{DismissUpgradeNotice: &corev1.DismissUpgradeNoticeEffect{}}}}
@@ -680,19 +690,16 @@ func (c *Core) handleStoragePersistResult(ctx *sync.StepContext, ev *corev1.Stor
 	}
 	sc.pendingPersist = nil
 	switch pp.kind {
-	case "create":
-		sc.ui.CreateHasPersist = true
-		sc.ui.CreateStoragePersisted = ev.Persisted
+	case secPersistCreate:
+		sc.ui.CreateHasPersist, sc.ui.CreateStoragePersisted = true, ev.Persisted
 		c.prepareCreationOp(ctx, pp.server, ev.Persisted)
 		sc.dirty.Onboarding = true
-	case "recovery":
-		sc.ui.RecHasPersist = true
-		sc.ui.RecStoragePersisted = ev.Persisted
+	case secPersistRecovery:
+		sc.ui.RecHasPersist, sc.ui.RecStoragePersisted = true, ev.Persisted
 		c.prepareRecoveryOp(ctx, pp.server, pp.oldCode)
 		sc.dirty.Onboarding = true
-	case "handoff":
-		sc.ui.HandoffHasPersist = true
-		sc.ui.HandoffStoragePersisted = ev.Persisted
+	case secPersistHandoff:
+		sc.ui.HandoffHasPersist, sc.ui.HandoffStoragePersisted = true, ev.Persisted
 		c.prepareHandoffCodeOp(ctx, ev.Persisted)
 		sc.dirty.Handoff = true
 	}
@@ -701,20 +708,23 @@ func (c *Core) handleStoragePersistResult(ctx *sync.StepContext, ev *corev1.Stor
 
 // ---- Onboarding Handlers ----
 
+func (c *Core) cancelJoinIfActive(ctx *sync.StepContext) {
+	ui := &c.m.ensureSec().ui
+	if ui.JoinPairingID != "" && !ui.JoinRegistering {
+		pid := ui.JoinPairingID
+		ui.JoinPairingID = ""
+		c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCancelJoinPairing, PairingID: pid}, nil)
+	}
+}
+
 func (c *Core) handleOnboardingSetMode(ctx *sync.StepContext, act *corev1.OnboardingSetModeAction) []*corev1.Effect {
 	if act == nil {
 		return nil
 	}
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	if ui.Mode == corev1.OnboardingMode_ONBOARDING_MODE_JOIN &&
-		act.Mode != corev1.OnboardingMode_ONBOARDING_MODE_JOIN &&
-		ui.JoinPairingID != "" && !ui.JoinRegistering {
-		pid := ui.JoinPairingID
-		ui.JoinPairingID = ""
-		c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_CancelJoinPairing{CancelJoinPairing: &corev1.SecurityStringAction{Value: pid}},
-		}, nil)
+	if ui.Mode == corev1.OnboardingMode_ONBOARDING_MODE_JOIN && act.Mode != corev1.OnboardingMode_ONBOARDING_MODE_JOIN {
+		c.cancelJoinIfActive(ctx)
 	}
 	if ui.Mode == corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY && act.Mode != corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY {
 		c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollRecoveryWindow))
@@ -728,8 +738,7 @@ func (c *Core) handleOnboardingSetMode(ctx *sync.StepContext, act *corev1.Onboar
 	if act.ExistingRepair {
 		ui.JoinExistingRepair = true
 		if act.ExistingServer != "" {
-			ui.JoinExistingServer = act.ExistingServer
-			ui.JoinServerInput = act.ExistingServer
+			ui.JoinExistingServer, ui.JoinServerInput = act.ExistingServer, act.ExistingServer
 		}
 	}
 	switch mode {
@@ -738,16 +747,9 @@ func (c *Core) handleOnboardingSetMode(ctx *sync.StepContext, act *corev1.Onboar
 		if ui.JoinServerInput == "" {
 			ui.JoinServerInput = ui.EntryDefaultServer
 		}
-		if act.InitialUrl != "" {
-			if code, srv, commit, ok := security.ParsePairLink(act.InitialUrl); ok {
-				ui.JoinCodeDigits = code
-				if !ui.JoinExistingRepair {
-					ui.JoinServerInput = srv
-				}
-				ui.JoinCommitHint = commit
-				ui.JoinRawLink = act.InitialUrl
-				c.startJoinPairing(ctx)
-			}
+		if p := parsePairLinkStruct(act.InitialUrl); p != nil {
+			applyParsedPairLink(ui, p)
+			c.startJoinPairing(ctx)
 		}
 	case corev1.OnboardingMode_ONBOARDING_MODE_CREATE:
 		ui.CreateBanner = clearBanner
@@ -779,46 +781,30 @@ func (c *Core) handleOnboardingCreateEdit(act *corev1.OnboardingCreateEditAction
 	return nil
 }
 
-func (c *Core) prepareCreationOp(ctx *sync.StepContext, server string, persisted bool) {
-	sc := c.m.ensureSec()
-	ui := &sc.ui
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: server, StoragePersisted: persisted},
-		},
-	}, func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.CreateBusy = false
-		sc.dirty.Onboarding = true
-		if !res.Ok {
-			ui.CreateBanner = errBanner(errTxt)
-			return nil
-		}
-		if res.RecoveryCode != "" {
-			ui.CreateRecoveryCode = res.RecoveryCode
-			ui.CreateCodeSaved = false
-		} else if res.ResumedDraft {
-			ui.CreateMissingCodeAck = res.Status != nil && res.Status.PendingOp != nil &&
-				res.Status.PendingOp.Phase == security.PendingOpPhasePublished && !res.Status.PendingOp.CodeSaved
-		}
-		return nil
-	})
+func isPublishedUnsavedOp(p *corev1.SecurityPendingOpSummary) bool {
+	return p != nil && security.SummaryOpPhase(p) == security.PendingOpPhasePublished && !p.CodeSaved
 }
 
-func (c *Core) continueCreationOp(ctx *sync.StepContext, ev *corev1.SecurityWorkflowActionEvent) {
-	sc := c.m.ensureSec()
-	ui := &sc.ui
-	c.runSecOp(ctx, ev, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.CreateBusy = false
-		sc.dirty.Onboarding = true
-		if !res.Ok {
-			ui.CreateBanner = errBanner(errTxt)
+func (c *Core) prepareCreationOp(ctx *sync.StepContext, server string, persisted bool) {
+	ui := &c.m.ensureSec().ui
+	c.runCreateOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPrepareCreation, Server: server, StoragePersisted: persisted},
+		func(_ *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
+			if res.RecoveryCode != "" {
+				ui.CreateRecoveryCode, ui.CreateCodeSaved = res.RecoveryCode, false
+			} else if res.ResumedDraft {
+				ui.CreateMissingCodeAck = res.Status != nil && isPublishedUnsavedOp(res.Status.PendingOp)
+			}
 			return nil
-		}
-		if res.AccountAdopted != nil || (res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY) {
+		})
+}
+
+func (c *Core) continueCreationOp(ctx *sync.StepContext, req security.WorkflowRequest) {
+	ui := &c.m.ensureSec().ui
+	c.runCreateOp(ctx, req, func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
+		if isAdoptedReady(res) {
 			return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
 		}
-		if res.Status != nil && res.Status.PendingOp != nil &&
-			res.Status.PendingOp.Phase == security.PendingOpPhasePublished && !res.Status.PendingOp.CodeSaved {
+		if res.Status != nil && isPublishedUnsavedOp(res.Status.PendingOp) {
 			ui.CreateMissingCodeAck = true
 		}
 		return nil
@@ -842,11 +828,10 @@ func (c *Core) handleOnboardingCreateSubmit(ctx *sync.StepContext, act *corev1.O
 	if ui.Status != nil {
 		pendingOp = ui.Status.PendingOp
 	}
-	hasPendingCreate := pendingOp != nil && pendingOp.Kind == security.PendingOpKindCreate
+	hasPendingCreate := security.SummaryOpKind(pendingOp) == security.PendingOpKindCreate
 
-	if ui.CreateMissingCodeAck || (hasPendingCreate && pendingOp.Phase == security.PendingOpPhasePublished && !pendingOp.CodeSaved && ui.CreateRecoveryCode == "") {
-		ui.CreateBusy, sc.dirty.Onboarding = true, true
-		c.continueCreationOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_AdoptCreationWithoutCode{AdoptCreationWithoutCode: emptySec}})
+	if ui.CreateMissingCodeAck || (hasPendingCreate && isPublishedUnsavedOp(pendingOp) && ui.CreateRecoveryCode == "") {
+		c.continueCreationOp(ctx, security.WorkflowRequest{Kind: security.WorkflowAdoptCreationWithoutCode})
 		return nil
 	}
 
@@ -855,27 +840,21 @@ func (c *Core) handleOnboardingCreateSubmit(ctx *sync.StepContext, act *corev1.O
 			ui.CreateBanner, sc.dirty.Onboarding = warnBanner(text.Msg(text.KeySecurityConfirmRecoveryCodeSavedFirst)), true
 			return nil
 		}
-		ui.CreateCodeSaved, ui.CreateBusy, sc.dirty.Onboarding = true, true, true
+		ui.CreateCodeSaved = true
 		setupToken := act.SetupToken
-		c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: emptySec}},
-			func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-				sc.dirty.Onboarding = true
-				if !res.Ok {
-					ui.CreateBusy, ui.CreateBanner = false, errBanner(errTxt)
-					return nil
-				}
-				if res.AccountAdopted != nil || (res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY) {
+		c.runCreateOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmCreationCodeSaved},
+			func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
+				if isAdoptedReady(res) {
 					return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
 				}
-				c.continueCreationOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: secStr(setupToken)}})
+				c.continueCreationOp(ctx, security.WorkflowRequest{Kind: security.WorkflowContinueCreation, SetupToken: setupToken})
 				return nil
 			})
 		return nil
 	}
 
 	if hasPendingCreate {
-		ui.CreateBusy, sc.dirty.Onboarding = true, true
-		c.continueCreationOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: secStr(act.SetupToken)}})
+		c.continueCreationOp(ctx, security.WorkflowRequest{Kind: security.WorkflowContinueCreation, SetupToken: act.SetupToken})
 		return nil
 	}
 
@@ -883,9 +862,9 @@ func (c *Core) handleOnboardingCreateSubmit(ctx *sync.StepContext, act *corev1.O
 	if server == "" {
 		return nil
 	}
-	ui.CreateBusy, sc.dirty.Onboarding = true, true
 	if c.clientCfg != nil && c.clientCfg.requestStoragePersist {
-		return c.requestPersistEffect("create", server, "")
+		ui.CreateBusy, sc.dirty.Onboarding = true, true
+		return c.requestPersistEffect(secPersistCreate, server, "")
 	}
 	c.prepareCreationOp(ctx, server, true)
 	return nil
@@ -928,16 +907,13 @@ func (c *Core) handleOnboardingJoinSubmit(ctx *sync.StepContext, act *corev1.Onb
 		return nil
 	}
 	if act.RawLink != "" {
-		if code, srv, commit, ok := security.ParsePairLink(act.RawLink); ok {
-			ui.JoinCodeDigits, ui.JoinCommitHint, ui.JoinRawLink = code, commit, act.RawLink
-			if !ui.JoinExistingRepair {
-				ui.JoinServerInput = srv
-			}
-		} else {
+		p := parsePairLinkStruct(act.RawLink)
+		if p == nil {
 			ui.JoinBanner = errBannerAct(text.Msg(text.KeySecurityAndroidThisIsNotARemoteAgentPairingQrCode), corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_REFILL)
 			sc.dirty.Onboarding = true
 			return nil
 		}
+		applyParsedPairLink(ui, p)
 	} else {
 		if act.CodeInput != "" {
 			updateJoinCode(ui, act.CodeInput)
@@ -961,38 +937,30 @@ func (c *Core) startJoinPairing(ctx *sync.StepContext) {
 	if len(digits) != 8 || server == "" {
 		return
 	}
-	ui.JoinBusy = true
-	ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING
-	ui.JoinBanner = clearBanner
-	ui.JoinSASEmoji = nil
+	ui.JoinBusy, ui.JoinStep, ui.JoinBanner, ui.JoinSASEmoji = true, corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING, clearBanner, nil
 	var platform, desc string
 	if c.clientCfg != nil {
 		platform, desc = c.clientCfg.platform, c.clientCfg.deviceDescription
 	}
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server:         server,
-				Code:           digits,
-				CommitHint:     ui.JoinCommitHint,
-				ExistingRepair: ui.JoinExistingRepair,
-				ExistingServer: ui.JoinExistingServer,
-				RawLink:        ui.JoinRawLink,
-				Platform:       platform,
-				Description:    desc,
-			},
-		},
-	}, func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, meta security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.JoinBusy = false
-		sc.dirty.Onboarding = true
+	c.runSecOp(ctx, security.WorkflowRequest{
+		Kind:           security.WorkflowStartJoinPairing,
+		Server:         server,
+		Code:           digits,
+		CommitHint:     ui.JoinCommitHint,
+		ExistingRepair: ui.JoinExistingRepair,
+		ExistingServer: ui.JoinExistingServer,
+		RawLink:        ui.JoinRawLink,
+		Platform:       platform,
+		Description:    desc,
+	}, func(_ *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+		ui.JoinBusy, sc.dirty.Onboarding = false, true
 		if !res.Ok {
 			if res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_REGISTRATION {
-				ui.JoinPendingRegistration = true
-				ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING
+				ui.JoinPendingRegistration, ui.JoinStep = true, corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING
 			} else {
 				ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM
 			}
-			ui.JoinBanner = screens.BuildJoinBannerState(errTxt, res.StructuredErrorCode, meta.ErrReason, res.Retryable, res.Uncertain, res.ErrorAction)
+			ui.JoinBanner = c.joinErrorBanner(res, errTxt)
 			return nil
 		}
 		if res.Pairing != nil {
@@ -1009,36 +977,27 @@ func (c *Core) startJoinPairing(ctx *sync.StepContext) {
 func (c *Core) confirmJoinSASOp(ctx *sync.StepContext) {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	ui.JoinBusy = true
-	ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_WAITING_APPROVAL
-	ui.JoinBanner = clearBanner
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{
-			ConfirmJoinSas: &corev1.SecurityStringAction{Value: ui.JoinPairingID},
-		},
-	}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, meta security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.JoinBusy = false
-		sc.dirty.Onboarding = true
-		if !res.Ok {
-			if res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_REGISTRATION {
-				ui.JoinPendingRegistration = true
-				ui.JoinRegistering = true
-				ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING
+	ui.JoinBusy, ui.JoinStep, ui.JoinBanner = true, corev1.JoinPairingStep_JOIN_PAIRING_STEP_WAITING_APPROVAL, clearBanner
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmJoinSAS, PairingID: ui.JoinPairingID},
+		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			ui.JoinBusy, sc.dirty.Onboarding = false, true
+			if !res.Ok {
+				if res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_REGISTRATION {
+					ui.JoinPendingRegistration, ui.JoinRegistering, ui.JoinStep = true, true, corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING
+				}
+				ui.JoinBanner = c.joinErrorBanner(res, errTxt)
+				return nil
 			}
-			ui.JoinBanner = screens.BuildJoinBannerState(errTxt, res.StructuredErrorCode, meta.ErrReason, res.Retryable, res.Uncertain, res.ErrorAction)
+			if isAdoptedReady(res) {
+				return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
+			}
 			return nil
-		}
-		if res.AccountAdopted != nil || (res.Status != nil && res.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY) {
-			return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
-		}
-		return nil
-	})
+		})
 }
 
 func (c *Core) handleOnboardingJoinConfirmSAS(ctx *sync.StepContext) []*corev1.Effect {
 	sc := c.m.ensureSec()
-	ui := &sc.ui
-	if ui.JoinBusy || ui.JoinPairingID == "" {
+	if sc.ui.JoinBusy || sc.ui.JoinPairingID == "" {
 		return nil
 	}
 	c.confirmJoinSASOp(ctx)
@@ -1053,15 +1012,11 @@ func (c *Core) handleOnboardingJoinCancel(ctx *sync.StepContext) []*corev1.Effec
 		return nil
 	}
 	pid := ui.JoinPairingID
-	ui.JoinPairingID = ""
-	ui.JoinSASEmoji = nil
-	ui.JoinBusy = false
+	ui.JoinPairingID, ui.JoinSASEmoji, ui.JoinBusy = "", nil, false
 	ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM
 	ui.JoinBanner = infoBanner(text.Msg(text.KeySecurityStoppedWaitingRejectTheOldRequestOnTheManaging))
 	if pid != "" {
-		c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_CancelJoinPairing{CancelJoinPairing: &corev1.SecurityStringAction{Value: pid}},
-		}, nil)
+		c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCancelJoinPairing, PairingID: pid}, nil)
 	} else {
 		c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollNone))
 	}
@@ -1085,17 +1040,8 @@ func (c *Core) handleOnboardingJoinBannerAction(ctx *sync.StepContext) []*corev1
 		}
 	case corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_REFILL,
 		corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RESTART:
-		if ui.JoinPairingID != "" && !ui.JoinRegistering {
-			pid := ui.JoinPairingID
-			ui.JoinPairingID = ""
-			c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-				Action: &corev1.SecurityWorkflowActionEvent_CancelJoinPairing{CancelJoinPairing: &corev1.SecurityStringAction{Value: pid}},
-			}, nil)
-		}
-		ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM
-		ui.JoinSASEmoji = nil
-		ui.JoinCommitHint = nil
-		ui.JoinRawLink = ""
+		c.cancelJoinIfActive(ctx)
+		ui.JoinStep, ui.JoinSASEmoji, ui.JoinCommitHint, ui.JoinRawLink = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM, nil, nil, ""
 		if act == corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RESTART {
 			ui.JoinCodeDigits = ""
 		}
@@ -1121,18 +1067,14 @@ func (c *Core) handleOnboardingRecoveryEdit(act *corev1.OnboardingRecoveryEditAc
 
 func (c *Core) prepareRecoveryOp(ctx *sync.StepContext, server, oldCode string) {
 	ui := &c.m.ensureSec().ui
-	c.runRecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareEmergencyRecovery{
-			PrepareEmergencyRecovery: &corev1.SecurityServerCodeAction{Server: server, Code: oldCode},
-		},
-	}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
-		if res.RecoveryCode != "" {
-			ui.RecNewCode = res.RecoveryCode
-			ui.RecCodeSaved = false
-		}
-		c.syncRecoveryPhase(ctx, res)
-		return nil
-	})
+	c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPrepareEmergencyRecovery, Server: server, Code: oldCode},
+		func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
+			if res.RecoveryCode != "" {
+				ui.RecNewCode, ui.RecCodeSaved = res.RecoveryCode, false
+			}
+			c.syncRecoveryPhase(ctx, res)
+			return nil
+		})
 }
 
 func (c *Core) handleOnboardingRecoveryAction(ctx *sync.StepContext, act *corev1.OnboardingRecoveryAction) []*corev1.Effect {
@@ -1156,41 +1098,41 @@ func (c *Core) handleOnboardingRecoveryAction(ctx *sync.StepContext, act *corev1
 		}
 		if c.clientCfg != nil && c.clientCfg.requestStoragePersist {
 			ui.RecBusy, ui.RecBanner, sc.dirty.Onboarding = true, clearBanner, true
-			return c.requestPersistEffect("recovery", server, act.OldCode)
+			return c.requestPersistEffect(secPersistRecovery, server, act.OldCode)
 		}
 		c.prepareRecoveryOp(ctx, server, act.OldCode)
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING:
-		c.runRecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ContinueRecoverySigning{ContinueRecoverySigning: secStr(act.OldCode)}},
-			func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
+		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowContinueRecoverySigning, Code: act.OldCode},
+			func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
 				c.syncRecoveryPhase(ctx, res)
 				return nil
 			})
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED:
 		ui.RecCodeSaved = true
-		c.runRecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved{ConfirmRecoveryCodeSaved: emptySec}},
-			func(_ *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
+		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmRecoveryCodeSaved},
+			func(*sync.StepContext, *security.WorkflowResult) []*corev1.Effect {
 				ui.RecCodeSaved = true
 				return nil
 			})
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT:
-		c.runRecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: emptySec}},
-			func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
+		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowResumeRecovery},
+			func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
 				c.syncRecoveryPhase(ctx, res)
 				return nil
 			})
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE:
-		c.runRecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_CompleteRecovery{CompleteRecovery: emptySec}},
-			func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
+		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCompleteRecovery},
+			func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
 				c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollRecoveryWindow))
 				return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
 			})
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED,
 		corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED:
-		ev := &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_DiscardRejectedRecovery{DiscardRejectedRecovery: emptySec}}
+		kind := security.WorkflowDiscardRejectedRecovery
 		if act.Kind == corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED {
-			ev = &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_DiscardUnsignedRecovery{DiscardUnsignedRecovery: emptySec}}
+			kind = security.WorkflowDiscardUnsignedRecovery
 		}
-		c.runRecOp(ctx, ev, func(ctx *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) []*corev1.Effect {
+		c.runRecOp(ctx, security.WorkflowRequest{Kind: kind}, func(ctx *sync.StepContext, _ *security.WorkflowResult) []*corev1.Effect {
 			c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollRecoveryWindow))
 			ui.RecPhase, ui.RecNewCode, ui.RecCodeSaved, ui.RecReadyMs, ui.RecBanner = corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM, "", false, 0, clearBanner
 			return nil
@@ -1214,7 +1156,7 @@ func (c *Core) cancelActiveAddPairing(ctx *sync.StepContext, pid string) {
 		return
 	}
 	c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollNone))
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_CancelPairing{CancelPairing: secStr(pid)}}, nil)
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCancelPairing, PairingID: pid}, nil)
 }
 
 func (c *Core) handleAddDeviceOpen(ctx *sync.StepContext, act *corev1.AddDeviceOpenAction) []*corev1.Effect {
@@ -1274,22 +1216,15 @@ func (c *Core) startAddDevicePairing(ctx *sync.StepContext) {
 		return
 	}
 	c.resetAddDeviceSession()
-	ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_GENERATING
-	ui.AddBusy = true
-	sc.dirty.AddDevice = true
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{
-			StartPairing: &corev1.SecurityStartPairingAction{
-				WebOrigin:        ui.AddWebOrigin,
-				ReplacesDeviceId: ui.AddReplacesDeviceID,
-			},
-		},
-	}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		ui.AddBusy = false
-		sc.dirty.AddDevice = true
+	ui.AddStep, ui.AddBusy, sc.dirty.AddDevice = corev1.AddDeviceStep_ADD_DEVICE_STEP_GENERATING, true, true
+	c.runSecOp(ctx, security.WorkflowRequest{
+		Kind:             security.WorkflowStartPairing,
+		WebOrigin:        ui.AddWebOrigin,
+		ReplacesDeviceID: ui.AddReplacesDeviceID,
+	}, func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+		ui.AddBusy, sc.dirty.AddDevice = false, true
 		if !res.Ok {
-			ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED
-			ui.AddBanner = errBanner(errTxt)
+			ui.AddStep, ui.AddBanner = corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED, errBanner(errTxt)
 			return nil
 		}
 		if res.Pairing != nil {
@@ -1334,20 +1269,14 @@ func (c *Core) handleAddDeviceAction(ctx *sync.StepContext, act *corev1.AddDevic
 				removeIDs = append(removeIDs, cand.DeviceId)
 			}
 		}
-		ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_APPROVING
-		ui.AddBusy = true
-		ui.AddBanner = clearBanner
-		c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-				ApprovePairing: &corev1.SecurityApprovePairingAction{
-					PairingId:       ui.AddPairingID,
-					SasConfirmed:    true,
-					RemoveDeviceIds: removeIDs,
-				},
-			},
-		}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-			ui.AddBusy = false
-			sc.dirty.AddDevice = true
+		ui.AddStep, ui.AddBusy, ui.AddBanner = corev1.AddDeviceStep_ADD_DEVICE_STEP_APPROVING, true, clearBanner
+		c.runSecOp(ctx, security.WorkflowRequest{
+			Kind:            security.WorkflowApprovePairing,
+			PairingID:       ui.AddPairingID,
+			SASConfirmed:    true,
+			RemoveDeviceIDs: removeIDs,
+		}, func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			ui.AddBusy, sc.dirty.AddDevice = false, true
 			if !res.Ok {
 				ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_COMPARE_SAS
 				if res.Uncertain {
@@ -1375,29 +1304,24 @@ func (c *Core) handleAddDeviceAction(ctx *sync.StepContext, act *corev1.AddDevic
 	case corev1.AddDeviceActionKind_ADD_DEVICE_ACTION_KIND_RETRY:
 		if ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_DELIVERING && ui.AddPairingID != "" {
 			pid := ui.AddPairingID
-			ui.AddBusy = true
-			ui.AddBanner = clearBanner
-			c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-				Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{
-					FinishPairingDelivery: &corev1.SecurityStringAction{Value: pid},
-				},
-			}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-				ui.AddBusy = false
-				sc.dirty.AddDevice = true
-				if !res.Ok {
-					ui.AddBanner = warnBanner(errTxt)
+			ui.AddBusy, ui.AddBanner = true, clearBanner
+			c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowFinishPairingDelivery, PairingID: pid},
+				func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+					ui.AddBusy, sc.dirty.AddDevice = false, true
+					if !res.Ok {
+						ui.AddBanner = warnBanner(errTxt)
+						return nil
+					}
+					if res.Pairing != nil && res.Pairing.Delivered {
+						c.applyInitiatorPairingInfo(res.Pairing)
+						ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_DONE
+						c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollInitiatorDelivery))
+						c.m.sync.RefreshDevices(ctx, true)
+					} else {
+						c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StartInitiatorDeliveryPoll(c.m.sync.NowMs(), pid))
+					}
 					return nil
-				}
-				if res.Pairing != nil && res.Pairing.Delivered {
-					c.applyInitiatorPairingInfo(res.Pairing)
-					ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_DONE
-					c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollInitiatorDelivery))
-					c.m.sync.RefreshDevices(ctx, true)
-				} else {
-					c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StartInitiatorDeliveryPoll(c.m.sync.NowMs(), pid))
-				}
-				return nil
-			})
+				})
 		} else {
 			c.startAddDevicePairing(ctx)
 		}
@@ -1410,8 +1334,15 @@ func (c *Core) handleAddDeviceAction(ctx *sync.StepContext, act *corev1.AddDevic
 
 func (c *Core) clearRotationCodeInMemory() {
 	ui := &c.m.ensureSec().ui
-	ui.SecRotationCode = ""
-	ui.SecRotationCodeSaved = false
+	ui.SecRotationCode, ui.SecRotationCodeSaved = "", false
+}
+
+func hasBlockingStateOrLeaseOp(st *corev1.SecurityWorkflowStatus) bool {
+	if st == nil {
+		return false
+	}
+	k := security.SummaryOpKind(st.PendingOp)
+	return k == security.PendingOpKindState || k == security.PendingOpKindLease
 }
 
 func (c *Core) handleAccountSecurityOpen(ctx *sync.StepContext, act *corev1.AccountSecurityOpenAction) []*corev1.Effect {
@@ -1422,19 +1353,16 @@ func (c *Core) handleAccountSecurityOpen(ctx *sync.StepContext, act *corev1.Acco
 	} else {
 		ui.SecSubpage = corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW
 	}
-	ui.SecSuccessNotice = nil
-	ui.SecErrorBanner = clearBanner
+	ui.SecSuccessNotice, ui.SecErrorBanner = nil, clearBanner
 	if ui.Initialized || ui.Status != nil {
-		c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{}},
-		}, func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-			ui.SecBusy = false
-			sc.dirty.AccountSecurity = true
-			if !res.Ok {
-				ui.SecErrorBanner = errBanner(errTxt)
-			}
-			return nil
-		})
+		c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
+			func(_ *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+				ui.SecBusy, sc.dirty.AccountSecurity = false, true
+				if !res.Ok {
+					ui.SecErrorBanner = errBanner(errTxt)
+				}
+				return nil
+			})
 	}
 	c.m.sync.RefreshDevices(ctx, false)
 	sc.dirty.AccountSecurity = true
@@ -1470,19 +1398,19 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		ui.SecErrorBanner = clearBanner
 
 	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REFRESH:
-		c.runAccountOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{}}}, nil)
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow}, nil)
 		c.m.sync.RefreshDevices(ctx, true)
 	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE:
 		if ui.SecBusy {
 			return nil
 		}
-		if ui.Status != nil && ui.Status.PendingOp != nil && (ui.Status.PendingOp.Kind == security.PendingOpKindState || ui.Status.PendingOp.Kind == security.PendingOpKindLease) {
+		if hasBlockingStateOrLeaseOp(ui.Status) {
 			ui.SecErrorBanner, sc.dirty.AccountSecurity = errBanner(text.Msg(text.KeySecurityFinishTheCurrentSecurityOperationBeforeRenewing)), true
 			return nil
 		}
-		c.runAccountOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_RenewLease{RenewLease: secBool(true)}},
-			func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) {
-				if res.Status != nil && res.Status.PendingOp != nil && (res.Status.PendingOp.Kind == security.PendingOpKindState || res.Status.PendingOp.Kind == security.PendingOpKindLease) {
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowRenewLease, Force: true},
+			func(_ *sync.StepContext, res *security.WorkflowResult) {
+				if hasBlockingStateOrLeaseOp(res.Status) {
 					ui.SecErrorBanner = errBanner(text.Msg(text.KeySecurityFinishTheCurrentSecurityOperationBeforeRenewing))
 					return
 				}
@@ -1493,8 +1421,8 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		if ui.SecBusy {
 			return nil
 		}
-		c.runAccountOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumePendingOp{ResumePendingOp: emptySec}},
-			func(ctx *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) {
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowResumePendingOp},
+			func(ctx *sync.StepContext, _ *security.WorkflowResult) {
 				c.m.sync.RefreshDevices(ctx, true)
 				if (ui.Status == nil || ui.Status.PendingOp == nil) && ui.SecSubpage == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_PENDING_OP {
 					ui.SecSubpage = corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW
@@ -1504,10 +1432,9 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		if ui.SecBusy {
 			return nil
 		}
-		// Unanimous policy: confirmed offer abandon always passes abandonHandoff=true.
-		abandonHandoff := act.Flag || (ui.Status != nil && ui.Status.PendingOp != nil && ui.Status.PendingOp.Kind == security.PendingOpKindOffer)
-		c.runAccountOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_DiscardPendingOp{DiscardPendingOp: secBool(abandonHandoff)}},
-			func(_ *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) {
+		abandonHandoff := act.Flag || (ui.Status != nil && security.SummaryOpKind(ui.Status.PendingOp) == security.PendingOpKindOffer)
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowDiscardPendingOp, AckPublished: abandonHandoff},
+			func(*sync.StepContext, *security.WorkflowResult) {
 				c.clearRotationCodeInMemory()
 				ui.HandoffPreparedCode, ui.HandoffCodeSaved, sc.dirty.Handoff = "", false, true
 				if ui.SecSubpage == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_PENDING_OP {
@@ -1518,8 +1445,8 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		if ui.SecBusy {
 			return nil
 		}
-		c.runAccountOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation{PrepareRecoveryRotation: emptySec}},
-			func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) {
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPrepareRecoveryRotation},
+			func(_ *sync.StepContext, res *security.WorkflowResult) {
 				ui.SecRotationCode, ui.SecRotationCodeSaved = res.RecoveryCode, false
 			})
 	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED:
@@ -1528,8 +1455,8 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		if ui.SecBusy || !ui.SecRotationCodeSaved {
 			return nil
 		}
-		c.runAccountOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation{ConfirmRecoveryRotation: emptySec}},
-			func(_ *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) {
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmRecoveryRotation},
+			func(*sync.StepContext, *security.WorkflowResult) {
 				c.clearRotationCodeInMemory()
 				ui.SecSuccessNotice = text.Msg(text.KeySecurityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery)
 			})
@@ -1542,8 +1469,8 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 
 func (c *Core) prepareHandoffCodeOp(ctx *sync.StepContext, persisted bool) {
 	ui := &c.m.ensureSec().ui
-	c.runHandoffOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_PrepareHandoffCode{PrepareHandoffCode: secBool(persisted)}},
-		func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) {
+	c.runHandoffOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPrepareHandoffCode, StoragePersisted: persisted},
+		func(_ *sync.StepContext, res *security.WorkflowResult) {
 			ui.HandoffPreparedCode, ui.HandoffCodeSaved = res.RecoveryCode, false
 		})
 }
@@ -1559,8 +1486,8 @@ func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAct
 		corev1.HandoffActionKind_HANDOFF_ACTION_KIND_REFRESH_CANDIDATES:
 		ui.HandoffMessageBanner, ui.HandoffErrorBanner = nil, clearBanner
 		if ui.Status != nil && ui.Status.IsAuthority {
-			c.runHandoffOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ListHandoffCandidates{ListHandoffCandidates: emptySec}},
-				func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) {
+			c.runHandoffOp(ctx, security.WorkflowRequest{Kind: security.WorkflowListHandoffCandidates},
+				func(_ *sync.StepContext, res *security.WorkflowResult) {
 					ui.HandoffCandidates = res.HandoffCandidates
 				})
 			c.m.sync.RefreshDevices(ctx, act.Kind == corev1.HandoffActionKind_HANDOFF_ACTION_KIND_REFRESH_CANDIDATES)
@@ -1570,14 +1497,13 @@ func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAct
 	case corev1.HandoffActionKind_HANDOFF_ACTION_KIND_CANCEL_TRANSFER:
 		ui.HandoffConfirmTargetID = ""
 	case corev1.HandoffActionKind_HANDOFF_ACTION_KIND_CONFIRM_TRANSFER:
-		// Core enforces REQUEST_TRANSFER prior to CONFIRM_TRANSFER.
 		if ui.HandoffBusy || ui.HandoffConfirmTargetID == "" || (act.TargetDeviceId != "" && act.TargetDeviceId != ui.HandoffConfirmTargetID) {
 			return nil
 		}
 		targetID := ui.HandoffConfirmTargetID
 		ui.HandoffConfirmTargetID = ""
-		c.runHandoffOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_HandoffAuthority{HandoffAuthority: secStr(targetID)}},
-			func(ctx *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) {
+		c.runHandoffOp(ctx, security.WorkflowRequest{Kind: security.WorkflowHandoffAuthority, DeviceID: targetID},
+			func(ctx *sync.StepContext, _ *security.WorkflowResult) {
 				sc.dirty.AccountSecurity = true
 				if ui.Status != nil && ui.Status.PendingOp != nil {
 					ui.HandoffErrorBanner = warnBanner(text.Msg(text.KeySecurityTransferResultUnverifiedContinueTheOriginalOperation))
@@ -1592,7 +1518,7 @@ func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAct
 		}
 		if c.clientCfg != nil && c.clientCfg.requestStoragePersist {
 			ui.HandoffBusy, ui.HandoffMessageBanner, ui.HandoffErrorBanner, sc.dirty.Handoff = true, nil, clearBanner, true
-			return c.requestPersistEffect("handoff", "", "")
+			return c.requestPersistEffect(secPersistHandoff, "", "")
 		}
 		c.prepareHandoffCodeOp(ctx, true)
 	case corev1.HandoffActionKind_HANDOFF_ACTION_KIND_SET_CODE_SAVED:
@@ -1601,8 +1527,8 @@ func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAct
 		if ui.HandoffBusy || !ui.HandoffCodeSaved {
 			return nil
 		}
-		c.runHandoffOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_PublishHandoffOffer{PublishHandoffOffer: emptySec}},
-			func(ctx *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) {
+		c.runHandoffOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPublishHandoffOffer},
+			func(ctx *sync.StepContext, _ *security.WorkflowResult) {
 				sc.dirty.AccountSecurity, ui.HandoffPreparedCode, ui.HandoffCodeSaved = true, "", false
 				ui.HandoffMessageBanner = text.Msg(text.KeySecurityRecoveryCodeSavedAndConfirmedWaitingForTheCurrent)
 				c.m.sync.RefreshDevices(ctx, true)
@@ -1612,11 +1538,10 @@ func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAct
 			return nil
 		}
 		srv := c.m.sync.SecurityEngine().EffectiveServer()
-		c.runHandoffOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_CompleteAccountPublicProfile{
-			CompleteAccountPublicProfile: &corev1.SecurityServerCodeAction{Server: srv, Code: act.RecoveryCode},
-		}}, func(_ *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect) {
-			ui.HandoffMessageBanner = text.Msg(text.KeySecurityAccountPublicKeyRestored)
-		})
+		c.runHandoffOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCompleteAccountPublicProfile, Server: srv, Code: act.RecoveryCode},
+			func(*sync.StepContext, *security.WorkflowResult) {
+				ui.HandoffMessageBanner = text.Msg(text.KeySecurityAccountPublicKeyRestored)
+			})
 	}
 	sc.dirty.Handoff = true
 	return nil
@@ -1668,26 +1593,24 @@ func (c *Core) handleExitRequest(ctx *sync.StepContext, act *corev1.ExitRequestA
 		PreserveServer: srv,
 	}
 	sc.dirty.ExitConfirm = true
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_CheckExitAdvice{CheckExitAdvice: &corev1.SecurityActionEmpty{}},
-	}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		sc.dirty.ExitConfirm = true
-		if !res.Ok && ui.Exit.Intent != corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET {
-			ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED
-			ui.Exit.ErrorText = errTxt
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCheckExitAdvice},
+		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			sc.dirty.ExitConfirm = true
+			if !res.Ok && ui.Exit.Intent != corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET {
+				ui.Exit.Step, ui.Exit.ErrorText = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, errTxt
+				return nil
+			}
+			risk := c.classifyExitRisk(res.ExitAdvice, ui.Status, !res.Ok, ui.Exit.Intent)
+			ui.Exit.Risk = risk
+			if res.ExitAdvice != nil {
+				ui.Exit.AdviceMessage = res.ExitAdvice.MessageText
+			}
+			if ui.Exit.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING && risk == screens.ExitRiskOrdinaryMember {
+				return c.beginExitExecution(ctx)
+			}
+			ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM
 			return nil
-		}
-		risk := c.classifyExitRisk(res.ExitAdvice, ui.Status, !res.Ok, ui.Exit.Intent)
-		ui.Exit.Risk = risk
-		if res.ExitAdvice != nil {
-			ui.Exit.AdviceMessage = res.ExitAdvice.MessageText
-		}
-		if ui.Exit.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING && risk == screens.ExitRiskOrdinaryMember {
-			return c.beginExitExecution(ctx)
-		}
-		ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM
-		return nil
-	})
+		})
 	return nil
 }
 
@@ -1712,38 +1635,39 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 	if ui.Exit.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET {
 		return c.beginExitExecution(ctx)
 	}
-	ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING
-	ui.Exit.ErrorText = nil
-	sc.dirty.ExitConfirm = true
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_CheckExitAdvice{CheckExitAdvice: &corev1.SecurityActionEmpty{}},
-	}, func(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
-		sc.dirty.ExitConfirm = true
-		if !res.Ok {
-			ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED
-			ui.Exit.ErrorText = errTxt
-			return nil
-		}
-		nextRisk := c.classifyExitRisk(res.ExitAdvice, ui.Status, false, ui.Exit.Intent)
-		if res.ExitAdvice != nil {
-			ui.Exit.AdviceMessage = res.ExitAdvice.MessageText
-		}
-		if nextRisk != ui.Exit.Risk {
-			ui.Exit.Risk = nextRisk
-			ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM
-			return nil
-		}
-		return c.beginExitExecution(ctx)
-	})
+	ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING, nil, true
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCheckExitAdvice},
+		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			sc.dirty.ExitConfirm = true
+			if !res.Ok {
+				ui.Exit.Step, ui.Exit.ErrorText = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, errTxt
+				return nil
+			}
+			nextRisk := c.classifyExitRisk(res.ExitAdvice, ui.Status, false, ui.Exit.Intent)
+			if res.ExitAdvice != nil {
+				ui.Exit.AdviceMessage = res.ExitAdvice.MessageText
+			}
+			if nextRisk != ui.Exit.Risk {
+				ui.Exit.Risk, ui.Exit.Step = nextRisk, corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM
+				return nil
+			}
+			return c.beginExitExecution(ctx)
+		})
 	return nil
+}
+
+func unregisterPushEffect(opID uint64, server, token string) []*corev1.Effect {
+	return []*corev1.Effect{{
+		Effect: &corev1.Effect_UnregisterPushOnExit{
+			UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{OpId: opID, Server: server, AuthToken: token},
+		},
+	}}
 }
 
 func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING
-	ui.Exit.ErrorText = nil
-	sc.dirty.ExitConfirm = true
+	ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING, nil, true
 
 	srv := ui.Exit.Server
 	if srv == "" {
@@ -1754,37 +1678,17 @@ func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 		ui.Exit.PushOpID = pushOpID
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey, exitPushUnregisterTimeoutMs)
 		tok := c.m.sync.SecurityEngine().CachedAuthToken()
-		// When leaving from RETAINED_DENIED / REMOVED / cold SETUP_RESET without a cached token,
-		// attempt a best-effort SyncNow (bounded by the 3s exit timer) to obtain a bearer token so
-		// the relay push subscription can be unregistered before clearing local keys.
 		if tok == "" && ui.Status != nil && ui.Status.DeviceId != "" {
-			c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{
-				Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{}},
-			}, func(_ *sync.StepContext, _ *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, _ *corev1.Text) []*corev1.Effect {
-				if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushOpID != pushOpID {
-					return nil
-				}
-				return []*corev1.Effect{{
-					Effect: &corev1.Effect_UnregisterPushOnExit{
-						UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{
-							OpId:      pushOpID,
-							Server:    srv,
-							AuthToken: c.m.sync.SecurityEngine().CachedAuthToken(),
-						},
-					},
-				}}
-			})
+			c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
+				func(*sync.StepContext, *security.WorkflowResult, *corev1.Text) []*corev1.Effect {
+					if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushOpID != pushOpID {
+						return nil
+					}
+					return unregisterPushEffect(pushOpID, srv, c.m.sync.SecurityEngine().CachedAuthToken())
+				})
 			return nil
 		}
-		return []*corev1.Effect{{
-			Effect: &corev1.Effect_UnregisterPushOnExit{
-				UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{
-					OpId:      pushOpID,
-					Server:    srv,
-					AuthToken: tok,
-				},
-			},
-		}}
+		return unregisterPushEffect(pushOpID, srv, tok)
 	}
 	c.proceedExitClearSecurity(ctx)
 	return nil
@@ -1814,11 +1718,9 @@ func (c *Core) handleExitPushUnregisterTimeout(ctx *sync.StepContext) []*corev1.
 func (c *Core) proceedExitClearSecurity(ctx *sync.StepContext) {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	// Invalidate in-flight login/sync RPCs from the outgoing account so late responses
-	// arriving after the 3s push-unregister timeout cannot write old tokens back to memory/storage.
 	c.m.sync.InvalidateAccountAuthForExit(ctx)
-	c.runSecOp(ctx, &corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ClearSecurity{ClearSecurity: emptySec}},
-		func(_ *sync.StepContext, res *corev1.SecurityWorkflowResultEffect, _ security.WorkflowMeta, errTxt *corev1.Text) []*corev1.Effect {
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowClearSecurity},
+		func(_ *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 			sc.dirty.ExitConfirm = true
 			if !res.Ok {
 				c.m.sync.ResumeAccountAuthAfterFailedExit()
@@ -1843,9 +1745,7 @@ func (c *Core) handleAccountCachesCleared(ctx *sync.StepContext, ev *corev1.Acco
 	}
 	ui.Exit.CacheOpID = 0
 	if ev.Error != "" {
-		ui.Exit.Step = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED
-		ui.Exit.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
-		sc.dirty.ExitConfirm = true
+		ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, text.Msg(text.KeyErrorsCommandFailed), true
 		return nil
 	}
 	return c.executeInPlaceExitReset(ctx, ui.Exit.Intent, ui.Exit.PreserveServer)
@@ -1881,35 +1781,23 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 		stopEffects = append(stopEffects, &corev1.Effect{
 			Effect: &corev1.Effect_PingMachineResult{
 				PingMachineResult: &corev1.PingMachineResultEffect{
-					OpId:      meta.opID,
-					Ok:        false,
-					ErrorCode: errCode,
-					ErrorText: errText,
+					OpId: meta.opID, Ok: false, ErrorCode: errCode, ErrorText: errText,
 				},
 			},
 		})
 	}
 	ctx.Settled = nil
 
-	// Read live non-account state and monotonic high-water counters from the outgoing Model/Engines.
 	nowMs := c.m.sync.NowMs()
 	monoMs := c.m.sync.MonoMs()
 	cal := c.m.sync.Calendar()
 	uiLocale := c.m.state.UILocale
 	fg := c.m.sync.SecurityEngine().IsForeground()
 	netAvail, netSig := c.m.sync.NetworkState()
-	if v := c.m.sync.NextOpSeq(); v > c.nextSyncOpSeq {
-		c.nextSyncOpSeq = v
-	}
-	if v := c.m.sync.NextRelayOpSeq(); v > c.nextRelayOpSeq {
-		c.nextRelayOpSeq = v
-	}
-	if v := c.m.sync.NextLegSeq(); v > c.nextLegSeq {
-		c.nextLegSeq = v
-	}
-	if v := c.m.sync.SecurityEngine().NextOpID(); v > c.nextSecOpID {
-		c.nextSecOpID = v
-	}
+	c.nextSyncOpSeq = max(c.nextSyncOpSeq, c.m.sync.NextOpSeq())
+	c.nextRelayOpSeq = max(c.nextRelayOpSeq, c.m.sync.NextRelayOpSeq())
+	c.nextLegSeq = max(c.nextLegSeq, c.m.sync.NextLegSeq())
+	c.nextSecOpID = max(c.nextSecOpID, c.m.sync.SecurityEngine().NextOpID())
 
 	c.initModel()
 	if nowMs > 0 || monoMs > 0 {
@@ -1937,48 +1825,38 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 	if defaultSrv == "" && c.clientCfg != nil {
 		defaultSrv = c.clientCfg.defaultServer
 	}
-	ui.EntryDefaultServer = defaultSrv
-	ui.CreateServerInput = defaultSrv
-	ui.JoinServerInput = defaultSrv
-	ui.RecServerInput = defaultSrv
+	ui.EntryDefaultServer, ui.CreateServerInput, ui.JoinServerInput, ui.RecServerInput = defaultSrv, defaultSrv, defaultSrv, defaultSrv
 	if intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING {
 		ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_JOIN
 	} else {
 		ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_ENTRY
 	}
-	sc.lastRuntimeEmitted = true
-	sc.lastRuntimeActive = false
-	sc.lastRuntimeRemoved = false
+	sc.lastRuntimeEmitted, sc.lastRuntimeActive, sc.lastRuntimeRemoved = true, false, false
 	sc.dirty.markAll()
 
 	out := make([]*corev1.Effect, 0, len(stopEffects)+2)
 	out = append(out, stopEffects...)
 	out = append(out, &corev1.Effect{
 		Effect: &corev1.Effect_AccountRuntimeChanged{
-			AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{
-				Active:  false,
-				Removed: false,
-				Server:  defaultSrv,
-			},
+			AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{Server: defaultSrv},
 		},
 	})
 	return out
 }
 
-// ---- Security Effect Interception & Routing ----
+// ---- Security Completion & Effect Routing ----
 
 func (c *Core) processSecurityEffects(
 	effects []*corev1.Effect,
-	wfMeta map[uint64]security.WorkflowMeta,
-	_ security.BootstrapErrorMeta,
+	_ map[uint64]security.WorkflowMeta,
+	bootErr security.BootstrapErrorMeta,
 	nowMs int64,
 ) []*corev1.Effect {
-	sc := c.m.sec
-	if sc == nil {
+	if c.m.sec == nil {
 		return effects
 	}
-	if sc.refreshDevicesRequested {
-		sc.refreshDevicesRequested = false
+	if c.m.sec.refreshDevicesRequested {
+		c.m.sec.refreshDevicesRequested = false
 		prev, stepCtx := c.m.sync.BeginStep()
 		c.m.sync.RefreshDevices(stepCtx, true)
 		stepRes := c.m.sync.EndStep(prev, stepCtx)
@@ -1987,8 +1865,38 @@ func (c *Core) processSecurityEffects(
 
 	out := make([]*corev1.Effect, 0, len(effects))
 	queue := effects
-	for pass := 0; pass < 8 && len(queue) > 0; pass++ {
+	for pass := 0; pass < 8 && (len(queue) > 0 || c.m.sync.SecurityEngine().HasWorkflowResults()); pass++ {
 		var nextQueue []*corev1.Effect
+		for _, res := range c.m.sync.SecurityEngine().DrainWorkflowResults() {
+			sc := c.m.sec
+			if sc == nil {
+				continue
+			}
+			onDone, ok := sc.pendingActions[res.ID]
+			if !ok {
+				continue
+			}
+			delete(sc.pendingActions, res.ID)
+			curBootErr := c.m.sync.SecurityEngine().BootstrapError()
+			if curBootErr.Reason == security.WorkflowReasonNone && curBootErr.Raw == "" {
+				curBootErr = bootErr
+			}
+			errTxt := screens.DecorateWorkflowResult(&res, curBootErr, nowMs)
+			if res.Status != nil {
+				sc.ui.Status = res.Status
+			}
+			prev, stepCtx := c.m.sync.BeginStep()
+			extra := onDone(stepCtx, &res, errTxt)
+			stepRes := c.m.sync.EndStep(prev, stepCtx)
+			if len(stepRes.Effects) > 0 {
+				screens.DecorateSecurityEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
+				nextQueue = append(nextQueue, stepRes.Effects...)
+			}
+			if len(extra) > 0 {
+				nextQueue = append(nextQueue, extra...)
+			}
+		}
+
 		for _, eff := range queue {
 			if eff == nil {
 				continue
@@ -1998,50 +1906,12 @@ func (c *Core) processSecurityEffects(
 				if k.SecurityStatusChanged != nil && k.SecurityStatusChanged.Status != nil {
 					c.onSecurityStatusUpdated(k.SecurityStatusChanged.Status, &nextQueue)
 				}
-				out = append(out, eff)
-
 			case *corev1.Effect_SecurityWorkflowResult:
-				res := k.SecurityWorkflowResult
-				if res != nil && res.ActionId > internalSecActionBase {
-					if onDone, ok := sc.pendingActions[res.ActionId]; ok {
-						delete(sc.pendingActions, res.ActionId)
-						meta := wfMeta[res.ActionId]
-						if res.Status != nil {
-							sc.ui.Status = res.Status
-						}
-						errTxt := res.ErrorText
-						if text.IsEmpty(errTxt) && !res.Ok {
-							errTxt = screens.SecurityWorkflowReasonText(meta.ErrReason, meta.ErrRaw)
-						}
-						prev, stepCtx := c.m.sync.BeginStep()
-						extra := onDone(stepCtx, res, meta, errTxt)
-						stepRes := c.m.sync.EndStep(prev, stepCtx)
-						if len(stepRes.Effects) > 0 {
-							screens.DecorateSecurityEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
-							for kID, m := range stepRes.SecurityWorkflowMeta {
-								if wfMeta == nil {
-									wfMeta = make(map[uint64]security.WorkflowMeta)
-								}
-								wfMeta[kID] = m
-							}
-							nextQueue = append(nextQueue, stepRes.Effects...)
-						}
-						if len(extra) > 0 {
-							nextQueue = append(nextQueue, extra...)
-						}
-						continue
-					}
-					// Late internal result from before an in-place reset: discard silently.
-					continue
-				}
-				if res != nil && res.Status != nil {
+				if res := k.SecurityWorkflowResult; res != nil && res.Status != nil {
 					c.onSecurityStatusUpdated(res.Status, &nextQueue)
 				}
-				out = append(out, eff)
-
-			default:
-				out = append(out, eff)
 			}
+			out = append(out, eff)
 		}
 		queue = nextQueue
 	}
@@ -2049,7 +1919,7 @@ func (c *Core) processSecurityEffects(
 		out = append(out, queue...)
 	}
 
-	if c.reconcileAppRootFromSync(&out) {
+	if sc := c.m.sec; sc != nil && c.reconcileAppRootFromSync(&out) {
 		sc.dirty.AppRoot = true
 	}
 	return out
@@ -2063,13 +1933,10 @@ func (c *Core) onSecurityStatusUpdated(st *corev1.SecurityWorkflowStatus, emit *
 	ui := &sc.ui
 	ui.Status = st
 	if ui.Stage == corev1.AppRootStage_APP_ROOT_STAGE_READY && (st.Removed || st.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_REMOVED) {
-		ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_REMOVED
-		ui.RemovalVerified = true
+		ui.Stage, ui.RemovalVerified = corev1.AppRootStage_APP_ROOT_STAGE_REMOVED, true
 		c.emitRuntimeChangedIfNeeded(emit, false, true, st.Server, st.DeviceId, st.AccountId, false)
 	}
-	sc.dirty.AppRoot = true
-	sc.dirty.AccountSecurity = true
-	sc.dirty.Handoff = true
+	sc.dirty.AppRoot, sc.dirty.AccountSecurity, sc.dirty.Handoff = true, true, true
 	if ui.AddOpen {
 		sc.dirty.AddDevice = true
 	}
@@ -2116,11 +1983,8 @@ func (c *Core) emitRuntimeChangedIfNeeded(emit *[]*corev1.Effect, active, remove
 		sc.lastRuntimeServer == server {
 		return
 	}
-	sc.lastRuntimeEmitted = true
-	sc.lastRuntimeActive = active
-	sc.lastRuntimeRemoved = removed
-	sc.lastRuntimeDeviceID = deviceID
-	sc.lastRuntimeServer = server
+	sc.lastRuntimeEmitted, sc.lastRuntimeActive, sc.lastRuntimeRemoved = true, active, removed
+	sc.lastRuntimeDeviceID, sc.lastRuntimeServer = deviceID, server
 	*emit = append(*emit, &corev1.Effect{
 		Effect: &corev1.Effect_AccountRuntimeChanged{
 			AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{
@@ -2191,31 +2055,22 @@ func (c *Core) landInEmptyOnboarding(ctx *sync.StepContext, existingRepair bool,
 	sc := c.m.ensureSec()
 	ui := &sc.ui
 	ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING
-	ui.JoinExistingRepair = existingRepair
-	ui.JoinExistingServer = existingServer
-	if sc.hasInitialPairLink {
+	ui.JoinExistingRepair, ui.JoinExistingServer = existingRepair, existingServer
+	if p := sc.initialPair; p != nil {
+		sc.initialPair = nil
 		ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_JOIN
-		ui.JoinCodeDigits = sc.initialPairCode
-		if existingRepair && existingServer != "" {
-			ui.JoinServerInput = existingServer
-		} else {
-			ui.JoinServerInput = sc.initialPairServer
-		}
-		ui.JoinCommitHint = sc.initialPairCommit
-		ui.JoinRawLink = sc.initialPairRawLink
-		sc.hasInitialPairLink = false
+		applyParsedPairLink(ui, p)
 		c.startJoinPairing(ctx)
 		return
 	}
 	if existingRepair && existingServer != "" {
-		ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_JOIN
-		ui.JoinServerInput = existingServer
+		ui.Mode, ui.JoinServerInput = corev1.OnboardingMode_ONBOARDING_MODE_JOIN, existingServer
 		return
 	}
 	ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_ENTRY
 }
 
-func (c *Core) syncRecoveryPhase(ctx *sync.StepContext, res *corev1.SecurityWorkflowResultEffect) {
+func (c *Core) syncRecoveryPhase(ctx *sync.StepContext, res *security.WorkflowResult) {
 	ui := &c.m.ensureSec().ui
 	var po *corev1.SecurityPendingOpSummary
 	if res.Status != nil {

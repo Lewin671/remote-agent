@@ -137,6 +137,9 @@ func b64urlEncode(src []byte) string {
 }
 
 func b64urlDecode(s string) ([]byte, bool) {
+	if strings.ContainsAny(s, "\r\n") {
+		return nil, false
+	}
 	out, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
 	return out, err == nil
 }

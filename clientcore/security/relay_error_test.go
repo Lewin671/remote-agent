@@ -247,11 +247,9 @@ func findRPCEffect(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.
 	return nil
 }
 
-func findWorkflowResult(effs []*corev1.Effect, actionID uint64) *corev1.SecurityWorkflowResultEffect {
-	for _, eff := range effs {
-		if r := eff.GetSecurityWorkflowResult(); r != nil && r.ActionId == actionID {
-			return r
-		}
+func findWorkflowResult(e *Engine, actionID uint64) *WorkflowResult {
+	if r, ok := e.TakeWorkflowResult(actionID); ok {
+		return &r
 	}
 	return nil
 }
@@ -347,7 +345,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if gotPow != tc.wantPowCall {
 					t.Fatalf("GET_SIGNUP_CHALLENGE emitted = %v, want %v", gotPow, tc.wantPowCall)
 				}
-				res := findWorkflowResult(out, actionID)
+				res := findWorkflowResult(e, actionID)
 				if tc.wantPowCall && res != nil {
 					t.Fatalf("expected workflow to continue to PoW, got terminal result %+v", res)
 				}
@@ -397,7 +395,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if savedRetry != tc.wantRegister {
 					t.Fatalf("proceeded to register retry write = %v, want %v", savedRetry, tc.wantRegister)
 				}
-				res := findWorkflowResult(out, actionID)
+				res := findWorkflowResult(e, actionID)
 				if !tc.wantRegister && (res == nil || res.Ok) {
 					t.Fatalf("expected immediate failure without register, got %+v", res)
 				}
@@ -465,9 +463,9 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				out := failLoginRPC(t, e, e.DrainEffects(), connectCodePermissionDenied, tc.reason)
 				if tc.wantDenied {
 					// First denial triggers one confirmation retry before reporting Flag=true.
-					out = failLoginRPC(t, e, out, connectCodePermissionDenied, tc.reason)
+					_ = failLoginRPC(t, e, out, connectCodePermissionDenied, tc.reason)
 				}
-				res := findWorkflowResult(out, actionID)
+				res := findWorkflowResult(e, actionID)
 				if res == nil || !res.Ok || res.Flag != tc.wantDenied {
 					t.Fatalf("result = %+v, want Ok=true Flag=%v", res, tc.wantDenied)
 				}
@@ -505,7 +503,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if getEff == nil {
 					t.Fatal("missing GET_PAIRING effect")
 				}
-				out := e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
+				_ = e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
 					OpId:              getEff.OpId,
 					ConnectCode:       connectCodeNotFound,
 					DiagnosticMessage: "not found",
@@ -515,15 +513,15 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if stillPresent == tc.wantGone {
 					t.Fatalf("initPairings[p1] present = %v, wantGone = %v", stillPresent, tc.wantGone)
 				}
-				meta := e.workflowMeta[actionID]
-				if tc.wantGone && meta.ErrReason != WorkflowReasonPairingExpiredOrCanceled {
-					t.Fatalf("meta.ErrReason = %v, want WorkflowReasonPairingExpiredOrCanceled", meta.ErrReason)
-				}
-				if !tc.wantGone && meta.ErrReason == WorkflowReasonPairingExpiredOrCanceled {
-					t.Fatalf("unexpected WorkflowReasonPairingExpiredOrCanceled for unrelated reason %v", tc.reason)
-				}
-				if findWorkflowResult(out, actionID) == nil {
+				res := findWorkflowResult(e, actionID)
+				if res == nil {
 					t.Fatal("expected workflow result")
+				}
+				if tc.wantGone && res.Meta.ErrReason != WorkflowReasonPairingExpiredOrCanceled {
+					t.Fatalf("meta.ErrReason = %v, want WorkflowReasonPairingExpiredOrCanceled", res.Meta.ErrReason)
+				}
+				if !tc.wantGone && res.Meta.ErrReason == WorkflowReasonPairingExpiredOrCanceled {
+					t.Fatalf("unexpected WorkflowReasonPairingExpiredOrCanceled for unrelated reason %v", tc.reason)
 				}
 			})
 		}
@@ -568,7 +566,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if gotTimer == tc.wantGone {
 					t.Fatalf("poll timer scheduled = %v, wantGone = %v", gotTimer, tc.wantGone)
 				}
-				res := findWorkflowResult(out, actionID)
+				res := findWorkflowResult(e, actionID)
 				if tc.wantGone && (res == nil || res.Ok) {
 					t.Fatalf("expected terminal canceled error, got %+v", res)
 				}
@@ -613,7 +611,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if gotProbe != tc.wantFallbackLogin {
 					t.Fatalf("fallback login GET_CHALLENGE = %v, want %v", gotProbe, tc.wantFallbackLogin)
 				}
-				res := findWorkflowResult(out, actionID)
+				res := findWorkflowResult(e, actionID)
 				if !tc.wantFallbackLogin && (res == nil || res.Ok) {
 					t.Fatalf("expected immediate failure, got %+v", res)
 				}
@@ -660,7 +658,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				if gotList != tc.wantListFallback {
 					t.Fatalf("fallback LIST_DEVICES = %v, want %v", gotList, tc.wantListFallback)
 				}
-				res := findWorkflowResult(out, actionID)
+				res := findWorkflowResult(e, actionID)
 				if !tc.wantListFallback && (res == nil || res.Ok) {
 					t.Fatalf("expected immediate failure, got %+v", res)
 				}

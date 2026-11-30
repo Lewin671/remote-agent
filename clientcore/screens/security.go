@@ -176,13 +176,62 @@ func NormalizePairingCodeDigits(raw string) string {
 	return b.String()
 }
 
+// DecorateWorkflowResult populates localized corev1.Text fields on an in-process
+// security.WorkflowResult (matching DecorateSecurityEffects) and returns its error Text when !res.Ok.
+func DecorateWorkflowResult(
+	res *security.WorkflowResult,
+	bootErr security.BootstrapErrorMeta,
+	nowMs int64,
+) *corev1.Text {
+	if res == nil {
+		return nil
+	}
+	bootErrText := SecurityWorkflowReasonText(bootErr.Reason, bootErr.Raw)
+	decorateSecurityStatus(res.Status, bootErrText)
+	if res.Pairing != nil {
+		if len(res.Pairing.ReplacementCandidates) > 0 {
+			for _, cand := range res.Pairing.ReplacementCandidates {
+				if cand != nil {
+					cand.LastActiveText = FormatCandidateLastActive(cand.LastSeenMs, nowMs)
+				}
+			}
+			res.Pairing.ReplaceOldLabel = text.Msg(text.KeySecurityAlsoRemoveOldDevices)
+			res.Pairing.ReplaceOldHint = text.Msg(text.KeySecurityAlsoRemoveOldDevicesHint)
+		}
+		if res.Pairing.Delivered && res.Status != nil && len(res.Status.PendingRemoveDeviceIds) > 0 {
+			res.Pairing.RemoveOldNotice = text.Msg(
+				text.KeySecurityOldDevicesRemovalIncomplete,
+				text.Int("count", int64(len(res.Status.PendingRemoveDeviceIds))),
+			)
+		}
+	}
+	if res.ExitAdvice != nil {
+		exitReason := res.Meta.ExitReason
+		if exitReason == security.ExitAdviceNone {
+			switch {
+			case res.ExitAdvice.Unresolved:
+				exitReason = security.ExitAdviceUnresolvedOp
+			case res.ExitAdvice.Authority:
+				exitReason = security.ExitAdviceOnlyManagingClient
+			default:
+				exitReason = security.ExitAdviceDefault
+			}
+		}
+		res.ExitAdvice.MessageText = SecurityExitAdviceText(exitReason)
+	}
+	if !res.Ok {
+		return SecurityWorkflowReasonText(res.Meta.ErrReason, res.Meta.ErrRaw)
+	}
+	return nil
+}
+
 // DeriveRecoveryPhase maps live SecurityRecoveryInfo and/or persisted pendingOp into
 // Core's single SecurityRecoveryPhase enum.
 func DeriveRecoveryPhase(rec *corev1.SecurityRecoveryInfo, pendingOp *corev1.SecurityPendingOpSummary) corev1.SecurityRecoveryPhase {
 	if rec != nil && rec.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSPECIFIED {
 		return rec.RecoveryPhase
 	}
-	if pendingOp != nil && pendingOp.Kind == security.PendingOpKindRecovery {
+	if security.SummaryOpKind(pendingOp) == security.PendingOpKindRecovery {
 		switch {
 		case pendingOp.Rejected:
 			return corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED
@@ -312,8 +361,8 @@ func BuildOnboarding(ui *SecurityUIState) *corev1.OnboardingViewModel {
 		legacy = ui.Status.LegacyRepairNotice
 		bootKind = ui.Status.Bootstrap
 	}
-	hasCreatePending := pendingOp != nil && pendingOp.Kind == security.PendingOpKindCreate
-	hasRecoveryPending := pendingOp != nil && pendingOp.Kind == security.PendingOpKindRecovery
+	hasCreatePending := security.SummaryOpKind(pendingOp) == security.PendingOpKindCreate
+	hasRecoveryPending := security.SummaryOpKind(pendingOp) == security.PendingOpKindRecovery
 
 	canBack := false
 	switch mode {
@@ -336,12 +385,12 @@ func BuildOnboarding(ui *SecurityUIState) *corev1.OnboardingViewModel {
 }
 
 func buildCreateAccountView(ui *SecurityUIState, pendingOp *corev1.SecurityPendingOpSummary, bootKind corev1.SecurityBootstrapKind) *corev1.CreateAccountView {
-	hasPendingCreate := pendingOp != nil && pendingOp.Kind == security.PendingOpKindCreate
+	hasPendingCreate := security.SummaryOpKind(pendingOp) == security.PendingOpKindCreate
 	step := corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_FORM
 	switch {
 	case ui.CreateRecoveryCode != "":
 		step = corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_BACKUP_CODE
-	case ui.CreateMissingCodeAck || (hasPendingCreate && pendingOp.Phase == security.PendingOpPhasePublished && !pendingOp.CodeSaved):
+	case ui.CreateMissingCodeAck || (hasPendingCreate && security.SummaryOpPhase(pendingOp) == security.PendingOpPhasePublished && !pendingOp.CodeSaved):
 		step = corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_MISSING_CODE_ACK
 	}
 	server := ui.CreateServerInput
@@ -401,7 +450,7 @@ func buildJoinPairingView(ui *SecurityUIState) *corev1.JoinPairingView {
 }
 
 func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityPendingOpSummary) *corev1.EmergencyRecoveryView {
-	hasPendingRec := pendingOp != nil && pendingOp.Kind == security.PendingOpKindRecovery
+	hasPendingRec := security.SummaryOpKind(pendingOp) == security.PendingOpKindRecovery
 	phase := ui.RecPhase
 	if phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSPECIFIED {
 		phase = DeriveRecoveryPhase(nil, pendingOp)
@@ -537,7 +586,7 @@ func PendingOpKindFromString(p *corev1.SecurityPendingOpSummary) corev1.PendingS
 	if p == nil {
 		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_NONE
 	}
-	switch p.Kind {
+	switch security.SummaryOpKind(p) {
 	case security.PendingOpKindLease:
 		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_LEASE
 	case security.PendingOpKindOffer:
@@ -548,7 +597,7 @@ func PendingOpKindFromString(p *corev1.SecurityPendingOpSummary) corev1.PendingS
 		if p.HasDelivery {
 			return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_PAIRING_DELIVERY
 		}
-		if p.Action == security.PendingOpActionRecovery {
+		if security.SummaryOpAction(p) == security.PendingOpActionRecovery {
 			return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION
 		}
 		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_STATE_CHANGE
@@ -562,10 +611,10 @@ func PendingOpKindFromString(p *corev1.SecurityPendingOpSummary) corev1.PendingS
 // Matches clientcore/security discardPendingTask invariants so the UI never offers a button
 // that the workflow would reject with ErrStale, and enforces unanimous confirmation on offers.
 func EvaluatePendingOpDiscard(p *corev1.SecurityPendingOpSummary) (canDiscard bool, requiresConfirm bool) {
-	if p == nil || p.Phase != security.PendingOpPhasePrepared {
+	if p == nil || security.SummaryOpPhase(p) != security.PendingOpPhasePrepared {
 		return false, false
 	}
-	switch p.Kind {
+	switch security.SummaryOpKind(p) {
 	case security.PendingOpKindOffer:
 		// Unanimous policy across Web/Android/iOS: abandoning an offer always requires confirmation.
 		return true, true
@@ -573,7 +622,7 @@ func EvaluatePendingOpDiscard(p *corev1.SecurityPendingOpSummary) (canDiscard bo
 		if p.Signed || p.HasDelivery {
 			return false, false
 		}
-		if p.Action == security.PendingOpActionRecovery && p.CodeSaved {
+		if security.SummaryOpAction(p) == security.PendingOpActionRecovery && p.CodeSaved {
 			return false, false
 		}
 		return true, false

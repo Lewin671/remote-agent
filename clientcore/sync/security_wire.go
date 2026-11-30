@@ -161,6 +161,17 @@ func (e *Engine) emitSecurityEffects(ctx *StepContext, effs []*corev1.Effect) {
 			maps.Copy(ctx.SecurityNotifyOutcomes, nm)
 		}
 		ctx.SecurityBootstrapError = e.secEngine.BootstrapError()
+		if e.selfDescribeActionID != 0 {
+			if res, ok := e.secEngine.TakeWorkflowResult(e.selfDescribeActionID); ok {
+				e.selfDescribeActionID = 0
+				if res.Ok && e.running && !e.removed {
+					e.startRefreshDevices(ctx, false)
+				}
+			}
+		}
+		e.secEngine.DiscardWorkflowResultsWhere(func(res security.WorkflowResult) bool {
+			return res.ID&internalSelfDescribeActionBase != 0 && res.ID != e.selfDescribeActionID
+		})
 	}
 	if len(effs) == 0 {
 		return
@@ -175,13 +186,6 @@ func (e *Engine) emitSecurityEffects(ctx *StepContext, effs []*corev1.Effect) {
 		}
 		if ct := eff.GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
 			e.cancelTimer(ctx, ct.Kind, ct.Key)
-			continue
-		}
-		if res := eff.GetSecurityWorkflowResult(); res != nil && e.selfDescribeActionID != 0 && res.ActionId == e.selfDescribeActionID {
-			e.selfDescribeActionID = 0
-			if res.Ok && e.running && !e.removed {
-				e.startRefreshDevices(ctx, false)
-			}
 			continue
 		}
 		if tu := eff.GetSecurityTokenUpdated(); tu != nil {
@@ -416,7 +420,10 @@ func (e *Engine) handleSecurityForeground(ctx *StepContext, ev *corev1.SecurityF
 }
 
 func (e *Engine) handleSecurityWorkflowAction(ctx *StepContext, ev *corev1.SecurityWorkflowActionEvent) {
-	effs := e.secEngine.HandleWorkflowAction(e.nowMs, ev, e.securityDeviceOffers(), nil)
+	if ev == nil {
+		return
+	}
+	effs := e.secEngine.RunWorkflow(e.nowMs, security.WorkflowRequestFromProto(ev), e.securityDeviceOffers())
 	e.emitSecurityEffects(ctx, effs)
 	e.maybeRequestEntropy(ctx)
 }

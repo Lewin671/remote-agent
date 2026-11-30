@@ -45,7 +45,7 @@ func (e *Engine) clearActivePollWithError(err error) {
 	}
 }
 
-func (e *Engine) resolveActivePoll(pairingID string, res *corev1.SecurityWorkflowResultEffect, err error) {
+func (e *Engine) resolveActivePoll(pairingID string, res *WorkflowResult, err error) {
 	wf := e.ensureWF()
 	cur := wf.activePoll
 	if cur == nil || cur.pairingID != pairingID {
@@ -380,7 +380,7 @@ func (t *startPairingTask) step(e *Engine, ev *secEvent) error {
 			trust: t.trust, replacesDeviceID: t.replacesDeviceID,
 		}
 		wf.initPairings[resp.PairingId] = sess
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(sess)})
 	}
 	return nil
 }
@@ -496,7 +496,7 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 		case v1.PairingState_PAIRING_STATE_APPROVED:
 			sess.approved, sess.joined = true, true
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(sess)})
 	case pollInitAgree:
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err
@@ -520,9 +520,9 @@ func (t *pollPairingInitiatorTask) step(e *Engine, ev *secEvent) error {
 		if t.st.JoinerKind != v1.DeviceKind_DEVICE_KIND_CLIENT {
 			sess.joinerMetaReceived = true
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(sess)})
 	case pollInitRemoveOld:
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(t.sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(t.sess)})
 	}
 	return nil
 }
@@ -739,11 +739,11 @@ func (t *approvePairingTask) step(e *Engine, ev *secEvent) error {
 			t.sess.delivered = true
 			delete(wf.initPairings, t.pairingID)
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(t.sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(t.sess)})
 	case approvePairRemoveOld:
 		t.sess.delivered = true
 		delete(wf.initPairings, t.pairingID)
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(t.sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(t.sess)})
 	}
 	return nil
 }
@@ -767,7 +767,7 @@ func (t *finishPairingDeliveryTask) step(e *Engine, ev *secEvent) error {
 			t.sess.delivered, t.sess.approved = true, true
 			delete(wf.initPairings, t.pid)
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(t.sess)})
+		e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(t.sess)})
 		return nil
 	}
 	if ev.kind == evStart {
@@ -804,7 +804,7 @@ func (t *finishPairingDeliveryTask) step(e *Engine, ev *secEvent) error {
 			sess = &initiatorPairingSession{pairingID: t.pid, approved: true, delivered: true}
 		}
 	}
-	e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{Pairing: e.initiatorSessionToProto(sess)})
+	e.okTarget(t.target, &WorkflowResult{Pairing: e.initiatorSessionToProto(sess)})
 	return nil
 }
 
@@ -904,15 +904,11 @@ func (t *startJoinPairingTask) genXAndEphem(e *Engine, edPub []byte) {
 	e.waitKeyGen(keyCandX, t.xSlot, true, t, 0)
 }
 
-func (e *Engine) startJoinPairingAction(actionID uint64, act *corev1.SecurityStartJoinPairingAction) {
+func (e *Engine) startJoinPairingAction(actionID uint64, req WorkflowRequest) {
 	wf := e.ensureWF()
-	if act == nil {
-		e.emitActionResult(actionID, nil, devicesec.ErrInvalid)
-		return
-	}
-	rawServer, code, commitHint := act.Server, strings.ReplaceAll(strings.TrimSpace(act.Code), " ", ""), slices.Clone(act.CommitHint)
-	if strings.TrimSpace(act.RawLink) != "" {
-		lc, ls, lh, ok := ParsePairLink(act.RawLink)
+	rawServer, code, commitHint := req.Server, strings.ReplaceAll(strings.TrimSpace(req.Code), " ", ""), slices.Clone(req.CommitHint)
+	if strings.TrimSpace(req.RawLink) != "" {
+		lc, ls, lh, ok := ParsePairLink(req.RawLink)
 		if !ok {
 			e.emitActionResult(actionID, nil, newWfError("invalid", WorkflowReasonInvalidPairingKey))
 			return
@@ -939,8 +935,8 @@ func (e *Engine) startJoinPairingAction(actionID uint64, act *corev1.SecuritySta
 		e.emitActionResult(actionID, nil, devicesec.ErrUntrusted)
 		return
 	}
-	if act.ExistingRepair {
-		if (act.ExistingServer != "" && act.ExistingServer != server) || wf.record == nil || wf.record.Server != server || !wf.deviceEdPresent || len(wf.deviceEdPub) != 32 {
+	if req.ExistingRepair {
+		if (req.ExistingServer != "" && req.ExistingServer != server) || wf.record == nil || wf.record.Server != server || !wf.deviceEdPresent || len(wf.deviceEdPub) != 32 {
 			e.emitActionResult(actionID, nil, devicesec.ErrUntrusted)
 			return
 		}
@@ -957,8 +953,8 @@ func (e *Engine) startJoinPairingAction(actionID uint64, act *corev1.SecuritySta
 	}
 	e.waitEntropy(96, &startJoinPairingTask{
 		taskBase: taskBase{target: actionTarget(actionID, targetAction)}, server: server, code: code,
-		platform: strings.TrimSpace(act.Platform), description: strings.TrimSpace(act.Description),
-		commitHint: commitHint, existingRepair: act.ExistingRepair,
+		platform: strings.TrimSpace(req.Platform), description: strings.TrimSpace(req.Description),
+		commitHint: commitHint, existingRepair: req.ExistingRepair,
 	}, 0)
 }
 
@@ -1292,7 +1288,7 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 			e.waitEntropy(16, t, 0)
 			return nil
 		}
-		e.resolveActivePoll(t.pairingID, &corev1.SecurityWorkflowResultEffect{Pairing: joinerSessionToProto(sess)}, nil)
+		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinMetaEntropy:
 		var nonce [12]byte
 		if e.readRandom(nonce[:]) {
@@ -1306,9 +1302,9 @@ func (t *pollJoinTask) step(e *Engine, ev *secEvent) error {
 				return nil
 			}
 		}
-		e.resolveActivePoll(t.pairingID, &corev1.SecurityWorkflowResultEffect{Pairing: joinerSessionToProto(sess)}, nil)
+		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinSendMeta:
-		e.resolveActivePoll(t.pairingID, &corev1.SecurityWorkflowResultEffect{Pairing: joinerSessionToProto(sess)}, nil)
+		e.resolveActivePoll(t.pairingID, &WorkflowResult{Pairing: joinerSessionToProto(sess)}, nil)
 	case pollJoinSignReg:
 		regReqBytes, err := proto.Marshal((&v1.RegisterDeviceRequest{
 			Registration: t.regBody, Signature: ev.bytes, Approval: slices.Clone(t.payload.Approval),
@@ -1470,7 +1466,7 @@ func (t *resumeRegistrationTask) step(e *Engine, ev *secEvent) error {
 				e.fireNotifyRecord(rec, head, t.rev)
 			}
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			AccountAdopted: &corev1.SecurityAccountAdopted{
 				Server: intent.Server, DeviceId: rec.MemberID, AccountId: rec.Pin.Account, NeedsRecoveryRotation: rec.NeedsRecoveryRotation,
 			},

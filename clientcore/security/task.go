@@ -66,7 +66,7 @@ type secEvent struct {
 	seal    *SealResult
 	opened  []OpenResult
 	str     string
-	wfRes   *corev1.SecurityWorkflowResultEffect
+	wfRes   *WorkflowResult
 	recCtx  *recoveryContextResult
 	fgGen   uint64
 	target  taskTarget
@@ -220,7 +220,7 @@ func (e *Engine) failTarget(t taskTarget, err error) {
 }
 
 //go:noinline
-func (e *Engine) okTarget(t taskTarget, res *corev1.SecurityWorkflowResultEffect) {
+func (e *Engine) okTarget(t taskTarget, res *WorkflowResult) {
 	e.completeTarget(t, &secEvent{wfRes: res})
 }
 
@@ -465,7 +465,7 @@ func (e *Engine) batchCommitStorage(promoteEd, promoteX string, discard []string
 	}, task, 0)
 }
 
-func (e *Engine) newPreparedOp(server, memberID, kind, action string, parent devicesec.Hash) *PersistedOperation {
+func (e *Engine) newPreparedOp(server, memberID string, kind PendingOpKind, action PendingOpAction, parent devicesec.Hash) *PersistedOperation {
 	return &PersistedOperation{ID: e.nextWorkflowToken(), Revision: 1, Server: server, MemberID: memberID, Kind: kind, Parent: parent, Phase: PendingOpPhasePrepared, Action: action}
 }
 

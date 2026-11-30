@@ -6,7 +6,15 @@ import (
 	"errors"
 	"slices"
 
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+)
+
+// PendingOpKind, PendingOpAction, and PendingOpPhase are typed enums for durable pending operations.
+type (
+	PendingOpKind   string
+	PendingOpAction string
+	PendingOpPhase  string
 )
 
 const (
@@ -22,23 +30,49 @@ const (
 	maxStoreStringLen = 64 << 10
 	maxStoreListCount = 8192
 
-	// Persisted pending operation kind, action, and phase constants shared across security, app, and screens.
-	PendingOpKindCreate        = "create"
-	PendingOpKindRecovery      = "recovery"
-	PendingOpKindLease         = "lease"
-	PendingOpKindOffer         = "offer"
-	PendingOpKindState         = "state"
-	PendingOpKindDeleteRecords = "delete-records"
+	PendingOpKindNone          PendingOpKind = ""
+	PendingOpKindCreate        PendingOpKind = "create"
+	PendingOpKindRecovery      PendingOpKind = "recovery"
+	PendingOpKindLease         PendingOpKind = "lease"
+	PendingOpKindOffer         PendingOpKind = "offer"
+	PendingOpKindState         PendingOpKind = "state"
+	PendingOpKindDeleteRecords PendingOpKind = "delete-records"
 
-	PendingOpActionRecovery = "recovery"
-	PendingOpActionPair     = "pair"
-	PendingOpActionRemove   = "remove"
-	PendingOpActionHandoff  = "handoff"
+	PendingOpActionNone     PendingOpAction = ""
+	PendingOpActionRecovery PendingOpAction = "recovery"
+	PendingOpActionPair     PendingOpAction = "pair"
+	PendingOpActionRemove   PendingOpAction = "remove"
+	PendingOpActionHandoff  PendingOpAction = "handoff"
 
-	PendingOpPhasePrepared  = "PREPARED"
-	PendingOpPhasePublished = "PUBLISHED"
-	PendingOpPhaseDelivered = "DELIVERED"
+	PendingOpPhaseNone      PendingOpPhase = ""
+	PendingOpPhasePrepared  PendingOpPhase = "PREPARED"
+	PendingOpPhasePublished PendingOpPhase = "PUBLISHED"
+	PendingOpPhaseDelivered PendingOpPhase = "DELIVERED"
 )
+
+// SummaryOpKind returns the typed PendingOpKind carried by p.
+func SummaryOpKind(p *corev1.SecurityPendingOpSummary) PendingOpKind {
+	if p == nil {
+		return PendingOpKindNone
+	}
+	return PendingOpKind(p.Kind)
+}
+
+// SummaryOpAction returns the typed PendingOpAction carried by p.
+func SummaryOpAction(p *corev1.SecurityPendingOpSummary) PendingOpAction {
+	if p == nil {
+		return PendingOpActionNone
+	}
+	return PendingOpAction(p.Action)
+}
+
+// SummaryOpPhase returns the typed PendingOpPhase carried by p.
+func SummaryOpPhase(p *corev1.SecurityPendingOpSummary) PendingOpPhase {
+	if p == nil {
+		return PendingOpPhaseNone
+	}
+	return PendingOpPhase(p.Phase)
+}
 
 var errStoreCorrupt = errors.New("security: corrupt persisted record")
 
@@ -403,17 +437,20 @@ type PersistedRecoveryDraft struct {
 
 // PersistedOperation is Core's canonical v4 durable pending security operation.
 type PersistedOperation struct {
-	ID, Server, MemberID, Kind, Phase, Action, TargetDeviceID string
-	Revision                                                  uint64
-	Parent                                                    [32]byte
-	CodeSaved, OfferRejected, StoragePersisted                bool
-	Signed, Delivery, Retry, RecoveryEd                       []byte
-	Pair                                                      *PersistedOpPair
-	Create                                                    *PersistedCreateDraft
-	Recovery                                                  *PersistedRecoveryDraft
+	ID, Server, MemberID, TargetDeviceID       string
+	Kind                                       PendingOpKind
+	Phase                                      PendingOpPhase
+	Action                                     PendingOpAction
+	Revision                                   uint64
+	Parent                                     [32]byte
+	CodeSaved, OfferRejected, StoragePersisted bool
+	Signed, Delivery, Retry, RecoveryEd        []byte
+	Pair                                       *PersistedOpPair
+	Create                                     *PersistedCreateDraft
+	Recovery                                   *PersistedRecoveryDraft
 }
 
-func phaseOrder(p string) int {
+func phaseOrder(p PendingOpPhase) int {
 	switch p {
 	case PendingOpPhasePrepared:
 		return 1
@@ -438,14 +475,14 @@ func (op *PersistedOperation) Encode() ([]byte, error) {
 	w.U64(op.Revision)
 	w.Str(op.Server)
 	w.Str(op.MemberID)
-	w.Str(op.Kind)
+	w.Str(string(op.Kind))
 	w.Raw(op.Parent[:])
-	w.Str(op.Phase)
+	w.Str(string(op.Phase))
 	w.bool(op.CodeSaved)
 	w.LP(op.Signed)
 	w.LP(op.Delivery)
 	w.LP(op.Retry)
-	w.Str(op.Action)
+	w.Str(string(op.Action))
 	w.Str(op.TargetDeviceID)
 	w.LP(op.RecoveryEd)
 	w.bool(op.OfferRejected)
@@ -511,11 +548,11 @@ func DecodePersistedOperation(raw []byte) (*PersistedOperation, error) {
 		return nil, errStoreCorrupt
 	}
 	var op PersistedOperation
-	op.ID, op.Revision, op.Server, op.MemberID, op.Kind = br.str(), br.u64(), br.str(), br.str(), br.str()
+	op.ID, op.Revision, op.Server, op.MemberID, op.Kind = br.str(), br.u64(), br.str(), br.str(), PendingOpKind(br.str())
 	br.hash(op.Parent[:])
-	op.Phase, op.CodeSaved = br.str(), br.bool()
+	op.Phase, op.CodeSaved = PendingOpPhase(br.str()), br.bool()
 	op.Signed, op.Delivery, op.Retry = br.lp(maxStoreBlobBytes), br.lp(maxStoreBlobBytes), br.lp(maxStoreBlobBytes)
-	op.Action, op.TargetDeviceID, op.RecoveryEd = br.str(), br.str(), br.lp(64)
+	op.Action, op.TargetDeviceID, op.RecoveryEd = PendingOpAction(br.str()), br.str(), br.lp(64)
 	op.OfferRejected, op.StoragePersisted = br.bool(), br.bool()
 	if br.bool() {
 		p := &PersistedOpPair{

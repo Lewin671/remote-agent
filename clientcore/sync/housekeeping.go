@@ -1,10 +1,12 @@
 package sync
 
 import (
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/security"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"slices"
 )
 
 const internalSelfDescribeActionBase uint64 = 1 << 62
@@ -160,21 +162,17 @@ func (e *Engine) maybeDescribeSelf(ctx *StepContext) {
 
 	aid := internalSelfDescribeActionBase | e.allocOpID()
 	e.selfDescribeActionID = aid
-	effs := e.secEngine.HandleWorkflowAction(
+	effs := e.secEngine.RunWorkflow(
 		e.nowMs,
-		&corev1.SecurityWorkflowActionEvent{
-			ActionId: aid,
-			Action: &corev1.SecurityWorkflowActionEvent_UpdateDeviceMeta{
-				UpdateDeviceMeta: &corev1.SecurityUpdateDeviceMetaAction{
-					DeviceId:         e.security.SelfDeviceID,
-					Platform:         e.selfPlatform,
-					Description:      e.selfDescription,
-					DescribeSelfOnly: true,
-				},
-			},
+		security.WorkflowRequest{
+			ID:               aid,
+			Kind:             security.WorkflowUpdateDeviceMeta,
+			DeviceID:         e.security.SelfDeviceID,
+			Platform:         e.selfPlatform,
+			Description:      e.selfDescription,
+			DescribeSelfOnly: true,
 		},
 		e.securityDeviceOffers(),
-		nil,
 	)
 	e.emitSecurityEffects(ctx, effs)
 	e.maybeRequestEntropy(ctx)

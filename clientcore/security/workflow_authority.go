@@ -246,7 +246,7 @@ func (t *prepareCreationTask) step(e *Engine, ev *secEvent) error {
 			if op.Create != nil {
 				persisted = op.Create.StoragePersisted
 			}
-			e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{ResumedDraft: true, CodeSaved: op.CodeSaved, Flag: persisted})
+			e.okTarget(t.target, &WorkflowResult{ResumedDraft: true, CodeSaved: op.CodeSaved, Flag: persisted})
 			return nil
 		}
 		if wf.record != nil || wf.regIntent != nil || wf.bootstrapInvalid {
@@ -291,7 +291,7 @@ func (t *prepareCreationTask) step(e *Engine, ev *secEvent) error {
 		e.claimOperationCAS(op, nil, t.memberID, parentTarget(t, 0))
 	case prepCreateClaim:
 		wf.server = t.server
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{RecoveryCode: t.recoveryCode, Flag: t.storagePersisted})
+		e.okTarget(t.target, &WorkflowResult{RecoveryCode: t.recoveryCode, Flag: t.storagePersisted})
 	}
 	return nil
 }
@@ -355,7 +355,7 @@ func (t *continueCreationTask) step(e *Engine, ev *secEvent) error {
 				e.startAdoptCreationOp(op, t.target)
 				return nil
 			}
-			e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{NeedsRecoveryRotation: true})
+			e.okTarget(t.target, &WorkflowResult{NeedsRecoveryRotation: true})
 			return nil
 		}
 		t.baseReq = &v1.RegisterDeviceRequest{}
@@ -456,7 +456,7 @@ func (t *continueCreationTask) step(e *Engine, ev *secEvent) error {
 			e.startAdoptCreationOp(pubSaved, t.target)
 			return nil
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{NeedsRecoveryRotation: true})
+		e.okTarget(t.target, &WorkflowResult{NeedsRecoveryRotation: true})
 	}
 	return nil
 }
@@ -580,7 +580,7 @@ func (t *adoptCreationTask) step(e *Engine, ev *secEvent) error {
 		e.applyPersistedRecordToEngine(t.rec, parentTarget(t, 0))
 	case adoptApply:
 		e.fireNotifyRecord(t.rec, t.genesis, t.rev)
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			CodeSaved: t.op.CodeSaved, NeedsRecoveryRotation: !t.op.CodeSaved,
 			AccountAdopted: &corev1.SecurityAccountAdopted{Server: t.op.Server, DeviceId: t.op.MemberID, AccountId: t.pin.Account, NeedsRecoveryRotation: !t.op.CodeSaved},
 		})
@@ -809,7 +809,7 @@ const (
 
 type prepareCodeTask struct {
 	taskBase
-	kind             string // "state" or "offer"
+	kind             PendingOpKind
 	storagePersisted bool
 }
 
@@ -870,7 +870,7 @@ func (t *prepareCodeTask) step(e *Engine, ev *secEvent) error {
 		code := EncodeRecoveryCode(seed, e.pin.Genesis)
 		zeroBytes(seed[:])
 		wf.codeDraft = &codeDraft{kind: t.kind, parent: e.headHash, recoveryEd: pub, storagePersisted: t.storagePersisted}
-		res := &corev1.SecurityWorkflowResultEffect{RecoveryCode: code}
+		res := &WorkflowResult{RecoveryCode: code}
 		if t.kind == PendingOpKindOffer {
 			res.Flag = t.storagePersisted
 		}
@@ -887,7 +887,7 @@ const (
 
 type confirmCodeTask struct {
 	taskBase
-	kind  string
+	kind  PendingOpKind
 	draft *codeDraft
 }
 
@@ -1025,7 +1025,7 @@ func (t *listHandoffCandidatesTask) step(e *Engine, ev *secEvent) error {
 	switch t.stage {
 	case listHandoffRPC:
 		if ev.err != nil {
-			e.okTarget(t.target(), &corev1.SecurityWorkflowResultEffect{HandoffCandidates: e.verifiedHandoffCandidates(wf.devicesSnap)})
+			e.okTarget(t.target(), &WorkflowResult{HandoffCandidates: e.verifiedHandoffCandidates(wf.devicesSnap)})
 			return nil
 		}
 		var lr v1.ListDevicesResponse
@@ -1039,7 +1039,7 @@ func (t *listHandoffCandidatesTask) step(e *Engine, ev *secEvent) error {
 			}
 		}
 		if len(items) == 0 {
-			e.okTarget(t.target(), &corev1.SecurityWorkflowResultEffect{})
+			e.okTarget(t.target(), &WorkflowResult{})
 			return nil
 		}
 		t.devIDs, t.stage = devIDs, listHandoffOpen
@@ -1055,7 +1055,7 @@ func (t *listHandoffCandidatesTask) step(e *Engine, ev *secEvent) error {
 			}
 		}
 		wf.devicesSnap = infos
-		e.okTarget(t.target(), &corev1.SecurityWorkflowResultEffect{HandoffCandidates: e.verifiedHandoffCandidates(infos)})
+		e.okTarget(t.target(), &WorkflowResult{HandoffCandidates: e.verifiedHandoffCandidates(infos)})
 	}
 	return nil
 }
@@ -1155,7 +1155,7 @@ const (
 
 type updateDeviceMetaTask struct {
 	actionID uint64
-	act      *corev1.SecurityUpdateDeviceMetaAction
+	req      WorkflowRequest
 	server   string
 	attempt  int
 	rev      uint64
@@ -1169,12 +1169,8 @@ func (t *updateDeviceMetaTask) onError(e *Engine, err error) {
 	e.failTarget(t.target(), err)
 }
 
-func (e *Engine) updateDeviceMetaOp(actionID uint64, act *corev1.SecurityUpdateDeviceMetaAction) {
-	if act == nil {
-		e.emitActionResult(actionID, nil, devicesec.ErrInvalid)
-		return
-	}
-	targetID := act.DeviceId
+func (e *Engine) updateDeviceMetaOp(actionID uint64, req WorkflowRequest) {
+	targetID := req.DeviceID
 	if targetID == "" {
 		targetID = e.selfDeviceID
 	}
@@ -1187,7 +1183,7 @@ func (e *Engine) updateDeviceMetaOp(actionID uint64, act *corev1.SecurityUpdateD
 		e.emitActionResult(actionID, nil, ErrNotMember)
 		return
 	}
-	if err := (&updateDeviceMetaTask{actionID: actionID, act: act, server: server}).tryCAS(e); err != nil {
+	if err := (&updateDeviceMetaTask{actionID: actionID, req: req, server: server}).tryCAS(e); err != nil {
 		e.emitActionResult(actionID, nil, err)
 	}
 }
@@ -1206,14 +1202,14 @@ func (t *updateDeviceMetaTask) applyUpdate(e *Engine, cur *v1.DeviceMeta) error 
 	if cur != nil {
 		nextMeta = proto.CloneOf(cur)
 	}
-	if !t.act.DescribeSelfOnly {
-		nextMeta.Name = t.act.Name
+	if !t.req.DescribeSelfOnly {
+		nextMeta.Name = t.req.Name
 	}
-	if t.act.Platform != "" && (t.act.DescribeSelfOnly || nextMeta.Platform == "") {
-		nextMeta.Platform = t.act.Platform
+	if t.req.Platform != "" && (t.req.DescribeSelfOnly || nextMeta.Platform == "") {
+		nextMeta.Platform = t.req.Platform
 	}
-	if nextMeta.Description == "" && t.act.Description != "" {
-		nextMeta.Description = t.act.Description
+	if nextMeta.Description == "" && t.req.Description != "" {
+		nextMeta.Description = t.req.Description
 	}
 	plain, err := proto.Marshal(nextMeta)
 	if err != nil {
@@ -1360,7 +1356,7 @@ type checkRetainedDeniedTask struct {
 func (e *Engine) checkRetainedDeniedOp(actionID uint64) {
 	server := e.effectiveServer()
 	if server == "" || e.selfDeviceID == "" {
-		e.emitActionResult(actionID, &corev1.SecurityWorkflowResultEffect{Flag: false}, nil)
+		e.emitActionResult(actionID, &WorkflowResult{Flag: false}, nil)
 		return
 	}
 	e.forceLoginToken(server, keyDevEd, "", e.selfDeviceID, false, 0, false, parentTarget(&checkRetainedDeniedTask{actionID: actionID, server: server}, 0))
@@ -1378,7 +1374,7 @@ func (t *checkRetainedDeniedTask) step(e *Engine, ev *secEvent) error {
 			denied = true
 		}
 	}
-	e.okTarget(actionTarget(t.actionID, targetAction), &corev1.SecurityWorkflowResultEffect{Flag: denied})
+	e.okTarget(actionTarget(t.actionID, targetAction), &WorkflowResult{Flag: denied})
 	return nil
 }
 
@@ -1443,7 +1439,7 @@ func (t *checkExitAdviceTask) step(e *Engine, ev *secEvent) error {
 			}
 		}
 		// Compute advice purely from storage without mutating live Engine/workflowState.
-		e.emitActionResult(t.actionID, &corev1.SecurityWorkflowResultEffect{
+		e.emitActionResult(t.actionID, &WorkflowResult{
 			ExitAdvice: &corev1.SecurityExitAdvice{
 				Authority:  recordIndicatesAuthority(rec),
 				Unresolved: op != nil || intent != nil,
@@ -1452,7 +1448,7 @@ func (t *checkExitAdviceTask) step(e *Engine, ev *secEvent) error {
 		return nil
 	}
 	wf := e.ensureWF()
-	e.emitActionResult(t.actionID, &corev1.SecurityWorkflowResultEffect{
+	e.emitActionResult(t.actionID, &WorkflowResult{
 		ExitAdvice: &corev1.SecurityExitAdvice{
 			Authority:  e.recordIndicatesAuthority(),
 			Unresolved: wf.pendingOp != nil || wf.regIntent != nil,

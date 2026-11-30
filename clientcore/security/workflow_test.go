@@ -57,7 +57,7 @@ type fakeClientHarness struct {
 	ephemX   map[string]*ecdh.PrivateKey
 
 	signCalls       []recordedSignCall
-	actionResults   map[uint64]*corev1.SecurityWorkflowResultEffect
+	actionResults   map[uint64]*WorkflowResult
 	statusUpdates   []*corev1.SecurityWorkflowStatus
 	notifyOpened    map[uint64]*corev1.SecurityNotifyOpenedEffect
 	notifyOutcomes  map[uint64]NotifyOutcome
@@ -85,7 +85,7 @@ func newFakeClientHarness(t *testing.T, relay *fakeRelay, tag byte) *fakeClientH
 		candEd:         make(map[string]ed25519.PrivateKey),
 		candX:          make(map[string]*ecdh.PrivateKey),
 		ephemX:         make(map[string]*ecdh.PrivateKey),
-		actionResults:  make(map[uint64]*corev1.SecurityWorkflowResultEffect),
+		actionResults:  make(map[uint64]*WorkflowResult),
 		notifyOpened:   make(map[uint64]*corev1.SecurityNotifyOpenedEffect),
 		notifyOutcomes: make(map[uint64]NotifyOutcome),
 	}
@@ -100,7 +100,7 @@ func (h *fakeClientHarness) restart(server string, legacyCleared bool) {
 	h.pool = pool
 	h.eng = eng
 	h.legacyCleared = legacyCleared
-	h.actionResults = make(map[uint64]*corev1.SecurityWorkflowResultEffect)
+	h.actionResults = make(map[uint64]*WorkflowResult)
 	h.statusUpdates = nil
 	h.notifyOpened = make(map[uint64]*corev1.SecurityNotifyOpenedEffect)
 	h.notifyOutcomes = make(map[uint64]NotifyOutcome)
@@ -131,28 +131,28 @@ func (h *fakeClientHarness) genRandomKey(seedByteLen int) []byte {
 	return buf
 }
 
-func (h *fakeClientHarness) runAction(act *corev1.SecurityWorkflowActionEvent, devices ...DeviceOfferInfo) *corev1.SecurityWorkflowResultEffect {
+func (h *fakeClientHarness) runAction(req WorkflowRequest, devices ...DeviceOfferInfo) *WorkflowResult {
 	h.t.Helper()
 	h.nextActionID++
 	aid := h.nextActionID
-	act.ActionId = aid
+	req.ID = aid
 	h.seedEntropy(256)
-	effs := h.eng.HandleWorkflowAction(h.nowMs, act, devices, nil)
+	effs := h.eng.RunWorkflow(h.nowMs, req, devices)
 	h.pump(effs)
 	res := h.actionResults[aid]
 	if res == nil {
-		h.t.Fatalf("missing workflow result for action %d (%T)", aid, act.Action)
+		h.t.Fatalf("missing workflow result for action %d (kind=%v)", aid, req.Kind)
 	}
 	return res
 }
 
-func (h *fakeClientHarness) startAction(act *corev1.SecurityWorkflowActionEvent, devices ...DeviceOfferInfo) uint64 {
+func (h *fakeClientHarness) startAction(req WorkflowRequest, devices ...DeviceOfferInfo) uint64 {
 	h.t.Helper()
 	h.nextActionID++
 	aid := h.nextActionID
-	act.ActionId = aid
+	req.ID = aid
 	h.seedEntropy(256)
-	effs := h.eng.HandleWorkflowAction(h.nowMs, act, devices, nil)
+	effs := h.eng.RunWorkflow(h.nowMs, req, devices)
 	h.pump(effs)
 	return aid
 }
@@ -173,7 +173,15 @@ func (h *fakeClientHarness) pumpPollTicks(maxTicks int, stopWhen func() bool) {
 	}
 }
 
+func (h *fakeClientHarness) drainCompleted() {
+	for _, r := range h.eng.DrainWorkflowResults() {
+		cp := r
+		h.actionResults[r.ID] = &cp
+	}
+}
+
 func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
+	h.drainCompleted()
 	queue := slices.Clone(effs)
 	for len(queue) > 0 {
 		eff := queue[0]
@@ -364,10 +372,6 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 		case *corev1.Effect_SecurityTokenUpdated:
 			h.tokenEvents = append(h.tokenEvents, k.SecurityTokenUpdated)
 
-		case *corev1.Effect_SecurityWorkflowResult:
-			r := k.SecurityWorkflowResult
-			h.actionResults[r.ActionId] = r
-
 		case *corev1.Effect_SecurityStatusChanged:
 			h.statusUpdates = append(h.statusUpdates, k.SecurityStatusChanged.Status)
 
@@ -378,6 +382,7 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 				h.notifyOutcomes[opID] = out
 			}
 		}
+		h.drainCompleted()
 	}
 }
 
@@ -524,9 +529,7 @@ func TestWorkflowCreationPoWCrashAndRotation(t *testing.T) {
 	relay.powBits = 4
 
 	h := newFakeClientHarness(t, relay, 0x10)
-	boot := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	boot := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !boot.Ok || boot.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY {
 		t.Fatalf("expected EMPTY bootstrap, got %+v", boot)
 	}
@@ -534,13 +537,10 @@ func TestWorkflowCreationPoWCrashAndRotation(t *testing.T) {
 		t.Fatal("Demo Mode invariant violated: EMPTY bootstrap must NOT lock securityLocked")
 	}
 
-	prep := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{
-				Server:           "https://relay.example.com",
-				StoragePersisted: true,
-			},
-		},
+	prep := h.runAction(WorkflowRequest{
+		Kind:             WorkflowPrepareCreation,
+		Server:           "https://relay.example.com",
+		StoragePersisted: true,
 	})
 	if !prep.Ok || prep.RecoveryCode == "" {
 		t.Fatalf("prepareCreation failed: %+v", prep)
@@ -548,50 +548,32 @@ func TestWorkflowCreationPoWCrashAndRotation(t *testing.T) {
 
 	// Verify discard unsigned creation draft before continuing
 	h2 := newFakeClientHarness(t, relay, 0x11)
-	_ = h2.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	prep2 := h2.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
+	_ = h2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	prep2 := h2.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
 	if !prep2.Ok || len(h2.candEd) != 1 || len(h2.candX) != 1 {
 		t.Fatalf("expected candidate slots generated, got ed=%d x=%d", len(h2.candEd), len(h2.candX))
 	}
-	disc := h2.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_DiscardPendingOp{DiscardPendingOp: &corev1.SecurityBoolAction{}},
-	})
+	disc := h2.runAction(WorkflowRequest{Kind: WorkflowDiscardPendingOp})
 	if !disc.Ok || len(h2.candEd) != 0 || len(h2.candX) != 0 || disc.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY {
 		t.Fatalf("expected discard to clean draft and slots, got %+v", disc)
 	}
 
 	// Crash before code saved -> restart -> ContinueCreation -> Adopt without code
 	h.restart("https://relay.example.com", false)
-	boot = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	boot = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if boot.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_CREATE {
 		t.Fatalf("expected PENDING_CREATE on restart, got %v", boot.Status.Bootstrap)
 	}
 
-	cont := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{
-			ContinueCreation: &corev1.SecurityStringAction{Value: ""},
-		},
-	})
+	cont := h.runAction(WorkflowRequest{Kind: WorkflowContinueCreation, SetupToken: ""})
 	if !cont.Ok || !cont.NeedsRecoveryRotation || cont.CodeSaved {
 		t.Fatalf("expected NeedsRecoveryRotation when adopting without saved code, got %+v", cont)
 	}
 
 	// Crash right after PUBLISHED, before adopt -> restart -> AdoptCreationWithoutCode
 	h.restart("https://relay.example.com", false)
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	adopt := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_AdoptCreationWithoutCode{AdoptCreationWithoutCode: &corev1.SecurityActionEmpty{}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	adopt := h.runAction(WorkflowRequest{Kind: WorkflowAdoptCreationWithoutCode})
 	if !adopt.Ok || adopt.AccountAdopted == nil || !adopt.AccountAdopted.NeedsRecoveryRotation {
 		t.Fatalf("expected AccountAdopted with NeedsRecoveryRotation, got %+v", adopt)
 	}
@@ -625,15 +607,11 @@ func TestWorkflowCreationPoWCrashAndRotation(t *testing.T) {
 	}
 
 	// Rotate recovery code -> clears NeedsRecoveryCodeRotation
-	rotPrep := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation{PrepareRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
+	rotPrep := h.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
 	if !rotPrep.Ok || rotPrep.RecoveryCode == "" {
 		t.Fatalf("prepareRecoveryRotation failed: %+v", rotPrep)
 	}
-	rotDone := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation{ConfirmRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
+	rotDone := h.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation})
 	if !rotDone.Ok || rotDone.Status.NeedsRecoveryCodeRotation {
 		t.Fatalf("expected NeedsRecoveryCodeRotation cleared after ConfirmRecoveryRotation, got %+v", rotDone)
 	}
@@ -643,29 +621,15 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 
 	a := newFakeClientHarness(t, relay, 0x20)
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}},
-	})
-	cont := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}},
-	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	cont := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation})
 	if !cont.Ok || cont.Status.NeedsRecoveryCodeRotation || !cont.Status.HasAccountPublicProfile {
 		t.Fatalf("expected clean account A, got %+v", cont)
 	}
 
-	startP := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{
-			StartPairing: &corev1.SecurityStartPairingAction{WebOrigin: "https://web.example.com"},
-		},
-	})
+	startP := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing, WebOrigin: "https://web.example.com"})
 	if !startP.Ok || startP.Pairing == nil || startP.Pairing.Url == "" {
 		t.Fatalf("StartPairing failed: %+v", startP)
 	}
@@ -673,17 +637,12 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 
 	// Test commitHint mismatch rejection
 	badJoiner := newFakeClientHarness(t, relay, 0x30)
-	_ = badJoiner.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	badRes := badJoiner.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server:     "https://relay.example.com",
-				Code:       startP.Pairing.Code,
-				CommitHint: bytes.Repeat([]byte{0x99}, 32),
-			},
-		},
+	_ = badJoiner.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	badRes := badJoiner.runAction(WorkflowRequest{
+		Kind:       WorkflowStartJoinPairing,
+		Server:     "https://relay.example.com",
+		Code:       startP.Pairing.Code,
+		CommitHint: bytes.Repeat([]byte{0x99}, 32),
 	})
 	if badRes.Ok {
 		t.Fatal("expected commitHint mismatch to fail")
@@ -691,20 +650,10 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 
 	// Real Joiner B via pair URL link
 	b := newFakeClientHarness(t, relay, 0x40)
-	_ = b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	joinAID := b.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{RawLink: startP.Pairing.Url},
-		},
-	})
+	_ = b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	joinAID := b.startAction(WorkflowRequest{Kind: WorkflowStartJoinPairing, RawLink: startP.Pairing.Url})
 
-	pollA := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{
-			PollPairing: &corev1.SecurityStringAction{Value: pid},
-		},
-	})
+	pollA := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: pid})
 	if !pollA.Ok || !pollA.Pairing.Joined || len(pollA.Pairing.SasEmoji) != 4 {
 		t.Fatalf("expected PollPairing joined with 4 SAS emoji, got %+v", pollA)
 	}
@@ -715,15 +664,11 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 		t.Fatalf("joiner SAS mismatch or failure: joinRes=%+v initSAS=%v", joinRes, pollA.Pairing.SasEmoji)
 	}
 
-	confirmAID := b.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{
-			ConfirmJoinSas: &corev1.SecurityStringAction{Value: pid},
-		},
-	})
-	appRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: pid, SasConfirmed: true},
-		},
+	confirmAID := b.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: pid})
+	appRes := a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    pid,
+		SASConfirmed: true,
 	})
 	if !appRes.Ok || appRes.Pairing == nil || !appRes.Pairing.Approved {
 		t.Fatalf("ApprovePairing failed: %+v", appRes)
@@ -751,128 +696,91 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 		t.Fatalf("expected transient REGISTER_DEVICE failure before resume, got %+v", b.actionResults[confirmAID])
 	}
 	b.restart("https://relay.example.com", false)
-	bootB := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	bootB := b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if bootB.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_REGISTRATION {
 		t.Fatalf("expected PENDING_REGISTRATION after crash before RegisterDevice, got %v", bootB.Status.Bootstrap)
 	}
-	resB := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ResumePendingOp{ResumePendingOp: &corev1.SecurityActionEmpty{}},
-	})
+	resB := b.runAction(WorkflowRequest{Kind: WorkflowResumePendingOp})
 	if !resB.Ok || resB.AccountAdopted == nil || resB.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY || resB.Status.IsAuthority {
 		t.Fatalf("expected B adopted as non-authority member, got %+v", resB)
 	}
 	bDeviceID := b.eng.selfDeviceID
 
-	finA := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{
-			FinishPairingDelivery: &corev1.SecurityStringAction{Value: pid},
-		},
-	})
+	finA := a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: pid})
 	if !finA.Ok || !finA.Pairing.Delivered {
 		t.Fatalf("expected initiator delivery confirmed, got %+v", finA)
 	}
 
 	// Remove B and check B becomes REMOVED on sync
-	remB := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_RemoveDevice{
-			RemoveDevice: &corev1.SecurityRemoveDeviceAction{DeviceId: bDeviceID},
-		},
-	})
+	remB := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: bDeviceID})
 	if !remB.Ok {
 		t.Fatalf("RemoveDevice failed: %+v", remB)
 	}
-	syncB := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}},
-	})
-	if syncB.Ok || syncB.StructuredErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_PERMISSION_DENIED {
+	syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
+	if syncB.Ok || syncB.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_PERMISSION_DENIED {
 		t.Fatalf("expected B sync permission_denied after removal, got %+v", syncB)
 	}
 	if b.eng.BuildWorkflowStatus().Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY {
 		t.Fatalf("expected B to keep local pinned record on server denial alone, got %+v", b.eng.BuildWorkflowStatus())
 	}
-	retB := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_CheckRetainedDenied{CheckRetainedDenied: &corev1.SecurityActionEmpty{}},
-	})
+	retB := b.runAction(WorkflowRequest{Kind: WorkflowCheckRetainedDenied})
 	if !retB.Ok || !retB.Flag {
 		t.Fatalf("expected B CheckRetainedDenied flag=true after two PermissionDenied logins, got %+v", retB)
 	}
 
 	// Pair C and verify ExistingRepair=true reuses DEVICE_ED while rotating DEVICE_X
-	p2 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	})
+	p2 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 	c := newFakeClientHarness(t, relay, 0x50)
-	_ = c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+	_ = c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	cJoin := c.startAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   p2.Pairing.Code,
 	})
-	cJoin := c.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{Server: "https://relay.example.com", Code: p2.Pairing.Code},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p2.Pairing.PairingId})
 	c.pumpPollTicks(5, func() bool { return c.actionResults[cJoin] != nil })
-	cConf := c.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p2.Pairing.PairingId, SasConfirmed: true},
-		},
+	cConf := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p2.Pairing.PairingId})
+	_ = a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    p2.Pairing.PairingId,
+		SASConfirmed: true,
 	})
 	c.pumpPollTicks(5, func() bool { return c.actionResults[cConf] != nil })
 	if c.actionResults[cConf] == nil || !c.actionResults[cConf].Ok {
 		t.Fatalf("expected C adopted, got %+v", c.actionResults[cConf])
 	}
-	if finP2 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}); !finP2.Ok {
+	if finP2 := a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p2.Pairing.PairingId}); !finP2.Ok {
 		t.Fatalf("FinishPairingDelivery p2 failed: %+v", finP2)
 	}
 
 	cOldEd := slices.Clone(c.deviceEd.Public().(ed25519.PublicKey))
 	cOldX := slices.Clone(c.deviceX.PublicKey().Bytes())
 
-	p3 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	})
+	p3 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 	if !p3.Ok || p3.Pairing == nil {
 		t.Fatalf("StartPairing p3 failed: %+v", p3)
 	}
 	c.eng.wf.record.Member = false
-	cRepJoin := c.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server:         "https://relay.example.com",
-				Code:           p3.Pairing.Code,
-				ExistingRepair: true,
-				ExistingServer: "https://relay.example.com",
-			},
-		},
+	cRepJoin := c.startAction(WorkflowRequest{
+		Kind:           WorkflowStartJoinPairing,
+		Server:         "https://relay.example.com",
+		Code:           p3.Pairing.Code,
+		ExistingRepair: true,
+		ExistingServer: "https://relay.example.com",
 	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p3.Pairing.PairingId}},
-	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p3.Pairing.PairingId})
 	c.pumpPollTicks(5, func() bool { return c.actionResults[cRepJoin] != nil })
-	cRepConf := c.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p3.Pairing.PairingId}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p3.Pairing.PairingId, SasConfirmed: true},
-		},
+	cRepConf := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p3.Pairing.PairingId})
+	_ = a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    p3.Pairing.PairingId,
+		SASConfirmed: true,
 	})
 	c.pumpPollTicks(5, func() bool { return c.actionResults[cRepConf] != nil })
 	if c.actionResults[cRepConf] == nil || !c.actionResults[cRepConf].Ok {
 		t.Fatalf("ExistingRepair failed: %+v", c.actionResults[cRepConf])
 	}
-	if finP3 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p3.Pairing.PairingId}},
-	}); !finP3.Ok {
+	if finP3 := a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p3.Pairing.PairingId}); !finP3.Ok {
 		t.Fatalf("FinishPairingDelivery p3 failed: %+v", finP3)
 	}
 	if !bytes.Equal(c.deviceEd.Public().(ed25519.PublicKey), cOldEd) {
@@ -883,21 +791,15 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 	}
 
 	// Test APPROVE_PAIRING NotFound fallback -> ListDevices confirms candidate already registered -> succeeds!
-	p4 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	})
+	p4 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 	d := newFakeClientHarness(t, relay, 0x60)
-	_ = d.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+	_ = d.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	dJoin := d.startAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   p4.Pairing.Code,
 	})
-	dJoin := d.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{Server: "https://relay.example.com", Code: p4.Pairing.Code},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p4.Pairing.PairingId}},
-	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p4.Pairing.PairingId})
 	d.pumpPollTicks(5, func() bool { return d.actionResults[dJoin] != nil })
 	candEdPub := d.eng.wf.joinPairings[p4.Pairing.PairingId].edPublic
 	candID := devicesec.ID(candEdPub)
@@ -907,10 +809,10 @@ func TestWorkflowPairingCrashRepairAndFallback(t *testing.T) {
 	relay.deviceAcct[candID] = a.eng.pin.Account
 	relay.forceApproveNotFound = true
 	relay.mu.Unlock()
-	appFallback := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p4.Pairing.PairingId, SasConfirmed: true},
-		},
+	appFallback := a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    p4.Pairing.PairingId,
+		SASConfirmed: true,
 	})
 	if !appFallback.Ok || a.eng.wf.pendingOp != nil {
 		t.Fatalf("expected ApprovePairing NotFound + ListDevices fallback to succeed, got %+v", appFallback)
@@ -933,39 +835,25 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 
 	// Legacy cleared notice surfaced on bootstrap & cleared on DismissUpgradeNotice
 	h.legacyCleared = true
-	boot := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	boot := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !boot.Ok || !boot.Status.LegacyRepairNotice {
 		t.Fatalf("expected LegacyRepairNotice on bootstrap, got %+v", boot.Status)
 	}
-	dis := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_DismissUpgradeNotice{DismissUpgradeNotice: &corev1.SecurityActionEmpty{}},
-	})
+	dis := h.runAction(WorkflowRequest{Kind: WorkflowDismissUpgradeNotice})
 	if !dis.Ok || dis.Status.LegacyRepairNotice {
 		t.Fatalf("expected LegacyRepairNotice cleared, got %+v", dis.Status)
 	}
 
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}},
-	})
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowContinueCreation})
 
 	origIssued := h.eng.lease.IssuedAt
 
 	// +13h: remaining 59h > 24h -> NO auto-renewal
 	h.nowMs += 13 * 60 * 60 * 1000
 	relay.nowMs = h.nowMs
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
 	if h.eng.lease.IssuedAt != origIssued {
 		t.Fatal("should NOT renew lease when >24h remaining")
 	}
@@ -973,9 +861,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	// +50h total: remaining 22h < 24h AND elapsed 50h >= 12h -> AUTO-RENEW!
 	h.nowMs += 37 * 60 * 60 * 1000
 	relay.nowMs = h.nowMs
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
 	if h.eng.lease.IssuedAt <= origIssued {
 		t.Fatalf("expected auto lease renewal when <24h remaining & >=12h elapsed: orig=%d cur=%d", origIssued, h.eng.lease.IssuedAt)
 	}
@@ -989,9 +875,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	// Clock skew detection: when local floor+wall clock lags head/lease IssuedAt by > MaxClockSkew
 	h.eng.floorMs = int64(origIssued) - 1_000_000_000
 	h.eng.lastNowMs = int64(origIssued) - 1_000_000_000
-	st := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_GetStatus{GetStatus: &corev1.SecurityActionEmpty{}},
-	})
+	st := h.runAction(WorkflowRequest{Kind: WorkflowGetStatus})
 	if !st.Status.ClockSkewed || st.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_CLOCK_SKEWED {
 		t.Fatalf("expected CLOCK_SKEWED when wall clock jumps behind floor/head, got %+v", st.Status)
 	}
@@ -1004,53 +888,41 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	// CompleteAccountPublicProfile persists across restart
 	h.eng.wf.record.AccountPublicKey = nil
 	clear(h.eng.wf.publicProfiles)
-	rot := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation{PrepareRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation{ConfirmRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
-	cap := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_CompleteAccountPublicProfile{
-			CompleteAccountPublicProfile: &corev1.SecurityServerCodeAction{Server: "https://relay.example.com", Code: rot.RecoveryCode},
-		},
+	rot := h.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation})
+	cap := h.runAction(WorkflowRequest{
+		Kind:   WorkflowCompleteAccountPublicProfile,
+		Server: "https://relay.example.com",
+		Code:   rot.RecoveryCode,
 	})
 	if !cap.Ok || !cap.Status.HasAccountPublicProfile {
 		t.Fatalf("CompleteAccountPublicProfile failed: %+v", cap)
 	}
 	h.restart("https://relay.example.com", false)
-	reBoot := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	reBoot := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !reBoot.Ok || !reBoot.Status.HasAccountPublicProfile {
 		t.Fatalf("expected AccountPublicProfile persisted across restart, got %+v", reBoot.Status)
 	}
 
 	// UpdateDeviceMeta CAS retry
 	relay.bumpMetaOnPutOnce = true
-	metaRes := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_UpdateDeviceMeta{
-			UpdateDeviceMeta: &corev1.SecurityUpdateDeviceMetaAction{Name: "Phone A", Platform: "ios"},
-		},
+	metaRes := h.runAction(WorkflowRequest{
+		Kind:     WorkflowUpdateDeviceMeta,
+		Name:     "Phone A",
+		Platform: "ios",
 	})
 	if !metaRes.Ok {
 		t.Fatalf("UpdateDeviceMeta CAS retry failed: %+v", metaRes)
 	}
 
 	// CAS conflict halts without clearing Pin
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation{PrepareRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
 	h.conflictOnce = true
-	confRes := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation{ConfirmRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
+	confRes := h.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation})
 	if confRes.Ok || h.eng.pin.Account == "" {
 		t.Fatalf("expected CAS conflict error without clearing pin, got ok=%v account=%q", confRes.Ok, h.eng.pin.Account)
 	}
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_DiscardPendingOp{DiscardPendingOp: &corev1.SecurityBoolAction{Flag: true}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowDiscardPendingOp, AckPublished: true})
 
 	// Notify Open tests: Path A (NotifyBlob) and Path B (RecordBlob + KeyAgree)
 	machSeed := bytes.Repeat([]byte{0x91}, 32)
@@ -1060,9 +932,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	copy(machXPub[:], machX.PublicKey().Bytes())
 	machMem, _ := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machXPub[:], devicesec.Machine)
 
-	pMach := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	})
+	pMach := h.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 	machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{0x93}, 32))
 	joinBytes, _ := proto.Marshal((&v1.JoinPairingRequest{
 		Code:                pMach.Pairing.Code,
@@ -1073,13 +943,11 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 		ProtocolVersion:     testRelayVersion,
 	}))
 	_, _ = relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes)
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: pMach.Pairing.PairingId}},
-	})
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: pMach.Pairing.PairingId, SasConfirmed: true},
-		},
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: pMach.Pairing.PairingId})
+	_ = h.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    pMach.Pairing.PairingId,
+		SASConfirmed: true,
 	})
 	ntfEntry := h.store[mockStoreKey{corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_NOTIFY_RECORD, "notify"}]
 	recEntry := h.store[mockStoreKey{corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, "record"}]
@@ -1165,11 +1033,7 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 	}
 
 	// Remove machine (abandoning pending pair delivery automatically) & verify stale Path A and removed-sender Path B reject!
-	remMach := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_RemoveDevice{
-			RemoveDevice: &corev1.SecurityRemoveDeviceAction{DeviceId: machMem.ID},
-		},
-	})
+	remMach := h.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: machMem.ID})
 	if !remMach.Ok {
 		t.Fatalf("expected removing unfinished pairing candidate to abandon its pending delivery op, got %+v", remMach)
 	}
@@ -1225,15 +1089,11 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 
 	// DeleteMachineRecords + DeleteAccount
 	relay.addMachine(h.eng.pin.Account, machMem)
-	delM := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_DeleteMachineRecords{DeleteMachineRecords: &corev1.SecurityStringAction{Value: machMem.ID}},
-	})
+	delM := h.runAction(WorkflowRequest{Kind: WorkflowDeleteMachineRecords, DeviceID: machMem.ID})
 	if !delM.Ok {
 		t.Fatalf("DeleteMachineRecords failed: %+v", delM)
 	}
-	delA := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_DeleteAccount{DeleteAccount: &corev1.SecurityActionEmpty{}},
-	})
+	delA := h.runAction(WorkflowRequest{Kind: WorkflowDeleteAccount})
 	if !delA.Ok || h.eng.Locked() || delA.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY {
 		t.Fatalf("DeleteAccount failed: %+v", delA)
 	}
@@ -1243,14 +1103,10 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 
 	a := newFakeClientHarness(t, relay, 0x80)
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	prepA := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}}})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}}})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	prepA := a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation})
 	_ = prepA.RecoveryCode
 
 	pp := &v1.ProjectPrefs{Schema: 1, RecentOps: []string{"/repo/app"}}
@@ -1286,47 +1142,41 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	}
 
 	b := newFakeClientHarness(t, relay, 0x85)
-	_ = b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	stP := a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}}})
-	jB := b.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{Server: "https://relay.example.com", Code: stP.Pairing.Code},
-		},
+	_ = b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	stP := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+	jB := b.startAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   stP.Pairing.Code,
 	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: stP.Pairing.PairingId}}})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: stP.Pairing.PairingId})
 	b.pumpPollTicks(5, func() bool { return b.actionResults[jB] != nil })
-	cB := b.startAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: stP.Pairing.PairingId}}})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: stP.Pairing.PairingId, SasConfirmed: true}}})
+	cB := b.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: stP.Pairing.PairingId})
+	_ = a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    stP.Pairing.PairingId,
+		SASConfirmed: true,
+	})
 	b.pumpPollTicks(5, func() bool { return b.actionResults[cB] != nil })
 
 	// Directed handoff A -> B
-	offPrep := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareHandoffCode{PrepareHandoffCode: &corev1.SecurityBoolAction{Flag: true}},
-	})
+	offPrep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true})
 	if !offPrep.Ok || offPrep.RecoveryCode == "" {
 		t.Fatalf("PrepareHandoffCode failed: %+v", offPrep)
 	}
-	pubOff := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PublishHandoffOffer{PublishHandoffOffer: &corev1.SecurityActionEmpty{}},
-	})
+	pubOff := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer})
 	if !pubOff.Ok {
 		t.Fatalf("PublishHandoffOffer failed: %+v", pubOff)
 	}
-	candsRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ListHandoffCandidates{ListHandoffCandidates: &corev1.SecurityActionEmpty{}},
-	})
+	candsRes := a.runAction(WorkflowRequest{Kind: WorkflowListHandoffCandidates})
 	if !candsRes.Ok || len(candsRes.HandoffCandidates) != 1 || candsRes.HandoffCandidates[0].DeviceId != b.eng.selfDeviceID {
 		t.Fatalf("expected B in HandoffCandidates, got %+v", candsRes.HandoffCandidates)
 	}
-	hoRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_HandoffAuthority{HandoffAuthority: &corev1.SecurityStringAction{Value: b.eng.selfDeviceID}},
-	})
+	hoRes := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: b.eng.selfDeviceID})
 	if !hoRes.Ok || a.eng.isMember || hoRes.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_REMOVED {
 		t.Fatalf("expected A self-revoked after HandoffAuthority, got %+v", hoRes)
 	}
-	bSync := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}},
-	})
+	bSync := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
 	if !bSync.Ok || !bSync.Status.IsAuthority {
 		t.Fatalf("expected B to become Authority on SyncNow, got %+v", bSync.Status)
 	}
@@ -1336,76 +1186,80 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	currentCode := offPrep.RecoveryCode
 
 	// Pair C onto account (non-authority member)
-	stP2 := b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}}})
+	stP2 := b.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 	c := newFakeClientHarness(t, relay, 0x90)
-	_ = c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	jC := c.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{Server: "https://relay.example.com", Code: stP2.Pairing.Code},
-		},
+	_ = c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	jC := c.startAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   stP2.Pairing.Code,
 	})
-	_ = b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: stP2.Pairing.PairingId}}})
+	_ = b.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: stP2.Pairing.PairingId})
 	c.pumpPollTicks(5, func() bool { return c.actionResults[jC] != nil })
-	confC := c.startAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: stP2.Pairing.PairingId}}})
-	_ = b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: stP2.Pairing.PairingId, SasConfirmed: true}}})
+	confC := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: stP2.Pairing.PairingId})
+	_ = b.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    stP2.Pairing.PairingId,
+		SASConfirmed: true,
+	})
 	c.pumpPollTicks(5, func() bool { return c.actionResults[confC] != nil })
 
-	_ = c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}}})
+	_ = c.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
 	c.nowMs = b.nowMs
 	relay.nowMs = b.nowMs
 
 	// Test VETO flow: D submits recovery -> B vetoes -> D DiscardRejectedRecovery!
 	d := newFakeClientHarness(t, relay, 0x95)
-	_ = d.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	dPrep := d.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareEmergencyRecovery{
-			PrepareEmergencyRecovery: &corev1.SecurityServerCodeAction{Server: "https://relay.example.com", Code: currentCode},
-		},
+	_ = d.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	dPrep := d.runAction(WorkflowRequest{
+		Kind:   WorkflowPrepareEmergencyRecovery,
+		Server: "https://relay.example.com",
+		Code:   currentCode,
 	})
 	if !dPrep.Ok || dPrep.RecoveryCode == "" || dPrep.Recovery != nil || len(d.eng.wf.pendingOp.Signed) == 0 {
 		t.Fatalf("expected signed emergency recovery draft without premature RecoveryInfo on D, got %+v", dPrep)
 	}
-	_ = d.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved{ConfirmRecoveryCodeSaved: &corev1.SecurityActionEmpty{}}})
-	dSub := d.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: &corev1.SecurityActionEmpty{}}})
+	_ = d.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryCodeSaved})
+	dSub := d.runAction(WorkflowRequest{Kind: WorkflowResumeRecovery})
 	if !dSub.Ok || dSub.Recovery == nil || dSub.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING {
 		t.Fatalf("expected SUBMITTED_WAITING recovery on D via ResumeRecovery, got %+v", dSub)
 	}
-	bVetoRot := b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation{PrepareRecoveryRotation: &corev1.SecurityActionEmpty{}}})
-	_ = b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation{ConfirmRecoveryRotation: &corev1.SecurityActionEmpty{}}})
+	bVetoRot := b.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
+	_ = b.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation})
 	currentCode = bVetoRot.RecoveryCode
-	dRes := d.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: &corev1.SecurityActionEmpty{}}})
+	dRes := d.runAction(WorkflowRequest{Kind: WorkflowResumeRecovery})
 	if !dRes.Ok || dRes.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED {
 		t.Fatalf("expected REJECTED after veto, got %+v", dRes)
 	}
-	dDisc := d.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_DiscardRejectedRecovery{DiscardRejectedRecovery: &corev1.SecurityActionEmpty{}}})
+	dDisc := d.runAction(WorkflowRequest{Kind: WorkflowDiscardRejectedRecovery})
 	if !dDisc.Ok || len(d.candEd) != 0 || dDisc.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY {
 		t.Fatalf("DiscardRejectedRecovery failed: %+v", dDisc)
 	}
 
 	// Real Emergency Recovery onto C (RetiringMemberID = old C ID)
-	_ = c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{}}})
+	_ = c.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
 	cOldMemberID := c.eng.selfDeviceID
-	cPrep := c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareEmergencyRecovery{
-			PrepareEmergencyRecovery: &corev1.SecurityServerCodeAction{Server: "https://relay.example.com", Code: currentCode},
-		},
+	cPrep := c.runAction(WorkflowRequest{
+		Kind:   WorkflowPrepareEmergencyRecovery,
+		Server: "https://relay.example.com",
+		Code:   currentCode,
 	})
 	if !cPrep.Ok || cPrep.RecoveryCode == "" || cPrep.Recovery != nil || len(c.eng.wf.pendingOp.Signed) == 0 || c.eng.wf.pendingOp.Recovery.RetiringMemberID != cOldMemberID {
 		t.Fatalf("expected C signed emergency recovery draft with RetiringMemberID=%s, got %+v", cOldMemberID, cPrep)
 	}
-	_ = c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved{ConfirmRecoveryCodeSaved: &corev1.SecurityActionEmpty{}}})
-	cSub := c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: &corev1.SecurityActionEmpty{}}})
+	_ = c.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryCodeSaved})
+	cSub := c.runAction(WorkflowRequest{Kind: WorkflowResumeRecovery})
 	if !cSub.Ok || cSub.Recovery == nil || cSub.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING || cSub.Recovery.ReadyMs <= c.nowMs {
 		t.Fatalf("expected SUBMITTED_WAITING with future ReadyMs on C, got %+v", cSub)
 	}
 
 	c.nowMs += 49 * 60 * 60 * 1000
 	relay.nowMs = c.nowMs
-	cReady := c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: &corev1.SecurityActionEmpty{}}})
+	cReady := c.runAction(WorkflowRequest{Kind: WorkflowResumeRecovery})
 	if !cReady.Ok || cReady.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE {
 		t.Fatalf("expected READY_TO_COMPLETE after 48h, got %+v", cReady)
 	}
-	cComp := c.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_CompleteRecovery{CompleteRecovery: &corev1.SecurityActionEmpty{}}})
+	cComp := c.runAction(WorkflowRequest{Kind: WorkflowCompleteRecovery})
 	if !cComp.Ok || cComp.AccountAdopted == nil || !cComp.Status.IsAuthority || !cComp.Status.LeaseValid {
 		t.Fatalf("CompleteRecovery failed: %+v", cComp)
 	}
@@ -1441,9 +1295,7 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 		t.Fatal("expected CompleteRecovery to persist non-empty RecoveryProofs")
 	}
 	c.restart("https://relay.example.com", false)
-	bootAfterRec := c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	bootAfterRec := c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !bootAfterRec.Ok || bootAfterRec.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY || !bootAfterRec.Status.IsAuthority {
 		t.Fatalf("expected post-recovery READY authority on restart, got %+v", bootAfterRec)
 	}
@@ -1452,31 +1304,23 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	}
 	c.nowMs += 60_000
 	relay.nowMs = c.nowMs
-	renewAfterRec := c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_RenewLease{RenewLease: &corev1.SecurityBoolAction{Flag: true}},
-	})
+	renewAfterRec := c.runAction(WorkflowRequest{Kind: WorkflowRenewLease, Force: true})
 	if !renewAfterRec.Ok || !renewAfterRec.Status.LeaseValid {
 		t.Fatalf("expected post-recovery RenewLease to succeed, got %+v", renewAfterRec)
 	}
-	rotAfterRec := c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation{PrepareRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
+	rotAfterRec := c.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
 	if !rotAfterRec.Ok || rotAfterRec.RecoveryCode == "" {
 		t.Fatalf("expected post-recovery PrepareRecoveryRotation to succeed, got %+v", rotAfterRec)
 	}
 	if len(c.eng.wf.record.RecoveryProofs) != wantProofs {
 		t.Fatalf("claimOperationCAS dropped RecoveryProofs: want %d, got %d", wantProofs, len(c.eng.wf.record.RecoveryProofs))
 	}
-	rotConfAfterRec := c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation{ConfirmRecoveryRotation: &corev1.SecurityActionEmpty{}},
-	})
+	rotConfAfterRec := c.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation})
 	if !rotConfAfterRec.Ok {
 		t.Fatalf("expected post-recovery ConfirmRecoveryRotation to succeed, got %+v", rotConfAfterRec)
 	}
 	c.restart("https://relay.example.com", false)
-	bootAfterRot := c.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	bootAfterRot := c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !bootAfterRot.Ok || !bootAfterRot.Status.IsAuthority || len(c.eng.wf.record.RecoveryProofs) <= wantProofs {
 		t.Fatalf("expected preserved RecoveryProofs (> %d) after restart post-rotation, got %d (%+v)", wantProofs, len(c.eng.wf.record.RecoveryProofs), bootAfterRot)
 	}
@@ -1492,16 +1336,16 @@ func TestConcurrentPrepareCreationUsesDistinctSlotsAndDiscardsLoser(t *testing.T
 	h2.candX = h1.candX
 	h2.ephemX = h1.ephemX
 
-	b1 := h1.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	b2 := h2.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
+	b1 := h1.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	b2 := h2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !b1.Ok || !b2.Ok || b1.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY || b2.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY {
 		t.Fatalf("expected both tabs to start EMPTY, got b1=%+v b2=%+v", b1, b2)
 	}
 
-	p1 := h1.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com", StoragePersisted: true},
-		},
+	p1 := h1.runAction(WorkflowRequest{
+		Kind:             WorkflowPrepareCreation,
+		Server:           "https://relay.example.com",
+		StoragePersisted: true,
 	})
 	if !p1.Ok || p1.RecoveryCode == "" || len(h1.candEd) != 1 || len(h1.candX) != 1 {
 		t.Fatalf("expected tab1 PrepareCreation to allocate 1 ed and 1 x candidate slot, got %+v ed=%d x=%d", p1, len(h1.candEd), len(h1.candX))
@@ -1520,10 +1364,10 @@ func TestConcurrentPrepareCreationUsesDistinctSlotsAndDiscardsLoser(t *testing.T
 
 	// Tab 2 races with PrepareCreation: it allocates its own slots, loses claimOperationCAS on CreateOnly,
 	// discards its own loser slots, and leaves tab 1's candidate keys intact.
-	p2 := h2.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com", StoragePersisted: true},
-		},
+	p2 := h2.runAction(WorkflowRequest{
+		Kind:             WorkflowPrepareCreation,
+		Server:           "https://relay.example.com",
+		StoragePersisted: true,
 	})
 	if p2.Ok {
 		t.Fatalf("expected concurrent tab2 PrepareCreation to fail CAS claim")
@@ -1535,8 +1379,8 @@ func TestConcurrentPrepareCreationUsesDistinctSlotsAndDiscardsLoser(t *testing.T
 		t.Fatal("tab2 clobbered tab1 candidate Ed25519 key")
 	}
 
-	_ = h1.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}}})
-	cont := h1.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}}})
+	_ = h1.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	cont := h1.runAction(WorkflowRequest{Kind: WorkflowContinueCreation})
 	if !cont.Ok || !cont.Status.IsAuthority {
 		t.Fatalf("expected tab1 ContinueCreation to succeed using preserved candidate key, got %+v", cont)
 	}
@@ -1551,21 +1395,17 @@ func TestConcurrentPrepareCreationUsesDistinctSlotsAndDiscardsLoser(t *testing.T
 func TestContinueRecoverySigningResumesUnsignedDraftAfterCrash(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 	a := newFakeClientHarness(t, relay, 0x71)
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	prepA := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}}})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}}})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	prepA := a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation})
 
 	b := newFakeClientHarness(t, relay, 0x72)
-	_ = b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
-	prepB := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareEmergencyRecovery{
-			PrepareEmergencyRecovery: &corev1.SecurityServerCodeAction{Server: "https://relay.example.com", Code: prepA.RecoveryCode},
-		},
+	_ = b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	prepB := b.runAction(WorkflowRequest{
+		Kind:   WorkflowPrepareEmergencyRecovery,
+		Server: "https://relay.example.com",
+		Code:   prepA.RecoveryCode,
 	})
 	if !prepB.Ok || prepB.Recovery != nil || len(b.eng.wf.pendingOp.Signed) == 0 {
 		t.Fatalf("expected signed draft after PrepareEmergencyRecovery, got %+v", prepB)
@@ -1588,17 +1428,15 @@ func TestContinueRecoverySigningResumesUnsignedDraftAfterCrash(t *testing.T) {
 	b.store[key] = entry
 
 	b.restart("https://relay.example.com", false)
-	boot := b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}}})
+	boot := b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !boot.Ok || boot.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_RECOVERY || boot.Status.PendingOp == nil || boot.Status.PendingOp.Signed {
 		t.Fatalf("expected unsigned PENDING_RECOVERY draft on restart, got %+v", boot)
 	}
-	res := b.runAction(&corev1.SecurityWorkflowActionEvent{Action: &corev1.SecurityWorkflowActionEvent_ResumeRecovery{ResumeRecovery: &corev1.SecurityActionEmpty{}}})
+	res := b.runAction(WorkflowRequest{Kind: WorkflowResumeRecovery})
 	if !res.Ok || !res.ResumedDraft || res.Recovery != nil {
 		t.Fatalf("expected ResumeRecovery on unsigned draft to signal ResumedDraft without Recovery, got %+v", res)
 	}
-	cont := b.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueRecoverySigning{ContinueRecoverySigning: &corev1.SecurityStringAction{Value: prepA.RecoveryCode}},
-	})
+	cont := b.runAction(WorkflowRequest{Kind: WorkflowContinueRecoverySigning, Code: prepA.RecoveryCode})
 	if !cont.Ok || cont.Recovery == nil || cont.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING || cont.Recovery.RecoveryId == "" || cont.Recovery.ReadyMs <= b.nowMs {
 		t.Fatalf("expected ContinueRecoverySigning to sign and submit recovery, got %+v", cont)
 	}
@@ -1987,22 +1825,24 @@ func TestEmitActionResultPreservesRawErrorMeta(t *testing.T) {
 	eng.emitActionResult(1, nil, errors.New("boom raw rpc message"))
 	eng.emitActionResult(2, nil, devicesec.ErrStale)
 	eng.emitActionResult(3, nil, &rpcError{code: connectCodePermissionDenied, msg: "login failed"})
-	_ = eng.DrainEffects()
-
-	meta := eng.DrainWorkflowMeta()
-	if got := meta[1]; got.ErrReason != WorkflowReasonNone || got.ErrRaw != "boom raw rpc message" {
+	results := eng.DrainWorkflowResults()
+	if len(results) != 3 {
+		t.Fatalf("DrainWorkflowResults len = %d, want 3", len(results))
+	}
+	if got := results[0].Meta; got.ErrReason != WorkflowReasonNone || got.ErrRaw != "boom raw rpc message" {
 		t.Fatalf("plain error meta = %+v, want ErrRaw='boom raw rpc message'", got)
 	}
-	if got := meta[2]; got.ErrReason != WorkflowReasonNone || got.ErrRaw != devicesec.ErrStale.Error() {
+	if got := results[1].Meta; got.ErrReason != WorkflowReasonNone || got.ErrRaw != devicesec.ErrStale.Error() {
 		t.Fatalf("devicesec.ErrStale meta = %+v, want ErrRaw=%q", got, devicesec.ErrStale.Error())
 	}
-	if got := meta[3]; got.ErrReason != WorkflowReasonPermissionDenied || got.ErrRaw != "login failed" {
+	if got := results[2].Meta; got.ErrReason != WorkflowReasonPermissionDenied || got.ErrRaw != "login failed" {
 		t.Fatalf("rpcError meta = %+v, want ErrReason=WorkflowReasonPermissionDenied ErrRaw='login failed'", got)
 	}
 }
 
 func TestErrInvalidServerIsNonRetryable(t *testing.T) {
 	eng := NewEngine(&entropy.Pool{}, 0)
+	eng.ensureWF().emitEffect[42] = 1
 	eng.emitActionResult(42, nil, errInvalidServer)
 	effs := eng.DrainEffects()
 	if len(effs) != 1 || effs[0].GetSecurityWorkflowResult() == nil {
@@ -2016,48 +1856,40 @@ func TestErrInvalidServerIsNonRetryable(t *testing.T) {
 	if meta[42].ErrReason != WorkflowReasonServerMustUseHTTPS {
 		t.Fatalf("errInvalidServer meta = %+v, want WorkflowReasonServerMustUseHTTPS", meta[42])
 	}
+
+	eng.emitActionResult(43, nil, errInvalidServer)
+	typed, ok := eng.TakeWorkflowResult(43)
+	if !ok || typed.Ok || typed.Retryable || typed.Uncertain || typed.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_INVALID ||
+		typed.Meta.ErrReason != WorkflowReasonServerMustUseHTTPS {
+		t.Fatalf("typed errInvalidServer result = %+v (ok=%v), want non-retryable INVALID + ServerMustUseHTTPS", typed, ok)
+	}
 }
 
 func TestBootstrapRejectsMissingDeviceKeysAndClearResetsInvalid(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 	h := newFakeClientHarness(t, relay, 0x71)
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	prep := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com", StoragePersisted: true},
-		},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	prep := h.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com", StoragePersisted: true})
 	if !prep.Ok {
 		t.Fatalf("PrepareCreation failed: %+v", prep)
 	}
-	_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}},
-	})
-	cont := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}},
-	})
+	_ = h.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	cont := h.runAction(WorkflowRequest{Kind: WorkflowContinueCreation})
 	if !cont.Ok || cont.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY {
 		t.Fatalf("ContinueCreation failed: %+v", cont)
 	}
-	advice := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_CheckExitAdvice{CheckExitAdvice: &corev1.SecurityActionEmpty{}},
-	})
-	adviceMeta := h.eng.DrainWorkflowMeta()
+	advice := h.runAction(WorkflowRequest{Kind: WorkflowCheckExitAdvice})
 	if !advice.Ok || advice.ExitAdvice == nil || !advice.ExitAdvice.Authority ||
-		adviceMeta[advice.ActionId].ExitReason != ExitAdviceOnlyManagingClient {
-		t.Fatalf("expected device-neutral sole authority exit advice, got %+v meta=%+v", advice, adviceMeta[advice.ActionId])
+		advice.Meta.ExitReason != ExitAdviceOnlyManagingClient {
+		t.Fatalf("expected device-neutral sole authority exit advice, got %+v", advice)
 	}
 
 	// Transient storage/Keystore/Keychain lock errors must NOT be classified as INVALID,
 	// and retrying bootstrap after unlock must recover cleanly to READY without resetting.
 	h.storageReadErr = "keystore temporarily locked"
 	h.restart("https://relay.example.com", false)
-	resLockedRead := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	if resLockedRead.Ok || resLockedRead.StructuredErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE ||
+	resLockedRead := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if resLockedRead.Ok || resLockedRead.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE ||
 		!resLockedRead.Retryable || resLockedRead.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_INVALID {
 		t.Fatalf("expected transient STORAGE error (not INVALID) on locked storage read, got %+v", resLockedRead)
 	}
@@ -2065,18 +1897,14 @@ func TestBootstrapRejectsMissingDeviceKeysAndClearResetsInvalid(t *testing.T) {
 
 	h.keyAgreeErr = "keychain interaction not allowed"
 	h.restart("https://relay.example.com", false)
-	resLockedAgree := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	if resLockedAgree.Ok || resLockedAgree.StructuredErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE ||
+	resLockedAgree := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if resLockedAgree.Ok || resLockedAgree.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE ||
 		!resLockedAgree.Retryable || resLockedAgree.Status.Bootstrap == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_INVALID {
 		t.Fatalf("expected transient STORAGE error (not INVALID) on locked key agree, got %+v", resLockedAgree)
 	}
 	h.keyAgreeErr = ""
 
-	resUnlocked := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	resUnlocked := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !resUnlocked.Ok || resUnlocked.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY {
 		t.Fatalf("expected bootstrap retry after unlock to succeed as READY, got %+v", resUnlocked)
 	}
@@ -2086,19 +1914,14 @@ func TestBootstrapRejectsMissingDeviceKeysAndClearResetsInvalid(t *testing.T) {
 	savedEd := h.deviceEd
 	h.deviceEd = nil
 	h.restart("https://relay.example.com", false)
-	resEd := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	resEd := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if resEd.Ok || resEd.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_INVALID {
 		t.Fatalf("expected INVALID bootstrap when device Ed key missing, got %+v", resEd)
 	}
-	adviceMissingKey := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_CheckExitAdvice{CheckExitAdvice: &corev1.SecurityActionEmpty{}},
-	})
-	missingKeyMeta := h.eng.DrainWorkflowMeta()
+	adviceMissingKey := h.runAction(WorkflowRequest{Kind: WorkflowCheckExitAdvice})
 	if !adviceMissingKey.Ok || adviceMissingKey.ExitAdvice == nil || !adviceMissingKey.ExitAdvice.Authority ||
-		missingKeyMeta[adviceMissingKey.ActionId].ExitReason != ExitAdviceOnlyManagingClient {
-		t.Fatalf("expected authority exit advice even when device Ed key missing, got %+v meta=%+v", adviceMissingKey, missingKeyMeta[adviceMissingKey.ActionId])
+		adviceMissingKey.Meta.ExitReason != ExitAdviceOnlyManagingClient {
+		t.Fatalf("expected authority exit advice even when device Ed key missing, got %+v", adviceMissingKey)
 	}
 	h.deviceEd = savedEd
 
@@ -2106,18 +1929,14 @@ func TestBootstrapRejectsMissingDeviceKeysAndClearResetsInvalid(t *testing.T) {
 	savedX := h.deviceX
 	h.deviceX = nil
 	h.restart("https://relay.example.com", false)
-	resX := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	resX := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if resX.Ok || resX.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_INVALID {
 		t.Fatalf("expected INVALID bootstrap when device X key missing, got %+v", resX)
 	}
 	h.deviceX = savedX
 
 	// ClearSecurity must succeed from INVALID state and clear bootstrapInvalid.
-	cleared := h.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ClearSecurity{ClearSecurity: &corev1.SecurityActionEmpty{}},
-	})
+	cleared := h.runAction(WorkflowRequest{Kind: WorkflowClearSecurity})
 	if !cleared.Ok || cleared.Status.Bootstrap != corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_EMPTY {
 		t.Fatalf("expected ClearSecurity to clear INVALID bootstrap state, got %+v", cleared)
 	}
@@ -2194,59 +2013,38 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 
 	// Authority A (phone) creates the account.
 	a := newFakeClientHarness(t, relay, 0x81)
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}},
-	})
-	if cont := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}},
-	}); !cont.Ok {
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	if cont := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !cont.Ok {
 		t.Fatalf("ContinueCreation failed: %+v", cont)
 	}
 
 	// Pair initial web browser B and another device C (Android).
 	pairClient := func(tag byte, platform, desc string) (*fakeClientHarness, string) {
-		p := a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-		})
+		p := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 		if !p.Ok {
 			t.Fatalf("StartPairing failed: %+v", p)
 		}
 		h := newFakeClientHarness(t, relay, tag)
-		_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+		joinID := h.startAction(WorkflowRequest{
+			Kind:        WorkflowStartJoinPairing,
+			Server:      "https://relay.example.com",
+			Code:        p.Pairing.Code,
+			Platform:    platform,
+			Description: desc,
 		})
-		joinID := h.startAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-				StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-					Server: "https://relay.example.com", Code: p.Pairing.Code,
-					Platform: platform, Description: desc,
-				},
-			},
-		})
-		_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-		})
+		_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p.Pairing.PairingId})
 		h.pumpPollTicks(5, func() bool { return h.actionResults[joinID] != nil })
-		confID := h.startAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-		})
-		_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-				ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p.Pairing.PairingId, SasConfirmed: true},
-			},
+		confID := h.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p.Pairing.PairingId})
+		_ = a.runAction(WorkflowRequest{
+			Kind:         WorkflowApprovePairing,
+			PairingID:    p.Pairing.PairingId,
+			SASConfirmed: true,
 		})
 		h.pumpPollTicks(5, func() bool { return h.actionResults[confID] != nil })
-		_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-		})
+		_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p.Pairing.PairingId})
 		return h, h.eng.selfDeviceID
 	}
 
@@ -2262,25 +2060,18 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 	a.eng.SetDeviceDirectory(dir)
 
 	// Re-pair the same web browser as a new identity B2 after local storage clear.
-	p2 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	}, dir...)
+	p2 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing}, dir...)
 	b2 := newFakeClientHarness(t, relay, 0x84)
-	_ = b2.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	b2Join := b2.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server: "https://relay.example.com", Code: p2.Pairing.Code,
-				Platform: "web", Description: "Chrome on macOS",
-			},
-		},
+	_ = b2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	b2Join := b2.startAction(WorkflowRequest{
+		Kind:        WorkflowStartJoinPairing,
+		Server:      "https://relay.example.com",
+		Code:        p2.Pairing.Code,
+		Platform:    "web",
+		Description: "Chrome on macOS",
 	})
 	// Authority reveals SAS; then joiner B2 receives REVEALED and uploads encrypted joiner_meta.
-	pollReveal := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}, dir...)
+	pollReveal := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p2.Pairing.PairingId}, dir...)
 	if !pollReveal.Ok || !pollReveal.Pairing.Joined || len(pollReveal.Pairing.SasEmoji) != 4 {
 		t.Fatalf("expected joined SAS on first poll, got %+v", pollReveal)
 	}
@@ -2290,9 +2081,7 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 	}
 
 	// Authority polls again and receives decrypted joiner_meta + replacement candidate (only oldWebID, not self/authority or otherAndroidID).
-	pollMeta := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}, dir...)
+	pollMeta := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p2.Pairing.PairingId}, dir...)
 	if !pollMeta.Ok || !pollMeta.Pairing.JoinerMetaReceived {
 		t.Fatalf("expected joiner_meta received, got %+v", pollMeta.Pairing)
 	}
@@ -2307,17 +2096,12 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 	}
 
 	// Confirm SAS on B2, approve on A with RemoveDeviceIds=[oldWebID].
-	b2Conf := b2.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	})
-	appRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{
-				PairingId:       p2.Pairing.PairingId,
-				SasConfirmed:    true,
-				RemoveDeviceIds: []string{oldWebID},
-			},
-		},
+	b2Conf := b2.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p2.Pairing.PairingId})
+	appRes := a.runAction(WorkflowRequest{
+		Kind:            WorkflowApprovePairing,
+		PairingID:       p2.Pairing.PairingId,
+		SASConfirmed:    true,
+		RemoveDeviceIDs: []string{oldWebID},
 	}, dir...)
 	if !appRes.Ok {
 		t.Fatalf("ApprovePairing failed: %+v", appRes)
@@ -2331,9 +2115,7 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 	if b2.actionResults[b2Conf] == nil || !b2.actionResults[b2Conf].Ok {
 		t.Fatalf("B2 failed to finish registration: %+v", b2.actionResults[b2Conf])
 	}
-	finRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}, dir...)
+	finRes := a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p2.Pairing.PairingId}, dir...)
 	if !finRes.Ok || !finRes.Pairing.Delivered {
 		t.Fatalf("FinishPairingDelivery failed: %+v", finRes)
 	}
@@ -2358,42 +2140,28 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 		{ID: otherAndroidID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Meta: &v1.DeviceMeta{Platform: "android", Description: "Android 14 · Pixel 3"}},
 	}
 	a.eng.SetDeviceDirectory(dir2)
-	p3 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	}, dir2...)
+	p3 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing}, dir2...)
 	b3 := newFakeClientHarness(t, relay, 0x85)
-	_ = b3.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+	_ = b3.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	b3Join := b3.startAction(WorkflowRequest{
+		Kind:        WorkflowStartJoinPairing,
+		Server:      "https://relay.example.com",
+		Code:        p3.Pairing.Code,
+		Platform:    "web",
+		Description: "Chrome on macOS",
 	})
-	b3Join := b3.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server: "https://relay.example.com", Code: p3.Pairing.Code,
-				Platform: "web", Description: "Chrome on macOS",
-			},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p3.Pairing.PairingId}},
-	}, dir2...)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p3.Pairing.PairingId}, dir2...)
 	b3.pumpPollTicks(5, func() bool { return b3.actionResults[b3Join] != nil })
-	pollMeta3 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p3.Pairing.PairingId}},
-	}, dir2...)
+	pollMeta3 := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p3.Pairing.PairingId}, dir2...)
 	if !pollMeta3.Ok || len(pollMeta3.Pairing.ReplacementCandidates) != 1 || pollMeta3.Pairing.ReplacementCandidates[0].DeviceId != b2ID {
 		t.Fatalf("expected b2ID candidate on re-pair, got %+v", pollMeta3.Pairing)
 	}
-	b3Conf := b3.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p3.Pairing.PairingId}},
-	})
-	appRes3 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{
-				PairingId:       p3.Pairing.PairingId,
-				SasConfirmed:    true,
-				RemoveDeviceIds: []string{b2ID},
-			},
-		},
+	b3Conf := b3.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p3.Pairing.PairingId})
+	appRes3 := a.runAction(WorkflowRequest{
+		Kind:            WorkflowApprovePairing,
+		PairingID:       p3.Pairing.PairingId,
+		SASConfirmed:    true,
+		RemoveDeviceIDs: []string{b2ID},
 	}, dir2...)
 	if !appRes3.Ok {
 		t.Fatalf("ApprovePairing (p3) failed: %+v", appRes3)
@@ -2403,9 +2171,7 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 		t.Fatalf("B3 failed to finish registration: %+v", b3.actionResults[b3Conf])
 	}
 	// Complete delivery via ResumePendingOp instead of FinishPairingDelivery!
-	resOp := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ResumePendingOp{ResumePendingOp: &corev1.SecurityActionEmpty{}},
-	}, dir2...)
+	resOp := a.runAction(WorkflowRequest{Kind: WorkflowResumePendingOp}, dir2...)
 	if !resOp.Ok {
 		t.Fatalf("ResumePendingOp failed: %+v", resOp)
 	}
@@ -2420,27 +2186,15 @@ func TestWorkflowPairingReplacementCandidatesAndPostApprovalRemoval(t *testing.T
 func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 	a := newFakeClientHarness(t, relay, 0x91)
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}},
-	})
-	if cont := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}},
-	}); !cont.Ok {
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	if cont := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !cont.Ok {
 		t.Fatalf("ContinueCreation failed: %+v", cont)
 	}
 
 	pairMember := func(seed byte, kind v1.DeviceKind, platform, desc string) string {
-		p := a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-		})
+		p := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 		if kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
 			machEd := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{seed}, 32))
 			machX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed + 1}, 32))
@@ -2457,13 +2211,11 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 			if _, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes); rpcErr != nil {
 				t.Fatalf("machine join failed: %+v", rpcErr)
 			}
-			_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-				Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-			})
-			app := a.runAction(&corev1.SecurityWorkflowActionEvent{
-				Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-					ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p.Pairing.PairingId, SasConfirmed: true},
-				},
+			_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p.Pairing.PairingId})
+			app := a.runAction(WorkflowRequest{
+				Kind:         WorkflowApprovePairing,
+				PairingID:    p.Pairing.PairingId,
+				SASConfirmed: true,
 			})
 			if !app.Ok {
 				t.Fatalf("machine approve failed: %+v", app)
@@ -2473,38 +2225,28 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 				pr.state = v1.PairingState_PAIRING_STATE_DELIVERED
 			}
 			relay.mu.Unlock()
-			_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-				Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-			})
+			_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p.Pairing.PairingId})
 			return machMem.ID
 		}
 		h := newFakeClientHarness(t, relay, seed)
-		_ = h.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+		jID := h.startAction(WorkflowRequest{
+			Kind:        WorkflowStartJoinPairing,
+			Server:      "https://relay.example.com",
+			Code:        p.Pairing.Code,
+			Platform:    platform,
+			Description: desc,
 		})
-		jID := h.startAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-				StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-					Server: "https://relay.example.com", Code: p.Pairing.Code, Platform: platform, Description: desc,
-				},
-			},
-		})
-		_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-		})
+		_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p.Pairing.PairingId})
 		h.pumpPollTicks(5, func() bool { return h.actionResults[jID] != nil })
-		cID := h.startAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-		})
-		_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-				ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p.Pairing.PairingId, SasConfirmed: true},
-			},
+		cID := h.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p.Pairing.PairingId})
+		_ = a.runAction(WorkflowRequest{
+			Kind:         WorkflowApprovePairing,
+			PairingID:    p.Pairing.PairingId,
+			SASConfirmed: true,
 		})
 		h.pumpPollTicks(5, func() bool { return h.actionResults[cID] != nil })
-		_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-		})
+		_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p.Pairing.PairingId})
 		return h.eng.selfDeviceID
 	}
 
@@ -2520,27 +2262,19 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 	}
 	a.eng.SetDeviceDirectory(dir)
 
-	p := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	}, dir...)
+	p := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing}, dir...)
 	joiner := newFakeClientHarness(t, relay, 0x95)
-	_ = joiner.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+	_ = joiner.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	jID := joiner.startAction(WorkflowRequest{
+		Kind:        WorkflowStartJoinPairing,
+		Server:      "https://relay.example.com",
+		Code:        p.Pairing.Code,
+		Platform:    "web",
+		Description: "Chrome on macOS",
 	})
-	jID := joiner.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server: "https://relay.example.com", Code: p.Pairing.Code, Platform: "web", Description: "Chrome on macOS",
-			},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-	}, dir...)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p.Pairing.PairingId}, dir...)
 	joiner.pumpPollTicks(5, func() bool { return joiner.actionResults[jID] != nil })
-	pollMeta := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p.Pairing.PairingId}},
-	}, dir...)
+	pollMeta := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p.Pairing.PairingId}, dir...)
 	if !pollMeta.Ok || len(pollMeta.Pairing.ReplacementCandidates) != 1 || pollMeta.Pairing.ReplacementCandidates[0].DeviceId != oldWebID {
 		t.Fatalf("expected only oldWebID candidate, got %+v", pollMeta.Pairing)
 	}
@@ -2559,14 +2293,11 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 		{"mixed_valid_and_invalid", []string{oldWebID, machineID}},
 	}
 	for _, tc := range invalidCases {
-		res := a.runAction(&corev1.SecurityWorkflowActionEvent{
-			Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-				ApprovePairing: &corev1.SecurityApprovePairingAction{
-					PairingId:       p.Pairing.PairingId,
-					SasConfirmed:    true,
-					RemoveDeviceIds: tc.ids,
-				},
-			},
+		res := a.runAction(WorkflowRequest{
+			Kind:            WorkflowApprovePairing,
+			PairingID:       p.Pairing.PairingId,
+			SASConfirmed:    true,
+			RemoveDeviceIDs: tc.ids,
 		}, dir...)
 		if res.Ok {
 			t.Fatalf("%s: expected ApprovePairing to reject invalid removeDeviceIds %v", tc.name, tc.ids)
@@ -2579,14 +2310,11 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 		}
 	}
 
-	okRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{
-				PairingId:       p.Pairing.PairingId,
-				SasConfirmed:    true,
-				RemoveDeviceIds: []string{oldWebID},
-			},
-		},
+	okRes := a.runAction(WorkflowRequest{
+		Kind:            WorkflowApprovePairing,
+		PairingID:       p.Pairing.PairingId,
+		SASConfirmed:    true,
+		RemoveDeviceIDs: []string{oldWebID},
 	}, dir...)
 	if !okRes.Ok {
 		t.Fatalf("expected valid candidate subset approval to succeed, got %+v", okRes)
@@ -2596,55 +2324,34 @@ func TestApprovePairingRejectsInvalidRemoveDeviceIDs(t *testing.T) {
 func TestPairingOldDeviceRemovalFailurePersistsAndResumesAcrossRestart(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 	a := newFakeClientHarness(t, relay, 0xa1)
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PrepareCreation{
-			PrepareCreation: &corev1.SecurityPrepareCreationAction{Server: "https://relay.example.com"},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved{ConfirmCreationCodeSaved: &corev1.SecurityActionEmpty{}},
-	})
-	if cont := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ContinueCreation{ContinueCreation: &corev1.SecurityStringAction{}},
-	}); !cont.Ok {
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	if cont := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !cont.Ok {
 		t.Fatalf("ContinueCreation failed: %+v", cont)
 	}
 
 	// Enroll old Android device.
-	p1 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	})
+	p1 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
 	oldPhone := newFakeClientHarness(t, relay, 0xa2)
-	_ = oldPhone.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+	_ = oldPhone.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	j1 := oldPhone.startAction(WorkflowRequest{
+		Kind:        WorkflowStartJoinPairing,
+		Server:      "https://relay.example.com",
+		Code:        p1.Pairing.Code,
+		Platform:    "android",
+		Description: "Android 14 · Pixel 9",
 	})
-	j1 := oldPhone.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server: "https://relay.example.com", Code: p1.Pairing.Code,
-				Platform: "android", Description: "Android 14 · Pixel 9",
-			},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p1.Pairing.PairingId}},
-	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p1.Pairing.PairingId})
 	oldPhone.pumpPollTicks(5, func() bool { return oldPhone.actionResults[j1] != nil })
-	c1 := oldPhone.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p1.Pairing.PairingId}},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{PairingId: p1.Pairing.PairingId, SasConfirmed: true},
-		},
+	c1 := oldPhone.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p1.Pairing.PairingId})
+	_ = a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    p1.Pairing.PairingId,
+		SASConfirmed: true,
 	})
 	oldPhone.pumpPollTicks(5, func() bool { return oldPhone.actionResults[c1] != nil })
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p1.Pairing.PairingId}},
-	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p1.Pairing.PairingId})
 	oldPhoneID := oldPhone.eng.selfDeviceID
 
 	// Re-pair same Pixel 9 model (inactive >24h -> DefaultSelected=true).
@@ -2653,43 +2360,29 @@ func TestPairingOldDeviceRemovalFailurePersistsAndResumesAcrossRestart(t *testin
 		{ID: oldPhoneID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, LastSeenMs: a.nowMs - 2*dayMs, Meta: &v1.DeviceMeta{Platform: "android", Description: "Android 14 · Pixel 9"}},
 	}
 	a.eng.SetDeviceDirectory(dir)
-	p2 := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartPairing{StartPairing: &corev1.SecurityStartPairingAction{}},
-	}, dir...)
+	p2 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing}, dir...)
 	newPhone := newFakeClientHarness(t, relay, 0xa3)
-	_ = newPhone.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+	_ = newPhone.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	j2 := newPhone.startAction(WorkflowRequest{
+		Kind:        WorkflowStartJoinPairing,
+		Server:      "https://relay.example.com",
+		Code:        p2.Pairing.Code,
+		Platform:    "android",
+		Description: "Android 15 · Pixel 9",
 	})
-	j2 := newPhone.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_StartJoinPairing{
-			StartJoinPairing: &corev1.SecurityStartJoinPairingAction{
-				Server: "https://relay.example.com", Code: p2.Pairing.Code,
-				Platform: "android", Description: "Android 15 · Pixel 9",
-			},
-		},
-	})
-	_ = a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}, dir...)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p2.Pairing.PairingId}, dir...)
 	newPhone.pumpPollTicks(5, func() bool { return newPhone.actionResults[j2] != nil })
-	pollMeta := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_PollPairing{PollPairing: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}, dir...)
+	pollMeta := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p2.Pairing.PairingId}, dir...)
 	if !pollMeta.Ok || len(pollMeta.Pairing.ReplacementCandidates) != 1 || !pollMeta.Pairing.ReplacementCandidates[0].DefaultSelected {
 		t.Fatalf("expected DefaultSelected=true for inactive specific Android model, got %+v", pollMeta.Pairing)
 	}
 
-	c2 := newPhone.startAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ConfirmJoinSas{ConfirmJoinSas: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	})
-	appRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ApprovePairing{
-			ApprovePairing: &corev1.SecurityApprovePairingAction{
-				PairingId:       p2.Pairing.PairingId,
-				SasConfirmed:    true,
-				RemoveDeviceIds: []string{oldPhoneID},
-			},
-		},
+	c2 := newPhone.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p2.Pairing.PairingId})
+	appRes := a.runAction(WorkflowRequest{
+		Kind:            WorkflowApprovePairing,
+		PairingID:       p2.Pairing.PairingId,
+		SASConfirmed:    true,
+		RemoveDeviceIDs: []string{oldPhoneID},
 	}, dir...)
 	if !appRes.Ok {
 		t.Fatalf("ApprovePairing failed: %+v", appRes)
@@ -2702,9 +2395,7 @@ func TestPairingOldDeviceRemovalFailurePersistsAndResumesAcrossRestart(t *testin
 	relay.failNextCode = connectCodeUnavailable
 	relay.mu.Unlock()
 
-	finRes := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_FinishPairingDelivery{FinishPairingDelivery: &corev1.SecurityStringAction{Value: p2.Pairing.PairingId}},
-	}, dir...)
+	finRes := a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p2.Pairing.PairingId}, dir...)
 	if !finRes.Ok || !finRes.Pairing.Delivered {
 		t.Fatalf("expected pairing delivery to still succeed despite old-device removal failure, got %+v", finRes)
 	}
@@ -2716,26 +2407,20 @@ func TestPairingOldDeviceRemovalFailurePersistsAndResumesAcrossRestart(t *testin
 	}
 	// Notice and pending list must persist inside the encrypted security record across restart.
 	a.restart("https://relay.example.com", false)
-	boot := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
-	})
+	boot := a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
 	if !boot.Ok || len(boot.Status.PendingRemoveDeviceIds) != 1 || boot.Status.PendingRemoveDeviceIds[0] != oldPhoneID {
 		t.Fatalf("expected PendingRemoveDeviceIds persisted across restart, got %+v", boot.Status)
 	}
 
 	// Resuming pending operations after restart must automatically finish removing oldPhoneID and clear the notice.
-	resumed := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_ResumePendingOp{ResumePendingOp: &corev1.SecurityActionEmpty{}},
-	})
+	resumed := a.runAction(WorkflowRequest{Kind: WorkflowResumePendingOp})
 	if !resumed.Ok {
 		t.Fatalf("ResumePendingOp after restart failed: %+v", resumed)
 	}
 	if _, live := a.eng.head.Core.Member(oldPhoneID); live {
 		t.Fatalf("expected oldPhoneID to be removed after restart resume")
 	}
-	st := a.runAction(&corev1.SecurityWorkflowActionEvent{
-		Action: &corev1.SecurityWorkflowActionEvent_GetStatus{GetStatus: &corev1.SecurityActionEmpty{}},
-	})
+	st := a.runAction(WorkflowRequest{Kind: WorkflowGetStatus})
 	if len(st.Status.PendingRemoveDeviceIds) != 0 {
 		t.Fatalf("expected PendingRemoveDeviceIds cleared after successful removal, got %+v", st.Status)
 	}

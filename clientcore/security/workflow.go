@@ -191,7 +191,7 @@ func (e *rpcError) isResumeRegFallbackLogin() bool {
 }
 
 type codeDraft struct {
-	kind             string // "state" (recovery rotation) or "offer"
+	kind             PendingOpKind // PendingOpKindState (recovery rotation) or PendingOpKindOffer
 	parent           [32]byte
 	recoveryEd       []byte
 	storagePersisted bool
@@ -362,6 +362,8 @@ type workflowState struct {
 	joinPairings map[string]*joinerPairingSession
 	activePoll   *activePoll
 
+	emitEffect  map[uint64]int
+	completed   []WorkflowResult
 	entropyWait []entropyTaskWait
 	seqCounter  uint64
 }
@@ -374,6 +376,7 @@ func (e *Engine) ensureWF() *workflowState {
 			publicProfiles: make(map[string]*PersistedPublicProfile),
 			initPairings:   make(map[string]*initiatorPairingSession),
 			joinPairings:   make(map[string]*joinerPairingSession),
+			emitEffect:     make(map[uint64]int),
 		}
 	}
 	return e.wf
@@ -687,14 +690,14 @@ func unpackProtoStates(list []*v1.SecurityState) ([][]byte, [][]byte, error) {
 }
 
 //go:noinline
-func (e *Engine) emitActionResult(actionID uint64, res *corev1.SecurityWorkflowResultEffect, err error) {
+func (e *Engine) emitActionResult(actionID uint64, res *WorkflowResult, err error) {
 	if actionID == 0 {
 		return
 	}
 	if res == nil {
-		res = &corev1.SecurityWorkflowResultEffect{}
+		res = &WorkflowResult{}
 	}
-	res.ActionId, res.Status, res.Ok = actionID, e.BuildWorkflowStatus(), err == nil
+	res.ID, res.Status, res.Ok = actionID, e.BuildWorkflowStatus(), err == nil
 	var meta WorkflowMeta
 	if res.ExitAdvice != nil {
 		switch {
@@ -707,12 +710,21 @@ func (e *Engine) emitActionResult(actionID uint64, res *corev1.SecurityWorkflowR
 		}
 	}
 	if err != nil {
-		var code corev1.SecurityErrorCode
-		meta, code, res.Retryable, res.Uncertain, res.ErrorAction = classifyWorkflowError(err, meta)
-		res.StructuredErrorCode = code
+		meta, res.ErrorCode, res.Retryable, res.Uncertain, res.ErrorAction = classifyWorkflowError(err, meta)
 	}
-	e.recordWorkflowMeta(actionID, meta)
-	e.out = append(e.out, &corev1.Effect{Effect: &corev1.Effect_SecurityWorkflowResult{SecurityWorkflowResult: res}})
+	res.Meta = meta
+	wf := e.ensureWF()
+	if n := wf.emitEffect[actionID]; n > 0 {
+		if n == 1 {
+			delete(wf.emitEffect, actionID)
+		} else {
+			wf.emitEffect[actionID] = n - 1
+		}
+		e.recordWorkflowMeta(actionID, meta)
+		e.out = append(e.out, &corev1.Effect{Effect: &corev1.Effect_SecurityWorkflowResult{SecurityWorkflowResult: res.ToProtoEffect()}})
+		return
+	}
+	wf.completed = append(wf.completed, *res)
 }
 
 //go:noinline
@@ -783,7 +795,7 @@ func (e *Engine) BuildWorkflowStatus() *corev1.SecurityWorkflowStatus {
 
 	if op := wf.pendingOp; op != nil {
 		sum := &corev1.SecurityPendingOpSummary{
-			Kind: op.Kind, Phase: op.Phase, Action: op.Action, CodeSaved: op.CodeSaved,
+			Kind: string(op.Kind), Phase: string(op.Phase), Action: string(op.Action), CodeSaved: op.CodeSaved,
 			Signed: len(op.Signed) > 0, HasDelivery: len(op.Delivery) > 0, Rejected: op.OfferRejected,
 			TargetDeviceId: op.TargetDeviceID, Server: op.Server,
 		}
@@ -840,108 +852,107 @@ func (e *Engine) HandleSecurityPollTick(nowMs int64) []*corev1.Effect {
 	return e.DrainEffects()
 }
 
-// HandleWorkflowAction routes UI/sync security workflow requests into Core state machines.
-func (e *Engine) HandleWorkflowAction(nowMs int64, ev *corev1.SecurityWorkflowActionEvent, devices []DeviceOfferInfo, onStateChanged func()) []*corev1.Effect {
+// RunWorkflow routes typed Go security workflow requests into Core state machines.
+// In-process callers receive completions via DrainWorkflowResults/TakeWorkflowResult;
+// external shell bridges set req.EmitEffect=true to emit Effect_SecurityWorkflowResult.
+func (e *Engine) RunWorkflow(nowMs int64, req WorkflowRequest, devices []DeviceOfferInfo) []*corev1.Effect {
 	e.touchNow(nowMs)
 	wf := e.ensureWF()
-	if onStateChanged != nil {
-		wf.onStateChanged = onStateChanged
-	}
 	if devices != nil {
 		wf.devicesSnap = slices.Clone(devices)
 	}
-	if ev == nil {
-		return nil
+	aid := req.ID
+	if aid != 0 && req.EmitEffect {
+		wf.emitEffect[aid]++
 	}
-	aid := ev.ActionId
-	switch a := ev.Action.(type) {
-	case *corev1.SecurityWorkflowActionEvent_Bootstrap:
+	switch req.Kind {
+	case WorkflowBootstrap:
 		e.readBootstrapStorage(&bootstrapTask{actionID: aid})
-	case *corev1.SecurityWorkflowActionEvent_DismissUpgradeNotice:
+	case WorkflowDismissUpgradeNotice:
 		wf.legacyRepairNotice = false
 		e.emitActionResult(aid, nil, nil)
 		e.emitStatusChanged()
-	case *corev1.SecurityWorkflowActionEvent_GetStatus:
+	case WorkflowGetStatus:
 		e.emitActionResult(aid, nil, nil)
-	case *corev1.SecurityWorkflowActionEvent_SyncNow:
-		e.syncStates(a.SyncNow.GetTouch(), a.SyncNow.GetAuthToken(), actionTarget(aid, targetActionStatus))
-	case *corev1.SecurityWorkflowActionEvent_RenewLease:
-		e.runOpTask(aid, true, &renewLeaseTask{force: a.RenewLease.GetFlag()})
-	case *corev1.SecurityWorkflowActionEvent_ResumePendingOp:
+	case WorkflowSyncNow:
+		e.syncStates(req.Touch, req.AuthToken, actionTarget(aid, targetActionStatus))
+	case WorkflowRenewLease:
+		e.runOpTask(aid, true, &renewLeaseTask{force: req.Force})
+	case WorkflowResumePendingOp:
 		e.runOpTask(aid, true, &resumePendingTask{includePendingRemovals: true})
-	case *corev1.SecurityWorkflowActionEvent_DiscardPendingOp:
-		e.runOpTask(aid, true, &discardPendingTask{acknowledgePublished: a.DiscardPendingOp.GetFlag()})
-	case *corev1.SecurityWorkflowActionEvent_PrepareCreation:
-		e.runOpTask(aid, true, &prepareCreationTask{rawServer: a.PrepareCreation.GetServer(), storagePersisted: a.PrepareCreation.GetStoragePersisted()})
-	case *corev1.SecurityWorkflowActionEvent_ConfirmCreationCodeSaved:
+	case WorkflowDiscardPendingOp:
+		e.runOpTask(aid, true, &discardPendingTask{acknowledgePublished: req.AckPublished})
+	case WorkflowPrepareCreation:
+		e.runOpTask(aid, true, &prepareCreationTask{rawServer: req.Server, storagePersisted: req.StoragePersisted})
+	case WorkflowConfirmCreationCodeSaved:
 		e.runOpTask(aid, true, &confirmOpSavedTask{kind: PendingOpKindCreate})
-	case *corev1.SecurityWorkflowActionEvent_ContinueCreation:
-		e.runOpTask(aid, true, &continueCreationTask{setupToken: a.ContinueCreation.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_AdoptCreationWithoutCode:
+	case WorkflowContinueCreation:
+		e.runOpTask(aid, true, &continueCreationTask{setupToken: req.SetupToken})
+	case WorkflowAdoptCreationWithoutCode:
 		e.runOpTask(aid, true, &adoptCreationWithoutCodeTask{})
-	case *corev1.SecurityWorkflowActionEvent_RemoveDevice:
-		e.runOpTask(aid, true, &removeDeviceTask{id: a.RemoveDevice.GetDeviceId()})
-	case *corev1.SecurityWorkflowActionEvent_DeleteMachineRecords:
-		e.runOpTask(aid, true, &deleteMachineRecordsTask{machineID: a.DeleteMachineRecords.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_DeleteAccount:
+	case WorkflowRemoveDevice:
+		e.runOpTask(aid, true, &removeDeviceTask{id: req.DeviceID})
+	case WorkflowDeleteMachineRecords:
+		e.runOpTask(aid, true, &deleteMachineRecordsTask{machineID: req.DeviceID})
+	case WorkflowDeleteAccount:
 		e.runOpTask(aid, true, &deleteAccountTask{})
-	case *corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation:
+	case WorkflowPrepareRecoveryRotation:
 		e.runOpTask(aid, true, &prepareCodeTask{kind: PendingOpKindState})
-	case *corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation:
+	case WorkflowConfirmRecoveryRotation:
 		e.runOpTask(aid, true, &confirmCodeTask{kind: PendingOpKindState})
-	case *corev1.SecurityWorkflowActionEvent_PrepareHandoffCode:
-		e.runOpTask(aid, true, &prepareCodeTask{kind: PendingOpKindOffer, storagePersisted: a.PrepareHandoffCode.GetFlag()})
-	case *corev1.SecurityWorkflowActionEvent_PublishHandoffOffer:
+	case WorkflowPrepareHandoffCode:
+		e.runOpTask(aid, true, &prepareCodeTask{kind: PendingOpKindOffer, storagePersisted: req.StoragePersisted})
+	case WorkflowPublishHandoffOffer:
 		e.runOpTask(aid, true, &confirmCodeTask{kind: PendingOpKindOffer})
-	case *corev1.SecurityWorkflowActionEvent_HandoffAuthority:
-		e.runOpTask(aid, true, &handoffAuthorityTask{incomingID: a.HandoffAuthority.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_ListHandoffCandidates:
+	case WorkflowHandoffAuthority:
+		e.runOpTask(aid, true, &handoffAuthorityTask{incomingID: req.DeviceID})
+	case WorkflowListHandoffCandidates:
 		e.listHandoffCandidatesOp(aid)
-	case *corev1.SecurityWorkflowActionEvent_CompleteAccountPublicProfile:
-		e.runOpTask(aid, true, &completeAccountPublicProfileTask{rawServer: a.CompleteAccountPublicProfile.GetServer(), code: a.CompleteAccountPublicProfile.GetCode()})
-	case *corev1.SecurityWorkflowActionEvent_StartPairing:
-		e.runOpTask(aid, true, &startPairingTask{webOrigin: a.StartPairing.GetWebOrigin(), replacesDeviceID: a.StartPairing.GetReplacesDeviceId()})
-	case *corev1.SecurityWorkflowActionEvent_PollPairing:
-		e.runOpTask(aid, true, &pollPairingInitiatorTask{pairingID: a.PollPairing.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_ApprovePairing:
+	case WorkflowCompleteAccountPublicProfile:
+		e.runOpTask(aid, true, &completeAccountPublicProfileTask{rawServer: req.Server, code: req.Code})
+	case WorkflowStartPairing:
+		e.runOpTask(aid, true, &startPairingTask{webOrigin: req.WebOrigin, replacesDeviceID: req.ReplacesDeviceID})
+	case WorkflowPollPairing:
+		e.runOpTask(aid, true, &pollPairingInitiatorTask{pairingID: req.PairingID})
+	case WorkflowApprovePairing:
 		e.runOpTask(aid, true, &approvePairingTask{
-			pairingID:       a.ApprovePairing.GetPairingId(),
-			sasConfirmed:    a.ApprovePairing.GetSasConfirmed(),
-			removeDeviceIDs: slices.Clone(a.ApprovePairing.GetRemoveDeviceIds()),
+			pairingID:       req.PairingID,
+			sasConfirmed:    req.SASConfirmed,
+			removeDeviceIDs: slices.Clone(req.RemoveDeviceIDs),
 		})
-	case *corev1.SecurityWorkflowActionEvent_FinishPairingDelivery:
-		e.runOpTask(aid, true, &finishPairingDeliveryTask{pairingID: a.FinishPairingDelivery.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_CancelPairing:
-		e.runOpTask(aid, false, &cancelPairingInitiatorTask{pairingID: a.CancelPairing.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_StartJoinPairing:
-		e.startJoinPairingAction(aid, a.StartJoinPairing)
-	case *corev1.SecurityWorkflowActionEvent_ConfirmJoinSas:
-		e.confirmJoinSasAction(aid, a.ConfirmJoinSas.GetValue())
-	case *corev1.SecurityWorkflowActionEvent_CancelJoinPairing:
-		e.cancelJoinPairingAction(aid, a.CancelJoinPairing.GetValue())
-	case *corev1.SecurityWorkflowActionEvent_PrepareEmergencyRecovery:
-		e.runOpTask(aid, true, &prepareEmergencyRecoveryTask{rawServer: a.PrepareEmergencyRecovery.GetServer(), code: a.PrepareEmergencyRecovery.GetCode()})
-	case *corev1.SecurityWorkflowActionEvent_ContinueRecoverySigning:
-		e.runOpTask(aid, true, &continueRecoverySigningTask{oldCode: a.ContinueRecoverySigning.GetValue()})
-	case *corev1.SecurityWorkflowActionEvent_ConfirmRecoveryCodeSaved:
+	case WorkflowFinishPairingDelivery:
+		e.runOpTask(aid, true, &finishPairingDeliveryTask{pairingID: req.PairingID})
+	case WorkflowCancelPairing:
+		e.runOpTask(aid, false, &cancelPairingInitiatorTask{pairingID: req.PairingID})
+	case WorkflowStartJoinPairing:
+		e.startJoinPairingAction(aid, req)
+	case WorkflowConfirmJoinSAS:
+		e.confirmJoinSasAction(aid, req.PairingID)
+	case WorkflowCancelJoinPairing:
+		e.cancelJoinPairingAction(aid, req.PairingID)
+	case WorkflowPrepareEmergencyRecovery:
+		e.runOpTask(aid, true, &prepareEmergencyRecoveryTask{rawServer: req.Server, code: req.Code})
+	case WorkflowContinueRecoverySigning:
+		e.runOpTask(aid, true, &continueRecoverySigningTask{oldCode: req.Code})
+	case WorkflowConfirmRecoveryCodeSaved:
 		e.runOpTask(aid, true, &confirmOpSavedTask{kind: PendingOpKindRecovery})
-	case *corev1.SecurityWorkflowActionEvent_ResumeRecovery:
+	case WorkflowResumeRecovery:
 		e.runOpTask(aid, true, &resumeRecoveryTask{})
-	case *corev1.SecurityWorkflowActionEvent_CompleteRecovery:
+	case WorkflowCompleteRecovery:
 		e.runOpTask(aid, true, &completeRecoveryTask{})
-	case *corev1.SecurityWorkflowActionEvent_DiscardUnsignedRecovery:
+	case WorkflowDiscardUnsignedRecovery:
 		e.runOpTask(aid, true, &discardUnsignedRecoveryTask{})
-	case *corev1.SecurityWorkflowActionEvent_DiscardRejectedRecovery:
+	case WorkflowDiscardRejectedRecovery:
 		e.runOpTask(aid, true, &discardRejectedRecoveryTask{})
-	case *corev1.SecurityWorkflowActionEvent_CheckExitAdvice:
+	case WorkflowCheckExitAdvice:
 		e.checkExitAdviceOp(aid)
-	case *corev1.SecurityWorkflowActionEvent_ClearSecurity:
+	case WorkflowClearSecurity:
 		e.startClearLocalSecurity(actionTarget(aid, targetAction), true)
-	case *corev1.SecurityWorkflowActionEvent_UpdateDeviceMeta:
-		e.updateDeviceMetaOp(aid, a.UpdateDeviceMeta)
-	case *corev1.SecurityWorkflowActionEvent_CheckRetainedDenied:
+	case WorkflowUpdateDeviceMeta:
+		e.updateDeviceMetaOp(aid, req)
+	case WorkflowCheckRetainedDenied:
 		e.checkRetainedDeniedOp(aid)
-	case *corev1.SecurityWorkflowActionEvent_RepublishRecoveryObjects:
+	case WorkflowRepublishRecoveryObjects:
 		e.republishRecoveryObjects(actionTarget(aid, targetActionStatus))
 	default:
 		e.emitActionResult(aid, nil, devicesec.ErrInvalid)

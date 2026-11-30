@@ -1240,17 +1240,18 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 		})
 		st := c.m.sync.SecurityEngine().BuildWorkflowStatus()
 		eng := c.m.sync.SecurityEngine()
-		effs := eng.HandleWorkflowAction(10_020, &corev1.SecurityWorkflowActionEvent{
-			ActionId: 42,
-			Action:   &corev1.SecurityWorkflowActionEvent_DiscardPendingOp{DiscardPendingOp: &corev1.SecurityBoolAction{Flag: ack}},
-		}, nil, nil)
+		effs := eng.RunWorkflow(10_020, security.WorkflowRequest{
+			ID:           42,
+			Kind:         security.WorkflowDiscardPendingOp,
+			AckPublished: ack,
+		}, nil)
 		for _, eff := range effs {
 			if se := eff.GetSecurityStorage(); se != nil && se.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_DELETE_CAS && se.Bucket == corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION {
 				return st, true
 			}
-			if res := eff.GetSecurityWorkflowResult(); res != nil && res.ActionId == 42 {
-				return st, res.Ok
-			}
+		}
+		if res, ok := eng.TakeWorkflowResult(42); ok {
+			return st, res.Ok
 		}
 		return st, false
 	}
@@ -2853,5 +2854,72 @@ func TestAccountSecurityReturnToOverviewPreservesSuccessNotice(t *testing.T) {
 	})
 	if sc.ui.SecSuccessNotice != nil {
 		t.Fatalf("expected SecSuccessNotice cleared when entering ROTATE_RECOVERY, got %+v", sc.ui.SecSuccessNotice)
+	}
+}
+
+func TestExternalSecurityActionAndInternalUIWorkflowActionIDsStayDisjoint(t *testing.T) {
+	c := New()
+	recBytes, devEdPub, devXPub, _, _ := bootstrapCoreToReady(t, c, "https://acct-a.example.com", "en", 10_000)
+	c.m.sync.SecurityEngine().SetAuthToken("secret-token-acct-a", 10_000+7*86_400_000)
+
+	// Shell SecurityClient starts an async SyncNow at ActionId=1 (which emits RelayRpc and stays in flight).
+	extBatch := c.Dispatch(&corev1.Event{
+		NowMs: 10_100,
+		Event: &corev1.Event_SecurityAction{
+			SecurityAction: &corev1.SecurityWorkflowActionEvent{
+				ActionId: 1,
+				Action:   &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}},
+			},
+		},
+	})
+	for _, eff := range extBatch.Effects {
+		if eff.GetSecurityWorkflowResult() != nil {
+			t.Fatalf("async external SyncNow should not settle immediately: %+v", eff)
+		}
+	}
+	// While ActionId=1 is in flight for the shell, an internal app UI workflow runs its first op
+	// and settles its storage read. It must allocate in [internalSecActionBase, ...) and never
+	// steal the shell's emitEffect[1] slot.
+	uiBatch := c.Dispatch(&corev1.Event{
+		NowMs: 10_200,
+		Event: &corev1.Event_ExitRequest{
+			ExitRequest: &corev1.ExitRequestAction{
+				Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
+				Server: "https://acct-a.example.com",
+			},
+		},
+	})
+	check1 := findStorageEffect(uiBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+	if check1 == nil {
+		t.Fatal("expected READ_BOOTSTRAP for CheckExitAdvice")
+	}
+	settledUI := c.Dispatch(&corev1.Event{
+		NowMs: 10_205,
+		Event: &corev1.Event_SecurityStorageResult{
+			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+				OpId:        check1.OpId,
+				HasDeviceEd: true,
+				DeviceEdPub: devEdPub,
+				HasDeviceX:  true,
+				DeviceXPub:  devXPub,
+				Entries: []*corev1.SecurityStorageEntry{{
+					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
+					Key:      "record",
+					Revision: "1",
+					Data:     recBytes,
+				}},
+			},
+		},
+	})
+	for _, eff := range settledUI.Effects {
+		if r := eff.GetSecurityWorkflowResult(); r != nil {
+			t.Fatalf("internal UI workflow leaked SecurityWorkflowResultEffect: %+v", r)
+		}
+	}
+	if exView := mustViewExitConfirm(t, c); exView.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM {
+		t.Fatalf("internal UI workflow callback did not settle ExitConfirm: step=%v", exView.Step)
+	}
+	if !c.m.sync.SecurityEngine().HasPendingEffectRoute(1) {
+		t.Fatal("expected external ActionId=1 emitEffect slot to remain intact")
 	}
 }

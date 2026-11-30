@@ -304,7 +304,7 @@ func (t *prepareEmergencyRecoveryTask) step(e *Engine, ev *secEvent) error {
 		e.startSignRecoveryDraft(ev.op, seed, t.fgGen, parentTarget(t, 0))
 		zeroBytes(seed[:])
 	case prepRecSigned:
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			RecoveryCode: t.newCode,
 		})
 	}
@@ -516,7 +516,7 @@ func (t *continueRecoverySigningTask) step(e *Engine, ev *secEvent) error {
 		nextOp.Phase, nextOp.Recovery, t.recoveryID, t.readyMs, t.stage = PendingOpPhasePublished, &nextDraft, sr.RecoveryId, int64(sr.ReadyMs), contRecSave
 		e.saveOperationCAS(t.op, &nextOp, parentTarget(t, 0))
 	case contRecSave:
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			Recovery: &corev1.SecurityRecoveryInfo{
 				RecoveryId:    t.recoveryID,
 				RecoveryPhase: corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING,
@@ -568,7 +568,7 @@ func (t *resumeRecoveryTask) step(e *Engine, ev *secEvent) error {
 				e.waitRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_SUBMIT_RECOVERY, op.Server, "", op.Signed, t, 0)
 				return nil
 			}
-			e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{ResumedDraft: true, CodeSaved: op.CodeSaved})
+			e.okTarget(t.target, &WorkflowResult{ResumedDraft: true, CodeSaved: op.CodeSaved})
 			return nil
 		}
 		t.fetchContext(e, op)
@@ -595,13 +595,13 @@ func (t *resumeRecoveryTask) step(e *Engine, ev *secEvent) error {
 			e.saveOperationCAS(t.op, &nextOp, parentTarget(t, 0))
 			return nil
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			ResumedDraft: true, CodeSaved: t.op.CodeSaved,
 			Recovery: &corev1.SecurityRecoveryInfo{RecoveryId: draft.RecoveryID, RecoveryPhase: t.phase, ReadyMs: draft.ReadyMs},
 		})
 	case resumeRecSaveReady:
 		saved := ev.op
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			ResumedDraft: true, CodeSaved: saved.CodeSaved,
 			Recovery: &corev1.SecurityRecoveryInfo{RecoveryId: saved.Recovery.RecoveryID, RecoveryPhase: t.phase, ReadyMs: saved.Recovery.ReadyMs},
 		})
@@ -849,7 +849,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 	case compRecApply:
 		e.fireNotifyRecord(t.rec, t.finalHead, t.rev)
 		e.republishRecoveryObjects(taskTarget{})
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{
+		e.okTarget(t.target, &WorkflowResult{
 			AccountAdopted: &corev1.SecurityAccountAdopted{Server: t.op.Server, DeviceId: t.op.MemberID, AccountId: t.pin.Account},
 		})
 	}

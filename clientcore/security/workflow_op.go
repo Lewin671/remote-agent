@@ -171,7 +171,7 @@ func (t *opCASTask) step(e *Engine, ev *secEvent) error {
 
 type confirmOpSavedTask struct {
 	taskBase
-	kind string
+	kind PendingOpKind
 }
 
 func (t *confirmOpSavedTask) step(e *Engine, ev *secEvent) error {
@@ -184,7 +184,7 @@ func (t *confirmOpSavedTask) step(e *Engine, ev *secEvent) error {
 			e.startAdoptCreationOp(ev.op, t.target)
 			return nil
 		}
-		e.okTarget(t.target, &corev1.SecurityWorkflowResultEffect{CodeSaved: true})
+		e.okTarget(t.target, &WorkflowResult{CodeSaved: true})
 		return nil
 	}
 	if err := e.checkFG(t.fgGen); err != nil {
