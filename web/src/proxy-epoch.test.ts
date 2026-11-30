@@ -38,19 +38,29 @@ test.each([true,false])("proxy-only command uses effective API origin (cached=%s
   forward:async(q:{command:Envelope;relayEpoch:string})=>{
    calls++;expect(q.relayEpoch).toBe("proxied-epoch");
    const header=parseTestHeader(new Uint8Array(q.command.securityHeader));
-   return {result:await r.seal({kind:6,requestId:header.request},CommandResultSchema,create(CommandResultSchema))};
+   const { ListDirectoriesResponseSchema } = await import("./gen/remoteagent/v1/local_pb");
+   return {result:await r.seal({kind:6,requestId:header.request},CommandResultSchema,create(CommandResultSchema,{
+    kind:{case:"listDirectories",value:create(ListDirectoriesResponseSchema,{path:"/home/dev",dirs:["repo"]})},
+   }))};
   },
  };
  try {
-  const { ConnProbeState } = await import("./gen/remoteagent/core/v1/settings_view_pb");
   r.start();
   await vi.waitFor(()=>expect(remoteConnState(r)).toBe("online"));
   await vi.waitFor(()=>expect(getCoreHost(r).viewSettings().machines.length).toBe(1));
   expect(apiBase(r.account.server)).toBe(page);
-  getCoreHost(r).startConnCheck();
-  getCoreHost(r).reportConnCheckStatus(ConnProbeState.WORKING, 5);
-  await vi.waitFor(()=>expect(calls).toBeGreaterThanOrEqual(1));
-  getCoreHost(r).stopConnCheck();
+  const host = getCoreHost(r);
+  host.projectOpenDirPicker(false, r.machine, "/", "epoch-probe");
+  await vi.waitFor(()=>{
+   const proj = host.viewProject("", true, 30, "", "epoch-probe");
+   const dp = proj.manage?.dirPicker;
+   expect(dp?.open).toBe(true);
+   expect(dp?.loading).toBe(false);
+   expect(dp?.error).toBeUndefined();
+   expect(dp?.currentPath).toBe("/home/dev");
+  });
+  host.projectCloseDirPicker("epoch-probe");
+  expect(calls).toBe(1);
   expect(healthzCalls).toEqual(warm ? [] : [page + "/healthz"]);
  } finally {await r.dispose();}
 });

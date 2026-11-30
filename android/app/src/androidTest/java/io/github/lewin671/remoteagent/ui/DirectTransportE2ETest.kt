@@ -351,21 +351,20 @@ class DirectTransportE2ETest {
             waitText("ms", 15_000)
             ui.onNodeWithText("完成").performClick()
 
+            var probeSeq = 0
             suspend fun probeMachine() {
-                remote.coreHost.startConnCheck()
-                remote.coreHost.reportConnCheckStatus(ConnProbeState.CONN_PROBE_STATE_WORKING, 1)
-                val deadline = System.currentTimeMillis() + 15_000
-                while (System.currentTimeMillis() < deadline) {
-                    val done = remote.coreHost.snapshotSettingsView().machinesList.any {
-                        it.machineId == machineId &&
-                            it.hasLatency() &&
-                            it.latency.state != MachineLatencyState.MACHINE_LATENCY_STATE_NOT_CHECKED &&
-                            it.latency.state != MachineLatencyState.MACHINE_LATENCY_STATE_MEASURING
+                val key = "e2e-read-${++probeSeq}"
+                remote.coreHost.openDirPicker(key, machineId = machineId, path = "/", forNewTask = false)
+                try {
+                    val dp = kotlinx.coroutines.withTimeout(15_000) {
+                        remote.coreHost.watchDirPicker(key).first { it.open && !it.loading }
                     }
-                    if (done) break
-                    delay(50)
+                    if (dp.hasError()) {
+                        error("probeMachine failed: ${dp.error.literal.ifEmpty { dp.error.key }}")
+                    }
+                } finally {
+                    remote.coreHost.closeDirPicker(key)
                 }
-                remote.coreHost.stopConnCheck()
             }
 
             // Four Negative Cases via semantic ConnCheck ProbeLatency

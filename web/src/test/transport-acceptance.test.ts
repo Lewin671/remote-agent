@@ -21,6 +21,26 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
  await host.securityClient.bootstrap();
  (remote as unknown as {token:string}).token=data.token;
  let finish!:()=>void;const stopped=new Promise<void>(resolve=>{finish=resolve});
+ let probeSeq = 0;
+ const runReadProbe = async (machine: string) => {
+  const key = `e2e-read-${++probeSeq}`;
+  host.projectOpenDirPicker(false, machine, "/", key);
+  try {
+   const deadline = Date.now() + 15_000;
+   while (Date.now() < deadline) {
+    const proj = host.viewProject("", true, 30, "", key);
+    const dp = proj.manage?.dirPicker;
+    if (dp?.open && !dp.loading) {
+     if (dp.error) throw Error(dp.error.literal || dp.error.key || "read probe failed");
+     return;
+    }
+    await new Promise(r => setTimeout(r, 20));
+   }
+   throw Error("read probe timed out");
+  } finally {
+   host.projectCloseDirPicker(key);
+  }
+ };
  const server=createServer(async(req,res)=>{
   if(req.headers["x-transport-test"]!==readFileSync(root+"/control-token","utf8").trim()){res.writeHead(401).end();return;}
   if(req.url==="/stop"){res.end("{}");finish();return;}
@@ -30,7 +50,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
    const cmd=fromJson(CommandSchema,q.command);
    switch (cmd.kind.case) {
     case "getSettings":
-     host.machineSettingsOpen(q.machine);
+     await runReadProbe(q.machine);
      break;
     case "resolveApproval":
      host.sessionResolveApproval(q.session, cmd.kind.value.approvalId, cmd.kind.value.allow, cmd.kind.value.always, cmd.kind.value.message);
@@ -48,7 +68,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
      host.sessionSimpleCommand(q.session, SessionSimpleCommandKind.FORK);
      break;
     default:
-     host.machineSettingsOpen(q.machine);
+     await runReadProbe(q.machine);
    }
    res.setHeader("Content-Type","application/json");res.end(JSON.stringify({ok:true}));
   }catch(error){
