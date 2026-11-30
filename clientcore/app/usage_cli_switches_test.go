@@ -67,16 +67,9 @@ func seedDualCLIMachine(t *testing.T, c *Core) {
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 		},
 	})
-	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
-	if legID == 0 {
-		t.Fatalf("expected OpenStreamEffect on demo start")
+	if legID := testrelay.FindOpenStreamLeg(startBatch.Effects); legID != 0 {
+		t.Fatalf("demo mode must not emit OpenStreamEffect on start, got leg %d", legID)
 	}
-	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_633_600_030,
-		Event: &corev1.Event_StreamReady{
-			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 1_791_633_600_030},
-		},
-	})
 }
 
 func settleUpdateSettings(c *Core, dc *corev1.DispatchCommandEffect, nowMs int64, res *v1.CommandResult, errCode string) *corev1.EffectBatch {

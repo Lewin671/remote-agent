@@ -512,6 +512,7 @@ type Engine struct {
 	connSnapInit               bool
 
 	demoMode                bool
+	demoHoldConnecting      bool
 	demoListError           string
 	demoPrefsError          string
 	demoSessionRetired      map[string]bool

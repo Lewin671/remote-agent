@@ -620,3 +620,114 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 		t.Fatalf("expected historical image from replaced machine to decrypt via replacement proof, got %+v", got)
 	}
 }
+
+func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t *testing.T) {
+	c := New()
+	defer c.Close()
+
+	now := int64(1_791_078_060_000)
+	c.Dispatch(&corev1.Event{
+		NowMs:  now,
+		MonoMs: 1000,
+		Event: &corev1.Event_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "dev-demo",
+					AuthorityDeviceId: "dev-demo",
+					LeaseEndMs:        now + 86_400_000,
+					TrustedMachineIds: []string{"m-demo"},
+					TrustedClientIds:  []string{"dev-demo"},
+				},
+				Machines: []*corev1.DemoMachine{
+					testrelay.DemoMachine("m-demo", true, 0, &v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: 17}),
+				},
+				Sessions: []*corev1.DemoSession{
+					testrelay.DemoSession("s-demo", "m-demo", 1, now, 0, &v1.Session{Id: "s-demo", Cwd: "/Users/me/demo", Agent: v1.Agent_AGENT_CODEX}, nil),
+				},
+			},
+		},
+	})
+
+	// 1. START in SeedDemoWorld connects immediately without OpenStreamEffect, RelayRpcEffect, or CacheReadEffect.
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs:  now + 10,
+		MonoMs: 1010,
+		Event: &corev1.Event_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		},
+	})
+	for _, eff := range startBatch.GetEffects() {
+		if eff.GetOpenStream() != nil || eff.GetRelayRpc() != nil || eff.GetCacheRead() != nil {
+			t.Fatalf("demo mode START must not emit network/cache effects, got %+v", eff)
+		}
+	}
+	connVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Connection{Connection: &corev1.ConnectionScreenRequest{}}})
+	if err != nil || connVM.GetConnection().GetState() != corev1.ConnState_CONN_STATE_CONNECTED {
+		t.Fatalf("expected immediate CONN_STATE_CONNECTED in demo mode, err=%v vm=%+v", err, connVM.GetConnection())
+	}
+
+	// 2. SessionFetchImage settles immediately as MISSING with zero RelayRpcEffect (both without and with SessionSeed).
+	for _, tc := range []struct {
+		opID     uint64
+		withSeed bool
+	}{
+		{opID: 501, withSeed: false},
+		{opID: 502, withSeed: true},
+	} {
+		if tc.withSeed {
+			c.m.sync.SecurityEngine().SeedSessionKey("s-demo", bytes.Repeat([]byte{0x33}, 32))
+		}
+		imgBatch := c.Dispatch(&corev1.Event{
+			NowMs:  now + 20 + int64(tc.opID),
+			MonoMs: 1020 + int64(tc.opID),
+			Event: &corev1.Event_SessionFetchImage{
+				SessionFetchImage: &corev1.SessionFetchImageAction{
+					OpId:      tc.opID,
+					SessionId: "s-demo",
+					ImageId:   "img-demo-1",
+					MachineId: "m-demo",
+				},
+			},
+		})
+		var imgRes *corev1.SessionImageLoadedEffect
+		for _, eff := range imgBatch.GetEffects() {
+			if eff.GetRelayRpc() != nil {
+				t.Fatalf("demo mode SessionFetchImage (withSeed=%v) must not emit RelayRpcEffect: %+v", tc.withSeed, eff)
+			}
+			if r := eff.GetSessionImageLoaded(); r != nil {
+				imgRes = r
+			}
+		}
+		if imgRes == nil || imgRes.OpId != tc.opID || imgRes.Status != corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_MISSING {
+			t.Fatalf("expected immediate SESSION_IMAGE_LOAD_STATUS_MISSING for op %d (withSeed=%v), got %+v", tc.opID, tc.withSeed, imgRes)
+		}
+	}
+
+	// 3. TerminalOpen settles immediately as CLOSED with zero TerminalOpenSocketEffect.
+	termBatch := c.Dispatch(&corev1.Event{
+		NowMs:  now + 600,
+		MonoMs: 1600,
+		Event: &corev1.Event_TerminalOpen{
+			TerminalOpen: &corev1.TerminalOpenAction{
+				OpId:       601,
+				SessionId:  "s-demo",
+				MachineId:  "m-demo",
+				TerminalId: "t-demo",
+			},
+		},
+	})
+	var termState *corev1.TerminalStateChangedEffect
+	for _, eff := range termBatch.GetEffects() {
+		if eff.GetTerminalOpenSocket() != nil || eff.GetRelayRpc() != nil {
+			t.Fatalf("demo mode TerminalOpen must not emit socket/relay effects: %+v", eff)
+		}
+		if ts := eff.GetTerminalStateChanged(); ts != nil {
+			termState = ts
+		}
+	}
+	if termState == nil || termState.OpId != 601 || !termState.OpenSettled || termState.OpenOk ||
+		termState.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+		t.Fatalf("expected settled CLOSED TerminalStateChangedEffect in demo mode, got %+v", termState)
+	}
+}

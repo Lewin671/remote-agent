@@ -175,7 +175,7 @@ export function patchSyncState(r: Remote, patch: SyncStatePatch): void {
     demoSessions?: Map<string, SessionView>;
     demoDevices?: Map<string, DeviceInfo>;
     demoHasMoreSessions?: boolean;
-    demoStream?: { legId: bigint; ready: boolean };
+    demoActive?: boolean;
     opts?: URLSearchParams;
     setDemoConnection?(conn: ConnState): void;
     syncDemoToCore?(forceRefresh?: boolean): void;
@@ -201,7 +201,7 @@ export function patchSyncState(r: Remote, patch: SyncStatePatch): void {
     }
     if (
       (patch.machines || patch.sessions || patch.devices || patch.moreSessions !== undefined) &&
-      demo.demoStream
+      demo.demoActive
     ) {
       demo.syncDemoToCore(patch.moreSessions !== undefined);
     }

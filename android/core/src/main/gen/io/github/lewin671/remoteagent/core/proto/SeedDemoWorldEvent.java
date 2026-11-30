@@ -1081,6 +1081,40 @@ public  final class SeedDemoWorldEvent extends
     replaceDevices_ = false;
   }
 
+  public static final int HOLD_CONNECTING_FIELD_NUMBER = 21;
+  private boolean holdConnecting_;
+  /**
+   * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+   * @return Whether the holdConnecting field is set.
+   */
+  @java.lang.Override
+  public boolean hasHoldConnecting() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+   * @return The holdConnecting.
+   */
+  @java.lang.Override
+  public boolean getHoldConnecting() {
+    return holdConnecting_;
+  }
+  /**
+   * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+   * @param value The holdConnecting to set.
+   */
+  private void setHoldConnecting(boolean value) {
+    bitField0_ |= 0x00000002;
+    holdConnecting_ = value;
+  }
+  /**
+   * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+   */
+  private void clearHoldConnecting() {
+    bitField0_ = (bitField0_ & ~0x00000002);
+    holdConnecting_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SeedDemoWorldEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2269,6 +2303,42 @@ public  final class SeedDemoWorldEvent extends
       return this;
     }
 
+    /**
+     * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+     * @return Whether the holdConnecting field is set.
+     */
+    @java.lang.Override
+    public boolean hasHoldConnecting() {
+      return instance.hasHoldConnecting();
+    }
+    /**
+     * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+     * @return The holdConnecting.
+     */
+    @java.lang.Override
+    public boolean getHoldConnecting() {
+      return instance.getHoldConnecting();
+    }
+    /**
+     * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+     * @param value The holdConnecting to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHoldConnecting(boolean value) {
+      copyOnWrite();
+      instance.setHoldConnecting(value);
+      return this;
+    }
+    /**
+     * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHoldConnecting() {
+      copyOnWrite();
+      instance.clearHoldConnecting();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SeedDemoWorldEvent)
   }
   @java.lang.Override
@@ -2310,12 +2380,13 @@ public  final class SeedDemoWorldEvent extends
             "replaceMachines_",
             "replaceSessions_",
             "replaceDevices_",
+            "holdConnecting_",
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0001\u0001\u0014\u0013\u0000\u0007\u0000\u0001\u001b\u0002\u001b" +
+              "\u0000\u0014\u0000\u0001\u0001\u0015\u0014\u0000\u0007\u0000\u0001\u001b\u0002\u001b" +
               "\u0003\u001b\u0005\u001b\u0006\u1009\u0000\u0007\u001b\b\u0007\t\n\n\u021a\u000b" +
               "\u021a\f\u0007\r\u0208\u000e\u0007\u000f\u0208\u0010\u0007\u0011\u0003\u0012\u0007" +
-              "\u0013\u0007\u0014\u0007";
+              "\u0013\u0007\u0014\u0007\u0015\u1007\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

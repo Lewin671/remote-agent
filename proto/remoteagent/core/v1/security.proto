@@ -228,6 +228,7 @@ message SeedDemoWorldEvent {
   bool replace_machines = 18;
   bool replace_sessions = 19;
   bool replace_devices = 20;
+  optional bool hold_connecting = 21;
 }
 
 // ---- Wire Cache Helpers ----

@@ -204,7 +204,6 @@ internal fun seedCoreForTest(
             .apply { d.meta?.let { setRawMeta(it.toByteString()) } }
             .build()
     }
-    var pendingStreamLeg = 0L
     fun send(block: CoreEvent.Builder.() -> Unit) {
         coreHost.dispatchOnWorker(CoreEvent.newBuilder().apply(block).build())
     }
@@ -213,7 +212,6 @@ internal fun seedCoreForTest(
             setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(eff.bootstrap.opId))
         }
     }
-    coreHost.onOpenStream = { eff -> pendingStreamLeg = eff.legId }
     coreHost.onDispatchCommand = { eff ->
         val cmd = runCatching { Command.parseFrom(eff.commandBytes) }.getOrNull()
         val resultProto = when {
@@ -264,10 +262,7 @@ internal fun seedCoreForTest(
     }
     send { setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(true).setSignature("test-$seedGen")) }
     send { setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)) }
-    if (pendingStreamLeg != 0L) {
-        val leg = pendingStreamLeg
-        pendingStreamLeg = 0L
-        send { setStreamReady(StreamReadyEvent.newBuilder().setLegId(leg).setServerTimeMs(0L)) }
+    if (!state.removed) {
         when {
             state.link == Link.NO_NETWORK -> send {
                 setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(false).setSignature("none-$seedGen"))
@@ -275,8 +270,9 @@ internal fun seedCoreForTest(
             state.conn == ConnState.OFFLINE -> send {
                 setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP))
             }
-            state.conn == ConnState.CONNECTING -> send {
-                setStreamClosed(StreamClosedEvent.newBuilder().setLegId(leg))
+            state.conn == ConnState.CONNECTING -> {
+                send { setSeedDemoWorld(SeedDemoWorldEvent.newBuilder().setHoldConnecting(true)) }
+                send { setStreamClosed(StreamClosedEvent.getDefaultInstance()) }
             }
         }
     } else if (state.link == Link.NO_NETWORK) {

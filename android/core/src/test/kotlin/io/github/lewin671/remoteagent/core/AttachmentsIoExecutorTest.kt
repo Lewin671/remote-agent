@@ -468,7 +468,6 @@ class AttachmentsIoExecutorTest {
                         .setFileUpload(true),
                 )
                 .build()
-            val streamReadyDispatched = CompletableDeferred<Unit>()
             host1.onCacheRead = { cr ->
                 if (cr.kindCase == CacheReadEffect.KindCase.BOOTSTRAP) {
                     host1.dispatch(
@@ -477,18 +476,6 @@ class AttachmentsIoExecutorTest {
                             .build(),
                     )
                 }
-            }
-            host1.onOpenStream = { st ->
-                host1.dispatch(
-                    CoreEvent.newBuilder()
-                        .setStreamReady(
-                            StreamReadyEvent.newBuilder()
-                                .setLegId(st.legId)
-                                .setServerTimeMs(System.currentTimeMillis()),
-                        )
-                        .build(),
-                )
-                streamReadyDispatched.complete(Unit)
             }
             val storageEnqueued1 = exec1.attachCountingStorage(host1)
             runBlocking {
@@ -524,8 +511,7 @@ class AttachmentsIoExecutorTest {
                         .build(),
                 )
                 host1.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)
-                // Wait for sync start -> bootstrap -> stream ready and initial storage scan.
-                streamReadyDispatched.await()
+                // Wait for sync start in demo mode and initial storage scan.
                 settleCoreAndStorage(host1, exec1, storageEnqueued1)
                 assertTrue(host1.snapshotSettingsView().machinesList.any { it.machineId == "m1" && it.online })
 

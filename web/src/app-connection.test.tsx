@@ -107,9 +107,8 @@ it("uses the delayed waiting notice on the home page too", async () => {
   const { remote, start } = await mount();
   start.mockRestore();
   remote.start();
-  const demoStream = (remote as unknown as { demoStream?: { legId: bigint; callbacks: { onClosed: (id: bigint, err: { policyViolation: boolean; errorCode: string; error: string; unresolvedHost: boolean }) => void } } }).demoStream;
   await act(async () => {
-    demoStream?.callbacks.onClosed(demoStream.legId, { policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+    remote.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
   });
   expect(host!.textContent).not.toMatch(/正在重连|重连中/);
   await act(async () => {
@@ -123,9 +122,8 @@ it("uses the same waiting delay in the narrow home header", async () => {
   const { remote, start } = await mount();
   start.mockRestore();
   remote.start();
-  const demoStream = (remote as unknown as { demoStream?: { legId: bigint; callbacks: { onClosed: (id: bigint, err: { policyViolation: boolean; errorCode: string; error: string; unresolvedHost: boolean }) => void } } }).demoStream;
   await act(async () => {
-    demoStream?.callbacks.onClosed(demoStream.legId, { policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+    remote.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
     root!.render(<Home remote={remote} go={() => {}} />);
   });
   expect(host!.textContent).not.toContain("正在重连");

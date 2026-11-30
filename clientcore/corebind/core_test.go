@@ -68,28 +68,23 @@ func TestCoreRoundTrip(t *testing.T) {
 			},
 		},
 	})
-	var legID uint64
 	var hasRender bool
 	for _, e := range startBatch.Effects {
-		if os := e.GetOpenStream(); os != nil {
-			legID = os.LegId
-		}
 		if e.GetRender() != nil {
 			hasRender = true
 		}
-		if e.GetRelayRpc() != nil || e.GetCacheRead() != nil {
-			t.Fatalf("demo mode must not emit relay/cache effects on start, got %+v", e)
+		if e.GetOpenStream() != nil || e.GetRelayRpc() != nil || e.GetCacheRead() != nil {
+			t.Fatalf("demo mode must not emit open_stream/relay/cache effects on start, got %+v", e)
 		}
 	}
-	if !hasRender || legID == 0 {
-		t.Fatalf("expected render and open_stream effects, got %+v", startBatch.Effects)
+	if !hasRender {
+		t.Fatalf("expected render effect, got %+v", startBatch.Effects)
 	}
 
 	readyBatch := dispatchEvent(t, c, &stdcorev1.Event{
 		NowMs: 1_700_000_000_200,
 		Event: &stdcorev1.Event_StreamReady{
 			StreamReady: &stdcorev1.StreamReadyEvent{
-				LegId:        legID,
 				ServerTimeMs: 1_700_000_000_200,
 			},
 		},

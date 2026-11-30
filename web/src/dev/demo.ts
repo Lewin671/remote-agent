@@ -79,7 +79,6 @@ import {
 } from "../gen/remoteagent/v1/remote_pb";
 import {
   Remote,
-  type StreamLegCallbacks,
   type TermConn,
 } from "../remote";
 import type { LiveSnapshot, MachineMeta } from "../gen/remoteagent/v1/remote_pb";
@@ -131,6 +130,7 @@ import {
   CommandOutcomeEventSchema,
   EventSchema as CoreEventSchema,
   OutcomeSource,
+  StreamClosedEventSchema,
   TimerKind,
   type CacheBootstrapLoadedEvent,
   type CacheDeleteEffect,
@@ -138,6 +138,7 @@ import {
   type CacheWriteEffect,
   type CommandOutcomeEvent,
   type DispatchCommandEffect,
+  type StreamClosedEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
   DemoDeviceSchema,
@@ -1581,7 +1582,7 @@ export class DemoRemote extends Remote {
   private demoMachines = new Map<string, MachineView>();
   private demoSessions = new Map<string, SessionView>();
   private demoDevices = new Map<string, import("../devices").DeviceInfo>();
-  private demoStream?: { legId: bigint; callbacks: StreamLegCallbacks; ready: boolean };
+  demoActive = false;
   private demoSeedSynced = false;
   private demoHasMoreSessions = false;
   private demoListRetried = false;
@@ -1718,30 +1719,28 @@ export class DemoRemote extends Remote {
 
   projectPrefs() { return this.stored.prefs; }
 
+  dropDemoStream(info: Omit<StreamClosedEvent, "$typeName" | "legId">) {
+    const host = getCoreHost(this);
+    host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: true }) } }));
+    host.dispatch(create(CoreEventSchema, { event: { case: "streamClosed", value: create(StreamClosedEventSchema, { legId: 0n, ...info }) } }));
+  }
+
   setDemoConnection(conn: DemoConnState) {
     if (!globalThis.__remoteAgentCore) return;
     const host = getCoreHost(this);
     if (conn === "online") {
       this.opts.delete("conn");
       this.network = true;
-      if (this.demoStream) {
-        this.demoStream.ready = true;
-        this.demoStream.callbacks.onReady(this.demoStream.legId, BigInt(Date.now()));
-      }
+      host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: false }) } }));
+      host.reconnectNow();
     } else if (conn === "offline") {
       this.opts.set("conn", "noserver");
-      if (this.demoStream) {
-        this.demoStream.ready = false;
-        this.demoStream.callbacks.onClosed(this.demoStream.legId, { policyViolation: false, errorCode: "unavailable", error: "offline", unresolvedHost: false });
-        host.fireActiveTimer(TimerKind.LINK_GRACE, "display");
-        host.fireActiveTimer(TimerKind.LINK_GRACE);
-      }
+      this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "offline", unresolvedHost: false });
+      host.fireActiveTimer(TimerKind.LINK_GRACE, "display");
+      host.fireActiveTimer(TimerKind.LINK_GRACE);
     } else {
       this.opts.set("conn", "connecting");
-      if (this.demoStream) {
-        this.demoStream.ready = false;
-        this.demoStream.callbacks.onClosed(this.demoStream.legId, { policyViolation: false, errorCode: "unavailable", error: "", unresolvedHost: false });
-      }
+      this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "", unresolvedHost: false });
     }
     this.changed();
   }
@@ -1756,19 +1755,30 @@ export class DemoRemote extends Remote {
     const listFail = this.opts.get("list") === "fail" && !this.demoListRetried;
     if (!this.demoSeedSynced) {
       this.demoSeedSynced = true;
+      this.demoActive = true;
       if (conn === "connecting") {
-        // Enter demoMode before Start (so Start emits no relay/cache RPCs), then populate cached
+        // Enter demoMode with holdConnecting=true before Start, then populate cached
         // machines/sessions while Connection == ConnConnecting so MachinesListed remains false.
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: this.demoWorld(false, false) } }));
+        const pre = this.demoWorld(false, false);
+        pre.holdConnecting = true;
+        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: pre } }));
         host.start();
         host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: this.demoWorld(true, true) } }));
       } else {
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: this.demoWorld(!listFail, true) } }));
+        const world = this.demoWorld(!listFail, true);
+        if (["fail", "reconnecting", "nonetwork", "removed"].includes(conn ?? "")) {
+          world.holdConnecting = true;
+        }
+        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: world } }));
         host.start();
-        if (conn === "noserver" && this.demoStream) {
-          this.demoStream.callbacks.onClosed(this.demoStream.legId, { policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+        if (conn === "fail") {
+          this.dropDemoStream({ policyViolation: false, errorCode: "invalid_argument", error: "证书无效", unresolvedHost: false });
+        } else if (conn === "noserver") {
+          this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
           host.fireActiveTimer(TimerKind.LINK_GRACE, "display");
           host.fireActiveTimer(TimerKind.LINK_GRACE);
+        } else if (conn === "reconnecting") {
+          this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
         }
       }
       this.changed();
@@ -1781,42 +1791,17 @@ export class DemoRemote extends Remote {
   }
 
   override securityConfig() { return undefined; }
-  override openStreamLeg(legId: bigint, _token: string, callbacks: StreamLegCallbacks) {
-    this.demoStream = { legId, callbacks, ready: false };
-    const conn = this.opts.get("conn");
-    if (conn === "connecting") return;
-    if (conn === "fail") {
-      callbacks.onClosed(legId, { policyViolation: false, errorCode: "invalid_argument", error: "证书无效", unresolvedHost: false });
-      return;
-    }
-    if (["reconnecting", "nonetwork", "removed"].includes(conn ?? "")) {
-      callbacks.onClosed(legId, { policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
-      return;
-    }
-    this.demoStream.ready = true;
-    callbacks.onReady(legId, BigInt(Date.now()));
-  }
-  override closeStreamLeg(legId: bigint) { if (this.demoStream?.legId === legId) this.demoStream = undefined; }
 
   setDemoMainOnline(online: boolean) {
-    const stream = this.demoStream;
     const host = getCoreHost(this);
     if (online) {
       this.opts.delete("conn");
-      if (stream && !stream.ready) {
-        stream.ready = true;
-        stream.callbacks.onReady(stream.legId, BigInt(Date.now()));
-      } else {
-        host.reconnectNow();
-      }
+      host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: false }) } }));
+      host.reconnectNow();
       return;
     }
     this.opts.set("conn", "connecting");
-    if (stream) {
-      this.demoStream = undefined;
-      stream.ready = false;
-      stream.callbacks.onClosed(stream.legId, { policyViolation: false, errorCode: "unavailable", error: "", unresolvedHost: false });
-    }
+    this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "", unresolvedHost: false });
   }
   override readBootstrapCache(opId: bigint): Promise<CacheBootstrapLoadedEvent> {
     return Promise.resolve(create(CacheBootstrapLoadedEventSchema, { opId }));

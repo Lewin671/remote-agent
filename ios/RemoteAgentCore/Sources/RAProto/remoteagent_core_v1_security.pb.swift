@@ -860,6 +860,15 @@ public struct PBSeedDemoWorldEvent: @unchecked Sendable {
     set {_uniqueStorage()._replaceDevices = newValue}
   }
 
+  public var holdConnecting: Bool {
+    get {return _storage._holdConnecting ?? false}
+    set {_uniqueStorage()._holdConnecting = newValue}
+  }
+  /// Returns true if `holdConnecting` has been explicitly set.
+  public var hasHoldConnecting: Bool {return _storage._holdConnecting != nil}
+  /// Clears the value of `holdConnecting`. Subsequent reads from it will return its default value.
+  public mutating func clearHoldConnecting() {_uniqueStorage()._holdConnecting = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3426,7 +3435,7 @@ extension PBDemoDirectReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SeedDemoWorldEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machines\0\u{1}sessions\0\u{1}devices\0\u{4}\u{2}session_events\0\u{1}security\0\u{3}direct_reports\0\u{3}clear_direct_reports\0\u{3}raw_prefs\0\u{3}removed_machine_ids\0\u{3}removed_session_ids\0\u{3}has_more_sessions\0\u{3}list_error\0\u{3}clear_list_error\0\u{3}prefs_error\0\u{3}clear_prefs_error\0\u{3}prefs_revision\0\u{3}replace_machines\0\u{3}replace_sessions\0\u{3}replace_devices\0\u{b}prefs\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machines\0\u{1}sessions\0\u{1}devices\0\u{4}\u{2}session_events\0\u{1}security\0\u{3}direct_reports\0\u{3}clear_direct_reports\0\u{3}raw_prefs\0\u{3}removed_machine_ids\0\u{3}removed_session_ids\0\u{3}has_more_sessions\0\u{3}list_error\0\u{3}clear_list_error\0\u{3}prefs_error\0\u{3}clear_prefs_error\0\u{3}prefs_revision\0\u{3}replace_machines\0\u{3}replace_sessions\0\u{3}replace_devices\0\u{3}hold_connecting\0\u{b}prefs\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _machines: [PBDemoMachine] = []
@@ -3448,6 +3457,7 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _replaceMachines: Bool = false
     var _replaceSessions: Bool = false
     var _replaceDevices: Bool = false
+    var _holdConnecting: Bool? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3477,6 +3487,7 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _replaceMachines = source._replaceMachines
       _replaceSessions = source._replaceSessions
       _replaceDevices = source._replaceDevices
+      _holdConnecting = source._holdConnecting
     }
   }
 
@@ -3514,6 +3525,7 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._replaceMachines) }()
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._replaceSessions) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._replaceDevices) }()
+        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._holdConnecting) }()
         default: break
         }
       }
@@ -3583,6 +3595,9 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if _storage._replaceDevices != false {
         try visitor.visitSingularBoolField(value: _storage._replaceDevices, fieldNumber: 20)
       }
+      try { if let v = _storage._holdConnecting {
+        try visitor.visitSingularBoolField(value: v, fieldNumber: 21)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3611,6 +3626,7 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._replaceMachines != rhs_storage._replaceMachines {return false}
         if _storage._replaceSessions != rhs_storage._replaceSessions {return false}
         if _storage._replaceDevices != rhs_storage._replaceDevices {return false}
+        if _storage._holdConnecting != rhs_storage._holdConnecting {return false}
         return true
       }
       if !storagesAreEqual {return false}

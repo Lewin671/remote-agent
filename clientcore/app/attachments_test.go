@@ -2021,22 +2021,20 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 		t.Fatalf("STOP must clear expiryTimerTargetMs")
 	}
 
-	// START -> reconnect stream -> Core auto-resumes resend via GetImageUploadStatus(rTID) AND reschedules DRAFT_EXPIRY!
+	// START in demoMode connects immediately -> Core auto-resumes resend via GetImageUploadStatus(rTID) AND reschedules DRAFT_EXPIRY!
 	startEff := h.dispatch(&corev1.Event{
 		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
 	})
-	legID := testrelay.FindOpenStreamLeg(startEff.Effects)
-	readyEff := h.dispatch(&corev1.Event{Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.nowMs}}})
 	var resumedResend bool
-	for _, sc := range findDispatchedCmds(readyEff) {
+	for _, sc := range findDispatchedCmds(startEff) {
 		if st := sc.cmd.GetGetImageUploadStatus(); st != nil && st.TransferId == rTID {
 			resumedResend = true
 		}
 	}
 	if !resumedResend {
-		t.Fatalf("expected Core to auto-resume STOP-paused resend transfer %s via GetImageUploadStatus after START+StreamReady", rTID)
+		t.Fatalf("expected Core to auto-resume STOP-paused resend transfer %s via GetImageUploadStatus after START", rTID)
 	}
-	if len(findTimers(readyEff, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY)) != 1 {
+	if len(findTimers(startEff, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY)) != 1 {
 		t.Fatalf("expected DRAFT_EXPIRY timer rescheduled after STOP+START")
 	}
 

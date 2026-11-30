@@ -77,6 +77,8 @@ func (e *Engine) startRefresh(ctx *StepContext) {
 			e.w.SessionListError = world.PlainReason(e.demoListError)
 			e.w.World.SessionListError = e.demoListError
 		} else {
+			e.coldStartGraceExpired = true
+			e.clearColdStartGrace(ctx)
 			e.w.World.MachinesListed = true
 			e.w.World.SessionsListed = true
 			e.w.World.LiveLoaded = true

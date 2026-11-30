@@ -228,6 +228,7 @@ func (e *Engine) securityDeviceOffers() []security.DeviceOfferInfo {
 
 func (e *Engine) clearDemoState() {
 	e.demoMode = false
+	e.demoHoldConnecting = false
 	e.demoListError = ""
 	e.demoPrefsError = ""
 	e.demoSessionRetired = nil
@@ -445,6 +446,10 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 		return
 	}
 	e.demoMode = true
+	prevHoldConnecting := e.demoHoldConnecting
+	if ev.HoldConnecting != nil {
+		e.demoHoldConnecting = *ev.HoldConnecting
+	}
 	if ev.ClearPrefsError {
 		e.demoPrefsError = ""
 	}
@@ -527,7 +532,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 		clear(e.devices)
 	}
 
-	seedWorld := (ev.Security == nil && len(ev.DirectReports) == 0 && !ev.ClearDirectReports && ev.ListError == "") ||
+	seedWorld := (ev.Security == nil && len(ev.DirectReports) == 0 && !ev.ClearDirectReports && ev.ListError == "" && ev.HoldConnecting == nil) ||
 		len(ev.Machines) > 0 || len(ev.Sessions) > 0 ||
 		len(ev.Devices) > 0 || len(ev.RawPrefs) > 0 || len(ev.SessionEvents) > 0 ||
 		ev.ReplaceMachines || ev.ReplaceSessions || ev.ReplaceDevices ||
@@ -738,6 +743,12 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 	if ev.Security != nil {
 		e.pruneUntrustedCaches(ctx)
 		ctx.Dirty.MarkSecurity()
+	}
+	if prevHoldConnecting && !e.demoHoldConnecting && e.running && e.connecting && e.legID > 0 {
+		e.handleStreamReady(ctx, &corev1.StreamReadyEvent{
+			LegId:        e.legID,
+			ServerTimeMs: e.nowMs,
+		})
 	}
 	e.updateLivePollers(ctx)
 	ctx.Dirty.MarkAll()

@@ -74,6 +74,16 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 	if act == nil || act.OpId == 0 {
 		return
 	}
+	if e.demoMode {
+		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
+			OpId:        act.OpId,
+			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			ReasonCode:  errCodeUnavailable,
+			OpenSettled: true,
+			OpenOk:      false,
+		})
+		return
+	}
 	machineID := ""
 	if sess := e.sessions[act.SessionId]; sess != nil && sess.MachineID != "" {
 		machineID = sess.MachineID
@@ -724,7 +734,7 @@ func (e *Engine) handleTerminalCoordAttachRelay(ctx *StepContext, eff transport.
 	if ts == nil {
 		return false
 	}
-	if ts.closed {
+	if ts.closed || e.demoMode {
 		return true
 	}
 	if ts.legTokens == nil {

@@ -442,6 +442,17 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 	e.connStep = world.ConnectStepEstablishingPush
 	legID := e.allocLegID()
 	e.legID = legID
+	if e.demoMode {
+		if e.demoHoldConnecting {
+			ctx.Dirty.Add(true, false, false)
+			return
+		}
+		e.handleStreamReady(ctx, &corev1.StreamReadyEvent{
+			LegId:        legID,
+			ServerTimeMs: e.nowMs,
+		})
+		return
+	}
 	helloFrame := mustMarshal((&v1.PeerFrame{
 		Kind: &v1.PeerFrame_Hello{
 			Hello: &v1.StreamHello{Token: ev.Token},
@@ -462,7 +473,14 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 }
 
 func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent) {
-	if ev == nil || ev.LegId != e.legID || !e.running {
+	if ev == nil || !e.running {
+		return
+	}
+	legID := ev.LegId
+	if e.demoMode && legID == 0 {
+		legID = e.legID
+	}
+	if legID == 0 || legID != e.legID {
 		return
 	}
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_STREAM_OPEN, "")
@@ -477,7 +495,9 @@ func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent
 	e.recovery.Ready()
 	l := linkcore.NewLiveness(e.monoMs)
 	e.liveness = &l
-	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVENESS, "", LivenessTickMs)
+	if !e.demoMode {
+		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVENESS, "", LivenessTickMs)
+	}
 
 	e.serverAhead = ev.ServerTimeMs > 0 && e.nowMs > 0 && (e.nowMs-ev.ServerTimeMs > MaxClockSkewMs)
 	e.w.World.Connection = lists.ConnConnected
@@ -518,7 +538,11 @@ func (e *Engine) handleStreamClosed(ctx *StepContext, ev *corev1.StreamClosedEve
 	if ev == nil {
 		return
 	}
-	e.onLegDropped(ctx, ev.LegId, ev.PolicyViolation, ev.UnresolvedHost, ev.ErrorCode, ev.Error)
+	legID := ev.LegId
+	if e.demoMode && legID == 0 {
+		legID = e.legID
+	}
+	e.onLegDropped(ctx, legID, ev.PolicyViolation, ev.UnresolvedHost, ev.ErrorCode, ev.Error)
 }
 
 func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, policyViolation, unresolvedHost bool, errCode, errMsg string) {
@@ -667,7 +691,7 @@ func (e *Engine) checkLeaseClock(ctx *StepContext) {
 }
 
 func (e *Engine) emitCloseStream(ctx *StepContext, legID uint64) {
-	if legID == 0 {
+	if legID == 0 || e.demoMode {
 		return
 	}
 	ctx.emit(&corev1.Effect{

@@ -488,7 +488,7 @@
         "timerFired": {
           "key": "conncheck:sample:1:m-cc-1-ok",
           "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "4"
+          "timerId": "2"
         }
       }
     },
@@ -499,7 +499,7 @@
         "timerFired": {
           "key": "conncheck:sample:1:m-cc-2-slow",
           "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "5"
+          "timerId": "3"
         }
       }
     },
@@ -510,7 +510,7 @@
         "timerFired": {
           "key": "conncheck:sample:1:m-cc-3-reroute",
           "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "6"
+          "timerId": "4"
         }
       }
     },
@@ -755,7 +755,7 @@
         "timerFired": {
           "key": "conncheck:work:1:m-cc-5-timeout",
           "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "11"
+          "timerId": "9"
         }
       },
       "views": [

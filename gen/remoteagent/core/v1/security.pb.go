@@ -1840,6 +1840,7 @@ type SeedDemoWorldEvent struct {
 	ReplaceMachines    bool                   `protobuf:"varint,18,opt,name=replace_machines,json=replaceMachines,proto3" json:"replace_machines,omitempty"`
 	ReplaceSessions    bool                   `protobuf:"varint,19,opt,name=replace_sessions,json=replaceSessions,proto3" json:"replace_sessions,omitempty"`
 	ReplaceDevices     bool                   `protobuf:"varint,20,opt,name=replace_devices,json=replaceDevices,proto3" json:"replace_devices,omitempty"`
+	HoldConnecting     *bool                  `protobuf:"varint,21,opt,name=hold_connecting,json=holdConnecting,proto3,oneof" json:"hold_connecting,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -2003,6 +2004,13 @@ func (x *SeedDemoWorldEvent) GetReplaceSessions() bool {
 func (x *SeedDemoWorldEvent) GetReplaceDevices() bool {
 	if x != nil {
 		return x.ReplaceDevices
+	}
+	return false
+}
+
+func (x *SeedDemoWorldEvent) GetHoldConnecting() bool {
+	if x != nil && x.HoldConnecting != nil {
+		return *x.HoldConnecting
 	}
 	return false
 }
@@ -5945,7 +5953,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12>\n" +
-	"\x06report\x18\x03 \x01(\v2&.remoteagent.core.v1.DirectRouteReportR\x06report\"\xcb\a\n" +
+	"\x06report\x18\x03 \x01(\v2&.remoteagent.core.v1.DirectRouteReportR\x06report\"\x8d\b\n" +
 	"\x12SeedDemoWorldEvent\x12<\n" +
 	"\bmachines\x18\x01 \x03(\v2 .remoteagent.core.v1.DemoMachineR\bmachines\x12<\n" +
 	"\bsessions\x18\x02 \x03(\v2 .remoteagent.core.v1.DemoSessionR\bsessions\x129\n" +
@@ -5968,7 +5976,9 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x0eprefs_revision\x18\x11 \x01(\x04R\rprefsRevision\x12)\n" +
 	"\x10replace_machines\x18\x12 \x01(\bR\x0freplaceMachines\x12)\n" +
 	"\x10replace_sessions\x18\x13 \x01(\bR\x0freplaceSessions\x12'\n" +
-	"\x0freplace_devices\x18\x14 \x01(\bR\x0ereplaceDevicesJ\x04\b\x04\x10\x05R\x05prefs\"d\n" +
+	"\x0freplace_devices\x18\x14 \x01(\bR\x0ereplaceDevices\x12,\n" +
+	"\x0fhold_connecting\x18\x15 \x01(\bH\x00R\x0eholdConnecting\x88\x01\x01B\x12\n" +
+	"\x10_hold_connectingJ\x04\b\x04\x10\x05R\x05prefs\"d\n" +
 	"\x16CacheWriteStoredEvents\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -6585,6 +6595,7 @@ func file_remoteagent_core_v1_security_proto_init() {
 		(*SecurityCryptoBatchItem_AeadSeal)(nil),
 		(*SecurityCryptoBatchItem_Sha256)(nil),
 	}
+	file_remoteagent_core_v1_security_proto_msgTypes[20].OneofWrappers = []any{}
 	file_remoteagent_core_v1_security_proto_msgTypes[54].OneofWrappers = []any{
 		(*SecurityWorkflowActionEvent_Bootstrap)(nil),
 		(*SecurityWorkflowActionEvent_DismissUpgradeNotice)(nil),

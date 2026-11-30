@@ -218,4 +218,15 @@ public interface SeedDemoWorldEventOrBuilder extends
    * @return The replaceDevices.
    */
   boolean getReplaceDevices();
+
+  /**
+   * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+   * @return Whether the holdConnecting field is set.
+   */
+  boolean hasHoldConnecting();
+  /**
+   * <code>optional bool hold_connecting = 21 [json_name = "holdConnecting"];</code>
+   * @return The holdConnecting.
+   */
+  boolean getHoldConnecting();
 }

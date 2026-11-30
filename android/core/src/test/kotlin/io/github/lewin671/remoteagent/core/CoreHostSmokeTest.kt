@@ -441,17 +441,6 @@ class CoreHostSmokeTest {
             zone = { ZoneId.of("UTC") },
         )
         try {
-            h.onOpenStream = { eff ->
-                h.dispatchOnWorker(
-                    CoreEvent.newBuilder()
-                        .setStreamReady(
-                            StreamReadyEvent.newBuilder()
-                                .setLegId(eff.legId)
-                                .setServerTimeMs(nowMs),
-                        )
-                        .build(),
-                )
-            }
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
                     .setSeedDemoWorld(

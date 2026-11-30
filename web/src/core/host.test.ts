@@ -189,9 +189,9 @@ test("CoreHost boots real WASM core, hydrates HomeViewModel, and uses persistent
     await flushPromises();
     await flushPromises();
 
-    // Demo mode does not emit RelayRpcEffect or CacheReadEffect.
+    // Demo mode does not emit RelayRpcEffect, CacheReadEffect, or OpenStreamEffect.
     expect(exec.rpcMethods).toEqual([]);
-    expect(exec.streamLegs.size).toBe(1);
+    expect(exec.streamLegs.size).toBe(0);
 
     const home = host.viewHome();
     expect(home.connection?.state).toBe(ConnState.CONNECTED);
@@ -403,93 +403,45 @@ test("cancelDispatch aborts only the matching request_id signal", async () => {
 });
 
 test("cold-start networkChanged does not forge a signature or tear down the initial Ready stream on first real observation (audit #3)", async () => {
-  const closedLegs: bigint[] = [];
-  const openedLegs: bigint[] = [];
-  let host!: CoreHost;
-  const exec = makeExecutor(
-    {
-      openStreamLeg(legId, _token, callbacks) {
-        openedLegs.push(legId);
-        exec.streamLegs.set(legId, callbacks);
-        callbacks.onReady(legId, BigInt(Date.now()));
-      },
-      closeStreamLeg(legId) {
-        closedLegs.push(legId);
-        exec.streamLegs.delete(legId);
-      },
-    },
-    () => host,
-  );
-  host = new CoreHost(undefined, { executor: exec });
-  hosts.push(host);
-  host.dispatch(
-    create(EventSchema, {
-      event: {
-        case: "seedDemoWorld",
-        value: create(SeedDemoWorldEventSchema, {
-          clearDirectReports: true,
-          machines: [
-            create(DemoMachineSchema, {
-              machineId: "m1",
-              online: true,
-              rawMeta: toBinary(
-                MachineMetaSchema,
-                create(MachineMetaSchema, { hostname: "MacBook", protocolVersion: PEER_PROTOCOL_VERSION }),
-              ),
-            }),
-          ],
-          sessions: [
-            create(DemoSessionSchema, {
-              sessionId: "s1",
-              machineId: "m1",
-              lastSeq: 1n,
-              updatedMs: 1_700_000_000_000n,
-              rawMeta: toBinary(
-                SessionSchema,
-                create(SessionSchema, {
-                  id: "s1",
-                  cwd: "/Users/me/app",
-                  title: "Fix tests",
-                  status: SessionStatus.RUNNING,
-                  agent: Agent.CLAUDE,
-                }),
-              ),
-            }),
-          ],
-          security: create(DemoSecuritySchema, {
-            isMember: true,
-            selfDeviceId: "dev-client",
-            authorityDeviceId: "dev-client",
-            trustedMachineIds: ["m1"],
-            trustedClientIds: ["dev-client"],
-            headEpoch: 1n,
-          }),
-        }),
-      },
-    }),
-  );
-  host.start();
-  await flushPromises();
+  const r = await SyntheticRemote.create({ seedDefaultSession: false });
+  try {
+    const closedLegs: bigint[] = [];
+    const openedLegs: bigint[] = [];
+    (r as unknown as { openStreamLeg: (legId: bigint, t: string, cb: StreamLegCallbacks) => void }).openStreamLeg = (
+      legId,
+      _t,
+      cb,
+    ) => {
+      openedLegs.push(legId);
+      cb.onReady(legId, BigInt(Date.now()));
+    };
+    (r as unknown as { closeStreamLeg: (legId: bigint) => void }).closeStreamLeg = (legId) => {
+      closedLegs.push(legId);
+    };
 
-  expect(openedLegs).toHaveLength(1);
-  expect(closedLegs).toEqual([]);
+    const host = getCoreHost(r);
+    host.start();
+    await vi.waitFor(() => expect(openedLegs).toHaveLength(1));
+    expect(closedLegs).toEqual([]);
 
-  // First real browser network observation after start() must only record the baseline.
-  host.setNetwork(true, JSON.stringify([true, ""]));
-  await flushPromises();
-  expect(closedLegs).toEqual([]);
-  expect(openedLegs).toHaveLength(1);
+    // First real browser network observation after start() must only record the baseline.
+    host.setNetwork(true, JSON.stringify([true, ""]));
+    await flushPromises();
+    expect(closedLegs).toEqual([]);
+    expect(openedLegs).toHaveLength(1);
 
-  // Calling setNetwork without a real signature must not fabricate "true" and trigger sigChanged.
-  host.setNetwork(true);
-  await flushPromises();
-  expect(closedLegs).toEqual([]);
-  expect(openedLegs).toHaveLength(1);
+    // Calling setNetwork without a real signature must not fabricate "true" and trigger sigChanged.
+    host.setNetwork(true);
+    await flushPromises();
+    expect(closedLegs).toEqual([]);
+    expect(openedLegs).toHaveLength(1);
 
-  // A subsequent genuine signature change must still retire the old stream leg.
-  host.setNetwork(true, JSON.stringify([true, "wifi"]));
-  await flushPromises();
-  expect(closedLegs).toEqual([openedLegs[0]]);
+    // A subsequent genuine signature change must still retire the old stream leg.
+    host.setNetwork(true, JSON.stringify([true, "wifi"]));
+    await vi.waitFor(() => expect(closedLegs).toEqual([openedLegs[0]]));
+  } finally {
+    await r.dispose();
+  }
 });
 
 test("viewSession + viewSessionHeader computes core.view(SESSION) at most once per SESSION version bump", async () => {

@@ -524,6 +524,15 @@ func (e *Engine) handlePushRpcAction(ctx *StepContext, act *corev1.PushRpcAction
 		})
 		return
 	}
+	if e.demoMode {
+		e.emitPushRpcResult(ctx, &corev1.PushRpcResultEffect{
+			OpId:      p.opID,
+			Ok:        true,
+			PublicKey: "AAAA",
+			Enabled:   true,
+		})
+		return
+	}
 	if e.secEngine != nil {
 		tag := e.allocSecOp(&pendingSecOp{kind: secOpPushAuth, push: p})
 		effs := e.secEngine.EnsureAuthTokenTag(e.nowMs, false, relayRpcDefaultTimeoutMs, tag)
@@ -662,7 +671,24 @@ func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFe
 		})
 		return
 	}
-	if _, ok := e.secEngine.SessionSeed(act.SessionId); !ok {
+	_, hasSeed := e.secEngine.SessionSeed(act.SessionId)
+	if hasSeed && len(act.CachedEnvelope) > 0 && (!e.security.Loaded || e.CanUseMachineCache(machineID)) {
+		var env v1.Envelope
+		if err := proto.Unmarshal(act.CachedEnvelope, &env); err == nil && !devicesec.HasUnknownFields(&env) {
+			e.openSessionImageEnvelope(ctx, act.OpId, act.SessionId, act.ImageId, machineID, &env, nil, true)
+			return
+		}
+	}
+	if e.demoMode {
+		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{
+			OpId:      act.OpId,
+			SessionId: act.SessionId,
+			ImageId:   act.ImageId,
+			Status:    corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_MISSING,
+		})
+		return
+	}
+	if !hasSeed {
 		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{
 			OpId:      act.OpId,
 			SessionId: act.SessionId,
@@ -671,13 +697,6 @@ func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFe
 			ErrorCode: "not_found",
 		})
 		return
-	}
-	if len(act.CachedEnvelope) > 0 && (!e.security.Loaded || e.CanUseMachineCache(machineID)) {
-		var env v1.Envelope
-		if err := proto.Unmarshal(act.CachedEnvelope, &env); err == nil && !devicesec.HasUnknownFields(&env) {
-			e.openSessionImageEnvelope(ctx, act.OpId, act.SessionId, act.ImageId, machineID, &env, nil, true)
-			return
-		}
 	}
 	reqBytes := mustMarshal((&v1.GetImageRequest{
 		SessionId: act.SessionId,

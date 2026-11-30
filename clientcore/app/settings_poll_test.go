@@ -26,6 +26,7 @@ func TestMachineStatusWatchStartsPollOnceMachineBecomesOnline(t *testing.T) {
 		NowMs: 1000,
 		Event: &corev1.Event_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				HoldConnecting: proto.Bool(true),
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
 					SelfDeviceId:      "dev-1",
@@ -110,6 +111,7 @@ func TestMachineStatusWatchBeforeConnectedStartsPollOnStreamReady(t *testing.T) 
 		NowMs: 1000,
 		Event: &corev1.Event_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				HoldConnecting: proto.Bool(true),
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
 					SelfDeviceId:      "dev-1",

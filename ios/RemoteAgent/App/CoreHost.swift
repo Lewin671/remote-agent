@@ -617,7 +617,7 @@ actor CoreHost: SyncEngine {
     private var demoEvents: [String: [PBEvent]] = [:]
     private var demoSchedules: [String: Data] = [:]
     private var demoScheduleSeen: [String: [PBScheduleSeenToken]] = [:]
-    private var demoLegID: UInt64 = 0
+    private var demoSeeded = false
     private var onNavigate: @MainActor @Sendable (PBCoreNavigateEffect) -> Void
     private var onScheduleNavigate: @MainActor @Sendable (PBScheduleNavigateEffect) -> Void
     private var onSessionRemoved: (@Sendable (String) async -> Void)?
@@ -4485,7 +4485,7 @@ actor CoreHost: SyncEngine {
 
     #if DEBUG
     func currentDemoWorld() -> DemoWorld { demoWorld }
-    func isDemoSeeded() -> Bool { demoLegID > 0 }
+    func isDemoSeeded() -> Bool { demoSeeded }
 
     private func stepDemo(_ build: (inout PBCoreEvent) -> Void) async -> [PBCoreEffect] {
         guard !closed else { return [] }
@@ -4553,27 +4553,21 @@ actor CoreHost: SyncEngine {
         for (sid, list) in events { demoEvents[sid] = list }
         for (mid, data) in schedules { demoSchedules[mid] = data }
         for (mid, tokens) in scheduleSeen { demoScheduleSeen[mid] = tokens }
-        var legID: UInt64 = 0
-        func scanPre(_ effects: [PBCoreEffect]) {
-            for eff in effects {
-                if case .openStream(let s)? = eff.effect { legID = s.legID }
-            }
-        }
-        scanPre(await stepDemo {
+        _ = await stepDemo {
             $0.entropyProvided = .with {
                 $0.randomIds = (0..<16).map { _ in newRequestId() }
                 $0.unitFloats = (0..<16).map { _ in Double.random(in: 0..<1) }
                 $0.randomBytes = Self.randomBytes(4096)
             }
-        })
-        scanPre(await stepDemo {
+        }
+        _ = await stepDemo {
             $0.transportConfig = .with {
                 $0.supported = false
                 $0.account = account.accountId
                 $0.protocolVersion = UInt32(peerProtocolVersion)
                 $0.platformAgent = "ios"
             }
-        })
+        }
         let secSeed = demoSecuritySeed()
         let directReports: [PBDemoDirectReport] = demoWorld.directMachineIds.sorted().map { id in
             .with {
@@ -4598,7 +4592,7 @@ actor CoreHost: SyncEngine {
             : Data()
         let demoPrefsRev = demoWorld.prefs.revision
         let demoSessionEvents = demoEvents.map { Self.demoSessionEventsProto($0.key, $0.value, replace: true) }
-        scanPre(await stepDemo {
+        _ = await stepDemo {
             $0.seedDemoWorld = .with {
                 $0.security = secSeed
                 $0.clearDirectReports_p = true
@@ -4613,11 +4607,11 @@ actor CoreHost: SyncEngine {
                 $0.prefsRevision = demoPrefsRev
                 $0.sessionEvents = demoSessionEvents
             }
-        })
-        scanPre(await stepDemo { $0.syncLifecycle = .with { $0.kind = .start; $0.scopeHmacKey = self.scopeHmacKey } })
+        }
+        _ = await stepDemo { $0.syncLifecycle = .with { $0.kind = .start; $0.scopeHmacKey = self.scopeHmacKey } }
         if !attachmentConfigured {
             attachmentConfigured = true
-            scanPre(await stepDemo {
+            _ = await stepDemo {
                 $0.attachmentConfig = .with {
                     $0.persistDrafts = false
                     $0.persistOutbox = false
@@ -4625,35 +4619,34 @@ actor CoreHost: SyncEngine {
                     $0.maxChunkBytes = 0
                     $0.hasPersistedPreparedImages_p = true
                 }
-            })
+            }
         }
-        scanPre(await stepDemo {
+        _ = await stepDemo {
             $0.sharedFileConfig = .with {
                 $0.localCacheMaxBytes = 0
                 $0.storageFullKind = .phoneStorageFull
                 $0.scanLocal = SharedFileDebug.fake
             }
-        })
-        scanPre(await stepDemo { $0.clockUpdated = Self.makeLocalCalendar(nowMs: clock()) })
-        scanPre(await stepDemo { $0.scheduleLocalContext = Self.makeScheduleLocalContext(nowMs: clock()) })
-        scanPre(await stepDemo { $0.localeChanged = .with { $0.uiLocale = MessageLocale.current } })
-        scanPre(await stepDemo { $0.networkChanged = .with { $0.signature = "demo-wifi"; $0.available = true } })
-        demoLegID = legID
-        if legID > 0 {
-            _ = await stepDemo { $0.streamReady = .with { $0.legID = legID; $0.serverTimeMs = self.clock() } }
         }
+        _ = await stepDemo { $0.clockUpdated = Self.makeLocalCalendar(nowMs: clock()) }
+        _ = await stepDemo { $0.scheduleLocalContext = Self.makeScheduleLocalContext(nowMs: clock()) }
+        _ = await stepDemo { $0.localeChanged = .with { $0.uiLocale = MessageLocale.current } }
+        _ = await stepDemo { $0.networkChanged = .with { $0.signature = "demo-wifi"; $0.available = true } }
+        demoSeeded = true
         switch demoWorld.connection {
         case .noNetwork:
             _ = await stepDemo { $0.networkChanged = .with { $0.signature = "none"; $0.available = false } }
         case .offline:
-            let dropEffs = await stepDemo { $0.streamClosed = .with { $0.legID = legID; $0.unresolvedHost = true; $0.error = self.demoWorld.error } }
+            _ = await stepDemo { $0.seedDemoWorld = .with { $0.holdConnecting = true } }
+            let dropEffs = await stepDemo { $0.streamClosed = .with { $0.unresolvedHost = true; $0.error = self.demoWorld.error } }
             for eff in dropEffs {
                 if case .scheduleTimer(let t)? = eff.effect, t.kind == .linkGrace {
                     _ = await stepDemo { $0.timerFired = .with { $0.timerID = t.timerID; $0.kind = t.kind; $0.key = t.key } }
                 }
             }
         case .connecting, .reconnecting:
-            _ = await stepDemo { $0.streamClosed = .with { $0.legID = legID } }
+            _ = await stepDemo { $0.seedDemoWorld = .with { $0.holdConnecting = true } }
+            _ = await stepDemo { $0.streamClosed = PBCoreStreamClosedEvent() }
         case .connected, .unspecified, .UNRECOGNIZED:
             break
         }
@@ -4701,7 +4694,7 @@ actor CoreHost: SyncEngine {
         }
         let previousEvents = demoEvents
         mergeDemo(world: shown, events: events)
-        guard demoLegID > 0 else { return }
+        guard demoSeeded else { return }
         let secSeed = demoSecuritySeed()
         let directReports: [PBDemoDirectReport] = demoWorld.directMachineIds.sorted().map { id in
             .with {

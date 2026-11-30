@@ -141,7 +141,7 @@
         "nowMs": "1791078070200",
         "timerFired": {
           "kind": "TIMER_KIND_LINK_GRACE",
-          "timerId": "4"
+          "timerId": "2"
         }
       },
       "views": [
@@ -161,7 +161,7 @@
         "nowMs": "1791078071000",
         "timerFired": {
           "kind": "TIMER_KIND_RECONNECT",
-          "timerId": "5"
+          "timerId": "3"
         }
       }
     },
