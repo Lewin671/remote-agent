@@ -6,6 +6,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/antigravity"
 	"github.com/Lewin671/remote-agent/internal/claude"
 	"github.com/Lewin671/remote-agent/internal/codex"
+	"github.com/Lewin671/remote-agent/internal/usagestats"
 )
 
 // AgentConfig holds per-CLI executable and path configuration.
@@ -18,13 +19,14 @@ type AgentConfig struct {
 
 // AgentSpec defines a registered CLI adapter.
 type AgentSpec struct {
-	ID       string
-	Kind     pb.Agent
-	Name     string
-	Required bool
-	HomeEnv  string
-	HomePath string
-	New      func(ac AgentConfig) agent.Adapter
+	ID             string
+	Kind           pb.Agent
+	Name           string
+	Required       bool
+	HomeEnv        string
+	HomePath       string
+	New            func(ac AgentConfig) agent.Adapter
+	ConfigureUsage func(cfg *usagestats.Config, ac AgentConfig, ad agent.Adapter)
 }
 
 // RegisteredAgents is the ordered list of supported coding CLIs, with Codex first.
@@ -39,6 +41,10 @@ var RegisteredAgents = []AgentSpec{
 		New: func(ac AgentConfig) agent.Adapter {
 			return codex.New(ac.Bin, ac.Home, ac.HistoryPath)
 		},
+		ConfigureUsage: func(cfg *usagestats.Config, ac AgentConfig, ad agent.Adapter) {
+			cfg.CodexHome = ac.Home
+			cfg.HasCodex = ad != nil && (ad.Bin() != "" || ac.Home != "")
+		},
 	},
 	{
 		ID:       "claude",
@@ -50,6 +56,10 @@ var RegisteredAgents = []AgentSpec{
 		New: func(ac AgentConfig) agent.Adapter {
 			return claude.New(ac.Bin, ac.Home)
 		},
+		ConfigureUsage: func(cfg *usagestats.Config, ac AgentConfig, ad agent.Adapter) {
+			cfg.ClaudeHome = ac.Home
+			cfg.HasClaude = ad != nil && (ad.Bin() != "" || ac.Home != "")
+		},
 	},
 	{
 		ID:       "agy",
@@ -59,6 +69,10 @@ var RegisteredAgents = []AgentSpec{
 		HomePath: ".gemini/antigravity-cli",
 		New: func(ac AgentConfig) agent.Adapter {
 			return antigravity.New(ac.Bin, ac.Home)
+		},
+		ConfigureUsage: func(cfg *usagestats.Config, ac AgentConfig, ad agent.Adapter) {
+			cfg.AntigravityHome = ac.Home
+			cfg.HasAntigravity = ad != nil && (ad.Bin() != "" || ac.Bin != "")
 		},
 	},
 }

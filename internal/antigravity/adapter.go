@@ -117,6 +117,35 @@ func (a *Adapter) PrepareReattach(parent context.Context) error {
 	return err
 }
 
+func (a *Adapter) ShouldLoadModels(model, effort string) bool {
+	if model == "" {
+		return false
+	}
+	bin := a.Bin()
+	if !agent.SafeModelValue.MatchString(model) {
+		return bin != ""
+	}
+	_, inline := a.SplitModelEffort(model)
+	if effort != "" || inline != "" {
+		return bin != "" && bin != "agy" && bin != "/usr/bin/true" && bin != "/bin/true"
+	}
+	return false
+}
+
+func (a *Adapter) SplitModelEffort(raw string) (string, string) {
+	if strings.HasPrefix(raw, "gemini-pro-orchestrator") {
+		return raw, ""
+	}
+	for _, eff := range efforts {
+		if base, ok := strings.CutSuffix(raw, "-"+eff); ok && base != "" {
+			return base, eff
+		}
+	}
+	return raw, ""
+}
+
+func (a *Adapter) DefaultSwitchEffort(*pb.ModelInfo) string { return "" }
+
 func (a *Adapter) CheckEffort(effort string) error {
 	return CheckEffort(effort)
 }
@@ -149,7 +178,7 @@ func (a *Adapter) HoldsInputMidTurn() bool {
 }
 
 func (a *Adapter) Capabilities() agent.Capabilities {
-	return agent.Capabilities{NativeApproval: true, ConversationIdentity: true, ImagesNeedIdle: true, WaitMCPReady: true}
+	return agent.Capabilities{NativeApproval: true, ConversationIdentity: true, ImagesNeedIdle: true, WaitMCPReady: true, EffortlessModels: true}
 }
 func (a *Adapter) ExactScheduleMode(info *pb.Session) string {
 	if info.Mode == pb.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {

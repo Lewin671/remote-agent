@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -190,6 +189,15 @@ func (a *Adapter) displayName(slug string) (string, error) {
 	return "", outcome.FinalError(fmt.Errorf("model %s: %w", slug, agent.ErrNotFound))
 }
 
+func (a *Adapter) ShouldLoadModels(model, _ string) bool        { return model != "" }
+func (a *Adapter) SplitModelEffort(raw string) (string, string) { return raw, "" }
+func (a *Adapter) DefaultSwitchEffort(m *pb.ModelInfo) string {
+	if m != nil && m.DefaultEffort != "" {
+		return m.DefaultEffort
+	}
+	return "medium"
+}
+
 func (a *Adapter) CheckEffort(effort string) error {
 	if _, ok := effortLabels[effort]; !ok {
 		return fmt.Errorf("unknown effort %q", effort)
@@ -198,7 +206,7 @@ func (a *Adapter) CheckEffort(effort string) error {
 }
 
 // SafeValue matches model names that may go on a command line.
-var SafeValue = regexp.MustCompile(`^[A-Za-z0-9._\[\]-]+$`)
+var SafeValue = agent.SafeModelValue
 
 // modeArgs are the codex flags that start a session in mode.
 func modeArgs(mode pb.ApprovalMode) []string {

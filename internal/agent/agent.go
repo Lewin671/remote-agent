@@ -96,6 +96,10 @@ type Capabilities struct {
 	// live background work so the daemon can track backgroundPossible on
 	// background tool calls and clear it once the screen stays idle.
 	ScreenBackground bool
+	// EffortlessModels reports whether an empty ModelInfo.Efforts list in
+	// Models() means the model rejects reasoning effort (e.g. Haiku,
+	// Orchestrator), rather than omitted levels in a local model cache.
+	EffortlessModels bool
 }
 
 // MCPWarmer is optionally implemented by adapters whose CLI starts plugin MCP
@@ -205,6 +209,15 @@ type Launcher interface {
 	Tested(version string) bool
 	// Models lists the models a session can switch to.
 	Models() (*pb.ListModelsResponse, error)
+	// ShouldLoadModels reports whether resolving model and effort for a new
+	// session should load Models() from this CLI.
+	ShouldLoadModels(model, effort string) bool
+	// SplitModelEffort splits an inline effort suffix from a raw model ID when
+	// the CLI supports effort-suffixed model identifiers; otherwise (raw, "").
+	SplitModelEffort(raw string) (base, effort string)
+	// DefaultSwitchEffort returns the effort SetModel uses when the caller omits
+	// effort ("" when the CLI leaves effort unchanged on an omitted value).
+	DefaultSwitchEffort(model *pb.ModelInfo) string
 	// CheckEffort rejects an effort level the CLI does not know.
 	CheckEffort(effort string) error
 	// Options turns the options chosen for a new session into CLI
@@ -682,6 +695,10 @@ type Checkable interface {
 
 // SafeValue matches safe model and effort identifiers.
 var SafeValue = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
+
+// SafeModelValue matches model names that may go on a command line, including
+// bracketed context-window suffixes such as Claude Code's "[1m]".
+var SafeModelValue = regexp.MustCompile(`^[A-Za-z0-9._\[\]-]+$`)
 
 // EventImages lists the image refs of an event.
 func EventImages(e *pb.Event) []*pb.ImageRef {

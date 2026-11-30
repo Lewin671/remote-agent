@@ -60,18 +60,13 @@ func (h *handler) GetMachineStatus(ctx context.Context, _ *connect.Request[pb.Ge
 }
 
 func (d *Daemon) newUsageCollector() *usagestats.Collector {
-	claudeCfg := d.cfg.Agents[pb.Agent_AGENT_CLAUDE]
-	codexCfg := d.cfg.Agents[pb.Agent_AGENT_CODEX]
-	agyCfg := d.cfg.Agents[pb.Agent_AGENT_ANTIGRAVITY]
-	uc, err := usagestats.New(usagestats.Config{
-		StateDir:        d.dir,
-		ClaudeHome:      claudeCfg.Home,
-		CodexHome:       codexCfg.Home,
-		AntigravityHome: agyCfg.Home,
-		HasClaude:       d.agents[pb.Agent_AGENT_CLAUDE] != nil && (d.agents[pb.Agent_AGENT_CLAUDE].Bin() != "" || claudeCfg.Home != ""),
-		HasCodex:        d.agents[pb.Agent_AGENT_CODEX] != nil && (d.agents[pb.Agent_AGENT_CODEX].Bin() != "" || codexCfg.Home != ""),
-		HasAntigravity:  d.agents[pb.Agent_AGENT_ANTIGRAVITY] != nil && (d.agents[pb.Agent_AGENT_ANTIGRAVITY].Bin() != "" || agyCfg.Bin != ""),
-	})
+	cfg := usagestats.Config{StateDir: d.dir}
+	for _, spec := range RegisteredAgents {
+		if spec.ConfigureUsage != nil {
+			spec.ConfigureUsage(&cfg, d.cfg.Agents[spec.Kind], d.agents[spec.Kind])
+		}
+	}
+	uc, err := usagestats.New(cfg)
 	if err != nil {
 		slog.Warn("init usage stats collector", "err", errClass(err))
 		return nil

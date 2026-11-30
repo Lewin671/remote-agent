@@ -15,7 +15,6 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/codex"
 	"github.com/Lewin671/remote-agent/internal/contextio"
 	"github.com/Lewin671/remote-agent/internal/i18n"
 	"github.com/Lewin671/remote-agent/internal/outcome"
@@ -386,20 +385,6 @@ func (d *Daemon) defaultMode(ag agent.Adapter, cwd string) (pb.ApprovalMode, pb.
 
 const daemonCliLocale = "en"
 
-var agyInlineEfforts = []string{"low", "medium", "high", "xhigh", "max"}
-
-func splitAntigravityInlineEffort(raw string) (base, inline string) {
-	if strings.HasPrefix(raw, "gemini-pro-orchestrator") {
-		return raw, ""
-	}
-	for _, eff := range agyInlineEfforts {
-		if base, ok := strings.CutSuffix(raw, "-"+eff); ok && base != "" {
-			return base, eff
-		}
-	}
-	return raw, ""
-}
-
 func findCatalogModel(models []*pb.ModelInfo, raw string) *pb.ModelInfo {
 	for _, m := range models {
 		if m.Slug == raw {
@@ -419,28 +404,6 @@ func findCatalogModel(models []*pb.ModelInfo, raw string) *pb.ModelInfo {
 	return byName
 }
 
-// shouldLoadCatalog avoids spawning an external CLI (`agy models`) when a fast
-// synthetic slug is already valid and no effort/display-name lookup is needed.
-func shouldLoadCatalog(ag agent.Adapter, model, effort string) bool {
-	if model == "" {
-		return false
-	}
-	if ag.Kind() != pb.Agent_AGENT_ANTIGRAVITY {
-		return true
-	}
-	if !codex.SafeValue.MatchString(model) {
-		return ag.Bin() != ""
-	}
-	if effort != "" {
-		return ag.Bin() != "" && ag.Bin() != "agy" && ag.Bin() != "/usr/bin/true" && ag.Bin() != "/bin/true"
-	}
-	_, inline := splitAntigravityInlineEffort(model)
-	if inline != "" {
-		return ag.Bin() != "" && ag.Bin() != "agy" && ag.Bin() != "/usr/bin/true" && ag.Bin() != "/bin/true"
-	}
-	return false
-}
-
 // resolveModelAndEffort normalizes a model slug or client display name against
 // the CLI's catalog when available and validates per-model effort support.
 func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffort bool) (string, string, *pb.ModelInfo, error) {
@@ -450,11 +413,11 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 		return "", effort, nil, nil
 	}
 	var matched *pb.ModelInfo
-	if shouldLoadCatalog(ag, model, effort) {
+	if ag.ShouldLoadModels(model, effort) {
 		if resp, err := ag.Models(); err == nil && resp != nil && len(resp.Models) > 0 {
 			matched = findCatalogModel(resp.Models, model)
-			if matched == nil && ag.Kind() == pb.Agent_AGENT_ANTIGRAVITY {
-				base, inline := splitAntigravityInlineEffort(model)
+			if matched == nil {
+				base, inline := ag.SplitModelEffort(model)
 				if inline != "" {
 					if m := findCatalogModel(resp.Models, base); m != nil && slices.Contains(m.Efforts, inline) {
 						if effort != "" && effort != inline {
@@ -470,9 +433,7 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 	if matched != nil {
 		model = matched.Slug
 		if effort != "" {
-			// Claude and Antigravity list empty Efforts for effortless models
-			// (e.g. Haiku, Orchestrator); Codex cache entries may omit levels.
-			if len(matched.Efforts) == 0 && ag.Kind() != pb.Agent_AGENT_CODEX {
+			if len(matched.Efforts) == 0 && ag.Capabilities().EffortlessModels {
 				if inheritedEffort {
 					effort = ""
 				} else {
@@ -488,7 +449,7 @@ func resolveModelAndEffort(ag agent.Adapter, model, effort string, inheritedEffo
 		}
 		return model, effort, matched, nil
 	}
-	if !codex.SafeValue.MatchString(model) {
+	if !agent.SafeModelValue.MatchString(model) {
 		return "", "", nil, errors.New(i18n.NewSessionCliModelInvalid(daemonCliLocale, ag.ID(), model))
 	}
 	return model, effort, nil, nil

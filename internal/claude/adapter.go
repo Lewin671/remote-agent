@@ -22,7 +22,6 @@ import (
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/codex"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -175,6 +174,10 @@ func (a *Adapter) Models() (*pb.ListModelsResponse, error) {
 	return out, nil
 }
 
+func (a *Adapter) ShouldLoadModels(model, _ string) bool        { return model != "" }
+func (a *Adapter) SplitModelEffort(raw string) (string, string) { return raw, "" }
+func (a *Adapter) DefaultSwitchEffort(*pb.ModelInfo) string     { return "" }
+
 // CheckEffort accepts Claude Code's levels, and none for models without
 // levels such as haiku.
 func (a *Adapter) CheckEffort(effort string) error {
@@ -230,7 +233,7 @@ func (a *Adapter) Options(extra []string, model, effort string, mode pb.Approval
 	}
 	args := append([]string{}, extra...)
 	if model != "" {
-		if !codex.SafeValue.MatchString(model) {
+		if !agent.SafeModelValue.MatchString(model) {
 			return nil, fmt.Errorf("invalid model %q", model)
 		}
 		args = append(args, "--model", model)
@@ -516,7 +519,7 @@ func (a *Adapter) argv(l *agent.Launch) ([]string, error) {
 	drop := map[string]bool{}
 	var over []string
 	if c := l.Context; c != nil {
-		if c.Model != "" && codex.SafeValue.MatchString(c.Model) {
+		if c.Model != "" && agent.SafeModelValue.MatchString(c.Model) {
 			over = append(over, "--model", c.Model)
 			drop["--model"] = true
 		}
@@ -783,7 +786,7 @@ func (a *Adapter) AnswerApproval(t agent.Term, _ *agent.Hook, _ bool, _ func() b
 }
 
 func (a *Adapter) Capabilities() agent.Capabilities {
-	return agent.Capabilities{ModelSwitch: true, Fork: true, ScreenBackground: true}
+	return agent.Capabilities{ModelSwitch: true, Fork: true, ScreenBackground: true, EffortlessModels: true}
 }
 
 func (a *Adapter) DecodeHook(raw []byte) (*agent.Hook, error) { return agent.DecodeStandardHook(raw) }
