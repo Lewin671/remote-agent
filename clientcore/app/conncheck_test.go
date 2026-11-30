@@ -920,3 +920,85 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 		t.Fatalf("m-cc-5-timeout expected FAILED computer timeout, got %+v", lat)
 	}
 }
+
+func batchHasRenderEffect(batch *corev1.EffectBatch) bool {
+	for _, ef := range batch.GetEffects() {
+		if r := ef.GetRender(); r != nil && len(r.Screens) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func batchRendersTarget(batch *corev1.EffectBatch, target corev1.ScreenTarget) bool {
+	for _, ef := range batch.GetEffects() {
+		if r := ef.GetRender(); r != nil {
+			for _, s := range r.Screens {
+				if s == target {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func TestConnCheckIntermediateSamplesSkipRenderEffects(t *testing.T) {
+	c := bootstrapReadyApp(t, []*corev1.DemoMachine{
+		testrelay.DemoMachine("m-relay", true, 0, &v1.MachineMeta{Hostname: "VPS-dev", ProtocolVersion: sync.PeerVersion}),
+	}, nil)
+	now := int64(1_791_078_061_000)
+
+	c.Dispatch(&corev1.Event{
+		NowMs: now + 10,
+		Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+	})
+	workingBatch := c.Dispatch(&corev1.Event{
+		NowMs: now + 50,
+		Event: &corev1.Event_ConnCheckStatus{
+			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
+				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
+				LatencyMs:   40,
+			},
+		},
+	})
+	dc := collectDispatchedCommands(workingBatch)[0]
+
+	// Intermediate relay echo samples (1 and 2 of 3) must not emit any RenderEffect.
+	for i := 0; i < latency.RelayEchoSamples; i++ {
+		now += 20
+		b := c.Dispatch(&corev1.Event{
+			NowMs: now,
+			Event: &corev1.Event_CommandOutcome{
+				CommandOutcome: probeResultOutcome(dc, false, 30, 1_000, 0, 0),
+			},
+		})
+		if i < latency.RelayEchoSamples-1 {
+			if batchHasRenderEffect(b) {
+				t.Fatalf("echo sample #%d unexpectedly emitted RenderEffect: %+v", i+1, b.Effects)
+			}
+		} else if !batchRendersTarget(b, corev1.ScreenTarget_SCREEN_TARGET_SETTINGS) {
+			t.Fatalf("final echo sample should render SETTINGS once network latency is known")
+		}
+		dc = collectDispatchedCommands(b)[0]
+	}
+
+	// Intermediate work samples (1..4 of 5) must not emit any RenderEffect; the last one renders SETTINGS.
+	for i := 0; i < latency.WorkSamples; i++ {
+		now += 20
+		b := c.Dispatch(&corev1.Event{
+			NowMs: now,
+			Event: &corev1.Event_CommandOutcome{
+				CommandOutcome: probeResultOutcome(dc, false, 10, 3_000, 1_000, 2_000),
+			},
+		})
+		if i < latency.WorkSamples-1 {
+			if batchHasRenderEffect(b) {
+				t.Fatalf("work sample #%d unexpectedly emitted RenderEffect: %+v", i+1, b.Effects)
+			}
+			dc = collectDispatchedCommands(b)[0]
+		} else if !batchRendersTarget(b, corev1.ScreenTarget_SCREEN_TARGET_SETTINGS) {
+			t.Fatalf("final work sample should render SETTINGS with completed breakdown")
+		}
+	}
+}

@@ -931,7 +931,9 @@ func (e *Engine) settleCommand(
 
 		SealedResult: sealedResult,
 	})
-	ctx.Dirty.Add(true, true, true)
+	if prep.Command.GetProbeLatency() == nil {
+		ctx.Dirty.Add(true, true, true)
+	}
 }
 
 func classifyDaemonOutcome(ev *cmdOutcome, prior bool) outcome.Category {
