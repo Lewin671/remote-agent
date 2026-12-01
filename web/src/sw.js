@@ -51,13 +51,15 @@ async function prune(cache) {
 const WAIT = 30_000;
 const TRIES = 3;
 
-// A file read in full within the time allowed, or an error.
+// A file read in full within the time allowed, or an error. A further try
+// goes past the browser's own cache: a copy cut short there stalls every
+// read of it, and fetching the file anew also replaces that copy.
 async function get(path, init, tries = TRIES) {
   for (let i = 1; ; i++) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), WAIT);
     try {
-      const res = await fetch(path, { ...init, signal: ctl.signal });
+      const res = await fetch(path, { ...init, ...(i > 1 && { cache: "reload" }), signal: ctl.signal });
       const body = await res.blob();
       return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
     } catch (err) {
@@ -124,13 +126,17 @@ async function shell(e) {
     e.waitUntil(refresh().catch(() => undefined));
     return (await cache.match("/", any)) || fetch(new Request("/", { cache: "no-cache" }));
   }
-  const kept = await cache.match(url.pathname, any);
+  // A page asks past the caches after a load of its files has failed: the
+  // copy kept is then not trusted either, and is replaced by the one fetched.
+  const kept = e.request.cache === "reload" ? undefined : await cache.match(url.pathname, any);
   const hashed = url.pathname.startsWith("/assets/");
   if (kept && hashed) return kept;
-  const fresh = fetch(e.request).then(async (res) => {
+  const fresh = fetch(e.request).then((res) => {
+    // The page gets the answer as it arrives, not once it is all in: the
+    // large files are read as they come, and a read that stalls is the
+    // page's to give up. keep() takes its copy before the answer is returned.
     if (found(res, url.pathname)) {
-      await keep(cache, url.pathname, res);
-      if (hashed) await prune(cache);
+      e.waitUntil(keep(cache, url.pathname, res).then(() => hashed && prune(cache)).catch(() => undefined));
     }
     return res;
   });

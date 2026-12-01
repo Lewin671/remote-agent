@@ -263,6 +263,7 @@ export interface MessageArgs {
   "errors.command_failed": { [name: string]: never };
   "errors.connection_timed_out": { [name: string]: never };
   "errors.connection_timed_out_reconnecting": { [name: string]: never };
+  "errors.core_download_stalled": { [name: string]: never };
   "errors.core_load_failed": { reason: string };
   "errors.disconnected_from_server": { [name: string]: never };
   "errors.establishing_push_connection": { [name: string]: never };
@@ -2150,6 +2151,7 @@ export const messages = {
     "errors.command_failed": "Command failed",
     "errors.connection_timed_out": "Connection timed out",
     "errors.connection_timed_out_reconnecting": "Connection timed out. Reconnecting.",
+    "errors.core_download_stalled": "The download stopped making progress. Check your network and retry.",
     "errors.core_load_failed": "Failed to load core module: {reason}",
     "errors.disconnected_from_server": "Disconnected from server",
     "errors.establishing_push_connection": "Establishing push connection",
@@ -4583,6 +4585,7 @@ export const messages = {
     "errors.command_failed": "指令执行失败",
     "errors.connection_timed_out": "连接超时",
     "errors.connection_timed_out_reconnecting": "连接超时，正在重连",
+    "errors.core_download_stalled": "下载长时间没有进展，请检查网络后重试",
     "errors.core_load_failed": "核心模块加载失败：{reason}",
     "errors.disconnected_from_server": "与 server 的连接断开",
     "errors.establishing_push_connection": "建立推送连接",

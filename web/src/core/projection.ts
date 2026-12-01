@@ -76,13 +76,37 @@ export class WasmAppCore {
 }
 
 /**
+ * Settles as `work` does, or rejects once `ms` pass without it: a read from a
+ * damaged cache entry or a dead connection can otherwise wait for minutes.
+ * `late` aborts whatever `work` was waiting on and gives the error to fail with.
+ */
+export function withinTime<T>(work: Promise<T>, ms: number, late: () => Error): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(late()), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
  * Joins one or more ordered WASM HTTP/Cache responses into a single streaming
  * `application/wasm` Response so static hosts with per-file limits (e.g. 25 MiB
  * on Cloudflare Pages) can serve large WASM binaries as content-hashed parts
- * without giving up `WebAssembly.instantiateStreaming`.
+ * without giving up `WebAssembly.instantiateStreaming`. With `stall`, a read
+ * that brings nothing for `stall.ms` fails the stream; time the consumer
+ * spends not asking for more is not counted.
  */
 export async function concatWasmResponses(
   sources: readonly Promise<Response | undefined>[],
+  stall?: { ms: number; late: () => Error },
 ): Promise<Response> {
   if (sources.length === 0) {
     throw new Error("core wasm unavailable");
@@ -114,7 +138,7 @@ export async function concatWasmResponses(
           }
           reader = body.getReader();
         }
-        const { done, value } = await reader.read();
+        const { done, value } = await (stall ? withinTime(reader.read(), stall.ms, stall.late) : reader.read());
         if (!done) {
           if (value && value.byteLength > 0) {
             controller.enqueue(value);

@@ -28,8 +28,11 @@ function load(answers: Record<string, Answer[]>) {
   let stalls = 0;
   const waiting: [number, () => void][] = [];
   const stalled = (n: number) => new Promise<void>((resolve) => (stalls >= n ? resolve() : waiting.push([n, resolve])));
-  const fetch = vi.fn((path: string, init?: { signal?: AbortSignal }) => {
+  const modes: (string | undefined)[] = [];
+  const fetch = vi.fn((target: string | { url: string; cache?: string }, init?: { signal?: AbortSignal; cache?: string }) => {
+    const path = typeof target === "string" ? target : new URL(target.url).pathname;
     asked.push(path);
+    modes.push(typeof target === "string" ? init?.cache : target.cache);
     const a = answers[path]?.shift() ?? "fail";
     if (a === "fail") return Promise.reject(new TypeError("network"));
     if (a === "stall") {
@@ -54,7 +57,18 @@ function load(answers: Record<string, Answer[]>) {
       const work: Promise<unknown>[] = [];
       handlers.message({ data: { type: "refresh" }, ports: [{ postMessage: resolve }], waitUntil: (p: Promise<unknown>) => work.push(p) });
     });
-  return { stored, asked, told, ask, stalled };
+  // A page's request for one of its files; the answer, and the work that goes on after it.
+  const request = (path: string, cache = "default") => {
+    const work: Promise<unknown>[] = [];
+    let answer!: Promise<Response>;
+    handlers.fetch({
+      request: { url: "https://app.example.com" + path, method: "GET", mode: "cors", cache },
+      respondWith: (p: Promise<Response>) => (answer = p),
+      waitUntil: (p: Promise<unknown>) => work.push(p),
+    });
+    return { answer, settled: () => Promise.all(work) };
+  };
+  return { stored, asked, modes, told, ask, stalled, request };
 }
 
 const html = () => new Response(PAGE, { headers: { "content-type": "text/html" } });
@@ -71,6 +85,49 @@ it("gives a stalled file up after a while and tries it again", async () => {
   expect(await answer).toEqual({ ok: true });
   expect(sw.stored.has("/")).toBe(true);
   expect(sw.told).toEqual([{ type: "shell" }]);
+});
+
+it("tries a stalled file again past the browser's cache", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const sw = load({ "/": [html()], "/assets/index-new.js": ["stall", js()], "/assets/index-new.css": [js()] });
+  const answer = sw.ask();
+  await sw.stalled(1);
+  await vi.advanceTimersByTimeAsync(30_000);
+  await answer;
+  const tries = sw.asked.flatMap((path, i) => (path === "/assets/index-new.js" ? [sw.modes[i]] : []));
+  expect(tries).toEqual([undefined, "reload"]);
+});
+
+it("hands a file not yet kept to the page before it is all in, and keeps it once it is", async () => {
+  let finish!: () => void;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("first"));
+      finish = () => controller.close();
+    },
+  });
+  const sw = load({ "/assets/core-1.wasm": [new Response(body, { headers: { "content-type": "application/wasm" } })] });
+  const req = sw.request("/assets/core-1.wasm");
+  const res = await req.answer;
+  expect(sw.stored.has("/assets/core-1.wasm")).toBe(false);
+  finish();
+  expect(await res.text()).toBe("first");
+  await req.settled();
+  expect(await sw.stored.get("/assets/core-1.wasm")!.text()).toBe("first");
+});
+
+it("fetches a kept file anew for a page that asks past the caches, and replaces the copy", async () => {
+  const sw = load({ "/assets/core-1.wasm": [new Response("old"), new Response("new")] });
+  const first = sw.request("/assets/core-1.wasm");
+  await first.answer;
+  await first.settled();
+  expect(await (await sw.request("/assets/core-1.wasm").answer).text()).toBe("old");
+  expect(sw.asked).toHaveLength(1);
+  const again = sw.request("/assets/core-1.wasm", "reload");
+  expect(await (await again.answer).text()).toBe("new");
+  await again.settled();
+  expect(sw.modes).toEqual(["default", "reload"]);
+  expect(await sw.stored.get("/assets/core-1.wasm")!.text()).toBe("new");
 });
 
 it("keeps the old page when one of the new one's files cannot be had", async () => {

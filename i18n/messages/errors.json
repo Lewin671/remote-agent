@@ -1180,6 +1180,20 @@
     "zh-CN": "核心模块加载失败：{reason}"
   },
   {
+    "en": "The download stopped making progress. Check your network and retry.",
+    "key": "errors.core_download_stalled",
+    "notes": "网页端加载 Go WASM 核心时下载长时间没有新数据、自动重新下载后仍然如此时的失败原因，填入 errors.core_load_failed 的 reason，下方有重试按钮。无变量。",
+    "params": {},
+    "platforms": [
+      "web"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "下载长时间没有进展，请检查网络后重试"
+  },
+  {
     "en": "This client version is out of date. Update and retry.",
     "key": "errors.client_out_of_date",
     "notes": "客户端协议版本低于 daemon 时横幅提示。无变量。",
