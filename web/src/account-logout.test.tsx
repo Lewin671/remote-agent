@@ -5,12 +5,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { CoreHost } from "./core/host";
 import { Remote } from "./remote";
-import { DemoRemote } from "./dev/demo";
 import { clearAllSecurityV4, securityStoreV4 } from "./core/security-store-v4";
 import { mockAppReadyBootstrap } from "./test/security-host-fixture";
 
 vi.mock("./eventcache", () => ({
   clearEventCache: vi.fn(async () => undefined),
+  eventCache: () => undefined,
 }));
 vi.mock("./views/Pairing", () => ({ Setup: () => <p>加入账户</p> }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -89,10 +89,17 @@ it("stops another tab and resets in-place via CoreHost without calling location.
       return req;
     },
   });
-  const remote = DemoRemote.create(new URLSearchParams());
-  vi.spyOn(Remote, "load").mockResolvedValue(remote);
-  const start = vi.spyOn(remote, "start").mockImplementation(() => undefined);
-  const stop = vi.spyOn(remote, "stop");
+  const start = vi.fn();
+  const stop = vi.fn();
+  const realLoad = Remote.load.bind(Remote);
+  vi.spyOn(Remote, "load").mockImplementation(async (acct, sharedHost, status) => {
+    const remote = await realLoad(acct, sharedHost, status);
+    if (remote) {
+      vi.spyOn(remote, "start").mockImplementation(start);
+      vi.spyOn(remote, "stop").mockImplementation(stop);
+    }
+    return remote;
+  });
   const reload = vi.spyOn(location, "reload").mockImplementation(() => undefined);
   const root = createRoot(document.createElement("div"));
   try {

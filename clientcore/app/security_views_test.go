@@ -2963,3 +2963,46 @@ func TestExternalSecurityActionAndInternalUIWorkflowActionIDsStayDisjoint(t *tes
 		t.Fatal("expected external ActionId=1 emitEffect slot to remain intact")
 	}
 }
+
+func TestSeedDemoWorldDrivesAppRootStageReadyAndRemoved(t *testing.T) {
+	c := New()
+	if got := mustViewAppRoot(t, c).Stage; got != corev1.AppRootStage_APP_ROOT_STAGE_LOADING {
+		t.Fatalf("initial stage = %v, want LOADING", got)
+	}
+
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_000,
+		Event: &corev1.Event_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "me",
+					AuthorityDeviceId: "me",
+					TrustedClientIds:  []string{"me"},
+				},
+			},
+		},
+	})
+	ar1 := mustViewAppRoot(t, c)
+	if ar1.Stage != corev1.AppRootStage_APP_ROOT_STAGE_READY || ar1.DeviceId != "me" || !ar1.IsManager {
+		t.Fatalf("ready demo AppRoot = %+v", ar1)
+	}
+
+	c.Dispatch(&corev1.Event{
+		NowMs: 2_000,
+		Event: &corev1.Event_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          false,
+					Removed:           true,
+					SelfDeviceId:      "me",
+					AuthorityDeviceId: "android",
+				},
+			},
+		},
+	})
+	ar2 := mustViewAppRoot(t, c)
+	if ar2.Stage != corev1.AppRootStage_APP_ROOT_STAGE_REMOVED || ar2.GetRemoved() == nil || !ar2.GetRemoved().GetRemovalVerified() {
+		t.Fatalf("removed demo AppRoot = %+v", ar2)
+	}
+}

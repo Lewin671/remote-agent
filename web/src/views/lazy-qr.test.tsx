@@ -4,9 +4,10 @@ import { t as message } from "../i18n";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { AddDeviceStep, getCoreHost } from "../core/host";
-import { DemoRemote } from "../dev/demo";
+import { AddDeviceStep, CoreHost } from "../core/host";
+import { ensureCore } from "../core/runtime";
 import { AddDeviceViewModelSchema } from "../gen/remoteagent/core/v1/security_view_pb";
+import { Remote } from "../remote";
 import { PairCodePage } from "./DeviceManagement";
 const qr = vi.hoisted(() => ({ generate: vi.fn<(url: string) => Promise<string>>() }));
 vi.mock("../qr-code", () => ({ pairingQRCode: qr.generate }));
@@ -17,9 +18,9 @@ it("loads QR generation on demand and reuses the result on unrelated updates", a
   // import used to charge cold module loading to this test's 5-second budget.
   let finish!: (src: string) => void;
   qr.generate.mockReturnValue(new Promise<string>((resolve) => { finish = resolve; }));
-  const remote = DemoRemote.create(new URLSearchParams("role=authority"), async () => {});
-  remote.start();
-  const coreHost = getCoreHost(remote);
+  await ensureCore();
+  const coreHost = new CoreHost(undefined);
+  const remote = (await Remote.load({ server: "https://ra.example.com", deviceId: "me", accountId: "me" }, coreHost))!;
   let vm = create(AddDeviceViewModelSchema, {
     step: AddDeviceStep.IDLE,
     canGenerate: true,
@@ -61,7 +62,7 @@ it("loads QR generation on demand and reuses the result on unrelated updates", a
     await act(async () => remote.touch());
     expect(qr.generate).toHaveBeenCalledTimes(1);
   } finally {
-    await act(async () => root.unmount()); host.remove(); remote.dispose();
+    await act(async () => root.unmount()); host.remove(); coreHost.dispose(); remote.dispose();
     qr.generate.mockReset();
   }
 });

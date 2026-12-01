@@ -159,6 +159,9 @@ func (c *Core) viewSecurity(screen *corev1.Screen) (*corev1.ViewModel, bool, err
 	sc := c.m.ensureSec()
 	switch screen.Screen.(type) {
 	case *corev1.Screen_AppRoot:
+		if !sc.ui.Initialized && c.m.sync.IsDemoMode() {
+			return &corev1.ViewModel{View: &corev1.ViewModel_AppRoot{AppRoot: c.buildDemoAppRoot()}}, true, nil
+		}
 		return &corev1.ViewModel{View: &corev1.ViewModel_AppRoot{AppRoot: screens.BuildAppRoot(&sc.ui)}}, true, nil
 	case *corev1.Screen_Onboarding:
 		return &corev1.ViewModel{View: &corev1.ViewModel_Onboarding{Onboarding: screens.BuildOnboarding(&sc.ui)}}, true, nil
@@ -1917,6 +1920,27 @@ func (c *Core) onSecurityStatusUpdated(st *corev1.SecurityWorkflowStatus, emit *
 	if ui.AddOpen {
 		sc.dirty.AddDevice = true
 	}
+}
+
+func (c *Core) buildDemoAppRoot() *corev1.AppRootViewModel {
+	snap := c.m.sync.SecuritySnapshot()
+	removed := c.m.sync.SyncRemoved()
+	server := "https://ra.example.com"
+	vm := &corev1.AppRootViewModel{
+		Stage:     corev1.AppRootStage_APP_ROOT_STAGE_READY,
+		Server:    server,
+		DeviceId:  snap.SelfDeviceID,
+		AccountId: snap.SelfDeviceID,
+		IsManager: snap.IsManager,
+	}
+	if removed {
+		vm.Stage = corev1.AppRootStage_APP_ROOT_STAGE_REMOVED
+		vm.Removed = &corev1.RemovedDeviceView{
+			RemovalVerified: true,
+			Server:          server,
+		}
+	}
+	return vm
 }
 
 func (c *Core) reconcileAppRootFromSync(emit *[]*corev1.Effect) bool {

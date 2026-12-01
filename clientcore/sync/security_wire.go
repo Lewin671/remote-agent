@@ -441,6 +441,11 @@ func (e *Engine) handleSecurityPollTimer(ctx *StepContext) {
 	e.maybeRequestEntropy(ctx)
 }
 
+// IsDemoMode reports whether the sync engine is currently running on SeedDemoWorld fixtures.
+func (e *Engine) IsDemoMode() bool {
+	return e.demoMode
+}
+
 func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldEvent) {
 	if ev == nil || e.secEngine.Locked() {
 		return

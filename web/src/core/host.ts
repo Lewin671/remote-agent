@@ -814,6 +814,10 @@ export class CoreHost {
           const next = this.pendingEvents.shift()!;
           try {
             const batch = fromBinary(EffectBatchSchema, this.core.dispatch(toBinary(EventSchema, next.ev)));
+            if (next.ev.event.case === "seedDemoWorld") {
+              this.invalidateTarget(ScreenTarget.APP_ROOT);
+              this.dirtyTargets.add(ScreenTarget.APP_ROOT);
+            }
             for (const eff of batch.effects) {
               if (this.closed) break;
               this.handleEffect(eff);

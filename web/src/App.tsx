@@ -2,7 +2,6 @@ import * as l10n from "./i18n";
 import {
   AppRootStage,
   CoreHost,
-  getCoreHost,
   OnboardingMode,
   useAppRootView,
   type AccountRuntimeChangedEffect,
@@ -30,10 +29,11 @@ const loading = <Startup />;
 // Keep brief tab/app switches from rebuilding the stream and terminal.
 const HIDDEN_GRACE_MS = 60_000;
 
-// ?demo in development shows made-up machines and sessions in every state
-// the mockup draws, with no server. It is compiled out of builds.
-const demo =
-  import.meta.env.DEV && new URLSearchParams(location.search).has("demo");
+// ?demo in development seeds CoreDrivenApp via SeedDemoWorld with no server.
+// It is compiled out of production builds.
+function isDemoLocation(): boolean {
+  return new URLSearchParams(location.search).has("demo");
+}
 
 function readDefaultServer(): string {
   try {
@@ -55,7 +55,7 @@ function CoreDrivenApp({
   initialWorkspace?: WorkspaceModule;
 }) {
   const appRoot = useAppRootView(host);
-  const [remote, setRemote] = useState(null as Remote | null);
+  const [remote, setRemote] = useState<Remote | null>(() => host.remote ?? null);
   const [workspace, setWorkspace] = useState(initialWorkspace as WorkspaceModule | undefined);
   const activeGen = useRef(0);
   const currentRemote = useRef(null as Remote | null);
@@ -227,7 +227,6 @@ function CoreDrivenApp({
 export function App() {
   useLocale();
   const [host, setHost] = useState(undefined as CoreHost | undefined);
-  const [demoRemote, setDemoRemote] = useState(undefined as Remote | null | undefined);
   const [workspace, setWorkspace] = useState(undefined as WorkspaceModule | undefined);
   const [coreError, setCoreError] = useState("");
   const [bootAttempt, setBootAttempt] = useState(0);
@@ -242,22 +241,30 @@ export function App() {
         await ensureCore();
         if (!alive) return;
         const initialRoute = location.hash.replace(/^#\/?/, "");
-        if (import.meta.env.DEV && demo) {
-          const ws = await loadWorkspace().catch(() => undefined);
-          await preloadRoute(initialRoute).catch(() => undefined);
-          const { DemoRemote } = await import("./dev/demo");
-          const loaded = DemoRemote.create(new URLSearchParams(location.search));
-          if (!alive) return;
-          await getCoreHost(loaded).warmLocalCache(initialRoute);
-          if (!alive) return;
+        // Single-core startup: exactly 1 CoreHost / WasmAppCore for the entire app lifecycle (both live and ?demo).
+        const h = new CoreHost(undefined);
+        ownedHost = h;
+        if (import.meta.env.DEV && isDemoLocation()) {
+          const [{ DemoRemote }, ws] = await Promise.all([
+            import("./dev/demo"),
+            loadWorkspace().catch(() => undefined),
+            preloadRoute(initialRoute).catch(() => undefined),
+          ]);
+          if (!alive) {
+            h.dispose();
+            return;
+          }
+          DemoRemote.create(new URLSearchParams(location.search), undefined, undefined, h);
+          await h.warmLocalCache(initialRoute);
+          if (!alive) {
+            h.dispose();
+            return;
+          }
           setWorkspace(ws);
-          setDemoRemote(loaded);
+          setHost(h);
           return;
         }
 
-        // Production single-core startup: exactly 1 CoreHost / WasmAppCore for the entire app lifecycle.
-        const h = new CoreHost(undefined);
-        ownedHost = h;
         h.clientInit({
           initialUrl: location.hash,
           defaultServer: readDefaultServer(),
@@ -270,6 +277,8 @@ export function App() {
         setHost(h);
       } catch (error) {
         if (!alive) return;
+        ownedHost?.dispose();
+        ownedHost = undefined;
         setCoreError(l10n.t("errors.core_load_failed", { reason: errorText(error) }));
       }
     })();
@@ -288,14 +297,6 @@ export function App() {
           {l10n.t("common.retry")}
         </button>
       </div>
-    );
-  }
-  if (demo && demoRemote) {
-    const Workspace = workspace?.default ?? WorkspaceFallback;
-    return (
-      <Suspense fallback={loading}>
-        <Workspace remote={demoRemote} />
-      </Suspense>
     );
   }
   if (!host) return loading;

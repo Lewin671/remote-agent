@@ -6,7 +6,6 @@ import { App } from "../App";
 import { t } from "../i18n";
 import * as coreRuntime from "./runtime";
 import * as remoteModule from "../remote";
-import { DemoRemote } from "../dev/demo";
 import { mockAppReadyBootstrap } from "../test/security-host-fixture";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,10 +21,15 @@ afterEach(async () => {
 
 it("blocks workspace rendering until core is ready and shows a localized error with retry on failure", async () => {
   mockAppReadyBootstrap();
-  const remote = DemoRemote.create(new URLSearchParams("role=member&empty=none"));
-  vi.spyOn(remoteModule.Remote, "load").mockResolvedValue(remote);
-  vi.spyOn(remote, "start").mockImplementation(() => {});
-  vi.spyOn(remote, "stop").mockImplementation(() => {});
+  const realLoad = remoteModule.Remote.load.bind(remoteModule.Remote);
+  vi.spyOn(remoteModule.Remote, "load").mockImplementation(async (acct, sharedHost, status) => {
+    const remote = await realLoad(acct, sharedHost, status);
+    if (remote) {
+      vi.spyOn(remote, "start").mockImplementation(() => {});
+      vi.spyOn(remote, "stop").mockImplementation(() => {});
+    }
+    return remote;
+  });
 
   const realEnsure = coreRuntime.ensureCore;
   const ensureSpy = vi

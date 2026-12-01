@@ -123,7 +123,7 @@ export class CommandError extends Error {
     );
   }
 }
-import { getCoreHost, sessionDraftScope } from "../core/host";
+import { getCoreHost, sessionDraftScope, type CoreHost } from "../core/host";
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
@@ -148,7 +148,6 @@ import {
   DemoSessionSchema,
   SeedDemoWorldEventSchema,
   SecurityBootstrapKind,
-  SecurityPendingOpSummarySchema,
   SecurityWorkflowStatusSchema,
   type SecurityWorkflowStatus,
 } from "../gen/remoteagent/core/v1/security_pb";
@@ -1764,9 +1763,17 @@ export class DemoRemote extends Remote {
         host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: pre } }));
         host.start();
         host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: this.demoWorld(true, true) } }));
+      } else if (removed) {
+        const pre = this.demoWorld(false, false);
+        pre.holdConnecting = true;
+        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: pre } }));
+        host.start();
+        const world = this.demoWorld(!listFail, true);
+        world.holdConnecting = true;
+        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: world } }));
       } else {
         const world = this.demoWorld(!listFail, true);
-        if (["fail", "reconnecting", "nonetwork", "removed"].includes(conn ?? "")) {
+        if (["fail", "reconnecting", "nonetwork"].includes(conn ?? "")) {
           world.holdConnecting = true;
         }
         host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: world } }));
@@ -1876,7 +1883,7 @@ export class DemoRemote extends Remote {
     }
   }
 
-  static create(q: URLSearchParams, pause = sleep, attachmentStore?: AttachmentStore): DemoRemote {
+  static create(q: URLSearchParams, pause = sleep, attachmentStore?: AttachmentStore, host?: CoreHost): DemoRemote {
     const r = new DemoRemote(
       {
         server: "https://ra.example.com",
@@ -2011,6 +2018,7 @@ export class DemoRemote extends Remote {
     if (q.has("one-machine")) for (const id of [...r.demoMachines.keys()]) if (id !== "mac") r.demoMachines.delete(id);
     if (q.has("dup")) r.seedDuplicateMachine();
     if (q.has("planb")) r.seedPlanBShowcase(q.get("planb") || "main");
+    if (host) host.attachRemote(r);
     seedDirect(r, q, [...r.demoMachines.keys()]);
     void r.loadDevices();
     r.syncDemoToCore();
@@ -2485,13 +2493,10 @@ export class DemoRemote extends Remote {
   private removedDemoDevices = new Set<string>();
   private demoRecoveryPending = false;
   private demoRecoveryReadyMs = 0n;
-  private demoRecoveryStatusStale = false;
   private demoLeaseEndMs = 0n;
   private demoHasProfile = true;
   private demoNeedsRotation = false;
-  private demoPendingOp?: ReturnType<typeof create<typeof SecurityPendingOpSummarySchema>>;
 
-  get recoveryStatusStale() { return this.demoRecoveryStatusStale; }
   override get securityStatus(): SecurityWorkflowStatus {
     return create(SecurityWorkflowStatusSchema, {
       bootstrap: SecurityBootstrapKind.READY,
@@ -2506,11 +2511,9 @@ export class DemoRemote extends Remote {
       leaseValid: this.demoLeaseEndMs > BigInt(Date.now()),
       recoveryPending: this.demoRecoveryPending,
       recoveryReadyMs: this.demoRecoveryReadyMs,
-      recoveryStatusStale: this.demoRecoveryStatusStale,
       needsRecoveryCodeRotation: this.demoNeedsRotation,
       hasAccountPublicProfile: this.demoHasProfile,
       hasHandoffOffer: (this.metas.get(ME)?.meta.handoffRecoveryEd?.length ?? 0) === 32,
-      pendingOp: this.demoPendingOp,
     });
   }
 
@@ -2527,7 +2530,6 @@ export class DemoRemote extends Remote {
     this.authorityDeviceId = this.opts.get("role") === "authority" ? ME : ANDROID;
     this.demoRecoveryPending = this.opts.get("recovery") === "pending";
     this.demoRecoveryReadyMs = BigInt(Date.now() + 47 * 60 * min);
-    this.demoRecoveryStatusStale = false;
     this.demoLeaseEndMs = BigInt(Date.now() + 48 * 60 * min);
     this.demoHasProfile = this.opts.get("public") !== "missing";
     this.demoNeedsRotation = this.opts.has("rotation");
@@ -2965,20 +2967,13 @@ export class DemoRemote extends Remote {
   // The link's state is the one asked for, whatever this browser's network.
   override setNetwork() {}
 
-  private demoAttempt?: { startedAt: number };
-  get connStep(): string { return this.demoAttempt ? "同步设备状态" : ""; }
-  get connStartedAt(): number | undefined { return this.demoAttempt?.startedAt; }
-
   override reconnectNow() {
     this.opts.set("conn", "connecting");
-    this.demoAttempt = { startedAt: Date.now() };
     this.syncDemoToCore();
   }
 
   override start() {
     super.start();
-    const c = this.opts.get("conn");
-    this.demoAttempt = c === "connecting" || c === "reconnecting" ? { startedAt: Date.now() } : undefined;
     void this.loadDevices();
     this.syncDemoToCore();
   }

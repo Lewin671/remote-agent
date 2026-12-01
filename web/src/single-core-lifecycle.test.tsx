@@ -12,11 +12,11 @@ import {
 } from "./core/host";
 import * as coreRuntime from "./core/runtime";
 import { Remote } from "./remote";
-import { DemoRemote } from "./dev/demo";
 import { storedSecurity } from "./test/stored-security-fixture";
 
 vi.mock("./eventcache", () => ({
   clearEventCache: vi.fn(async () => undefined),
+  eventCache: () => undefined,
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,7 +30,7 @@ afterEach(async () => {
   container?.remove();
   container = undefined;
   localStorage.clear();
-  location.hash = "";
+  history.replaceState(null, "", "/");
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -54,17 +54,16 @@ it("creates exactly 1 WasmAppCore across startup -> ready (Workspace) -> exit ->
     return origClientInit.call(this, params);
   });
 
-  const demoRemote = DemoRemote.create(new URLSearchParams("role=member&empty=none"));
-  vi.spyOn(demoRemote, "start").mockImplementation(() => undefined);
-  vi.spyOn(demoRemote, "stop").mockImplementation(() => undefined);
-  const loadSpy = vi.spyOn(Remote, "load").mockImplementation(async (_st, sharedHost) => {
-    sharedHost.attachRemote(demoRemote);
-    return demoRemote;
+  const realLoad = Remote.load.bind(Remote);
+  const loadSpy = vi.spyOn(Remote, "load").mockImplementation(async (acct, sharedHost, status) => {
+    const r = await realLoad(acct, sharedHost, status);
+    if (r) {
+      vi.spyOn(r, "start").mockImplementation(() => undefined);
+      vi.spyOn(r, "stop").mockImplementation(() => undefined);
+    }
+    return r;
   });
 
-  // Note: DemoRemote.create() does not construct a CoreHost until getCoreHost(demoRemote) is called,
-  // and because sharedHost.attachRemote(demoRemote) registers demoRemote -> sharedHost in the WeakMap,
-  // getCoreHost(demoRemote) returns the SAME singleton CoreHost!
   newAppCoreSpy.mockClear();
 
   container = document.createElement("div");
@@ -104,4 +103,48 @@ it("creates exactly 1 WasmAppCore across startup -> ready (Workspace) -> exit ->
   // Core invariants: exactly 1 WasmAppCore instance and ZERO location.reload() calls!
   expect(newAppCoreSpy).toHaveBeenCalledTimes(1);
   expect(reloadSpy).not.toHaveBeenCalled();
+});
+
+it("boots ?demo variants through CoreDrivenApp and SeedDemoWorld on a single WasmAppCore", async () => {
+  await coreRuntime.ensureCore();
+  const realCoreMod = coreRuntime.getCore();
+  const newAppCoreSpy = vi.spyOn(realCoreMod, "newAppCore");
+
+  for (const [query, expectedStage, selector] of [
+    ["/?demo", AppRootStage.READY, ".phone, .desk"],
+    ["/?demo&empty=1", AppRootStage.READY, ".phone, .desk"],
+    ["/?demo&conn=removed", AppRootStage.REMOVED, ".removed-card, .center"],
+  ] as const) {
+    newAppCoreSpy.mockClear();
+    let capturedHost: CoreHost | undefined;
+    const origAttach = CoreHost.prototype.attachRemote;
+    const attachSpy = vi.spyOn(CoreHost.prototype, "attachRemote").mockImplementation(function (this: CoreHost, r) {
+      capturedHost = this;
+      return origAttach.call(this, r);
+    });
+    const viewAppRootSpy = vi.spyOn(CoreHost.prototype, "viewAppRoot");
+
+    history.replaceState(null, "", query);
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(<App />);
+    });
+
+    await vi.waitFor(() => {
+      expect(capturedHost).toBeDefined();
+      expect(viewAppRootSpy).toHaveBeenCalled();
+      expect(capturedHost!.viewAppRoot().stage).toBe(expectedStage);
+      expect(container!.querySelector(selector)).not.toBeNull();
+    });
+    expect(newAppCoreSpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => root!.unmount());
+    root = undefined;
+    container.remove();
+    container = undefined;
+    attachSpy.mockRestore();
+    viewAppRootSpy.mockRestore();
+  }
 });
