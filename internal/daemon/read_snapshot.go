@@ -18,7 +18,7 @@ import (
 
 // Read-only RPCs read atomic file snapshots. They do not run GC, mutate image
 // indexes, or leave an uncancellable filesystem worker owning a daemon mutex.
-func (u *uploads) status(ctx context.Context, id, device string) (*pb.ImageUploadStatus, error) {
+func (u *uploads) status(ctx context.Context, id, device string) (*pb.BlobWriteStatus, error) {
 	if !validHexID(id) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("a transfer ID is 32 hex digits"))
 	}

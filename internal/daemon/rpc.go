@@ -375,7 +375,7 @@ func (h *handler) ForkSession(ctx context.Context, req *connect.Request[pb.ForkS
 	return connect.NewResponse(&pb.ForkSessionResponse{Session: fork.info()}), nil
 }
 
-func (h *handler) BeginImageUpload(ctx context.Context, req *connect.Request[pb.BeginImageUploadRequest]) (*connect.Response[pb.BeginImageUploadResponse], error) {
+func (h *handler) BeginBlobWrite(ctx context.Context, req *connect.Request[pb.BeginBlobWriteRequest]) (*connect.Response[pb.BeginBlobWriteResponse], error) {
 	owner, err := imageOwner(originOf(ctx))
 	if err != nil {
 		return nil, err
@@ -384,22 +384,22 @@ func (h *handler) BeginImageUpload(ctx context.Context, req *connect.Request[pb.
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
-	return connect.NewResponse(&pb.BeginImageUploadResponse{Status: st}), nil
+	return connect.NewResponse(&pb.BeginBlobWriteResponse{Status: st}), nil
 }
 
-func (h *handler) PutImageChunk(ctx context.Context, req *connect.Request[pb.PutImageChunkRequest]) (*connect.Response[pb.PutImageChunkResponse], error) {
+func (h *handler) WriteBlobChunk(ctx context.Context, req *connect.Request[pb.WriteBlobChunkRequest]) (*connect.Response[pb.WriteBlobChunkResponse], error) {
 	owner, err := imageOwner(originOf(ctx))
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploads.putContext(ctx, req.Msg, owner)
+	st, err := h.d.uploads.writeChunkContext(ctx, req.Msg, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
-	return connect.NewResponse(&pb.PutImageChunkResponse{Status: st}), nil
+	return connect.NewResponse(&pb.WriteBlobChunkResponse{Status: st}), nil
 }
 
-func (h *handler) GetImageUploadStatus(ctx context.Context, req *connect.Request[pb.GetImageUploadStatusRequest]) (*connect.Response[pb.GetImageUploadStatusResponse], error) {
+func (h *handler) GetBlobWriteStatus(ctx context.Context, req *connect.Request[pb.GetBlobWriteStatusRequest]) (*connect.Response[pb.GetBlobWriteStatusResponse], error) {
 	owner, err := imageOwner(originOf(ctx))
 	if err != nil {
 		return nil, err
@@ -411,22 +411,22 @@ func (h *handler) GetImageUploadStatus(ctx context.Context, req *connect.Request
 		}
 		return nil, h.d.uploadErr(err)
 	}
-	return connect.NewResponse(&pb.GetImageUploadStatusResponse{Status: st}), nil
+	return connect.NewResponse(&pb.GetBlobWriteStatusResponse{Status: st}), nil
 }
 
-func (h *handler) CompleteImageUpload(ctx context.Context, req *connect.Request[pb.CompleteImageUploadRequest]) (*connect.Response[pb.CompleteImageUploadResponse], error) {
+func (h *handler) CommitBlobWrite(ctx context.Context, req *connect.Request[pb.CommitBlobWriteRequest]) (*connect.Response[pb.CommitBlobWriteResponse], error) {
 	owner, err := imageOwner(originOf(ctx))
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploads.completeContext(ctx, req.Msg.TransferId, owner)
+	st, err := h.d.uploads.commitContext(ctx, req.Msg.TransferId, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
-	return connect.NewResponse(&pb.CompleteImageUploadResponse{Status: st}), nil
+	return connect.NewResponse(&pb.CommitBlobWriteResponse{Status: st}), nil
 }
 
-func (h *handler) AbortImageUpload(ctx context.Context, req *connect.Request[pb.AbortImageUploadRequest]) (*connect.Response[pb.AbortImageUploadResponse], error) {
+func (h *handler) AbortBlobWrite(ctx context.Context, req *connect.Request[pb.AbortBlobWriteRequest]) (*connect.Response[pb.AbortBlobWriteResponse], error) {
 	owner, err := imageOwner(originOf(ctx))
 	if err != nil {
 		return nil, err
@@ -434,7 +434,7 @@ func (h *handler) AbortImageUpload(ctx context.Context, req *connect.Request[pb.
 	if err := h.d.uploads.abortContext(ctx, req.Msg.TransferId, owner); err != nil {
 		return nil, h.d.uploadErr(err)
 	}
-	return connect.NewResponse(&pb.AbortImageUploadResponse{}), nil
+	return connect.NewResponse(&pb.AbortBlobWriteResponse{}), nil
 }
 
 // uploadErr keeps the codes of upload errors and hides the others, which
@@ -450,8 +450,8 @@ func uploadErr(err error) (mapped error) {
 	if errors.As(err, &ce) {
 		return err
 	}
-	slog.Error("image upload", "err", errClass(err))
-	return connect.NewError(connect.CodeInternal, errors.New("the machine could not store the image"))
+	slog.Error("blob upload", "err", errClass(err))
+	return connect.NewError(connect.CodeInternal, errors.New("the machine could not store the attachment"))
 }
 
 // SendFile serves the session MCP's send_file. It is local only: a
@@ -470,17 +470,17 @@ func (h *handler) SendFile(ctx context.Context, req *connect.Request[pb.SendFile
 	return connect.NewResponse(&pb.SendFileResponse{File: f}), nil
 }
 
-// GetSharedFileChunk is read-only. The relay forwards it only from the
+// ReadBlobChunk is read-only. The relay forwards it only from the
 // account's Client devices (a Command's sender must be a Client), and
 // local callers share the machine's trust domain.
-func (h *handler) GetSharedFileChunk(ctx context.Context, req *connect.Request[pb.GetSharedFileChunkRequest]) (*connect.Response[pb.GetSharedFileChunkResponse], error) {
+func (h *handler) ReadBlobChunk(ctx context.Context, req *connect.Request[pb.ReadBlobChunkRequest]) (*connect.Response[pb.ReadBlobChunkResponse], error) {
 	switch o := originOf(ctx); {
 	case o.GetKind() == pb.OriginKind_ORIGIN_KIND_LOCAL:
 	case o.GetKind() == pb.OriginKind_ORIGIN_KIND_CLIENT && o.DeviceId != "":
 	default:
 		return nil, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New(i18n.AttachmentSharedClientsOnly("zh-CN"))))
 	}
-	res, err := h.d.uploads.sharedChunkContext(ctx, req.Msg.SessionId, req.Msg.FileId, req.Msg.Offset)
+	res, err := h.d.uploads.readBlobChunkContext(ctx, req.Msg)
 	if err != nil {
 		return nil, sharedErr(err)
 	}

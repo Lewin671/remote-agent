@@ -109,10 +109,34 @@ func (u *uploads) mkdirUploadDir(dir string) error {
 	return u.syncUploadDirs(dir)
 }
 
-// Caller holds u.mu. Hash through an open descriptor without holding the
-// global lock, then reload ownership/state and verify this is still the same
-// partial file (abort + re-begin must never complete the old bytes).
-func (u *uploads) completeFile(ctx context.Context, t *transfer) (*pb.ImageUploadStatus, error) {
+type boundedBuffer struct {
+	buf      bytes.Buffer
+	limit    int
+	overflow bool
+}
+
+func (b *boundedBuffer) Write(p []byte) (int, error) {
+	origLen := len(p)
+	if b.overflow {
+		return origLen, nil
+	}
+	if b.buf.Len()+len(p) > b.limit {
+		keep := b.limit - b.buf.Len()
+		if keep > 0 {
+			_, _ = b.buf.Write(p[:keep])
+		}
+		b.overflow = true
+		return origLen, nil
+	}
+	_, _ = b.buf.Write(p)
+	return origLen, nil
+}
+
+// Caller holds u.mu (*locked == true). Stream .part in 64 KiB chunks, verify
+// SHA-256, and (for attachment images) decode, StripMetadata, and stage a
+// synced temporary file completely outside u.mu. Then re-acquire u.mu only to
+// re-validate !Deleting, Generation, and os.SameFile before atomic rename/link.
+func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins map[string]bool, locked *bool) (*pb.BlobWriteStatus, error) {
 	f, err := os.Open(u.partial(t.ID) + ".part")
 	if err != nil {
 		return nil, err
@@ -124,19 +148,101 @@ func (u *uploads) completeFile(ctx context.Context, t *transfer) (*pb.ImageUploa
 	if err != nil {
 		return nil, err
 	}
+	snap := *t
+	snap.SHA256 = bytes.Clone(t.SHA256)
 	hash := u.hashFile
 	if hash == nil {
 		hash = io.Copy
 	}
-	h := sha256.New()
+
+	*locked = false
 	u.mu.Unlock()
-	n, hashErr := hash(h, &uploadReader{ctx: ctx, reader: f})
+
+	var permit *imageproc.Permit
+	if snap.kind() == pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE {
+		var perr error
+		permit, perr = imageproc.AcquireContext(ctx)
+		if perr != nil {
+			return nil, perr
+		}
+		defer permit.Release()
+	}
+
+	var tmpPath string
+	defer func() {
+		if tmpPath != "" {
+			_ = os.Remove(tmpPath)
+		}
+	}()
+
+	h := sha256.New()
+	var imgBuf boundedBuffer
+	var hashDst io.Writer = h
+	if snap.kind() == pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE {
+		imgBuf.limit = maxUploadBytes
+		if snap.Total > 0 && snap.Total <= maxUploadBytes {
+			imgBuf.buf.Grow(int(snap.Total))
+		}
+		hashDst = io.MultiWriter(h, &imgBuf)
+	}
+	n, hashErr := hash(hashDst, &uploadReader{ctx: ctx, reader: f})
+
+	var (
+		badMsg      string
+		cleanLen    int
+		cleanFormat pb.ImageFormat
+		imgW, imgH  int32
+	)
+	if hashErr == nil {
+		if n != snap.Total || imgBuf.overflow || !bytes.Equal(h.Sum(nil), snap.SHA256) {
+			badMsg = "the bytes do not match the hash"
+		} else if snap.kind() == pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE {
+			data := imgBuf.buf.Bytes()
+			if imageproc.Sniff(data) != snap.Format {
+				badMsg = "the bytes are not the format given"
+			} else if img, _, err := permit.Decode(data, imageproc.DefaultLimits); err != nil {
+				badMsg = "the image does not decode"
+			} else if clean, err := permit.StripMetadata(data); err != nil {
+				badMsg = "the image's metadata cannot be read"
+			} else if len(clean) > maxUploadBytes {
+				badMsg = "the cleaned image exceeds the image size limit"
+			} else {
+				cleanLen = len(clean)
+				cleanFormat = imageproc.Sniff(clean)
+				bounds := img.Bounds()
+				imgW, imgH = int32(bounds.Dx()), int32(bounds.Dy())
+				stageDir := u.root
+				if stageDir == "" {
+					stageDir = filepath.Dir(u.dir)
+				}
+				tf, err := os.CreateTemp(stageDir, ".upload-clean-*.tmp")
+				if err != nil {
+					return nil, err
+				}
+				tmpPath = tf.Name()
+				if _, err := tf.Write(clean); err != nil {
+					tf.Close()
+					return nil, err
+				}
+				if err := tf.Sync(); err != nil {
+					tf.Close()
+					return nil, err
+				}
+				if err := tf.Close(); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+
 	u.mu.Lock()
-	current, err := u.load(t.ID)
+	*locked = true
+
+	current, err := u.load(snap.ID)
 	if err != nil {
 		return nil, err
 	}
-	if err := u.owned(current, t.Device); err != nil {
+	if err := u.owned(current, snap.Device); err != nil {
 		return nil, err
 	}
 	// Abort may have committed its intent while hashing, then failed to
@@ -145,31 +251,51 @@ func (u *uploads) completeFile(ctx context.Context, t *transfer) (*pb.ImageUploa
 		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer is being deleted")))
 	}
 	// Check before the completed fast path: it may belong to a replacement
-	// Begin which another Complete already finished while this hash ran.
-	if current.Generation != t.Generation {
+	// Begin which another Commit already finished while this check ran.
+	if current.Generation != snap.Generation {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, &protocol.GenerationConflictError{Message: "the transfer changed while its bytes were being checked"}))
 	}
-	if current.state() != pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING {
+	if current.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
 		return u.durableFileStatus(current)
 	}
-	now, err := os.Stat(u.partial(t.ID) + ".part")
+	now, err := os.Stat(u.partial(snap.ID) + ".part")
 	if err != nil {
 		return nil, err
 	}
-	if !os.SameFile(before, now) || current.FileName != t.FileName || current.Total != t.Total || !bytes.Equal(current.SHA256, t.SHA256) {
+	if !os.SameFile(before, now) || current.kind() != snap.kind() || current.FileName != snap.FileName || current.Format != snap.Format || current.Total != snap.Total || !bytes.Equal(current.SHA256, snap.SHA256) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, &protocol.GenerationConflictError{Message: "the transfer changed while its bytes were being checked"}))
 	}
 	if hashErr != nil {
 		return nil, hashErr
 	}
-	t = current
-	if n != t.Total || t.Persisted != t.Total || !bytes.Equal(h.Sum(nil), t.SHA256) {
-		u.remove(t.ID)
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the bytes do not match the hash")))
+	if current.Persisted != current.Total || (current.Total == 0 && !current.EmptyChunkDone) {
+		badMsg = "the bytes do not match the hash"
 	}
-	t.FileID, t.CompletedMs = newID(16), time.Now().UnixMilli()
-	return u.commitUpload(t, func(dst string) error {
-		return os.Link(u.partial(t.ID)+".part", dst)
+	if badMsg != "" {
+		u.remove(current.ID)
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New(badMsg)))
+	}
+	if current.kind() == pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE {
+		current.FileID, current.CompletedMs = newID(16), time.Now().UnixMilli()
+		return u.commitUpload(current, func(dst string) error {
+			return os.Link(u.partial(current.ID)+".part", dst)
+		})
+	}
+	// The original .part goes away after commit; allow only this one
+	// bounded extra copy while the cleaned file and its record are saved.
+	if err := u.makeRoom(int64(cleanLen)-current.Total+1024, pins); err != nil {
+		return nil, err
+	}
+	current.ImageID, current.Width, current.Height, current.CompletedMs, current.Format = newID(16), imgW, imgH, time.Now().UnixMilli(), cleanFormat
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return u.commitUpload(current, func(dst string) error {
+		if err := os.Rename(tmpPath, dst); err != nil {
+			return err
+		}
+		tmpPath = ""
+		return nil
 	})
 }
 

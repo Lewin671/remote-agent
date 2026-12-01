@@ -610,46 +610,6 @@ public struct PBCommand: Sendable {
     set {kind = .updateSettings(newValue)}
   }
 
-  public var beginImageUpload: PBBeginImageUploadRequest {
-    get {
-      if case .beginImageUpload(let v)? = kind {return v}
-      return PBBeginImageUploadRequest()
-    }
-    set {kind = .beginImageUpload(newValue)}
-  }
-
-  public var putImageChunk: PBPutImageChunkRequest {
-    get {
-      if case .putImageChunk(let v)? = kind {return v}
-      return PBPutImageChunkRequest()
-    }
-    set {kind = .putImageChunk(newValue)}
-  }
-
-  public var getImageUploadStatus: PBGetImageUploadStatusRequest {
-    get {
-      if case .getImageUploadStatus(let v)? = kind {return v}
-      return PBGetImageUploadStatusRequest()
-    }
-    set {kind = .getImageUploadStatus(newValue)}
-  }
-
-  public var completeImageUpload: PBCompleteImageUploadRequest {
-    get {
-      if case .completeImageUpload(let v)? = kind {return v}
-      return PBCompleteImageUploadRequest()
-    }
-    set {kind = .completeImageUpload(newValue)}
-  }
-
-  public var abortImageUpload: PBAbortImageUploadRequest {
-    get {
-      if case .abortImageUpload(let v)? = kind {return v}
-      return PBAbortImageUploadRequest()
-    }
-    set {kind = .abortImageUpload(newValue)}
-  }
-
   public var schedule: PBScheduleRequest {
     get {
       if case .schedule(let v)? = kind {return v}
@@ -664,15 +624,6 @@ public struct PBCommand: Sendable {
       return PBGetLiveSnapshotRequest()
     }
     set {kind = .getLiveSnapshot(newValue)}
-  }
-
-  /// A session command: its header names the session.
-  public var getSharedFileChunk: PBGetSharedFileChunkRequest {
-    get {
-      if case .getSharedFileChunk(let v)? = kind {return v}
-      return PBGetSharedFileChunkRequest()
-    }
-    set {kind = .getSharedFileChunk(newValue)}
   }
 
   public var getMachineStatus: PBGetMachineStatusRequest {
@@ -697,6 +648,56 @@ public struct PBCommand: Sendable {
       return PBProbeLatencyRequest()
     }
     set {kind = .probeLatency(newValue)}
+  }
+
+  public var beginBlobWrite: PBBeginBlobWriteRequest {
+    get {
+      if case .beginBlobWrite(let v)? = kind {return v}
+      return PBBeginBlobWriteRequest()
+    }
+    set {kind = .beginBlobWrite(newValue)}
+  }
+
+  public var writeBlobChunk: PBWriteBlobChunkRequest {
+    get {
+      if case .writeBlobChunk(let v)? = kind {return v}
+      return PBWriteBlobChunkRequest()
+    }
+    set {kind = .writeBlobChunk(newValue)}
+  }
+
+  public var getBlobWriteStatus: PBGetBlobWriteStatusRequest {
+    get {
+      if case .getBlobWriteStatus(let v)? = kind {return v}
+      return PBGetBlobWriteStatusRequest()
+    }
+    set {kind = .getBlobWriteStatus(newValue)}
+  }
+
+  public var commitBlobWrite: PBCommitBlobWriteRequest {
+    get {
+      if case .commitBlobWrite(let v)? = kind {return v}
+      return PBCommitBlobWriteRequest()
+    }
+    set {kind = .commitBlobWrite(newValue)}
+  }
+
+  public var abortBlobWrite: PBAbortBlobWriteRequest {
+    get {
+      if case .abortBlobWrite(let v)? = kind {return v}
+      return PBAbortBlobWriteRequest()
+    }
+    set {kind = .abortBlobWrite(newValue)}
+  }
+
+  /// Scope depends on source: SharedFileSource is a session command whose
+  /// envelope header names shared_file.session_id.
+  public var readBlobChunk: PBReadBlobChunkRequest {
+    get {
+      if case .readBlobChunk(let v)? = kind {return v}
+      return PBReadBlobChunkRequest()
+    }
+    set {kind = .readBlobChunk(newValue)}
   }
 
   /// The peer protocol version the client speaks (internal/protocol.PeerVersion).
@@ -728,18 +729,19 @@ public struct PBCommand: Sendable {
     case listDirectories(PBListDirectoriesRequest)
     case getSettings(PBGetSettingsRequest)
     case updateSettings(PBUpdateSettingsRequest)
-    case beginImageUpload(PBBeginImageUploadRequest)
-    case putImageChunk(PBPutImageChunkRequest)
-    case getImageUploadStatus(PBGetImageUploadStatusRequest)
-    case completeImageUpload(PBCompleteImageUploadRequest)
-    case abortImageUpload(PBAbortImageUploadRequest)
     case schedule(PBScheduleRequest)
     case getLiveSnapshot(PBGetLiveSnapshotRequest)
-    /// A session command: its header names the session.
-    case getSharedFileChunk(PBGetSharedFileChunkRequest)
     case getMachineStatus(PBGetMachineStatusRequest)
     case getUsageStats(PBGetUsageStatsRequest)
     case probeLatency(PBProbeLatencyRequest)
+    case beginBlobWrite(PBBeginBlobWriteRequest)
+    case writeBlobChunk(PBWriteBlobChunkRequest)
+    case getBlobWriteStatus(PBGetBlobWriteStatusRequest)
+    case commitBlobWrite(PBCommitBlobWriteRequest)
+    case abortBlobWrite(PBAbortBlobWriteRequest)
+    /// Scope depends on source: SharedFileSource is a session command whose
+    /// envelope header names shared_file.session_id.
+    case readBlobChunk(PBReadBlobChunkRequest)
 
   }
 
@@ -962,46 +964,6 @@ public struct PBCommandResult: @unchecked Sendable {
     set {_uniqueStorage()._kind = .updateSettings(newValue)}
   }
 
-  public var beginImageUpload: PBBeginImageUploadResponse {
-    get {
-      if case .beginImageUpload(let v)? = _storage._kind {return v}
-      return PBBeginImageUploadResponse()
-    }
-    set {_uniqueStorage()._kind = .beginImageUpload(newValue)}
-  }
-
-  public var putImageChunk: PBPutImageChunkResponse {
-    get {
-      if case .putImageChunk(let v)? = _storage._kind {return v}
-      return PBPutImageChunkResponse()
-    }
-    set {_uniqueStorage()._kind = .putImageChunk(newValue)}
-  }
-
-  public var getImageUploadStatus: PBGetImageUploadStatusResponse {
-    get {
-      if case .getImageUploadStatus(let v)? = _storage._kind {return v}
-      return PBGetImageUploadStatusResponse()
-    }
-    set {_uniqueStorage()._kind = .getImageUploadStatus(newValue)}
-  }
-
-  public var completeImageUpload: PBCompleteImageUploadResponse {
-    get {
-      if case .completeImageUpload(let v)? = _storage._kind {return v}
-      return PBCompleteImageUploadResponse()
-    }
-    set {_uniqueStorage()._kind = .completeImageUpload(newValue)}
-  }
-
-  public var abortImageUpload: PBAbortImageUploadResponse {
-    get {
-      if case .abortImageUpload(let v)? = _storage._kind {return v}
-      return PBAbortImageUploadResponse()
-    }
-    set {_uniqueStorage()._kind = .abortImageUpload(newValue)}
-  }
-
   public var schedule: PBScheduleResponse {
     get {
       if case .schedule(let v)? = _storage._kind {return v}
@@ -1016,14 +978,6 @@ public struct PBCommandResult: @unchecked Sendable {
       return PBLiveSnapshot()
     }
     set {_uniqueStorage()._kind = .liveSnapshot(newValue)}
-  }
-
-  public var getSharedFileChunk: PBGetSharedFileChunkResponse {
-    get {
-      if case .getSharedFileChunk(let v)? = _storage._kind {return v}
-      return PBGetSharedFileChunkResponse()
-    }
-    set {_uniqueStorage()._kind = .getSharedFileChunk(newValue)}
   }
 
   public var machineStatus: PBMachineStatus {
@@ -1050,6 +1004,54 @@ public struct PBCommandResult: @unchecked Sendable {
     set {_uniqueStorage()._kind = .probeLatency(newValue)}
   }
 
+  public var beginBlobWrite: PBBeginBlobWriteResponse {
+    get {
+      if case .beginBlobWrite(let v)? = _storage._kind {return v}
+      return PBBeginBlobWriteResponse()
+    }
+    set {_uniqueStorage()._kind = .beginBlobWrite(newValue)}
+  }
+
+  public var writeBlobChunk: PBWriteBlobChunkResponse {
+    get {
+      if case .writeBlobChunk(let v)? = _storage._kind {return v}
+      return PBWriteBlobChunkResponse()
+    }
+    set {_uniqueStorage()._kind = .writeBlobChunk(newValue)}
+  }
+
+  public var getBlobWriteStatus: PBGetBlobWriteStatusResponse {
+    get {
+      if case .getBlobWriteStatus(let v)? = _storage._kind {return v}
+      return PBGetBlobWriteStatusResponse()
+    }
+    set {_uniqueStorage()._kind = .getBlobWriteStatus(newValue)}
+  }
+
+  public var commitBlobWrite: PBCommitBlobWriteResponse {
+    get {
+      if case .commitBlobWrite(let v)? = _storage._kind {return v}
+      return PBCommitBlobWriteResponse()
+    }
+    set {_uniqueStorage()._kind = .commitBlobWrite(newValue)}
+  }
+
+  public var abortBlobWrite: PBAbortBlobWriteResponse {
+    get {
+      if case .abortBlobWrite(let v)? = _storage._kind {return v}
+      return PBAbortBlobWriteResponse()
+    }
+    set {_uniqueStorage()._kind = .abortBlobWrite(newValue)}
+  }
+
+  public var readBlobChunk: PBReadBlobChunkResponse {
+    get {
+      if case .readBlobChunk(let v)? = _storage._kind {return v}
+      return PBReadBlobChunkResponse()
+    }
+    set {_uniqueStorage()._kind = .readBlobChunk(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Kind: Equatable, Sendable {
@@ -1073,17 +1075,17 @@ public struct PBCommandResult: @unchecked Sendable {
     case listDirectories(PBListDirectoriesResponse)
     case getSettings(PBGetSettingsResponse)
     case updateSettings(PBUpdateSettingsResponse)
-    case beginImageUpload(PBBeginImageUploadResponse)
-    case putImageChunk(PBPutImageChunkResponse)
-    case getImageUploadStatus(PBGetImageUploadStatusResponse)
-    case completeImageUpload(PBCompleteImageUploadResponse)
-    case abortImageUpload(PBAbortImageUploadResponse)
     case schedule(PBScheduleResponse)
     case liveSnapshot(PBLiveSnapshot)
-    case getSharedFileChunk(PBGetSharedFileChunkResponse)
     case machineStatus(PBMachineStatus)
     case usageStats(PBUsageStatsResponse)
     case probeLatency(PBProbeLatencyResponse)
+    case beginBlobWrite(PBBeginBlobWriteResponse)
+    case writeBlobChunk(PBWriteBlobChunkResponse)
+    case getBlobWriteStatus(PBGetBlobWriteStatusResponse)
+    case commitBlobWrite(PBCommitBlobWriteResponse)
+    case abortBlobWrite(PBAbortBlobWriteResponse)
+    case readBlobChunk(PBReadBlobChunkResponse)
 
   }
 
@@ -2736,7 +2738,7 @@ extension PBAgentInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
 
 extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Command"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}send\0\u{1}interrupt\0\u{3}resolve_approval\0\u{3}answer_question\0\u{3}stop_session\0\u{3}cancel_input\0\u{3}set_model\0\u{3}set_approval_mode\0\u{1}compact\0\u{3}answer_plan\0\u{3}open_terminal\0\u{3}resume_session\0\u{3}resume_input\0\u{3}rename_session\0\u{3}fork_session\0\u{4}\u{5}create_session\0\u{3}list_models\0\u{3}list_directories\0\u{3}get_settings\0\u{3}update_settings\0\u{3}begin_image_upload\0\u{3}put_image_chunk\0\u{3}get_image_upload_status\0\u{3}complete_image_upload\0\u{3}abort_image_upload\0\u{1}schedule\0\u{3}get_live_snapshot\0\u{3}get_shared_file_chunk\0\u{3}get_machine_status\0\u{3}get_usage_stats\0\u{3}probe_latency\0\u{4}A\u{1}protocol_version\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}send\0\u{1}interrupt\0\u{3}resolve_approval\0\u{3}answer_question\0\u{3}stop_session\0\u{3}cancel_input\0\u{3}set_model\0\u{3}set_approval_mode\0\u{1}compact\0\u{3}answer_plan\0\u{3}open_terminal\0\u{3}resume_session\0\u{3}resume_input\0\u{3}rename_session\0\u{3}fork_session\0\u{4}\u{5}create_session\0\u{3}list_models\0\u{3}list_directories\0\u{3}get_settings\0\u{3}update_settings\0\u{2}\u{6}schedule\0\u{3}get_live_snapshot\0\u{4}\u{2}get_machine_status\0\u{3}get_usage_stats\0\u{3}probe_latency\0\u{3}begin_blob_write\0\u{3}write_blob_chunk\0\u{3}get_blob_write_status\0\u{3}commit_blob_write\0\u{3}abort_blob_write\0\u{3}read_blob_chunk\0\u{4};protocol_version\0\u{b}begin_image_upload\0\u{b}put_image_chunk\0\u{b}get_image_upload_status\0\u{b}complete_image_upload\0\u{b}abort_image_upload\0\u{b}get_shared_file_chunk\0\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1b}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}\u{c} \u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3004,71 +3006,6 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
           self.kind = .updateSettings(v)
         }
       }()
-      case 25: try {
-        var v: PBBeginImageUploadRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .beginImageUpload(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .beginImageUpload(v)
-        }
-      }()
-      case 26: try {
-        var v: PBPutImageChunkRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .putImageChunk(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .putImageChunk(v)
-        }
-      }()
-      case 27: try {
-        var v: PBGetImageUploadStatusRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .getImageUploadStatus(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .getImageUploadStatus(v)
-        }
-      }()
-      case 28: try {
-        var v: PBCompleteImageUploadRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .completeImageUpload(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .completeImageUpload(v)
-        }
-      }()
-      case 29: try {
-        var v: PBAbortImageUploadRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .abortImageUpload(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .abortImageUpload(v)
-        }
-      }()
       case 30: try {
         var v: PBScheduleRequest?
         var hadOneofValue = false
@@ -3093,19 +3030,6 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.kind = .getLiveSnapshot(v)
-        }
-      }()
-      case 32: try {
-        var v: PBGetSharedFileChunkRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .getSharedFileChunk(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .getSharedFileChunk(v)
         }
       }()
       case 33: try {
@@ -3145,6 +3069,84 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.kind = .probeLatency(v)
+        }
+      }()
+      case 36: try {
+        var v: PBBeginBlobWriteRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .beginBlobWrite(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .beginBlobWrite(v)
+        }
+      }()
+      case 37: try {
+        var v: PBWriteBlobChunkRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .writeBlobChunk(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .writeBlobChunk(v)
+        }
+      }()
+      case 38: try {
+        var v: PBGetBlobWriteStatusRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .getBlobWriteStatus(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .getBlobWriteStatus(v)
+        }
+      }()
+      case 39: try {
+        var v: PBCommitBlobWriteRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .commitBlobWrite(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .commitBlobWrite(v)
+        }
+      }()
+      case 40: try {
+        var v: PBAbortBlobWriteRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .abortBlobWrite(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .abortBlobWrite(v)
+        }
+      }()
+      case 41: try {
+        var v: PBReadBlobChunkRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .readBlobChunk(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .readBlobChunk(v)
         }
       }()
       case 100: try { try decoder.decodeSingularUInt32Field(value: &self.protocolVersion) }()
@@ -3239,26 +3241,6 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
       guard case .updateSettings(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
     }()
-    case .beginImageUpload?: try {
-      guard case .beginImageUpload(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
-    }()
-    case .putImageChunk?: try {
-      guard case .putImageChunk(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
-    }()
-    case .getImageUploadStatus?: try {
-      guard case .getImageUploadStatus(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
-    }()
-    case .completeImageUpload?: try {
-      guard case .completeImageUpload(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
-    }()
-    case .abortImageUpload?: try {
-      guard case .abortImageUpload(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
-    }()
     case .schedule?: try {
       guard case .schedule(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
@@ -3266,10 +3248,6 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
     case .getLiveSnapshot?: try {
       guard case .getLiveSnapshot(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
-    }()
-    case .getSharedFileChunk?: try {
-      guard case .getSharedFileChunk(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
     }()
     case .getMachineStatus?: try {
       guard case .getMachineStatus(let v)? = self.kind else { preconditionFailure() }
@@ -3282,6 +3260,30 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
     case .probeLatency?: try {
       guard case .probeLatency(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
+    case .beginBlobWrite?: try {
+      guard case .beginBlobWrite(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
+    }()
+    case .writeBlobChunk?: try {
+      guard case .writeBlobChunk(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
+    }()
+    case .getBlobWriteStatus?: try {
+      guard case .getBlobWriteStatus(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
+    }()
+    case .commitBlobWrite?: try {
+      guard case .commitBlobWrite(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
+    }()
+    case .abortBlobWrite?: try {
+      guard case .abortBlobWrite(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
+    }()
+    case .readBlobChunk?: try {
+      guard case .readBlobChunk(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
     }()
     case nil: break
     }
@@ -3301,7 +3303,7 @@ extension PBCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
 
 extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CommandResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}error_code\0\u{3}error_message\0\u{1}outcome\0\u{1}reason\0\u{3}conflict_kind\0\u{3}request_key_hash\0\u{3}payload_hash\0\u{3}result_available\0\u{2}\u{2}send\0\u{1}interrupt\0\u{3}resolve_approval\0\u{3}answer_question\0\u{3}stop_session\0\u{3}cancel_input\0\u{3}set_model\0\u{3}set_approval_mode\0\u{1}compact\0\u{3}answer_plan\0\u{3}open_terminal\0\u{3}resume_session\0\u{3}resume_input\0\u{3}rename_session\0\u{3}fork_session\0\u{4}\u{6}create_session\0\u{3}list_models\0\u{3}list_directories\0\u{3}get_settings\0\u{3}update_settings\0\u{3}begin_image_upload\0\u{3}put_image_chunk\0\u{3}get_image_upload_status\0\u{3}complete_image_upload\0\u{3}abort_image_upload\0\u{1}schedule\0\u{3}live_snapshot\0\u{3}get_shared_file_chunk\0\u{3}machine_status\0\u{3}usage_stats\0\u{3}probe_latency\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}error_code\0\u{3}error_message\0\u{1}outcome\0\u{1}reason\0\u{3}conflict_kind\0\u{3}request_key_hash\0\u{3}payload_hash\0\u{3}result_available\0\u{2}\u{2}send\0\u{1}interrupt\0\u{3}resolve_approval\0\u{3}answer_question\0\u{3}stop_session\0\u{3}cancel_input\0\u{3}set_model\0\u{3}set_approval_mode\0\u{1}compact\0\u{3}answer_plan\0\u{3}open_terminal\0\u{3}resume_session\0\u{3}resume_input\0\u{3}rename_session\0\u{3}fork_session\0\u{4}\u{6}create_session\0\u{3}list_models\0\u{3}list_directories\0\u{3}get_settings\0\u{3}update_settings\0\u{2}\u{6}schedule\0\u{3}live_snapshot\0\u{4}\u{2}machine_status\0\u{3}usage_stats\0\u{3}probe_latency\0\u{3}begin_blob_write\0\u{3}write_blob_chunk\0\u{3}get_blob_write_status\0\u{3}commit_blob_write\0\u{3}abort_blob_write\0\u{3}read_blob_chunk\0\u{b}begin_image_upload\0\u{b}put_image_chunk\0\u{b}get_image_upload_status\0\u{b}complete_image_upload\0\u{b}abort_image_upload\0\u{b}get_shared_file_chunk\0\u{c}#\u{1}\u{c}$\u{1}\u{c}%\u{1}\u{c}&\u{1}\u{c}'\u{1}\u{c}*\u{1}")
 
   fileprivate class _StorageClass {
     var _errorCode: String = String()
@@ -3618,71 +3620,6 @@ extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
             _storage._kind = .updateSettings(v)
           }
         }()
-        case 35: try {
-          var v: PBBeginImageUploadResponse?
-          var hadOneofValue = false
-          if let current = _storage._kind {
-            hadOneofValue = true
-            if case .beginImageUpload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._kind = .beginImageUpload(v)
-          }
-        }()
-        case 36: try {
-          var v: PBPutImageChunkResponse?
-          var hadOneofValue = false
-          if let current = _storage._kind {
-            hadOneofValue = true
-            if case .putImageChunk(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._kind = .putImageChunk(v)
-          }
-        }()
-        case 37: try {
-          var v: PBGetImageUploadStatusResponse?
-          var hadOneofValue = false
-          if let current = _storage._kind {
-            hadOneofValue = true
-            if case .getImageUploadStatus(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._kind = .getImageUploadStatus(v)
-          }
-        }()
-        case 38: try {
-          var v: PBCompleteImageUploadResponse?
-          var hadOneofValue = false
-          if let current = _storage._kind {
-            hadOneofValue = true
-            if case .completeImageUpload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._kind = .completeImageUpload(v)
-          }
-        }()
-        case 39: try {
-          var v: PBAbortImageUploadResponse?
-          var hadOneofValue = false
-          if let current = _storage._kind {
-            hadOneofValue = true
-            if case .abortImageUpload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._kind = .abortImageUpload(v)
-          }
-        }()
         case 40: try {
           var v: PBScheduleResponse?
           var hadOneofValue = false
@@ -3707,19 +3644,6 @@ extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._kind = .liveSnapshot(v)
-          }
-        }()
-        case 42: try {
-          var v: PBGetSharedFileChunkResponse?
-          var hadOneofValue = false
-          if let current = _storage._kind {
-            hadOneofValue = true
-            if case .getSharedFileChunk(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._kind = .getSharedFileChunk(v)
           }
         }()
         case 43: try {
@@ -3759,6 +3683,84 @@ extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._kind = .probeLatency(v)
+          }
+        }()
+        case 46: try {
+          var v: PBBeginBlobWriteResponse?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .beginBlobWrite(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .beginBlobWrite(v)
+          }
+        }()
+        case 47: try {
+          var v: PBWriteBlobChunkResponse?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .writeBlobChunk(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .writeBlobChunk(v)
+          }
+        }()
+        case 48: try {
+          var v: PBGetBlobWriteStatusResponse?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .getBlobWriteStatus(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .getBlobWriteStatus(v)
+          }
+        }()
+        case 49: try {
+          var v: PBCommitBlobWriteResponse?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .commitBlobWrite(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .commitBlobWrite(v)
+          }
+        }()
+        case 50: try {
+          var v: PBAbortBlobWriteResponse?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .abortBlobWrite(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .abortBlobWrite(v)
+          }
+        }()
+        case 51: try {
+          var v: PBReadBlobChunkResponse?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .readBlobChunk(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .readBlobChunk(v)
           }
         }()
         default: break
@@ -3878,26 +3880,6 @@ extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         guard case .updateSettings(let v)? = _storage._kind else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
       }()
-      case .beginImageUpload?: try {
-        guard case .beginImageUpload(let v)? = _storage._kind else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
-      }()
-      case .putImageChunk?: try {
-        guard case .putImageChunk(let v)? = _storage._kind else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
-      }()
-      case .getImageUploadStatus?: try {
-        guard case .getImageUploadStatus(let v)? = _storage._kind else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
-      }()
-      case .completeImageUpload?: try {
-        guard case .completeImageUpload(let v)? = _storage._kind else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
-      }()
-      case .abortImageUpload?: try {
-        guard case .abortImageUpload(let v)? = _storage._kind else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
-      }()
       case .schedule?: try {
         guard case .schedule(let v)? = _storage._kind else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
@@ -3905,10 +3887,6 @@ extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       case .liveSnapshot?: try {
         guard case .liveSnapshot(let v)? = _storage._kind else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
-      }()
-      case .getSharedFileChunk?: try {
-        guard case .getSharedFileChunk(let v)? = _storage._kind else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       }()
       case .machineStatus?: try {
         guard case .machineStatus(let v)? = _storage._kind else { preconditionFailure() }
@@ -3921,6 +3899,30 @@ extension PBCommandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       case .probeLatency?: try {
         guard case .probeLatency(let v)? = _storage._kind else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
+      }()
+      case .beginBlobWrite?: try {
+        guard case .beginBlobWrite(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
+      }()
+      case .writeBlobChunk?: try {
+        guard case .writeBlobChunk(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
+      }()
+      case .getBlobWriteStatus?: try {
+        guard case .getBlobWriteStatus(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
+      }()
+      case .commitBlobWrite?: try {
+        guard case .commitBlobWrite(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+      }()
+      case .abortBlobWrite?: try {
+        guard case .abortBlobWrite(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
+      }()
+      case .readBlobChunk?: try {
+        guard case .readBlobChunk(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
       }()
       case nil: break
       }

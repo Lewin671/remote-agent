@@ -71,14 +71,52 @@ public enum PBPlanChoice: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBImageUploadState: SwiftProtobuf.Enum, Swift.CaseIterable {
+public enum PBBlobKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case attachmentImage // = 1
+  case attachmentFile // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .attachmentImage
+    case 2: self = .attachmentFile
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .attachmentImage: return 1
+    case .attachmentFile: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBBlobKind] = [
+    .unspecified,
+    .attachmentImage,
+    .attachmentFile,
+  ]
+
+}
+
+public enum PBBlobWriteState: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
 
-  /// Chunks are arriving; persisted_bytes says how many are on disk.
+  /// Chunks are arriving; persisted_bytes says how many real bytes are on disk.
   case receiving // = 1
 
-  /// All bytes arrived and were checked; image_id or file_id is ready.
+  /// All bytes arrived and were verified; image_id or file_id is ready.
   case complete // = 2
 
   /// A message that uses the image or file was accepted.
@@ -110,7 +148,7 @@ public enum PBImageUploadState: SwiftProtobuf.Enum, Swift.CaseIterable {
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBImageUploadState] = [
+  public static let allCases: [PBBlobWriteState] = [
     .unspecified,
     .receiving,
     .complete,
@@ -572,7 +610,7 @@ public struct PBCreateSessionRequest: Sendable {
   /// The CLI to start; unspecified means Codex.
   public var agent: PBAgent = .unspecified
 
-  /// Images for the first message, IDs from CompleteImageUpload (at most
+  /// Images for the first message, IDs from CommitBlobWrite (at most
   /// 6). The prompt may be empty when there are images.
   public var imageIds: [String] = []
 
@@ -682,7 +720,7 @@ public struct PBSendRequest: Sendable {
   public var requestID: String = String()
 
   /// Images to paste before the text, in order: IDs from
-  /// CompleteImageUpload by the same device, at most 6. Each is pasted into
+  /// CommitBlobWrite by the same device, at most 6. Each is pasted into
   /// the input box and must turn into "[Image #N]" before the text and
   /// Enter are written; if one does not, nothing is submitted (the message
   /// ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -1443,69 +1481,26 @@ public struct PBForkSessionResponse: Sendable {
   fileprivate var _session: PBSession? = nil
 }
 
-/// The image-named transfer RPCs carry both images and arbitrary files.
-/// ImageUploadStatus is the state of either transfer, returned by every upload
-/// call. Unknown or expired transfers fail with "not_found".
-public struct PBImageUploadStatus: Sendable {
+public struct PBAttachmentImageTarget: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var transferID: String = String()
-
-  public var state: PBImageUploadState = .unspecified
-
-  /// Bytes stored durably so far; the next chunk starts here.
-  public var persistedBytes: Int64 = 0
-
-  public var totalBytes: Int64 = 0
-
-  /// Set once COMPLETE: the ID to name in SendRequest or
-  /// CreateSessionRequest.
-  public var imageID: String = String()
-
-  public var width: Int32 = 0
-
-  public var height: Int32 = 0
-
-  /// Unix milliseconds when the daemon deletes the unfinished transfer (an
-  /// hour after its last chunk) or the unused attachment (24 hours after it
-  /// completed).
-  public var expiresMs: Int64 = 0
-
-  /// Most bytes one PutImageChunk may carry.
-  public var maxChunkBytes: Int32 = 0
-
-  /// Set for a completed file transfer; image_id stays empty.
-  public var fileID: String = String()
+  /// PNG, JPEG, WebP or GIF; CommitBlobWrite verifies format and strips metadata.
+  public var format: PBImageFormat = .unspecified
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
-public struct PBBeginImageUploadRequest: Sendable {
+public struct PBAttachmentFileTarget: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// 128 random bits, hex, chosen by the client. Beginning the same
-  /// transfer again with the same parameters returns its status, so a
-  /// client that lost a reply can go on where the daemon is.
-  public var transferID: String = String()
-
-  /// PNG, JPEG, WebP or GIF; the daemon checks the bytes are that format.
-  public var format: PBImageFormat = .unspecified
-
-  /// At most max_upload_bytes for images, max_file_upload_bytes for files.
-  public var totalBytes: Int64 = 0
-
-  /// SHA-256 of the whole file, checked on completion.
-  public var sha256: Data = Data()
-
-  /// Nonempty selects an as-is file transfer (needs file_upload). Original name,
-  /// at most 255 UTF-8 bytes. format must be UNSPECIFIED, total_bytes at most
-  /// max_file_upload_bytes; completion checks only length and SHA-256.
+  /// Original file name, at most 255 UTF-8 bytes; CommitBlobWrite verifies
+  /// length and SHA-256 while preserving exact bytes.
   public var fileName: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1513,13 +1508,137 @@ public struct PBBeginImageUploadRequest: Sendable {
   public init() {}
 }
 
-public struct PBBeginImageUploadResponse: Sendable {
+public struct PBBlobWriteTarget: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var status: PBImageUploadStatus {
-    get {return _status ?? PBImageUploadStatus()}
+  public var target: PBBlobWriteTarget.OneOf_Target? = nil
+
+  public var attachmentImage: PBAttachmentImageTarget {
+    get {
+      if case .attachmentImage(let v)? = target {return v}
+      return PBAttachmentImageTarget()
+    }
+    set {target = .attachmentImage(newValue)}
+  }
+
+  public var attachmentFile: PBAttachmentFileTarget {
+    get {
+      if case .attachmentFile(let v)? = target {return v}
+      return PBAttachmentFileTarget()
+    }
+    set {target = .attachmentFile(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Target: Equatable, Sendable {
+    case attachmentImage(PBAttachmentImageTarget)
+    case attachmentFile(PBAttachmentFileTarget)
+
+  }
+
+  public init() {}
+}
+
+/// BlobWriteStatus describes the state of an active or committed blob write.
+/// Unknown or expired transfers fail with "not_found".
+public struct PBBlobWriteStatus: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var transferID: String = String()
+
+  public var kind: PBBlobKind = .unspecified
+
+  public var state: PBBlobWriteState = .unspecified
+
+  /// Real bytes stored durably so far (clamped to total_bytes); the next chunk starts here.
+  public var persistedBytes: Int64 = 0
+
+  public var totalBytes: Int64 = 0
+
+  /// Unix milliseconds when the daemon deletes the unfinished transfer (an
+  /// hour after its last chunk) or the unused attachment (24 hours after commit).
+  public var expiresMs: Int64 = 0
+
+  /// Constant chunk length (786,432 bytes = 768 KiB) required by WriteBlobChunk.
+  public var blobChunkBytes: UInt32 = 0
+
+  public var committed: PBBlobWriteStatus.OneOf_Committed? = nil
+
+  public var imageID: String {
+    get {
+      if case .imageID(let v)? = committed {return v}
+      return String()
+    }
+    set {committed = .imageID(newValue)}
+  }
+
+  public var fileID: String {
+    get {
+      if case .fileID(let v)? = committed {return v}
+      return String()
+    }
+    set {committed = .fileID(newValue)}
+  }
+
+  public var width: Int32 = 0
+
+  public var height: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Committed: Equatable, Sendable {
+    case imageID(String)
+    case fileID(String)
+
+  }
+
+  public init() {}
+}
+
+public struct PBBeginBlobWriteRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// 128 random bits, hex, chosen by the client. Beginning the same
+  /// transfer again with the same parameters returns its status, so a
+  /// client that lost a reply can continue where the daemon is.
+  public var transferID: String = String()
+
+  public var target: PBBlobWriteTarget {
+    get {return _target ?? PBBlobWriteTarget()}
+    set {_target = newValue}
+  }
+  /// Returns true if `target` has been explicitly set.
+  public var hasTarget: Bool {return self._target != nil}
+  /// Clears the value of `target`. Subsequent reads from it will return its default value.
+  public mutating func clearTarget() {self._target = nil}
+
+  /// At most max_upload_bytes for attachment_image, max_file_upload_bytes for attachment_file.
+  public var totalBytes: Int64 = 0
+
+  /// SHA-256 of the unpadded payload bytes, verified on CommitBlobWrite.
+  public var sha256: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _target: PBBlobWriteTarget? = nil
+}
+
+public struct PBBeginBlobWriteResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var status: PBBlobWriteStatus {
+    get {return _status ?? PBBlobWriteStatus()}
     set {_status = newValue}
   }
   /// Returns true if `status` has been explicitly set.
@@ -1531,20 +1650,24 @@ public struct PBBeginImageUploadResponse: Sendable {
 
   public init() {}
 
-  fileprivate var _status: PBImageUploadStatus? = nil
+  fileprivate var _status: PBBlobWriteStatus? = nil
 }
 
-public struct PBPutImageChunkRequest: Sendable {
+/// Sealed uncompressed (raw = true) with constant-size zero-padded data.
+public struct PBWriteBlobChunkRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var transferID: String = String()
 
-  /// Where data goes; at most persisted_bytes. Bytes the daemon already has
-  /// must be the same as before (a retried chunk), or the call fails.
+  public var kind: PBBlobKind = .unspecified
+
+  /// Multiple of blob_chunk_bytes, at most persisted_bytes (0 for a 0-byte file).
   public var offset: Int64 = 0
 
+  /// Exactly blob_chunk_bytes long: real payload bytes from offset, then zeros
+  /// past total_bytes - offset.
   public var data: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1552,13 +1675,13 @@ public struct PBPutImageChunkRequest: Sendable {
   public init() {}
 }
 
-public struct PBPutImageChunkResponse: Sendable {
+public struct PBWriteBlobChunkResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var status: PBImageUploadStatus {
-    get {return _status ?? PBImageUploadStatus()}
+  public var status: PBBlobWriteStatus {
+    get {return _status ?? PBBlobWriteStatus()}
     set {_status = newValue}
   }
   /// Returns true if `status` has been explicitly set.
@@ -1570,10 +1693,10 @@ public struct PBPutImageChunkResponse: Sendable {
 
   public init() {}
 
-  fileprivate var _status: PBImageUploadStatus? = nil
+  fileprivate var _status: PBBlobWriteStatus? = nil
 }
 
-public struct PBGetImageUploadStatusRequest: Sendable {
+public struct PBGetBlobWriteStatusRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1583,6 +1706,27 @@ public struct PBGetImageUploadStatusRequest: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+public struct PBGetBlobWriteStatusResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var status: PBBlobWriteStatus {
+    get {return _status ?? PBBlobWriteStatus()}
+    set {_status = newValue}
+  }
+  /// Returns true if `status` has been explicitly set.
+  public var hasStatus: Bool {return self._status != nil}
+  /// Clears the value of `status`. Subsequent reads from it will return its default value.
+  public mutating func clearStatus() {self._status = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _status: PBBlobWriteStatus? = nil
 }
 
 /// The bound MCP's session must match the request's (MCP scope header).
@@ -1622,7 +1766,7 @@ public struct PBSendFileResponse: Sendable {
   fileprivate var _file: PBSharedFile? = nil
 }
 
-public struct PBGetSharedFileChunkRequest: Sendable {
+public struct PBSharedFileSource: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1631,28 +1775,72 @@ public struct PBGetSharedFileChunkRequest: Sendable {
 
   public var fileID: String = String()
 
-  /// A multiple of MachineCapabilities.shared_file_chunk_bytes, below the
-  /// file's size (0 for an empty file).
-  public var offset: Int64 = 0
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
-/// The result is sealed without compression, and data always has the same
-/// length, so a block's ciphertext does not reveal where the file ends.
-public struct PBGetSharedFileChunkResponse: Sendable {
+public struct PBBlobReadSource: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Exactly shared_file_chunk_bytes: the file's bytes from offset, then
-  /// zeros past its end.
+  public var source: PBBlobReadSource.OneOf_Source? = nil
+
+  public var sharedFile: PBSharedFileSource {
+    get {
+      if case .sharedFile(let v)? = source {return v}
+      return PBSharedFileSource()
+    }
+    set {source = .sharedFile(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Source: Equatable, Sendable {
+    case sharedFile(PBSharedFileSource)
+
+  }
+
+  public init() {}
+}
+
+public struct PBReadBlobChunkRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var source: PBBlobReadSource {
+    get {return _source ?? PBBlobReadSource()}
+    set {_source = newValue}
+  }
+  /// Returns true if `source` has been explicitly set.
+  public var hasSource: Bool {return self._source != nil}
+  /// Clears the value of `source`. Subsequent reads from it will return its default value.
+  public mutating func clearSource() {self._source = nil}
+
+  /// A multiple of MachineCapabilities.blob_chunk_bytes, below the blob's
+  /// size (0 for an empty blob).
+  public var offset: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _source: PBBlobReadSource? = nil
+}
+
+/// Sealed without compression (raw = true), and data always has length
+/// blob_chunk_bytes, so ciphertext length does not reveal where the blob ends.
+public struct PBReadBlobChunkResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Exactly blob_chunk_bytes: the blob's bytes from offset, then zeros past its end.
   public var data: Data = Data()
 
-  /// The file's size. Fixed width and always present (an empty file's 0
-  /// would otherwise be left out), so the result's length does not vary.
+  /// Full unpadded blob size. Fixed width and always present (including 0).
   public var totalBytes: UInt64 {
     get {return _totalBytes ?? 0}
     set {_totalBytes = newValue}
@@ -1669,32 +1857,7 @@ public struct PBGetSharedFileChunkResponse: Sendable {
   fileprivate var _totalBytes: UInt64? = nil
 }
 
-public struct PBGetImageUploadStatusResponse: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var status: PBImageUploadStatus {
-    get {return _status ?? PBImageUploadStatus()}
-    set {_status = newValue}
-  }
-  /// Returns true if `status` has been explicitly set.
-  public var hasStatus: Bool {return self._status != nil}
-  /// Clears the value of `status`. Subsequent reads from it will return its default value.
-  public mutating func clearStatus() {self._status = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _status: PBImageUploadStatus? = nil
-}
-
-/// For files completion checks length and hash only, preserving all bytes.
-/// CompleteImageUploadRequest checks the image length, hash and format and that
-/// the image decodes, then makes it ready to send. Completing again returns
-/// the same image ID.
-public struct PBCompleteImageUploadRequest: Sendable {
+public struct PBCommitBlobWriteRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1706,13 +1869,13 @@ public struct PBCompleteImageUploadRequest: Sendable {
   public init() {}
 }
 
-public struct PBCompleteImageUploadResponse: Sendable {
+public struct PBCommitBlobWriteResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var status: PBImageUploadStatus {
-    get {return _status ?? PBImageUploadStatus()}
+  public var status: PBBlobWriteStatus {
+    get {return _status ?? PBBlobWriteStatus()}
     set {_status = newValue}
   }
   /// Returns true if `status` has been explicitly set.
@@ -1724,10 +1887,10 @@ public struct PBCompleteImageUploadResponse: Sendable {
 
   public init() {}
 
-  fileprivate var _status: PBImageUploadStatus? = nil
+  fileprivate var _status: PBBlobWriteStatus? = nil
 }
 
-public struct PBAbortImageUploadRequest: Sendable {
+public struct PBAbortBlobWriteRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -1739,7 +1902,7 @@ public struct PBAbortImageUploadRequest: Sendable {
   public init() {}
 }
 
-public struct PBAbortImageUploadResponse: Sendable {
+public struct PBAbortBlobWriteResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -2333,8 +2496,12 @@ extension PBPlanChoice: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_CHOICE_UNSPECIFIED\0\u{1}PLAN_CHOICE_IMPLEMENT\0\u{1}PLAN_CHOICE_CLEAR_AND_IMPLEMENT\0\u{1}PLAN_CHOICE_KEEP_PLANNING\0")
 }
 
-extension PBImageUploadState: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0IMAGE_UPLOAD_STATE_UNSPECIFIED\0\u{1}IMAGE_UPLOAD_STATE_RECEIVING\0\u{1}IMAGE_UPLOAD_STATE_COMPLETE\0\u{1}IMAGE_UPLOAD_STATE_USED\0")
+extension PBBlobKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0BLOB_KIND_UNSPECIFIED\0\u{1}BLOB_KIND_ATTACHMENT_IMAGE\0\u{1}BLOB_KIND_ATTACHMENT_FILE\0")
+}
+
+extension PBBlobWriteState: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0BLOB_WRITE_STATE_UNSPECIFIED\0\u{1}BLOB_WRITE_STATE_RECEIVING\0\u{1}BLOB_WRITE_STATE_COMPLETE\0\u{1}BLOB_WRITE_STATE_USED\0")
 }
 
 extension PBResourcePressure: SwiftProtobuf._ProtoNameProviding {
@@ -4532,9 +4699,9 @@ extension PBForkSessionResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   }
 }
 
-extension PBImageUploadStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ImageUploadStatus"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}state\0\u{3}persisted_bytes\0\u{3}total_bytes\0\u{3}image_id\0\u{1}width\0\u{1}height\0\u{3}expires_ms\0\u{3}max_chunk_bytes\0\u{3}file_id\0")
+extension PBAttachmentImageTarget: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AttachmentImageTarget"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}format\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4542,74 +4709,29 @@ extension PBImageUploadStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.state) }()
-      case 3: try { try decoder.decodeSingularInt64Field(value: &self.persistedBytes) }()
-      case 4: try { try decoder.decodeSingularInt64Field(value: &self.totalBytes) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.imageID) }()
-      case 6: try { try decoder.decodeSingularInt32Field(value: &self.width) }()
-      case 7: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
-      case 8: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
-      case 9: try { try decoder.decodeSingularInt32Field(value: &self.maxChunkBytes) }()
-      case 10: try { try decoder.decodeSingularStringField(value: &self.fileID) }()
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.format) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.transferID.isEmpty {
-      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
-    }
-    if self.state != .unspecified {
-      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 2)
-    }
-    if self.persistedBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.persistedBytes, fieldNumber: 3)
-    }
-    if self.totalBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.totalBytes, fieldNumber: 4)
-    }
-    if !self.imageID.isEmpty {
-      try visitor.visitSingularStringField(value: self.imageID, fieldNumber: 5)
-    }
-    if self.width != 0 {
-      try visitor.visitSingularInt32Field(value: self.width, fieldNumber: 6)
-    }
-    if self.height != 0 {
-      try visitor.visitSingularInt32Field(value: self.height, fieldNumber: 7)
-    }
-    if self.expiresMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 8)
-    }
-    if self.maxChunkBytes != 0 {
-      try visitor.visitSingularInt32Field(value: self.maxChunkBytes, fieldNumber: 9)
-    }
-    if !self.fileID.isEmpty {
-      try visitor.visitSingularStringField(value: self.fileID, fieldNumber: 10)
+    if self.format != .unspecified {
+      try visitor.visitSingularEnumField(value: self.format, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBImageUploadStatus, rhs: PBImageUploadStatus) -> Bool {
-    if lhs.transferID != rhs.transferID {return false}
-    if lhs.state != rhs.state {return false}
-    if lhs.persistedBytes != rhs.persistedBytes {return false}
-    if lhs.totalBytes != rhs.totalBytes {return false}
-    if lhs.imageID != rhs.imageID {return false}
-    if lhs.width != rhs.width {return false}
-    if lhs.height != rhs.height {return false}
-    if lhs.expiresMs != rhs.expiresMs {return false}
-    if lhs.maxChunkBytes != rhs.maxChunkBytes {return false}
-    if lhs.fileID != rhs.fileID {return false}
+  public static func ==(lhs: PBAttachmentImageTarget, rhs: PBAttachmentImageTarget) -> Bool {
+    if lhs.format != rhs.format {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBBeginImageUploadRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".BeginImageUploadRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}format\0\u{3}total_bytes\0\u{1}sha256\0\u{3}file_name\0")
+extension PBAttachmentFileTarget: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AttachmentFileTarget"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}file_name\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4617,48 +4739,246 @@ extension PBBeginImageUploadRequest: SwiftProtobuf.Message, SwiftProtobuf._Messa
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.format) }()
-      case 3: try { try decoder.decodeSingularInt64Field(value: &self.totalBytes) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.sha256) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.fileName) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.fileName) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.transferID.isEmpty {
-      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
-    }
-    if self.format != .unspecified {
-      try visitor.visitSingularEnumField(value: self.format, fieldNumber: 2)
-    }
-    if self.totalBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.totalBytes, fieldNumber: 3)
-    }
-    if !self.sha256.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sha256, fieldNumber: 4)
-    }
     if !self.fileName.isEmpty {
-      try visitor.visitSingularStringField(value: self.fileName, fieldNumber: 5)
+      try visitor.visitSingularStringField(value: self.fileName, fieldNumber: 1)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBBeginImageUploadRequest, rhs: PBBeginImageUploadRequest) -> Bool {
-    if lhs.transferID != rhs.transferID {return false}
-    if lhs.format != rhs.format {return false}
-    if lhs.totalBytes != rhs.totalBytes {return false}
-    if lhs.sha256 != rhs.sha256 {return false}
+  public static func ==(lhs: PBAttachmentFileTarget, rhs: PBAttachmentFileTarget) -> Bool {
     if lhs.fileName != rhs.fileName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBBeginImageUploadResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".BeginImageUploadResponse"
+extension PBBlobWriteTarget: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BlobWriteTarget"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attachment_image\0\u{3}attachment_file\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBAttachmentImageTarget?
+        var hadOneofValue = false
+        if let current = self.target {
+          hadOneofValue = true
+          if case .attachmentImage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.target = .attachmentImage(v)
+        }
+      }()
+      case 2: try {
+        var v: PBAttachmentFileTarget?
+        var hadOneofValue = false
+        if let current = self.target {
+          hadOneofValue = true
+          if case .attachmentFile(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.target = .attachmentFile(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.target {
+    case .attachmentImage?: try {
+      guard case .attachmentImage(let v)? = self.target else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .attachmentFile?: try {
+      guard case .attachmentFile(let v)? = self.target else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBBlobWriteTarget, rhs: PBBlobWriteTarget) -> Bool {
+    if lhs.target != rhs.target {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBBlobWriteStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BlobWriteStatus"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}kind\0\u{1}state\0\u{3}persisted_bytes\0\u{3}total_bytes\0\u{3}expires_ms\0\u{3}blob_chunk_bytes\0\u{3}image_id\0\u{3}file_id\0\u{1}width\0\u{1}height\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.persistedBytes) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.totalBytes) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
+      case 7: try { try decoder.decodeSingularUInt32Field(value: &self.blobChunkBytes) }()
+      case 8: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.committed != nil {try decoder.handleConflictingOneOf()}
+          self.committed = .imageID(v)
+        }
+      }()
+      case 9: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.committed != nil {try decoder.handleConflictingOneOf()}
+          self.committed = .fileID(v)
+        }
+      }()
+      case 10: try { try decoder.decodeSingularInt32Field(value: &self.width) }()
+      case 11: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
+    }
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 2)
+    }
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 3)
+    }
+    if self.persistedBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.persistedBytes, fieldNumber: 4)
+    }
+    if self.totalBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.totalBytes, fieldNumber: 5)
+    }
+    if self.expiresMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 6)
+    }
+    if self.blobChunkBytes != 0 {
+      try visitor.visitSingularUInt32Field(value: self.blobChunkBytes, fieldNumber: 7)
+    }
+    switch self.committed {
+    case .imageID?: try {
+      guard case .imageID(let v)? = self.committed else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 8)
+    }()
+    case .fileID?: try {
+      guard case .fileID(let v)? = self.committed else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 9)
+    }()
+    case nil: break
+    }
+    if self.width != 0 {
+      try visitor.visitSingularInt32Field(value: self.width, fieldNumber: 10)
+    }
+    if self.height != 0 {
+      try visitor.visitSingularInt32Field(value: self.height, fieldNumber: 11)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBBlobWriteStatus, rhs: PBBlobWriteStatus) -> Bool {
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.state != rhs.state {return false}
+    if lhs.persistedBytes != rhs.persistedBytes {return false}
+    if lhs.totalBytes != rhs.totalBytes {return false}
+    if lhs.expiresMs != rhs.expiresMs {return false}
+    if lhs.blobChunkBytes != rhs.blobChunkBytes {return false}
+    if lhs.committed != rhs.committed {return false}
+    if lhs.width != rhs.width {return false}
+    if lhs.height != rhs.height {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBBeginBlobWriteRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BeginBlobWriteRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}target\0\u{3}total_bytes\0\u{1}sha256\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._target) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.totalBytes) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.sha256) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
+    }
+    try { if let v = self._target {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.totalBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.totalBytes, fieldNumber: 3)
+    }
+    if !self.sha256.isEmpty {
+      try visitor.visitSingularBytesField(value: self.sha256, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBBeginBlobWriteRequest, rhs: PBBeginBlobWriteRequest) -> Bool {
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs._target != rhs._target {return false}
+    if lhs.totalBytes != rhs.totalBytes {return false}
+    if lhs.sha256 != rhs.sha256 {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBBeginBlobWriteResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BeginBlobWriteResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4684,16 +5004,16 @@ extension PBBeginImageUploadResponse: SwiftProtobuf.Message, SwiftProtobuf._Mess
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBBeginImageUploadResponse, rhs: PBBeginImageUploadResponse) -> Bool {
+  public static func ==(lhs: PBBeginBlobWriteResponse, rhs: PBBeginBlobWriteResponse) -> Bool {
     if lhs._status != rhs._status {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBPutImageChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".PutImageChunkRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}offset\0\u{1}data\0")
+extension PBWriteBlobChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".WriteBlobChunkRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0\u{1}kind\0\u{1}offset\0\u{1}data\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4702,8 +5022,9 @@ extension PBPutImageChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
-      case 2: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.data) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.data) }()
       default: break
       }
     }
@@ -4713,17 +5034,21 @@ extension PBPutImageChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if !self.transferID.isEmpty {
       try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
     }
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 2)
+    }
     if self.offset != 0 {
-      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 2)
+      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 3)
     }
     if !self.data.isEmpty {
-      try visitor.visitSingularBytesField(value: self.data, fieldNumber: 3)
+      try visitor.visitSingularBytesField(value: self.data, fieldNumber: 4)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBPutImageChunkRequest, rhs: PBPutImageChunkRequest) -> Bool {
+  public static func ==(lhs: PBWriteBlobChunkRequest, rhs: PBWriteBlobChunkRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
+    if lhs.kind != rhs.kind {return false}
     if lhs.offset != rhs.offset {return false}
     if lhs.data != rhs.data {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -4731,8 +5056,8 @@ extension PBPutImageChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   }
 }
 
-extension PBPutImageChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".PutImageChunkResponse"
+extension PBWriteBlobChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".WriteBlobChunkResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4758,15 +5083,15 @@ extension PBPutImageChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._Message
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBPutImageChunkResponse, rhs: PBPutImageChunkResponse) -> Bool {
+  public static func ==(lhs: PBWriteBlobChunkResponse, rhs: PBWriteBlobChunkResponse) -> Bool {
     if lhs._status != rhs._status {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBGetImageUploadStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".GetImageUploadStatusRequest"
+extension PBGetBlobWriteStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetBlobWriteStatusRequest"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4788,8 +5113,42 @@ extension PBGetImageUploadStatusRequest: SwiftProtobuf.Message, SwiftProtobuf._M
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBGetImageUploadStatusRequest, rhs: PBGetImageUploadStatusRequest) -> Bool {
+  public static func ==(lhs: PBGetBlobWriteStatusRequest, rhs: PBGetBlobWriteStatusRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBGetBlobWriteStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GetBlobWriteStatusResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._status) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._status {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBGetBlobWriteStatusResponse, rhs: PBGetBlobWriteStatusResponse) -> Bool {
+    if lhs._status != rhs._status {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4864,9 +5223,9 @@ extension PBSendFileResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
   }
 }
 
-extension PBGetSharedFileChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".GetSharedFileChunkRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}file_id\0\u{1}offset\0")
+extension PBSharedFileSource: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SharedFileSource"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}file_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4876,7 +5235,6 @@ extension PBGetSharedFileChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.fileID) }()
-      case 3: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
       default: break
       }
     }
@@ -4889,23 +5247,104 @@ extension PBGetSharedFileChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if !self.fileID.isEmpty {
       try visitor.visitSingularStringField(value: self.fileID, fieldNumber: 2)
     }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSharedFileSource, rhs: PBSharedFileSource) -> Bool {
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.fileID != rhs.fileID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBBlobReadSource: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BlobReadSource"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}shared_file\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBSharedFileSource?
+        var hadOneofValue = false
+        if let current = self.source {
+          hadOneofValue = true
+          if case .sharedFile(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.source = .sharedFile(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if case .sharedFile(let v)? = self.source {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBBlobReadSource, rhs: PBBlobReadSource) -> Bool {
+    if lhs.source != rhs.source {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBReadBlobChunkRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ReadBlobChunkRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}source\0\u{1}offset\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._source) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.offset) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._source {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
     if self.offset != 0 {
-      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 3)
+      try visitor.visitSingularInt64Field(value: self.offset, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBGetSharedFileChunkRequest, rhs: PBGetSharedFileChunkRequest) -> Bool {
-    if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.fileID != rhs.fileID {return false}
+  public static func ==(lhs: PBReadBlobChunkRequest, rhs: PBReadBlobChunkRequest) -> Bool {
+    if lhs._source != rhs._source {return false}
     if lhs.offset != rhs.offset {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBGetSharedFileChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".GetSharedFileChunkResponse"
+extension PBReadBlobChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ReadBlobChunkResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}data\0\u{3}total_bytes\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4935,7 +5374,7 @@ extension PBGetSharedFileChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._Me
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBGetSharedFileChunkResponse, rhs: PBGetSharedFileChunkResponse) -> Bool {
+  public static func ==(lhs: PBReadBlobChunkResponse, rhs: PBReadBlobChunkResponse) -> Bool {
     if lhs.data != rhs.data {return false}
     if lhs._totalBytes != rhs._totalBytes {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -4943,8 +5382,38 @@ extension PBGetSharedFileChunkResponse: SwiftProtobuf.Message, SwiftProtobuf._Me
   }
 }
 
-extension PBGetImageUploadStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".GetImageUploadStatusResponse"
+extension PBCommitBlobWriteRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CommitBlobWriteRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.transferID.isEmpty {
+      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCommitBlobWriteRequest, rhs: PBCommitBlobWriteRequest) -> Bool {
+    if lhs.transferID != rhs.transferID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCommitBlobWriteResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CommitBlobWriteResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -4970,15 +5439,15 @@ extension PBGetImageUploadStatusResponse: SwiftProtobuf.Message, SwiftProtobuf._
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBGetImageUploadStatusResponse, rhs: PBGetImageUploadStatusResponse) -> Bool {
+  public static func ==(lhs: PBCommitBlobWriteResponse, rhs: PBCommitBlobWriteResponse) -> Bool {
     if lhs._status != rhs._status {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBCompleteImageUploadRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".CompleteImageUploadRequest"
+extension PBAbortBlobWriteRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AbortBlobWriteRequest"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -5000,79 +5469,15 @@ extension PBCompleteImageUploadRequest: SwiftProtobuf.Message, SwiftProtobuf._Me
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBCompleteImageUploadRequest, rhs: PBCompleteImageUploadRequest) -> Bool {
+  public static func ==(lhs: PBAbortBlobWriteRequest, rhs: PBAbortBlobWriteRequest) -> Bool {
     if lhs.transferID != rhs.transferID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBCompleteImageUploadResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".CompleteImageUploadResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}status\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._status) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._status {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCompleteImageUploadResponse, rhs: PBCompleteImageUploadResponse) -> Bool {
-    if lhs._status != rhs._status {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBAbortImageUploadRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".AbortImageUploadRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}transfer_id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.transferID) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.transferID.isEmpty {
-      try visitor.visitSingularStringField(value: self.transferID, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBAbortImageUploadRequest, rhs: PBAbortImageUploadRequest) -> Bool {
-    if lhs.transferID != rhs.transferID {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBAbortImageUploadResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".AbortImageUploadResponse"
+extension PBAbortBlobWriteResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AbortBlobWriteResponse"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -5084,7 +5489,7 @@ extension PBAbortImageUploadResponse: SwiftProtobuf.Message, SwiftProtobuf._Mess
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBAbortImageUploadResponse, rhs: PBAbortImageUploadResponse) -> Bool {
+  public static func ==(lhs: PBAbortBlobWriteResponse, rhs: PBAbortBlobWriteResponse) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

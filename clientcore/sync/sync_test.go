@@ -2911,14 +2911,14 @@ func TestCommandPriorUnknownRetriesThroughMachineOfflineRefusal(t *testing.T) {
 		SlotKey:   "upload-complete:m1:tr-1",
 		MachineID: "m1",
 		Command: &v1.Command{
-			Kind: &v1.Command_CompleteImageUpload{
-				CompleteImageUpload: &v1.CompleteImageUploadRequest{TransferId: "tr-1"},
+			Kind: &v1.Command_CommitBlobWrite{
+				CommitBlobWrite: &v1.CommitBlobWriteRequest{TransferId: "tr-1"},
 			},
 		},
 	})
 	step := e.EndStep(prev, ctx)
 	if !dispatched || reqID == "" {
-		t.Fatalf("expected CompleteImageUpload dispatched, got reqID=%q dispatched=%v", reqID, dispatched)
+		t.Fatalf("expected CommitBlobWrite dispatched, got reqID=%q dispatched=%v", reqID, dispatched)
 	}
 	var att1 string
 	for _, ef := range step.Effects {
@@ -3046,12 +3046,12 @@ func TestCommandPriorUnknownRetriesThroughMachineOfflineRefusal(t *testing.T) {
 					Outcome:         "executed",
 					Reason:          "executed",
 					ResultAvailable: true,
-					Kind: &v1.CommandResult_CompleteImageUpload{
-						CompleteImageUpload: &v1.CompleteImageUploadResponse{
-							Status: &v1.ImageUploadStatus{
+					Kind: &v1.CommandResult_CommitBlobWrite{
+						CommitBlobWrite: &v1.CommitBlobWriteResponse{
+							Status: &v1.BlobWriteStatus{
 								TransferId: "tr-1",
-								State:      v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE,
-								ImageId:    "img-1",
+								State:      v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE,
+								Committed:  &v1.BlobWriteStatus_ImageId{ImageId: "img-1"},
 							},
 						},
 					},
@@ -3087,7 +3087,7 @@ func TestSubmitCommandFinalFailuresDoNotRetry(t *testing.T) {
 
 			cmd := &v1.Command{Kind: &v1.Command_ListModels{ListModels: &v1.ListModelsRequest{}}}
 			if code == "generation_conflict" {
-				cmd = &v1.Command{Kind: &v1.Command_CompleteImageUpload{CompleteImageUpload: &v1.CompleteImageUploadRequest{TransferId: "tr-final"}}}
+				cmd = &v1.Command{Kind: &v1.Command_CommitBlobWrite{CommitBlobWrite: &v1.CommitBlobWriteRequest{TransferId: "tr-final"}}}
 			}
 			prev, ctx := e.BeginStep()
 			reqID, dispatched := e.SubmitCommand(ctx, SubmitCommandParams{

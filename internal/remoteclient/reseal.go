@@ -1,10 +1,12 @@
 package remoteclient
 
 import (
+	"time"
+
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
-	"time"
+	"google.golang.org/protobuf/proto"
 )
 
 // Reseal authorizes an existing request with the current content key. The
@@ -28,8 +30,13 @@ func (c *Client) Reseal(envelope *pb.Envelope) (*pb.Envelope, error) {
 	if err != nil {
 		return nil, err
 	}
+	var cmd pb.Command
+	prepare := c.endpoint.Prepare
+	if proto.Unmarshal(plain, &cmd) == nil && devicesec.IsRawCommand(&cmd) {
+		prepare = c.endpoint.PrepareUncompressed
+	}
 	header.Compression = 0
-	sealed, err := c.endpoint.Prepare(header, nil, plain)
+	sealed, err := prepare(header, nil, plain)
 	if err != nil {
 		return nil, err
 	}

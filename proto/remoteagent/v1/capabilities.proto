@@ -3,16 +3,15 @@ package remoteagent.v1;
 import "remoteagent/v1/event.proto";
 
 message MachineCapabilities {
-  reserved 1, 7, 8, 9, 11;
+  reserved 1, 5, 7, 8, 9, 11, 18;
+  reserved "max_chunk_bytes", "shared_file_chunk_bytes";
   // Images can be uploaded here: not when the remote-agent folder's path
   // has spaces, which the CLIs do not take in image paths.
   bool image_upload = 2;
   int32 max_images_per_message = 3;
-  // Largest image BeginImageUpload accepts.
+  // Largest image BeginBlobWrite accepts.
   int64 max_upload_bytes = 4;
-  // Largest data in one PutImageChunk.
-  int32 max_chunk_bytes = 5;
-  // Formats BeginImageUpload accepts.
+  // Formats BeginBlobWrite accepts for attachment images.
   repeated ImageFormat upload_formats = 6;
   // ResolveApprovalRequest.always.
   bool approval_always = 10;
@@ -22,11 +21,9 @@ message MachineCapabilities {
   int64 max_file_upload_bytes = 14;
   int32 max_files_per_message = 15;
   // Files the agent offers (ToolCall.shared_files) can be fetched with
-  // GetSharedFileChunk.
+  // ReadBlobChunk.
   bool shared_files = 16;
   int64 max_shared_file_bytes = 17;
-  // Every GetSharedFileChunkResponse.data is exactly this long.
-  int32 shared_file_chunk_bytes = 18;
   bool machine_status = 19;
   // Passive local model token usage, cache hit rate, speed and TTFT statistics.
   bool usage_stats = 20;
@@ -34,4 +31,6 @@ message MachineCapabilities {
   bool cli_switches = 21;
   // End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
   bool session_snapshots = 22;
+  // Constant chunk length (786,432 bytes = 768 KiB) for WriteBlobChunk and ReadBlobChunk.
+  uint32 blob_chunk_bytes = 23;
 }

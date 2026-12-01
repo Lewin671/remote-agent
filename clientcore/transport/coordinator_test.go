@@ -239,7 +239,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 			case linkcore.ConfirmPC:
 				if !daemonCapSent && e.Use == 1 {
 					daemonCapSent = true
-					mc := peerwire.PB(peerwire.U(2, 1), peerwire.U(5, 65536), peerwire.U(13, 1))
+					mc := peerwire.PB(peerwire.U(2, 1), peerwire.U(13, 1), peerwire.U(23, 65536))
 					cap14 := peerwire.PB(peerwire.B(1, make([]byte, 16)), peerwire.B(2, mc), peerwire.U(3, uint64(now+30_000)))
 					handleDaemonEffs(daemonSess.Handle(linkcore.QueueControl{Type: 14, Body: cap14}, uint64(now)))
 					cap1 := peerwire.PB(peerwire.B(1, make([]byte, 16)), peerwire.U(2, 15), peerwire.U(4, uint64(now+30_000)), peerwire.U(5, 1), peerwire.U(6, 1048576))
@@ -251,7 +251,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 
 	handleCoordEffs(effs)
 
-	for step := 0; step < 30 && (!daemonSawSub || clientReadyCount < 2 || !coord.Ready(now, daemon.id, Hint{Use: UseBulk, Upload: UploadFile, Bytes: 4096})); step++ {
+	for step := 0; step < 30 && (!daemonSawSub || clientReadyCount < 2 || !coord.Ready(now, daemon.id, Hint{Use: UseBulk, Upload: UploadFile, Bytes: 65536})); step++ {
 		for len(signOps) > 0 {
 			s := signOps[0]
 			signOps = signOps[1:]
@@ -325,7 +325,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 	if st.State != StateConnected || st.Read != Direct || st.File != Direct {
 		t.Fatalf("unexpected direct status after handshake: %+v", st)
 	}
-	if !coord.Ready(now, daemon.id, Hint{Use: UseBulk, Upload: UploadFile, Bytes: 4096}) {
+	if !coord.Ready(now, daemon.id, Hint{Use: UseBulk, Upload: UploadFile, Bytes: 65536}) {
 		t.Fatal("expected bulk upload ready after Control 14 CapabilitySnapshot")
 	}
 	if !daemonSawSub {

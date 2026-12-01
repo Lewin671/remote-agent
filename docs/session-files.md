@@ -4,13 +4,13 @@
 
 ## 传输与信任边界
 
-文件沿用图片命名的机器级 Begin / Put / Status / Complete / Abort 指令，端到端加密，通过设备间传输到电脑（当前实现为中继，选路设计见 [transport.md](transport.md)）；中继不保存文件正文，不解析名字、哈希和路径。设备身份由命令签名证明，传输和完成 ID 都只允许原设备续传或发送。文件上传独立受 `file_upload` capability 控制；未声明能力时客户端不提供文件选择，不提升协议版本。网页、Android 和 iOS 均已接入；原生客户端自己的来源授权和缓存约束见 [Android](android-client.md#文件附件)、[iOS](ios-client.md#文件附件)。
+客户端附件（图片与文件）和 Agent 共享文件下载统一使用对称的 `BlobTransfer` 指令集（`BeginBlobWrite` / `WriteBlobChunk` / `GetBlobWriteStatus` / `CommitBlobWrite` / `AbortBlobWrite` 与 `ReadBlobChunk`），端到端加密，通过设备间传输到电脑（选路设计见 [transport.md](transport.md)）；中继不保存文件正文，不解析名字、哈希和路径。`BeginBlobWrite` 用显式的 `BlobWriteTarget`（`attachment_image` 或 `attachment_file`）区分图片与文件，`WriteBlobChunk` 自描述 `BlobKind`，因此传输层路由完全无状态，不再嗅探外层指令建立传输表。上传与下载共用 `MachineCapabilities.blob_chunk_bytes`（固定 768 KiB = 786,432 字节），每块都在末尾补零至固定块长并设置未压缩信封（`Compression = 0`），包括 0 字节文件也传一块全零块，保证上下行抗流量分析性质一致且不为已压缩媒体浪费压缩 CPU。设备身份由命令签名证明，传输和完成 ID 都只允许原设备续传或发送。文件上传独立受 `file_upload` capability 控制；未声明能力时客户端不提供文件选择。网页、Android 和 iOS 均已接入；原生客户端自己的来源授权和缓存约束见 [Android](android-client.md#文件附件)、[iOS](ios-client.md#文件附件)。
 
 所有客户端在每次发送 file_ids 前必须核对目标机器当前的 file_upload 能力；不是 true 时拒绝整条操作并提示更新电脑上的 remote-agent，不能删除附件字段后只发文字。这覆盖 Send、新建会话、失败消息重发、结果未知请求的原样重试和放回输入框；放回时先检查，再改草稿或移除失败记录。未知结果保持原始请求 ID、截止时间与附件 ID，能力恢复前不重发，也不能把本地能力拒绝当作原请求未执行的证明。封装／签名等异步处理后及每次网络重试前仍须复查当前能力。Android / iOS 的独立上传与发送实现同样遵循此规则。
 
 已接受的边界：机器信息尚未刷新、仍缓存支持文件的旧 capability 时，客户端无法知道电脑已经换回旧 daemon；它仍可能忽略未知的 file_ids。不提升协议版本时需先刷新机器信息才能阻止这类已知降级发送。
 
-单文件 100 MiB，每条消息最多 6 个文件，另可带 6 张图片。原始文件名最多 255 UTF-8 字节；非空文件名选择文件传输，格式必须为 UNSPECIFIED。允许空文件。每块最多 768 KiB，重复块与断点续传沿用图片规则。客户端调用 Complete 丢回复后，若 Status 仍是 RECEIVING 且 persisted_bytes 等于 total_bytes，说明校验可能仍在锁外进行；应使用相同 transfer_id 重试幂等 Complete 或继续查询，不能把缺少 file_id 当成上传失败而重传全部字节。Android / iOS 各自的上传实现也遵循这条规则；完成时只流式核对总长度、SHA-256（通过打开的描述符在全局上传锁外读取，重新加锁后先核对归属、Deleting 和持久化传输代次，再核对状态和文件身份；描述符保持打开直到完成处理结束），不解码、不压缩、不删元数据，字节原样保存。网页明确提示「文件原样发送，包含其中的元数据」。
+单文件 100 MiB，每条消息最多 6 个文件，另可带 6 张图片。原始文件名最多 255 UTF-8 字节，通过 `AttachmentFileTarget.file_name` 传入（图片通过 `AttachmentImageTarget.format` 传入）。允许空文件。每块固定 `blob_chunk_bytes`（768 KiB，尾部补零），重复块与断点续传图片与文件一致。客户端调用 `CommitBlobWrite` 丢回复后，若 `GetBlobWriteStatus` 仍是 RECEIVING 且 `persisted_bytes` 等于 `total_bytes`，说明校验可能仍在锁外进行；应使用相同 `transfer_id` 重试幂等 `CommitBlobWrite` 或继续查询，不能把缺少 `file_id`/`image_id` 当成上传失败而重传全部字节。`CommitBlobWrite` 对文件与图片都在全局上传锁外按 64 KiB 流式核对总长度与 SHA-256（图片另在锁外解码并清除元数据写入暂存文件；重新加锁后统一核对设备归属、`!Deleting`、持久化传输代次及原 `.part` 文件身份 `os.SameFile`，遇到并发 `Abort` + `Begin` 返回 `generation_conflict`）；文件不解码、不压缩、不删元数据，字节原样保存。网页明确提示「文件原样发送，包含其中的元数据」。
 
 ## 落盘与原生输入
 
@@ -36,10 +36,10 @@ CLI 自己决定怎样读取文件；路径引用不保证特定格式一定内�
 
 | 转换 / 入口 | 持久顺序 | 中断或 I/O 失败后的恢复 |
 |---|---|---|
-| 无记录 → receiving / Begin | 生成新的随机传输代次，建立并同步 partial、pending 目录及祖先 → 创建、同步空 `.part` → 保存含代次的记录 | 记录未提交时重试 Begin；无记录的 `.part` 由 GC 清理。已提交的幂等 Begin 返回同一状态和代次；Abort 后即使复用同一 transfer_id 也产生新代次 |
-| receiving → receiving / Put | 写入块 → 文件 fsync → 保存 persisted 偏移 | 记录不领先于已同步字节；状态查询后的重传验证已确认的重叠部分，覆盖尚未确认的尾部 |
-| receiving → complete / Complete | 校验、建立目标目录并同步 → 写清理后的图片或硬链接原文件 → 同步目标目录及祖先 → 保存完成记录 → unlink `.part` → 同步 partial | 完成记录之前保留原始副本，重试 Complete；无记录的目标按孤儿清理。记录可见但同步失败时保留目标与原始副本；Complete 重试、启动和 GC 先重同步目标与记录再清理 `.part` |
-| 文件锁外哈希 → 锁内完成重检 / Complete | 保持哈希描述符打开，重读记录 → 验证设备归属 → 拒绝 Deleting → 核对传输代次 → 检查完成状态或原文件身份 → 继续完成 | Abort 的 unlink 或目录同步失败也已提交删除意图；不能返回旧的完成 ID 或提交新完成记录，由启动 / GC 继续删除。代次或文件身份不一致返回已签名的确定失败 `generation_conflict`，不能把旧哈希用于新一轮传输，即使文件名、长度、哈希参数与 inode 都相同，或新一轮已经完成。图片完成全程持上传锁，没有这一解锁窗口 |
+| 无记录 → receiving / BeginBlobWrite | 生成新的随机传输代次，建立并同步 partial、pending 目录及祖先 → 创建、同步空 `.part` → 保存含代次的记录 | 记录未提交时重试 BeginBlobWrite；无记录的 `.part` 由 GC 清理。已提交的幂等 BeginBlobWrite 返回同一状态和代次；AbortBlobWrite 后即使复用同一 transfer_id 也产生新代次 |
+| receiving → receiving / WriteBlobChunk | 校验 `kind` 与固定块长 `blob_chunk_bytes` 及尾部零填充 → 写入真实有效字节 → 文件 fsync → 保存 persisted 偏移（空文件标记已收全零块） | 记录不领先于已同步字节；状态查询后的重传验证已确认的重叠部分，覆盖尚未确认的尾部 |
+| receiving → complete / CommitBlobWrite | 锁外流式校验 SHA-256（图片另在锁外清除元数据写暂存文件）→ 锁内复核代次与 `.part` 身份 → 建立目标目录并同步 → 原子重命名清理后的图片或硬链接原文件 → 同步目标目录及祖先 → 保存完成记录 → unlink `.part` → 同步 partial | 完成记录之前保留原始副本，重试 CommitBlobWrite；无记录的目标按孤儿清理。记录可见但同步失败时保留目标与原始副本；CommitBlobWrite 重试、启动和 GC 先重同步目标与记录再清理 `.part` |
+| 锁外流式校验/图片清理 → 锁内完成重检 / CommitBlobWrite | 保持 `.part` 描述符打开，重读记录 → 验证设备归属 → 拒绝 Deleting → 核对传输代次 → 检查完成状态或原文件身份 `os.SameFile` → 继续完成 | AbortBlobWrite 的 unlink 或目录同步失败也已提交删除意图；不能返回旧的完成 ID 或提交新完成记录，由启动 / GC 继续删除。图片和文件遇到代次或文件身份不一致均返回已签名的确定失败 `generation_conflict`，不能把旧哈希或旧清理结果用于新一轮传输 |
 | pending → claimed（已领取、尚未受理；图片与文件相同）/ take、启动 reconcile | 保存 Session 前向意图 → 建立并同步目标目录 → rename → 同步目标及源目录 → 保存本次引用；此时尚无受理证明 | 意图已提交时先补完移动；随后按可读的持久队列和历史核对受理。没有受理证据的领取走统一 Returning 路径退回 pending，图片不能当成已取消消息直接删除 |
 | claimed → accepted / Send、新建会话首条消息 | queue.json 原子保存输入及附件受理见证 → 同步成功后保存上传记录的 Accepted 标记 → 只有标记同步成功才可在下一次队列保存中移除临时见证；最后发布 QUEUED 事件 | queue rename 后目录 fsync 失败时不提前标记 Accepted；重启以实际存留的队列为准。标记写入失败或记录暂不可读时，见证继续随队列保存，即使消息取消／结束且 QUEUED 事件缺失也不会丢失受理证明 |
 | claimed 且队列未受理 / 启动引用恢复 | 逐条重读上传记录，按附件 ID 查当前 Queue / Held、临时受理见证、历史 QUEUED / HELD / 用户消息、Accepted / 图片 Exposed / Embedded 证明 | 全部证据缺失才持久化 Returning 并返回 pending，成功后清除该会话的 Accepted。队列或历史不可读时保留归属待修复，不能把未知当作未受理；已受理文件即使最后引用消失仍保留，图片沿用取消与 LRU 清理规则 |
@@ -130,7 +130,7 @@ daemon 当场复制一份，之后原文件被改或被删都不影响。副本�
 
 ### 下载
 
-客户端只在机器声明了 `shared_files` 时提供下载。按 `shared_file_chunk_bytes`（768 KiB）的整数倍偏移，逐块经 `Forward` 发会话级指令 `GetSharedFileChunk`；电脑不在线就取不到，中继不排队也不保存文件。每个结果的数据都恰好是一整块，文件结束后补零，客户端按 `size_bytes` 截掉补的零、核对 SHA-256，不一致整份作废。空文件也取一块。共用测试向量在 [`testdata/shared-files/`](../testdata/shared-files/README.md)。
+客户端只在机器声明了 `shared_files` 时提供下载。按 `blob_chunk_bytes`（768 KiB）的整数倍偏移，逐块发只读指令 `ReadBlobChunk`（`BlobReadSource.shared_file` 携带 `session_id` 与 `file_id`）；电脑不在线就取不到，中继不排队也不保存文件。每个结果的数据都恰好是一整块，文件结束后补零，客户端校验尾部补零、按 `size_bytes` 截掉补的零并核对 SHA-256，不一致整份作废。空文件也取一块。共用测试向量在 [`testdata/shared-files/`](../testdata/shared-files/README.md)。
 
 它是只读指令：不写已接受指令的记录，结果不落盘，同一请求可以重发，断了从下一个偏移接着取。只有账户里的 Client 能取：Command 用途的信封要求签名者是 Client 成员（`deviceauth` 的 `Header.Scope`），只读指令跳过记录这一步在这项检查之后，Machine 既封不出这样的指令，伪造的也通不过；daemon 处理时再要求来源是签了名的客户端设备或本机。这些都有测试。
 

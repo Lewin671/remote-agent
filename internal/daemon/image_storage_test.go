@@ -20,17 +20,17 @@ func storageUpload(t *testing.T, u *uploads) string {
 	b := testPNG(t, 20, 10, color.RGBA{1, 2, 3, 255})
 	sum := sha256.Sum256(b)
 	id := newID(16)
-	if _, err := u.begin(&pb.BeginImageUploadRequest{TransferId: id, Format: pb.ImageFormat_IMAGE_FORMAT_PNG, TotalBytes: int64(len(b)), Sha256: sum[:]}, "phone"); err != nil {
+	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: id, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: int64(len(b)), Sha256: sum[:]}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: id, Data: b}, "phone"); err != nil {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(b)}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	st, err := u.complete(id, "phone")
+	st, err := u.commit(id, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return st.ImageId
+	return st.GetImageId()
 }
 
 func TestCancelReleasesOnlyTheLastImageReference(t *testing.T) {

@@ -134,11 +134,11 @@ func TestFileCompletionSyncsDirectoryAncestryAndKeepsPartialOnSyncFailure(t *tes
 			u := newUploads(root)
 			data := []byte("durable")
 			sum := sha256.Sum256(data)
-			_, err := u.begin(&pb.BeginImageUploadRequest{TransferId: tid, FileName: "durable.bin", TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
+			_, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("durable.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone"); err != nil {
+			if _, err = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 			var synced []string
@@ -150,7 +150,7 @@ func TestFileCompletionSyncsDirectoryAncestryAndKeepsPartialOnSyncFailure(t *tes
 				}
 				return syncDir(dir)
 			}
-			st, err := u.complete(tid, "phone")
+			st, err := u.commit(tid, "phone")
 			if failAt != "" {
 				if !errors.Is(err, failure) {
 					t.Fatal(err)
@@ -166,7 +166,7 @@ func TestFileCompletionSyncsDirectoryAncestryAndKeepsPartialOnSyncFailure(t *tes
 				if err != nil {
 					t.Fatal(err)
 				}
-				for _, dir := range []string{filepath.Join(u.dir, "pending", st.FileId), filepath.Join(u.dir, "pending"), u.dir, filepath.Dir(u.dir)} {
+				for _, dir := range []string{filepath.Join(u.dir, "pending", st.GetFileId()), filepath.Join(u.dir, "pending"), u.dir, filepath.Dir(u.dir)} {
 					if !slices.Contains(synced, dir) {
 						t.Fatal("directory not synced", dir)
 					}
@@ -208,12 +208,12 @@ func TestFileHashDoesNotHoldUploadsLockAndCannotCompleteReplacedPartial(t *testi
 	u := newUploads(root)
 	data := []byte("same")
 	sum := sha256.Sum256(data)
-	req := &pb.BeginImageUploadRequest{TransferId: tid, FileName: "a.bin", TotalBytes: 4, Sha256: sum[:]}
+	req := &pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("a.bin"), TotalBytes: 4, Sha256: sum[:]}
 	_, err := u.begin(req, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone")
+	_, err = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestFileHashDoesNotHoldUploadsLockAndCannotCompleteReplacedPartial(t *testi
 	resume := make(chan struct{})
 	u.hashFile = func(w io.Writer, r io.Reader) (int64, error) { close(hashing); <-resume; return io.Copy(w, r) }
 	done := make(chan error, 1)
-	go func() { _, err := u.complete(tid, "phone"); done <- err }()
+	go func() { _, err := u.commit(tid, "phone"); done <- err }()
 	<-hashing
 	otherDone := make(chan error, 1)
 	go func() {
@@ -247,7 +247,7 @@ func TestFileHashDoesNotHoldUploadsLockAndCannotCompleteReplacedPartial(t *testi
 		t.Fatalf("stale hash completion: %v", err)
 	}
 	st, err := u.status(context.Background(), tid, "phone")
-	if err != nil || st.PersistedBytes != 0 || st.FileId != "" {
+	if err != nil || st.PersistedBytes != 0 || st.GetFileId() != "" {
 		t.Fatalf("replacement changed: %v %v", st, err)
 	}
 }
@@ -366,11 +366,11 @@ func TestFileCompletionRecordSyncFailureKeepsBothDurableCopies(t *testing.T) {
 	u := newUploads(root)
 	data := []byte("durable")
 	sum := sha256.Sum256(data)
-	_, err := u.begin(&pb.BeginImageUploadRequest{TransferId: tid, FileName: "a.bin", TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
+	_, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("a.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone")
+	_, err = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +380,7 @@ func TestFileCompletionRecordSyncFailureKeepsBothDurableCopies(t *testing.T) {
 		}
 		return syncDir(dir)
 	}
-	if _, err = u.complete(tid, "phone"); !fileReplaced(err) {
+	if _, err = u.commit(tid, "phone"); !fileReplaced(err) {
 		t.Fatalf("completion did not report uncertain metadata durability: %v", err)
 	}
 	tr, err := u.load(tid)
@@ -394,8 +394,8 @@ func TestFileCompletionRecordSyncFailureKeepsBothDurableCopies(t *testing.T) {
 		t.Fatal("partial removed before metadata sync", err)
 	}
 	u.syncDir = nil
-	st, err := u.complete(tid, "phone")
-	if err != nil || st.FileId != tr.FileID {
+	st, err := u.commit(tid, "phone")
+	if err != nil || st.GetFileId() != tr.FileID {
 		t.Fatalf("durable completion retry: %v %v", st, err)
 	}
 	if _, err := os.Stat(u.partial(tid) + ".part"); !os.IsNotExist(err) {

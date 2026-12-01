@@ -42,7 +42,7 @@ func TestBackendValidationAndWriteEvidence(t *testing.T) {
 	_, createErr := h.CreateSession(context.Background(), connect.NewRequest(&pb.CreateSessionRequest{}))
 	_, settingsErr := d.updateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: 1})
 	_, scheduleErr := h.Schedule(context.Background(), connect.NewRequest(&pb.ScheduleRequest{Operation: "create", SpecJson: []byte("{")}))
-	_, uploadErr := newUploads(t.TempDir()).begin(&pb.BeginImageUploadRequest{TransferId: "invalid"}, "local")
+	_, uploadErr := newUploads(t.TempDir()).begin(&pb.BeginBlobWriteRequest{TransferId: "invalid"}, "local")
 	renameErr := (&session{}).renameUsing(strings.Repeat("x", renameMax+1), func(*meta, string) error { t.Fatal("validation reached storage"); return nil })
 	for name, err := range map[string]error{"create": createErr, "settings": settingsErr, "schedule": scheduleErr, "upload": uploadErr, "rename": renameErr, "capacity": inputCapacityError()} {
 		if err == nil || !outcome.IsFinalError(err) {

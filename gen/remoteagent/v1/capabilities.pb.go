@@ -27,11 +27,9 @@ type MachineCapabilities struct {
 	// has spaces, which the CLIs do not take in image paths.
 	ImageUpload         bool  `protobuf:"varint,2,opt,name=image_upload,json=imageUpload,proto3" json:"image_upload,omitempty"`
 	MaxImagesPerMessage int32 `protobuf:"varint,3,opt,name=max_images_per_message,json=maxImagesPerMessage,proto3" json:"max_images_per_message,omitempty"`
-	// Largest image BeginImageUpload accepts.
+	// Largest image BeginBlobWrite accepts.
 	MaxUploadBytes int64 `protobuf:"varint,4,opt,name=max_upload_bytes,json=maxUploadBytes,proto3" json:"max_upload_bytes,omitempty"`
-	// Largest data in one PutImageChunk.
-	MaxChunkBytes int32 `protobuf:"varint,5,opt,name=max_chunk_bytes,json=maxChunkBytes,proto3" json:"max_chunk_bytes,omitempty"`
-	// Formats BeginImageUpload accepts.
+	// Formats BeginBlobWrite accepts for attachment images.
 	UploadFormats []ImageFormat `protobuf:"varint,6,rep,packed,name=upload_formats,json=uploadFormats,proto3,enum=remoteagent.v1.ImageFormat" json:"upload_formats,omitempty"`
 	// ResolveApprovalRequest.always.
 	ApprovalAlways bool `protobuf:"varint,10,opt,name=approval_always,json=approvalAlways,proto3" json:"approval_always,omitempty"`
@@ -41,20 +39,20 @@ type MachineCapabilities struct {
 	MaxFileUploadBytes int64 `protobuf:"varint,14,opt,name=max_file_upload_bytes,json=maxFileUploadBytes,proto3" json:"max_file_upload_bytes,omitempty"`
 	MaxFilesPerMessage int32 `protobuf:"varint,15,opt,name=max_files_per_message,json=maxFilesPerMessage,proto3" json:"max_files_per_message,omitempty"`
 	// Files the agent offers (ToolCall.shared_files) can be fetched with
-	// GetSharedFileChunk.
+	// ReadBlobChunk.
 	SharedFiles        bool  `protobuf:"varint,16,opt,name=shared_files,json=sharedFiles,proto3" json:"shared_files,omitempty"`
 	MaxSharedFileBytes int64 `protobuf:"varint,17,opt,name=max_shared_file_bytes,json=maxSharedFileBytes,proto3" json:"max_shared_file_bytes,omitempty"`
-	// Every GetSharedFileChunkResponse.data is exactly this long.
-	SharedFileChunkBytes int32 `protobuf:"varint,18,opt,name=shared_file_chunk_bytes,json=sharedFileChunkBytes,proto3" json:"shared_file_chunk_bytes,omitempty"`
-	MachineStatus        bool  `protobuf:"varint,19,opt,name=machine_status,json=machineStatus,proto3" json:"machine_status,omitempty"`
+	MachineStatus      bool  `protobuf:"varint,19,opt,name=machine_status,json=machineStatus,proto3" json:"machine_status,omitempty"`
 	// Passive local model token usage, cache hit rate, speed and TTFT statistics.
 	UsageStats bool `protobuf:"varint,20,opt,name=usage_stats,json=usageStats,proto3" json:"usage_stats,omitempty"`
 	// Per-machine CLI enable/disable configuration with revision conflict checks.
 	CliSwitches bool `protobuf:"varint,21,opt,name=cli_switches,json=cliSwitches,proto3" json:"cli_switches,omitempty"`
 	// End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
 	SessionSnapshots bool `protobuf:"varint,22,opt,name=session_snapshots,json=sessionSnapshots,proto3" json:"session_snapshots,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Constant chunk length (786,432 bytes = 768 KiB) for WriteBlobChunk and ReadBlobChunk.
+	BlobChunkBytes uint32 `protobuf:"varint,23,opt,name=blob_chunk_bytes,json=blobChunkBytes,proto3" json:"blob_chunk_bytes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MachineCapabilities) Reset() {
@@ -104,13 +102,6 @@ func (x *MachineCapabilities) GetMaxImagesPerMessage() int32 {
 func (x *MachineCapabilities) GetMaxUploadBytes() int64 {
 	if x != nil {
 		return x.MaxUploadBytes
-	}
-	return 0
-}
-
-func (x *MachineCapabilities) GetMaxChunkBytes() int32 {
-	if x != nil {
-		return x.MaxChunkBytes
 	}
 	return 0
 }
@@ -171,13 +162,6 @@ func (x *MachineCapabilities) GetMaxSharedFileBytes() int64 {
 	return 0
 }
 
-func (x *MachineCapabilities) GetSharedFileChunkBytes() int32 {
-	if x != nil {
-		return x.SharedFileChunkBytes
-	}
-	return 0
-}
-
 func (x *MachineCapabilities) GetMachineStatus() bool {
 	if x != nil {
 		return x.MachineStatus
@@ -206,16 +190,22 @@ func (x *MachineCapabilities) GetSessionSnapshots() bool {
 	return false
 }
 
+func (x *MachineCapabilities) GetBlobChunkBytes() uint32 {
+	if x != nil {
+		return x.BlobChunkBytes
+	}
+	return 0
+}
+
 var File_remoteagent_v1_capabilities_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"!remoteagent/v1/capabilities.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\"\x9f\x06\n" +
+	"!remoteagent/v1/capabilities.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\"\xa0\x06\n" +
 	"\x13MachineCapabilities\x12!\n" +
 	"\fimage_upload\x18\x02 \x01(\bR\vimageUpload\x123\n" +
 	"\x16max_images_per_message\x18\x03 \x01(\x05R\x13maxImagesPerMessage\x12(\n" +
-	"\x10max_upload_bytes\x18\x04 \x01(\x03R\x0emaxUploadBytes\x12&\n" +
-	"\x0fmax_chunk_bytes\x18\x05 \x01(\x05R\rmaxChunkBytes\x12B\n" +
+	"\x10max_upload_bytes\x18\x04 \x01(\x03R\x0emaxUploadBytes\x12B\n" +
 	"\x0eupload_formats\x18\x06 \x03(\x0e2\x1b.remoteagent.v1.ImageFormatR\ruploadFormats\x12'\n" +
 	"\x0fapproval_always\x18\n" +
 	" \x01(\bR\x0eapprovalAlways\x12'\n" +
@@ -225,14 +215,14 @@ const file_remoteagent_v1_capabilities_proto_rawDesc = "" +
 	"\x15max_file_upload_bytes\x18\x0e \x01(\x03R\x12maxFileUploadBytes\x121\n" +
 	"\x15max_files_per_message\x18\x0f \x01(\x05R\x12maxFilesPerMessage\x12!\n" +
 	"\fshared_files\x18\x10 \x01(\bR\vsharedFiles\x121\n" +
-	"\x15max_shared_file_bytes\x18\x11 \x01(\x03R\x12maxSharedFileBytes\x125\n" +
-	"\x17shared_file_chunk_bytes\x18\x12 \x01(\x05R\x14sharedFileChunkBytes\x12%\n" +
+	"\x15max_shared_file_bytes\x18\x11 \x01(\x03R\x12maxSharedFileBytes\x12%\n" +
 	"\x0emachine_status\x18\x13 \x01(\bR\rmachineStatus\x12\x1f\n" +
 	"\vusage_stats\x18\x14 \x01(\bR\n" +
 	"usageStats\x12!\n" +
 	"\fcli_switches\x18\x15 \x01(\bR\vcliSwitches\x12+\n" +
-	"\x11session_snapshots\x18\x16 \x01(\bR\x10sessionSnapshotsJ\x04\b\x01\x10\x02J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"J\x04\b\v\x10\fB\xc3\x01\n" +
+	"\x11session_snapshots\x18\x16 \x01(\bR\x10sessionSnapshots\x12(\n" +
+	"\x10blob_chunk_bytes\x18\x17 \x01(\rR\x0eblobChunkBytesJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"J\x04\b\v\x10\fJ\x04\b\x12\x10\x13R\x0fmax_chunk_bytesR\x17shared_file_chunk_bytesB\xc3\x01\n" +
 	"\x12com.remoteagent.v1B\x11CapabilitiesProtoP\x01ZAgithub.com/Lewin671/remote-agent/gen/remoteagent/v1;remoteagentv1\xa2\x02\x03RXX\xaa\x02\x0eRemoteagent.V1\xca\x02\x0eRemoteagent\\V1\xe2\x02\x1aRemoteagent\\V1\\GPBMetadata\xea\x02\x0fRemoteagent::V1b\x06proto3"
 
 var (

@@ -223,15 +223,15 @@ func TestScreenInputFixturesDaemonContract(t *testing.T) {
 				} else if payload.CreateSession.Session.Id == "" || payload.CreateSession.Session.Cwd == "" {
 					t.Errorf("%s: CreateSession missing id/cwd: %+v", label, payload.CreateSession.Session)
 				}
-			case *pb.CommandResult_BeginImageUpload:
-				if payload.BeginImageUpload == nil || payload.BeginImageUpload.Status == nil || payload.BeginImageUpload.Status.TransferId == "" {
-					t.Errorf("%s: BeginImageUpload missing status/transferId", label)
+			case *pb.CommandResult_BeginBlobWrite:
+				if payload.BeginBlobWrite == nil || payload.BeginBlobWrite.Status == nil || payload.BeginBlobWrite.Status.TransferId == "" {
+					t.Errorf("%s: BeginBlobWrite missing status/transferId", label)
 				}
-			case *pb.CommandResult_GetSharedFileChunk:
-				if payload.GetSharedFileChunk == nil {
-					t.Errorf("%s: GetSharedFileChunk nil", label)
-				} else if payload.GetSharedFileChunk.GetTotalBytes() < uint64(len(payload.GetSharedFileChunk.Data)) {
-					t.Errorf("%s: GetSharedFileChunk totalBytes (%d) < len(data) (%d)", label, payload.GetSharedFileChunk.GetTotalBytes(), len(payload.GetSharedFileChunk.Data))
+			case *pb.CommandResult_ReadBlobChunk:
+				if payload.ReadBlobChunk == nil {
+					t.Errorf("%s: ReadBlobChunk nil", label)
+				} else if payload.ReadBlobChunk.GetTotalBytes() < uint64(len(payload.ReadBlobChunk.Data)) {
+					t.Errorf("%s: ReadBlobChunk totalBytes (%d) < len(data) (%d)", label, payload.ReadBlobChunk.GetTotalBytes(), len(payload.ReadBlobChunk.Data))
 				}
 			case *pb.CommandResult_ProbeLatency:
 				assertProbeLatencyInvariants(t, label, payload.ProbeLatency)

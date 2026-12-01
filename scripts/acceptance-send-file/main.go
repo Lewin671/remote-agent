@@ -115,7 +115,7 @@ func main() {
 		for _, m := range ms {
 			if m.ID == machine.ID && m.Online {
 				caps = m.Meta.GetCapabilities()
-				return caps.GetSharedFiles() && caps.MaxSharedFileBytes == 100<<20 && caps.SharedFileChunkBytes == 768<<10
+				return caps.GetSharedFiles() && caps.MaxSharedFileBytes == 100<<20 && caps.BlobChunkBytes == 768<<10
 			}
 		}
 		return false
@@ -133,7 +133,7 @@ func main() {
 		agents = []pb.Agent{pb.Agent_AGENT_ANTIGRAVITY}
 	}
 	for _, kind := range agents {
-		runAgent(ctx, client, machine.ID, project, socket, int64(caps.SharedFileChunkBytes), kind)
+		runAgent(ctx, client, machine.ID, project, socket, int64(caps.BlobChunkBytes), kind)
 	}
 }
 
@@ -233,9 +233,12 @@ func runAgent(ctx context.Context, c *remoteclient.Client, machine, project, soc
 	}
 	var got []byte
 	for off := int64(0); off < offered.SizeBytes; off += block {
-		res, err := c.Do(ctx, view, &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: sid, FileId: offered.FileId, Offset: off}}})
+		res, err := c.Do(ctx, view, &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+			Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: sid, FileId: offered.FileId}}},
+			Offset: off,
+		}}})
 		must(err)
-		chunk := res.GetGetSharedFileChunk()
+		chunk := res.GetReadBlobChunk()
 		if chunk == nil || chunk.TotalBytes == nil || chunk.GetTotalBytes() != uint64(offered.SizeBytes) {
 			panic("block response has missing or inconsistent total_bytes")
 		}
@@ -315,7 +318,9 @@ func runAgent(ctx context.Context, c *remoteclient.Client, machine, project, soc
 	_, err = c.Do(ctx, view, &pb.Command{Kind: &pb.Command_StopSession{StopSession: &pb.StopSessionRequest{SessionId: sid}}})
 	must(err)
 	wait(ctx, name+": copy removed with the session", func() bool {
-		_, err := c.Do(ctx, view, &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: sid, FileId: offered.FileId}}})
+		_, err := c.Do(ctx, view, &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+			Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: sid, FileId: offered.FileId}}},
+		}}})
 		var ce *remoteclient.CommandError
 		return errors.As(err, &ce) && ce.Code == "not_found"
 	})

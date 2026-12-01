@@ -288,13 +288,13 @@ extension SharedFileDebug {
     /// Builds a `CoreHost.DemoCommandAction` serving `fakes` one block every 700 ms.
     static func demoChunkAction(
         effect: PBCoreDispatchCommandEffect,
-        request: PBGetSharedFileChunkRequest,
+        request: PBReadBlobChunkRequest,
         files: [String: Data]
     ) -> CoreHost.DemoCommandAction {
         let blockBytes = demoBlockBytes
         return .asyncRespond {
             try? await Task.sleep(nanoseconds: 700_000_000)
-            guard let data = files[request.fileID] else {
+            guard let data = files[request.source.sharedFile.fileID] else {
                 var result = PBCommandResult()
                 result.outcome = "executed"
                 result.reason = "ok"
@@ -319,7 +319,7 @@ extension SharedFileDebug {
             let take = max(0, min(blockBytes, data.count - from))
             if take > 0 { block.replaceSubrange(0..<take, with: data[from..<from + take]) }
             return CoreHost.demoExecutedOutcome(for: effect) {
-                $0.getSharedFileChunk = .with {
+                $0.readBlobChunk = .with {
                     $0.data = block
                     $0.totalBytes = UInt64(data.count)
                 }

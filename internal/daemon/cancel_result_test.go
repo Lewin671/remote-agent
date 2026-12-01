@@ -161,7 +161,7 @@ func TestFileGenerationConflictIsAuthenticatedAndFinal(t *testing.T) {
 	client, machine := startCancellationTestRelay(t, interruptedModelBackend{Daemon: h.d})
 	data := []byte("bytes")
 	sum := sha256.Sum256(data)
-	begin := &pb.BeginImageUploadRequest{TransferId: tid, FileName: "conflict.bin", TotalBytes: int64(len(data)), Sha256: sum[:]}
+	begin := &pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("conflict.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}
 	ctx := context.Background()
 	do := func(kind *pb.Command) {
 		t.Helper()
@@ -169,19 +169,19 @@ func TestFileGenerationConflictIsAuthenticatedAndFinal(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	do(&pb.Command{Kind: &pb.Command_BeginImageUpload{BeginImageUpload: begin}})
-	do(&pb.Command{Kind: &pb.Command_PutImageChunk{PutImageChunk: &pb.PutImageChunkRequest{TransferId: tid, Data: data}}})
+	do(&pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: begin}})
+	do(&pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}}})
 	hashes := 0
 	u.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
 		hashes++
 		n, err := io.Copy(w, r)
-		// Complete has dropped the lock. Exercise the real abort/re-begin RPCs
+		// Commit has dropped the lock. Exercise the real abort/re-begin RPCs
 		// from another request while its old descriptor remains open.
-		do(&pb.Command{Kind: &pb.Command_AbortImageUpload{AbortImageUpload: &pb.AbortImageUploadRequest{TransferId: tid}}})
-		do(&pb.Command{Kind: &pb.Command_BeginImageUpload{BeginImageUpload: begin}})
+		do(&pb.Command{Kind: &pb.Command_AbortBlobWrite{AbortBlobWrite: &pb.AbortBlobWriteRequest{TransferId: tid}}})
+		do(&pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: begin}})
 		return n, err
 	}
-	env, err := client.Seal(machine, "", remoteclient.NewRequestID(), time.Now().Add(time.Minute), &pb.Command{Kind: &pb.Command_CompleteImageUpload{CompleteImageUpload: &pb.CompleteImageUploadRequest{TransferId: tid}}})
+	env, err := client.Seal(machine, "", remoteclient.NewRequestID(), time.Now().Add(time.Minute), &pb.Command{Kind: &pb.Command_CommitBlobWrite{CommitBlobWrite: &pb.CommitBlobWriteRequest{TransferId: tid}}})
 	if err != nil {
 		t.Fatal(err)
 	}

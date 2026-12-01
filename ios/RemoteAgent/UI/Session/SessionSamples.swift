@@ -106,79 +106,100 @@ enum SessionSamples {
             : [:]
         final class DemoUploadTracker: @unchecked Sendable {
             private let lock = NSLock()
-            private var persisted: [String: Int64] = [:]
-            func begin(_ id: String) { lock.withLock { persisted[id] = 0 } }
-            func put(_ id: String, end: Int64) -> Int64 {
+            private var entries: [String: (persisted: Int64, total: Int64, isFile: Bool)] = [:]
+            func begin(_ id: String, total: Int64, isFile: Bool) {
+                lock.withLock { entries[id] = (0, total, isFile) }
+            }
+            func put(_ id: String, end: Int64) -> (Int64, Int64, Bool) {
                 lock.withLock {
-                    let next = max(persisted[id] ?? 0, end)
-                    persisted[id] = next
-                    return next
+                    var cur = entries[id] ?? (0, end, false)
+                    cur.persisted = min(cur.total, max(cur.persisted, end))
+                    entries[id] = cur
+                    return cur
                 }
             }
-            func status(_ id: String) -> Int64 { lock.withLock { persisted[id] ?? 0 } }
-            func abort(_ id: String) { _ = lock.withLock { persisted.removeValue(forKey: id) } }
+            func status(_ id: String) -> (Int64, Int64, Bool) {
+                lock.withLock { entries[id] ?? (0, 0, false) }
+            }
+            func abort(_ id: String) { _ = lock.withLock { entries.removeValue(forKey: id) } }
         }
         let uploads = DemoUploadTracker()
         await coreHost.setDemoCommandResponder { eff, cmd in
             switch cmd.kind {
-            case .getSharedFileChunk(let req)? where !fakeFiles.isEmpty:
+            case .readBlobChunk(let req)? where !fakeFiles.isEmpty:
                 return SharedFileDebug.demoChunkAction(effect: eff, request: req, files: fakeFiles)
-            case .beginImageUpload(let req)?:
-                uploads.begin(req.transferID)
+            case .beginBlobWrite(let req)?:
+                let isFile: Bool
+                if case .attachmentFile? = req.target.target { isFile = true } else { isFile = false }
+                uploads.begin(req.transferID, total: req.totalBytes, isFile: isFile)
                 return .respond(CoreHost.demoExecutedOutcome(for: eff) {
-                    $0.beginImageUpload = .with {
+                    $0.beginBlobWrite = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
+                            $0.kind = isFile ? .attachmentFile : .attachmentImage
                             $0.persistedBytes = 0
-                            $0.maxChunkBytes = 262_144
+                            $0.totalBytes = req.totalBytes
+                            $0.blobChunkBytes = 262_144
                             $0.state = .receiving
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 })
-            case .putImageChunk(let req)?:
-                let persisted = uploads.put(req.transferID, end: req.offset + Int64(req.data.count))
+            case .writeBlobChunk(let req)?:
+                let (persisted, total, isFile) = uploads.put(req.transferID, end: req.offset + Int64(req.data.count))
                 return .respond(CoreHost.demoExecutedOutcome(for: eff) {
-                    $0.putImageChunk = .with {
+                    $0.writeBlobChunk = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
+                            $0.kind = isFile ? .attachmentFile : .attachmentImage
                             $0.persistedBytes = persisted
-                            $0.maxChunkBytes = 262_144
+                            $0.totalBytes = total
+                            $0.blobChunkBytes = 262_144
                             $0.state = .receiving
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 })
-            case .getImageUploadStatus(let req)?:
-                let persisted = uploads.status(req.transferID)
+            case .getBlobWriteStatus(let req)?:
+                let (persisted, total, isFile) = uploads.status(req.transferID)
                 return .respond(CoreHost.demoExecutedOutcome(for: eff) {
-                    $0.getImageUploadStatus = .with {
+                    $0.getBlobWriteStatus = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
+                            $0.kind = isFile ? .attachmentFile : .attachmentImage
                             $0.persistedBytes = persisted
-                            $0.maxChunkBytes = 262_144
+                            $0.totalBytes = total
+                            $0.blobChunkBytes = 262_144
                             $0.state = .receiving
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 })
-            case .completeImageUpload(let req)?:
-                let persisted = uploads.status(req.transferID)
+            case .commitBlobWrite(let req)?:
+                let (_, total, isFile) = uploads.status(req.transferID)
                 return .respond(CoreHost.demoExecutedOutcome(for: eff) {
-                    $0.completeImageUpload = .with {
+                    $0.commitBlobWrite = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
-                            $0.persistedBytes = persisted
-                            $0.maxChunkBytes = 262_144
+                            $0.kind = isFile ? .attachmentFile : .attachmentImage
+                            $0.persistedBytes = total
+                            $0.totalBytes = total
+                            $0.blobChunkBytes = 262_144
                             $0.state = .complete
-                            $0.imageID = "demo-img-\(req.transferID.prefix(8))"
+                            if isFile {
+                                $0.fileID = "demo-file-\(req.transferID.prefix(8))"
+                            } else {
+                                $0.imageID = "demo-img-\(req.transferID.prefix(8))"
+                            }
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 })
-            case .abortImageUpload(let req)?:
+            case .abortBlobWrite(let req)?:
                 uploads.abort(req.transferID)
-                return .respond(CoreHost.demoExecutedOutcome(for: eff))
+                return .respond(CoreHost.demoExecutedOutcome(for: eff) {
+                    $0.abortBlobWrite = .init()
+                })
             case .send(let s)?:
                 switch s.requestID {
                 case "s1":
@@ -230,7 +251,7 @@ enum SessionSamples {
                         $0.fileUpload = ProcessInfo.processInfo.arguments.contains("-fileUploads")
                         // Only the main sample computer hands out files; the other keeps send_file a plain tool row.
                         $0.sharedFiles = shares
-                        $0.sharedFileChunkBytes = shares ? Int32(SharedFileDebug.demoBlockBytes) : 0
+                        $0.blobChunkBytes = shares ? UInt32(SharedFileDebug.demoBlockBytes) : 262_144
                         $0.maxSharedFileBytes = shares ? 104_857_600 : 0
                     }
                     $0.agents = [PBAgent.codex, .claude, .antigravity].map { agent in .with { $0.agent = agent } }

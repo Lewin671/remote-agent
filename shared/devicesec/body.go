@@ -48,10 +48,16 @@ func ValidateAndDecodeBody(h Header, p []byte) (any, []byte, error) {
 		if m.Kind == nil && (h.Request == "" || m.ProtocolVersion == 0 || len(m.ProtoReflect().GetUnknown()) == 0) {
 			return nil, nil, ErrInvalid
 		}
+		if IsRawCommand(&m) && h.Compression != 0 {
+			return nil, nil, ErrInvalid
+		}
 		return &m, plain, nil
 	case Result:
 		var m v1.CommandResult
 		if proto.Unmarshal(plain, &m) != nil {
+			return nil, nil, ErrInvalid
+		}
+		if IsRawResult(&m) && h.Compression != 0 {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
@@ -164,12 +170,32 @@ func IsReadOnlyCommand(cmd *v1.Command) bool {
 		*v1.Command_ListModels,
 		*v1.Command_ListDirectories,
 		*v1.Command_GetLiveSnapshot,
-		*v1.Command_GetImageUploadStatus,
-		*v1.Command_GetSharedFileChunk,
+		*v1.Command_GetBlobWriteStatus,
+		*v1.Command_ReadBlobChunk,
 		*v1.Command_ProbeLatency:
 		return true
 	case *v1.Command_Schedule:
 		return k.Schedule.GetOperation() == "list" || k.Schedule.GetOperation() == "get"
 	}
 	return false
+}
+
+// IsRawCommand reports whether a command carries constant-size zero-padded
+// binary chunks and must be sealed uncompressed (Compression == 0).
+func IsRawCommand(cmd *v1.Command) bool {
+	if cmd == nil {
+		return false
+	}
+	_, ok := cmd.Kind.(*v1.Command_WriteBlobChunk)
+	return ok
+}
+
+// IsRawResult reports whether a command result carries constant-size
+// zero-padded binary chunks and must be sealed uncompressed (Compression == 0).
+func IsRawResult(res *v1.CommandResult) bool {
+	if res == nil {
+		return false
+	}
+	_, ok := res.Kind.(*v1.CommandResult_ReadBlobChunk)
+	return ok
 }

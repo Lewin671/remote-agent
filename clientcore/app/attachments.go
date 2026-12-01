@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
+	"github.com/Lewin671/remote-agent/clientcore/domain/blobtransfer"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
@@ -158,14 +159,14 @@ type attItem struct {
 	beginDone               bool
 	stepRetries             int
 	completePolls           int
-	restartedOnce           bool
-	retriedReconnect        bool
-	reconnectDeadlineMonoMs int64
-	reconnectNotBeforeMs    int64
-	pendingChunkOff         int64
-	pendingChunkLen         int64
-	statusProbeForComplete  bool
-	pausedByStop            bool
+	restartedOnce          bool
+	retriedReconnect       bool
+	reconnect              blobtransfer.ReconnectWindow
+	emptyChunkSent         bool
+	pendingChunkOff        int64
+	pendingChunkLen        int64
+	statusProbeForComplete bool
+	pausedByStop           bool
 
 	activeOpID  uint64
 	activeReqID string
@@ -254,7 +255,6 @@ type attManager struct {
 	persistOutbox            bool
 	hasPersistedPreparedImgs bool
 	storageLockedByOther     bool
-	maxChunkBytes            int32
 
 	nextOpID       uint64
 	nextItemSeq    uint64
@@ -275,7 +275,7 @@ type attManager struct {
 	activeFileUpload *attPrepareRef
 	fileUploadQueue  []attPrepareRef
 
-	reqToUpload     map[string]attActiveUploadMeta
+	inFlightReqs    blobInFlightTracker[attActiveUploadMeta]
 	readOpToMeta    map[uint64]attPrepareRef
 	prepareOpToMeta map[uint64]attPrepareRef
 	draftWriteOps   map[uint64]attWriteOpMeta
@@ -287,14 +287,13 @@ type attManager struct {
 
 func newAttManager() *attManager {
 	return &attManager{
-		maxChunkBytes:      attachments.DefaultUploadChunkBytes,
 		drafts:             make(map[string]*attDraft),
 		forgottenSessions:  make(map[string]bool),
 		outbox:             make(map[string]*attOutboxRecord),
 		outboxBySession:    make(map[string][]string),
 		resendJobs:         make(map[string]*attResendJob),
 		newSessionStarts:   make(map[string]*attNewSessionStart),
-		reqToUpload:        make(map[string]attActiveUploadMeta),
+		inFlightReqs:       newBlobInFlightTracker[attActiveUploadMeta](),
 		readOpToMeta:       make(map[uint64]attPrepareRef),
 		prepareOpToMeta:    make(map[uint64]attPrepareRef),
 		draftWriteOps:      make(map[uint64]attWriteOpMeta),
@@ -523,11 +522,6 @@ func (c *Core) handleAttachmentConfig(ctx *sync.StepContext, ev *corev1.Attachme
 		mgr.persistDrafts = ev.PersistDrafts
 		mgr.persistOutbox = ev.PersistOutbox
 		mgr.hasPersistedPreparedImgs = ev.HasPersistedPreparedImages
-	}
-	if ev.MaxChunkBytes > 0 && ev.MaxChunkBytes < attachments.DefaultUploadChunkBytes {
-		mgr.maxChunkBytes = ev.MaxChunkBytes
-	} else {
-		mgr.maxChunkBytes = attachments.DefaultUploadChunkBytes
 	}
 	var effects []*corev1.Effect
 	// Reconcile any drafts touched before AttachmentConfigEvent arrived (or on runtime config update).

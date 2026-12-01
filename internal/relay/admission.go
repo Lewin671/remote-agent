@@ -411,7 +411,7 @@ func classifyCommand(cmd *pb.Command) (transport.Class, bool) {
 		return transport.Control, false
 	case *pb.Command_Send:
 		return transport.Input, false
-	case *pb.Command_BeginImageUpload, *pb.Command_PutImageChunk, *pb.Command_CompleteImageUpload, *pb.Command_AbortImageUpload, *pb.Command_GetSharedFileChunk:
+	case *pb.Command_BeginBlobWrite, *pb.Command_WriteBlobChunk, *pb.Command_CommitBlobWrite, *pb.Command_AbortBlobWrite, *pb.Command_ReadBlobChunk:
 		return transport.Bulk, false
 	default:
 		return transport.Ordinary, false
@@ -438,7 +438,7 @@ func commandResources(h devicesec.Header, cmd *pb.Command) []string {
 		resources = append(resources, "session:"+h.Session)
 	}
 	class, _ := classifyCommand(cmd)
-	if class == transport.Bulk || cmd.GetGetImageUploadStatus() != nil || cmd.GetUpdateSettings() != nil || cmd.GetGetSettings() != nil || (cmd.GetProbeLatency() != nil && cmd.GetProbeLatency().GetWork()) || cmd.GetSend() != nil && (len(cmd.GetSend().ImageIds) > 0 || len(cmd.GetSend().FileIds) > 0) {
+	if class == transport.Bulk || cmd.GetGetBlobWriteStatus() != nil || cmd.GetUpdateSettings() != nil || cmd.GetGetSettings() != nil || (cmd.GetProbeLatency() != nil && cmd.GetProbeLatency().GetWork()) || cmd.GetSend() != nil && (len(cmd.GetSend().ImageIds) > 0 || len(cmd.GetSend().FileIds) > 0) {
 		resources = append(resources, "uploads")
 	}
 	if len(resources) == 0 {
@@ -479,7 +479,7 @@ func (a *commandAdmission) classify(waiting context.Context, route *callRoute, p
 	}
 	class, approval := classifyCommand(cmd)
 	if route.binding != nil {
-		bulk := cmd.GetPutImageChunk() != nil || cmd.GetGetSharedFileChunk() != nil
+		bulk := cmd.GetWriteBlobChunk() != nil || cmd.GetReadBlobChunk() != nil
 		allowed := route.directUse == 2 && bulk || route.directUse == 1 && !bulk
 		if !allowed {
 			a.result(route, p, nil, p.Decision("path_unavailable", devicesec.ErrUntrusted), false)
@@ -490,7 +490,7 @@ func (a *commandAdmission) classify(waiting context.Context, route *callRoute, p
 		a.handleProbeEcho(waiting, route, p)
 		return
 	}
-	raw := cmd.GetGetSharedFileChunk() != nil
+	raw := cmd.GetReadBlobChunk() != nil
 	pc, waitCtx, owned := a.claimInflight(waiting, route, p, raw)
 	if !owned {
 		return

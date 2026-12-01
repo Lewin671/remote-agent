@@ -150,7 +150,7 @@ message ImageRef {
   ImageFormat preview_format = 15;
   int32 preview_width = 16;
   int32 preview_height = 17;
-  // For an image sent from a client: the image ID CompleteImageUpload
+  // For an image sent from a client: the image ID CommitBlobWrite
   // returned, so the sender can match its local thumbnail.
   string upload_id = 18;
 }
@@ -278,7 +278,7 @@ message ToolCall {
   // ID), when it gives one.
   string background_id = 14;
   // Files the agent offered to the user with this call (the remote_agent
-  // MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+  // MCP's send_file). Clients fetch them with ReadBlobChunk while the
   // machine is online.
   repeated SharedFile shared_files = 15;
 }

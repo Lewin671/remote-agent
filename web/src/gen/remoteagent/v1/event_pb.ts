@@ -369,7 +369,7 @@ export type ImageRef = Message<"remoteagent.v1.ImageRef"> & {
   previewHeight: number;
 
   /**
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    *
    * @generated from field: string upload_id = 18;
@@ -737,7 +737,7 @@ export type ToolCall = Message<"remoteagent.v1.ToolCall"> & {
 
   /**
    * Files the agent offered to the user with this call (the remote_agent
-   * MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+   * MCP's send_file). Clients fetch them with ReadBlobChunk while the
    * machine is online.
    *
    * @generated from field: repeated remoteagent.v1.SharedFile shared_files = 15;

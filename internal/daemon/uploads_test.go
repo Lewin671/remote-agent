@@ -16,10 +16,24 @@ import (
 
 const tid = "0123456789abcdef0123456789abcdef"
 
-func beginUpload(t *testing.T, u *uploads, data []byte, device string) *pb.ImageUploadStatus {
+func imageTarget(format pb.ImageFormat) *pb.BlobWriteTarget {
+	return &pb.BlobWriteTarget{Target: &pb.BlobWriteTarget_AttachmentImage{AttachmentImage: &pb.AttachmentImageTarget{Format: format}}}
+}
+
+func fileTarget(name string) *pb.BlobWriteTarget {
+	return &pb.BlobWriteTarget{Target: &pb.BlobWriteTarget_AttachmentFile{AttachmentFile: &pb.AttachmentFileTarget{FileName: name}}}
+}
+
+func padBlobChunk(b []byte) []byte {
+	out := make([]byte, blobChunkBytes)
+	copy(out, b)
+	return out
+}
+
+func beginUpload(t *testing.T, u *uploads, data []byte, device string) *pb.BlobWriteStatus {
 	t.Helper()
 	sum := sha256.Sum256(data)
-	st, err := u.begin(&pb.BeginImageUploadRequest{TransferId: tid, Format: pb.ImageFormat_IMAGE_FORMAT_PNG, TotalBytes: int64(len(data)), Sha256: sum[:]}, device)
+	st, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: int64(len(data)), Sha256: sum[:]}, device)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,49 +45,55 @@ func TestUploads(t *testing.T) {
 	u := newUploads(root)
 	data := testPNG(t, 300, 200, color.RGBA{0, 200, 0, 255})
 	st := beginUpload(t, u, data, "phone")
-	if st.State != pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING || st.MaxChunkBytes != maxUploadChunk {
+	if st.State != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING || st.BlobChunkBytes != blobChunkBytes || st.Kind != pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE {
 		t.Fatalf("begin %v", st)
 	}
 	// Beginning again is a no-op; another device cannot touch it.
 	beginUpload(t, u, data, "phone")
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "laptop"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "laptop"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("other device: %v", err)
 	}
-	half := len(data) / 2
-	if st, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data[:half]}, "phone"); err != nil || st.PersistedBytes != int64(half) {
-		t.Fatalf("chunk 1: %v %v", st, err)
+	// Mismatched kind, unaligned size, or non-zero padding past total_bytes are rejected.
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("wrong kind: %v", err)
 	}
-	// A retried chunk is fine, a different one at the same place is not,
-	// and nothing may skip ahead.
-	if st, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data[:half]}, "phone"); err != nil || st.PersistedBytes != int64(half) {
-		t.Fatalf("retry: %v %v", st, err)
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: data}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("unpadded chunk: %v", err)
 	}
-	bad := bytes.Clone(data[:half])
-	bad[0] ^= 1
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: bad}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("changed chunk: %v", err)
+	dirtyPad := padBlobChunk(data)
+	dirtyPad[len(data)] = 1
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: dirtyPad}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("non-zero padding: %v", err)
 	}
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Offset: int64(half + 1), Data: data[half+1:]}, "phone"); connect.CodeOf(err) != connect.CodeOutOfRange {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Offset: 1, Data: padBlobChunk(data[1:])}, "phone"); connect.CodeOf(err) != connect.CodeOutOfRange {
 		t.Fatalf("gap: %v", err)
 	}
-	if _, err := u.complete(tid, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("early complete: %v", err)
+	if _, err := u.commit(tid, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("early commit: %v", err)
 	}
-	// Overlapping the end of what arrived is fine.
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Offset: int64(half - 10), Data: data[half-10:]}, "phone"); err != nil {
-		t.Fatal(err)
+	if st, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil || st.PersistedBytes != int64(len(data)) {
+		t.Fatalf("chunk 1: %v %v", st, err)
 	}
-	st, err := u.complete(tid, "phone")
-	if err != nil || st.State != pb.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE || st.ImageId == "" || st.Width != 300 {
-		t.Fatalf("complete %v %v", st, err)
+	// A retried chunk is fine, a different one at the same place is not.
+	if st, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil || st.PersistedBytes != int64(len(data)) {
+		t.Fatalf("retry: %v %v", st, err)
 	}
-	if again, _ := u.complete(tid, "phone"); again.ImageId != st.ImageId {
-		t.Fatal("completing again gave another image")
+	bad := bytes.Clone(data)
+	bad[0] ^= 1
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(bad)}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("changed chunk: %v", err)
 	}
-	if err := u.check([]string{st.ImageId}, "laptop"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	st, err := u.commit(tid, "phone")
+	if err != nil || st.State != pb.BlobWriteState_BLOB_WRITE_STATE_COMPLETE || st.GetImageId() == "" || st.Width != 300 {
+		t.Fatalf("commit %v %v", st, err)
+	}
+	if again, _ := u.commit(tid, "phone"); again.GetImageId() != st.GetImageId() {
+		t.Fatal("committing again gave another image")
+	}
+	if err := u.check([]string{st.GetImageId()}, "laptop"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("other device's image: %v", err)
 	}
-	imgs, err := u.take([]string{st.ImageId}, "phone", "sess1", "r1")
+	imgs, err := u.take([]string{st.GetImageId()}, "phone", "sess1", "r1")
 	if err != nil || len(imgs) != 1 || filepath.Dir(imgs[0].Path) != filepath.Join(u.dir, "sess1") || filepath.Ext(imgs[0].Path) != ".png" {
 		t.Fatalf("take %v %v", imgs, err)
 	}
@@ -81,10 +101,10 @@ func TestUploads(t *testing.T) {
 		t.Fatalf("file %v", err)
 	}
 	// A resend in the same session may name it again; another may not.
-	if _, err := u.take([]string{st.ImageId}, "phone", "sess1", "r1"); err != nil {
+	if _, err := u.take([]string{st.GetImageId()}, "phone", "sess1", "r1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.take([]string{st.ImageId}, "phone", "sess2", "r1"); err == nil {
+	if _, err := u.take([]string{st.GetImageId()}, "phone", "sess2", "r1"); err == nil {
 		t.Fatal("image taken by a second session")
 	}
 	u.dropSession("sess1")
@@ -100,23 +120,24 @@ func TestUploadChecks(t *testing.T) {
 	// Not what the hash says.
 	data := []byte("\x89PNG\r\n\x1a\nnot really")
 	beginUpload(t, u, data, "d")
-	u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: append([]byte("x"), data[1:]...)}, "d")
-	if _, err := u.complete(tid, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(append([]byte("x"), data[1:]...))}, "d")
+	if _, err := u.commit(tid, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("hash: %v", err)
 	}
 	// Right hash, but it does not decode.
 	beginUpload(t, u, data, "d")
-	u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "d")
-	if _, err := u.complete(tid, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d")
+	if _, err := u.commit(tid, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("decode: %v", err)
 	}
 	if _, err := u.status(context.Background(), tid, "d"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal("failed transfer kept")
 	}
-	for _, req := range []*pb.BeginImageUploadRequest{
-		{TransferId: "short", Format: pb.ImageFormat_IMAGE_FORMAT_PNG, TotalBytes: 1, Sha256: make([]byte, 32)},
-		{TransferId: tid, Format: pb.ImageFormat_IMAGE_FORMAT_UNSPECIFIED, TotalBytes: 1, Sha256: make([]byte, 32)},
-		{TransferId: tid, Format: pb.ImageFormat_IMAGE_FORMAT_PNG, TotalBytes: maxUploadBytes + 1, Sha256: make([]byte, 32)},
+	for _, req := range []*pb.BeginBlobWriteRequest{
+		{TransferId: "short", Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: 1, Sha256: make([]byte, 32)},
+		{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_UNSPECIFIED), TotalBytes: 1, Sha256: make([]byte, 32)},
+		{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: maxUploadBytes + 1, Sha256: make([]byte, 32)},
+		{TransferId: tid, TotalBytes: 1, Sha256: make([]byte, 32)},
 	} {
 		if _, err := u.begin(req, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("begin %v: %v", req, err)
@@ -130,14 +151,14 @@ func TestUploadChecks(t *testing.T) {
 		t.Fatal("stale transfer kept")
 	}
 	beginUpload(t, u, good, "d")
-	u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: good}, "d")
-	st, _ := u.complete(tid, "d")
+	u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(good)}, "d")
+	st, _ := u.commit(tid, "d")
 	u.gc(time.Now().Add(23 * time.Hour))
-	if err := u.check([]string{st.ImageId}, "d"); err != nil {
+	if err := u.check([]string{st.GetImageId()}, "d"); err != nil {
 		t.Fatalf("image dropped early: %v", err)
 	}
 	u.gc(time.Now().Add(25 * time.Hour))
-	if err := u.check([]string{st.ImageId}, "d"); err == nil {
+	if err := u.check([]string{st.GetImageId()}, "d"); err == nil {
 		t.Fatal("unused image kept")
 	}
 	if entries, _ := os.ReadDir(filepath.Join(u.dir, "pending")); len(entries) != 0 {
@@ -146,14 +167,14 @@ func TestUploadChecks(t *testing.T) {
 }
 
 // completeUpload uploads a small PNG for device and returns its status.
-func completeUpload(t *testing.T, u *uploads, device string) *pb.ImageUploadStatus {
+func completeUpload(t *testing.T, u *uploads, device string) *pb.BlobWriteStatus {
 	t.Helper()
 	data := testPNG(t, 20, 10, color.RGBA{9, 9, 9, 255})
 	beginUpload(t, u, data, device)
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, device); err != nil {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, device); err != nil {
 		t.Fatal(err)
 	}
-	st, err := u.complete(tid, device)
+	st, err := u.commit(tid, device)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,10 +188,10 @@ func TestImageMovesAreRecoverable(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	st := completeUpload(t, u, "d")
-	name := st.ImageId + ".png"
+	name := st.GetImageId() + ".png"
 
 	os.Chmod(filepath.Join(u.dir, "partial"), 0o500)
-	_, err := u.take([]string{st.ImageId}, "d", "s1", "r1")
+	_, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1")
 	os.Chmod(filepath.Join(u.dir, "partial"), 0o700)
 	if err == nil {
 		t.Skip("directory writable despite chmod")
@@ -181,7 +202,7 @@ func TestImageMovesAreRecoverable(t *testing.T) {
 
 	// A crash after the ownership was saved, before the file moved.
 	u.mu.Lock()
-	tr := u.byImage(st.ImageId)
+	tr := u.byImage(st.GetImageId())
 	tr.Session = "s1"
 	u.save(tr)
 	u.mu.Unlock()
@@ -189,7 +210,7 @@ func TestImageMovesAreRecoverable(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(u.sessionDir("s1"), name)); err != nil {
 		t.Fatalf("move not finished: %v", err)
 	}
-	if imgs, err := u.take([]string{st.ImageId}, "d", "s1", "r1"); err != nil || len(imgs) != 1 {
+	if imgs, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1"); err != nil || len(imgs) != 1 {
 		t.Fatalf("take after recovery: %v", err)
 	}
 }
@@ -207,7 +228,7 @@ func TestUploadExpiryWithoutGC(t *testing.T) {
 	if err := u.save(tr); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "d"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("expired transfer revived: %v", err)
 	}
 	st := completeUpload(t, u, "d")
@@ -219,10 +240,10 @@ func TestUploadExpiryWithoutGC(t *testing.T) {
 	if err := u.save(tr); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.take([]string{st.ImageId}, "d", "s1", "r1"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("expired image accepted: %v", err)
 	}
-	if _, err := os.Stat(u.pending(st.ImageId + ".png")); !os.IsNotExist(err) {
+	if _, err := os.Stat(u.pending(st.GetImageId() + ".png")); !os.IsNotExist(err) {
 		t.Fatalf("expired image bytes remain: %v", err)
 	}
 }
@@ -231,7 +252,7 @@ func TestUsedUploadsSurviveGCAndExitedCleanupRetries(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	st := completeUpload(t, u, "d")
-	imgs, err := u.take([]string{st.ImageId}, "d", "s1", "r1")
+	imgs, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,10 +265,10 @@ func TestUsedUploadsSurviveGCAndExitedCleanupRetries(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.gc(time.Now().Add(48 * time.Hour))
-	if _, err := u.take([]string{st.ImageId}, "d", "s1", "r1"); err != nil {
+	if _, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1"); err != nil {
 		t.Fatalf("used image ownership expired: %v", err)
 	}
-	if _, err := u.take([]string{st.ImageId}, "other", "s1", "r1"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := u.take([]string{st.GetImageId()}, "other", "s1", "r1"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("used ownership lost: %v", err)
 	}
 	// Simulate a crash after saving Exited, before deleting uploads.
@@ -292,7 +313,7 @@ func TestUploadGCSweepsOrphans(t *testing.T) {
 			t.Fatalf("orphan remains: %s: %v", path, err)
 		}
 	}
-	for _, path := range []string{fresh, u.pending(st.ImageId + ".png")} {
+	for _, path := range []string{fresh, u.pending(st.GetImageId() + ".png")} {
 		if _, err := os.Stat(path); err != nil {
 			t.Fatalf("fresh or referenced file removed: %v", err)
 		}
@@ -304,7 +325,7 @@ func TestCompleteSaveFailureLeavesNoOrphan(t *testing.T) {
 	u := newUploads(root)
 	data := testPNG(t, 10, 10, color.RGBA{1, 2, 3, 255})
 	beginUpload(t, u, data, "d")
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "d"); err != nil {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d"); err != nil {
 		t.Fatal(err)
 	}
 	// Force the atomic record write to fail after the image write succeeds.
@@ -312,7 +333,7 @@ func TestCompleteSaveFailureLeavesNoOrphan(t *testing.T) {
 	if err := os.Chmod(partialDir, 0o500); err != nil {
 		t.Fatal(err)
 	}
-	_, err := u.complete(tid, "d")
+	_, err := u.commit(tid, "d")
 	if chmodErr := os.Chmod(partialDir, 0o700); chmodErr != nil {
 		t.Fatal(chmodErr)
 	}
@@ -323,7 +344,7 @@ func TestCompleteSaveFailureLeavesNoOrphan(t *testing.T) {
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("untracked image left: %v %v", entries, err)
 	}
-	if _, err := u.complete(tid, "d"); err != nil {
+	if _, err := u.commit(tid, "d"); err != nil {
 		t.Fatalf("cannot retry complete: %v", err)
 	}
 }
@@ -336,7 +357,7 @@ func TestUploadCreatesMissingFoldersAndRetriesDoNotExtendExpiry(t *testing.T) {
 	u.gc(time.Now()) // first run: none of the folders exists yet
 	data := testPNG(t, 10, 10, color.RGBA{1, 2, 3, 255})
 	beginUpload(t, u, data, "d")
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "d"); err != nil {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d"); err != nil {
 		t.Fatal(err)
 	}
 	tr, err := u.load(tid)
@@ -347,18 +368,18 @@ func TestUploadCreatesMissingFoldersAndRetriesDoNotExtendExpiry(t *testing.T) {
 	if err := u.save(tr); err != nil {
 		t.Fatal(err)
 	}
-	st, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "d")
+	st, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d")
 	if err != nil || st.ExpiresMs != tr.expiresMs() {
 		t.Fatalf("duplicate extended expiry: %v %v", st, err)
 	}
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid}, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE}, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("empty chunk accepted: %v", err)
 	}
-	st, err = u.complete(tid, "d")
+	st, err = u.commit(tid, "d")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.take([]string{st.ImageId}, "d", "s1", "r1"); err != nil {
+	if _, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -367,7 +388,7 @@ func TestUploadQuotaReservesIncomingBytesAndRecovers(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	u.quota = 1 << 20
-	req := &pb.BeginImageUploadRequest{TransferId: tid, Format: pb.ImageFormat_IMAGE_FORMAT_PNG, TotalBytes: 768 << 10, Sha256: make([]byte, 32)}
+	req := &pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: 768 << 10, Sha256: make([]byte, 32)}
 	if _, err := u.begin(req, "d"); err != nil {
 		t.Fatal(err)
 	}
@@ -406,7 +427,7 @@ func TestExitedUploadRecordCleanedWithoutImageFolder(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	st := completeUpload(t, u, "d")
-	if _, err := u.take([]string{st.ImageId}, "d", "s1", "r1"); err != nil {
+	if _, err := u.take([]string{st.GetImageId()}, "d", "s1", "r1"); err != nil {
 		t.Fatal(err)
 	}
 	dir := u.sessionStateDir("s1")

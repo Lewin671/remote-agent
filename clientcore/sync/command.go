@@ -196,7 +196,6 @@ func (e *Engine) SubmitCommand(ctx *StepContext, in SubmitCommandParams) (reques
 	}
 
 	prep.Dispatch.PriorUnknown = prep.Dispatch.PriorUnknown || retryOfUnknown
-	e.trackCommandTransferLifecycle(prep.Command, prep.MachineID)
 	if !e.preflightAndEmit(ctx, prep, retryOfUnknown) {
 		return prep.RequestID, false
 	}
@@ -721,10 +720,10 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 				return
 			}
 			prep.Dispatch.PriorUnknown = true
-			// Completing an upload has no side effect beyond accepting bytes
+			// Committing a blob write has no side effect beyond accepting bytes
 			// already on the computer, so keep retrying it through a
 			// reconnect. Every other command keeps its outcome unknown here.
-			if ev.TransportCode == errCodeUnavailable && prep.Command.GetCompleteImageUpload() != nil {
+			if ev.TransportCode == errCodeUnavailable && prep.Command.GetCommitBlobWrite() != nil {
 				e.handleRetryableTransportOutcome(ctx, prep, ev)
 				return
 			}
@@ -837,7 +836,7 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 		return
 	}
 	retryLimit := prep.DeadlineMs
-	if prep.Command.GetCompleteImageUpload() != nil && prep.Dispatch.HasPrior() && prep.RecoveryDeadlineMs > retryLimit {
+	if prep.Command.GetCommitBlobWrite() != nil && prep.Dispatch.HasPrior() && prep.RecoveryDeadlineMs > retryLimit {
 		retryLimit = prep.RecoveryDeadlineMs
 	}
 	if isTransientRetryCode(ev.TransportCode) && prep.AttemptCount < CommandRetryMaxAttempts && e.nowMs+2_000 < retryLimit {
@@ -1021,7 +1020,7 @@ func routeHintFor(cmd *v1.Command) corev1.CommandRouteHint {
 		*v1.Command_GetLiveSnapshot,
 		*v1.Command_GetMachineStatus,
 		*v1.Command_GetUsageStats,
-		*v1.Command_GetImageUploadStatus,
+		*v1.Command_GetBlobWriteStatus,
 		*v1.Command_ProbeLatency:
 		return corev1.CommandRouteHint_COMMAND_ROUTE_HINT_READ
 	case *v1.Command_Schedule:
@@ -1029,7 +1028,7 @@ func routeHintFor(cmd *v1.Command) corev1.CommandRouteHint {
 			return corev1.CommandRouteHint_COMMAND_ROUTE_HINT_READ
 		}
 		return corev1.CommandRouteHint_COMMAND_ROUTE_HINT_NORMAL
-	case *v1.Command_GetSharedFileChunk, *v1.Command_PutImageChunk:
+	case *v1.Command_ReadBlobChunk, *v1.Command_WriteBlobChunk:
 		return corev1.CommandRouteHint_COMMAND_ROUTE_HINT_BULK
 	default:
 		return corev1.CommandRouteHint_COMMAND_ROUTE_HINT_NORMAL

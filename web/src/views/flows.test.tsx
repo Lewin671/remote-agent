@@ -1286,7 +1286,7 @@ describe("an unknown session start, after leaving its page and coming back", () 
     const uploads: string[] = [];
     const sent: { machine: string; id: string; prompt?: string; imageIds?: string[] }[] = [];
     r.machineCommand = async (m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-      if (cmd?.case === "completeImageUpload") {
+      if (cmd?.case === "commitBlobWrite") {
         uploads.push(m);
       }
       if (cmd?.case === "createSession") {
@@ -2548,12 +2548,14 @@ describe("sending images (v2)", () => {
     const origMachine = r.machineCommand.bind(r);
     const transferNames = new Map<string, string>();
     r.machineCommand = async (m: string, cmd: CommandKind, slot?: RequestSlot) => {
-      if (cmd?.case === "putImageChunk" && cmd.value.data && cmd.value.transferId) {
-        const name = new TextDecoder().decode(cmd.value.data);
+      if (cmd?.case === "writeBlobChunk" && cmd.value.data && cmd.value.transferId) {
+        const zeroIdx = cmd.value.data.indexOf(0);
+        const raw = zeroIdx >= 0 ? cmd.value.data.subarray(0, zeroIdx) : cmd.value.data;
+        const name = new TextDecoder().decode(raw);
         transferNames.set(cmd.value.transferId, name);
         if (fail(name)) throw new CommandError("unavailable", "连接超时", true, false, "executed");
       }
-      if (cmd?.case === "completeImageUpload" && cmd.value.transferId) {
+      if (cmd?.case === "commitBlobWrite" && cmd.value.transferId) {
         const name = transferNames.get(cmd.value.transferId) ?? "";
         if (fail(name)) throw new CommandError("unavailable", "连接超时", true, false, "executed");
       }
@@ -4281,7 +4283,7 @@ it("puts a daemon-rejected image message back with its text, original option and
   let uploads = 0;
   const origMachine = r.machineCommand.bind(r);
   r.machineCommand = async (m, cmd, slot) => {
-    if (cmd?.case === "completeImageUpload") uploads++;
+    if (cmd?.case === "commitBlobWrite") uploads++;
     return origMachine(m, cmd, slot);
   };
   r.command = async () => { throw new CommandError("not_found", "image id is not on this machine; upload it again"); };
@@ -4537,7 +4539,7 @@ it("rejects restoring a failed file message before changing draft or dismissing 
   expect(core.viewAttachmentDraft(scope).draft?.text).toBe("existing draft");
   expect(core.viewSession(s.id).composer?.pendingTray?.orderedItems ?? []).toHaveLength(1);
   expect(core.viewAttachmentDraft(scope).draft?.items).toHaveLength(0);
-  expect(uploadSpy.mock.calls.filter(([, c]) => c?.case === "beginImageUpload")).toHaveLength(0);
+  expect(uploadSpy.mock.calls.filter(([, c]) => c?.case === "beginBlobWrite")).toHaveLength(0);
 });
 
 it("keeps focus while clicking 做完再发, and supports promoting and re-uploading local attachments", async () => {
@@ -4574,7 +4576,7 @@ it("keeps focus while clicking 做完再发, and supports promoting and re-uploa
   let up = 0;
   const origMachine = r.machineCommand.bind(r);
   r.machineCommand = async (m, cmd, slot) => {
-    if (cmd?.case === "completeImageUpload") up++;
+    if (cmd?.case === "commitBlobWrite") up++;
     return origMachine(m, cmd, slot);
   };
   await mountAsync(<SessionPage remote={r} sessionId="s-run" onBack={() => undefined} wide={false} />);

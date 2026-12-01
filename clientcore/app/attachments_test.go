@@ -78,10 +78,10 @@ func newAttHarness(t *testing.T, persistDrafts, persistOutbox bool) *attHarness 
 							Home:            "/Users/me",
 							ProtocolVersion: 18,
 							Capabilities: &v1.MachineCapabilities{
-								ImageUpload:          true,
-								FileUpload:           true,
-								SharedFiles:          true,
-								SharedFileChunkBytes: 512 * 1024,
+								ImageUpload:    true,
+								FileUpload:     true,
+								SharedFiles:    true,
+								BlobChunkBytes: 512 * 1024,
 							},
 						}),
 					},
@@ -391,15 +391,28 @@ func (h *attHarness) settleCmdTransportDrop(dc *corev1.DispatchCommandEffect, co
 	})
 }
 
+func blobCommittedStatus(st *v1.BlobWriteStatus, imgID, fileID string) *v1.BlobWriteStatus {
+	if imgID != "" {
+		st.Committed = &v1.BlobWriteStatus_ImageId{ImageId: imgID}
+	} else if fileID != "" {
+		st.Committed = &v1.BlobWriteStatus_FileId{FileId: fileID}
+	}
+	return st
+}
+
 func beginOK(tid string, persisted int64, maxChunk int32, expiresMs int64) *v1.CommandResult {
+	var chunk uint32
+	if maxChunk > 0 {
+		chunk = uint32(maxChunk)
+	}
 	return &v1.CommandResult{
-		Kind: &v1.CommandResult_BeginImageUpload{
-			BeginImageUpload: &v1.BeginImageUploadResponse{
-				Status: &v1.ImageUploadStatus{
+		Kind: &v1.CommandResult_BeginBlobWrite{
+			BeginBlobWrite: &v1.BeginBlobWriteResponse{
+				Status: &v1.BlobWriteStatus{
 					TransferId:     tid,
-					State:          v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING,
+					State:          v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING,
 					PersistedBytes: persisted,
-					MaxChunkBytes:  maxChunk,
+					BlobChunkBytes: chunk,
 					ExpiresMs:      expiresMs,
 				},
 			},
@@ -409,15 +422,13 @@ func beginOK(tid string, persisted int64, maxChunk int32, expiresMs int64) *v1.C
 
 func beginCompleteOK(tid, imgID, fileID string, expiresMs int64) *v1.CommandResult {
 	return &v1.CommandResult{
-		Kind: &v1.CommandResult_BeginImageUpload{
-			BeginImageUpload: &v1.BeginImageUploadResponse{
-				Status: &v1.ImageUploadStatus{
+		Kind: &v1.CommandResult_BeginBlobWrite{
+			BeginBlobWrite: &v1.BeginBlobWriteResponse{
+				Status: blobCommittedStatus(&v1.BlobWriteStatus{
 					TransferId: tid,
-					State:      v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE,
-					ImageId:    imgID,
-					FileId:     fileID,
+					State:      v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE,
 					ExpiresMs:  expiresMs,
-				},
+				}, imgID, fileID),
 			},
 		},
 	}
@@ -425,11 +436,11 @@ func beginCompleteOK(tid, imgID, fileID string, expiresMs int64) *v1.CommandResu
 
 func putOK(tid string, persisted int64) *v1.CommandResult {
 	return &v1.CommandResult{
-		Kind: &v1.CommandResult_PutImageChunk{
-			PutImageChunk: &v1.PutImageChunkResponse{
-				Status: &v1.ImageUploadStatus{
+		Kind: &v1.CommandResult_WriteBlobChunk{
+			WriteBlobChunk: &v1.WriteBlobChunkResponse{
+				Status: &v1.BlobWriteStatus{
 					TransferId:     tid,
-					State:          v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING,
+					State:          v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING,
 					PersistedBytes: persisted,
 				},
 			},
@@ -438,32 +449,34 @@ func putOK(tid string, persisted int64) *v1.CommandResult {
 }
 
 func statusOK(tid string, persisted int64, maxChunk int32) *v1.CommandResult {
+	var chunk uint32
+	if maxChunk > 0 {
+		chunk = uint32(maxChunk)
+	}
 	return &v1.CommandResult{
-		Kind: &v1.CommandResult_GetImageUploadStatus{
-			GetImageUploadStatus: &v1.GetImageUploadStatusResponse{
-				Status: &v1.ImageUploadStatus{
+		Kind: &v1.CommandResult_GetBlobWriteStatus{
+			GetBlobWriteStatus: &v1.GetBlobWriteStatusResponse{
+				Status: &v1.BlobWriteStatus{
 					TransferId:     tid,
-					State:          v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING,
+					State:          v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING,
 					PersistedBytes: persisted,
-					MaxChunkBytes:  maxChunk,
+					BlobChunkBytes: chunk,
 				},
 			},
 		},
 	}
 }
 
-func completeStatusOK(tid string, state v1.ImageUploadState, imgID, fileID string, persisted, expiresMs int64) *v1.CommandResult {
+func completeStatusOK(tid string, state v1.BlobWriteState, imgID, fileID string, persisted, expiresMs int64) *v1.CommandResult {
 	return &v1.CommandResult{
-		Kind: &v1.CommandResult_CompleteImageUpload{
-			CompleteImageUpload: &v1.CompleteImageUploadResponse{
-				Status: &v1.ImageUploadStatus{
+		Kind: &v1.CommandResult_CommitBlobWrite{
+			CommitBlobWrite: &v1.CommitBlobWriteResponse{
+				Status: blobCommittedStatus(&v1.BlobWriteStatus{
 					TransferId:     tid,
 					State:          state,
 					PersistedBytes: persisted,
-					ImageId:        imgID,
-					FileId:         fileID,
 					ExpiresMs:      expiresMs,
-				},
+				}, imgID, fileID),
 			},
 		},
 	}
@@ -508,11 +521,11 @@ func (h *attHarness) driveImageUploadReady(
 		}
 	}
 	cmds := findDispatchedCmds(eff)
-	if len(cmds) != 1 || cmds[0].cmd.GetBeginImageUpload() == nil {
+	if len(cmds) != 1 || cmds[0].cmd.GetBeginBlobWrite() == nil {
 		h.t.Fatalf("expected BeginImageUpload command, got %d cmds", len(cmds))
 	}
 	begin := cmds[0]
-	tid := begin.cmd.GetBeginImageUpload().TransferId
+	tid := begin.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(begin.dc, beginOK(tid, 0, 4, expiresMs))
 	var offset int64
 	for offset < sizeBytes {
@@ -532,17 +545,17 @@ func (h *attHarness) driveImageUploadReady(
 			}}},
 		})
 		putCmds := findDispatchedCmds(eff)
-		if len(putCmds) != 1 || putCmds[0].cmd.GetPutImageChunk() == nil {
+		if len(putCmds) != 1 || putCmds[0].cmd.GetWriteBlobChunk() == nil {
 			h.t.Fatalf("offset=%d: expected PutImageChunk, got %d", offset, len(putCmds))
 		}
 		offset += chunkLen
 		eff = h.settleCmdOK(putCmds[0].dc, putOK(tid, offset))
 	}
 	compCmds := findDispatchedCmds(eff)
-	if len(compCmds) != 1 || compCmds[0].cmd.GetCompleteImageUpload() == nil {
+	if len(compCmds) != 1 || compCmds[0].cmd.GetCommitBlobWrite() == nil {
 		h.t.Fatalf("expected CompleteImageUpload, got %d", len(compCmds))
 	}
-	doneEff := h.settleCmdOK(compCmds[0].dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE, remoteID, "", sizeBytes, expiresMs))
+	doneEff := h.settleCmdOK(compCmds[0].dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE, remoteID, "", sizeBytes, expiresMs))
 	for _, dw := range findDraftWriteEffects(doneEff) {
 		if dw.Bucket == corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
 			h.dispatch(&corev1.Event{
@@ -589,10 +602,10 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
-	if beginCmd.cmd.GetBeginImageUpload() == nil {
+	if beginCmd.cmd.GetBeginBlobWrite() == nil {
 		t.Fatalf("expected BeginImageUpload")
 	}
-	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
+	tid := beginCmd.cmd.GetBeginBlobWrite().TransferId
 
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	// Chunk 1: 4 bytes.
@@ -611,7 +624,7 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		t.Fatalf("expected progress > 0 after chunk 1, got %+v", dv.Images)
 	}
 
-	// Chunk 2: remaining 2 bytes.
+	// Chunk 2: remaining 2 bytes zero-padded to 4 bytes with self-describing BLOB_KIND_ATTACHMENT_IMAGE.
 	read2 := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
@@ -621,11 +634,16 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		}}},
 	})
 	put2 := findDispatchedCmds(eff)[0]
+	if wbc := put2.cmd.GetWriteBlobChunk(); wbc == nil ||
+		wbc.Kind != v1.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE ||
+		!bytes.Equal(wbc.Data, []byte{'e', 'f', 0, 0}) {
+		t.Fatalf("expected WriteBlobChunk(IMAGE, 'ef\\x00\\x00'), got %+v", put2.cmd)
+	}
 	eff = h.settleCmdOK(put2.dc, putOK(tid, 6))
 
 	// CompleteImageUpload returns RECEIVING -> schedules 250ms poll timer.
 	comp1 := findDispatchedCmds(eff)[0]
-	eff = h.settleCmdOK(comp1.dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING, "", "", 6, 0))
+	eff = h.settleCmdOK(comp1.dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING, "", "", 6, 0))
 	polls := findTimers(eff, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL)
 	if len(polls) != 1 || polls[0].DelayMs != 250 {
 		t.Fatalf("expected 250ms poll timer, got %+v", polls)
@@ -643,7 +661,7 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		}}},
 	})
 	comp2 := findDispatchedCmds(eff)[0]
-	eff = h.settleCmdOK(comp2.dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING, "", "", 6, 0))
+	eff = h.settleCmdOK(comp2.dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING, "", "", 6, 0))
 	polls2 := findTimers(eff, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL)
 	if len(polls2) != 1 || polls2[0].DelayMs != 500 {
 		t.Fatalf("expected 500ms poll timer, got %+v", polls2)
@@ -661,7 +679,7 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		}}},
 	})
 	comp3 := findDispatchedCmds(eff)[0]
-	eff = h.settleCmdOK(comp3.dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE, "img-remote-1", "", 6, h.nowMs+600_000))
+	eff = h.settleCmdOK(comp3.dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE, "img-remote-1", "", 6, h.nowMs+600_000))
 	expTimers := findTimers(eff, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY)
 	if len(expTimers) != 1 {
 		t.Fatalf("expected DRAFT_EXPIRY timer scheduled on READY, got %+v", expTimers)
@@ -731,7 +749,7 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	})
 	cmdsF1 := findDispatchedCmds(eff)
 	hashes2 := findHashEffects(eff)
-	if len(cmdsF1) != 1 || cmdsF1[0].cmd.GetBeginImageUpload() == nil || len(hashes2) != 1 {
+	if len(cmdsF1) != 1 || cmdsF1[0].cmd.GetBeginBlobWrite() == nil || len(hashes2) != 1 {
 		t.Fatalf("expected file 1 begin + file 2 hash, got cmds=%d hashes=%d", len(cmdsF1), len(hashes2))
 	}
 
@@ -747,9 +765,9 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	}
 
 	// Complete file 1 -> file 2 immediately dequeues and starts BeginImageUpload!
-	eff = h.settleCmdOK(cmdsF1[0].dc, beginCompleteOK(cmdsF1[0].cmd.GetBeginImageUpload().TransferId, "", "file-remote-1", h.nowMs+600_000))
+	eff = h.settleCmdOK(cmdsF1[0].dc, beginCompleteOK(cmdsF1[0].cmd.GetBeginBlobWrite().TransferId, "", "file-remote-1", h.nowMs+600_000))
 	cmdsF2 := findDispatchedCmds(eff)
-	if len(cmdsF2) != 1 || cmdsF2[0].cmd.GetBeginImageUpload() == nil {
+	if len(cmdsF2) != 1 || cmdsF2[0].cmd.GetBeginBlobWrite() == nil {
 		t.Fatalf("expected file 2 BeginImageUpload after file 1 completed, got %d cmds", len(cmdsF2))
 	}
 }
@@ -777,7 +795,7 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 		}}},
 	})
 	begin1 := findDispatchedCmds(eff)[0]
-	tid1 := begin1.cmd.GetBeginImageUpload().TransferId
+	tid1 := begin1.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(begin1.dc, beginOK(tid1, 0, 4, 0))
 
 	// Chunk 1: transient transport error -> status probe -> retries chunk 1 -> succeeds (resets retry counter to 0)!
@@ -790,7 +808,7 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	put1 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdTransportDrop(put1.dc, "timeout")
 	probe1 := findDispatchedCmds(eff)[0]
-	if probe1.cmd.GetGetImageUploadStatus() == nil || probe1.cmd.GetGetImageUploadStatus().TransferId != tid1 {
+	if probe1.cmd.GetGetBlobWriteStatus() == nil || probe1.cmd.GetGetBlobWriteStatus().TransferId != tid1 {
 		t.Fatalf("expected GetImageUploadStatus probe on transient Put failure, got %+v", probe1.cmd)
 	}
 	eff = h.settleCmdOK(probe1.dc, statusOK(tid1, 0, 4))
@@ -814,7 +832,7 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	eff = h.settleCmdDaemonErr(put2.dc, "not_found")
 	var begin2 *attDispatchedCmd
 	for _, sc := range findDispatchedCmds(eff) {
-		if sc.cmd.GetBeginImageUpload() != nil {
+		if sc.cmd.GetBeginBlobWrite() != nil {
 			cp := sc
 			begin2 = &cp
 		}
@@ -822,7 +840,7 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	if begin2 == nil {
 		t.Fatalf("expected auto-restart BeginImageUpload on not_found")
 	}
-	tid2 := begin2.cmd.GetBeginImageUpload().TransferId
+	tid2 := begin2.cmd.GetBeginBlobWrite().TransferId
 	if tid2 == tid1 {
 		t.Fatalf("expected fresh transfer_id on auto-restart, got same %s", tid2)
 	}
@@ -869,7 +887,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
-	origTID := beginCmd.cmd.GetBeginImageUpload().TransferId
+	origTID := beginCmd.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(origTID, 0, 4, 0))
 	// Upload chunk 1 (4 bytes).
 	r1 := findReadChunkEffects(eff)[0]
@@ -888,7 +906,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 		}}},
 	})
 	for _, sc := range findDispatchedCmds(pauseEff) {
-		if sc.cmd.GetAbortImageUpload() != nil {
+		if sc.cmd.GetAbortBlobWrite() != nil {
 			t.Fatalf("pause must NOT emit AbortImageUpload")
 		}
 	}
@@ -904,7 +922,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 		}}},
 	})
 	statusCmd := findDispatchedCmds(eff)[0]
-	if statusCmd.cmd.GetGetImageUploadStatus() == nil || statusCmd.cmd.GetGetImageUploadStatus().TransferId != origTID {
+	if statusCmd.cmd.GetGetBlobWriteStatus() == nil || statusCmd.cmd.GetGetBlobWriteStatus().TransferId != origTID {
 		t.Fatalf("expected GetImageUploadStatus with same transfer_id %s, got %+v", origTID, statusCmd.cmd)
 	}
 	eff = h.settleCmdOK(statusCmd.dc, statusOK(origTID, 4, 4))
@@ -935,7 +953,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 	h.advance(1000)
 	eff = h.pushMachineA(true, 3)
 	probeCmd := findDispatchedCmds(eff)[0]
-	if probeCmd.cmd.GetGetImageUploadStatus() == nil || probeCmd.cmd.GetGetImageUploadStatus().TransferId != origTID {
+	if probeCmd.cmd.GetGetBlobWriteStatus() == nil || probeCmd.cmd.GetGetBlobWriteStatus().TransferId != origTID {
 		t.Fatalf("expected reconnect GetImageUploadStatus with same transfer_id %s", origTID)
 	}
 
@@ -946,7 +964,7 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 		}}},
 	})
 	for _, sc := range findDispatchedCmds(stopEff) {
-		if sc.cmd.GetAbortImageUpload() != nil {
+		if sc.cmd.GetAbortBlobWrite() != nil {
 			t.Fatalf("SYNC_LIFECYCLE_KIND_STOP must NOT abort uploads")
 		}
 	}
@@ -986,7 +1004,7 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 		}}},
 	})
 	beginOnA := findDispatchedCmds(eff)[0]
-	tidA := beginOnA.cmd.GetBeginImageUpload().TransferId
+	tidA := beginOnA.cmd.GetBeginBlobWrite().TransferId
 	hashOp := findHashEffects(eff)[0]
 	h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
@@ -1009,10 +1027,10 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 	}
 	var sawBeginB, sawAbortA bool
 	for _, sc := range findDispatchedCmds(effB) {
-		if sc.cmd.GetBeginImageUpload() != nil && sc.dc.MachineId == h.machineB {
+		if sc.cmd.GetBeginBlobWrite() != nil && sc.dc.MachineId == h.machineB {
 			sawBeginB = true
 		}
-		if ab := sc.cmd.GetAbortImageUpload(); ab != nil && ab.TransferId == tidA && sc.dc.MachineId == h.machineA {
+		if ab := sc.cmd.GetAbortBlobWrite(); ab != nil && ab.TransferId == tidA && sc.dc.MachineId == h.machineA {
 			sawAbortA = true
 		}
 	}
@@ -1026,7 +1044,7 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 	})
 	var sawBeginA2 bool
 	for _, sc := range findDispatchedCmds(effA2) {
-		if sc.cmd.GetBeginImageUpload() != nil && sc.dc.MachineId == h.machineA {
+		if sc.cmd.GetBeginBlobWrite() != nil && sc.dc.MachineId == h.machineA {
 			sawBeginA2 = true
 		}
 	}
@@ -1217,7 +1235,7 @@ func TestAttachments_ReservedSlots_AndDraftExpiry(t *testing.T) {
 		if sc.cmd.GetSend() != nil {
 			sawSend = true
 		}
-		if sc.cmd.GetBeginImageUpload() != nil {
+		if sc.cmd.GetBeginBlobWrite() != nil {
 			sawReBegin = true
 		}
 	}
@@ -1294,7 +1312,7 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 	})
 	var sendCmd *attDispatchedCmd
 	for _, sc := range findDispatchedCmds(commitEff) {
-		if sc.cmd.GetAbortImageUpload() != nil {
+		if sc.cmd.GetAbortBlobWrite() != nil {
 			t.Fatalf("draft detach on send must NOT abort protected daemon transfer")
 		}
 		if sc.cmd.GetSend() != nil {
@@ -1470,10 +1488,10 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 		}}},
 	})
 	beginResend := findDispatchedCmds(retryEff)[0]
-	if beginResend.cmd.GetBeginImageUpload() == nil {
+	if beginResend.cmd.GetBeginBlobWrite() == nil {
 		t.Fatalf("expected BeginImageUpload for Core-driven resend")
 	}
-	eff := h.settleCmdOK(beginResend.dc, beginCompleteOK(beginResend.cmd.GetBeginImageUpload().TransferId, "new-img-remote-2", "", h.nowMs+600_000))
+	eff := h.settleCmdOK(beginResend.dc, beginCompleteOK(beginResend.cmd.GetBeginBlobWrite().TransferId, "new-img-remote-2", "", h.nowMs+600_000))
 	resendOutWrites := findDraftWriteEffects(eff)
 	if len(resendOutWrites) != 1 || resendOutWrites[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX {
 		t.Fatalf("expected new OUTBOX write before resend SendRequest, got %+v", resendOutWrites)
@@ -1681,7 +1699,7 @@ func TestAttachments_StaleCallbacksAndNewSessionProtection(t *testing.T) {
 		},
 	})
 	for _, sc := range findDispatchedCmds(doneEff) {
-		if sc.cmd.GetAbortImageUpload() != nil {
+		if sc.cmd.GetAbortBlobWrite() != nil {
 			t.Fatalf("CreateSession Executed must NOT abort consumed transfer")
 		}
 	}
@@ -1751,7 +1769,7 @@ func TestAttachments_ResendFailure_RetainsOutboxForRetryAndPutBack(t *testing.T)
 	})
 	var sawBegin2 bool
 	for _, sc := range findDispatchedCmds(retry2Eff) {
-		if sc.cmd.GetBeginImageUpload() != nil {
+		if sc.cmd.GetBeginBlobWrite() != nil {
 			sawBegin2 = true
 		}
 	}
@@ -1784,7 +1802,7 @@ func TestAttachments_CancelInFlightResend_AbortsUploadAndNeverSends(t *testing.T
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}}}},
 	})
 	beginCmd := findDispatchedCmds(retryEff)[0]
-	resendTID := beginCmd.cmd.GetBeginImageUpload().TransferId
+	resendTID := beginCmd.cmd.GetBeginBlobWrite().TransferId
 	var resendReqID string
 	for _, it := range h.sessionView().GetComposer().GetPendingTray().GetOrderedItems() {
 		if it.RequestId != origReqID {
@@ -1804,7 +1822,7 @@ func TestAttachments_CancelInFlightResend_AbortsUploadAndNeverSends(t *testing.T
 	})
 	var sawAbort bool
 	for _, sc := range findDispatchedCmds(cancelEff) {
-		if ab := sc.cmd.GetAbortImageUpload(); ab != nil && ab.TransferId == resendTID {
+		if ab := sc.cmd.GetAbortBlobWrite(); ab != nil && ab.TransferId == resendTID {
 			sawAbort = true
 		}
 	}
@@ -1840,7 +1858,7 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
-	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
+	tid := beginCmd.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, 0))
 
 	// Repeat: ReadChunk -> PutImageChunk transport drop -> GetImageUploadStatus succeeds with SAME persisted_bytes=0.
@@ -1865,7 +1883,7 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 			})
 			// Reconnect fires GetImageUploadStatus -> reply with same persisted_bytes=0.
 			cmds := findDispatchedCmds(eff)
-			if len(cmds) == 1 && cmds[0].cmd.GetGetImageUploadStatus() != nil {
+			if len(cmds) == 1 && cmds[0].cmd.GetGetBlobWriteStatus() != nil {
 				eff = h.settleCmdOK(cmds[0].dc, statusOK(tid, 0, 4))
 			}
 			continue
@@ -1878,7 +1896,7 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 			})
 			putCmd := findDispatchedCmds(eff)[0]
 			eff = h.settleCmdTransportDrop(putCmd.dc, "timeout")
-			if cmds := findDispatchedCmds(eff); len(cmds) == 1 && cmds[0].cmd.GetGetImageUploadStatus() != nil {
+			if cmds := findDispatchedCmds(eff); len(cmds) == 1 && cmds[0].cmd.GetGetBlobWriteStatus() != nil {
 				eff = h.settleCmdOK(cmds[0].dc, statusOK(tid, 0, 4))
 			}
 			continue
@@ -2003,17 +2021,17 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 	// Start resend of origReqID and drive it to CompleteImageUpload RECEIVING (PollDelay)!
 	retryEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}}}}})
 	rBegin := findDispatchedCmds(retryEff)[0]
-	rTID := rBegin.cmd.GetBeginImageUpload().TransferId
+	rTID := rBegin.cmd.GetBeginBlobWrite().TransferId
 	rEff := h.settleCmdOK(rBegin.dc, beginOK(rTID, 4, 4, 0)) // persisted=4 -> immediately emits CompleteImageUpload!
 	rComp := findDispatchedCmds(rEff)[0]
-	h.settleCmdOK(rComp.dc, completeStatusOK(rTID, v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING, "", "", 4, 0))
+	h.settleCmdOK(rComp.dc, completeStatusOK(rTID, v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING, "", "", 4, 0))
 
 	// STOP -> must pause resend (without abort) AND clear draft expiryTimerTargetMs!
 	stopEff := h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}}}},
 	})
 	for _, sc := range findDispatchedCmds(stopEff) {
-		if sc.cmd.GetAbortImageUpload() != nil {
+		if sc.cmd.GetAbortBlobWrite() != nil {
 			t.Fatalf("STOP must NOT abort resend transfer")
 		}
 	}
@@ -2027,7 +2045,7 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 	})
 	var resumedResend bool
 	for _, sc := range findDispatchedCmds(startEff) {
-		if st := sc.cmd.GetGetImageUploadStatus(); st != nil && st.TransferId == rTID {
+		if st := sc.cmd.GetGetBlobWriteStatus(); st != nil && st.TransferId == rTID {
 			resumedResend = true
 		}
 	}
@@ -2146,7 +2164,7 @@ func TestAttachments_ColdStartOffline_LazyUnopened_7DayExpiry_AndOrphanGC(t *tes
 	onlineEff := h.pushMachineA(true, 3)
 	var sawBegin bool
 	for _, sc := range findDispatchedCmds(onlineEff) {
-		if sc.cmd.GetBeginImageUpload() != nil {
+		if sc.cmd.GetBeginBlobWrite() != nil {
 			sawBegin = true
 		}
 	}
@@ -2468,7 +2486,7 @@ func TestAttachments_PreSendMachineSwitchABA_RejectsStaleAbortedRemoteID(t *test
 	backToA := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineA}}}}})
 	var beginA2 *attDispatchedCmd
 	for _, sc := range append(findDispatchedCmds(toB), findDispatchedCmds(backToA)...) {
-		if sc.cmd.GetBeginImageUpload() != nil && sc.dc.MachineId == h.machineA {
+		if sc.cmd.GetBeginBlobWrite() != nil && sc.dc.MachineId == h.machineA {
 			cp := sc
 			beginA2 = &cp
 		}
@@ -2476,7 +2494,7 @@ func TestAttachments_PreSendMachineSwitchABA_RejectsStaleAbortedRemoteID(t *test
 	if beginA2 == nil {
 		t.Fatalf("expected fresh BeginImageUpload on machineA after A->B->A")
 	}
-	h.settleCmdOK(beginA2.dc, beginCompleteOK(beginA2.cmd.GetBeginImageUpload().TransferId, "img-a-new", "", h.nowMs+600_000))
+	h.settleCmdOK(beginA2.dc, beginCompleteOK(beginA2.cmd.GetBeginBlobWrite().TransferId, "img-a-new", "", h.nowMs+600_000))
 
 	// 4. Now the earlier Outbox write completes OK -> MUST NOT send stale "img-a-old", MUST delete orphan outbox!
 	postWrite := h.dispatch(&corev1.Event{
@@ -2631,7 +2649,7 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 		}}},
 	})
 	bCmd := findDispatchedCmds(eff2)[0]
-	tid := bCmd.cmd.GetBeginImageUpload().TransferId
+	tid := bCmd.cmd.GetBeginBlobWrite().TransferId
 	eff2 = h.settleCmdOK(bCmd.dc, beginOK(tid, 0, 4, 0))
 	staleReadOp := findReadChunkEffects(eff2)[0].OpId
 	item2ID := h.draftView(scope).Files[0].ItemId
@@ -3125,7 +3143,7 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 			}}},
 		})
 		bCmd := findDispatchedCmds(hEff)[0]
-		h.settleCmdOK(bCmd.dc, beginCompleteOK(bCmd.cmd.GetBeginImageUpload().TransferId, "", "file-lim-"+name, h.nowMs+600_000))
+		h.settleCmdOK(bCmd.dc, beginCompleteOK(bCmd.cmd.GetBeginBlobWrite().TransferId, "", "file-lim-"+name, h.nowMs+600_000))
 	}
 	setLimits(6, 1)
 	dv = h.draftView(scope)
@@ -3606,7 +3624,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
-	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
+	tid := beginCmd.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	readEff := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
@@ -3620,7 +3638,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 	eff = h.settleCmdOK(putCmd.dc, putOK(tid, 4))
 
 	comp1 := findDispatchedCmds(eff)[0]
-	if comp1.cmd.GetCompleteImageUpload() == nil {
+	if comp1.cmd.GetCommitBlobWrite() == nil {
 		t.Fatalf("expected CompleteImageUpload, got %+v", comp1.cmd)
 	}
 	origReqID := comp1.dc.GetRequestId()
@@ -3687,7 +3705,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 	h.advance(5_000)
 	eff = h.pushMachineA(true, 3)
 	resumed := findDispatchedCmds(eff)
-	if len(resumed) != 1 || resumed[0].cmd.GetCompleteImageUpload() == nil {
+	if len(resumed) != 1 || resumed[0].cmd.GetCommitBlobWrite() == nil {
 		t.Fatalf("expected automatic CompleteImageUpload replay after reconnect, got %+v", resumed)
 	}
 	if resumed[0].dc.GetRequestId() != origReqID {
@@ -3698,7 +3716,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 	}
 
 	// Daemon replies with the completed upload -> item becomes READY cleanly without ever showing UPLOAD_FAILED!
-	h.settleCmdOK(resumed[0].dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE, "img-recovered-1", "", 4, h.nowMs+600_000))
+	h.settleCmdOK(resumed[0].dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE, "img-recovered-1", "", 4, h.nowMs+600_000))
 	dv = h.draftView(scope)
 	if dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY || !dv.CanSend {
 		t.Fatalf("expected READY draft after replay, got state=%v canSend=%v problem=%+v", dv.Images[0].State, dv.CanSend, dv.Images[0].Problem)
@@ -3727,7 +3745,7 @@ func TestAttachments_CompleteUnknownBoundedFailure_ShowsUploadFailed(t *testing.
 		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
-	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
+	tid := beginCmd.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	readEff := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
@@ -3785,7 +3803,7 @@ func TestAttachments_CompleteItemUploadClearsFrozenCompleteTracker(t *testing.T)
 		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
-	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
+	tid := beginCmd.cmd.GetBeginBlobWrite().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	readEff := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
@@ -3817,5 +3835,70 @@ func TestAttachments_CompleteItemUploadClearsFrozenCompleteTracker(t *testing.T)
 
 	if h.core.m.sync.HasFrozenAttempt(slotKey) {
 		t.Fatalf("completeItemUpload leaked frozen tracker for %s", slotKey)
+	}
+}
+
+func TestAttachments_ZeroByteFileUploadSendsSingleZeroPaddedChunk(t *testing.T) {
+	h := newAttHarness(t, false, false)
+	scope := h.sessionScope()
+
+	eff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{
+					pickedFile("empty.txt", "text/plain", 0, "src-empty"),
+				},
+			},
+		}}},
+	})
+	hashes := findHashEffects(eff)
+	if len(hashes) != 1 {
+		t.Fatalf("expected 1 AttachmentHashFile effect for 0-byte file, got %d", len(hashes))
+	}
+	eff = h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
+			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
+				OpId:      hashes[0].OpId,
+				Ok:        true,
+				SizeBytes: 0,
+				Sha256:    attTestHash(0xe0),
+			},
+		}}},
+	})
+	cmds := findDispatchedCmds(eff)
+	if len(cmds) != 1 || cmds[0].cmd.GetBeginBlobWrite() == nil {
+		t.Fatalf("expected BeginBlobWrite for 0-byte file, got %d cmds", len(cmds))
+	}
+	begin := cmds[0].cmd.GetBeginBlobWrite()
+	if begin.GetTarget().GetAttachmentFile().GetFileName() != "empty.txt" || begin.TotalBytes != 0 {
+		t.Fatalf("unexpected BeginBlobWrite for 0-byte file: %+v", begin)
+	}
+	tid := begin.TransferId
+
+	// Settle BeginBlobWrite with BlobChunkBytes=16 -> must immediately send 1 zero-padded 16-byte WriteBlobChunk(FILE) without shell ReadChunk!
+	eff = h.settleCmdOK(cmds[0].dc, beginOK(tid, 0, 16, h.nowMs+600_000))
+	if len(findReadChunkEffects(eff)) != 0 {
+		t.Fatal("0-byte file must not emit AttachmentReadChunkEffect")
+	}
+	putCmds := findDispatchedCmds(eff)
+	if len(putCmds) != 1 || putCmds[0].cmd.GetWriteBlobChunk() == nil {
+		t.Fatalf("expected 1 WriteBlobChunk for 0-byte file, got %d", len(putCmds))
+	}
+	wbc := putCmds[0].cmd.GetWriteBlobChunk()
+	if wbc.Kind != v1.BlobKind_BLOB_KIND_ATTACHMENT_FILE || wbc.Offset != 0 || !bytes.Equal(wbc.Data, make([]byte, 16)) {
+		t.Fatalf("expected 16-byte zero-padded WriteBlobChunk(FILE, offset=0), got kind=%v off=%d len=%d", wbc.Kind, wbc.Offset, len(wbc.Data))
+	}
+
+	// Settle WriteBlobChunk(persisted=0) -> must immediately emit CommitBlobWrite!
+	eff = h.settleCmdOK(putCmds[0].dc, putOK(tid, 0))
+	compCmds := findDispatchedCmds(eff)
+	if len(compCmds) != 1 || compCmds[0].cmd.GetCommitBlobWrite() == nil {
+		t.Fatalf("expected CommitBlobWrite after 0-byte chunk, got %d", len(compCmds))
+	}
+	h.settleCmdOK(compCmds[0].dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE, "", "file-empty-1", 0, h.nowMs+600_000))
+	dv := h.draftView(scope)
+	if len(dv.Files) != 1 || dv.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
+		t.Fatalf("expected 0-byte file READY, got %+v", dv.Files)
 	}
 }

@@ -263,7 +263,11 @@ func (c *Client) Seal(machineID, sessionID, requestID string, deadline time.Time
 	if err != nil {
 		return nil, err
 	}
-	wire, err := c.endpoint.Prepare(devicesec.Header{Kind: 5, Purpose: devicesec.Command, Machine: machineID, Session: sessionID, Request: requestID, Deadline: uint64(deadline.UnixMilli())}, nil, plain)
+	prepare := c.endpoint.Prepare
+	if devicesec.IsRawCommand(cmd) {
+		prepare = c.endpoint.PrepareUncompressed
+	}
+	wire, err := prepare(devicesec.Header{Kind: 5, Purpose: devicesec.Command, Machine: machineID, Session: sessionID, Request: requestID, Deadline: uint64(deadline.UnixMilli())}, nil, plain)
 	if err != nil {
 		return nil, err
 	}

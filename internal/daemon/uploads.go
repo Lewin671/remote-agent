@@ -40,7 +40,8 @@ const (
 	maxFileUploadBytes = 100 << 20
 	maxMessageFiles    = 6
 	maxUploadBytes     = 20 << 20
-	maxUploadChunk     = 768 << 10
+	blobChunkBytes     = 768 << 10
+	maxUploadChunk     = blobChunkBytes
 	maxMessageImages   = 6
 	partialTTL         = time.Hour
 	unusedTTL          = 24 * time.Hour
@@ -57,16 +58,17 @@ type transfer struct {
 	ID string `json:"id"`
 	// A fresh Begin gets a new identity even if its external ID and bytes'
 	// inode are reused. Idempotent Begin retries keep the existing value.
-	Generation string         `json:"generation"`
-	FileName   string         `json:"file_name,omitempty"`
-	SafeName   string         `json:"safe_name,omitempty"`
-	FileID     string         `json:"file_id,omitempty"`
-	Device     string         `json:"device"`
-	Format     pb.ImageFormat `json:"format"`
-	Total      int64          `json:"total"`
-	SHA256     []byte         `json:"sha256"`
-	Persisted  int64          `json:"persisted"`
-	UpdatedMs  int64          `json:"updated_ms"`
+	Generation     string         `json:"generation"`
+	FileName       string         `json:"file_name,omitempty"`
+	SafeName       string         `json:"safe_name,omitempty"`
+	FileID         string         `json:"file_id,omitempty"`
+	Device         string         `json:"device"`
+	Format         pb.ImageFormat `json:"format"`
+	Total          int64          `json:"total"`
+	SHA256         []byte         `json:"sha256"`
+	Persisted      int64          `json:"persisted"`
+	EmptyChunkDone bool           `json:"empty_chunk_done,omitempty"`
+	UpdatedMs      int64          `json:"updated_ms"`
 	// Set once complete.
 	ImageID     string `json:"image_id,omitempty"`
 	Width       int32  `json:"width,omitempty"`
@@ -84,25 +86,43 @@ type transfer struct {
 	AccessMs  int64           `json:"access_ms,omitempty"`
 }
 
-func (t *transfer) state() pb.ImageUploadState {
-	switch {
-	case t.Session != "":
-		return pb.ImageUploadState_IMAGE_UPLOAD_STATE_USED
-	case t.artifactID() != "":
-		return pb.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE
+func (t *transfer) kind() pb.BlobKind {
+	if t.FileName != "" {
+		return pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE
 	}
-	return pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING
+	return pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE
 }
 
-func (t *transfer) status() *pb.ImageUploadStatus {
-	st := &pb.ImageUploadStatus{
-		TransferId: t.ID, State: t.state(), PersistedBytes: t.Persisted, TotalBytes: t.Total,
-		ImageId: t.ImageID, FileId: t.FileID, Width: t.Width, Height: t.Height, MaxChunkBytes: maxUploadChunk,
+func (t *transfer) state() pb.BlobWriteState {
+	switch {
+	case t.Session != "":
+		return pb.BlobWriteState_BLOB_WRITE_STATE_USED
+	case t.artifactID() != "":
+		return pb.BlobWriteState_BLOB_WRITE_STATE_COMPLETE
+	}
+	return pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING
+}
+
+func (t *transfer) status() *pb.BlobWriteStatus {
+	st := &pb.BlobWriteStatus{
+		TransferId:     t.ID,
+		Kind:           t.kind(),
+		State:          t.state(),
+		PersistedBytes: t.Persisted,
+		TotalBytes:     t.Total,
+		BlobChunkBytes: blobChunkBytes,
+		Width:          t.Width,
+		Height:         t.Height,
+	}
+	if t.FileID != "" {
+		st.Committed = &pb.BlobWriteStatus_FileId{FileId: t.FileID}
+	} else if t.ImageID != "" {
+		st.Committed = &pb.BlobWriteStatus_ImageId{ImageId: t.ImageID}
 	}
 	switch t.state() {
-	case pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING:
+	case pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING:
 		st.ExpiresMs = t.UpdatedMs + partialTTL.Milliseconds()
-	case pb.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE:
+	case pb.BlobWriteState_BLOB_WRITE_STATE_COMPLETE:
 		st.ExpiresMs = t.CompletedMs + unusedTTL.Milliseconds()
 	}
 	return st
@@ -216,29 +236,58 @@ func (u *uploads) owned(t *transfer, device string) error {
 	return nil
 }
 
-func (u *uploads) begin(req *pb.BeginImageUploadRequest, device string) (*pb.ImageUploadStatus, error) {
+func isAllZero(b []byte) bool {
+	for _, v := range b {
+		if v != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func (u *uploads) begin(req *pb.BeginBlobWriteRequest, device string) (*pb.BlobWriteStatus, error) {
 	return u.beginContext(context.Background(), req, device)
 }
 
-func (u *uploads) beginContext(ctx context.Context, req *pb.BeginImageUploadRequest, device string) (*pb.ImageUploadStatus, error) {
+func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteRequest, device string) (*pb.BlobWriteStatus, error) {
 	if !u.usable() {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("the remote-agent folder's path has spaces, which the CLIs do not take in image paths")))
 	}
-	switch {
-	case !validHexID(req.TransferId):
+	if req == nil || !validHexID(req.TransferId) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a transfer ID is 32 hex digits")))
-	case req.FileName != "" && (!utf8.ValidString(req.FileName) || len(req.FileName) > 255):
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("file_name must be at most 255 UTF-8 bytes")))
-	case req.FileName != "" && req.Format != pb.ImageFormat_IMAGE_FORMAT_UNSPECIFIED:
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a file transfer must use UNSPECIFIED format")))
-	case req.FileName == "" && imageproc.Ext(req.Format) == "":
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the format must be PNG, JPEG, WebP or GIF")))
-	case req.FileName != "" && (req.TotalBytes < 0 || req.TotalBytes > maxFileUploadBytes):
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a file must be 0 to %d bytes", maxFileUploadBytes)))
-	case req.FileName == "" && (req.TotalBytes <= 0 || req.TotalBytes > maxUploadBytes):
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("an image must be 1 to %d bytes", maxUploadBytes)))
-	case len(req.Sha256) != sha256.Size:
+	}
+	if len(req.Sha256) != sha256.Size {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("sha256 must be 32 bytes")))
+	}
+	if req.Target == nil {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("target is required")))
+	}
+	var (
+		fileName string
+		format   pb.ImageFormat
+		wantKind pb.BlobKind
+	)
+	switch tk := req.Target.Target.(type) {
+	case *pb.BlobWriteTarget_AttachmentImage:
+		wantKind = pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE
+		format = tk.AttachmentImage.GetFormat()
+		if imageproc.Ext(format) == "" {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the format must be PNG, JPEG, WebP or GIF")))
+		}
+		if req.TotalBytes <= 0 || req.TotalBytes > maxUploadBytes {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("an image must be 1 to %d bytes", maxUploadBytes)))
+		}
+	case *pb.BlobWriteTarget_AttachmentFile:
+		wantKind = pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE
+		fileName = tk.AttachmentFile.GetFileName()
+		if fileName == "" || !utf8.ValidString(fileName) || len(fileName) > 255 {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("file_name must be 1 to 255 UTF-8 bytes")))
+		}
+		if req.TotalBytes < 0 || req.TotalBytes > maxFileUploadBytes {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a file must be 0 to %d bytes", maxFileUploadBytes)))
+		}
+	default:
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("target is required")))
 	}
 	pins := u.protectedSessions()
 	if err := u.mu.LockContext(ctx); err != nil {
@@ -255,7 +304,7 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginImageUploadRequ
 			}
 			return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer was deleted; begin a new transfer")))
 		}
-		if t.FileName != req.FileName || t.Format != req.Format || t.Total != req.TotalBytes || !bytes.Equal(t.SHA256, req.Sha256) {
+		if t.kind() != wantKind || t.FileName != fileName || t.Format != format || t.Total != req.TotalBytes || !bytes.Equal(t.SHA256, req.Sha256) {
 			return nil, outcome.FinalError(connect.NewError(connect.CodeAlreadyExists, errors.New("the transfer exists with other parameters")))
 		}
 		return t.status(), nil
@@ -271,9 +320,9 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginImageUploadRequ
 			return nil, err
 		}
 	}
-	t := &transfer{Generation: newID(16), FileName: req.FileName, ID: req.TransferId, Device: device, Format: req.Format, Total: req.TotalBytes, SHA256: req.Sha256, UpdatedMs: time.Now().UnixMilli()}
-	if req.FileName != "" {
-		t.SafeName = safeFileName(req.FileName)
+	t := &transfer{Generation: newID(16), FileName: fileName, ID: req.TransferId, Device: device, Format: format, Total: req.TotalBytes, SHA256: req.Sha256, UpdatedMs: time.Now().UnixMilli()}
+	if fileName != "" {
+		t.SafeName = safeFileName(fileName)
 	}
 	var f *os.File
 	if err := u.stepContext(ctx, "begin-create", func() error {
@@ -293,11 +342,20 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginImageUploadRequ
 	return t.status(), nil
 }
 
-func (u *uploads) put(req *pb.PutImageChunkRequest, device string) (*pb.ImageUploadStatus, error) {
-	return u.putContext(context.Background(), req, device)
+func (u *uploads) writeChunk(req *pb.WriteBlobChunkRequest, device string) (*pb.BlobWriteStatus, error) {
+	return u.writeChunkContext(context.Background(), req, device)
 }
 
-func (u *uploads) putContext(ctx context.Context, req *pb.PutImageChunkRequest, device string) (*pb.ImageUploadStatus, error) {
+func (u *uploads) writeChunkContext(ctx context.Context, req *pb.WriteBlobChunkRequest, device string) (*pb.BlobWriteStatus, error) {
+	if req == nil {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("request is required")))
+	}
+	if req.Kind != pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE && req.Kind != pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("blob kind is required")))
+	}
+	if len(req.Data) != blobChunkBytes {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a chunk must be exactly %d bytes", blobChunkBytes)))
+	}
 	if err := u.mu.LockContext(ctx); err != nil {
 		return nil, err
 	}
@@ -309,23 +367,28 @@ func (u *uploads) putContext(ctx context.Context, req *pb.PutImageChunkRequest, 
 	if err := u.owned(t, device); err != nil {
 		return nil, err
 	}
-	n := int64(len(req.Data))
-	switch {
-	case t.Deleting:
+	if t.Deleting {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer is being deleted")))
-	case t.state() != pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING:
-		if req.Offset+n <= t.Total {
-			return t.status(), nil // a late retry of a chunk of a finished upload
+	}
+	if req.Kind != t.kind() {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("chunk kind does not match the transfer target")))
+	}
+	validOffset := req.Offset >= 0 && ((t.Total == 0 && req.Offset == 0) || (t.Total > 0 && req.Offset < t.Total))
+	if t.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
+		if validOffset {
+			realLen := min(int64(blobChunkBytes), t.Total-req.Offset)
+			if isAllZero(req.Data[realLen:]) {
+				return t.status(), nil // a late retry of a chunk of a finished upload
+			}
 		}
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("the transfer is complete")))
-	case n == 0:
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a chunk must not be empty")))
-	case n > maxUploadChunk:
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a chunk carries at most %d bytes", maxUploadChunk)))
-	case req.Offset < 0 || req.Offset > t.Persisted:
+	}
+	if !validOffset || req.Offset > t.Persisted {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeOutOfRange, fmt.Errorf("the next chunk starts at %d", t.Persisted)))
-	case req.Offset+n > t.Total:
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the chunk goes past the image's length")))
+	}
+	realLen := min(int64(blobChunkBytes), t.Total-req.Offset)
+	if !isAllZero(req.Data[realLen:]) {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("chunk padding past remaining bytes must be zero")))
 	}
 	f, err := os.OpenFile(u.partial(t.ID)+".part", os.O_RDWR, 0o600)
 	if err != nil {
@@ -333,7 +396,7 @@ func (u *uploads) putContext(ctx context.Context, req *pb.PutImageChunkRequest, 
 	}
 	defer f.Close()
 	// Bytes the daemon has already must be the same: a retried chunk.
-	if overlap := min(req.Offset+n, t.Persisted) - req.Offset; overlap > 0 {
+	if overlap := min(req.Offset+realLen, t.Persisted) - req.Offset; overlap > 0 {
 		have := make([]byte, overlap)
 		if _, err := f.ReadAt(have, req.Offset); err != nil {
 			return nil, err
@@ -342,14 +405,18 @@ func (u *uploads) putContext(ctx context.Context, req *pb.PutImageChunkRequest, 
 			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the chunk differs from the bytes already received there")))
 		}
 	}
-	if req.Offset+n > t.Persisted {
-		if err := u.stepContext(ctx, "chunk-write", func() error { _, err := f.WriteAt(req.Data[t.Persisted-req.Offset:], t.Persisted); return err }); err != nil {
+	if t.Total == 0 {
+		t.EmptyChunkDone = true
+		t.UpdatedMs = time.Now().UnixMilli()
+	} else if req.Offset+realLen > t.Persisted {
+		payload := req.Data[t.Persisted-req.Offset : realLen]
+		if err := u.stepContext(ctx, "chunk-write", func() error { _, err := f.WriteAt(payload, t.Persisted); return err }); err != nil {
 			return nil, err
 		}
 		if err := u.stepContext(ctx, "chunk-bytes", f.Sync); err != nil {
 			return nil, err
 		}
-		t.Persisted = req.Offset + n
+		t.Persisted = req.Offset + realLen
 		t.UpdatedMs = time.Now().UnixMilli()
 	}
 	if err := u.stepContext(ctx, "chunk-record", func() error { return u.save(t) }); err != nil {
@@ -358,16 +425,24 @@ func (u *uploads) putContext(ctx context.Context, req *pb.PutImageChunkRequest, 
 	return t.status(), nil
 }
 
-func (u *uploads) complete(id, device string) (*pb.ImageUploadStatus, error) {
-	return u.completeContext(context.Background(), id, device)
+func (u *uploads) commit(id, device string) (*pb.BlobWriteStatus, error) {
+	return u.commitContext(context.Background(), id, device)
 }
 
-func (u *uploads) completeContext(ctx context.Context, id, device string) (*pb.ImageUploadStatus, error) {
+func (u *uploads) commitContext(ctx context.Context, id, device string) (*pb.BlobWriteStatus, error) {
 	pins := u.protectedSessions()
 	if err := u.mu.LockContext(ctx); err != nil {
 		return nil, err
 	}
-	defer u.mu.Unlock()
+	locked := true
+	unlock := func() {
+		if locked {
+			locked = false
+			u.mu.Unlock()
+		}
+	}
+	defer unlock()
+
 	t, err := u.load(id)
 	if err != nil {
 		return nil, err
@@ -378,66 +453,16 @@ func (u *uploads) completeContext(ctx context.Context, id, device string) (*pb.I
 	if t.Deleting {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer is being deleted")))
 	}
-	if t.state() != pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING {
+	if t.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
 		if t.artifactID() != "" {
 			return u.durableFileStatus(t)
 		}
 		return t.status(), nil
 	}
-	if t.Persisted != t.Total {
+	if t.Persisted != t.Total || (t.Total == 0 && !t.EmptyChunkDone) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("only %d of %d bytes arrived", t.Persisted, t.Total)))
 	}
-	if t.FileName != "" {
-		return u.completeFile(ctx, t)
-	}
-	permit, err := imageproc.AcquireContext(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer permit.Release()
-	data, err := os.ReadFile(u.partial(t.ID) + ".part")
-	if err != nil {
-		return nil, err
-	}
-	sum := sha256.Sum256(data)
-	bad := func(msg string) error {
-		// A transfer that cannot complete is dropped; the client starts
-		// over with a new one.
-		u.remove(t.ID)
-		return outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New(msg)))
-	}
-	if int64(len(data)) != t.Total || !bytes.Equal(sum[:], t.SHA256) {
-		return nil, bad("the bytes do not match the hash")
-	}
-	if imageproc.Sniff(data) != t.Format {
-		return nil, bad("the bytes are not the format given")
-	}
-	img, _, err := permit.Decode(data, imageproc.DefaultLimits)
-	if err != nil {
-		return nil, bad("the image does not decode")
-	}
-	// Clients remove metadata already; this makes sure no location reaches
-	// the CLI's record if one did not.
-	clean, err := permit.StripMetadata(data)
-	if err != nil {
-		return nil, bad("the image's metadata cannot be read")
-	}
-	if len(clean) > maxUploadBytes {
-		return nil, bad("the cleaned image exceeds the image size limit")
-	}
-	// The original .part goes away after commit; allow only this one
-	// bounded extra copy while the cleaned file and its record are saved.
-	if err := u.makeRoom(int64(len(clean)-len(data))+1024, pins); err != nil {
-		return nil, err
-	}
-	format := imageproc.Sniff(clean)
-	imageID := newID(16)
-	b := img.Bounds()
-	t.ImageID, t.Width, t.Height, t.CompletedMs, t.Format = imageID, int32(b.Dx()), int32(b.Dy()), time.Now().UnixMilli(), format
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	return u.commitUpload(t, func(dst string) error { return writeFileSync(dst, clean) })
+	return u.commitStreamingLocked(ctx, t, pins, &locked)
 }
 
 func (u *uploads) abort(id, device string) error {
@@ -661,7 +686,9 @@ func (u *uploads) gcLocked(now time.Time) {
 		name := e.Name()
 		if !strings.HasSuffix(name, ".json") {
 			if strings.HasSuffix(name, ".tmp") {
-				_ = os.Remove(u.partial(name))
+				if fi, e := e.Info(); e == nil && now.Sub(fi.ModTime()) >= partialTTL {
+					_ = os.Remove(u.partial(name))
+				}
 			} else if strings.HasSuffix(name, ".part") {
 				if _, err := os.Stat(u.partial(strings.TrimSuffix(name, ".part")) + ".json"); os.IsNotExist(err) {
 					_ = os.Remove(u.partial(name))
@@ -715,10 +742,23 @@ func (u *uploads) gcLocked(now time.Time) {
 			continue
 		}
 		fi, err := e.Info()
-		if err == nil && (strings.HasSuffix(e.Name(), ".tmp") || now.Sub(fi.ModTime()) >= unusedTTL) {
+		if err == nil && ((strings.HasSuffix(e.Name(), ".tmp") && now.Sub(fi.ModTime()) >= partialTTL) || now.Sub(fi.ModTime()) >= unusedTTL) {
 			if err := os.RemoveAll(u.pending(e.Name())); err != nil {
 				slog.Error("remove orphan image", "err", errClass(err))
 			}
+		}
+	}
+	stageDir := u.root
+	if stageDir == "" {
+		stageDir = filepath.Dir(u.dir)
+	}
+	rootEntries, _ := os.ReadDir(stageDir)
+	for _, e := range rootEntries {
+		if !strings.HasPrefix(e.Name(), ".upload-clean-") || !strings.HasSuffix(e.Name(), ".tmp") {
+			continue
+		}
+		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) >= partialTTL {
+			_ = os.Remove(filepath.Join(stageDir, e.Name()))
 		}
 	}
 	// Covers a crash after Exited was saved but before dropSession.

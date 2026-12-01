@@ -71,15 +71,15 @@ func (l flowLocal) ListDirectories(ctx context.Context, _ *connect.Request[pb.Li
 	}
 	return connect.NewResponse(&pb.ListDirectoriesResponse{}), nil
 }
-func (l flowLocal) PutImageChunk(ctx context.Context, _ *connect.Request[pb.PutImageChunkRequest]) (*connect.Response[pb.PutImageChunkResponse], error) {
+func (l flowLocal) WriteBlobChunk(ctx context.Context, _ *connect.Request[pb.WriteBlobChunkRequest]) (*connect.Response[pb.WriteBlobChunkResponse], error) {
 	if err := l.b.hold(ctx); err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&pb.PutImageChunkResponse{}), nil
+	return connect.NewResponse(&pb.WriteBlobChunkResponse{}), nil
 }
-func (l flowLocal) GetSharedFileChunk(ctx context.Context, q *connect.Request[pb.GetSharedFileChunkRequest]) (*connect.Response[pb.GetSharedFileChunkResponse], error) {
+func (l flowLocal) ReadBlobChunk(ctx context.Context, q *connect.Request[pb.ReadBlobChunkRequest]) (*connect.Response[pb.ReadBlobChunkResponse], error) {
 	if !l.b.direct {
-		return l.LocalServiceHandler.GetSharedFileChunk(ctx, q)
+		return l.LocalServiceHandler.ReadBlobChunk(ctx, q)
 	}
 	l.b.flowMu.Lock()
 	l.b.bulkCurrent++
@@ -93,7 +93,7 @@ func (l flowLocal) GetSharedFileChunk(ctx context.Context, q *connect.Request[pb
 	case <-time.After(5 * time.Millisecond):
 	}
 	total := uint64(64 << 20)
-	return connect.NewResponse(&pb.GetSharedFileChunkResponse{Data: l.b.bulkData, TotalBytes: &total}), nil
+	return connect.NewResponse(&pb.ReadBlobChunkResponse{Data: l.b.bulkData, TotalBytes: &total}), nil
 }
 func (l flowLocal) Send(ctx context.Context, _ *connect.Request[pb.SendRequest]) (*connect.Response[pb.SendResponse], error) {
 	b := l.b
@@ -183,7 +183,7 @@ func TestApprovalClientHarness(t *testing.T) {
 	}
 	e := setup(t)
 	e.backend.machineMeta = func() *pb.MachineMeta {
-		return &pb.MachineMeta{Hostname: "fixture-machine", ProtocolVersion: protocol.PeerVersion, Capabilities: &pb.MachineCapabilities{SharedFiles: true, SharedFileChunkBytes: 768 << 10}}
+		return &pb.MachineMeta{Hostname: "fixture-machine", ProtocolVersion: protocol.PeerVersion, Capabilities: &pb.MachineCapabilities{SharedFiles: true, BlobChunkBytes: 768 << 10}}
 	}
 	backend := &flowBackend{direct: directFlow, bulkData: make([]byte, 768<<10), fakeBackend: e.backend, closed: map[string]bool{}, snapshots: map[string]int{}, approvals: map[string]int{}}
 	if _, err = rand.Read(backend.bulkData); err != nil {
@@ -285,7 +285,7 @@ func TestApprovalClientHarness(t *testing.T) {
 					if i < 4 {
 						cmd = &pb.Command{Kind: &pb.Command_ListDirectories{ListDirectories: &pb.ListDirectoriesRequest{Path: "/fixture"}}}
 					} else {
-						cmd = &pb.Command{Kind: &pb.Command_PutImageChunk{PutImageChunk: &pb.PutImageChunkRequest{TransferId: "fixture", Data: []byte("load")}}}
+						cmd = &pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: "fixture", Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: []byte("load")}}}
 					}
 					_, _ = e.client.DoMachine(ctx, e.acct.DeviceID, cmd)
 				})

@@ -25,7 +25,7 @@ func TestCreateRefusesDuplicateImages(t *testing.T) {
 	h := newHarness(t, Config{})
 	u := h.d.uploads
 	st := completeUpload(t, u, "local")
-	_, err := h.d.createBy(&pb.CreateSessionRequest{Cwd: h.dir, Prompt: "x", ImageIds: []string{st.ImageId, st.ImageId}}, originLocal, false, false, "the terminal's PATH")
+	_, err := h.d.createBy(&pb.CreateSessionRequest{Cwd: h.dir, Prompt: "x", ImageIds: []string{st.GetImageId(), st.GetImageId()}}, originLocal, false, false, "the terminal's PATH")
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("duplicate images: %v", err)
 	}
@@ -344,7 +344,7 @@ func TestUnstartedCreationReturnsImages(t *testing.T) {
 	dir := t.TempDir()
 	m := meta{ID: id, Tmux: "ra-fedcba98", Starting: true}
 	m.save(dir)
-	if _, err := h.d.uploads.take([]string{st.ImageId}, "local", id, "r1"); err != nil {
+	if _, err := h.d.uploads.take([]string{st.GetImageId()}, "local", id, "r1"); err != nil {
 		t.Fatal(err)
 	}
 	if !h.d.unstarted(&m, dir, false) {
@@ -353,7 +353,7 @@ func TestUnstartedCreationReturnsImages(t *testing.T) {
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Fatal("session directory kept")
 	}
-	if err := h.d.uploads.check([]string{st.ImageId}, "local"); err != nil {
+	if err := h.d.uploads.check([]string{st.GetImageId()}, "local"); err != nil {
 		t.Fatalf("image not back: %v", err)
 	}
 	// A creation whose CLI did start is kept.

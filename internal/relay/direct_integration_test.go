@@ -45,12 +45,12 @@ func (b *directBackend) Local() remoteagentv1connect.LocalServiceHandler {
 func (l directLocal) GetSettings(context.Context, *connect.Request[pb.GetSettingsRequest]) (*connect.Response[pb.GetSettingsResponse], error) {
 	return connect.NewResponse(&pb.GetSettingsResponse{}), nil
 }
-func (l directLocal) GetSharedFileChunk(_ context.Context, request *connect.Request[pb.GetSharedFileChunkRequest]) (*connect.Response[pb.GetSharedFileChunkResponse], error) {
+func (l directLocal) ReadBlobChunk(_ context.Context, request *connect.Request[pb.ReadBlobChunkRequest]) (*connect.Response[pb.ReadBlobChunkResponse], error) {
 	offset := int(request.Msg.Offset)
 	data := make([]byte, 768<<10)
 	copy(data, l.b.file[offset:min(offset+len(data), len(l.b.file))])
 	total := uint64(len(l.b.file))
-	return connect.NewResponse(&pb.GetSharedFileChunkResponse{Data: data, TotalBytes: &total}), nil
+	return connect.NewResponse(&pb.ReadBlobChunkResponse{Data: data, TotalBytes: &total}), nil
 }
 func TestDirectCommandAndLargeReadThroughLocalServer(t *testing.T) {
 	e := setup(t)
@@ -319,7 +319,10 @@ func TestDirectCommandAndLargeReadThroughLocalServer(t *testing.T) {
 	received := sha256.New()
 	start := time.Now()
 	for offset := 0; offset < len(file); offset += 768 << 10 {
-		chunk := call(1, session, &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: session, FileId: "direct-file-fixture", Offset: int64(offset)}}}).GetGetSharedFileChunk()
+		chunk := call(1, session, &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+			Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: session, FileId: "direct-file-fixture"}}},
+			Offset: int64(offset),
+		}}}).GetReadBlobChunk()
 		if chunk == nil || chunk.GetTotalBytes() != uint64(len(file)) || len(chunk.Data) != 768<<10 {
 			t.Fatal("chunk shape")
 		}

@@ -210,7 +210,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -226,7 +226,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -242,7 +242,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -259,7 +259,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -285,7 +285,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -305,7 +305,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -324,7 +324,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -342,7 +342,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -356,7 +356,7 @@ public  final class SendRequest extends
   /**
    * <pre>
    * Images to paste before the text, in order: IDs from
-   * CompleteImageUpload by the same device, at most 6. Each is pasted into
+   * CommitBlobWrite by the same device, at most 6. Each is pasted into
    * the input box and must turn into "[Image #N]" before the text and
    * Enter are written; if one does not, nothing is submitted (the message
    * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -862,7 +862,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -880,7 +880,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -896,7 +896,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -913,7 +913,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -931,7 +931,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -951,7 +951,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -970,7 +970,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -989,7 +989,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -1006,7 +1006,7 @@ public  final class SendRequest extends
     /**
      * <pre>
      * Images to paste before the text, in order: IDs from
-     * CompleteImageUpload by the same device, at most 6. Each is pasted into
+     * CommitBlobWrite by the same device, at most 6. Each is pasted into
      * the input box and must turn into "[Image #N]" before the text and
      * Enter are written; if one does not, nothing is submitted (the message
      * ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.

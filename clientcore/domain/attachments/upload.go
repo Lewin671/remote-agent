@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/blobtransfer"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -14,24 +15,24 @@ import (
 )
 
 const (
-	// DefaultUploadChunkBytes is the standard 768 KiB upload chunk cap shared by images and files.
-	DefaultUploadChunkBytes int32 = 768 * 1024
+	// DefaultUploadChunkBytes is the symmetric 768 KiB blob chunk size shared by images and files.
+	DefaultUploadChunkBytes int32 = blobtransfer.DefaultChunkBytes
 	// CompressedImageMaxDimensionPx is the compressed image long edge limit (docs/session-images.md).
 	CompressedImageMaxDimensionPx int32 = 2048
 	// CompressedImageMaxBytes is the compressed image encoded byte budget so the sealed envelope stays under 1 MiB.
 	CompressedImageMaxBytes int64 = 900 * 1024
 	// DraftIdleExpiryMs is the 7-day idle retention window for persisted drafts (docs/session-images.md).
 	DraftIdleExpiryMs int64 = 7 * 24 * 60 * 60 * 1000
-	// UploadStepMaxRetries is the per-step retry limit (3 retries = 4 total attempts) for Begin/Put/Complete.
+	// UploadStepMaxRetries is the per-step retry limit (3 retries = 4 total attempts) for Begin/Write/Commit.
 	// Resets after every step/chunk that makes forward progress.
 	UploadStepMaxRetries = 3
-	// UploadCompleteMaxPolls is the maximum number of idempotent CompleteImageUpload poll retries
+	// UploadCompleteMaxPolls is the maximum number of idempotent CommitBlobWrite poll retries
 	// when the daemon still reports RECEIVING with persisted_bytes == total_bytes (1 initial + 3 polls = 4 total).
 	UploadCompleteMaxPolls = 3
 	// UploadReconnectWindowMs is the 30-second automatic reconnect wait window for an interrupted upload.
-	UploadReconnectWindowMs int64 = 30_000
+	UploadReconnectWindowMs int64 = blobtransfer.ReconnectWindowMs
 	// UploadOnlineJitterMs is the 1-second buffer before auto-resuming when the computer still appears online.
-	UploadOnlineJitterMs int64 = 1_000
+	UploadOnlineJitterMs int64 = blobtransfer.ReconnectOnlineRetryDelayMs
 	// PersistedSchemaVersion is the only accepted schema_version for PersistedDraftRecord and PersistedOutboxRecord.
 	PersistedSchemaVersion uint32 = 1
 )
@@ -60,23 +61,17 @@ func DraftViewerPositionText(index, total int32) *corev1.Text {
 	return text.Plain(strconv.Itoa(int(index)+1) + " / " + strconv.Itoa(int(total)))
 }
 
-// ResolveUploadChunkBytes computes the effective upload chunk size bounded by configCap,
-// daemonMax (from ImageUploadStatus.max_chunk_bytes), and DefaultUploadChunkBytes (768 KiB).
-func ResolveUploadChunkBytes(configCap, daemonMax int32) int32 {
-	chunk := DefaultUploadChunkBytes
-	if configCap > 0 && configCap < chunk {
-		chunk = configCap
+// ResolveBlobChunkBytes returns the authoritative constant chunk size required by WriteBlobChunk,
+// preferring statusChunkBytes (from BlobWriteStatus.blob_chunk_bytes), then capChunkBytes
+// (from MachineCapabilities.blob_chunk_bytes), and finally DefaultUploadChunkBytes (768 KiB).
+func ResolveBlobChunkBytes(statusChunkBytes, capChunkBytes uint32) int32 {
+	if statusChunkBytes > 0 {
+		return blobtransfer.EffectiveChunkBytes(statusChunkBytes)
 	}
-	if daemonMax > 0 && daemonMax < chunk {
-		chunk = daemonMax
-	}
-	if chunk <= 0 {
-		return DefaultUploadChunkBytes
-	}
-	return chunk
+	return blobtransfer.EffectiveChunkBytes(capChunkBytes)
 }
 
-// UploadPollBackoffMs returns the deterministic poll delay in ms for CompleteImageUpload RECEIVING retries.
+// UploadPollBackoffMs returns the deterministic poll delay in ms for CommitBlobWrite RECEIVING retries.
 func UploadPollBackoffMs(pollRetry int) int64 {
 	switch pollRetry {
 	case 0:
@@ -135,13 +130,7 @@ func UploadProgressRatio(persisted, total int64, completed bool) (float64, int32
 // IsUploadTransientCode reports whether a non-daemon transport/sync error code represents
 // a transient disconnect/timeout eligible for step retry or reconnect wait.
 func IsUploadTransientCode(code string) bool {
-	switch strings.ToLower(strings.TrimSpace(code)) {
-	case "unavailable", "network", "unknown", "unknown_outcome",
-		"expired", "deadline_exceeded", "canceled", "unresolved_host":
-		return true
-	default:
-		return false
-	}
+	return blobtransfer.IsTransientDisconnectCode(code)
 }
 
 // ShouldRestartUpload reports whether a signed daemon failure on an existing transfer_id

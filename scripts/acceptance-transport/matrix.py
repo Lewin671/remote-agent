@@ -159,8 +159,8 @@ elif stage in ('files-lifecycle','files-tail'):
     assert len(shared)==1,shared
     f=shared[0];got=b''
     for offset in [0,768*1024]:
-        out=rpc('file-chunk-'+str(offset),'getSharedFileChunk',{'fileId':f['fileId'],'offset':str(offset)})
-        c=out['body']['getSharedFileChunk'];assert int(c['totalBytes'])==len(data)
+        out=rpc('file-chunk-'+str(offset),'readBlobChunk',{'source':{'sharedFile':{'sessionId':sid,'fileId':f['fileId']}},'offset':str(offset)})
+        c=out['body']['readBlobChunk'];assert int(c['totalBytes'])==len(data)
         block=base64.b64decode(c['data']);assert len(block)==768*1024;got+=block
     assert got[:len(data)]==data and base64.b64decode(f['sha256'])==hashlib.sha256(data).digest()
     checks('file download',bytes=len(data),chunks=2,sha256_matches=True)

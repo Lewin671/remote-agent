@@ -828,7 +828,7 @@ func (c *Core) finalizeResendJob(ctx *sync.StepContext, job *attResendJob, image
 	c.submitSessionSendFromDraft(ctx, outRec.sessionID, outRec.machineID, outRec.requestID, outRec.text, outRec.mode, outRec.imageIDs, outRec.fileIDs, makeOutboxSummaries(outRec.items))
 }
 
-// abortResendJob aborts an in-flight Core resend job (canceling commands/timers, emitting AbortImageUpload,
+// abortResendJob aborts an in-flight Core resend job (canceling commands/timers, emitting AbortBlobWrite,
 // and preventing SendRequest submission). When preserveOutbox is true (cancel-with-undo or put-back),
 // items are preserved in memory under reqID so undo/put-back can reuse the local copies; once undo expires
 // or put-back completes, normal pruning releases unreferenced local refs.
@@ -1726,7 +1726,7 @@ func (c *Core) handleDraftClearAll(ctx *sync.StepContext) []*corev1.Effect {
 	clear(mgr.outboxBySession)
 	clear(mgr.resendJobs)
 	clear(mgr.newSessionStarts)
-	clear(mgr.reqToUpload)
+	mgr.inFlightReqs.clear()
 	clear(mgr.readOpToMeta)
 	clear(mgr.prepareOpToMeta)
 	clear(mgr.draftWriteOps)

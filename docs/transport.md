@@ -9,7 +9,7 @@
 | 通信 | 负责者 | 内容 |
 |---|---|---|
 | 与 server 通信 | 账户、同步和推送组件 | 账户鉴权、成员状态与租约、事件先落库再推送、多设备同步、图片显示副本和推送；继续独立调度 |
-| 与对端设备通信 | Link / Router / Path | 指令与结果、终端、上传分块、只读查询、`GetSharedFileChunk` 下载 |
+| 与对端设备通信 | Link / Router / Path | 指令与结果、终端、`WriteBlobChunk` 上传分块、只读查询、`ReadBlobChunk` 下载 |
 | 协商 | 独立信令组件 | 经 server **新增一种不落库的定向转发**，双向送达设备对设备加密的信令；不复用业务 Command 或历史广播 |
 
 ```text
@@ -154,9 +154,9 @@ bulk 用**独立 PeerConnection**隔离拥塞；可靠有序 DataChannel 承载�
 | 交互控制 | Interrupt、ResolveApproval、AnswerQuestion、AnswerPlan、CancelInput、ResumeInput、GetLiveSnapshot | 32 条 / 4 MiB |
 | 交互输入 | Send | 16 条 / 4 MiB |
 | 普通 | 普通指令与非 bulk 只读 | 64 条 / 4 MiB |
-| bulk | 上传与 GetSharedFileChunk | 16 条 / 4 MiB |
+| bulk | `WriteBlobChunk` 上传与 `ReadBlobChunk` 下载 | 16 条 / 4 MiB |
 
-两个交互子队列共用 2 个交互槽；槽空出时**控制子队列严格优先**，Send 不得排在已排队的控制操作之前，也不得占用控制子队列的字节。交互池中 ResolveApproval 与 GetLiveSnapshot 共用预留容量，其余控制命令和 Send 同时最多占 1 槽。每 peer 同时最多 1 个 GetLiveSnapshot 占槽；槽空出时先调度 ResolveApproval。审批与快照均可使用空闲交互槽，并仍受每会话最多 1 槽限制。每个（子）队列内按 peer 公平调度，每 peer 的条数和字节都限制为该队列全局预算的 1/4。唯一例外：该 peer 在此（子）队列中当前没有排队项时，一条请求可以超过 peer 字节份额，但必须放得进该队列剩余的全局字节预算，并完整计费；不能用多个 request ID 叠加例外。上传块仍为 768 KiB，MaxChunkBytes、wire 字段和已密封请求不变；大 Send 仍进入交互输入队列。
+两个交互子队列共用 2 个交互槽；槽空出时**控制子队列严格优先**，Send 不得排在已排队的控制操作之前，也不得占用控制子队列的字节。交互池中 ResolveApproval 与 GetLiveSnapshot 共用预留容量，其余控制命令和 Send 同时最多占 1 槽。每 peer 同时最多 1 个 GetLiveSnapshot 占槽；槽空出时先调度 ResolveApproval。审批与快照均可使用空闲交互槽，并仍受每会话最多 1 槽限制。每个（子）队列内按 peer 公平调度，每 peer 的条数和字节都限制为该队列全局预算的 1/4。唯一例外：该 peer 在此（子）队列中当前没有排队项时，一条请求可以超过 peer 字节份额，但必须放得进该队列剩余的全局字节预算，并完整计费；不能用多个 request ID 叠加例外。分块固定为 `blob_chunk_bytes`（768 KiB，零填充、未压缩信封）；大 Send 仍进入交互输入队列。
 
 每个执行（子）队列的全局字节预算不得小于合法解码正文上限 4 MiB，配合空 peer 单条例外，使合法的大控制请求、输入和上传块都能进入空队列；计费口径变化时也必须保持这一容量下限。
 
@@ -173,7 +173,7 @@ bulk 用**独立 PeerConnection**隔离拥塞；可靠有序 DataChannel 承载�
 
 两路重复只占原执行的一个槽；等待、ACK、信令、成员同步不占槽，另有 CPU/队列限额。磁盘 bulk 不在共享调度锁内等 fsync；uploads 全局锁公平性必须验证。
 
-`GetSharedFileChunk` 明确为只读类：验签、当前成员/租约和共享对象授权仍执行，**结果不进接受日志、不落盘**，允许重新求值，进入 bulk 池；上传 Put 依靠 durable offset 幂等。下载对象、固定副本与生命周期由 [session-files.md](session-files.md) 负责；该接口及三端下载已实现，第 0b 经 Link 复用现有只读实现；分类执行池属于本步纯中继调度，跨路径续传随后接入，不另定一套路径/版本规则。server `GetImage` 显示副本仍走原服务。
+`ReadBlobChunk` 与 `GetBlobWriteStatus` 明确为只读类：验签、当前成员/租约和对象授权仍执行，**结果不进接受日志、不落盘**，允许重新求值，`ReadBlobChunk` 与 `WriteBlobChunk` 进入 bulk 池；上传 `WriteBlobChunk` 自带 `BlobKind` 无状态选路，依靠 durable offset 幂等。下载对象、固定副本与生命周期由 [session-files.md](session-files.md) 负责；server `GetImage` 显示副本仍走原服务。
 
 初始资源预算：daemon 最多 8 个客户端 peer，每 peer 最多交互/bulk 两个 PC，客户端最多连接 4 台 daemon；同代次替换短暂并存也计入上限，超限保留 relay。每客户端最多 8 条逻辑终端、每 daemon 合计 16 条。每 peer 发送与重组各最多 2 MiB / 128 帧，daemon 全局各 16 MiB；单密文重组上限 1 MiB、期限 5 秒。候选、信令、重连另见第 4/5 节。daemon 自己实施数量、帧率和字节限额，不依赖 server 的每设备 16 条 WS 或账户 streams 额度替直连把关；这些本地上限不声称实现账户全局计费限额。多客户端与多 daemon 验收必须同时施压。
 

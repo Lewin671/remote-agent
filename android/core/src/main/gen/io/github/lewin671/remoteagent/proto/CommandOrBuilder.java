@@ -241,61 +241,6 @@ public interface CommandOrBuilder extends
   io.github.lewin671.remoteagent.proto.UpdateSettingsRequest getUpdateSettings();
 
   /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   * @return Whether the beginImageUpload field is set.
-   */
-  boolean hasBeginImageUpload();
-  /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   * @return The beginImageUpload.
-   */
-  io.github.lewin671.remoteagent.proto.BeginImageUploadRequest getBeginImageUpload();
-
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   * @return Whether the putImageChunk field is set.
-   */
-  boolean hasPutImageChunk();
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   * @return The putImageChunk.
-   */
-  io.github.lewin671.remoteagent.proto.PutImageChunkRequest getPutImageChunk();
-
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   * @return Whether the getImageUploadStatus field is set.
-   */
-  boolean hasGetImageUploadStatus();
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   * @return The getImageUploadStatus.
-   */
-  io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest getGetImageUploadStatus();
-
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   * @return Whether the completeImageUpload field is set.
-   */
-  boolean hasCompleteImageUpload();
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   * @return The completeImageUpload.
-   */
-  io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest getCompleteImageUpload();
-
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   * @return Whether the abortImageUpload field is set.
-   */
-  boolean hasAbortImageUpload();
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   * @return The abortImageUpload.
-   */
-  io.github.lewin671.remoteagent.proto.AbortImageUploadRequest getAbortImageUpload();
-
-  /**
    * <code>.remoteagent.v1.ScheduleRequest schedule = 30 [json_name = "schedule"];</code>
    * @return Whether the schedule field is set.
    */
@@ -316,25 +261,6 @@ public interface CommandOrBuilder extends
    * @return The getLiveSnapshot.
    */
   io.github.lewin671.remoteagent.proto.GetLiveSnapshotRequest getGetLiveSnapshot();
-
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   * @return Whether the getSharedFileChunk field is set.
-   */
-  boolean hasGetSharedFileChunk();
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   * @return The getSharedFileChunk.
-   */
-  io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest getGetSharedFileChunk();
 
   /**
    * <code>.remoteagent.v1.GetMachineStatusRequest get_machine_status = 33 [json_name = "getMachineStatus"];</code>
@@ -368,6 +294,82 @@ public interface CommandOrBuilder extends
    * @return The probeLatency.
    */
   io.github.lewin671.remoteagent.proto.ProbeLatencyRequest getProbeLatency();
+
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   * @return Whether the beginBlobWrite field is set.
+   */
+  boolean hasBeginBlobWrite();
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   * @return The beginBlobWrite.
+   */
+  io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest getBeginBlobWrite();
+
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   * @return Whether the writeBlobChunk field is set.
+   */
+  boolean hasWriteBlobChunk();
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   * @return The writeBlobChunk.
+   */
+  io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest getWriteBlobChunk();
+
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   * @return Whether the getBlobWriteStatus field is set.
+   */
+  boolean hasGetBlobWriteStatus();
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   * @return The getBlobWriteStatus.
+   */
+  io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest getGetBlobWriteStatus();
+
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   * @return Whether the commitBlobWrite field is set.
+   */
+  boolean hasCommitBlobWrite();
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   * @return The commitBlobWrite.
+   */
+  io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest getCommitBlobWrite();
+
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   * @return Whether the abortBlobWrite field is set.
+   */
+  boolean hasAbortBlobWrite();
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   * @return The abortBlobWrite.
+   */
+  io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest getAbortBlobWrite();
+
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   * @return Whether the readBlobChunk field is set.
+   */
+  boolean hasReadBlobChunk();
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   * @return The readBlobChunk.
+   */
+  io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest getReadBlobChunk();
 
   /**
    * <pre>

@@ -113,7 +113,7 @@ func main() {
 		for _, m := range ms {
 			if m.ID == machine.ID && m.Online {
 				caps = m.Meta.GetCapabilities()
-				return caps.GetSharedFiles() && caps.MaxSharedFileBytes == 100<<20 && caps.SharedFileChunkBytes == 768<<10
+				return caps.GetSharedFiles() && caps.MaxSharedFileBytes == 100<<20 && caps.BlobChunkBytes == 768<<10
 			}
 		}
 		return false
@@ -124,7 +124,7 @@ func main() {
 	defer os.RemoveAll(project)
 	project, err = filepath.EvalSymlinks(project)
 	must(err)
-	runAgent(ctx, client, machine.ID, project, socket, int64(caps.SharedFileChunkBytes), pb.Agent_AGENT_ANTIGRAVITY)
+	runAgent(ctx, client, machine.ID, project, socket, int64(caps.BlobChunkBytes), pb.Agent_AGENT_ANTIGRAVITY)
 }
 
 func find(ctx context.Context, c *remoteclient.Client, sid string) (remoteclient.Session, bool) {
@@ -348,11 +348,14 @@ func scenario(parent context.Context, c *remoteclient.Client, machine, project, 
 	}
 	var got []byte
 	for off := int64(0); off < offered.SizeBytes; off += block {
-		result, e := c.Do(ctx, view, &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: sid, FileId: offered.FileId, Offset: off}}})
+		result, e := c.Do(ctx, view, &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+			Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: sid, FileId: offered.FileId}}},
+			Offset: off,
+		}}})
 		if e != nil {
 			return e
 		}
-		chunk := result.GetGetSharedFileChunk()
+		chunk := result.GetReadBlobChunk()
 		if chunk == nil || chunk.TotalBytes == nil || chunk.GetTotalBytes() != uint64(len(want)) || int64(len(chunk.Data)) != block {
 			return errors.New("invalid encrypted chunk")
 		}

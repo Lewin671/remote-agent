@@ -5,20 +5,21 @@ import (
 	"math"
 	"strings"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/blobtransfer"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 const (
-	// DefaultChunkBytes is the protocol default block size (768 KiB) for GetSharedFileChunk.
-	DefaultChunkBytes int32 = 786_432
+	// DefaultChunkBytes is the protocol default block size (768 KiB) for ReadBlobChunk.
+	DefaultChunkBytes int32 = blobtransfer.DefaultChunkBytes
 	// Sha256Len is the required byte length of a SHA-256 digest.
 	Sha256Len = 32
 	// ReconnectWaitMs is the maximum time (30s) Core waits for computer reconnection before failing.
-	ReconnectWaitMs int64 = 30_000
+	ReconnectWaitMs int64 = blobtransfer.ReconnectWindowMs
 	// ReconnectOnlineRetryDelayMs is the brief pause (1s) before auto-retrying a transient drop
 	// when the computer still appears online.
-	ReconnectOnlineRetryDelayMs int64 = 1_000
+	ReconnectOnlineRetryDelayMs int64 = blobtransfer.ReconnectOnlineRetryDelayMs
 	// EtaDelayMs is the minimum active transfer duration (3s) before displaying an ETA.
 	EtaDelayMs int64 = 3_000
 )
@@ -33,11 +34,8 @@ type PartialMeta struct {
 }
 
 // EffectiveChunkBytes returns the negotiated block size or DefaultChunkBytes when unset/non-positive.
-func EffectiveChunkBytes(capChunkBytes int32) int32 {
-	if capChunkBytes > 0 {
-		return capChunkBytes
-	}
-	return DefaultChunkBytes
+func EffectiveChunkBytes(capChunkBytes uint32) int32 {
+	return blobtransfer.EffectiveChunkBytes(capChunkBytes)
 }
 
 // EffectiveStorageFullKind returns the platform-configured storage-full failure kind,
@@ -55,46 +53,22 @@ func HasValidSHA256(hash []byte) bool {
 	return len(hash) == Sha256Len
 }
 
-// ValidateChunk verifies a GetSharedFileChunkResponse against protocol invariants:
+// ValidateChunk verifies a ReadBlobChunkResponse against symmetric BlobTransfer invariants:
 //   - TotalBytes must be present and strictly equal expectedSize;
-//   - len(Data) must equal chunkBytes (strictly rejecting 0-byte, truncated, or oversized blocks,
-//     including for 0-byte files whose single response is a full block of zero padding);
+//   - len(Data) must equal chunkBytes, with zero padding past min(chunkBytes, expectedSize - offset);
 //   - offset must be aligned to chunkBytes and within range.
 //
 // On success it returns the unpadded valid slice for this block and the new committed offset.
 func ValidateChunk(
-	resp *v1.GetSharedFileChunkResponse,
+	resp *v1.ReadBlobChunkResponse,
 	expectedSize int64,
 	chunkBytes int32,
 	offset int64,
 ) (validData []byte, committedOffset int64, ok bool) {
-	if resp == nil || resp.TotalBytes == nil || expectedSize < 0 || chunkBytes <= 0 || offset < 0 {
+	if resp == nil {
 		return nil, 0, false
 	}
-	if *resp.TotalBytes != uint64(expectedSize) {
-		return nil, 0, false
-	}
-	if len(resp.Data) != int(chunkBytes) {
-		return nil, 0, false
-	}
-	step := int64(chunkBytes)
-	if offset%step != 0 {
-		return nil, 0, false
-	}
-	if expectedSize == 0 {
-		if offset != 0 {
-			return nil, 0, false
-		}
-		return resp.Data[:0], 0, true
-	}
-	if offset >= expectedSize {
-		return nil, 0, false
-	}
-	validLen := expectedSize - offset
-	if validLen > step {
-		validLen = step
-	}
-	return resp.Data[:validLen], offset + validLen, true
+	return blobtransfer.UnpadAndValidateChunk(resp.Data, resp.TotalBytes, expectedSize, chunkBytes, offset)
 }
 
 // IsPartialWellFormed checks whether a persisted partial entry has internally consistent
@@ -184,17 +158,5 @@ func ClassifyIOFailure(
 // a transient network, relay, or computer-reachability interruption eligible for the 30s
 // auto-reconnect wait.
 func IsTransientDisconnectCode(code string) bool {
-	switch strings.ToLower(strings.TrimSpace(code)) {
-	case "unavailable",
-		"network",
-		"unknown",
-		"unknown_outcome",
-		"expired",
-		"deadline_exceeded",
-		"canceled",
-		"unresolved_host":
-		return true
-	default:
-		return false
-	}
+	return blobtransfer.IsTransientDisconnectCode(code)
 }

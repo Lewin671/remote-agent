@@ -207,10 +207,10 @@ func parseCapabilitySnapshotPayload(raw []byte) (*Caps, bool) {
 			switch fieldNum {
 			case 2:
 				caps.ImageUpload = v != 0
-			case 5:
-				caps.MaxChunkBytes = int64(int32(v))
 			case 13:
 				caps.FileUpload = v != 0
+			case 23:
+				caps.BlobChunkBytes = int64(uint32(v))
 			}
 		default:
 			nSkip := skipWireField(sub[pos:], wire)

@@ -105,7 +105,7 @@ func announce(id RoundID, until int64, caps Caps) []Event {
 func TestUploadNeedsSnapshotAndLimits(t *testing.T) {
 	r := newRig(t, 0.5)
 	id := r.connected("m1", UseBulk)
-	for _, ev := range announce(id, r.now+60_000, Caps{FileUpload: true, MaxChunkBytes: 786432}) {
+	for _, ev := range announce(id, r.now+60_000, Caps{FileUpload: true, BlobChunkBytes: 786432}) {
 		r.do(ev)
 	}
 	up := Hint{Use: UseBulk, File: "t", Upload: UploadFile, Bytes: 786432}
@@ -115,7 +115,8 @@ func TestUploadNeedsSnapshotAndLimits(t *testing.T) {
 	}{
 		{up, true},
 		{Hint{Use: UseBulk, File: "t", Upload: UploadFile, Bytes: 786433}, false},
-		{Hint{Use: UseBulk, File: "t", Upload: UploadImage, Bytes: 1}, false},
+		{Hint{Use: UseBulk, File: "t", Upload: UploadFile, Bytes: 786431}, false},
+		{Hint{Use: UseBulk, File: "t", Upload: UploadImage, Bytes: 786432}, false},
 		{Hint{Use: UseBulk, File: "t", Upload: UploadFile}, false},
 		{bulk("download"), true},
 	} {
@@ -123,11 +124,11 @@ func TestUploadNeedsSnapshotAndLimits(t *testing.T) {
 			t.Errorf("%+v: ready %v", tc.h, got)
 		}
 	}
-	r.do(CapabilitySnapshot{Round: id, Seq: 2, Caps: &Caps{FileUpload: true, MaxChunkBytes: 786432}, ExpiresAt: r.now - 1})
+	r.do(CapabilitySnapshot{Round: id, Seq: 2, Caps: &Caps{FileUpload: true, BlobChunkBytes: 786432}, ExpiresAt: r.now - 1})
 	if r.e.Ready(r.now, "m1", up) || !r.e.Ready(r.now, "m1", bulk("download")) {
 		t.Fatal("an expired snapshot stops uploads only")
 	}
-	r.do(CapabilitySnapshot{Round: id, Seq: 3, Caps: &Caps{MaxChunkBytes: 786432}, ExpiresAt: r.now + 60_000})
+	r.do(CapabilitySnapshot{Round: id, Seq: 3, Caps: &Caps{BlobChunkBytes: 786432}, ExpiresAt: r.now + 60_000})
 	if r.e.Ready(r.now, "m1", up) {
 		t.Fatal("a snapshot without file upload stops it")
 	}
@@ -142,7 +143,7 @@ func TestSnapshotOrdering(t *testing.T) {
 	r := newRig(t, 0.5)
 	id := r.connected("m1", UseBulk)
 	snap := func(seq uint64, upload bool) {
-		r.do(CapabilitySnapshot{Round: id, Seq: seq, Caps: &Caps{FileUpload: upload, MaxChunkBytes: 1}, ExpiresAt: r.now + 60_000})
+		r.do(CapabilitySnapshot{Round: id, Seq: seq, Caps: &Caps{FileUpload: upload, BlobChunkBytes: 1}, ExpiresAt: r.now + 60_000})
 	}
 	snap(2, false)
 	snap(1, true)

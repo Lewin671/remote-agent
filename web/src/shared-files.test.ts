@@ -549,11 +549,11 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
     const largeSha = await sha256Of(largeBytes);
 
     const demo = DemoRemote.create(new URLSearchParams(), async () => {});
-    const mac = (demo as unknown as { demoMachines: Map<string, { meta?: { capabilities?: { sharedFiles?: boolean; sharedFileChunkBytes?: number } } }> }).demoMachines.get("mac")!;
+    const mac = (demo as unknown as { demoMachines: Map<string, { meta?: { capabilities?: { sharedFiles?: boolean; blobChunkBytes?: number } } }> }).demoMachines.get("mac")!;
     mac.meta ??= create(MachineMetaSchema, { hostname: "MacBook", capabilities: {} });
     mac.meta.capabilities ??= create(MachineMetaSchema, { capabilities: {} }).capabilities!;
     mac.meta.capabilities.sharedFiles = true;
-    mac.meta.capabilities.sharedFileChunkBytes = chunkBytes;
+    mac.meta.capabilities.blobChunkBytes = chunkBytes;
 
     const demoSessions = (demo as unknown as { demoSessions: Map<string, unknown>; evs: Map<string, unknown[]> });
     demoSessions.demoSessions.set("s-smoke", {
@@ -618,7 +618,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
     );
 
     const fetchedOffsets: Array<{ fileId: string; offset: bigint }> = [];
-    vi.spyOn(demo, "getSharedFileChunk").mockImplementation(async (_sid, fileId, offset) => {
+    vi.spyOn(demo, "readBlobChunk").mockImplementation(async (_sid, fileId, offset) => {
       fetchedOffsets.push({ fileId, offset });
       const src = fileId === "f-large" ? largeBytes : smallBytes;
       const block = new Uint8Array(chunkBytes);

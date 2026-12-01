@@ -8,7 +8,7 @@ import (
 
 const schemaRulesSpec = `CapabilitySnapshot:1:b,2:mMachineCapabilities,3:i64
 DirectEventSubscription:1:b*
-MachineCapabilities:2:bool,3:i32,4:i64,5:i32,6:e4*,10:bool,12:bool,13:bool,14:i64,15:i32,16:bool,17:i64,18:i32,19:bool,20:bool,21:bool,22:bool
+MachineCapabilities:2:bool,3:i32,4:i64,6:e4*,10:bool,12:bool,13:bool,14:i64,15:i32,16:bool,17:i64,19:bool,20:bool,21:bool,22:bool,23:u32
 DirectedPeerFrame:1:b,2:e2,3:b,4:b
 PeerFrameDelivery:1:b,2:b,3:e2,4:b,5:b
 PeerFrameResult:1:b,2:e3,3:u32

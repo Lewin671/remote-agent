@@ -23,9 +23,9 @@ const (
 // Caps is the part of a computer's capability snapshot (Control 14) that
 // route choice reads.
 type Caps struct {
-	FileUpload    bool
-	ImageUpload   bool
-	MaxChunkBytes int64
+	FileUpload     bool
+	ImageUpload    bool
+	BlobChunkBytes int64
 }
 
 // ---- events from the shell ----

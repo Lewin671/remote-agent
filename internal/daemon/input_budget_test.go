@@ -44,7 +44,7 @@ func TestPendingInputCountAdmissionForAllProducers(t *testing.T) {
 					t.Fatalf("local admission: %v", err)
 				}
 			case "remote":
-				_, err := (&handler{d: h.d}).Send(context.Background(), connect.NewRequest(&pb.SendRequest{SessionId: h.s.meta.ID, RequestId: "rejected", Text: "extra", ImageIds: []string{image.ImageId}}))
+				_, err := (&handler{d: h.d}).Send(context.Background(), connect.NewRequest(&pb.SendRequest{SessionId: h.s.meta.ID, RequestId: "rejected", Text: "extra", ImageIds: []string{image.GetImageId()}}))
 				if connect.CodeOf(err) != connect.CodeResourceExhausted {
 					t.Fatalf("remote admission: %v", err)
 				}
@@ -58,7 +58,7 @@ func TestPendingInputCountAdmissionForAllProducers(t *testing.T) {
 			if count, _ := h.s.queue.pendingUsage(); count != maxPendingInputs || h.s.queue.seen("rejected") || h.d.inputBytes != beforeBytes {
 				t.Fatal("rejection retained input or budget")
 			}
-			if err := h.d.uploads.check([]string{image.ImageId}, "local"); err != nil {
+			if err := h.d.uploads.check([]string{image.GetImageId()}, "local"); err != nil {
 				t.Fatalf("rejection took image: %v", err)
 			}
 			if _, err := os.Stat(h.d.uploads.sessionDir(h.s.meta.ID)); !os.IsNotExist(err) {
@@ -151,11 +151,11 @@ func TestInputAdmissionFailureReleasesReservationAndImages(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(h.dir, "queue.json"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	_, err := (&handler{d: h.d}).Send(context.Background(), connect.NewRequest(&pb.SendRequest{SessionId: h.s.meta.ID, RequestId: "failure", Text: "text", ImageIds: []string{image.ImageId}}))
+	_, err := (&handler{d: h.d}).Send(context.Background(), connect.NewRequest(&pb.SendRequest{SessionId: h.s.meta.ID, RequestId: "failure", Text: "text", ImageIds: []string{image.GetImageId()}}))
 	if err == nil || queueAccepted(err) || h.d.inputBytes != 0 || len(h.s.queue.Queue) != 0 {
 		t.Fatalf("failed save retained admission: %v bytes=%d", err, h.d.inputBytes)
 	}
-	if err := h.d.uploads.check([]string{image.ImageId}, "local"); err != nil {
+	if err := h.d.uploads.check([]string{image.GetImageId()}, "local"); err != nil {
 		t.Fatalf("failed save retained image: %v", err)
 	}
 }
@@ -164,11 +164,11 @@ func TestInitialPromptRejectsBeforeTakingImagesOrLaunching(t *testing.T) {
 	h := newHarness(t, Config{})
 	image := completeUpload(t, h.d.uploads, "local")
 	h.d.inputBytes = maxDaemonInputBytes
-	_, err := h.d.createByContext(context.Background(), &pb.CreateSessionRequest{Cwd: h.dir, Prompt: "extra", ImageIds: []string{image.ImageId}}, originLocal, false, false, "")
+	_, err := h.d.createByContext(context.Background(), &pb.CreateSessionRequest{Cwd: h.dir, Prompt: "extra", ImageIds: []string{image.GetImageId()}}, originLocal, false, false, "")
 	if connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("first prompt admission: %v", err)
 	}
-	if err := h.d.uploads.check([]string{image.ImageId}, "local"); err != nil {
+	if err := h.d.uploads.check([]string{image.GetImageId()}, "local"); err != nil {
 		t.Fatalf("rejected first prompt took image: %v", err)
 	}
 	if len(h.d.sessions) != 0 || h.d.inputBytes != maxDaemonInputBytes {

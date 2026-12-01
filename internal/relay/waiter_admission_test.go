@@ -49,13 +49,19 @@ func commandEnvelope(t *testing.T, client *deviceauth.Endpoint, machine, id stri
 		t.Fatal(err)
 	}
 	session := ""
-	if kind := cmd.ProtoReflect().WhichOneof(cmd.ProtoReflect().Descriptor().Oneofs().ByName("kind")); kind != nil && cmd.GetSchedule() == nil {
+	if rb := cmd.GetReadBlobChunk(); rb != nil {
+		session = rb.GetSource().GetSharedFile().GetSessionId()
+	} else if kind := cmd.ProtoReflect().WhichOneof(cmd.ProtoReflect().Descriptor().Oneofs().ByName("kind")); kind != nil && cmd.GetSchedule() == nil {
 		message := cmd.ProtoReflect().Get(kind).Message()
 		if field := message.Descriptor().Fields().ByName("session_id"); field != nil {
 			session = message.Get(field).String()
 		}
 	}
-	wire, err := client.Prepare(devicesec.Header{Purpose: devicesec.Command, Kind: 5, Machine: machine, Session: session, Request: id, Deadline: uint64(time.Now().Add(time.Minute).UnixMilli())}, nil, body)
+	prepare := client.Prepare
+	if devicesec.IsRawCommand(cmd) {
+		prepare = client.PrepareUncompressed
+	}
+	wire, err := prepare(devicesec.Header{Purpose: devicesec.Command, Kind: 5, Machine: machine, Session: session, Request: id, Deadline: uint64(time.Now().Add(time.Minute).UnixMilli())}, nil, body)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,7 +22,7 @@ func TestUploadLockWaitHonorsCallerDeadline(t *testing.T) {
 		defer cancel()
 		done := make(chan error, 1)
 		go func() {
-			_, err := u.putContext(ctx, &pb.PutImageChunkRequest{TransferId: tid, Data: []byte("x")}, "fixture")
+			_, err := u.writeChunkContext(ctx, &pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: make([]byte, blobChunkBytes)}, "fixture")
 			done <- err
 		}()
 		synctest.Wait()
@@ -42,10 +42,10 @@ func TestCompleteFileHashChecksCancellationBetweenReads(t *testing.T) {
 	u := newUploads(t.TempDir())
 	data := bytes.Repeat([]byte("fixture"), 20000)
 	sum := sha256.Sum256(data)
-	if _, err := u.begin(&pb.BeginImageUploadRequest{TransferId: tid, FileName: "fixture.bin", TotalBytes: int64(len(data)), Sha256: sum[:]}, "fixture"); err != nil {
+	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("fixture.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "fixture"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "fixture"); err != nil {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "fixture"); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -68,7 +68,7 @@ func TestCompleteFileHashChecksCancellationBetweenReads(t *testing.T) {
 		}
 		return int64(n), err
 	}
-	if _, err := u.completeContext(ctx, tid, "fixture"); !errors.Is(err, context.Canceled) {
+	if _, err := u.commitContext(ctx, tid, "fixture"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("completion=%v", err)
 	}
 	if reads != 1 {
@@ -78,7 +78,7 @@ func TestCompleteFileHashChecksCancellationBetweenReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.State != pb.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING || st.PersistedBytes != int64(len(data)) {
+	if st.State != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING || st.PersistedBytes != int64(len(data)) {
 		t.Fatal("canceled hashing changed durable upload ownership/offset")
 	}
 }

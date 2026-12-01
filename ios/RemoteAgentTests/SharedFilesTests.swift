@@ -30,7 +30,7 @@ private final class FakeChunkServer: @unchecked Sendable {
         lock.withLock { () -> CheckedContinuation<Void, Never>? in defer { gate = nil }; return gate }?.resume()
     }
 
-    func action(for effect: PBCoreDispatchCommandEffect, request: PBGetSharedFileChunkRequest) -> CoreHost.DemoCommandAction {
+    func action(for effect: PBCoreDispatchCommandEffect, request: PBReadBlobChunkRequest) -> CoreHost.DemoCommandAction {
         .asyncRespond { [self] in
             let n = lock.withLock { () -> Int in calls += 1; return calls - 1 }
             if lock.withLock({ holdAt }) == n {
@@ -44,7 +44,7 @@ private final class FakeChunkServer: @unchecked Sendable {
             let take = max(0, min(blockBytes, content.count - from))
             if take > 0 { block.replaceSubrange(0..<take, with: content[from..<from + take]) }
             return CoreHost.demoExecutedOutcome(for: effect) {
-                $0.getSharedFileChunk = .with {
+                $0.readBlobChunk = .with {
                     $0.data = block
                     $0.totalBytes = UInt64(content.count)
                 }
@@ -124,7 +124,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         let center = SharedFileCenter(store: store, coreHost: host, allowMissingReports: true, open: { opened.record($0) })
         await host.setSharedFileHandlers(center.handlers())
         await host.setDemoCommandResponder { eff, cmd in
-            if case .getSharedFileChunk(let req)? = cmd.kind {
+            if case .readBlobChunk(let req)? = cmd.kind {
                 return server.action(for: eff, request: req)
             }
             return nil
@@ -142,7 +142,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
                 $0.protocolVersion = peerProtocolVersion
                 $0.capabilities = .with {
                     $0.sharedFiles = true
-                    $0.sharedFileChunkBytes = Int32(server.blockBytes)
+                    $0.blobChunkBytes = UInt32(server.blockBytes)
                     $0.maxSharedFileBytes = 104_857_600
                 }
             }

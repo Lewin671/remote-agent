@@ -778,7 +778,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 			case linkcore.ConfirmPC:
 				if !daemonCapSent && e.Use == 1 {
 					daemonCapSent = true
-					mc := peerwire.PB(peerwire.U(2, 1), peerwire.U(5, 65536), peerwire.U(13, 1))
+					mc := peerwire.PB(peerwire.U(2, 1), peerwire.U(13, 1), peerwire.U(23, 65536))
 					cap14 := peerwire.PB(peerwire.B(1, make([]byte, 16)), peerwire.B(2, mc), peerwire.U(3, uint64(h.now+60_000)))
 					handleDaemonEffs(h.daemonSec.Handle(linkcore.QueueControl{Type: 14, Body: cap14}, uint64(h.now)))
 					cap1 := peerwire.PB(peerwire.B(1, make([]byte, 16)), peerwire.U(2, 15), peerwire.U(4, uint64(h.now+60_000)), peerwire.U(5, 1), peerwire.U(6, 1048576))

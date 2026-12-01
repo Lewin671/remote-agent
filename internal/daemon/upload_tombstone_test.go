@@ -40,10 +40,10 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 					u := newUploads(root)
 					data := []byte("original bytes")
 					sum := sha256.Sum256(data)
-					if _, err := u.begin(&pb.BeginImageUploadRequest{TransferId: tid, FileName: "race.bin", TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone"); err != nil {
+					if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("race.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone"); err != nil {
 						t.Fatal(err)
 					}
-					if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone"); err != nil {
+					if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); err != nil {
 						t.Fatal(err)
 					}
 					hashing, resume := make(chan struct{}), make(chan struct{})
@@ -56,11 +56,11 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 						return io.Copy(w, r)
 					}
 					type result struct {
-						status *pb.ImageUploadStatus
+						status *pb.BlobWriteStatus
 						err    error
 					}
 					done := make(chan result, 1)
-					go func() { st, err := u.complete(tid, "phone"); done <- result{st, err} }()
+					go func() { st, err := u.commit(tid, "phone"); done <- result{st, err} }()
 					<-hashing
 					// Always release the worker before temporary state is removed, even if
 					// setup or the regression assertion fails. No sleeps order the race.
@@ -72,7 +72,7 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 						}
 					}()
 					if completed {
-						if _, err := u.complete(tid, "phone"); err != nil {
+						if _, err := u.commit(tid, "phone"); err != nil {
 							t.Fatal(err)
 						}
 					}

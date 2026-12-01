@@ -60,8 +60,8 @@ func TestValidateChunkSharedVectors(t *testing.T) {
 			offset := int64(0)
 			for {
 				gotOffsets = append(gotOffsets, offset)
+				clear(fullBlock)
 				if tc.Sha256 != "" {
-					clear(fullBlock)
 					validLen := sizeBytes - offset
 					if validLen > int64(blockBytes) {
 						validLen = int64(blockBytes)
@@ -70,7 +70,7 @@ func TestValidateChunkSharedVectors(t *testing.T) {
 						fullBlock[j] = byte((offset + j) % 251)
 					}
 				}
-				resp := &v1.GetSharedFileChunkResponse{
+				resp := &v1.ReadBlobChunkResponse{
 					Data:       fullBlock,
 					TotalBytes: uint64Ptr(uint64(sizeBytes)),
 				}
@@ -106,9 +106,10 @@ func TestValidateChunkSharedVectors(t *testing.T) {
 				}
 			}
 			// Verify invalidOffsets are rejected by ValidateChunk.
+			clear(fullBlock)
 			for _, badStr := range tc.InvalidOffsets {
 				badOff, _ := strconv.ParseInt(badStr, 10, 64)
-				resp := &v1.GetSharedFileChunkResponse{Data: fullBlock, TotalBytes: uint64Ptr(uint64(sizeBytes))}
+				resp := &v1.ReadBlobChunkResponse{Data: fullBlock, TotalBytes: uint64Ptr(uint64(sizeBytes))}
 				if _, _, ok := ValidateChunk(resp, sizeBytes, blockBytes, badOff); ok {
 					t.Fatalf("ValidateChunk accepted invalid offset %d for size %d", badOff, sizeBytes)
 				}
@@ -121,10 +122,12 @@ func TestValidateChunk(t *testing.T) {
 	const block = int32(16)
 	full := bytes.Repeat([]byte{0xab}, int(block))
 	zeros := make([]byte, block)
+	tailZeroPadded := make([]byte, block)
+	copy(tailZeroPadded, full[:5])
 
 	cases := []struct {
 		name         string
-		resp         *v1.GetSharedFileChunkResponse
+		resp         *v1.ReadBlobChunkResponse
 		expectedSize int64
 		chunkBytes   int32
 		offset       int64
@@ -142,7 +145,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "missing total_bytes rejected",
-			resp:         &v1.GetSharedFileChunkResponse{Data: full},
+			resp:         &v1.ReadBlobChunkResponse{Data: full},
 			expectedSize: 10,
 			chunkBytes:   block,
 			offset:       0,
@@ -150,7 +153,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "wrong total_bytes rejected",
-			resp:         &v1.GetSharedFileChunkResponse{Data: full, TotalBytes: uint64Ptr(11)},
+			resp:         &v1.ReadBlobChunkResponse{Data: full, TotalBytes: uint64Ptr(11)},
 			expectedSize: 10,
 			chunkBytes:   block,
 			offset:       0,
@@ -158,7 +161,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "zero byte chunk rejected for non-empty file",
-			resp:         &v1.GetSharedFileChunkResponse{Data: nil, TotalBytes: uint64Ptr(10)},
+			resp:         &v1.ReadBlobChunkResponse{Data: nil, TotalBytes: uint64Ptr(10)},
 			expectedSize: 10,
 			chunkBytes:   block,
 			offset:       0,
@@ -166,7 +169,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "zero byte chunk rejected for empty file too",
-			resp:         &v1.GetSharedFileChunkResponse{Data: nil, TotalBytes: uint64Ptr(0)},
+			resp:         &v1.ReadBlobChunkResponse{Data: nil, TotalBytes: uint64Ptr(0)},
 			expectedSize: 0,
 			chunkBytes:   block,
 			offset:       0,
@@ -174,7 +177,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "short chunk rejected",
-			resp:         &v1.GetSharedFileChunkResponse{Data: full[:10], TotalBytes: uint64Ptr(10)},
+			resp:         &v1.ReadBlobChunkResponse{Data: full[:10], TotalBytes: uint64Ptr(10)},
 			expectedSize: 10,
 			chunkBytes:   block,
 			offset:       0,
@@ -182,7 +185,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "oversized chunk rejected",
-			resp:         &v1.GetSharedFileChunkResponse{Data: append(full, 1), TotalBytes: uint64Ptr(10)},
+			resp:         &v1.ReadBlobChunkResponse{Data: append(full, 1), TotalBytes: uint64Ptr(10)},
 			expectedSize: 10,
 			chunkBytes:   block,
 			offset:       0,
@@ -190,7 +193,7 @@ func TestValidateChunk(t *testing.T) {
 		},
 		{
 			name:         "empty file with full zero block accepted",
-			resp:         &v1.GetSharedFileChunkResponse{Data: zeros, TotalBytes: uint64Ptr(0)},
+			resp:         &v1.ReadBlobChunkResponse{Data: zeros, TotalBytes: uint64Ptr(0)},
 			expectedSize: 0,
 			chunkBytes:   block,
 			offset:       0,
@@ -199,8 +202,16 @@ func TestValidateChunk(t *testing.T) {
 			wantCommit:   0,
 		},
 		{
+			name:         "empty file with non-zero block rejected",
+			resp:         &v1.ReadBlobChunkResponse{Data: full, TotalBytes: uint64Ptr(0)},
+			expectedSize: 0,
+			chunkBytes:   block,
+			offset:       0,
+			wantOK:       false,
+		},
+		{
 			name:         "first full block of multi-block file",
-			resp:         &v1.GetSharedFileChunkResponse{Data: full, TotalBytes: uint64Ptr(21)},
+			resp:         &v1.ReadBlobChunkResponse{Data: full, TotalBytes: uint64Ptr(21)},
 			expectedSize: 21,
 			chunkBytes:   block,
 			offset:       0,
@@ -209,8 +220,8 @@ func TestValidateChunk(t *testing.T) {
 			wantCommit:   16,
 		},
 		{
-			name:         "tail block truncated to remaining 5 bytes",
-			resp:         &v1.GetSharedFileChunkResponse{Data: full, TotalBytes: uint64Ptr(21)},
+			name:         "tail block zero-padded to remaining 5 bytes",
+			resp:         &v1.ReadBlobChunkResponse{Data: tailZeroPadded, TotalBytes: uint64Ptr(21)},
 			expectedSize: 21,
 			chunkBytes:   block,
 			offset:       16,
@@ -219,8 +230,16 @@ func TestValidateChunk(t *testing.T) {
 			wantCommit:   21,
 		},
 		{
+			name:         "tail block with non-zero padding rejected",
+			resp:         &v1.ReadBlobChunkResponse{Data: full, TotalBytes: uint64Ptr(21)},
+			expectedSize: 21,
+			chunkBytes:   block,
+			offset:       16,
+			wantOK:       false,
+		},
+		{
 			name:         "unaligned offset rejected",
-			resp:         &v1.GetSharedFileChunkResponse{Data: full, TotalBytes: uint64Ptr(21)},
+			resp:         &v1.ReadBlobChunkResponse{Data: full, TotalBytes: uint64Ptr(21)},
 			expectedSize: 21,
 			chunkBytes:   block,
 			offset:       8,

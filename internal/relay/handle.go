@@ -176,7 +176,7 @@ func (c *endpoint) replyResult(route *callRoute, header devicesec.Header, raw bo
 	}
 
 	// Inflight read-only duplicates also use the uncompressed file-block path.
-	raw = raw || proof.GetGetSharedFileChunk() != nil
+	raw = raw || proof.GetReadBlobChunk() != nil
 	env, err := c.security.sealResult(&pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_COMMAND_RESULT, MachineId: c.acct.DeviceID, SessionId: header.Session, RequestId: header.Request, Sender: c.acct.DeviceID}, nil, result, raw)
 	if err != nil {
 		fail("result_authorization_failed")
@@ -326,34 +326,34 @@ func (c *endpoint) executeEvidence(ctx context.Context, sessionID string, cmd *p
 			out.Kind = &pb.CommandResult_ProbeLatency{ProbeLatency: &pb.ProbeLatencyResponse{ExecuteUs: execUs}}
 			return nil
 		})
-	case *pb.Command_BeginImageUpload:
+	case *pb.Command_BeginBlobWrite:
 		err = machine(func() error {
-			return call(ctx, l.BeginImageUpload, k.BeginImageUpload, func(m *pb.BeginImageUploadResponse) {
-				out.Kind = &pb.CommandResult_BeginImageUpload{BeginImageUpload: m}
+			return call(ctx, l.BeginBlobWrite, k.BeginBlobWrite, func(m *pb.BeginBlobWriteResponse) {
+				out.Kind = &pb.CommandResult_BeginBlobWrite{BeginBlobWrite: m}
 			})
 		})
-	case *pb.Command_PutImageChunk:
+	case *pb.Command_WriteBlobChunk:
 		err = machine(func() error {
-			return call(ctx, l.PutImageChunk, k.PutImageChunk, func(m *pb.PutImageChunkResponse) {
-				out.Kind = &pb.CommandResult_PutImageChunk{PutImageChunk: m}
+			return call(ctx, l.WriteBlobChunk, k.WriteBlobChunk, func(m *pb.WriteBlobChunkResponse) {
+				out.Kind = &pb.CommandResult_WriteBlobChunk{WriteBlobChunk: m}
 			})
 		})
-	case *pb.Command_GetImageUploadStatus:
+	case *pb.Command_GetBlobWriteStatus:
 		err = machine(func() error {
-			return call(ctx, l.GetImageUploadStatus, k.GetImageUploadStatus, func(m *pb.GetImageUploadStatusResponse) {
-				out.Kind = &pb.CommandResult_GetImageUploadStatus{GetImageUploadStatus: m}
+			return call(ctx, l.GetBlobWriteStatus, k.GetBlobWriteStatus, func(m *pb.GetBlobWriteStatusResponse) {
+				out.Kind = &pb.CommandResult_GetBlobWriteStatus{GetBlobWriteStatus: m}
 			})
 		})
-	case *pb.Command_CompleteImageUpload:
+	case *pb.Command_CommitBlobWrite:
 		err = machine(func() error {
-			return call(ctx, l.CompleteImageUpload, k.CompleteImageUpload, func(m *pb.CompleteImageUploadResponse) {
-				out.Kind = &pb.CommandResult_CompleteImageUpload{CompleteImageUpload: m}
+			return call(ctx, l.CommitBlobWrite, k.CommitBlobWrite, func(m *pb.CommitBlobWriteResponse) {
+				out.Kind = &pb.CommandResult_CommitBlobWrite{CommitBlobWrite: m}
 			})
 		})
-	case *pb.Command_AbortImageUpload:
+	case *pb.Command_AbortBlobWrite:
 		err = machine(func() error {
-			return call(ctx, l.AbortImageUpload, k.AbortImageUpload, func(m *pb.AbortImageUploadResponse) {
-				out.Kind = &pb.CommandResult_AbortImageUpload{AbortImageUpload: m}
+			return call(ctx, l.AbortBlobWrite, k.AbortBlobWrite, func(m *pb.AbortBlobWriteResponse) {
+				out.Kind = &pb.CommandResult_AbortBlobWrite{AbortBlobWrite: m}
 			})
 		})
 	case *pb.Command_GetMachineStatus:
@@ -383,10 +383,15 @@ func (c *endpoint) executeEvidence(ctx context.Context, sessionID string, cmd *p
 			return nil
 		})
 
-	case *pb.Command_GetSharedFileChunk:
-		err = on(k.GetSharedFileChunk.SessionId, func() error {
-			return call(ctx, l.GetSharedFileChunk, k.GetSharedFileChunk, func(m *pb.GetSharedFileChunkResponse) {
-				out.Kind = &pb.CommandResult_GetSharedFileChunk{GetSharedFileChunk: m}
+	case *pb.Command_ReadBlobChunk:
+		sf := k.ReadBlobChunk.GetSource().GetSharedFile()
+		if sf == nil {
+			err = outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported blob read source")))
+			break
+		}
+		err = on(sf.SessionId, func() error {
+			return call(ctx, l.ReadBlobChunk, k.ReadBlobChunk, func(m *pb.ReadBlobChunkResponse) {
+				out.Kind = &pb.CommandResult_ReadBlobChunk{ReadBlobChunk: m}
 			})
 		})
 	case *pb.Command_Schedule:

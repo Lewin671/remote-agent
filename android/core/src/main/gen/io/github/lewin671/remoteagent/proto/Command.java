@@ -45,17 +45,17 @@ public  final class Command extends
     LIST_DIRECTORIES(22),
     GET_SETTINGS(23),
     UPDATE_SETTINGS(24),
-    BEGIN_IMAGE_UPLOAD(25),
-    PUT_IMAGE_CHUNK(26),
-    GET_IMAGE_UPLOAD_STATUS(27),
-    COMPLETE_IMAGE_UPLOAD(28),
-    ABORT_IMAGE_UPLOAD(29),
     SCHEDULE(30),
     GET_LIVE_SNAPSHOT(31),
-    GET_SHARED_FILE_CHUNK(32),
     GET_MACHINE_STATUS(33),
     GET_USAGE_STATS(34),
     PROBE_LATENCY(35),
+    BEGIN_BLOB_WRITE(36),
+    WRITE_BLOB_CHUNK(37),
+    GET_BLOB_WRITE_STATUS(38),
+    COMMIT_BLOB_WRITE(39),
+    ABORT_BLOB_WRITE(40),
+    READ_BLOB_CHUNK(41),
     KIND_NOT_SET(0);
     private final int value;
     private KindCase(int value) {
@@ -91,17 +91,17 @@ public  final class Command extends
         case 22: return LIST_DIRECTORIES;
         case 23: return GET_SETTINGS;
         case 24: return UPDATE_SETTINGS;
-        case 25: return BEGIN_IMAGE_UPLOAD;
-        case 26: return PUT_IMAGE_CHUNK;
-        case 27: return GET_IMAGE_UPLOAD_STATUS;
-        case 28: return COMPLETE_IMAGE_UPLOAD;
-        case 29: return ABORT_IMAGE_UPLOAD;
         case 30: return SCHEDULE;
         case 31: return GET_LIVE_SNAPSHOT;
-        case 32: return GET_SHARED_FILE_CHUNK;
         case 33: return GET_MACHINE_STATUS;
         case 34: return GET_USAGE_STATS;
         case 35: return PROBE_LATENCY;
+        case 36: return BEGIN_BLOB_WRITE;
+        case 37: return WRITE_BLOB_CHUNK;
+        case 38: return GET_BLOB_WRITE_STATUS;
+        case 39: return COMMIT_BLOB_WRITE;
+        case 40: return ABORT_BLOB_WRITE;
+        case 41: return READ_BLOB_CHUNK;
         case 0: return KIND_NOT_SET;
         default: return null;
       }
@@ -1188,266 +1188,6 @@ public  final class Command extends
     }
   }
 
-  public static final int BEGIN_IMAGE_UPLOAD_FIELD_NUMBER = 25;
-  /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   */
-  @java.lang.Override
-  public boolean hasBeginImageUpload() {
-    return kindCase_ == 25;
-  }
-  /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.BeginImageUploadRequest getBeginImageUpload() {
-    if (kindCase_ == 25) {
-       return (io.github.lewin671.remoteagent.proto.BeginImageUploadRequest) kind_;
-    }
-    return io.github.lewin671.remoteagent.proto.BeginImageUploadRequest.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setBeginImageUpload(io.github.lewin671.remoteagent.proto.BeginImageUploadRequest value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 25;
-  }
-  /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeBeginImageUpload(io.github.lewin671.remoteagent.proto.BeginImageUploadRequest value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 25 &&
-        kind_ != io.github.lewin671.remoteagent.proto.BeginImageUploadRequest.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.proto.BeginImageUploadRequest.newBuilder((io.github.lewin671.remoteagent.proto.BeginImageUploadRequest) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 25;
-  }
-  /**
-   * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-   */
-  private void clearBeginImageUpload() {
-    if (kindCase_ == 25) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int PUT_IMAGE_CHUNK_FIELD_NUMBER = 26;
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPutImageChunk() {
-    return kindCase_ == 26;
-  }
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.PutImageChunkRequest getPutImageChunk() {
-    if (kindCase_ == 26) {
-       return (io.github.lewin671.remoteagent.proto.PutImageChunkRequest) kind_;
-    }
-    return io.github.lewin671.remoteagent.proto.PutImageChunkRequest.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPutImageChunk(io.github.lewin671.remoteagent.proto.PutImageChunkRequest value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 26;
-  }
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergePutImageChunk(io.github.lewin671.remoteagent.proto.PutImageChunkRequest value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 26 &&
-        kind_ != io.github.lewin671.remoteagent.proto.PutImageChunkRequest.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.proto.PutImageChunkRequest.newBuilder((io.github.lewin671.remoteagent.proto.PutImageChunkRequest) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 26;
-  }
-  /**
-   * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-   */
-  private void clearPutImageChunk() {
-    if (kindCase_ == 26) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int GET_IMAGE_UPLOAD_STATUS_FIELD_NUMBER = 27;
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   */
-  @java.lang.Override
-  public boolean hasGetImageUploadStatus() {
-    return kindCase_ == 27;
-  }
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest getGetImageUploadStatus() {
-    if (kindCase_ == 27) {
-       return (io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest) kind_;
-    }
-    return io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setGetImageUploadStatus(io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 27;
-  }
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeGetImageUploadStatus(io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 27 &&
-        kind_ != io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest.newBuilder((io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 27;
-  }
-  /**
-   * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-   */
-  private void clearGetImageUploadStatus() {
-    if (kindCase_ == 27) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int COMPLETE_IMAGE_UPLOAD_FIELD_NUMBER = 28;
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   */
-  @java.lang.Override
-  public boolean hasCompleteImageUpload() {
-    return kindCase_ == 28;
-  }
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest getCompleteImageUpload() {
-    if (kindCase_ == 28) {
-       return (io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest) kind_;
-    }
-    return io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCompleteImageUpload(io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 28;
-  }
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeCompleteImageUpload(io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 28 &&
-        kind_ != io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest.newBuilder((io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 28;
-  }
-  /**
-   * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-   */
-  private void clearCompleteImageUpload() {
-    if (kindCase_ == 28) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int ABORT_IMAGE_UPLOAD_FIELD_NUMBER = 29;
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAbortImageUpload() {
-    return kindCase_ == 29;
-  }
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.AbortImageUploadRequest getAbortImageUpload() {
-    if (kindCase_ == 29) {
-       return (io.github.lewin671.remoteagent.proto.AbortImageUploadRequest) kind_;
-    }
-    return io.github.lewin671.remoteagent.proto.AbortImageUploadRequest.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAbortImageUpload(io.github.lewin671.remoteagent.proto.AbortImageUploadRequest value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 29;
-  }
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeAbortImageUpload(io.github.lewin671.remoteagent.proto.AbortImageUploadRequest value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 29 &&
-        kind_ != io.github.lewin671.remoteagent.proto.AbortImageUploadRequest.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.proto.AbortImageUploadRequest.newBuilder((io.github.lewin671.remoteagent.proto.AbortImageUploadRequest) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 29;
-  }
-  /**
-   * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-   */
-  private void clearAbortImageUpload() {
-    if (kindCase_ == 29) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
   public static final int SCHEDULE_FIELD_NUMBER = 30;
   /**
    * <code>.remoteagent.v1.ScheduleRequest schedule = 30 [json_name = "schedule"];</code>
@@ -1547,78 +1287,6 @@ public  final class Command extends
    */
   private void clearGetLiveSnapshot() {
     if (kindCase_ == 31) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int GET_SHARED_FILE_CHUNK_FIELD_NUMBER = 32;
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   */
-  @java.lang.Override
-  public boolean hasGetSharedFileChunk() {
-    return kindCase_ == 32;
-  }
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest getGetSharedFileChunk() {
-    if (kindCase_ == 32) {
-       return (io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest) kind_;
-    }
-    return io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setGetSharedFileChunk(io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest value) {
-    value.getClass();  // minimal bytecode null check
-    kind_ = value;
-    kindCase_ = 32;
-  }
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeGetSharedFileChunk(io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest value) {
-    value.getClass();  // minimal bytecode null check
-    if (kindCase_ == 32 &&
-        kind_ != io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest.getDefaultInstance()) {
-      kind_ = io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest.newBuilder((io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest) kind_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      kind_ = value;
-    }
-    kindCase_ = 32;
-  }
-  /**
-   * <pre>
-   * A session command: its header names the session.
-   * </pre>
-   *
-   * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-   */
-  private void clearGetSharedFileChunk() {
-    if (kindCase_ == 32) {
       kindCase_ = 0;
       kind_ = null;
     }
@@ -1775,6 +1443,343 @@ public  final class Command extends
    */
   private void clearProbeLatency() {
     if (kindCase_ == 35) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int BEGIN_BLOB_WRITE_FIELD_NUMBER = 36;
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBeginBlobWrite() {
+    return kindCase_ == 36;
+  }
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest getBeginBlobWrite() {
+    if (kindCase_ == 36) {
+       return (io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest) kind_;
+    }
+    return io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBeginBlobWrite(io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 36;
+  }
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeBeginBlobWrite(io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 36 &&
+        kind_ != io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest.newBuilder((io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 36;
+  }
+  /**
+   * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+   */
+  private void clearBeginBlobWrite() {
+    if (kindCase_ == 36) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int WRITE_BLOB_CHUNK_FIELD_NUMBER = 37;
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   */
+  @java.lang.Override
+  public boolean hasWriteBlobChunk() {
+    return kindCase_ == 37;
+  }
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest getWriteBlobChunk() {
+    if (kindCase_ == 37) {
+       return (io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest) kind_;
+    }
+    return io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setWriteBlobChunk(io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 37;
+  }
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeWriteBlobChunk(io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 37 &&
+        kind_ != io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest.newBuilder((io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 37;
+  }
+  /**
+   * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+   */
+  private void clearWriteBlobChunk() {
+    if (kindCase_ == 37) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int GET_BLOB_WRITE_STATUS_FIELD_NUMBER = 38;
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   */
+  @java.lang.Override
+  public boolean hasGetBlobWriteStatus() {
+    return kindCase_ == 38;
+  }
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest getGetBlobWriteStatus() {
+    if (kindCase_ == 38) {
+       return (io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest) kind_;
+    }
+    return io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setGetBlobWriteStatus(io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 38;
+  }
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeGetBlobWriteStatus(io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 38 &&
+        kind_ != io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest.newBuilder((io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 38;
+  }
+  /**
+   * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+   */
+  private void clearGetBlobWriteStatus() {
+    if (kindCase_ == 38) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int COMMIT_BLOB_WRITE_FIELD_NUMBER = 39;
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   */
+  @java.lang.Override
+  public boolean hasCommitBlobWrite() {
+    return kindCase_ == 39;
+  }
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest getCommitBlobWrite() {
+    if (kindCase_ == 39) {
+       return (io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest) kind_;
+    }
+    return io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCommitBlobWrite(io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 39;
+  }
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeCommitBlobWrite(io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 39 &&
+        kind_ != io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest.newBuilder((io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 39;
+  }
+  /**
+   * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+   */
+  private void clearCommitBlobWrite() {
+    if (kindCase_ == 39) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int ABORT_BLOB_WRITE_FIELD_NUMBER = 40;
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   */
+  @java.lang.Override
+  public boolean hasAbortBlobWrite() {
+    return kindCase_ == 40;
+  }
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest getAbortBlobWrite() {
+    if (kindCase_ == 40) {
+       return (io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest) kind_;
+    }
+    return io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAbortBlobWrite(io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 40;
+  }
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeAbortBlobWrite(io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 40 &&
+        kind_ != io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest.newBuilder((io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 40;
+  }
+  /**
+   * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+   */
+  private void clearAbortBlobWrite() {
+    if (kindCase_ == 40) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int READ_BLOB_CHUNK_FIELD_NUMBER = 41;
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   */
+  @java.lang.Override
+  public boolean hasReadBlobChunk() {
+    return kindCase_ == 41;
+  }
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest getReadBlobChunk() {
+    if (kindCase_ == 41) {
+       return (io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest) kind_;
+    }
+    return io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest.getDefaultInstance();
+  }
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setReadBlobChunk(io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 41;
+  }
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeReadBlobChunk(io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 41 &&
+        kind_ != io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest.newBuilder((io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 41;
+  }
+  /**
+   * <pre>
+   * Scope depends on source: SharedFileSource is a session command whose
+   * envelope header names shared_file.session_id.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+   */
+  private void clearReadBlobChunk() {
+    if (kindCase_ == 41) {
       kindCase_ = 0;
       kind_ = null;
     }
@@ -2927,246 +2932,6 @@ public  final class Command extends
     }
 
     /**
-     * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-     */
-    @java.lang.Override
-    public boolean hasBeginImageUpload() {
-      return instance.hasBeginImageUpload();
-    }
-    /**
-     * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.BeginImageUploadRequest getBeginImageUpload() {
-      return instance.getBeginImageUpload();
-    }
-    /**
-     * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-     */
-    public Builder setBeginImageUpload(io.github.lewin671.remoteagent.proto.BeginImageUploadRequest value) {
-      copyOnWrite();
-      instance.setBeginImageUpload(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-     */
-    public Builder setBeginImageUpload(
-        io.github.lewin671.remoteagent.proto.BeginImageUploadRequest.Builder builderForValue) {
-      copyOnWrite();
-      instance.setBeginImageUpload(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-     */
-    public Builder mergeBeginImageUpload(io.github.lewin671.remoteagent.proto.BeginImageUploadRequest value) {
-      copyOnWrite();
-      instance.mergeBeginImageUpload(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.BeginImageUploadRequest begin_image_upload = 25 [json_name = "beginImageUpload"];</code>
-     */
-    public Builder clearBeginImageUpload() {
-      copyOnWrite();
-      instance.clearBeginImageUpload();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPutImageChunk() {
-      return instance.hasPutImageChunk();
-    }
-    /**
-     * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.PutImageChunkRequest getPutImageChunk() {
-      return instance.getPutImageChunk();
-    }
-    /**
-     * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-     */
-    public Builder setPutImageChunk(io.github.lewin671.remoteagent.proto.PutImageChunkRequest value) {
-      copyOnWrite();
-      instance.setPutImageChunk(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-     */
-    public Builder setPutImageChunk(
-        io.github.lewin671.remoteagent.proto.PutImageChunkRequest.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPutImageChunk(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-     */
-    public Builder mergePutImageChunk(io.github.lewin671.remoteagent.proto.PutImageChunkRequest value) {
-      copyOnWrite();
-      instance.mergePutImageChunk(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.PutImageChunkRequest put_image_chunk = 26 [json_name = "putImageChunk"];</code>
-     */
-    public Builder clearPutImageChunk() {
-      copyOnWrite();
-      instance.clearPutImageChunk();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-     */
-    @java.lang.Override
-    public boolean hasGetImageUploadStatus() {
-      return instance.hasGetImageUploadStatus();
-    }
-    /**
-     * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest getGetImageUploadStatus() {
-      return instance.getGetImageUploadStatus();
-    }
-    /**
-     * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-     */
-    public Builder setGetImageUploadStatus(io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest value) {
-      copyOnWrite();
-      instance.setGetImageUploadStatus(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-     */
-    public Builder setGetImageUploadStatus(
-        io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest.Builder builderForValue) {
-      copyOnWrite();
-      instance.setGetImageUploadStatus(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-     */
-    public Builder mergeGetImageUploadStatus(io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest value) {
-      copyOnWrite();
-      instance.mergeGetImageUploadStatus(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.GetImageUploadStatusRequest get_image_upload_status = 27 [json_name = "getImageUploadStatus"];</code>
-     */
-    public Builder clearGetImageUploadStatus() {
-      copyOnWrite();
-      instance.clearGetImageUploadStatus();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-     */
-    @java.lang.Override
-    public boolean hasCompleteImageUpload() {
-      return instance.hasCompleteImageUpload();
-    }
-    /**
-     * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest getCompleteImageUpload() {
-      return instance.getCompleteImageUpload();
-    }
-    /**
-     * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-     */
-    public Builder setCompleteImageUpload(io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest value) {
-      copyOnWrite();
-      instance.setCompleteImageUpload(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-     */
-    public Builder setCompleteImageUpload(
-        io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest.Builder builderForValue) {
-      copyOnWrite();
-      instance.setCompleteImageUpload(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-     */
-    public Builder mergeCompleteImageUpload(io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest value) {
-      copyOnWrite();
-      instance.mergeCompleteImageUpload(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.CompleteImageUploadRequest complete_image_upload = 28 [json_name = "completeImageUpload"];</code>
-     */
-    public Builder clearCompleteImageUpload() {
-      copyOnWrite();
-      instance.clearCompleteImageUpload();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAbortImageUpload() {
-      return instance.hasAbortImageUpload();
-    }
-    /**
-     * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.AbortImageUploadRequest getAbortImageUpload() {
-      return instance.getAbortImageUpload();
-    }
-    /**
-     * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-     */
-    public Builder setAbortImageUpload(io.github.lewin671.remoteagent.proto.AbortImageUploadRequest value) {
-      copyOnWrite();
-      instance.setAbortImageUpload(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-     */
-    public Builder setAbortImageUpload(
-        io.github.lewin671.remoteagent.proto.AbortImageUploadRequest.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAbortImageUpload(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-     */
-    public Builder mergeAbortImageUpload(io.github.lewin671.remoteagent.proto.AbortImageUploadRequest value) {
-      copyOnWrite();
-      instance.mergeAbortImageUpload(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.AbortImageUploadRequest abort_image_upload = 29 [json_name = "abortImageUpload"];</code>
-     */
-    public Builder clearAbortImageUpload() {
-      copyOnWrite();
-      instance.clearAbortImageUpload();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.ScheduleRequest schedule = 30 [json_name = "schedule"];</code>
      */
     @java.lang.Override
@@ -3259,78 +3024,6 @@ public  final class Command extends
     public Builder clearGetLiveSnapshot() {
       copyOnWrite();
       instance.clearGetLiveSnapshot();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * A session command: its header names the session.
-     * </pre>
-     *
-     * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-     */
-    @java.lang.Override
-    public boolean hasGetSharedFileChunk() {
-      return instance.hasGetSharedFileChunk();
-    }
-    /**
-     * <pre>
-     * A session command: its header names the session.
-     * </pre>
-     *
-     * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest getGetSharedFileChunk() {
-      return instance.getGetSharedFileChunk();
-    }
-    /**
-     * <pre>
-     * A session command: its header names the session.
-     * </pre>
-     *
-     * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-     */
-    public Builder setGetSharedFileChunk(io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest value) {
-      copyOnWrite();
-      instance.setGetSharedFileChunk(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * A session command: its header names the session.
-     * </pre>
-     *
-     * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-     */
-    public Builder setGetSharedFileChunk(
-        io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest.Builder builderForValue) {
-      copyOnWrite();
-      instance.setGetSharedFileChunk(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * A session command: its header names the session.
-     * </pre>
-     *
-     * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-     */
-    public Builder mergeGetSharedFileChunk(io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest value) {
-      copyOnWrite();
-      instance.mergeGetSharedFileChunk(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * A session command: its header names the session.
-     * </pre>
-     *
-     * <code>.remoteagent.v1.GetSharedFileChunkRequest get_shared_file_chunk = 32 [json_name = "getSharedFileChunk"];</code>
-     */
-    public Builder clearGetSharedFileChunk() {
-      copyOnWrite();
-      instance.clearGetSharedFileChunk();
       return this;
     }
 
@@ -3479,6 +3172,324 @@ public  final class Command extends
     }
 
     /**
+     * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBeginBlobWrite() {
+      return instance.hasBeginBlobWrite();
+    }
+    /**
+     * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest getBeginBlobWrite() {
+      return instance.getBeginBlobWrite();
+    }
+    /**
+     * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+     */
+    public Builder setBeginBlobWrite(io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest value) {
+      copyOnWrite();
+      instance.setBeginBlobWrite(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+     */
+    public Builder setBeginBlobWrite(
+        io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBeginBlobWrite(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+     */
+    public Builder mergeBeginBlobWrite(io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest value) {
+      copyOnWrite();
+      instance.mergeBeginBlobWrite(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.BeginBlobWriteRequest begin_blob_write = 36 [json_name = "beginBlobWrite"];</code>
+     */
+    public Builder clearBeginBlobWrite() {
+      copyOnWrite();
+      instance.clearBeginBlobWrite();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+     */
+    @java.lang.Override
+    public boolean hasWriteBlobChunk() {
+      return instance.hasWriteBlobChunk();
+    }
+    /**
+     * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest getWriteBlobChunk() {
+      return instance.getWriteBlobChunk();
+    }
+    /**
+     * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+     */
+    public Builder setWriteBlobChunk(io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest value) {
+      copyOnWrite();
+      instance.setWriteBlobChunk(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+     */
+    public Builder setWriteBlobChunk(
+        io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setWriteBlobChunk(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+     */
+    public Builder mergeWriteBlobChunk(io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest value) {
+      copyOnWrite();
+      instance.mergeWriteBlobChunk(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.WriteBlobChunkRequest write_blob_chunk = 37 [json_name = "writeBlobChunk"];</code>
+     */
+    public Builder clearWriteBlobChunk() {
+      copyOnWrite();
+      instance.clearWriteBlobChunk();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+     */
+    @java.lang.Override
+    public boolean hasGetBlobWriteStatus() {
+      return instance.hasGetBlobWriteStatus();
+    }
+    /**
+     * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest getGetBlobWriteStatus() {
+      return instance.getGetBlobWriteStatus();
+    }
+    /**
+     * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+     */
+    public Builder setGetBlobWriteStatus(io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest value) {
+      copyOnWrite();
+      instance.setGetBlobWriteStatus(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+     */
+    public Builder setGetBlobWriteStatus(
+        io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setGetBlobWriteStatus(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+     */
+    public Builder mergeGetBlobWriteStatus(io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest value) {
+      copyOnWrite();
+      instance.mergeGetBlobWriteStatus(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.GetBlobWriteStatusRequest get_blob_write_status = 38 [json_name = "getBlobWriteStatus"];</code>
+     */
+    public Builder clearGetBlobWriteStatus() {
+      copyOnWrite();
+      instance.clearGetBlobWriteStatus();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+     */
+    @java.lang.Override
+    public boolean hasCommitBlobWrite() {
+      return instance.hasCommitBlobWrite();
+    }
+    /**
+     * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest getCommitBlobWrite() {
+      return instance.getCommitBlobWrite();
+    }
+    /**
+     * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+     */
+    public Builder setCommitBlobWrite(io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest value) {
+      copyOnWrite();
+      instance.setCommitBlobWrite(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+     */
+    public Builder setCommitBlobWrite(
+        io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setCommitBlobWrite(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+     */
+    public Builder mergeCommitBlobWrite(io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest value) {
+      copyOnWrite();
+      instance.mergeCommitBlobWrite(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.CommitBlobWriteRequest commit_blob_write = 39 [json_name = "commitBlobWrite"];</code>
+     */
+    public Builder clearCommitBlobWrite() {
+      copyOnWrite();
+      instance.clearCommitBlobWrite();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+     */
+    @java.lang.Override
+    public boolean hasAbortBlobWrite() {
+      return instance.hasAbortBlobWrite();
+    }
+    /**
+     * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest getAbortBlobWrite() {
+      return instance.getAbortBlobWrite();
+    }
+    /**
+     * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+     */
+    public Builder setAbortBlobWrite(io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest value) {
+      copyOnWrite();
+      instance.setAbortBlobWrite(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+     */
+    public Builder setAbortBlobWrite(
+        io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAbortBlobWrite(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+     */
+    public Builder mergeAbortBlobWrite(io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest value) {
+      copyOnWrite();
+      instance.mergeAbortBlobWrite(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.AbortBlobWriteRequest abort_blob_write = 40 [json_name = "abortBlobWrite"];</code>
+     */
+    public Builder clearAbortBlobWrite() {
+      copyOnWrite();
+      instance.clearAbortBlobWrite();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Scope depends on source: SharedFileSource is a session command whose
+     * envelope header names shared_file.session_id.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+     */
+    @java.lang.Override
+    public boolean hasReadBlobChunk() {
+      return instance.hasReadBlobChunk();
+    }
+    /**
+     * <pre>
+     * Scope depends on source: SharedFileSource is a session command whose
+     * envelope header names shared_file.session_id.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest getReadBlobChunk() {
+      return instance.getReadBlobChunk();
+    }
+    /**
+     * <pre>
+     * Scope depends on source: SharedFileSource is a session command whose
+     * envelope header names shared_file.session_id.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+     */
+    public Builder setReadBlobChunk(io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest value) {
+      copyOnWrite();
+      instance.setReadBlobChunk(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Scope depends on source: SharedFileSource is a session command whose
+     * envelope header names shared_file.session_id.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+     */
+    public Builder setReadBlobChunk(
+        io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setReadBlobChunk(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Scope depends on source: SharedFileSource is a session command whose
+     * envelope header names shared_file.session_id.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+     */
+    public Builder mergeReadBlobChunk(io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest value) {
+      copyOnWrite();
+      instance.mergeReadBlobChunk(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Scope depends on source: SharedFileSource is a session command whose
+     * envelope header names shared_file.session_id.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.ReadBlobChunkRequest read_blob_chunk = 41 [json_name = "readBlobChunk"];</code>
+     */
+    public Builder clearReadBlobChunk() {
+      copyOnWrite();
+      instance.clearReadBlobChunk();
+      return this;
+    }
+
+    /**
      * <pre>
      * The peer protocol version the client speaks (internal/protocol.PeerVersion).
      * A daemon of another version refuses the command and says which side to update.
@@ -3559,25 +3570,25 @@ public  final class Command extends
             io.github.lewin671.remoteagent.proto.ListDirectoriesRequest.class,
             io.github.lewin671.remoteagent.proto.GetSettingsRequest.class,
             io.github.lewin671.remoteagent.proto.UpdateSettingsRequest.class,
-            io.github.lewin671.remoteagent.proto.BeginImageUploadRequest.class,
-            io.github.lewin671.remoteagent.proto.PutImageChunkRequest.class,
-            io.github.lewin671.remoteagent.proto.GetImageUploadStatusRequest.class,
-            io.github.lewin671.remoteagent.proto.CompleteImageUploadRequest.class,
-            io.github.lewin671.remoteagent.proto.AbortImageUploadRequest.class,
             io.github.lewin671.remoteagent.proto.ScheduleRequest.class,
             io.github.lewin671.remoteagent.proto.GetLiveSnapshotRequest.class,
-            io.github.lewin671.remoteagent.proto.GetSharedFileChunkRequest.class,
             io.github.lewin671.remoteagent.proto.GetMachineStatusRequest.class,
             io.github.lewin671.remoteagent.proto.GetUsageStatsRequest.class,
             io.github.lewin671.remoteagent.proto.ProbeLatencyRequest.class,
+            io.github.lewin671.remoteagent.proto.BeginBlobWriteRequest.class,
+            io.github.lewin671.remoteagent.proto.WriteBlobChunkRequest.class,
+            io.github.lewin671.remoteagent.proto.GetBlobWriteStatusRequest.class,
+            io.github.lewin671.remoteagent.proto.CommitBlobWriteRequest.class,
+            io.github.lewin671.remoteagent.proto.AbortBlobWriteRequest.class,
+            io.github.lewin671.remoteagent.proto.ReadBlobChunkRequest.class,
             "protocolVersion_",
           };
           java.lang.String info =
               "\u0000 \u0001\u0000\u0001d \u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
               "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0014<\u0000\u0015<\u0000\u0016" +
-              "<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000" +
-              "\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000d\u000b";
+              "<\u0000\u0017<\u0000\u0018<\u0000\u001e<\u0000\u001f<\u0000!<\u0000\"<\u0000#<\u0000" +
+              "$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000d\u000b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

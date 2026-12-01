@@ -46,11 +46,13 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 			data = testPNG(t, 3, 2, color.RGBA{1, 2, 3, 255})
 		}
 		sum := sha256.Sum256(data)
-		req := &pb.BeginImageUploadRequest{TransferId: tid, TotalBytes: int64(len(data)), Sha256: sum[:]}
+		req := &pb.BeginBlobWriteRequest{TransferId: tid, TotalBytes: int64(len(data)), Sha256: sum[:]}
+		chunkKind := pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE
 		if image {
-			req.Format = pb.ImageFormat_IMAGE_FORMAT_PNG
+			req.Target = imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG)
+			chunkKind = pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE
 		} else {
-			req.FileName = "matrix.bin"
+			req.Target = fileTarget("matrix.bin")
 		}
 		begin := func(t *testing.T, u *uploads) {
 			if _, err := u.begin(req, "phone"); err != nil {
@@ -58,7 +60,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 			}
 		}
 		chunk := func(t *testing.T, u *uploads) {
-			if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone"); err != nil {
+			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: chunkKind, Data: padBlobChunk(data)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -68,15 +70,15 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 		roots["chunk"] = copyUploadState(t, u.root)
 		chunk(t, u)
 		roots["complete"] = copyUploadState(t, u.root)
-		st, err := u.complete(tid, "phone")
+		st, err := u.commit(tid, "phone")
 		if err != nil {
 			t.Fatal(err)
 		}
 		var ims, files []string
 		if image {
-			ims = []string{st.ImageId}
+			ims = []string{st.GetImageId()}
 		} else {
-			files = []string{st.FileId}
+			files = []string{st.GetFileId()}
 		}
 		roots["pending"] = copyUploadState(t, u.root)
 		taken, err := u.takeUploads(ims, files, "phone", "s", "r")
@@ -194,9 +196,9 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 								case "begin":
 									_, _ = u.begin(req, "phone")
 								case "chunk":
-									_, _ = u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone")
+									_, _ = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: chunkKind, Data: padBlobChunk(data)}, "phone")
 								case "complete":
-									_, _ = u.complete(tid, "phone")
+									_, _ = u.commit(tid, "phone")
 								case "take":
 									_, _ = u.takeUploads(ims, files, "phone", "s", "r")
 								case "untake":
@@ -264,7 +266,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 							case "chunk":
 								chunk(t, u)
 							case "complete":
-								if _, err := u.complete(tid, "phone"); err != nil {
+								if _, err := u.commit(tid, "phone"); err != nil {
 									t.Fatal("completion retry", err)
 								}
 							case "untake", "release", "returning":
@@ -427,7 +429,7 @@ func TestImageCompletionRetainsOriginalAfterRecordSyncFailure(t *testing.T) {
 			u := newUploads(root)
 			data := testPNG(t, 3, 2, color.RGBA{1, 2, 3, 255})
 			beginUpload(t, u, data, "phone")
-			if _, err := u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone"); err != nil {
+			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 			u.syncDir = func(dir string) error {
@@ -436,7 +438,7 @@ func TestImageCompletionRetainsOriginalAfterRecordSyncFailure(t *testing.T) {
 				}
 				return syncDir(dir)
 			}
-			if _, err := u.complete(tid, "phone"); !fileReplaced(err) {
+			if _, err := u.commit(tid, "phone"); !fileReplaced(err) {
 				t.Fatal("expected visible but unsynced completion", err)
 			}
 			tr, err := u.load(tid)

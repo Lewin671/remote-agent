@@ -795,17 +795,17 @@ type Command struct {
 	//	*Command_ListDirectories
 	//	*Command_GetSettings
 	//	*Command_UpdateSettings
-	//	*Command_BeginImageUpload
-	//	*Command_PutImageChunk
-	//	*Command_GetImageUploadStatus
-	//	*Command_CompleteImageUpload
-	//	*Command_AbortImageUpload
 	//	*Command_Schedule
 	//	*Command_GetLiveSnapshot
-	//	*Command_GetSharedFileChunk
 	//	*Command_GetMachineStatus
 	//	*Command_GetUsageStats
 	//	*Command_ProbeLatency
+	//	*Command_BeginBlobWrite
+	//	*Command_WriteBlobChunk
+	//	*Command_GetBlobWriteStatus
+	//	*Command_CommitBlobWrite
+	//	*Command_AbortBlobWrite
+	//	*Command_ReadBlobChunk
 	Kind isCommand_Kind `protobuf_oneof:"kind"`
 	// The peer protocol version the client speaks (internal/protocol.PeerVersion).
 	// A daemon of another version refuses the command and says which side to update.
@@ -1031,51 +1031,6 @@ func (x *Command) GetUpdateSettings() *UpdateSettingsRequest {
 	return nil
 }
 
-func (x *Command) GetBeginImageUpload() *BeginImageUploadRequest {
-	if x != nil {
-		if x, ok := x.Kind.(*Command_BeginImageUpload); ok {
-			return x.BeginImageUpload
-		}
-	}
-	return nil
-}
-
-func (x *Command) GetPutImageChunk() *PutImageChunkRequest {
-	if x != nil {
-		if x, ok := x.Kind.(*Command_PutImageChunk); ok {
-			return x.PutImageChunk
-		}
-	}
-	return nil
-}
-
-func (x *Command) GetGetImageUploadStatus() *GetImageUploadStatusRequest {
-	if x != nil {
-		if x, ok := x.Kind.(*Command_GetImageUploadStatus); ok {
-			return x.GetImageUploadStatus
-		}
-	}
-	return nil
-}
-
-func (x *Command) GetCompleteImageUpload() *CompleteImageUploadRequest {
-	if x != nil {
-		if x, ok := x.Kind.(*Command_CompleteImageUpload); ok {
-			return x.CompleteImageUpload
-		}
-	}
-	return nil
-}
-
-func (x *Command) GetAbortImageUpload() *AbortImageUploadRequest {
-	if x != nil {
-		if x, ok := x.Kind.(*Command_AbortImageUpload); ok {
-			return x.AbortImageUpload
-		}
-	}
-	return nil
-}
-
 func (x *Command) GetSchedule() *ScheduleRequest {
 	if x != nil {
 		if x, ok := x.Kind.(*Command_Schedule); ok {
@@ -1089,15 +1044,6 @@ func (x *Command) GetGetLiveSnapshot() *GetLiveSnapshotRequest {
 	if x != nil {
 		if x, ok := x.Kind.(*Command_GetLiveSnapshot); ok {
 			return x.GetLiveSnapshot
-		}
-	}
-	return nil
-}
-
-func (x *Command) GetGetSharedFileChunk() *GetSharedFileChunkRequest {
-	if x != nil {
-		if x, ok := x.Kind.(*Command_GetSharedFileChunk); ok {
-			return x.GetSharedFileChunk
 		}
 	}
 	return nil
@@ -1125,6 +1071,60 @@ func (x *Command) GetProbeLatency() *ProbeLatencyRequest {
 	if x != nil {
 		if x, ok := x.Kind.(*Command_ProbeLatency); ok {
 			return x.ProbeLatency
+		}
+	}
+	return nil
+}
+
+func (x *Command) GetBeginBlobWrite() *BeginBlobWriteRequest {
+	if x != nil {
+		if x, ok := x.Kind.(*Command_BeginBlobWrite); ok {
+			return x.BeginBlobWrite
+		}
+	}
+	return nil
+}
+
+func (x *Command) GetWriteBlobChunk() *WriteBlobChunkRequest {
+	if x != nil {
+		if x, ok := x.Kind.(*Command_WriteBlobChunk); ok {
+			return x.WriteBlobChunk
+		}
+	}
+	return nil
+}
+
+func (x *Command) GetGetBlobWriteStatus() *GetBlobWriteStatusRequest {
+	if x != nil {
+		if x, ok := x.Kind.(*Command_GetBlobWriteStatus); ok {
+			return x.GetBlobWriteStatus
+		}
+	}
+	return nil
+}
+
+func (x *Command) GetCommitBlobWrite() *CommitBlobWriteRequest {
+	if x != nil {
+		if x, ok := x.Kind.(*Command_CommitBlobWrite); ok {
+			return x.CommitBlobWrite
+		}
+	}
+	return nil
+}
+
+func (x *Command) GetAbortBlobWrite() *AbortBlobWriteRequest {
+	if x != nil {
+		if x, ok := x.Kind.(*Command_AbortBlobWrite); ok {
+			return x.AbortBlobWrite
+		}
+	}
+	return nil
+}
+
+func (x *Command) GetReadBlobChunk() *ReadBlobChunkRequest {
+	if x != nil {
+		if x, ok := x.Kind.(*Command_ReadBlobChunk); ok {
+			return x.ReadBlobChunk
 		}
 	}
 	return nil
@@ -1223,37 +1223,12 @@ type Command_UpdateSettings struct {
 	UpdateSettings *UpdateSettingsRequest `protobuf:"bytes,24,opt,name=update_settings,json=updateSettings,proto3,oneof"`
 }
 
-type Command_BeginImageUpload struct {
-	BeginImageUpload *BeginImageUploadRequest `protobuf:"bytes,25,opt,name=begin_image_upload,json=beginImageUpload,proto3,oneof"`
-}
-
-type Command_PutImageChunk struct {
-	PutImageChunk *PutImageChunkRequest `protobuf:"bytes,26,opt,name=put_image_chunk,json=putImageChunk,proto3,oneof"`
-}
-
-type Command_GetImageUploadStatus struct {
-	GetImageUploadStatus *GetImageUploadStatusRequest `protobuf:"bytes,27,opt,name=get_image_upload_status,json=getImageUploadStatus,proto3,oneof"`
-}
-
-type Command_CompleteImageUpload struct {
-	CompleteImageUpload *CompleteImageUploadRequest `protobuf:"bytes,28,opt,name=complete_image_upload,json=completeImageUpload,proto3,oneof"`
-}
-
-type Command_AbortImageUpload struct {
-	AbortImageUpload *AbortImageUploadRequest `protobuf:"bytes,29,opt,name=abort_image_upload,json=abortImageUpload,proto3,oneof"`
-}
-
 type Command_Schedule struct {
 	Schedule *ScheduleRequest `protobuf:"bytes,30,opt,name=schedule,proto3,oneof"`
 }
 
 type Command_GetLiveSnapshot struct {
 	GetLiveSnapshot *GetLiveSnapshotRequest `protobuf:"bytes,31,opt,name=get_live_snapshot,json=getLiveSnapshot,proto3,oneof"`
-}
-
-type Command_GetSharedFileChunk struct {
-	// A session command: its header names the session.
-	GetSharedFileChunk *GetSharedFileChunkRequest `protobuf:"bytes,32,opt,name=get_shared_file_chunk,json=getSharedFileChunk,proto3,oneof"`
 }
 
 type Command_GetMachineStatus struct {
@@ -1266,6 +1241,32 @@ type Command_GetUsageStats struct {
 
 type Command_ProbeLatency struct {
 	ProbeLatency *ProbeLatencyRequest `protobuf:"bytes,35,opt,name=probe_latency,json=probeLatency,proto3,oneof"`
+}
+
+type Command_BeginBlobWrite struct {
+	BeginBlobWrite *BeginBlobWriteRequest `protobuf:"bytes,36,opt,name=begin_blob_write,json=beginBlobWrite,proto3,oneof"`
+}
+
+type Command_WriteBlobChunk struct {
+	WriteBlobChunk *WriteBlobChunkRequest `protobuf:"bytes,37,opt,name=write_blob_chunk,json=writeBlobChunk,proto3,oneof"`
+}
+
+type Command_GetBlobWriteStatus struct {
+	GetBlobWriteStatus *GetBlobWriteStatusRequest `protobuf:"bytes,38,opt,name=get_blob_write_status,json=getBlobWriteStatus,proto3,oneof"`
+}
+
+type Command_CommitBlobWrite struct {
+	CommitBlobWrite *CommitBlobWriteRequest `protobuf:"bytes,39,opt,name=commit_blob_write,json=commitBlobWrite,proto3,oneof"`
+}
+
+type Command_AbortBlobWrite struct {
+	AbortBlobWrite *AbortBlobWriteRequest `protobuf:"bytes,40,opt,name=abort_blob_write,json=abortBlobWrite,proto3,oneof"`
+}
+
+type Command_ReadBlobChunk struct {
+	// Scope depends on source: SharedFileSource is a session command whose
+	// envelope header names shared_file.session_id.
+	ReadBlobChunk *ReadBlobChunkRequest `protobuf:"bytes,41,opt,name=read_blob_chunk,json=readBlobChunk,proto3,oneof"`
 }
 
 func (*Command_Send) isCommand_Kind() {}
@@ -1308,27 +1309,27 @@ func (*Command_GetSettings) isCommand_Kind() {}
 
 func (*Command_UpdateSettings) isCommand_Kind() {}
 
-func (*Command_BeginImageUpload) isCommand_Kind() {}
-
-func (*Command_PutImageChunk) isCommand_Kind() {}
-
-func (*Command_GetImageUploadStatus) isCommand_Kind() {}
-
-func (*Command_CompleteImageUpload) isCommand_Kind() {}
-
-func (*Command_AbortImageUpload) isCommand_Kind() {}
-
 func (*Command_Schedule) isCommand_Kind() {}
 
 func (*Command_GetLiveSnapshot) isCommand_Kind() {}
-
-func (*Command_GetSharedFileChunk) isCommand_Kind() {}
 
 func (*Command_GetMachineStatus) isCommand_Kind() {}
 
 func (*Command_GetUsageStats) isCommand_Kind() {}
 
 func (*Command_ProbeLatency) isCommand_Kind() {}
+
+func (*Command_BeginBlobWrite) isCommand_Kind() {}
+
+func (*Command_WriteBlobChunk) isCommand_Kind() {}
+
+func (*Command_GetBlobWriteStatus) isCommand_Kind() {}
+
+func (*Command_CommitBlobWrite) isCommand_Kind() {}
+
+func (*Command_AbortBlobWrite) isCommand_Kind() {}
+
+func (*Command_ReadBlobChunk) isCommand_Kind() {}
 
 // CommandResult is the daemon's reply to a Command. A retried request ID
 // gets the original result instead of running the command again.
@@ -1367,17 +1368,17 @@ type CommandResult struct {
 	//	*CommandResult_ListDirectories
 	//	*CommandResult_GetSettings
 	//	*CommandResult_UpdateSettings
-	//	*CommandResult_BeginImageUpload
-	//	*CommandResult_PutImageChunk
-	//	*CommandResult_GetImageUploadStatus
-	//	*CommandResult_CompleteImageUpload
-	//	*CommandResult_AbortImageUpload
 	//	*CommandResult_Schedule
 	//	*CommandResult_LiveSnapshot
-	//	*CommandResult_GetSharedFileChunk
 	//	*CommandResult_MachineStatus
 	//	*CommandResult_UsageStats
 	//	*CommandResult_ProbeLatency
+	//	*CommandResult_BeginBlobWrite
+	//	*CommandResult_WriteBlobChunk
+	//	*CommandResult_GetBlobWriteStatus
+	//	*CommandResult_CommitBlobWrite
+	//	*CommandResult_AbortBlobWrite
+	//	*CommandResult_ReadBlobChunk
 	Kind          isCommandResult_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1656,51 +1657,6 @@ func (x *CommandResult) GetUpdateSettings() *UpdateSettingsResponse {
 	return nil
 }
 
-func (x *CommandResult) GetBeginImageUpload() *BeginImageUploadResponse {
-	if x != nil {
-		if x, ok := x.Kind.(*CommandResult_BeginImageUpload); ok {
-			return x.BeginImageUpload
-		}
-	}
-	return nil
-}
-
-func (x *CommandResult) GetPutImageChunk() *PutImageChunkResponse {
-	if x != nil {
-		if x, ok := x.Kind.(*CommandResult_PutImageChunk); ok {
-			return x.PutImageChunk
-		}
-	}
-	return nil
-}
-
-func (x *CommandResult) GetGetImageUploadStatus() *GetImageUploadStatusResponse {
-	if x != nil {
-		if x, ok := x.Kind.(*CommandResult_GetImageUploadStatus); ok {
-			return x.GetImageUploadStatus
-		}
-	}
-	return nil
-}
-
-func (x *CommandResult) GetCompleteImageUpload() *CompleteImageUploadResponse {
-	if x != nil {
-		if x, ok := x.Kind.(*CommandResult_CompleteImageUpload); ok {
-			return x.CompleteImageUpload
-		}
-	}
-	return nil
-}
-
-func (x *CommandResult) GetAbortImageUpload() *AbortImageUploadResponse {
-	if x != nil {
-		if x, ok := x.Kind.(*CommandResult_AbortImageUpload); ok {
-			return x.AbortImageUpload
-		}
-	}
-	return nil
-}
-
 func (x *CommandResult) GetSchedule() *ScheduleResponse {
 	if x != nil {
 		if x, ok := x.Kind.(*CommandResult_Schedule); ok {
@@ -1714,15 +1670,6 @@ func (x *CommandResult) GetLiveSnapshot() *LiveSnapshot {
 	if x != nil {
 		if x, ok := x.Kind.(*CommandResult_LiveSnapshot); ok {
 			return x.LiveSnapshot
-		}
-	}
-	return nil
-}
-
-func (x *CommandResult) GetGetSharedFileChunk() *GetSharedFileChunkResponse {
-	if x != nil {
-		if x, ok := x.Kind.(*CommandResult_GetSharedFileChunk); ok {
-			return x.GetSharedFileChunk
 		}
 	}
 	return nil
@@ -1750,6 +1697,60 @@ func (x *CommandResult) GetProbeLatency() *ProbeLatencyResponse {
 	if x != nil {
 		if x, ok := x.Kind.(*CommandResult_ProbeLatency); ok {
 			return x.ProbeLatency
+		}
+	}
+	return nil
+}
+
+func (x *CommandResult) GetBeginBlobWrite() *BeginBlobWriteResponse {
+	if x != nil {
+		if x, ok := x.Kind.(*CommandResult_BeginBlobWrite); ok {
+			return x.BeginBlobWrite
+		}
+	}
+	return nil
+}
+
+func (x *CommandResult) GetWriteBlobChunk() *WriteBlobChunkResponse {
+	if x != nil {
+		if x, ok := x.Kind.(*CommandResult_WriteBlobChunk); ok {
+			return x.WriteBlobChunk
+		}
+	}
+	return nil
+}
+
+func (x *CommandResult) GetGetBlobWriteStatus() *GetBlobWriteStatusResponse {
+	if x != nil {
+		if x, ok := x.Kind.(*CommandResult_GetBlobWriteStatus); ok {
+			return x.GetBlobWriteStatus
+		}
+	}
+	return nil
+}
+
+func (x *CommandResult) GetCommitBlobWrite() *CommitBlobWriteResponse {
+	if x != nil {
+		if x, ok := x.Kind.(*CommandResult_CommitBlobWrite); ok {
+			return x.CommitBlobWrite
+		}
+	}
+	return nil
+}
+
+func (x *CommandResult) GetAbortBlobWrite() *AbortBlobWriteResponse {
+	if x != nil {
+		if x, ok := x.Kind.(*CommandResult_AbortBlobWrite); ok {
+			return x.AbortBlobWrite
+		}
+	}
+	return nil
+}
+
+func (x *CommandResult) GetReadBlobChunk() *ReadBlobChunkResponse {
+	if x != nil {
+		if x, ok := x.Kind.(*CommandResult_ReadBlobChunk); ok {
+			return x.ReadBlobChunk
 		}
 	}
 	return nil
@@ -1839,36 +1840,12 @@ type CommandResult_UpdateSettings struct {
 	UpdateSettings *UpdateSettingsResponse `protobuf:"bytes,34,opt,name=update_settings,json=updateSettings,proto3,oneof"`
 }
 
-type CommandResult_BeginImageUpload struct {
-	BeginImageUpload *BeginImageUploadResponse `protobuf:"bytes,35,opt,name=begin_image_upload,json=beginImageUpload,proto3,oneof"`
-}
-
-type CommandResult_PutImageChunk struct {
-	PutImageChunk *PutImageChunkResponse `protobuf:"bytes,36,opt,name=put_image_chunk,json=putImageChunk,proto3,oneof"`
-}
-
-type CommandResult_GetImageUploadStatus struct {
-	GetImageUploadStatus *GetImageUploadStatusResponse `protobuf:"bytes,37,opt,name=get_image_upload_status,json=getImageUploadStatus,proto3,oneof"`
-}
-
-type CommandResult_CompleteImageUpload struct {
-	CompleteImageUpload *CompleteImageUploadResponse `protobuf:"bytes,38,opt,name=complete_image_upload,json=completeImageUpload,proto3,oneof"`
-}
-
-type CommandResult_AbortImageUpload struct {
-	AbortImageUpload *AbortImageUploadResponse `protobuf:"bytes,39,opt,name=abort_image_upload,json=abortImageUpload,proto3,oneof"`
-}
-
 type CommandResult_Schedule struct {
 	Schedule *ScheduleResponse `protobuf:"bytes,40,opt,name=schedule,proto3,oneof"`
 }
 
 type CommandResult_LiveSnapshot struct {
 	LiveSnapshot *LiveSnapshot `protobuf:"bytes,41,opt,name=live_snapshot,json=liveSnapshot,proto3,oneof"`
-}
-
-type CommandResult_GetSharedFileChunk struct {
-	GetSharedFileChunk *GetSharedFileChunkResponse `protobuf:"bytes,42,opt,name=get_shared_file_chunk,json=getSharedFileChunk,proto3,oneof"`
 }
 
 type CommandResult_MachineStatus struct {
@@ -1881,6 +1858,30 @@ type CommandResult_UsageStats struct {
 
 type CommandResult_ProbeLatency struct {
 	ProbeLatency *ProbeLatencyResponse `protobuf:"bytes,45,opt,name=probe_latency,json=probeLatency,proto3,oneof"`
+}
+
+type CommandResult_BeginBlobWrite struct {
+	BeginBlobWrite *BeginBlobWriteResponse `protobuf:"bytes,46,opt,name=begin_blob_write,json=beginBlobWrite,proto3,oneof"`
+}
+
+type CommandResult_WriteBlobChunk struct {
+	WriteBlobChunk *WriteBlobChunkResponse `protobuf:"bytes,47,opt,name=write_blob_chunk,json=writeBlobChunk,proto3,oneof"`
+}
+
+type CommandResult_GetBlobWriteStatus struct {
+	GetBlobWriteStatus *GetBlobWriteStatusResponse `protobuf:"bytes,48,opt,name=get_blob_write_status,json=getBlobWriteStatus,proto3,oneof"`
+}
+
+type CommandResult_CommitBlobWrite struct {
+	CommitBlobWrite *CommitBlobWriteResponse `protobuf:"bytes,49,opt,name=commit_blob_write,json=commitBlobWrite,proto3,oneof"`
+}
+
+type CommandResult_AbortBlobWrite struct {
+	AbortBlobWrite *AbortBlobWriteResponse `protobuf:"bytes,50,opt,name=abort_blob_write,json=abortBlobWrite,proto3,oneof"`
+}
+
+type CommandResult_ReadBlobChunk struct {
+	ReadBlobChunk *ReadBlobChunkResponse `protobuf:"bytes,51,opt,name=read_blob_chunk,json=readBlobChunk,proto3,oneof"`
 }
 
 func (*CommandResult_Send) isCommandResult_Kind() {}
@@ -1923,27 +1924,27 @@ func (*CommandResult_GetSettings) isCommandResult_Kind() {}
 
 func (*CommandResult_UpdateSettings) isCommandResult_Kind() {}
 
-func (*CommandResult_BeginImageUpload) isCommandResult_Kind() {}
-
-func (*CommandResult_PutImageChunk) isCommandResult_Kind() {}
-
-func (*CommandResult_GetImageUploadStatus) isCommandResult_Kind() {}
-
-func (*CommandResult_CompleteImageUpload) isCommandResult_Kind() {}
-
-func (*CommandResult_AbortImageUpload) isCommandResult_Kind() {}
-
 func (*CommandResult_Schedule) isCommandResult_Kind() {}
 
 func (*CommandResult_LiveSnapshot) isCommandResult_Kind() {}
-
-func (*CommandResult_GetSharedFileChunk) isCommandResult_Kind() {}
 
 func (*CommandResult_MachineStatus) isCommandResult_Kind() {}
 
 func (*CommandResult_UsageStats) isCommandResult_Kind() {}
 
 func (*CommandResult_ProbeLatency) isCommandResult_Kind() {}
+
+func (*CommandResult_BeginBlobWrite) isCommandResult_Kind() {}
+
+func (*CommandResult_WriteBlobChunk) isCommandResult_Kind() {}
+
+func (*CommandResult_GetBlobWriteStatus) isCommandResult_Kind() {}
+
+func (*CommandResult_CommitBlobWrite) isCommandResult_Kind() {}
+
+func (*CommandResult_AbortBlobWrite) isCommandResult_Kind() {}
+
+func (*CommandResult_ReadBlobChunk) isCommandResult_Kind() {}
 
 type ProbeLatencyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -5052,7 +5053,7 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\bverified\x18\x03 \x01(\bR\bverified\x12?\n" +
 	"\fdefault_mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\vdefaultMode\x12Q\n" +
 	"\x13default_mode_source\x18\x05 \x01(\x0e2!.remoteagent.v1.DefaultModeSourceR\x11defaultModeSource\x12.\n" +
-	"\x13default_mode_varies\x18\x06 \x01(\bR\x11defaultModeVaries\"\xb7\x13\n" +
+	"\x13default_mode_varies\x18\x06 \x01(\bR\x11defaultModeVaries\"\xb0\x14\n" +
 	"\aCommand\x121\n" +
 	"\x04send\x18\x01 \x01(\v2\x1b.remoteagent.v1.SendRequestH\x00R\x04send\x12@\n" +
 	"\tinterrupt\x18\x02 \x01(\v2 .remoteagent.v1.InterruptRequestH\x00R\tinterrupt\x12S\n" +
@@ -5076,20 +5077,20 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"listModels\x12S\n" +
 	"\x10list_directories\x18\x16 \x01(\v2&.remoteagent.v1.ListDirectoriesRequestH\x00R\x0flistDirectories\x12G\n" +
 	"\fget_settings\x18\x17 \x01(\v2\".remoteagent.v1.GetSettingsRequestH\x00R\vgetSettings\x12P\n" +
-	"\x0fupdate_settings\x18\x18 \x01(\v2%.remoteagent.v1.UpdateSettingsRequestH\x00R\x0eupdateSettings\x12W\n" +
-	"\x12begin_image_upload\x18\x19 \x01(\v2'.remoteagent.v1.BeginImageUploadRequestH\x00R\x10beginImageUpload\x12N\n" +
-	"\x0fput_image_chunk\x18\x1a \x01(\v2$.remoteagent.v1.PutImageChunkRequestH\x00R\rputImageChunk\x12d\n" +
-	"\x17get_image_upload_status\x18\x1b \x01(\v2+.remoteagent.v1.GetImageUploadStatusRequestH\x00R\x14getImageUploadStatus\x12`\n" +
-	"\x15complete_image_upload\x18\x1c \x01(\v2*.remoteagent.v1.CompleteImageUploadRequestH\x00R\x13completeImageUpload\x12W\n" +
-	"\x12abort_image_upload\x18\x1d \x01(\v2'.remoteagent.v1.AbortImageUploadRequestH\x00R\x10abortImageUpload\x12=\n" +
+	"\x0fupdate_settings\x18\x18 \x01(\v2%.remoteagent.v1.UpdateSettingsRequestH\x00R\x0eupdateSettings\x12=\n" +
 	"\bschedule\x18\x1e \x01(\v2\x1f.remoteagent.v1.ScheduleRequestH\x00R\bschedule\x12T\n" +
-	"\x11get_live_snapshot\x18\x1f \x01(\v2&.remoteagent.v1.GetLiveSnapshotRequestH\x00R\x0fgetLiveSnapshot\x12^\n" +
-	"\x15get_shared_file_chunk\x18  \x01(\v2).remoteagent.v1.GetSharedFileChunkRequestH\x00R\x12getSharedFileChunk\x12W\n" +
+	"\x11get_live_snapshot\x18\x1f \x01(\v2&.remoteagent.v1.GetLiveSnapshotRequestH\x00R\x0fgetLiveSnapshot\x12W\n" +
 	"\x12get_machine_status\x18! \x01(\v2'.remoteagent.v1.GetMachineStatusRequestH\x00R\x10getMachineStatus\x12N\n" +
 	"\x0fget_usage_stats\x18\" \x01(\v2$.remoteagent.v1.GetUsageStatsRequestH\x00R\rgetUsageStats\x12J\n" +
-	"\rprobe_latency\x18# \x01(\v2#.remoteagent.v1.ProbeLatencyRequestH\x00R\fprobeLatency\x12)\n" +
+	"\rprobe_latency\x18# \x01(\v2#.remoteagent.v1.ProbeLatencyRequestH\x00R\fprobeLatency\x12Q\n" +
+	"\x10begin_blob_write\x18$ \x01(\v2%.remoteagent.v1.BeginBlobWriteRequestH\x00R\x0ebeginBlobWrite\x12Q\n" +
+	"\x10write_blob_chunk\x18% \x01(\v2%.remoteagent.v1.WriteBlobChunkRequestH\x00R\x0ewriteBlobChunk\x12^\n" +
+	"\x15get_blob_write_status\x18& \x01(\v2).remoteagent.v1.GetBlobWriteStatusRequestH\x00R\x12getBlobWriteStatus\x12T\n" +
+	"\x11commit_blob_write\x18' \x01(\v2&.remoteagent.v1.CommitBlobWriteRequestH\x00R\x0fcommitBlobWrite\x12Q\n" +
+	"\x10abort_blob_write\x18( \x01(\v2%.remoteagent.v1.AbortBlobWriteRequestH\x00R\x0eabortBlobWrite\x12N\n" +
+	"\x0fread_blob_chunk\x18) \x01(\v2$.remoteagent.v1.ReadBlobChunkRequestH\x00R\rreadBlobChunk\x12)\n" +
 	"\x10protocol_version\x18d \x01(\rR\x0fprotocolVersionB\x06\n" +
-	"\x04kind\"\x96\x15\n" +
+	"\x04kindJ\x04\b\x19\x10\x1aJ\x04\b\x1a\x10\x1bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b \x10!R\x12begin_image_uploadR\x0fput_image_chunkR\x17get_image_upload_statusR\x15complete_image_uploadR\x12abort_image_uploadR\x15get_shared_file_chunk\"\x8f\x16\n" +
 	"\rCommandResult\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x01 \x01(\tR\terrorCode\x12#\n" +
@@ -5122,20 +5123,20 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"listModels\x12T\n" +
 	"\x10list_directories\x18  \x01(\v2'.remoteagent.v1.ListDirectoriesResponseH\x00R\x0flistDirectories\x12H\n" +
 	"\fget_settings\x18! \x01(\v2#.remoteagent.v1.GetSettingsResponseH\x00R\vgetSettings\x12Q\n" +
-	"\x0fupdate_settings\x18\" \x01(\v2&.remoteagent.v1.UpdateSettingsResponseH\x00R\x0eupdateSettings\x12X\n" +
-	"\x12begin_image_upload\x18# \x01(\v2(.remoteagent.v1.BeginImageUploadResponseH\x00R\x10beginImageUpload\x12O\n" +
-	"\x0fput_image_chunk\x18$ \x01(\v2%.remoteagent.v1.PutImageChunkResponseH\x00R\rputImageChunk\x12e\n" +
-	"\x17get_image_upload_status\x18% \x01(\v2,.remoteagent.v1.GetImageUploadStatusResponseH\x00R\x14getImageUploadStatus\x12a\n" +
-	"\x15complete_image_upload\x18& \x01(\v2+.remoteagent.v1.CompleteImageUploadResponseH\x00R\x13completeImageUpload\x12X\n" +
-	"\x12abort_image_upload\x18' \x01(\v2(.remoteagent.v1.AbortImageUploadResponseH\x00R\x10abortImageUpload\x12>\n" +
+	"\x0fupdate_settings\x18\" \x01(\v2&.remoteagent.v1.UpdateSettingsResponseH\x00R\x0eupdateSettings\x12>\n" +
 	"\bschedule\x18( \x01(\v2 .remoteagent.v1.ScheduleResponseH\x00R\bschedule\x12C\n" +
-	"\rlive_snapshot\x18) \x01(\v2\x1c.remoteagent.v1.LiveSnapshotH\x00R\fliveSnapshot\x12_\n" +
-	"\x15get_shared_file_chunk\x18* \x01(\v2*.remoteagent.v1.GetSharedFileChunkResponseH\x00R\x12getSharedFileChunk\x12F\n" +
+	"\rlive_snapshot\x18) \x01(\v2\x1c.remoteagent.v1.LiveSnapshotH\x00R\fliveSnapshot\x12F\n" +
 	"\x0emachine_status\x18+ \x01(\v2\x1d.remoteagent.v1.MachineStatusH\x00R\rmachineStatus\x12E\n" +
 	"\vusage_stats\x18, \x01(\v2\".remoteagent.v1.UsageStatsResponseH\x00R\n" +
 	"usageStats\x12K\n" +
-	"\rprobe_latency\x18- \x01(\v2$.remoteagent.v1.ProbeLatencyResponseH\x00R\fprobeLatencyB\x06\n" +
-	"\x04kind\")\n" +
+	"\rprobe_latency\x18- \x01(\v2$.remoteagent.v1.ProbeLatencyResponseH\x00R\fprobeLatency\x12R\n" +
+	"\x10begin_blob_write\x18. \x01(\v2&.remoteagent.v1.BeginBlobWriteResponseH\x00R\x0ebeginBlobWrite\x12R\n" +
+	"\x10write_blob_chunk\x18/ \x01(\v2&.remoteagent.v1.WriteBlobChunkResponseH\x00R\x0ewriteBlobChunk\x12_\n" +
+	"\x15get_blob_write_status\x180 \x01(\v2*.remoteagent.v1.GetBlobWriteStatusResponseH\x00R\x12getBlobWriteStatus\x12U\n" +
+	"\x11commit_blob_write\x181 \x01(\v2'.remoteagent.v1.CommitBlobWriteResponseH\x00R\x0fcommitBlobWrite\x12R\n" +
+	"\x10abort_blob_write\x182 \x01(\v2&.remoteagent.v1.AbortBlobWriteResponseH\x00R\x0eabortBlobWrite\x12O\n" +
+	"\x0fread_blob_chunk\x183 \x01(\v2%.remoteagent.v1.ReadBlobChunkResponseH\x00R\rreadBlobChunkB\x06\n" +
+	"\x04kindJ\x04\b#\x10$J\x04\b$\x10%J\x04\b%\x10&J\x04\b&\x10'J\x04\b'\x10(J\x04\b*\x10+R\x12begin_image_uploadR\x0fput_image_chunkR\x17get_image_upload_statusR\x15complete_image_uploadR\x12abort_image_uploadR\x15get_shared_file_chunk\")\n" +
 	"\x13ProbeLatencyRequest\x12\x12\n" +
 	"\x04work\x18\x01 \x01(\bR\x04work\"o\n" +
 	"\x14ProbeLatencyResponse\x12\x1d\n" +
@@ -5459,139 +5460,139 @@ func file_remoteagent_v1_remote_proto_rawDescGZIP() []byte {
 var file_remoteagent_v1_remote_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_remoteagent_v1_remote_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_remoteagent_v1_remote_proto_goTypes = []any{
-	(QuotaState)(0),                      // 0: remoteagent.v1.QuotaState
-	(QuotaLogin)(0),                      // 1: remoteagent.v1.QuotaLogin
-	(DefaultModeSource)(0),               // 2: remoteagent.v1.DefaultModeSource
-	(TerminalHistoryErrorCode)(0),        // 3: remoteagent.v1.TerminalHistoryErrorCode
-	(*MachineMeta)(nil),                  // 4: remoteagent.v1.MachineMeta
-	(*ProjectSummary)(nil),               // 5: remoteagent.v1.ProjectSummary
-	(*AgentQuota)(nil),                   // 6: remoteagent.v1.AgentQuota
-	(*QuotaWindow)(nil),                  // 7: remoteagent.v1.QuotaWindow
-	(*AgentInfo)(nil),                    // 8: remoteagent.v1.AgentInfo
-	(*Command)(nil),                      // 9: remoteagent.v1.Command
-	(*CommandResult)(nil),                // 10: remoteagent.v1.CommandResult
-	(*ProbeLatencyRequest)(nil),          // 11: remoteagent.v1.ProbeLatencyRequest
-	(*ProbeLatencyResponse)(nil),         // 12: remoteagent.v1.ProbeLatencyResponse
-	(*OpenTerminalRequest)(nil),          // 13: remoteagent.v1.OpenTerminalRequest
-	(*OpenTerminalResponse)(nil),         // 14: remoteagent.v1.OpenTerminalResponse
-	(*TerminalFrame)(nil),                // 15: remoteagent.v1.TerminalFrame
-	(*TerminalSnapshot)(nil),             // 16: remoteagent.v1.TerminalSnapshot
-	(*TerminalHistoryRequest)(nil),       // 17: remoteagent.v1.TerminalHistoryRequest
-	(*TerminalHistoryPage)(nil),          // 18: remoteagent.v1.TerminalHistoryPage
-	(*TerminalResize)(nil),               // 19: remoteagent.v1.TerminalResize
-	(*PairingPayload)(nil),               // 20: remoteagent.v1.PairingPayload
-	(*NotifyContent)(nil),                // 21: remoteagent.v1.NotifyContent
-	(*NotifyApproval)(nil),               // 22: remoteagent.v1.NotifyApproval
-	(*ImagePayload)(nil),                 // 23: remoteagent.v1.ImagePayload
-	(*DeviceMeta)(nil),                   // 24: remoteagent.v1.DeviceMeta
-	(*ProjectPrefs)(nil),                 // 25: remoteagent.v1.ProjectPrefs
-	(*ProjectSettings)(nil),              // 26: remoteagent.v1.ProjectSettings
-	(*AgentSettings)(nil),                // 27: remoteagent.v1.AgentSettings
-	(*ProjectPref)(nil),                  // 28: remoteagent.v1.ProjectPref
-	(*GetLiveSnapshotRequest)(nil),       // 29: remoteagent.v1.GetLiveSnapshotRequest
-	(*LiveSnapshot)(nil),                 // 30: remoteagent.v1.LiveSnapshot
-	(*SessionHistorySnapshot)(nil),       // 31: remoteagent.v1.SessionHistorySnapshot
-	(*SnapshotRunningTool)(nil),          // 32: remoteagent.v1.SnapshotRunningTool
-	(*SnapshotBackgroundTool)(nil),       // 33: remoteagent.v1.SnapshotBackgroundTool
-	(*SnapshotPendingApproval)(nil),      // 34: remoteagent.v1.SnapshotPendingApproval
-	(*SnapshotResolvedApproval)(nil),     // 35: remoteagent.v1.SnapshotResolvedApproval
-	(*SnapshotApprovalReqRecord)(nil),    // 36: remoteagent.v1.SnapshotApprovalReqRecord
-	(*SnapshotApprovalDigestEntry)(nil),  // 37: remoteagent.v1.SnapshotApprovalDigestEntry
-	(*SnapshotToolDigestEntry)(nil),      // 38: remoteagent.v1.SnapshotToolDigestEntry
-	(*SnapshotPendingQuestion)(nil),      // 39: remoteagent.v1.SnapshotPendingQuestion
-	(*SnapshotAnsweredQuestion)(nil),     // 40: remoteagent.v1.SnapshotAnsweredQuestion
-	(*SnapshotCompaction)(nil),           // 41: remoteagent.v1.SnapshotCompaction
-	(*SnapshotAcceptedInput)(nil),        // 42: remoteagent.v1.SnapshotAcceptedInput
-	(*SnapshotInputRecord)(nil),          // 43: remoteagent.v1.SnapshotInputRecord
-	(*SnapshotUnsentInput)(nil),          // 44: remoteagent.v1.SnapshotUnsentInput
-	(*SnapshotTerminalModeChange)(nil),   // 45: remoteagent.v1.SnapshotTerminalModeChange
-	(*SnapshotTerminalModelChange)(nil),  // 46: remoteagent.v1.SnapshotTerminalModelChange
-	(*SnapshotTerminalChange)(nil),       // 47: remoteagent.v1.SnapshotTerminalChange
-	(*SnapshotTerminalChangeEntry)(nil),  // 48: remoteagent.v1.SnapshotTerminalChangeEntry
-	nil,                                  // 49: remoteagent.v1.SessionHistorySnapshot.CompletedAtEntry
-	nil,                                  // 50: remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry
-	nil,                                  // 51: remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry
-	nil,                                  // 52: remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntry
-	nil,                                  // 53: remoteagent.v1.SessionHistorySnapshot.TurnTokensEntry
-	nil,                                  // 54: remoteagent.v1.SessionHistorySnapshot.QueuedAtEntry
-	nil,                                  // 55: remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntry
-	(*MachineCapabilities)(nil),          // 56: remoteagent.v1.MachineCapabilities
-	(*DiskStatus)(nil),                   // 57: remoteagent.v1.DiskStatus
-	(Agent)(0),                           // 58: remoteagent.v1.Agent
-	(ApprovalMode)(0),                    // 59: remoteagent.v1.ApprovalMode
-	(*SendRequest)(nil),                  // 60: remoteagent.v1.SendRequest
-	(*InterruptRequest)(nil),             // 61: remoteagent.v1.InterruptRequest
-	(*ResolveApprovalRequest)(nil),       // 62: remoteagent.v1.ResolveApprovalRequest
-	(*AnswerQuestionRequest)(nil),        // 63: remoteagent.v1.AnswerQuestionRequest
-	(*StopSessionRequest)(nil),           // 64: remoteagent.v1.StopSessionRequest
-	(*CancelInputRequest)(nil),           // 65: remoteagent.v1.CancelInputRequest
-	(*SetModelRequest)(nil),              // 66: remoteagent.v1.SetModelRequest
-	(*SetApprovalModeRequest)(nil),       // 67: remoteagent.v1.SetApprovalModeRequest
-	(*CompactRequest)(nil),               // 68: remoteagent.v1.CompactRequest
-	(*AnswerPlanRequest)(nil),            // 69: remoteagent.v1.AnswerPlanRequest
-	(*ResumeSessionRequest)(nil),         // 70: remoteagent.v1.ResumeSessionRequest
-	(*ResumeInputRequest)(nil),           // 71: remoteagent.v1.ResumeInputRequest
-	(*RenameSessionRequest)(nil),         // 72: remoteagent.v1.RenameSessionRequest
-	(*ForkSessionRequest)(nil),           // 73: remoteagent.v1.ForkSessionRequest
-	(*CreateSessionRequest)(nil),         // 74: remoteagent.v1.CreateSessionRequest
-	(*ListModelsRequest)(nil),            // 75: remoteagent.v1.ListModelsRequest
-	(*ListDirectoriesRequest)(nil),       // 76: remoteagent.v1.ListDirectoriesRequest
-	(*GetSettingsRequest)(nil),           // 77: remoteagent.v1.GetSettingsRequest
-	(*UpdateSettingsRequest)(nil),        // 78: remoteagent.v1.UpdateSettingsRequest
-	(*BeginImageUploadRequest)(nil),      // 79: remoteagent.v1.BeginImageUploadRequest
-	(*PutImageChunkRequest)(nil),         // 80: remoteagent.v1.PutImageChunkRequest
-	(*GetImageUploadStatusRequest)(nil),  // 81: remoteagent.v1.GetImageUploadStatusRequest
-	(*CompleteImageUploadRequest)(nil),   // 82: remoteagent.v1.CompleteImageUploadRequest
-	(*AbortImageUploadRequest)(nil),      // 83: remoteagent.v1.AbortImageUploadRequest
-	(*ScheduleRequest)(nil),              // 84: remoteagent.v1.ScheduleRequest
-	(*GetSharedFileChunkRequest)(nil),    // 85: remoteagent.v1.GetSharedFileChunkRequest
-	(*GetMachineStatusRequest)(nil),      // 86: remoteagent.v1.GetMachineStatusRequest
-	(*GetUsageStatsRequest)(nil),         // 87: remoteagent.v1.GetUsageStatsRequest
-	(*SendResponse)(nil),                 // 88: remoteagent.v1.SendResponse
-	(*InterruptResponse)(nil),            // 89: remoteagent.v1.InterruptResponse
-	(*ResolveApprovalResponse)(nil),      // 90: remoteagent.v1.ResolveApprovalResponse
-	(*AnswerQuestionResponse)(nil),       // 91: remoteagent.v1.AnswerQuestionResponse
-	(*StopSessionResponse)(nil),          // 92: remoteagent.v1.StopSessionResponse
-	(*CancelInputResponse)(nil),          // 93: remoteagent.v1.CancelInputResponse
-	(*SetModelResponse)(nil),             // 94: remoteagent.v1.SetModelResponse
-	(*SetApprovalModeResponse)(nil),      // 95: remoteagent.v1.SetApprovalModeResponse
-	(*CompactResponse)(nil),              // 96: remoteagent.v1.CompactResponse
-	(*AnswerPlanResponse)(nil),           // 97: remoteagent.v1.AnswerPlanResponse
-	(*ResumeSessionResponse)(nil),        // 98: remoteagent.v1.ResumeSessionResponse
-	(*ResumeInputResponse)(nil),          // 99: remoteagent.v1.ResumeInputResponse
-	(*RenameSessionResponse)(nil),        // 100: remoteagent.v1.RenameSessionResponse
-	(*ForkSessionResponse)(nil),          // 101: remoteagent.v1.ForkSessionResponse
-	(*CreateSessionResponse)(nil),        // 102: remoteagent.v1.CreateSessionResponse
-	(*ListModelsResponse)(nil),           // 103: remoteagent.v1.ListModelsResponse
-	(*ListDirectoriesResponse)(nil),      // 104: remoteagent.v1.ListDirectoriesResponse
-	(*GetSettingsResponse)(nil),          // 105: remoteagent.v1.GetSettingsResponse
-	(*UpdateSettingsResponse)(nil),       // 106: remoteagent.v1.UpdateSettingsResponse
-	(*BeginImageUploadResponse)(nil),     // 107: remoteagent.v1.BeginImageUploadResponse
-	(*PutImageChunkResponse)(nil),        // 108: remoteagent.v1.PutImageChunkResponse
-	(*GetImageUploadStatusResponse)(nil), // 109: remoteagent.v1.GetImageUploadStatusResponse
-	(*CompleteImageUploadResponse)(nil),  // 110: remoteagent.v1.CompleteImageUploadResponse
-	(*AbortImageUploadResponse)(nil),     // 111: remoteagent.v1.AbortImageUploadResponse
-	(*ScheduleResponse)(nil),             // 112: remoteagent.v1.ScheduleResponse
-	(*GetSharedFileChunkResponse)(nil),   // 113: remoteagent.v1.GetSharedFileChunkResponse
-	(*MachineStatus)(nil),                // 114: remoteagent.v1.MachineStatus
-	(*UsageStatsResponse)(nil),           // 115: remoteagent.v1.UsageStatsResponse
-	(*SecurityState)(nil),                // 116: remoteagent.v1.SecurityState
-	(NotifyKind)(0),                      // 117: remoteagent.v1.NotifyKind
-	(ImageFormat)(0),                     // 118: remoteagent.v1.ImageFormat
-	(*Session)(nil),                      // 119: remoteagent.v1.Session
-	(*Event)(nil),                        // 120: remoteagent.v1.Event
-	(*PlanProposed)(nil),                 // 121: remoteagent.v1.PlanProposed
-	(*TokenUsage)(nil),                   // 122: remoteagent.v1.TokenUsage
-	(ToolKind)(0),                        // 123: remoteagent.v1.ToolKind
-	(ToolBackground)(0),                  // 124: remoteagent.v1.ToolBackground
-	(*ApprovalRequested)(nil),            // 125: remoteagent.v1.ApprovalRequested
-	(ApprovalDecision)(0),                // 126: remoteagent.v1.ApprovalDecision
-	(*Origin)(nil),                       // 127: remoteagent.v1.Origin
-	(*QuestionAsked)(nil),                // 128: remoteagent.v1.QuestionAsked
-	(InputStage)(0),                      // 129: remoteagent.v1.InputStage
-	(*SentFile)(nil),                     // 130: remoteagent.v1.SentFile
-	(InputStatus)(0),                     // 131: remoteagent.v1.InputStatus
-	(*InputState)(nil),                   // 132: remoteagent.v1.InputState
+	(QuotaState)(0),                     // 0: remoteagent.v1.QuotaState
+	(QuotaLogin)(0),                     // 1: remoteagent.v1.QuotaLogin
+	(DefaultModeSource)(0),              // 2: remoteagent.v1.DefaultModeSource
+	(TerminalHistoryErrorCode)(0),       // 3: remoteagent.v1.TerminalHistoryErrorCode
+	(*MachineMeta)(nil),                 // 4: remoteagent.v1.MachineMeta
+	(*ProjectSummary)(nil),              // 5: remoteagent.v1.ProjectSummary
+	(*AgentQuota)(nil),                  // 6: remoteagent.v1.AgentQuota
+	(*QuotaWindow)(nil),                 // 7: remoteagent.v1.QuotaWindow
+	(*AgentInfo)(nil),                   // 8: remoteagent.v1.AgentInfo
+	(*Command)(nil),                     // 9: remoteagent.v1.Command
+	(*CommandResult)(nil),               // 10: remoteagent.v1.CommandResult
+	(*ProbeLatencyRequest)(nil),         // 11: remoteagent.v1.ProbeLatencyRequest
+	(*ProbeLatencyResponse)(nil),        // 12: remoteagent.v1.ProbeLatencyResponse
+	(*OpenTerminalRequest)(nil),         // 13: remoteagent.v1.OpenTerminalRequest
+	(*OpenTerminalResponse)(nil),        // 14: remoteagent.v1.OpenTerminalResponse
+	(*TerminalFrame)(nil),               // 15: remoteagent.v1.TerminalFrame
+	(*TerminalSnapshot)(nil),            // 16: remoteagent.v1.TerminalSnapshot
+	(*TerminalHistoryRequest)(nil),      // 17: remoteagent.v1.TerminalHistoryRequest
+	(*TerminalHistoryPage)(nil),         // 18: remoteagent.v1.TerminalHistoryPage
+	(*TerminalResize)(nil),              // 19: remoteagent.v1.TerminalResize
+	(*PairingPayload)(nil),              // 20: remoteagent.v1.PairingPayload
+	(*NotifyContent)(nil),               // 21: remoteagent.v1.NotifyContent
+	(*NotifyApproval)(nil),              // 22: remoteagent.v1.NotifyApproval
+	(*ImagePayload)(nil),                // 23: remoteagent.v1.ImagePayload
+	(*DeviceMeta)(nil),                  // 24: remoteagent.v1.DeviceMeta
+	(*ProjectPrefs)(nil),                // 25: remoteagent.v1.ProjectPrefs
+	(*ProjectSettings)(nil),             // 26: remoteagent.v1.ProjectSettings
+	(*AgentSettings)(nil),               // 27: remoteagent.v1.AgentSettings
+	(*ProjectPref)(nil),                 // 28: remoteagent.v1.ProjectPref
+	(*GetLiveSnapshotRequest)(nil),      // 29: remoteagent.v1.GetLiveSnapshotRequest
+	(*LiveSnapshot)(nil),                // 30: remoteagent.v1.LiveSnapshot
+	(*SessionHistorySnapshot)(nil),      // 31: remoteagent.v1.SessionHistorySnapshot
+	(*SnapshotRunningTool)(nil),         // 32: remoteagent.v1.SnapshotRunningTool
+	(*SnapshotBackgroundTool)(nil),      // 33: remoteagent.v1.SnapshotBackgroundTool
+	(*SnapshotPendingApproval)(nil),     // 34: remoteagent.v1.SnapshotPendingApproval
+	(*SnapshotResolvedApproval)(nil),    // 35: remoteagent.v1.SnapshotResolvedApproval
+	(*SnapshotApprovalReqRecord)(nil),   // 36: remoteagent.v1.SnapshotApprovalReqRecord
+	(*SnapshotApprovalDigestEntry)(nil), // 37: remoteagent.v1.SnapshotApprovalDigestEntry
+	(*SnapshotToolDigestEntry)(nil),     // 38: remoteagent.v1.SnapshotToolDigestEntry
+	(*SnapshotPendingQuestion)(nil),     // 39: remoteagent.v1.SnapshotPendingQuestion
+	(*SnapshotAnsweredQuestion)(nil),    // 40: remoteagent.v1.SnapshotAnsweredQuestion
+	(*SnapshotCompaction)(nil),          // 41: remoteagent.v1.SnapshotCompaction
+	(*SnapshotAcceptedInput)(nil),       // 42: remoteagent.v1.SnapshotAcceptedInput
+	(*SnapshotInputRecord)(nil),         // 43: remoteagent.v1.SnapshotInputRecord
+	(*SnapshotUnsentInput)(nil),         // 44: remoteagent.v1.SnapshotUnsentInput
+	(*SnapshotTerminalModeChange)(nil),  // 45: remoteagent.v1.SnapshotTerminalModeChange
+	(*SnapshotTerminalModelChange)(nil), // 46: remoteagent.v1.SnapshotTerminalModelChange
+	(*SnapshotTerminalChange)(nil),      // 47: remoteagent.v1.SnapshotTerminalChange
+	(*SnapshotTerminalChangeEntry)(nil), // 48: remoteagent.v1.SnapshotTerminalChangeEntry
+	nil,                                 // 49: remoteagent.v1.SessionHistorySnapshot.CompletedAtEntry
+	nil,                                 // 50: remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry
+	nil,                                 // 51: remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry
+	nil,                                 // 52: remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntry
+	nil,                                 // 53: remoteagent.v1.SessionHistorySnapshot.TurnTokensEntry
+	nil,                                 // 54: remoteagent.v1.SessionHistorySnapshot.QueuedAtEntry
+	nil,                                 // 55: remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntry
+	(*MachineCapabilities)(nil),         // 56: remoteagent.v1.MachineCapabilities
+	(*DiskStatus)(nil),                  // 57: remoteagent.v1.DiskStatus
+	(Agent)(0),                          // 58: remoteagent.v1.Agent
+	(ApprovalMode)(0),                   // 59: remoteagent.v1.ApprovalMode
+	(*SendRequest)(nil),                 // 60: remoteagent.v1.SendRequest
+	(*InterruptRequest)(nil),            // 61: remoteagent.v1.InterruptRequest
+	(*ResolveApprovalRequest)(nil),      // 62: remoteagent.v1.ResolveApprovalRequest
+	(*AnswerQuestionRequest)(nil),       // 63: remoteagent.v1.AnswerQuestionRequest
+	(*StopSessionRequest)(nil),          // 64: remoteagent.v1.StopSessionRequest
+	(*CancelInputRequest)(nil),          // 65: remoteagent.v1.CancelInputRequest
+	(*SetModelRequest)(nil),             // 66: remoteagent.v1.SetModelRequest
+	(*SetApprovalModeRequest)(nil),      // 67: remoteagent.v1.SetApprovalModeRequest
+	(*CompactRequest)(nil),              // 68: remoteagent.v1.CompactRequest
+	(*AnswerPlanRequest)(nil),           // 69: remoteagent.v1.AnswerPlanRequest
+	(*ResumeSessionRequest)(nil),        // 70: remoteagent.v1.ResumeSessionRequest
+	(*ResumeInputRequest)(nil),          // 71: remoteagent.v1.ResumeInputRequest
+	(*RenameSessionRequest)(nil),        // 72: remoteagent.v1.RenameSessionRequest
+	(*ForkSessionRequest)(nil),          // 73: remoteagent.v1.ForkSessionRequest
+	(*CreateSessionRequest)(nil),        // 74: remoteagent.v1.CreateSessionRequest
+	(*ListModelsRequest)(nil),           // 75: remoteagent.v1.ListModelsRequest
+	(*ListDirectoriesRequest)(nil),      // 76: remoteagent.v1.ListDirectoriesRequest
+	(*GetSettingsRequest)(nil),          // 77: remoteagent.v1.GetSettingsRequest
+	(*UpdateSettingsRequest)(nil),       // 78: remoteagent.v1.UpdateSettingsRequest
+	(*ScheduleRequest)(nil),             // 79: remoteagent.v1.ScheduleRequest
+	(*GetMachineStatusRequest)(nil),     // 80: remoteagent.v1.GetMachineStatusRequest
+	(*GetUsageStatsRequest)(nil),        // 81: remoteagent.v1.GetUsageStatsRequest
+	(*BeginBlobWriteRequest)(nil),       // 82: remoteagent.v1.BeginBlobWriteRequest
+	(*WriteBlobChunkRequest)(nil),       // 83: remoteagent.v1.WriteBlobChunkRequest
+	(*GetBlobWriteStatusRequest)(nil),   // 84: remoteagent.v1.GetBlobWriteStatusRequest
+	(*CommitBlobWriteRequest)(nil),      // 85: remoteagent.v1.CommitBlobWriteRequest
+	(*AbortBlobWriteRequest)(nil),       // 86: remoteagent.v1.AbortBlobWriteRequest
+	(*ReadBlobChunkRequest)(nil),        // 87: remoteagent.v1.ReadBlobChunkRequest
+	(*SendResponse)(nil),                // 88: remoteagent.v1.SendResponse
+	(*InterruptResponse)(nil),           // 89: remoteagent.v1.InterruptResponse
+	(*ResolveApprovalResponse)(nil),     // 90: remoteagent.v1.ResolveApprovalResponse
+	(*AnswerQuestionResponse)(nil),      // 91: remoteagent.v1.AnswerQuestionResponse
+	(*StopSessionResponse)(nil),         // 92: remoteagent.v1.StopSessionResponse
+	(*CancelInputResponse)(nil),         // 93: remoteagent.v1.CancelInputResponse
+	(*SetModelResponse)(nil),            // 94: remoteagent.v1.SetModelResponse
+	(*SetApprovalModeResponse)(nil),     // 95: remoteagent.v1.SetApprovalModeResponse
+	(*CompactResponse)(nil),             // 96: remoteagent.v1.CompactResponse
+	(*AnswerPlanResponse)(nil),          // 97: remoteagent.v1.AnswerPlanResponse
+	(*ResumeSessionResponse)(nil),       // 98: remoteagent.v1.ResumeSessionResponse
+	(*ResumeInputResponse)(nil),         // 99: remoteagent.v1.ResumeInputResponse
+	(*RenameSessionResponse)(nil),       // 100: remoteagent.v1.RenameSessionResponse
+	(*ForkSessionResponse)(nil),         // 101: remoteagent.v1.ForkSessionResponse
+	(*CreateSessionResponse)(nil),       // 102: remoteagent.v1.CreateSessionResponse
+	(*ListModelsResponse)(nil),          // 103: remoteagent.v1.ListModelsResponse
+	(*ListDirectoriesResponse)(nil),     // 104: remoteagent.v1.ListDirectoriesResponse
+	(*GetSettingsResponse)(nil),         // 105: remoteagent.v1.GetSettingsResponse
+	(*UpdateSettingsResponse)(nil),      // 106: remoteagent.v1.UpdateSettingsResponse
+	(*ScheduleResponse)(nil),            // 107: remoteagent.v1.ScheduleResponse
+	(*MachineStatus)(nil),               // 108: remoteagent.v1.MachineStatus
+	(*UsageStatsResponse)(nil),          // 109: remoteagent.v1.UsageStatsResponse
+	(*BeginBlobWriteResponse)(nil),      // 110: remoteagent.v1.BeginBlobWriteResponse
+	(*WriteBlobChunkResponse)(nil),      // 111: remoteagent.v1.WriteBlobChunkResponse
+	(*GetBlobWriteStatusResponse)(nil),  // 112: remoteagent.v1.GetBlobWriteStatusResponse
+	(*CommitBlobWriteResponse)(nil),     // 113: remoteagent.v1.CommitBlobWriteResponse
+	(*AbortBlobWriteResponse)(nil),      // 114: remoteagent.v1.AbortBlobWriteResponse
+	(*ReadBlobChunkResponse)(nil),       // 115: remoteagent.v1.ReadBlobChunkResponse
+	(*SecurityState)(nil),               // 116: remoteagent.v1.SecurityState
+	(NotifyKind)(0),                     // 117: remoteagent.v1.NotifyKind
+	(ImageFormat)(0),                    // 118: remoteagent.v1.ImageFormat
+	(*Session)(nil),                     // 119: remoteagent.v1.Session
+	(*Event)(nil),                       // 120: remoteagent.v1.Event
+	(*PlanProposed)(nil),                // 121: remoteagent.v1.PlanProposed
+	(*TokenUsage)(nil),                  // 122: remoteagent.v1.TokenUsage
+	(ToolKind)(0),                       // 123: remoteagent.v1.ToolKind
+	(ToolBackground)(0),                 // 124: remoteagent.v1.ToolBackground
+	(*ApprovalRequested)(nil),           // 125: remoteagent.v1.ApprovalRequested
+	(ApprovalDecision)(0),               // 126: remoteagent.v1.ApprovalDecision
+	(*Origin)(nil),                      // 127: remoteagent.v1.Origin
+	(*QuestionAsked)(nil),               // 128: remoteagent.v1.QuestionAsked
+	(InputStage)(0),                     // 129: remoteagent.v1.InputStage
+	(*SentFile)(nil),                    // 130: remoteagent.v1.SentFile
+	(InputStatus)(0),                    // 131: remoteagent.v1.InputStatus
+	(*InputState)(nil),                  // 132: remoteagent.v1.InputState
 }
 var file_remoteagent_v1_remote_proto_depIdxs = []int32{
 	8,   // 0: remoteagent.v1.MachineMeta.agents:type_name -> remoteagent.v1.AgentInfo
@@ -5627,17 +5628,17 @@ var file_remoteagent_v1_remote_proto_depIdxs = []int32{
 	76,  // 30: remoteagent.v1.Command.list_directories:type_name -> remoteagent.v1.ListDirectoriesRequest
 	77,  // 31: remoteagent.v1.Command.get_settings:type_name -> remoteagent.v1.GetSettingsRequest
 	78,  // 32: remoteagent.v1.Command.update_settings:type_name -> remoteagent.v1.UpdateSettingsRequest
-	79,  // 33: remoteagent.v1.Command.begin_image_upload:type_name -> remoteagent.v1.BeginImageUploadRequest
-	80,  // 34: remoteagent.v1.Command.put_image_chunk:type_name -> remoteagent.v1.PutImageChunkRequest
-	81,  // 35: remoteagent.v1.Command.get_image_upload_status:type_name -> remoteagent.v1.GetImageUploadStatusRequest
-	82,  // 36: remoteagent.v1.Command.complete_image_upload:type_name -> remoteagent.v1.CompleteImageUploadRequest
-	83,  // 37: remoteagent.v1.Command.abort_image_upload:type_name -> remoteagent.v1.AbortImageUploadRequest
-	84,  // 38: remoteagent.v1.Command.schedule:type_name -> remoteagent.v1.ScheduleRequest
-	29,  // 39: remoteagent.v1.Command.get_live_snapshot:type_name -> remoteagent.v1.GetLiveSnapshotRequest
-	85,  // 40: remoteagent.v1.Command.get_shared_file_chunk:type_name -> remoteagent.v1.GetSharedFileChunkRequest
-	86,  // 41: remoteagent.v1.Command.get_machine_status:type_name -> remoteagent.v1.GetMachineStatusRequest
-	87,  // 42: remoteagent.v1.Command.get_usage_stats:type_name -> remoteagent.v1.GetUsageStatsRequest
-	11,  // 43: remoteagent.v1.Command.probe_latency:type_name -> remoteagent.v1.ProbeLatencyRequest
+	79,  // 33: remoteagent.v1.Command.schedule:type_name -> remoteagent.v1.ScheduleRequest
+	29,  // 34: remoteagent.v1.Command.get_live_snapshot:type_name -> remoteagent.v1.GetLiveSnapshotRequest
+	80,  // 35: remoteagent.v1.Command.get_machine_status:type_name -> remoteagent.v1.GetMachineStatusRequest
+	81,  // 36: remoteagent.v1.Command.get_usage_stats:type_name -> remoteagent.v1.GetUsageStatsRequest
+	11,  // 37: remoteagent.v1.Command.probe_latency:type_name -> remoteagent.v1.ProbeLatencyRequest
+	82,  // 38: remoteagent.v1.Command.begin_blob_write:type_name -> remoteagent.v1.BeginBlobWriteRequest
+	83,  // 39: remoteagent.v1.Command.write_blob_chunk:type_name -> remoteagent.v1.WriteBlobChunkRequest
+	84,  // 40: remoteagent.v1.Command.get_blob_write_status:type_name -> remoteagent.v1.GetBlobWriteStatusRequest
+	85,  // 41: remoteagent.v1.Command.commit_blob_write:type_name -> remoteagent.v1.CommitBlobWriteRequest
+	86,  // 42: remoteagent.v1.Command.abort_blob_write:type_name -> remoteagent.v1.AbortBlobWriteRequest
+	87,  // 43: remoteagent.v1.Command.read_blob_chunk:type_name -> remoteagent.v1.ReadBlobChunkRequest
 	88,  // 44: remoteagent.v1.CommandResult.send:type_name -> remoteagent.v1.SendResponse
 	89,  // 45: remoteagent.v1.CommandResult.interrupt:type_name -> remoteagent.v1.InterruptResponse
 	90,  // 46: remoteagent.v1.CommandResult.resolve_approval:type_name -> remoteagent.v1.ResolveApprovalResponse
@@ -5658,17 +5659,17 @@ var file_remoteagent_v1_remote_proto_depIdxs = []int32{
 	104, // 61: remoteagent.v1.CommandResult.list_directories:type_name -> remoteagent.v1.ListDirectoriesResponse
 	105, // 62: remoteagent.v1.CommandResult.get_settings:type_name -> remoteagent.v1.GetSettingsResponse
 	106, // 63: remoteagent.v1.CommandResult.update_settings:type_name -> remoteagent.v1.UpdateSettingsResponse
-	107, // 64: remoteagent.v1.CommandResult.begin_image_upload:type_name -> remoteagent.v1.BeginImageUploadResponse
-	108, // 65: remoteagent.v1.CommandResult.put_image_chunk:type_name -> remoteagent.v1.PutImageChunkResponse
-	109, // 66: remoteagent.v1.CommandResult.get_image_upload_status:type_name -> remoteagent.v1.GetImageUploadStatusResponse
-	110, // 67: remoteagent.v1.CommandResult.complete_image_upload:type_name -> remoteagent.v1.CompleteImageUploadResponse
-	111, // 68: remoteagent.v1.CommandResult.abort_image_upload:type_name -> remoteagent.v1.AbortImageUploadResponse
-	112, // 69: remoteagent.v1.CommandResult.schedule:type_name -> remoteagent.v1.ScheduleResponse
-	30,  // 70: remoteagent.v1.CommandResult.live_snapshot:type_name -> remoteagent.v1.LiveSnapshot
-	113, // 71: remoteagent.v1.CommandResult.get_shared_file_chunk:type_name -> remoteagent.v1.GetSharedFileChunkResponse
-	114, // 72: remoteagent.v1.CommandResult.machine_status:type_name -> remoteagent.v1.MachineStatus
-	115, // 73: remoteagent.v1.CommandResult.usage_stats:type_name -> remoteagent.v1.UsageStatsResponse
-	12,  // 74: remoteagent.v1.CommandResult.probe_latency:type_name -> remoteagent.v1.ProbeLatencyResponse
+	107, // 64: remoteagent.v1.CommandResult.schedule:type_name -> remoteagent.v1.ScheduleResponse
+	30,  // 65: remoteagent.v1.CommandResult.live_snapshot:type_name -> remoteagent.v1.LiveSnapshot
+	108, // 66: remoteagent.v1.CommandResult.machine_status:type_name -> remoteagent.v1.MachineStatus
+	109, // 67: remoteagent.v1.CommandResult.usage_stats:type_name -> remoteagent.v1.UsageStatsResponse
+	12,  // 68: remoteagent.v1.CommandResult.probe_latency:type_name -> remoteagent.v1.ProbeLatencyResponse
+	110, // 69: remoteagent.v1.CommandResult.begin_blob_write:type_name -> remoteagent.v1.BeginBlobWriteResponse
+	111, // 70: remoteagent.v1.CommandResult.write_blob_chunk:type_name -> remoteagent.v1.WriteBlobChunkResponse
+	112, // 71: remoteagent.v1.CommandResult.get_blob_write_status:type_name -> remoteagent.v1.GetBlobWriteStatusResponse
+	113, // 72: remoteagent.v1.CommandResult.commit_blob_write:type_name -> remoteagent.v1.CommitBlobWriteResponse
+	114, // 73: remoteagent.v1.CommandResult.abort_blob_write:type_name -> remoteagent.v1.AbortBlobWriteResponse
+	115, // 74: remoteagent.v1.CommandResult.read_blob_chunk:type_name -> remoteagent.v1.ReadBlobChunkResponse
 	16,  // 75: remoteagent.v1.TerminalFrame.snapshot:type_name -> remoteagent.v1.TerminalSnapshot
 	18,  // 76: remoteagent.v1.TerminalFrame.history_page:type_name -> remoteagent.v1.TerminalHistoryPage
 	19,  // 77: remoteagent.v1.TerminalFrame.resize:type_name -> remoteagent.v1.TerminalResize
@@ -5768,17 +5769,17 @@ func file_remoteagent_v1_remote_proto_init() {
 		(*Command_ListDirectories)(nil),
 		(*Command_GetSettings)(nil),
 		(*Command_UpdateSettings)(nil),
-		(*Command_BeginImageUpload)(nil),
-		(*Command_PutImageChunk)(nil),
-		(*Command_GetImageUploadStatus)(nil),
-		(*Command_CompleteImageUpload)(nil),
-		(*Command_AbortImageUpload)(nil),
 		(*Command_Schedule)(nil),
 		(*Command_GetLiveSnapshot)(nil),
-		(*Command_GetSharedFileChunk)(nil),
 		(*Command_GetMachineStatus)(nil),
 		(*Command_GetUsageStats)(nil),
 		(*Command_ProbeLatency)(nil),
+		(*Command_BeginBlobWrite)(nil),
+		(*Command_WriteBlobChunk)(nil),
+		(*Command_GetBlobWriteStatus)(nil),
+		(*Command_CommitBlobWrite)(nil),
+		(*Command_AbortBlobWrite)(nil),
+		(*Command_ReadBlobChunk)(nil),
 	}
 	file_remoteagent_v1_remote_proto_msgTypes[6].OneofWrappers = []any{
 		(*CommandResult_Send)(nil),
@@ -5801,17 +5802,17 @@ func file_remoteagent_v1_remote_proto_init() {
 		(*CommandResult_ListDirectories)(nil),
 		(*CommandResult_GetSettings)(nil),
 		(*CommandResult_UpdateSettings)(nil),
-		(*CommandResult_BeginImageUpload)(nil),
-		(*CommandResult_PutImageChunk)(nil),
-		(*CommandResult_GetImageUploadStatus)(nil),
-		(*CommandResult_CompleteImageUpload)(nil),
-		(*CommandResult_AbortImageUpload)(nil),
 		(*CommandResult_Schedule)(nil),
 		(*CommandResult_LiveSnapshot)(nil),
-		(*CommandResult_GetSharedFileChunk)(nil),
 		(*CommandResult_MachineStatus)(nil),
 		(*CommandResult_UsageStats)(nil),
 		(*CommandResult_ProbeLatency)(nil),
+		(*CommandResult_BeginBlobWrite)(nil),
+		(*CommandResult_WriteBlobChunk)(nil),
+		(*CommandResult_GetBlobWriteStatus)(nil),
+		(*CommandResult_CommitBlobWrite)(nil),
+		(*CommandResult_AbortBlobWrite)(nil),
+		(*CommandResult_ReadBlobChunk)(nil),
 	}
 	file_remoteagent_v1_remote_proto_msgTypes[11].OneofWrappers = []any{
 		(*TerminalFrame_Snapshot)(nil),

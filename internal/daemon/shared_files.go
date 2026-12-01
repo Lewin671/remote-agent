@@ -254,12 +254,25 @@ func (u *uploads) sweepShared(session string, now time.Time) {
 	}
 }
 
+// readBlobChunkContext dispatches ReadBlobChunk by source.
+func (u *uploads) readBlobChunkContext(ctx context.Context, req *pb.ReadBlobChunkRequest) (*pb.ReadBlobChunkResponse, error) {
+	if req == nil || req.Source == nil {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("blob read source is required")))
+	}
+	switch src := req.Source.Source.(type) {
+	case *pb.BlobReadSource_SharedFile:
+		return u.sharedChunkContext(ctx, src.SharedFile.GetSessionId(), src.SharedFile.GetFileId(), req.Offset)
+	default:
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("unsupported blob read source")))
+	}
+}
+
 // sharedChunk reads the block at offset, padded with zeros to the fixed
 // block length, so every result has the same size.
-func (u *uploads) sharedChunk(session, id string, offset int64) (*pb.GetSharedFileChunkResponse, error) {
+func (u *uploads) sharedChunk(session, id string, offset int64) (*pb.ReadBlobChunkResponse, error) {
 	return u.sharedChunkContext(context.Background(), session, id, offset)
 }
-func (u *uploads) sharedChunkContext(ctx context.Context, session, id string, offset int64) (*pb.GetSharedFileChunkResponse, error) {
+func (u *uploads) sharedChunkContext(ctx context.Context, session, id string, offset int64) (*pb.ReadBlobChunkResponse, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -294,7 +307,7 @@ func (u *uploads) sharedChunkContext(ctx context.Context, session, id string, of
 			return nil, err
 		}
 	}
-	return &pb.GetSharedFileChunkResponse{Data: data, TotalBytes: proto.Uint64(uint64(r.Size))}, nil
+	return &pb.ReadBlobChunkResponse{Data: data, TotalBytes: proto.Uint64(uint64(r.Size))}, nil
 }
 
 // sharedFiles resolves the IDs a send_file call returned to this session's

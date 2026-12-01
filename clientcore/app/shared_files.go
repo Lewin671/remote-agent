@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/blobtransfer"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
@@ -64,16 +65,14 @@ type sfEntry struct {
 	bytesOnDisk     int64
 
 	// Current attempt tracking.
-	startedMonoMs           int64
-	sessionBytes            int64
-	hasEta                  bool
-	etaSeconds              int64
-	retriedOnce             bool
-	waitingReconnect        bool
-	reconnectDeadlineMonoMs int64
-	reconnectNotBeforeMs    int64
-	autoOpen                bool
-	deliverOnly             bool
+	startedMonoMs int64
+	sessionBytes  int64
+	hasEta        bool
+	etaSeconds    int64
+	retriedOnce   bool
+	reconnect     blobtransfer.ReconnectWindow
+	autoOpen      bool
+	deliverOnly   bool
 
 	// In-flight correlation IDs.
 	activeReqID            string
@@ -108,7 +107,7 @@ type sfManager struct {
 	scanForgottenSessions map[string]bool
 	visibleSessionID      string
 	entries               map[sfKey]*sfEntry
-	reqToKey              map[string]sfKey
+	inFlightReqs          blobInFlightTracker[sfKey]
 	staleVerifyOps        map[uint64]sfStaleVerify
 	inFlightVerifyKey     map[sfKey]uint64
 }
@@ -117,7 +116,7 @@ func newSFManager() *sfManager {
 	return &sfManager{
 		storageFullKind:   corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_PHONE_STORAGE_FULL,
 		entries:           make(map[sfKey]*sfEntry),
-		reqToKey:          make(map[string]sfKey),
+		inFlightReqs:      newBlobInFlightTracker[sfKey](),
 		staleVerifyOps:    make(map[uint64]sfStaleVerify),
 		inFlightVerifyKey: make(map[sfKey]uint64),
 	}
@@ -171,7 +170,7 @@ func (c *Core) syncSharedFileUI(entry *sfEntry) {
 		DownloadedBytes:  entry.downloadedBytes,
 		HasEta:           entry.hasEta,
 		EtaSeconds:       entry.etaSeconds,
-		WaitingReconnect: entry.waitingReconnect,
+		WaitingReconnect: entry.reconnect.Waiting,
 		HasDuration:      entry.hasDuration,
 		DurationMs:       entry.durationMs,
 		FailureKind:      entry.failureKind,
@@ -516,7 +515,7 @@ func (c *Core) handleSharedFileStartDownload(ctx *sync.StepContext, act *corev1.
 		return effects
 	}
 
-	chunkBytes := sharedfiles.EffectiveChunkBytes(mac.Meta.Capabilities.SharedFileChunkBytes)
+	chunkBytes := sharedfiles.EffectiveChunkBytes(mac.Meta.Capabilities.BlobChunkBytes)
 	displayName := sharedfiles.SanitizeFileName(file.Name)
 	cls := sharedfiles.Classify(displayName)
 
@@ -550,9 +549,7 @@ func (c *Core) handleSharedFileStartDownload(ctx *sync.StepContext, act *corev1.
 	entry.hasEta = false
 	entry.etaSeconds = 0
 	entry.retriedOnce = false
-	entry.waitingReconnect = false
-	entry.reconnectDeadlineMonoMs = 0
-	entry.reconnectNotBeforeMs = 0
+	entry.reconnect.Clear()
 	entry.failureKind = corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_UNSPECIFIED
 	entry.failureDetail = ""
 	entry.failureText = nil
@@ -628,7 +625,7 @@ func (c *Core) submitNextSharedFileChunk(ctx *sync.StepContext, mgr *sfManager, 
 	offset := entry.committedOffset
 	entry.phase = sfPhaseFetchingChunk
 	entry.activeChunkOffset = offset
-	entry.waitingReconnect = false
+	entry.reconnect.Clear()
 
 	reqID, _ := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
 		SlotKey:     "",
@@ -638,19 +635,23 @@ func (c *Core) submitNextSharedFileChunk(ctx *sync.StepContext, mgr *sfManager, 
 		BulkBytes:   int64(entry.chunkBytes),
 		BulkUpload:  false,
 		Command: &v1.Command{
-			Kind: &v1.Command_GetSharedFileChunk{
-				GetSharedFileChunk: &v1.GetSharedFileChunkRequest{
-					SessionId: entry.key.sessionID,
-					FileId:    entry.key.fileID,
-					Offset:    offset,
+			Kind: &v1.Command_ReadBlobChunk{
+				ReadBlobChunk: &v1.ReadBlobChunkRequest{
+					Source: &v1.BlobReadSource{
+						Source: &v1.BlobReadSource_SharedFile{
+							SharedFile: &v1.SharedFileSource{
+								SessionId: entry.key.sessionID,
+								FileId:    entry.key.fileID,
+							},
+						},
+					},
+					Offset: offset,
 				},
 			},
 		},
 	})
-	entry.activeReqID = reqID
-	if reqID != "" {
-		mgr.reqToKey[reqID] = entry.key
-	}
+	entry.activeReqID = ""
+	mgr.inFlightReqs.track(&entry.activeReqID, reqID, entry.key)
 }
 
 func (c *Core) settleSharedFileChunk(
@@ -662,11 +663,10 @@ func (c *Core) settleSharedFileChunk(
 	if mgr == nil || sc.RequestID == "" {
 		return false
 	}
-	key, ok := mgr.reqToKey[sc.RequestID]
+	key, ok := mgr.inFlightReqs.take(sc.RequestID)
 	if !ok {
 		return false
 	}
-	delete(mgr.reqToKey, sc.RequestID)
 
 	entry := mgr.entries[key]
 	if entry == nil ||
@@ -680,8 +680,8 @@ func (c *Core) settleSharedFileChunk(
 	stepPrev, ctx := c.m.sync.BeginStep()
 	var stepEffects []*corev1.Effect
 
-	if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetGetSharedFileChunk() != nil {
-		resp := sc.Result.GetGetSharedFileChunk()
+	if sc.Category == outcome.Executed && sc.ErrorCode == "" && sc.Result != nil && sc.Result.GetReadBlobChunk() != nil {
+		resp := sc.Result.GetReadBlobChunk()
 		validData, nextCommit, valid := sharedfiles.ValidateChunk(resp, entry.sizeBytes, entry.chunkBytes, entry.activeChunkOffset)
 		if !valid {
 			stepEffects = append(stepEffects, makeDeletePartialEffect(key))
@@ -716,19 +716,10 @@ func (c *Core) settleSharedFileChunk(
 		if !entry.retriedOnce {
 			entry.retriedOnce = true
 			entry.phase = sfPhaseWaitingReconnect
-			entry.waitingReconnect = true
 			entry.hasEta = false
 			entry.etaSeconds = 0
-			nowMono := c.m.sync.MonoMs()
-			entry.reconnectDeadlineMonoMs = nowMono + sharedfiles.ReconnectWaitMs
-			delay := sharedfiles.ReconnectWaitMs
-			if c.isSessionMachineOnline(key.sessionID, entry.machineID) {
-				entry.reconnectNotBeforeMs = nowMono + sharedfiles.ReconnectOnlineRetryDelayMs
-				delay = sharedfiles.ReconnectOnlineRetryDelayMs
-			} else {
-				entry.reconnectNotBeforeMs = nowMono
-			}
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey(), delay)
+			online := c.isSessionMachineOnline(key.sessionID, entry.machineID)
+			enterBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, online, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
 			c.syncSharedFileUI(entry)
 		} else {
 			c.failEntryPreservingPartial(ctx, mgr, entry, corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_DISCONNECTED, "", nil)
@@ -816,7 +807,7 @@ func (c *Core) handleSharedFileWriteChunkResult(ctx *sync.StepContext, ev *corev
 	entry.committedOffset = entry.pendingCommittedOffset
 	entry.downloadedBytes = min(entry.committedOffset, entry.sizeBytes)
 	entry.sessionBytes += entry.pendingValidLen
-	entry.waitingReconnect = false
+	entry.reconnect.Clear()
 	if entry.sizeBytes > 0 && entry.committedOffset > 0 {
 		entry.hasPartial = true
 		entry.partial = sharedfiles.PartialMeta{
@@ -990,7 +981,7 @@ func (c *Core) handleSharedFileVerifyAndCommitResult(ev *corev1.SharedFileVerify
 	entry.partial = sharedfiles.PartialMeta{}
 	entry.hasEta = false
 	entry.etaSeconds = 0
-	entry.waitingReconnect = false
+	entry.reconnect.Clear()
 	entry.failureKind = corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_UNSPECIFIED
 	entry.failureDetail = ""
 	entry.failureText = nil
@@ -1041,9 +1032,7 @@ func (c *Core) pauseEntry(ctx *sync.StepContext, mgr *sfManager, entry *sfEntry)
 	entry.downloadedBytes = min(entry.committedOffset, entry.sizeBytes)
 	entry.hasEta = false
 	entry.etaSeconds = 0
-	entry.waitingReconnect = false
-	entry.reconnectDeadlineMonoMs = 0
-	entry.reconnectNotBeforeMs = 0
+	entry.reconnect.Clear()
 	entry.autoOpen = false
 	c.syncSharedFileUI(entry)
 }
@@ -1140,7 +1129,7 @@ func (c *Core) handleSharedFileClearAll(ctx *sync.StepContext) []*corev1.Effect 
 			c.cancelActiveTransferWork(ctx, mgr, entry, false)
 			delete(mgr.entries, k)
 		}
-		clear(mgr.reqToKey)
+		mgr.inFlightReqs.clear()
 	}
 	store := c.m.ensureSessionStore()
 	for _, ui := range store.uiBySession {
@@ -1223,13 +1212,12 @@ func (c *Core) handleSharedFileReconnectTimer(ctx *sync.StepContext, timerKey st
 		entry.sessionBytes = 0
 		entry.hasEta = false
 		entry.etaSeconds = 0
-		entry.waitingReconnect = false
+		entry.reconnect.Clear()
 		c.submitNextSharedFileChunk(ctx, mgr, entry)
 		c.syncSharedFileUI(entry)
 		return nil
 	}
-	if nowMono < entry.reconnectDeadlineMonoMs {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey(), entry.reconnectDeadlineMonoMs-nowMono)
+	if rescheduleOrExpireBlobReconnect(ctx, c.m.sync, &entry.reconnect, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey()) {
 		return nil
 	}
 	c.failEntryPreservingPartial(ctx, mgr, entry, corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_DISCONNECTED, "", nil)
@@ -1351,15 +1339,13 @@ func (c *Core) reconcileSharedFileDownloads(effects *[]*corev1.Effect, dirty *sy
 		// Wake waiting-reconnect downloads immediately when the computer returns online.
 		if entry.status == sharedfiles.TransferStatusDownloading &&
 			entry.phase == sfPhaseWaitingReconnect &&
-			nowMono >= entry.reconnectNotBeforeMs &&
-			nowMono <= entry.reconnectDeadlineMonoMs &&
+			entry.reconnect.CanWakeOnOnline(nowMono) &&
 			c.isSessionMachineOnline(key.sessionID, entry.machineID) {
-			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
+			clearBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, key.timerKey())
 			entry.startedMonoMs = nowMono
 			entry.sessionBytes = 0
 			entry.hasEta = false
 			entry.etaSeconds = 0
-			entry.waitingReconnect = false
 			c.submitNextSharedFileChunk(ctx, mgr, entry)
 			c.syncSharedFileUI(entry)
 		}
@@ -1381,16 +1367,11 @@ func (c *Core) cancelActiveTransferWork(ctx *sync.StepContext, mgr *sfManager, e
 	if entry == nil {
 		return
 	}
-	if entry.activeReqID != "" {
-		reqID := entry.activeReqID
-		entry.activeReqID = ""
-		delete(mgr.reqToKey, reqID)
-		if ctx != nil {
-			c.m.sync.CancelCommand(ctx, reqID)
-		}
-	}
-	if entry.phase == sfPhaseWaitingReconnect && ctx != nil {
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, entry.key.timerKey())
+	mgr.inFlightReqs.cancel(ctx, c.m.sync, &entry.activeReqID)
+	if entry.phase == sfPhaseWaitingReconnect {
+		clearBlobReconnectWait(ctx, c.m.sync, &entry.reconnect, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT, entry.key.timerKey())
+	} else {
+		entry.reconnect.Clear()
 	}
 	if entry.phase == sfPhaseWritingChunk && entry.activeOpID != 0 {
 		if isPause {
@@ -1428,7 +1409,7 @@ func (c *Core) markEntryCleanedUp(ctx *sync.StepContext, mgr *sfManager, entry *
 	entry.partial = sharedfiles.PartialMeta{}
 	entry.hasEta = false
 	entry.etaSeconds = 0
-	entry.waitingReconnect = false
+	entry.reconnect.Clear()
 	entry.autoOpen = false
 	entry.failureKind = corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_UNSPECIFIED
 	entry.failureDetail = ""
@@ -1447,7 +1428,7 @@ func (c *Core) failEntryChecksum(ctx *sync.StepContext, mgr *sfManager, entry *s
 	entry.partial = sharedfiles.PartialMeta{}
 	entry.hasEta = false
 	entry.etaSeconds = 0
-	entry.waitingReconnect = false
+	entry.reconnect.Clear()
 	entry.autoOpen = false
 	entry.failureKind = corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_CHECKSUM_MISMATCH
 	entry.failureDetail = ""
@@ -1470,7 +1451,7 @@ func (c *Core) failEntryPreservingPartial(
 	entry.downloadedBytes = min(entry.committedOffset, entry.sizeBytes)
 	entry.hasEta = false
 	entry.etaSeconds = 0
-	entry.waitingReconnect = false
+	entry.reconnect.Clear()
 	entry.autoOpen = false
 	entry.failureKind = kind
 	entry.failureDetail = detail

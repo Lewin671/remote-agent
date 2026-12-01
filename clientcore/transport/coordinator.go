@@ -12,7 +12,6 @@ import (
 const (
 	maxPendingSignalsTotal   = 64
 	maxPendingSignalsPerPeer = 8
-	maxTransfersTracked      = 128
 	lateStatsSampleLeadMs    = 1500
 	// CoordEntropyRefillBytes is the chunk requested from the shell's OS CSPRNG.
 	CoordEntropyRefillBytes = entropy.RefillBytes
@@ -408,9 +407,6 @@ type Coordinator struct {
 	tickets      map[uint64]trackedTicket
 	nextTicketID uint64
 
-	transfers     map[string]Upload
-	transferOrder []string
-
 	termBudget       linkcore.Budget
 	terms            map[string]*termState
 	termStreams      map[string]*clientTermStream
@@ -442,7 +438,6 @@ func NewCoordinator(cfg CoordConfig) *Coordinator {
 		roundsByConn:  map[string]RoundID{},
 		pendingStarts: map[RoundID]*pendingRoundStart{},
 		tickets:       map[uint64]trackedTicket{},
-		transfers:     map[string]Upload{},
 		terms:         map[string]*termState{},
 	}
 }
@@ -1490,39 +1485,6 @@ func (c *Coordinator) ClearTickets() {
 // PendingTicketCount returns the number of currently tracked tickets (for diagnostics/tests).
 func (c *Coordinator) PendingTicketCount() int {
 	return len(c.tickets)
-}
-
-// BeginTransfer records upload kind metadata (UploadImage vs UploadFile) for PutImageChunk routing.
-func (c *Coordinator) BeginTransfer(machineID, transferID string, hasFileName bool) {
-	if machineID == "" || transferID == "" {
-		return
-	}
-	key := machineID + "/" + transferID
-	if _, exists := c.transfers[key]; !exists {
-		if len(c.transferOrder) >= maxTransfersTracked {
-			evict := c.transferOrder[0]
-			c.transferOrder = c.transferOrder[1:]
-			delete(c.transfers, evict)
-		}
-		c.transferOrder = append(c.transferOrder, key)
-	}
-	u := UploadImage
-	if hasFileName {
-		u = UploadFile
-	}
-	c.transfers[key] = u
-}
-
-// EndTransfer removes tracked upload metadata when CompleteImageUpload/AbortImageUpload runs.
-func (c *Coordinator) EndTransfer(machineID, transferID string) {
-	key := machineID + "/" + transferID
-	delete(c.transfers, key)
-}
-
-// TransferUploadKind returns the upload kind registered for transferID, if any.
-func (c *Coordinator) TransferUploadKind(machineID, transferID string) (Upload, bool) {
-	u, ok := c.transfers[machineID+"/"+transferID]
-	return u, ok
 }
 
 // TerminalLive notifies Coordinator that a relay terminal WebSocket became live.

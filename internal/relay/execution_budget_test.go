@@ -165,12 +165,12 @@ func (b *inflightChunkBackend) Local() remoteagentv1connect.LocalServiceHandler 
 	return inflightChunkLocal{b: b}
 }
 func (b *inflightChunkBackend) SessionIDs() []string { return []string{"session"} }
-func (l inflightChunkLocal) GetSharedFileChunk(context.Context, *connect.Request[pb.GetSharedFileChunkRequest]) (*connect.Response[pb.GetSharedFileChunkResponse], error) {
+func (l inflightChunkLocal) ReadBlobChunk(context.Context, *connect.Request[pb.ReadBlobChunkRequest]) (*connect.Response[pb.ReadBlobChunkResponse], error) {
 	if l.b.calls.Add(1) == 1 {
 		close(l.b.entered)
 	}
 	<-l.b.release
-	return connect.NewResponse(&pb.GetSharedFileChunkResponse{Data: make([]byte, 768<<10), TotalBytes: proto.Uint64(1)}), nil
+	return connect.NewResponse(&pb.ReadBlobChunkResponse{Data: make([]byte, 768<<10), TotalBytes: proto.Uint64(1)}), nil
 }
 func TestInflightSharedFileDuplicateKeepsUncompressedResult(t *testing.T) {
 	b := &inflightChunkBackend{entered: make(chan struct{}), release: make(chan struct{})}
@@ -178,7 +178,9 @@ func TestInflightSharedFileDuplicateKeepsUncompressedResult(t *testing.T) {
 	client := endpointClient(t, e)
 	var once sync.Once
 	defer func() { once.Do(func() { close(b.release) }); e.link.DrainCalls(); e.admissionOwner().close() }()
-	env := commandEnvelope(t, client, e.acct.DeviceID, "inflight-chunk-identity", &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: "session", FileId: "fixture"}}})
+	env := commandEnvelope(t, client, e.acct.DeviceID, "inflight-chunk-identity", &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+		Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: "session", FileId: "fixture"}}},
+	}}})
 	replies := make(chan *pb.ForwardReply, 2)
 	reply := func(r *pb.ForwardReply) { replies <- r }
 	e.dispatch(context.Background(), &pb.ForwardCall{Command: env}, reply)

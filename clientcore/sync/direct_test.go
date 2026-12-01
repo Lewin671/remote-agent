@@ -598,7 +598,7 @@ func (h *directSyncHarness) driveDirectHandshake() {
 			case linkcore.ConfirmPC:
 				if !daemonCapSent && e.Use == 1 {
 					daemonCapSent = true
-					mc := peerwire.PB(peerwire.U(2, 1), peerwire.U(5, 65536), peerwire.U(13, 1))
+					mc := peerwire.PB(peerwire.U(2, 1), peerwire.U(13, 1), peerwire.U(23, 65536))
 					cap14 := peerwire.PB(peerwire.B(1, make([]byte, 16)), peerwire.B(2, mc), peerwire.U(3, uint64(h.now+60_000)))
 					handleDaemonEffs(h.daemonSec.Handle(linkcore.QueueControl{Type: 14, Body: cap14}, uint64(h.now)))
 					capFields := []peerwire.Field{peerwire.B(1, make([]byte, 16)), peerwire.U(2, 15)}
@@ -1064,10 +1064,10 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	}
 
 	// 8) D.7 & D.9: ticket cleanup on relay failure / bulk failure / dual-send late direct failure,
-	// GetImageUploadStatus read hint, and DirectAuthorizeDone / DirectSecurityInstalled events.
+	// GetBlobWriteStatus read hint, and DirectAuthorizeDone / DirectSecurityInstalled events.
 	coord := h.eng.ensureTransportCoord()
-	if got := routeHintFor(&v1.Command{Kind: &v1.Command_GetImageUploadStatus{GetImageUploadStatus: &v1.GetImageUploadStatusRequest{}}}); got != corev1.CommandRouteHint_COMMAND_ROUTE_HINT_READ {
-		t.Fatalf("expected READ hint for GetImageUploadStatus, got %v", got)
+	if got := routeHintFor(&v1.Command{Kind: &v1.Command_GetBlobWriteStatus{GetBlobWriteStatus: &v1.GetBlobWriteStatusRequest{}}}); got != corev1.CommandRouteHint_COMMAND_ROUTE_HINT_READ {
+		t.Fatalf("expected READ hint for GetBlobWriteStatus, got %v", got)
 	}
 
 	// Capture baseline ticket count (e.g. unanswered GetLiveSnapshot poll from connectMainAndList).
@@ -1130,8 +1130,15 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		BulkFileKey: sid + "/f-fail",
 		BulkBytes:   128,
 		Command: &v1.Command{
-			Kind: &v1.Command_GetSharedFileChunk{
-				GetSharedFileChunk: &v1.GetSharedFileChunkRequest{SessionId: sid, FileId: "f-fail", Offset: 0},
+			Kind: &v1.Command_ReadBlobChunk{
+				ReadBlobChunk: &v1.ReadBlobChunkRequest{
+					Source: &v1.BlobReadSource{
+						Source: &v1.BlobReadSource_SharedFile{
+							SharedFile: &v1.SharedFileSource{SessionId: sid, FileId: "f-fail"},
+						},
+					},
+					Offset: 0,
+				},
 			},
 		},
 	})
@@ -1232,21 +1239,28 @@ func TestSyncDirectCreateSessionDualSendAndBulkSingleLeg(t *testing.T) {
 		t.Fatalf("dual-send legs must carry identical SealedEnvelope bytes")
 	}
 
-	// Bulk chunk command (GetSharedFileChunk) must stay single-leg (never dual-sent).
+	// Bulk chunk command (ReadBlobChunk) must stay single-leg (never dual-sent).
 	_, ok, bulkEffs := h.submitAndDrain(SubmitCommandParams{
 		SlotKey:     "slot-bulk-1",
 		MachineID:   h.daemon.id,
 		SessionID:   sid,
 		BulkFileKey: sid + "/f-1",
-		BulkBytes:   4096,
+		BulkBytes:   65536,
 		Command: &v1.Command{
-			Kind: &v1.Command_GetSharedFileChunk{
-				GetSharedFileChunk: &v1.GetSharedFileChunkRequest{SessionId: sid, FileId: "f-1", Offset: 0},
+			Kind: &v1.Command_ReadBlobChunk{
+				ReadBlobChunk: &v1.ReadBlobChunkRequest{
+					Source: &v1.BlobReadSource{
+						Source: &v1.BlobReadSource_SharedFile{
+							SharedFile: &v1.SharedFileSource{SessionId: sid, FileId: "f-1"},
+						},
+					},
+					Offset: 0,
+				},
 			},
 		},
 	})
 	if !ok {
-		t.Fatal("expected GetSharedFileChunk to dispatch")
+		t.Fatal("expected ReadBlobChunk to dispatch")
 	}
 	dispatchCount := 0
 	for _, eff := range bulkEffs {
@@ -1522,5 +1536,213 @@ func TestDirectEventsAppendImmediatelyWhenAnchoredBySnapshot(t *testing.T) {
 	if buf.WindowStartSeq() != 701 || buf.WindowEndSeq() != 1201 || len(buf.ShownEvents()) != 501 {
 		t.Fatalf("expected DirectEventsReceived to append seq=1201 immediately onto anchored [701..1200], got start=%d end=%d len=%d",
 			buf.WindowStartSeq(), buf.WindowEndSeq(), len(buf.ShownEvents()))
+	}
+}
+
+func TestSyncDirectStatelessBlobBulkRoutingAndRawEnvelopes(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	const sid = "sess-stateless-blob"
+	h.connectMainAndList(sid)
+	h.driveDirectHandshake()
+
+	// 1. WriteBlobChunk(IMAGE) and WriteBlobChunk(FILE) route over Direct bulkPCID
+	// completely statelessly (without any prior BeginBlobWrite command), and seal with Compression == 0.
+	paddedChunk := make([]byte, 65536)
+	copy(paddedChunk, []byte("hello-blob"))
+
+	for _, tc := range []struct {
+		name string
+		kind v1.BlobKind
+		tid  string
+	}{
+		{name: "image", kind: v1.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, tid: "tr-img-stateless"},
+		{name: "file", kind: v1.BlobKind_BLOB_KIND_ATTACHMENT_FILE, tid: "tr-file-stateless"},
+	} {
+		_, ok, effs := h.submitAndDrain(SubmitCommandParams{
+			MachineID:   h.daemon.id,
+			BulkFileKey: tc.tid,
+			BulkBytes:   int64(len(paddedChunk)),
+			BulkUpload:  true,
+			Command: &v1.Command{
+				Kind: &v1.Command_WriteBlobChunk{
+					WriteBlobChunk: &v1.WriteBlobChunkRequest{
+						TransferId: tc.tid,
+						Kind:       tc.kind,
+						Offset:     0,
+						Data:       paddedChunk,
+					},
+				},
+			},
+		})
+		if !ok {
+			t.Fatalf("%s: expected WriteBlobChunk to dispatch", tc.name)
+		}
+		var dc *corev1.DispatchCommandEffect
+		var relayFwd *corev1.RelayRpcEffect
+		for _, eff := range effs {
+			if d := eff.GetTransport().GetDispatchCommand(); d != nil {
+				dc = d
+			}
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+				relayFwd = r
+			}
+		}
+		if dc == nil || relayFwd != nil {
+			t.Fatalf("%s: expected single-leg Direct dispatch (no relay leg), got dc=%v relay=%v", tc.name, dc != nil, relayFwd != nil)
+		}
+		if dc.RouteLeg != corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT || dc.DirectPcId != h.bulkPCID {
+			t.Fatalf("%s: expected Direct bulkPCID=%d, got leg=%v pcID=%d", tc.name, h.bulkPCID, dc.RouteLeg, dc.DirectPcId)
+		}
+		var env v1.Envelope
+		if err := proto.Unmarshal(dc.RawSealedEnvelope, &env); err != nil {
+			t.Fatalf("%s: unmarshal sealed envelope: %v", tc.name, err)
+		}
+		hdr, err := devicesec.ParseHeader(env.SecurityHeader)
+		if err != nil {
+			t.Fatalf("%s: parse security header: %v", tc.name, err)
+		}
+		if hdr.Compression != 0 {
+			t.Fatalf("%s: expected uncompressed WriteBlobChunk envelope (Compression=0), got %d", tc.name, hdr.Compression)
+		}
+	}
+
+	// 2. Non-padded chunk length (65535 != 65536) or BLOB_KIND_UNSPECIFIED does not use Direct bulkPCID.
+	_, okBadLen, effsBadLen := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command: &v1.Command{
+			Kind: &v1.Command_WriteBlobChunk{
+				WriteBlobChunk: &v1.WriteBlobChunkRequest{
+					TransferId: "tr-bad-len",
+					Kind:       v1.BlobKind_BLOB_KIND_ATTACHMENT_FILE,
+					Offset:     0,
+					Data:       paddedChunk[:65535],
+				},
+			},
+		},
+	})
+	if !okBadLen {
+		t.Fatal("expected mismatched-size WriteBlobChunk to dispatch via relay")
+	}
+	for _, eff := range effsBadLen {
+		if d := eff.GetTransport().GetDispatchCommand(); d != nil && d.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+			t.Fatalf("mismatched chunk size must NOT route over Direct bulkPCID")
+		}
+	}
+
+	// 3. ReadBlobChunk(shared_file) routes over Direct bulkPCID without BulkFileKey (deriving session_id/file_id from source),
+	// accepts uncompressed (Compression=0) result envelopes, and rejects compressed (Compression=1) result envelopes.
+	readReqID, okRead, effsRead := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		SessionID: sid,
+		BulkBytes: 65536,
+		Command: &v1.Command{
+			Kind: &v1.Command_ReadBlobChunk{
+				ReadBlobChunk: &v1.ReadBlobChunkRequest{
+					Source: &v1.BlobReadSource{
+						Source: &v1.BlobReadSource_SharedFile{
+							SharedFile: &v1.SharedFileSource{SessionId: sid, FileId: "f-raw"},
+						},
+					},
+					Offset: 0,
+				},
+			},
+		},
+	})
+	if !okRead {
+		t.Fatal("expected ReadBlobChunk to dispatch")
+	}
+	var readDC *corev1.DispatchCommandEffect
+	for _, eff := range effsRead {
+		if d := eff.GetTransport().GetDispatchCommand(); d != nil {
+			readDC = d
+		}
+	}
+	if readDC == nil || readDC.RouteLeg != corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT || readDC.DirectPcId != h.bulkPCID {
+		t.Fatalf("expected ReadBlobChunk over Direct bulkPCID=%d, got %+v", h.bulkPCID, readDC)
+	}
+
+	// Build an uncompressed (Compression=0) ReadBlobChunk result envelope from daemon and verify ObservedBytes & settlement.
+	prep := h.eng.inFlightCmds[readReqID]
+	s1, err := devicesec.ParseState(h.statesRaw[len(h.statesRaw)-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	sec := bytes.Repeat([]byte{0x22}, 32)
+	actor := syncTestActor{
+		id:   h.daemon.id,
+		ed:   h.daemon.signPriv,
+		edP:  h.daemon.signPub[:],
+		x:    h.daemon.xPriv,
+		xPub: h.daemon.xPub,
+	}
+	totalSz := uint64(10)
+	resBody := &v1.CommandResult{
+		Outcome:         "executed",
+		Reason:          "executed",
+		RequestKeyHash:  prep.RequestKeyHash,
+		PayloadHash:     prep.PayloadHash,
+		ResultAvailable: true,
+		Kind: &v1.CommandResult_ReadBlobChunk{
+			ReadBlobChunk: &v1.ReadBlobChunkResponse{
+				Data:       paddedChunk,
+				TotalBytes: &totalSz,
+			},
+		},
+	}
+	rawResEnv := sealWireObj(t, actor, h.domain, s1, sec, nil, mustMarshal(resBody), devicesec.Result, h.daemon.id, sid, readReqID, 0)
+	settledStep := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:       readReqID,
+				AttemptId:       readDC.AttemptId,
+				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
+				RouteWasDirect:  true,
+				DirectTicketId:  readDC.DirectTicketId,
+				AttemptBound:    true,
+				RawSealedResult: mustMarshal(rawResEnv),
+			},
+		}}},
+	})
+	if len(settledStep.Settled) != 1 || settledStep.Settled[0].Category != outcome.Executed || !settledStep.Settled[0].RouteWasDirect {
+		t.Fatalf("expected uncompressed ReadBlobChunk result to settle Executed over Direct, got %+v", settledStep.Settled)
+	}
+
+	// Also verify devicesec.ValidateAndDecodeBody rejects a compressed (Compression=1) ReadBlobChunk result
+	// and a compressed (Compression=1) WriteBlobChunk command (using RFC 1951 stored deflate block framing).
+	storedDeflate := func(raw []byte) []byte {
+		n := uint16(len(raw))
+		nn := ^n
+		out := []byte{0x01, byte(n), byte(n >> 8), byte(nn), byte(nn >> 8)}
+		return append(out, raw...)
+	}
+	sh, _ := s1.Hash()
+	badResHdr := devicesec.Header{
+		Account: s1.Core.Account, Domain: h.domain, Epoch: s1.Core.Epoch, State: sh,
+		ContentEpoch: s1.Core.ContentEpoch, Sender: h.daemon.id, Kind: devicesec.Result.Kind(),
+		Purpose: devicesec.Result, Compression: 1, Machine: h.daemon.id, Session: sid, Request: "req-compressed",
+	}
+	smallReadRes := mustMarshal(&v1.CommandResult{
+		Kind: &v1.CommandResult_ReadBlobChunk{ReadBlobChunk: &v1.ReadBlobChunkResponse{Data: []byte{0}}},
+	})
+	if _, _, err := devicesec.ValidateAndDecodeBody(badResHdr, storedDeflate(smallReadRes)); err == nil {
+		t.Fatal("expected ReadBlobChunk result with Compression=1 to be rejected")
+	}
+	badCmdHdr := devicesec.Header{
+		Account: s1.Core.Account, Domain: h.domain, Epoch: s1.Core.Epoch, State: sh,
+		ContentEpoch: s1.Core.ContentEpoch, Sender: h.client.id, Kind: devicesec.Command.Kind(),
+		Purpose: devicesec.Command, Compression: 1, Machine: h.daemon.id, Request: "req-cmd-compressed",
+	}
+	smallWriteCmd := mustMarshal(&v1.Command{
+		ProtocolVersion: PeerVersion,
+		Kind: &v1.Command_WriteBlobChunk{
+			WriteBlobChunk: &v1.WriteBlobChunkRequest{
+				TransferId: "tr-1",
+				Kind:       v1.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE,
+				Data:       []byte{0},
+			},
+		},
+	})
+	if _, _, err := devicesec.ValidateAndDecodeBody(badCmdHdr, storedDeflate(smallWriteCmd)); err == nil {
+		t.Fatal("expected WriteBlobChunk command with Compression=1 to be rejected")
 	}
 }

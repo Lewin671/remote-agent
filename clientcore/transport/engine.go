@@ -850,7 +850,7 @@ func (e *Engine) Ready(now int64, m string, h Hint) bool {
 		if h.Upload == UploadFile {
 			allowed = caps.FileUpload
 		}
-		return ok && h.Bytes > 0 && h.Bytes <= caps.MaxChunkBytes && allowed
+		return ok && caps.BlobChunkBytes > 0 && h.Bytes == caps.BlobChunkBytes && allowed
 	}
 	return u == UseRead || now < p.downloadUntil
 }

@@ -73,7 +73,7 @@ func TestRPCRecordingFailurePreservesAcceptedImagesAndIdentity(t *testing.T) {
 	im := completeUpload(t, h.d.uploads, "local")
 	h.s.log.Close()
 	rpc := &handler{d: h.d}
-	req := &pb.SendRequest{SessionId: h.s.meta.ID, RequestId: "same-input", Text: "picture", ImageIds: []string{im.ImageId}}
+	req := &pb.SendRequest{SessionId: h.s.meta.ID, RequestId: "same-input", Text: "picture", ImageIds: []string{im.GetImageId()}}
 	_, err := rpc.Send(context.Background(), connect.NewRequest(req))
 	if err == nil || !queueAccepted(err) || !strings.Contains(err.Error(), "same-input queued") || !strings.Contains(err.Error(), "do not resend with a new request ID") {
 		t.Fatalf("accepted input reported as rejection: %v", err)
@@ -83,7 +83,7 @@ func TestRPCRecordingFailurePreservesAcceptedImagesAndIdentity(t *testing.T) {
 		t.Fatalf("lost accepted image queue: %+v %v", disk, err)
 	}
 	// untake would make the upload pending again, available to another message.
-	if err := h.d.uploads.check([]string{im.ImageId}, "local"); err == nil {
+	if err := h.d.uploads.check([]string{im.GetImageId()}, "local"); err == nil {
 		t.Fatal("accepted image returned to the pending pool")
 	}
 	if _, err := rpc.Send(context.Background(), connect.NewRequest(req)); err != nil {
@@ -152,7 +152,7 @@ func TestCreateKeepsSessionAfterFirstPromptAccepted(t *testing.T) {
 			// rejects it. The initial SessionState has no origin and succeeds.
 			// This isolates the second commit without a production fault hook.
 			origin := &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_LOCAL, RequestId: "\xff"}
-			req := &pb.CreateSessionRequest{Cwd: h.dir, Agent: pb.Agent_AGENT_CODEX, Prompt: "first prompt", ImageIds: []string{im.ImageId}}
+			req := &pb.CreateSessionRequest{Cwd: h.dir, Agent: pb.Agent_AGENT_CODEX, Prompt: "first prompt", ImageIds: []string{im.GetImageId()}}
 			var err error
 			if via == "rpc" {
 				_, err = (&handler{d: h.d}).CreateSession(agent.WithOrigin(context.Background(), origin), connect.NewRequest(req))
@@ -181,7 +181,7 @@ func TestCreateKeepsSessionAfterFirstPromptAccepted(t *testing.T) {
 			if err != nil || len(disk.Queue) != 1 || len(disk.Queue[0].Images) != 1 {
 				t.Fatalf("accepted first prompt lost: %+v %v", disk, err)
 			}
-			if err := h.d.uploads.check([]string{im.ImageId}, "local"); err == nil {
+			if err := h.d.uploads.check([]string{im.GetImageId()}, "local"); err == nil {
 				t.Fatal("accepted first prompt's image was released")
 			}
 			b, err := os.ReadFile(calls)

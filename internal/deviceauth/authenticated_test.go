@@ -112,7 +112,9 @@ func TestReadOnlyDuplicatesShareInflightResultWithoutAcceptanceLog(t *testing.T)
 	defer e.Close()
 	client := c.clientEndpoint(t)
 	defer client.Close()
-	body, err := proto.Marshal(&pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: "session", FileId: "fixture"}}})
+	body, err := proto.Marshal(&pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+		Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: "session", FileId: "fixture"}}},
+	}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +256,9 @@ func TestAbandonWhileFinalizationWaitsOnEndpointLock(t *testing.T) {
 			if readOnly {
 				session = "fixture-session"
 				var err error
-				body, err = proto.Marshal(&pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: session, FileId: "fixture"}}})
+				body, err = proto.Marshal(&pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+					Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: session, FileId: "fixture"}}},
+				}}})
 				if err != nil {
 					t.Fatal(err)
 				}

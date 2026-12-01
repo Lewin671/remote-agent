@@ -74,7 +74,7 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 				headerSession = ""
 				want = "resource_exhausted"
 				h.d.uploads.limits = func() int64 { return 1 }
-				cmd = &pb.Command{Kind: &pb.Command_BeginImageUpload{BeginImageUpload: &pb.BeginImageUploadRequest{TransferId: strings.Repeat("a", 32), FileName: "test.bin", TotalBytes: 8, Sha256: make([]byte, 32)}}}
+				cmd = &pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: &pb.BeginBlobWriteRequest{TransferId: strings.Repeat("a", 32), Target: fileTarget("test.bin"), TotalBytes: 8, Sha256: make([]byte, 32)}}}
 			case "invalid-create":
 				headerSession = ""
 				want = "invalid_argument"
@@ -102,10 +102,12 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 			case "missing-upload":
 				headerSession = ""
 				want = "not_found"
-				cmd = &pb.Command{Kind: &pb.Command_CompleteImageUpload{CompleteImageUpload: &pb.CompleteImageUploadRequest{TransferId: strings.Repeat("b", 32)}}}
+				cmd = &pb.Command{Kind: &pb.Command_CommitBlobWrite{CommitBlobWrite: &pb.CommitBlobWriteRequest{TransferId: strings.Repeat("b", 32)}}}
 			case "missing-shared-file":
 				want = "not_found"
-				cmd = &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: sid, FileId: strings.Repeat("b", 32)}}}
+				cmd = &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+					Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: sid, FileId: strings.Repeat("b", 32)}}},
+				}}}
 			case "invalid-shared-offset":
 				want = "invalid_argument"
 				path := filepath.Join(h.dir, "test.bin")
@@ -114,7 +116,10 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				cmd = &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: sid, FileId: f.FileId, Offset: 1}}}
+				cmd = &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+					Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: sid, FileId: f.FileId}}},
+					Offset: 1,
+				}}}
 			case "resume-directory", "resume-cli", "resume-env", "auto-directory", "auto-cli", "auto-env", "fork-directory", "fork-cli", "fork-env", "create-directory", "create-cli", "resume-cached-cli", "auto-cached-cli", "fork-cached-cli", "create-cached-cli":
 				want = "unknown"
 				if strings.HasPrefix(name, "resume") || strings.HasPrefix(name, "auto") {

@@ -49,20 +49,22 @@ service LocalService {
   rpc ListDirectories(ListDirectoriesRequest) returns (ListDirectoriesResponse);
   rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
   rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
-  // Shared image/file upload: a client sends each attachment in chunks,
-  // before the Send or CreateSession that uses it. These are machine
-  // commands (no session). A transfer belongs to the device that began it.
-  rpc BeginImageUpload(BeginImageUploadRequest) returns (BeginImageUploadResponse);
-  rpc PutImageChunk(PutImageChunkRequest) returns (PutImageChunkResponse);
-  rpc GetImageUploadStatus(GetImageUploadStatusRequest) returns (GetImageUploadStatusResponse);
-  rpc CompleteImageUpload(CompleteImageUploadRequest) returns (CompleteImageUploadResponse);
-  rpc AbortImageUpload(AbortImageUploadRequest) returns (AbortImageUploadResponse);
+  // Symmetric blob write/read: a client writes each attachment in fixed
+  // chunks before the Send or CreateSession that uses it, and reads
+  // agent-offered shared files in fixed chunks. Writes belong to the
+  // device that began them.
+  rpc BeginBlobWrite(BeginBlobWriteRequest) returns (BeginBlobWriteResponse);
+  rpc WriteBlobChunk(WriteBlobChunkRequest) returns (WriteBlobChunkResponse);
+  rpc GetBlobWriteStatus(GetBlobWriteStatusRequest) returns (GetBlobWriteStatusResponse);
+  rpc CommitBlobWrite(CommitBlobWriteRequest) returns (CommitBlobWriteResponse);
+  rpc AbortBlobWrite(AbortBlobWriteRequest) returns (AbortBlobWriteResponse);
   // SendFile is the session MCP's send_file: it copies a computer file
   // for the user to download. Local only; no client command reaches it.
   rpc SendFile(SendFileRequest) returns (SendFileResponse);
-  // GetSharedFileChunk reads one fixed-size block of a file the agent
-  // offered. Read-only, so clients may repeat it freely.
-  rpc GetSharedFileChunk(GetSharedFileChunkRequest) returns (GetSharedFileChunkResponse);
+  // ReadBlobChunk reads one constant-size zero-padded block of a blob
+  // source (such as an agent-offered shared file). Read-only, so clients
+  // may repeat it freely.
+  rpc ReadBlobChunk(ReadBlobChunkRequest) returns (ReadBlobChunkResponse);
   rpc ResolveApproval(ResolveApprovalRequest) returns (ResolveApprovalResponse);
   rpc AnswerQuestion(AnswerQuestionRequest) returns (AnswerQuestionResponse);
   rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
@@ -162,7 +164,7 @@ message CreateSessionRequest {
   ApprovalMode mode = 7;
   // The CLI to start; unspecified means Codex.
   Agent agent = 8;
-  // Images for the first message, IDs from CompleteImageUpload (at most
+  // Images for the first message, IDs from CommitBlobWrite (at most
   // 6). The prompt may be empty when there are images.
   repeated string image_ids = 9;
   reserved 10;
@@ -202,7 +204,7 @@ message SendRequest {
   // Stable ID chosen by the caller; retries with the same ID are not sent twice.
   string request_id = 3;
   // Images to paste before the text, in order: IDs from
-  // CompleteImageUpload by the same device, at most 6. Each is pasted into
+  // CommitBlobWrite by the same device, at most 6. Each is pasted into
   // the input box and must turn into "[Image #N]" before the text and
   // Enter are written; if one does not, nothing is submitted (the message
   // ends FAILED or NEEDS_TERMINAL). Needs MachineCapabilities.image_upload.
@@ -474,75 +476,99 @@ message ForkSessionResponse {
   Session session = 1;
 }
 
-enum ImageUploadState {
-  IMAGE_UPLOAD_STATE_UNSPECIFIED = 0;
-  // Chunks are arriving; persisted_bytes says how many are on disk.
-  IMAGE_UPLOAD_STATE_RECEIVING = 1;
-  // All bytes arrived and were checked; image_id or file_id is ready.
-  IMAGE_UPLOAD_STATE_COMPLETE = 2;
+enum BlobKind {
+  BLOB_KIND_UNSPECIFIED = 0;
+  BLOB_KIND_ATTACHMENT_IMAGE = 1;
+  BLOB_KIND_ATTACHMENT_FILE = 2;
+}
+
+enum BlobWriteState {
+  BLOB_WRITE_STATE_UNSPECIFIED = 0;
+  // Chunks are arriving; persisted_bytes says how many real bytes are on disk.
+  BLOB_WRITE_STATE_RECEIVING = 1;
+  // All bytes arrived and were verified; image_id or file_id is ready.
+  BLOB_WRITE_STATE_COMPLETE = 2;
   // A message that uses the image or file was accepted.
-  IMAGE_UPLOAD_STATE_USED = 3;
+  BLOB_WRITE_STATE_USED = 3;
 }
 
-// The image-named transfer RPCs carry both images and arbitrary files.
-// ImageUploadStatus is the state of either transfer, returned by every upload
-// call. Unknown or expired transfers fail with "not_found".
-message ImageUploadStatus {
+message AttachmentImageTarget {
+  // PNG, JPEG, WebP or GIF; CommitBlobWrite verifies format and strips metadata.
+  ImageFormat format = 1;
+}
+
+message AttachmentFileTarget {
+  // Original file name, at most 255 UTF-8 bytes; CommitBlobWrite verifies
+  // length and SHA-256 while preserving exact bytes.
+  string file_name = 1;
+}
+
+message BlobWriteTarget {
+  oneof target {
+    AttachmentImageTarget attachment_image = 1;
+    AttachmentFileTarget attachment_file = 2;
+  }
+}
+
+// BlobWriteStatus describes the state of an active or committed blob write.
+// Unknown or expired transfers fail with "not_found".
+message BlobWriteStatus {
   string transfer_id = 1;
-  ImageUploadState state = 2;
-  // Bytes stored durably so far; the next chunk starts here.
-  int64 persisted_bytes = 3;
-  int64 total_bytes = 4;
-  // Set once COMPLETE: the ID to name in SendRequest or
-  // CreateSessionRequest.
-  string image_id = 5;
-  int32 width = 6;
-  int32 height = 7;
+  BlobKind kind = 2;
+  BlobWriteState state = 3;
+  // Real bytes stored durably so far (clamped to total_bytes); the next chunk starts here.
+  int64 persisted_bytes = 4;
+  int64 total_bytes = 5;
   // Unix milliseconds when the daemon deletes the unfinished transfer (an
-  // hour after its last chunk) or the unused attachment (24 hours after it
-  // completed).
-  int64 expires_ms = 8;
-  // Most bytes one PutImageChunk may carry.
-  int32 max_chunk_bytes = 9;
-  // Set for a completed file transfer; image_id stays empty.
-  string file_id = 10;
+  // hour after its last chunk) or the unused attachment (24 hours after commit).
+  int64 expires_ms = 6;
+  // Constant chunk length (786,432 bytes = 768 KiB) required by WriteBlobChunk.
+  uint32 blob_chunk_bytes = 7;
+  oneof committed {
+    string image_id = 8;
+    string file_id = 9;
+  }
+  int32 width = 10;
+  int32 height = 11;
 }
 
-message BeginImageUploadRequest {
+message BeginBlobWriteRequest {
   // 128 random bits, hex, chosen by the client. Beginning the same
   // transfer again with the same parameters returns its status, so a
-  // client that lost a reply can go on where the daemon is.
+  // client that lost a reply can continue where the daemon is.
   string transfer_id = 1;
-  // PNG, JPEG, WebP or GIF; the daemon checks the bytes are that format.
-  ImageFormat format = 2;
-  // At most max_upload_bytes for images, max_file_upload_bytes for files.
+  BlobWriteTarget target = 2;
+  // At most max_upload_bytes for attachment_image, max_file_upload_bytes for attachment_file.
   int64 total_bytes = 3;
-  // SHA-256 of the whole file, checked on completion.
+  // SHA-256 of the unpadded payload bytes, verified on CommitBlobWrite.
   bytes sha256 = 4;
-  // Nonempty selects an as-is file transfer (needs file_upload). Original name,
-  // at most 255 UTF-8 bytes. format must be UNSPECIFIED, total_bytes at most
-  // max_file_upload_bytes; completion checks only length and SHA-256.
-  string file_name = 5;
 }
 
-message BeginImageUploadResponse {
-  ImageUploadStatus status = 1;
+message BeginBlobWriteResponse {
+  BlobWriteStatus status = 1;
 }
 
-message PutImageChunkRequest {
+// Sealed uncompressed (raw = true) with constant-size zero-padded data.
+message WriteBlobChunkRequest {
   string transfer_id = 1;
-  // Where data goes; at most persisted_bytes. Bytes the daemon already has
-  // must be the same as before (a retried chunk), or the call fails.
-  int64 offset = 2;
-  bytes data = 3;
+  BlobKind kind = 2;
+  // Multiple of blob_chunk_bytes, at most persisted_bytes (0 for a 0-byte file).
+  int64 offset = 3;
+  // Exactly blob_chunk_bytes long: real payload bytes from offset, then zeros
+  // past total_bytes - offset.
+  bytes data = 4;
 }
 
-message PutImageChunkResponse {
-  ImageUploadStatus status = 1;
+message WriteBlobChunkResponse {
+  BlobWriteStatus status = 1;
 }
 
-message GetImageUploadStatusRequest {
+message GetBlobWriteStatusRequest {
   string transfer_id = 1;
+}
+
+message GetBlobWriteStatusResponse {
+  BlobWriteStatus status = 1;
 }
 
 // The bound MCP's session must match the request's (MCP scope header).
@@ -556,46 +582,46 @@ message SendFileResponse {
   SharedFile file = 1;
 }
 
-message GetSharedFileChunkRequest {
+message SharedFileSource {
   string session_id = 1;
   string file_id = 2;
-  // A multiple of MachineCapabilities.shared_file_chunk_bytes, below the
-  // file's size (0 for an empty file).
-  int64 offset = 3;
 }
 
-// The result is sealed without compression, and data always has the same
-// length, so a block's ciphertext does not reveal where the file ends.
-message GetSharedFileChunkResponse {
-  // Exactly shared_file_chunk_bytes: the file's bytes from offset, then
-  // zeros past its end.
+message BlobReadSource {
+  oneof source {
+    SharedFileSource shared_file = 1;
+  }
+}
+
+message ReadBlobChunkRequest {
+  BlobReadSource source = 1;
+  // A multiple of MachineCapabilities.blob_chunk_bytes, below the blob's
+  // size (0 for an empty blob).
+  int64 offset = 2;
+}
+
+// Sealed without compression (raw = true), and data always has length
+// blob_chunk_bytes, so ciphertext length does not reveal where the blob ends.
+message ReadBlobChunkResponse {
+  // Exactly blob_chunk_bytes: the blob's bytes from offset, then zeros past its end.
   bytes data = 1;
-  // The file's size. Fixed width and always present (an empty file's 0
-  // would otherwise be left out), so the result's length does not vary.
+  // Full unpadded blob size. Fixed width and always present (including 0).
   optional fixed64 total_bytes = 2;
 }
 
-message GetImageUploadStatusResponse {
-  ImageUploadStatus status = 1;
-}
-
-// For files completion checks length and hash only, preserving all bytes.
-// CompleteImageUploadRequest checks the image length, hash and format and that
-// the image decodes, then makes it ready to send. Completing again returns
-// the same image ID.
-message CompleteImageUploadRequest {
+message CommitBlobWriteRequest {
   string transfer_id = 1;
 }
 
-message CompleteImageUploadResponse {
-  ImageUploadStatus status = 1;
+message CommitBlobWriteResponse {
+  BlobWriteStatus status = 1;
 }
 
-message AbortImageUploadRequest {
+message AbortBlobWriteRequest {
   string transfer_id = 1;
 }
 
-message AbortImageUploadResponse {}
+message AbortBlobWriteResponse {}
 
 // Upload bytes and reservations include both images and files. Used files are
 // always protected until session cleanup, never reclaimable. Collected locally

@@ -80,7 +80,7 @@
               {
                 "machineId": "m1",
                 "online": true,
-                "rawMeta": "CgZTdHVkaW8yCS9Vc2Vycy9tZVIGgAEBkAEQYBI="
+                "rawMeta": "CgZTdHVkaW8yCS9Vc2Vycy9tZVIGgAEBuAEQYBI="
               }
             ],
             "security": {
@@ -199,7 +199,7 @@
             "outerMatchesInner": true,
             "outerOutcome": "executed",
             "outerReason": "executed",
-            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAdICGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
+            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAZoDGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
             "requestId": "r-1",
             "signed": true,
             "source": "OUTCOME_SOURCE_DAEMON"
@@ -243,7 +243,7 @@
             "outerMatchesInner": true,
             "outerOutcome": "executed",
             "outerReason": "executed",
-            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAdICGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
+            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAZoDGwoQQUFBQUFBQUEAAAAAAAAAABEYAAAAAAAAAA==",
             "requestId": "r-3",
             "signed": true,
             "source": "OUTCOME_SOURCE_DAEMON"

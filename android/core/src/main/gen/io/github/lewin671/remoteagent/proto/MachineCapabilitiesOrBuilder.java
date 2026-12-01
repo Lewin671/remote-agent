@@ -29,7 +29,7 @@ public interface MachineCapabilitiesOrBuilder extends
 
   /**
    * <pre>
-   * Largest image BeginImageUpload accepts.
+   * Largest image BeginBlobWrite accepts.
    * </pre>
    *
    * <code>int64 max_upload_bytes = 4 [json_name = "maxUploadBytes"];</code>
@@ -39,17 +39,7 @@ public interface MachineCapabilitiesOrBuilder extends
 
   /**
    * <pre>
-   * Largest data in one PutImageChunk.
-   * </pre>
-   *
-   * <code>int32 max_chunk_bytes = 5 [json_name = "maxChunkBytes"];</code>
-   * @return The maxChunkBytes.
-   */
-  int getMaxChunkBytes();
-
-  /**
-   * <pre>
-   * Formats BeginImageUpload accepts.
+   * Formats BeginBlobWrite accepts for attachment images.
    * </pre>
    *
    * <code>repeated .remoteagent.v1.ImageFormat upload_formats = 6 [json_name = "uploadFormats"];</code>
@@ -58,7 +48,7 @@ public interface MachineCapabilitiesOrBuilder extends
   java.util.List<io.github.lewin671.remoteagent.proto.ImageFormat> getUploadFormatsList();
   /**
    * <pre>
-   * Formats BeginImageUpload accepts.
+   * Formats BeginBlobWrite accepts for attachment images.
    * </pre>
    *
    * <code>repeated .remoteagent.v1.ImageFormat upload_formats = 6 [json_name = "uploadFormats"];</code>
@@ -67,7 +57,7 @@ public interface MachineCapabilitiesOrBuilder extends
   int getUploadFormatsCount();
   /**
    * <pre>
-   * Formats BeginImageUpload accepts.
+   * Formats BeginBlobWrite accepts for attachment images.
    * </pre>
    *
    * <code>repeated .remoteagent.v1.ImageFormat upload_formats = 6 [json_name = "uploadFormats"];</code>
@@ -77,7 +67,7 @@ public interface MachineCapabilitiesOrBuilder extends
   io.github.lewin671.remoteagent.proto.ImageFormat getUploadFormats(int index);
   /**
    * <pre>
-   * Formats BeginImageUpload accepts.
+   * Formats BeginBlobWrite accepts for attachment images.
    * </pre>
    *
    * <code>repeated .remoteagent.v1.ImageFormat upload_formats = 6 [json_name = "uploadFormats"];</code>
@@ -87,7 +77,7 @@ public interface MachineCapabilitiesOrBuilder extends
   getUploadFormatsValueList();
   /**
    * <pre>
-   * Formats BeginImageUpload accepts.
+   * Formats BeginBlobWrite accepts for attachment images.
    * </pre>
    *
    * <code>repeated .remoteagent.v1.ImageFormat upload_formats = 6 [json_name = "uploadFormats"];</code>
@@ -137,7 +127,7 @@ public interface MachineCapabilitiesOrBuilder extends
   /**
    * <pre>
    * Files the agent offers (ToolCall.shared_files) can be fetched with
-   * GetSharedFileChunk.
+   * ReadBlobChunk.
    * </pre>
    *
    * <code>bool shared_files = 16 [json_name = "sharedFiles"];</code>
@@ -150,16 +140,6 @@ public interface MachineCapabilitiesOrBuilder extends
    * @return The maxSharedFileBytes.
    */
   long getMaxSharedFileBytes();
-
-  /**
-   * <pre>
-   * Every GetSharedFileChunkResponse.data is exactly this long.
-   * </pre>
-   *
-   * <code>int32 shared_file_chunk_bytes = 18 [json_name = "sharedFileChunkBytes"];</code>
-   * @return The sharedFileChunkBytes.
-   */
-  int getSharedFileChunkBytes();
 
   /**
    * <code>bool machine_status = 19 [json_name = "machineStatus"];</code>
@@ -196,4 +176,14 @@ public interface MachineCapabilitiesOrBuilder extends
    * @return The sessionSnapshots.
    */
   boolean getSessionSnapshots();
+
+  /**
+   * <pre>
+   * Constant chunk length (786,432 bytes = 768 KiB) for WriteBlobChunk and ReadBlobChunk.
+   * </pre>
+   *
+   * <code>uint32 blob_chunk_bytes = 23 [json_name = "blobChunkBytes"];</code>
+   * @return The blobChunkBytes.
+   */
+  int getBlobChunkBytes();
 }

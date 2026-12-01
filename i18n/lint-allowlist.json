@@ -5003,5 +5003,70 @@
     "path": "internal/relay/handle.go",
     "literal": "unsupported_command",
     "reason": "Protocol-18 wire CommandResult.Reason identifier for unknown future Command oneof branches; presentation maps through structured ReasonDaemonOutOfDate i18n keys."
+  },
+  {
+    "path": "internal/daemon/rpc.go",
+    "literal": "blob upload",
+    "reason": "Internal structured slog operation message on daemon blob upload handler; never rendered in client UI."
+  },
+  {
+    "path": "internal/daemon/rpc.go",
+    "literal": "the machine could not store the attachment",
+    "reason": "Internal daemon ConnectRPC CodeInternal fallback error detail; client UI maps upload outcomes through structured error codes and i18n keys."
+  },
+  {
+    "path": "internal/daemon/shared_files.go",
+    "literal": "blob read source is required",
+    "reason": "Internal ReadBlobChunk wire protocol validation error detail; client UI maps shared-file failures through structured reason codes and i18n keys."
+  },
+  {
+    "path": "internal/daemon/shared_files.go",
+    "literal": "unsupported blob read source",
+    "reason": "Internal ReadBlobChunk wire protocol validation error detail; client UI maps shared-file failures through structured reason codes and i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "target is required",
+    "reason": "Internal BeginBlobWrite wire protocol validation error detail; client UI maps upload errors through structured uploadError.Code and i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "file_name must be 1 to 255 UTF-8 bytes",
+    "reason": "Internal BeginBlobWrite wire protocol validation error detail; client UI maps invalid_file_name through structured i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "request is required",
+    "reason": "Internal WriteBlobChunk wire protocol validation error detail; client UI maps upload errors through structured uploadError.Code and i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "blob kind is required",
+    "reason": "Internal WriteBlobChunk wire protocol validation error detail; client UI maps upload errors through structured uploadError.Code and i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "a chunk must be exactly %d bytes",
+    "reason": "Internal WriteBlobChunk constant-size chunk framing validation error detail; client UI maps invalid_chunk through structured i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "chunk kind does not match the transfer target",
+    "reason": "Internal WriteBlobChunk target-kind consistency validation error detail; client UI maps invalid_chunk through structured i18n keys."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "chunk padding past remaining bytes must be zero",
+    "reason": "Internal WriteBlobChunk trailing zero-padding validation error detail; client UI maps invalid_chunk through structured i18n keys."
+  },
+  {
+    "path": "internal/relay/handle.go",
+    "literal": "unsupported blob read source",
+    "reason": "Internal ReadBlobChunk wire protocol validation error detail returned with invalid_argument reason; client UI maps through structured i18n keys."
+  },
+  {
+    "path": "web/src/dev/demo.ts",
+    "literal": "fileId",
+    "reason": "Protobuf oneof discriminator case identifier on BlobWriteStatus.committed in DemoRemote mock responder; not UI copy."
   }
 ]

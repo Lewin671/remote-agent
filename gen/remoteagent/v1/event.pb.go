@@ -1430,7 +1430,7 @@ type ImageRef struct {
 	PreviewFormat ImageFormat `protobuf:"varint,15,opt,name=preview_format,json=previewFormat,proto3,enum=remoteagent.v1.ImageFormat" json:"preview_format,omitempty"`
 	PreviewWidth  int32       `protobuf:"varint,16,opt,name=preview_width,json=previewWidth,proto3" json:"preview_width,omitempty"`
 	PreviewHeight int32       `protobuf:"varint,17,opt,name=preview_height,json=previewHeight,proto3" json:"preview_height,omitempty"`
-	// For an image sent from a client: the image ID CompleteImageUpload
+	// For an image sent from a client: the image ID CommitBlobWrite
 	// returned, so the sender can match its local thumbnail.
 	UploadId      string `protobuf:"bytes,18,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2122,7 +2122,7 @@ type ToolCall struct {
 	// ID), when it gives one.
 	BackgroundId string `protobuf:"bytes,14,opt,name=background_id,json=backgroundId,proto3" json:"background_id,omitempty"`
 	// Files the agent offered to the user with this call (the remote_agent
-	// MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+	// MCP's send_file). Clients fetch them with ReadBlobChunk while the
 	// machine is online.
 	SharedFiles   []*SharedFile `protobuf:"bytes,15,rep,name=shared_files,json=sharedFiles,proto3" json:"shared_files,omitempty"`
 	unknownFields protoimpl.UnknownFields

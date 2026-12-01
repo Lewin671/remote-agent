@@ -12,7 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// GetSharedFileChunk skips the accepted log as a read-only command, but
+// ReadBlobChunk skips the accepted log as a read-only command, but
 // still only runs for a Client sender: a Machine can neither seal one nor
 // get a forged one accepted.
 func TestSharedFileChunkOnlyFromClients(t *testing.T) {
@@ -21,7 +21,9 @@ func TestSharedFileChunkOnlyFromClients(t *testing.T) {
 	defer machine.Close()
 	client := c.clientEndpoint(t)
 	defer client.Close()
-	body, err := proto.Marshal(&pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: "session", FileId: "0123456789abcdef0123456789abcdef"}}})
+	body, err := proto.Marshal(&pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+		Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: "session", FileId: "0123456789abcdef0123456789abcdef"}}},
+	}}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -254,7 +254,7 @@ public interface ToolCallOrBuilder extends
   /**
    * <pre>
    * Files the agent offered to the user with this call (the remote_agent
-   * MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+   * MCP's send_file). Clients fetch them with ReadBlobChunk while the
    * machine is online.
    * </pre>
    *
@@ -265,7 +265,7 @@ public interface ToolCallOrBuilder extends
   /**
    * <pre>
    * Files the agent offered to the user with this call (the remote_agent
-   * MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+   * MCP's send_file). Clients fetch them with ReadBlobChunk while the
    * machine is online.
    * </pre>
    *
@@ -275,7 +275,7 @@ public interface ToolCallOrBuilder extends
   /**
    * <pre>
    * Files the agent offered to the user with this call (the remote_agent
-   * MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+   * MCP's send_file). Clients fetch them with ReadBlobChunk while the
    * machine is online.
    * </pre>
    *

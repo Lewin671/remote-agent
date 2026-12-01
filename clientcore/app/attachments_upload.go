@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
+	"github.com/Lewin671/remote-agent/clientcore/domain/blobtransfer"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -124,20 +125,14 @@ func (c *Core) invalidateItem(
 	// Synchronously bump generation and clear all remote/progress state first.
 	it.generation++
 	c.abandonUploadComplete(ctx, oldMachine, oldTransferID, it.phase == attPhaseCompleting)
-	if it.activeReqID != "" {
-		reqID := it.activeReqID
-		it.activeReqID = ""
-		delete(mgr.reqToUpload, reqID)
-		if ctx != nil {
-			c.m.sync.CancelCommand(ctx, reqID)
-		}
-	}
+	mgr.inFlightReqs.cancel(ctx, c.m.sync, &it.activeReqID)
 	if it.activeOpID != 0 {
 		delete(mgr.readOpToMeta, it.activeOpID)
 		it.activeOpID = 0
 	}
+	tk := uploadTimerKey(ownerKind, ownerKey, it.id)
+	clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 	if ctx != nil {
-		tk := uploadTimerKey(ownerKind, ownerKey, it.id)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL, tk)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 	}
@@ -160,6 +155,7 @@ func (c *Core) invalidateItem(
 	it.progress = 0
 	it.progressPct = 0
 	it.beginDone = false
+	it.emptyChunkSent = false
 	it.stepRetries = 0
 	it.completePolls = 0
 	it.statusProbeForComplete = false
@@ -181,8 +177,8 @@ func (c *Core) emitAbortUpload(ctx *sync.StepContext, machineID, transferID stri
 		MachineID: machineID,
 		Command: &v1.Command{
 			ProtocolVersion: sync.PeerVersion,
-			Kind: &v1.Command_AbortImageUpload{
-				AbortImageUpload: &v1.AbortImageUploadRequest{
+			Kind: &v1.Command_AbortBlobWrite{
+				AbortBlobWrite: &v1.AbortBlobWriteRequest{
 					TransferId: transferID,
 				},
 			},
@@ -346,17 +342,11 @@ func (c *Core) parkItemWaitingOnline(ctx *sync.StepContext, ownerKind uint8, own
 	// started yet waits passively until the computer comes online with no failure timeout.
 	if it.beginDone {
 		it.phase = attPhaseWaitingReconnect
-		nowMono := c.m.sync.MonoMs()
-		it.reconnectDeadlineMonoMs = nowMono + attachments.UploadReconnectWindowMs
-		it.reconnectNotBeforeMs = nowMono
-		if ctx != nil {
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(ownerKind, ownerKey, it.id), attachments.UploadReconnectWindowMs)
-		}
+		enterBlobReconnectWait(ctx, c.m.sync, &it.reconnect, false, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(ownerKind, ownerKey, it.id))
 		return
 	}
 	it.phase = attPhaseWaitingOnline
-	it.reconnectDeadlineMonoMs = 0
-	it.reconnectNotBeforeMs = 0
+	it.reconnect.Clear()
 }
 
 func (c *Core) pumpAttachmentQueues(ctx *sync.StepContext, effects *[]*corev1.Effect) {
@@ -590,11 +580,11 @@ func (c *Core) beginOrResumeItemUpload(
 		if expired {
 			c.m.sync.AbandonAttempt(ctx, slotKey)
 		} else if frozen {
-			// Replay the unknown CompleteImageUpload with its original RequestID.
+			// Replay the unknown CommitBlobWrite with its original RequestID.
 			c.submitUploadComplete(ctx, ownerKind, ownerKey, it, effects)
 			return
 		}
-		// Resume existing transfer via read-only GetImageUploadStatus!
+		// Resume existing transfer via read-only GetBlobWriteStatus!
 		it.statusProbeForComplete = false
 		c.submitUploadStatusProbe(ctx, ownerKind, ownerKey, it, effects)
 		return
@@ -613,52 +603,41 @@ func (c *Core) submitUploadBegin(
 	effects *[]*corev1.Effect,
 ) {
 	mgr := c.m.attachments
-	var fileName string
-	var imgFmt v1.ImageFormat
+	var target *v1.BlobWriteTarget
 	if it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE {
-		fileName = it.fileName
+		fileName := it.fileName
 		if fileName == "" {
 			fileName = it.displayName
 		}
-		imgFmt = v1.ImageFormat_IMAGE_FORMAT_UNSPECIFIED
+		target = &v1.BlobWriteTarget{
+			Target: &v1.BlobWriteTarget_AttachmentFile{
+				AttachmentFile: &v1.AttachmentFileTarget{FileName: fileName},
+			},
+		}
 	} else {
-		imgFmt = it.imageFormat
+		target = &v1.BlobWriteTarget{
+			Target: &v1.BlobWriteTarget_AttachmentImage{
+				AttachmentImage: &v1.AttachmentImageTarget{Format: it.imageFormat},
+			},
+		}
 	}
 	cmd := &v1.Command{
 		ProtocolVersion: sync.PeerVersion,
-		Kind: &v1.Command_BeginImageUpload{
-			BeginImageUpload: &v1.BeginImageUploadRequest{
+		Kind: &v1.Command_BeginBlobWrite{
+			BeginBlobWrite: &v1.BeginBlobWriteRequest{
 				TransferId: it.transferID,
-				Format:     imgFmt,
+				Target:     target,
 				TotalBytes: it.sizeBytes,
 				Sha256:     slices.Clone(it.sha256),
-				FileName:   fileName,
 			},
 		},
 	}
 	it.phase = attPhaseBegin
-	reqID, dispatched := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
+	reqID, _ := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
 		MachineID: it.targetMachineID,
 		Command:   cmd,
 	})
-	if !dispatched || reqID == "" {
-		// Sync settled synchronously in ctx.Settled (or machine unavailable); record meta if reqID non-empty.
-		if reqID != "" {
-			it.activeReqID = reqID
-			mgr.reqToUpload[reqID] = attActiveUploadMeta{
-				ownerKind:  ownerKind,
-				ownerKey:   ownerKey,
-				itemID:     it.id,
-				generation: it.generation,
-				step:       attPhaseBegin,
-				machineID:  it.targetMachineID,
-				transferID: it.transferID,
-			}
-		}
-		return
-	}
-	it.activeReqID = reqID
-	mgr.reqToUpload[reqID] = attActiveUploadMeta{
+	mgr.inFlightReqs.track(&it.activeReqID, reqID, attActiveUploadMeta{
 		ownerKind:  ownerKind,
 		ownerKey:   ownerKey,
 		itemID:     it.id,
@@ -666,7 +645,7 @@ func (c *Core) submitUploadBegin(
 		step:       attPhaseBegin,
 		machineID:  it.targetMachineID,
 		transferID: it.transferID,
-	}
+	})
 	_ = effects
 }
 
@@ -680,8 +659,8 @@ func (c *Core) submitUploadStatusProbe(
 	mgr := c.m.attachments
 	cmd := &v1.Command{
 		ProtocolVersion: sync.PeerVersion,
-		Kind: &v1.Command_GetImageUploadStatus{
-			GetImageUploadStatus: &v1.GetImageUploadStatusRequest{
+		Kind: &v1.Command_GetBlobWriteStatus{
+			GetBlobWriteStatus: &v1.GetBlobWriteStatusRequest{
 				TransferId: it.transferID,
 			},
 		},
@@ -691,18 +670,15 @@ func (c *Core) submitUploadStatusProbe(
 		MachineID: it.targetMachineID,
 		Command:   cmd,
 	})
-	if reqID != "" {
-		it.activeReqID = reqID
-		mgr.reqToUpload[reqID] = attActiveUploadMeta{
-			ownerKind:  ownerKind,
-			ownerKey:   ownerKey,
-			itemID:     it.id,
-			generation: it.generation,
-			step:       attPhaseStatusProbe,
-			machineID:  it.targetMachineID,
-			transferID: it.transferID,
-		}
-	}
+	mgr.inFlightReqs.track(&it.activeReqID, reqID, attActiveUploadMeta{
+		ownerKind:  ownerKind,
+		ownerKey:   ownerKey,
+		itemID:     it.id,
+		generation: it.generation,
+		step:       attPhaseStatusProbe,
+		machineID:  it.targetMachineID,
+		transferID: it.transferID,
+	})
 	_ = effects
 }
 
@@ -714,14 +690,24 @@ func (c *Core) requestNextUploadChunk(
 	effects *[]*corev1.Effect,
 ) {
 	mgr := c.m.attachments
+	chunkSize := it.chunkBytes
+	if chunkSize <= 0 {
+		chunkSize = attachments.ResolveBlobChunkBytes(0, c.machineBlobChunkBytes(it.targetMachineID))
+		it.chunkBytes = chunkSize
+	}
+	if it.sizeBytes == 0 {
+		if it.emptyChunkSent {
+			c.submitUploadComplete(ctx, ownerKind, ownerKey, it, effects)
+			return
+		}
+		it.pendingChunkOff = 0
+		it.pendingChunkLen = 0
+		c.submitBlobWriteChunk(ctx, ownerKind, ownerKey, it, 0, nil)
+		return
+	}
 	if it.persistedBytes >= it.sizeBytes {
 		c.submitUploadComplete(ctx, ownerKind, ownerKey, it, effects)
 		return
-	}
-	chunkSize := it.chunkBytes
-	if chunkSize <= 0 {
-		chunkSize = attachments.ResolveUploadChunkBytes(mgr.maxChunkBytes, 0)
-		it.chunkBytes = chunkSize
 	}
 	remaining := it.sizeBytes - it.persistedBytes
 	length := int64(chunkSize)
@@ -757,6 +743,54 @@ func (c *Core) requestNextUploadChunk(
 		},
 	}}),
 	)
+}
+
+func (c *Core) submitBlobWriteChunk(
+	ctx *sync.StepContext,
+	ownerKind uint8,
+	ownerKey string,
+	it *attItem,
+	offset int64,
+	realData []byte,
+) {
+	mgr := c.m.attachments
+	chunkSize := it.chunkBytes
+	if chunkSize <= 0 {
+		chunkSize = attachments.ResolveBlobChunkBytes(0, c.machineBlobChunkBytes(it.targetMachineID))
+		it.chunkBytes = chunkSize
+	}
+	padded, ok := blobtransfer.PadChunk(realData, chunkSize)
+	if !ok {
+		return
+	}
+	cmd := &v1.Command{
+		ProtocolVersion: sync.PeerVersion,
+		Kind: &v1.Command_WriteBlobChunk{
+			WriteBlobChunk: &v1.WriteBlobChunkRequest{
+				TransferId: it.transferID,
+				Kind:       blobKindForAttachment(it.kind),
+				Offset:     offset,
+				Data:       padded,
+			},
+		},
+	}
+	it.phase = attPhasePuttingChunk
+	reqID, _ := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
+		MachineID:   it.targetMachineID,
+		Command:     cmd,
+		BulkFileKey: it.transferID,
+		BulkBytes:   int64(len(padded)),
+		BulkUpload:  true,
+	})
+	mgr.inFlightReqs.track(&it.activeReqID, reqID, attActiveUploadMeta{
+		ownerKind:  ownerKind,
+		ownerKey:   ownerKey,
+		itemID:     it.id,
+		generation: it.generation,
+		step:       attPhasePuttingChunk,
+		machineID:  it.targetMachineID,
+		transferID: it.transferID,
+	})
 }
 
 func (c *Core) handleAttachmentReadChunkResult(ctx *sync.StepContext, ev *corev1.AttachmentReadChunkResultEvent) []*corev1.Effect {
@@ -796,37 +830,7 @@ func (c *Core) handleAttachmentReadChunkResult(ctx *sync.StepContext, ev *corev1
 		return effects
 	}
 
-	// Dispatch PutImageChunk over BULK route.
-	cmd := &v1.Command{
-		ProtocolVersion: sync.PeerVersion,
-		Kind: &v1.Command_PutImageChunk{
-			PutImageChunk: &v1.PutImageChunkRequest{
-				TransferId: it.transferID,
-				Offset:     ev.Offset,
-				Data:       ev.Data,
-			},
-		},
-	}
-	it.phase = attPhasePuttingChunk
-	reqID, _ := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
-		MachineID:   it.targetMachineID,
-		Command:     cmd,
-		BulkFileKey: it.transferID,
-		BulkBytes:   int64(len(ev.Data)),
-		BulkUpload:  true,
-	})
-	if reqID != "" {
-		it.activeReqID = reqID
-		mgr.reqToUpload[reqID] = attActiveUploadMeta{
-			ownerKind:  meta.ownerKind,
-			ownerKey:   meta.ownerKey,
-			itemID:     it.id,
-			generation: it.generation,
-			step:       attPhasePuttingChunk,
-			machineID:  it.targetMachineID,
-			transferID: it.transferID,
-		}
-	}
+	c.submitBlobWriteChunk(ctx, meta.ownerKind, meta.ownerKey, it, ev.Offset, ev.Data)
 	return effects
 }
 
@@ -840,8 +844,8 @@ func (c *Core) submitUploadComplete(
 	mgr := c.m.attachments
 	cmd := &v1.Command{
 		ProtocolVersion: sync.PeerVersion,
-		Kind: &v1.Command_CompleteImageUpload{
-			CompleteImageUpload: &v1.CompleteImageUploadRequest{
+		Kind: &v1.Command_CommitBlobWrite{
+			CommitBlobWrite: &v1.CommitBlobWriteRequest{
 				TransferId: it.transferID,
 			},
 		},
@@ -852,18 +856,15 @@ func (c *Core) submitUploadComplete(
 		MachineID: it.targetMachineID,
 		Command:   cmd,
 	})
-	if reqID != "" {
-		it.activeReqID = reqID
-		mgr.reqToUpload[reqID] = attActiveUploadMeta{
-			ownerKind:  ownerKind,
-			ownerKey:   ownerKey,
-			itemID:     it.id,
-			generation: it.generation,
-			step:       attPhaseCompleting,
-			machineID:  it.targetMachineID,
-			transferID: it.transferID,
-		}
-	}
+	mgr.inFlightReqs.track(&it.activeReqID, reqID, attActiveUploadMeta{
+		ownerKind:  ownerKind,
+		ownerKey:   ownerKey,
+		itemID:     it.id,
+		generation: it.generation,
+		step:       attPhaseCompleting,
+		machineID:  it.targetMachineID,
+		transferID: it.transferID,
+	})
 	_ = effects
 }
 
@@ -872,11 +873,10 @@ func (c *Core) settleAttachmentUpload(sc sync.SettledCommand, effects *[]*corev1
 		return false
 	}
 	mgr := c.m.attachments
-	meta, ok := mgr.reqToUpload[sc.RequestID]
+	meta, ok := mgr.inFlightReqs.take(sc.RequestID)
 	if !ok {
 		return false
 	}
-	delete(mgr.reqToUpload, sc.RequestID)
 
 	stepPrev, ctx := c.m.sync.BeginStep()
 	var localEffects []*corev1.Effect
@@ -927,24 +927,23 @@ func (c *Core) handleUploadStepSuccess(
 	res *v1.CommandResult,
 	effects *[]*corev1.Effect,
 ) {
-	mgr := c.m.attachments
-	var st *v1.ImageUploadStatus
+	var st *v1.BlobWriteStatus
 	switch meta.step {
 	case attPhaseBegin:
-		if res != nil && res.GetBeginImageUpload() != nil {
-			st = res.GetBeginImageUpload().GetStatus()
+		if res != nil && res.GetBeginBlobWrite() != nil {
+			st = res.GetBeginBlobWrite().GetStatus()
 		}
 	case attPhaseStatusProbe:
-		if res != nil && res.GetGetImageUploadStatus() != nil {
-			st = res.GetGetImageUploadStatus().GetStatus()
+		if res != nil && res.GetGetBlobWriteStatus() != nil {
+			st = res.GetGetBlobWriteStatus().GetStatus()
 		}
 	case attPhasePuttingChunk:
-		if res != nil && res.GetPutImageChunk() != nil {
-			st = res.GetPutImageChunk().GetStatus()
+		if res != nil && res.GetWriteBlobChunk() != nil {
+			st = res.GetWriteBlobChunk().GetStatus()
 		}
 	case attPhaseCompleting:
-		if res != nil && res.GetCompleteImageUpload() != nil {
-			st = res.GetCompleteImageUpload().GetStatus()
+		if res != nil && res.GetCommitBlobWrite() != nil {
+			st = res.GetCommitBlobWrite().GetStatus()
 		}
 	}
 	if st == nil {
@@ -953,17 +952,15 @@ func (c *Core) handleUploadStepSuccess(
 		return
 	}
 
-	if st.MaxChunkBytes > 0 {
-		it.chunkBytes = attachments.ResolveUploadChunkBytes(mgr.maxChunkBytes, st.MaxChunkBytes)
-	} else if it.chunkBytes <= 0 {
-		it.chunkBytes = attachments.ResolveUploadChunkBytes(mgr.maxChunkBytes, 0)
+	if st.BlobChunkBytes > 0 || it.chunkBytes <= 0 {
+		it.chunkBytes = attachments.ResolveBlobChunkBytes(st.BlobChunkBytes, c.machineBlobChunkBytes(it.targetMachineID))
 	}
 
 	// Already COMPLETE or USED?
-	if st.State == v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE || st.State == v1.ImageUploadState_IMAGE_UPLOAD_STATE_USED {
-		remoteID := st.ImageId
+	if st.State == v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE || st.State == v1.BlobWriteState_BLOB_WRITE_STATE_USED {
+		remoteID := st.GetImageId()
 		if it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE {
-			remoteID = st.FileId
+			remoteID = st.GetFileId()
 		}
 		if remoteID == "" {
 			c.failItemWithText(ctx, meta.ownerKind, meta.ownerKey, it, attachments.UploadMissingIDText(), corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED, effects)
@@ -974,7 +971,7 @@ func (c *Core) handleUploadStepSuccess(
 		return
 	}
 
-	// Validate persisted_bytes range & monotonic advance on Put.
+	// Validate persisted_bytes range & monotonic advance on WriteBlobChunk.
 	if meta.step == attPhasePuttingChunk {
 		if !attachments.ValidatePutAdvance(it.pendingChunkOff, it.pendingChunkLen, st.PersistedBytes, it.sizeBytes) {
 			errText := attachments.UploadMadeNoProgressText()
@@ -997,11 +994,15 @@ func (c *Core) handleUploadStepSuccess(
 	if meta.step == attPhaseBegin {
 		it.beginDone = true
 	}
+	wasEmptyChunkSent := it.emptyChunkSent
+	if meta.step == attPhasePuttingChunk && it.sizeBytes == 0 {
+		it.emptyChunkSent = true
+	}
 
 	// Advance persistedBytes & monotonic displayed progress; ONLY reset per-step retry budget
-	// when persisted_bytes genuinely advances (or Begin transitions into the chunk/complete phase).
+	// when persisted_bytes genuinely advances (or Begin / 0-byte WriteBlobChunk transitions phase).
 	prevPersisted := it.persistedBytes
-	advanced := st.PersistedBytes > prevPersisted
+	advanced := st.PersistedBytes > prevPersisted || (it.emptyChunkSent && !wasEmptyChunkSent)
 	it.persistedBytes = st.PersistedBytes
 	ratio, pct := attachments.UploadProgressRatio(it.persistedBytes, it.sizeBytes, false)
 	if ratio > it.progress {
@@ -1013,9 +1014,9 @@ func (c *Core) handleUploadStepSuccess(
 		it.retriedReconnect = false
 	}
 
-	// Handle RECEIVING after Complete (or StatusProbe following an uncertain Complete): poll with backoff!
+	// Handle RECEIVING after CommitBlobWrite (or StatusProbe following an uncertain CommitBlobWrite): poll with backoff!
 	if (meta.step == attPhaseCompleting || (meta.step == attPhaseStatusProbe && it.statusProbeForComplete)) &&
-		st.State == v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING &&
+		st.State == v1.BlobWriteState_BLOB_WRITE_STATE_RECEIVING &&
 		st.PersistedBytes == it.sizeBytes {
 		if it.completePolls >= attachments.UploadCompleteMaxPolls {
 			c.failItemWithText(ctx, meta.ownerKind, meta.ownerKey, it, attachments.UploadStillVerifyingText(), corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED, effects)
@@ -1031,14 +1032,14 @@ func (c *Core) handleUploadStepSuccess(
 	}
 
 	if meta.step == attPhaseCompleting {
-		// Non-COMPLETE, non-RECEIVING-full state after Complete.
+		// Non-COMPLETE, non-RECEIVING-full state after CommitBlobWrite.
 		c.failItemWithText(ctx, meta.ownerKind, meta.ownerKey, it, attachments.UploadIncompleteText(), corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED, effects)
 		c.markDraftDirty(ctx, scope)
 		return
 	}
 
 	it.statusProbeForComplete = false
-	if it.persistedBytes < it.sizeBytes {
+	if it.persistedBytes < it.sizeBytes || (it.sizeBytes == 0 && !it.emptyChunkSent) {
 		c.requestNextUploadChunk(ctx, meta.ownerKind, meta.ownerKey, it, effects)
 	} else {
 		c.submitUploadComplete(ctx, meta.ownerKind, meta.ownerKey, it, effects)
@@ -1066,6 +1067,7 @@ func (c *Core) handleUploadStepFailure(
 		}
 		it.transferID = c.m.sync.NextID(ctx)
 		it.beginDone = false
+		it.emptyChunkSent = false
 		it.persistedBytes = 0
 		it.stepRetries = 0
 		it.completePolls = 0
@@ -1118,16 +1120,7 @@ func (c *Core) handleUploadStepFailure(
 			c.releaseFileUploadGate(meta.ownerKind, meta.ownerKey, it.id)
 			it.state = corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT
 			it.phase = attPhaseWaitingReconnect
-			nowMono := c.m.sync.MonoMs()
-			it.reconnectDeadlineMonoMs = nowMono + attachments.UploadReconnectWindowMs
-			delay := attachments.UploadReconnectWindowMs
-			if netReady {
-				it.reconnectNotBeforeMs = nowMono + attachments.UploadOnlineJitterMs
-				delay = attachments.UploadOnlineJitterMs
-			} else {
-				it.reconnectNotBeforeMs = nowMono
-			}
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(meta.ownerKind, meta.ownerKey, it.id), delay)
+			enterBlobReconnectWait(ctx, c.m.sync, &it.reconnect, netReady, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(meta.ownerKind, meta.ownerKey, it.id))
 			c.markDraftDirty(ctx, scope)
 			return
 		}
@@ -1163,6 +1156,7 @@ func (c *Core) completeItemUpload(
 ) {
 	c.releaseFileUploadGate(ownerKind, ownerKey, it.id)
 	c.abandonUploadComplete(ctx, it.targetMachineID, it.transferID, false)
+	it.reconnect.Clear()
 	it.state = corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY
 	it.phase = attPhaseIdle
 	it.remoteID = remoteID
@@ -1203,19 +1197,14 @@ func (c *Core) failItem(
 ) {
 	c.releaseFileUploadGate(ownerKind, ownerKey, it.id)
 	c.abandonUploadComplete(ctx, it.targetMachineID, it.transferID, it.phase == attPhaseCompleting)
-	if it.activeReqID != "" {
-		delete(c.m.attachments.reqToUpload, it.activeReqID)
-		if ctx != nil {
-			c.m.sync.CancelCommand(ctx, it.activeReqID)
-		}
-		it.activeReqID = ""
-	}
+	c.m.attachments.inFlightReqs.cancel(ctx, c.m.sync, &it.activeReqID)
 	if it.activeOpID != 0 {
 		delete(c.m.attachments.readOpToMeta, it.activeOpID)
 		it.activeOpID = 0
 	}
+	tk := uploadTimerKey(ownerKind, ownerKey, it.id)
+	clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 	if ctx != nil {
-		tk := uploadTimerKey(ownerKind, ownerKey, it.id)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL, tk)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 	}
@@ -1275,17 +1264,10 @@ func (c *Core) pauseUploadItem(ctx *sync.StepContext, ownerKind uint8, ownerKey 
 	mgr := c.m.attachments
 	// Bump generation so late RPCs/chunk reads are dropped, while preserving transferID & persistedBytes!
 	it.generation++
-	if it.activeReqID != "" {
-		reqID := it.activeReqID
-		it.activeReqID = ""
-		delete(mgr.reqToUpload, reqID)
-		if ctx != nil {
-			if it.phase == attPhaseCompleting {
-				c.abandonUploadComplete(ctx, it.targetMachineID, it.transferID, true)
-			}
-			c.m.sync.CancelCommand(ctx, reqID)
-		}
+	if it.activeReqID != "" && ctx != nil && it.phase == attPhaseCompleting {
+		c.abandonUploadComplete(ctx, it.targetMachineID, it.transferID, true)
 	}
+	mgr.inFlightReqs.cancel(ctx, c.m.sync, &it.activeReqID)
 	if it.activeOpID != 0 {
 		delete(mgr.readOpToMeta, it.activeOpID)
 		if mgr.activePrepareOpID == it.activeOpID {
@@ -1293,8 +1275,9 @@ func (c *Core) pauseUploadItem(ctx *sync.StepContext, ownerKind uint8, ownerKey 
 		}
 		it.activeOpID = 0
 	}
+	tk := uploadTimerKey(ownerKind, ownerKey, it.id)
+	clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 	if ctx != nil {
-		tk := uploadTimerKey(ownerKind, ownerKey, it.id)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL, tk)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 	}
@@ -1329,6 +1312,7 @@ func (c *Core) handleAttachmentResumeUpload(ctx *sync.StepContext, act *corev1.A
 		c.invalidateItem(ctx, attOwnerDraft, d.key, it, true, &effects)
 	} else {
 		tk := uploadTimerKey(attOwnerDraft, d.key, it.id)
+		clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, tk)
 		it.retriedReconnect = false
 		it.phase = attPhaseIdle
@@ -1364,16 +1348,15 @@ func (c *Core) handleUploadReconnectTimer(ctx *sync.StepContext, timerKey string
 		return nil
 	}
 	var effects []*corev1.Effect
-	nowMono := c.m.sync.MonoMs()
 	if c.uploadNetworkReady(machineID) {
+		it.reconnect.Clear()
 		it.phase = attPhaseIdle
 		c.startItemPipeline(ctx, ownerKind, ownerKey, scope, machineID, original, it, &effects)
 		c.pumpAttachmentQueues(ctx, &effects)
 		c.markDraftDirty(ctx, scope)
 		return effects
 	}
-	if nowMono < it.reconnectDeadlineMonoMs {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, timerKey, it.reconnectDeadlineMonoMs-nowMono)
+	if rescheduleOrExpireBlobReconnect(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, timerKey) {
 		return nil
 	}
 	// 30s reconnect window expired -> fail item (keeping transferID/persistedBytes until user retries).
@@ -1602,8 +1585,8 @@ func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.Dirty
 					woke = true
 					continue
 				}
-				if it.phase == attPhaseWaitingReconnect && netReady && nowMono >= it.reconnectNotBeforeMs && nowMono <= it.reconnectDeadlineMonoMs {
-					c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerDraft, d.key, it.id))
+				if it.phase == attPhaseWaitingReconnect && netReady && it.reconnect.CanWakeOnOnline(nowMono) {
+					clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerDraft, d.key, it.id))
 					it.phase = attPhaseIdle
 					c.startItemPipeline(ctx, attOwnerDraft, d.key, d.scope, machineID, d.original, it, &localEffects)
 					woke = true
@@ -1645,8 +1628,8 @@ func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.Dirty
 					c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
 					continue
 				}
-				if it.phase == attPhaseWaitingReconnect && nowMono >= it.reconnectNotBeforeMs && nowMono <= it.reconnectDeadlineMonoMs {
-					c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerResend, job.newRequestID, it.id))
+				if it.phase == attPhaseWaitingReconnect && it.reconnect.CanWakeOnOnline(nowMono) {
+					clearBlobReconnectWait(ctx, c.m.sync, &it.reconnect, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT, uploadTimerKey(attOwnerResend, job.newRequestID, it.id))
 					it.phase = attPhaseIdle
 					c.startItemPipeline(ctx, attOwnerResend, job.newRequestID, scope, job.machineID, job.original, it, &localEffects)
 				}

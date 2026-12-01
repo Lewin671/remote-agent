@@ -198,7 +198,7 @@ public interface ImageRefOrBuilder extends
 
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *
@@ -208,7 +208,7 @@ public interface ImageRefOrBuilder extends
   java.lang.String getUploadId();
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *

@@ -1156,7 +1156,7 @@ public struct PBImageRef: @unchecked Sendable {
     set {_uniqueStorage()._previewHeight = newValue}
   }
 
-  /// For an image sent from a client: the image ID CompleteImageUpload
+  /// For an image sent from a client: the image ID CommitBlobWrite
   /// returned, so the sender can match its local thumbnail.
   public var uploadID: String {
     get {return _storage._uploadID}
@@ -1377,7 +1377,7 @@ public struct PBToolCall: Sendable {
   public var backgroundID: String = String()
 
   /// Files the agent offered to the user with this call (the remote_agent
-  /// MCP's send_file). Clients fetch them with GetSharedFileChunk while the
+  /// MCP's send_file). Clients fetch them with ReadBlobChunk while the
   /// machine is online.
   public var sharedFiles: [PBSharedFile] = []
 

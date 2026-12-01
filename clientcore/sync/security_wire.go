@@ -1939,6 +1939,9 @@ func (e *Engine) sealAndEmitCommandAttempt(ctx *StepContext, prep *PreparedComma
 	}
 	prep.Sealing = true
 	prep.SealingRetry = retryOfUnknown
+	// SealEnvelopeTag unconditionally seals with Header.Compression == 0 (raw = true);
+	// WriteBlobChunk (devicesec.IsRawCommand) therefore carries uncompressed constant-size chunks.
+	_ = devicesec.IsRawCommand(prep.Command)
 	tag := e.allocSecOp(&pendingSecOp{kind: secOpSealCmd, prep: prep})
 	effs := e.secEngine.SealEnvelopeTag(
 		e.nowMs, devicesec.Command, prep.MachineID, prep.SessionID, prep.RequestID,
@@ -2032,10 +2035,10 @@ func (e *Engine) finishOpenCmdOutcome(stepCtx *StepContext, op *pendingSecOp, re
 	}
 	evCopy.Signed, evCopy.HashesMatch, evCopy.OuterMatchesInner, evCopy.Result = true, hashesMatch, outerMatchesInner, res
 	if evCopy.ObservedBytes == 0 {
-		if pic := prep.Command.GetPutImageChunk(); pic != nil {
-			evCopy.ObservedBytes = int64(len(pic.Data))
-		} else if fc := res.GetGetSharedFileChunk(); fc != nil {
-			evCopy.ObservedBytes = int64(len(fc.Data))
+		if wbc := prep.Command.GetWriteBlobChunk(); wbc != nil {
+			evCopy.ObservedBytes = int64(len(wbc.Data))
+		} else if rbc := res.GetReadBlobChunk(); rbc != nil {
+			evCopy.ObservedBytes = int64(len(rbc.Data))
 		}
 	}
 	if evCopy.RouteWasDirect {

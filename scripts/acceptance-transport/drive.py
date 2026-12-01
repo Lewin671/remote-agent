@@ -12,7 +12,7 @@ def api(path, **data):
         return json.load(f)
 def rpc(cli, sid, label, kind, value, *, cut=False, failure=False):
     value = dict(value)
-    if sid and kind not in ('createSession','listModels','getMachineStatus','getSettings'):
+    if sid and kind not in ('createSession','listModels','getMachineStatus','getSettings','readBlobChunk'):
         value.setdefault('sessionId',sid)
     out=api('/rpc', Label=label,CLI=cli,Session=sid,Command={kind:value},Cut=cut)
     print(cli,label,'code='+out.get('code','missing'),'unknown='+str(out.get('unknown')),'signed='+str(out.get('signed')),'cut='+str(out.get('cutVerified',False)),flush=True)

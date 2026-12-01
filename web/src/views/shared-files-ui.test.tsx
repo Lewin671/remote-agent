@@ -142,7 +142,7 @@ it("renders Core shared-file card states, middle filename split, and reacts to C
   const hold = new Promise<void>((res) => {
     holdResolve = res;
   });
-  vi.spyOn(r, "getSharedFileChunk").mockImplementation(async () => {
+  vi.spyOn(r, "readBlobChunk").mockImplementation(async () => {
     await hold;
     return { data: new Uint8Array(CHUNK_BYTES), totalBytes: 25_480_397n };
   });
@@ -219,7 +219,7 @@ it("handles click download/pause/open via Core ViewModel and renders video previ
   const hold = new Promise<void>((res) => {
     holdResolve = res;
   });
-  vi.spyOn(r, "getSharedFileChunk").mockImplementation(async () => {
+  vi.spyOn(r, "readBlobChunk").mockImplementation(async () => {
     await hold;
     return { data: new Uint8Array(CHUNK_BYTES), totalBytes: 25_480_397n };
   });

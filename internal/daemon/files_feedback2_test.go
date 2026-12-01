@@ -122,11 +122,11 @@ func TestGCResyncsCompletionRecordBeforeDeletingRetainedPart(t *testing.T) {
 	u := newUploads(root)
 	data := []byte("durable")
 	sum := sha256.Sum256(data)
-	_, err := u.begin(&pb.BeginImageUploadRequest{TransferId: tid, FileName: "durable.bin", TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
+	_, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("durable.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = u.put(&pb.PutImageChunkRequest{TransferId: tid, Data: data}, "phone")
+	_, err = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestGCResyncsCompletionRecordBeforeDeletingRetainedPart(t *testing.T) {
 		}
 		return syncDir(dir)
 	}
-	if _, err := u.complete(tid, "phone"); !fileReplaced(err) {
+	if _, err := u.commit(tid, "phone"); !fileReplaced(err) {
 		t.Fatal(err)
 	}
 	before := attempts

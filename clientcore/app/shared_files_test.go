@@ -98,8 +98,8 @@ func newSFHarness(t *testing.T, chunkBytes int32, files ...*v1.SharedFile) *sfHa
 							Home:            "/Users/me",
 							ProtocolVersion: 18,
 							Capabilities: &v1.MachineCapabilities{
-								SharedFiles:          true,
-								SharedFileChunkBytes: chunkBytes,
+								SharedFiles:    true,
+								BlobChunkBytes: uint32(chunkBytes),
 							},
 						}),
 					},
@@ -187,12 +187,12 @@ func findInspectDisk(b *corev1.EffectBatch) *corev1.SharedFileInspectDiskEffect 
 	return nil
 }
 
-func findDispatchChunk(b *corev1.EffectBatch) (*corev1.DispatchCommandEffect, *v1.GetSharedFileChunkRequest) {
+func findDispatchChunk(b *corev1.EffectBatch) (*corev1.DispatchCommandEffect, *v1.ReadBlobChunkRequest) {
 	for _, ef := range b.GetEffects() {
 		if dc := ef.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(dc.GetCommandBytes(), &cmd); err == nil && cmd.GetGetSharedFileChunk() != nil {
-				return dc, cmd.GetGetSharedFileChunk()
+			if err := proto.Unmarshal(dc.GetCommandBytes(), &cmd); err == nil && cmd.GetReadBlobChunk() != nil {
+				return dc, cmd.GetReadBlobChunk()
 			}
 		}
 	}
@@ -279,8 +279,8 @@ func (h *sfHarness) deliverChunkOK(dc *corev1.DispatchCommandEffect, data []byte
 					Outcome:         "executed",
 					Reason:          "executed",
 					ResultAvailable: true,
-					Kind: &v1.CommandResult_GetSharedFileChunk{
-						GetSharedFileChunk: &v1.GetSharedFileChunkResponse{
+					Kind: &v1.CommandResult_ReadBlobChunk{
+						ReadBlobChunk: &v1.ReadBlobChunkResponse{
 							Data:       data,
 							TotalBytes: sfUint64(totalBytes),
 						},
@@ -336,8 +336,8 @@ func (h *sfHarness) setMachineOnline(online bool) *corev1.EffectBatch {
 			Home:            "/Users/me",
 			ProtocolVersion: 18,
 			Capabilities: &v1.MachineCapabilities{
-				SharedFiles:          true,
-				SharedFileChunkBytes: h.chunkBytes,
+				SharedFiles:    true,
+				BlobChunkBytes: uint32(h.chunkBytes),
 			},
 		})),
 	})
@@ -623,8 +623,8 @@ func TestSharedFileDownloadZeroByteAndChunkValidation(t *testing.T) {
 							Outcome:         "executed",
 							Reason:          "executed",
 							ResultAvailable: true,
-							Kind: &v1.CommandResult_GetSharedFileChunk{
-								GetSharedFileChunk: &v1.GetSharedFileChunkResponse{
+							Kind: &v1.CommandResult_ReadBlobChunk{
+								ReadBlobChunk: &v1.ReadBlobChunkResponse{
 									Data:       tc.chunkData,
 									TotalBytes: tc.respTotalBytes,
 								},
@@ -1064,7 +1064,7 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 						Outcome:         "executed",
 						Reason:          "executed",
 						ResultAvailable: true,
-						// Kind deliberately nil (missing GetSharedFileChunk payload)
+						// Kind deliberately nil (missing ReadBlobChunk payload)
 					}),
 				},
 			}}},
@@ -1371,7 +1371,10 @@ func TestSharedFileDownloadLocalCacheMaxBytesCap(t *testing.T) {
 		})
 		for off := int64(0); off < size; off += int64(block) {
 			dc, _ := findDispatchChunk(eff)
-			eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{4}, int(block)), uint64(size))
+			realLen := min(int64(block), size-off)
+			padded := make([]byte, block)
+			copy(padded, bytes.Repeat([]byte{4}, int(realLen)))
+			eff = h.deliverChunkOK(dc, padded, uint64(size))
 			wc := findWriteChunk(eff)
 			eff = h.dispatch(&corev1.Event{
 				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{

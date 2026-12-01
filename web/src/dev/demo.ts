@@ -59,9 +59,10 @@ import {
   type Event,
 } from "../gen/remoteagent/v1/event_pb";
 import {
+  BlobKind,
+  BlobWriteState,
+  BlobWriteStatusSchema,
   DaemonSettingsSchema,
-  ImageUploadState,
-  ImageUploadStatusSchema,
   ListModelsResponseSchema,
   SessionSchema,
   UsageRangePreset,
@@ -1831,19 +1832,28 @@ export class DemoRemote extends Remote {
       const cmd = fromBinary(CommandSchema, eff.commandBytes).kind;
       const slot = eff.requestId ? new RequestSlot(eff.requestId, Date.now() + 30_000) : undefined;
       const isMachineUpload =
-        cmd.case === "beginImageUpload" ||
-        cmd.case === "putImageChunk" ||
-        cmd.case === "getImageUploadStatus" ||
-        cmd.case === "completeImageUpload" ||
-        cmd.case === "abortImageUpload";
+        cmd.case === "beginBlobWrite" ||
+        cmd.case === "writeBlobChunk" ||
+        cmd.case === "getBlobWriteStatus" ||
+        cmd.case === "commitBlobWrite" ||
+        cmd.case === "abortBlobWrite";
       const result = !eff.sessionId && cmd.case === "listModels" && this.listModels !== DemoRemote.prototype.listModels
         ? create(CommandResultSchema, { kind: { case: "listModels", value: await this.listModels(eff.machineId, cmd.value.agent, true) } })
         : !eff.sessionId && cmd.case === "getSettings" && this.settings !== DemoRemote.prototype.settings
           ? create(CommandResultSchema, { kind: { case: "getSettings", value: { settings: await this.settings(eff.machineId, true) } } })
           : eff.sessionId && cmd.case === "getLiveSnapshot"
             ? this.liveSnapshotResult(eff.sessionId)
-            : eff.sessionId && cmd.case === "getSharedFileChunk"
-              ? create(CommandResultSchema, { kind: { case: "getSharedFileChunk", value: await this.getSharedFileChunk(eff.sessionId, cmd.value.fileId, cmd.value.offset) } })
+            : cmd.case === "readBlobChunk"
+              ? create(CommandResultSchema, {
+                  kind: {
+                    case: "readBlobChunk",
+                    value: await this.readBlobChunk(
+                      cmd.value.source?.source.case === "sharedFile" ? cmd.value.source.source.value.sessionId : eff.sessionId,
+                      cmd.value.source?.source.case === "sharedFile" ? cmd.value.source.source.value.fileId : "",
+                      cmd.value.offset,
+                    ),
+                  },
+                })
               : isMachineUpload || !eff.sessionId
                 ? await this.machineCommand(eff.machineId, cmd, slot)
                 : await this.command(eff.sessionId, cmd, slot);
@@ -2271,14 +2281,14 @@ export class DemoRemote extends Remote {
     const mac = this.demoMachines.get("mac");
     if (mac?.meta?.capabilities) {
       mac.meta.capabilities.sharedFiles = true;
-      mac.meta.capabilities.sharedFileChunkBytes = 786432;
+      mac.meta.capabilities.blobChunkBytes = 786432;
     }
     const mini = this.demoMachines.get("mini");
     if (mini) {
       mini.meta ??= create(MachineMetaSchema, { hostname: "Mac mini", capabilities: {} });
       mini.meta.capabilities ??= create(MachineMetaSchema, { capabilities: {} }).capabilities!;
       mini.meta.capabilities.sharedFiles = true;
-      mini.meta.capabilities.sharedFileChunkBytes = 786432;
+      mini.meta.capabilities.blobChunkBytes = 786432;
     }
 
     const demoMp4B64 =
@@ -2426,7 +2436,7 @@ export class DemoRemote extends Remote {
     this.sharedFileStore.seedCompleted("s-sf-multi", "sf-m-1", pngBlob);
   }
 
-  async getSharedFileChunk(sid: string, fileId: string, offset: bigint) {
+  async readBlobChunk(sid: string, fileId: string, offset: bigint) {
     await this.pause(240);
     if (!getCoreHost(this).viewConnection().connected) {
       const OfflineErr = CommandError;
@@ -2437,7 +2447,8 @@ export class DemoRemote extends Remote {
     );
     const file = ev?.kind.case === "toolCall" ? ev.kind.value.sharedFiles.find((f) => f.fileId === fileId) : undefined;
     const total = file?.sizeBytes ?? 1024n;
-    const chunkBytes = 786432;
+    const mid = this.demoSessions.get(sid)?.machineId ?? "mac";
+    const chunkBytes = this.demoMachines.get(mid)?.meta?.capabilities?.blobChunkBytes || 786432;
     const data = new Uint8Array(chunkBytes);
     const end = Math.min(Number(total), Number(offset) + chunkBytes);
     for (let i = Number(offset); i < end; i++) data[i - Number(offset)] = i % 251;
@@ -2663,7 +2674,7 @@ export class DemoRemote extends Remote {
           fileUpload: this.opts.has("files"),
           maxImagesPerMessage: 6,
           maxUploadBytes: 20n * 1024n * 1024n,
-          maxChunkBytes: 786432,
+          blobChunkBytes: 786432,
           approvalAlways: true,
           cliSwitches: true,
           usageStats: this.opts.get("usage") !== "old",
@@ -2688,7 +2699,7 @@ export class DemoRemote extends Remote {
             imageUpload: true,
           fileUpload: this.opts.has("files"),
             maxImagesPerMessage: 6,
-            maxChunkBytes: 786432,
+            blobChunkBytes: 786432,
             approvalAlways: true,
           },
         });
@@ -3438,10 +3449,11 @@ export class DemoRemote extends Remote {
       return encode(next);
     }
     switch (cmd.case) {
-      case "beginImageUpload": {
+      case "beginBlobWrite": {
         const req = cmd.value;
+        const fileName = req.target?.target.case === "attachmentFile" ? req.target.target.value.fileName : "";
         const up = {
-          fileName: req.fileName ?? "",
+          fileName,
           totalBytes: req.totalBytes,
           persistedBytes: 0n,
           imageId: "",
@@ -3452,21 +3464,22 @@ export class DemoRemote extends Remote {
         this.demoUploads.set(req.transferId, up);
         return create(CommandResultSchema, {
           kind: {
-            case: "beginImageUpload",
+            case: "beginBlobWrite",
             value: {
-              status: create(ImageUploadStatusSchema, {
+              status: create(BlobWriteStatusSchema, {
                 transferId: req.transferId,
-                state: ImageUploadState.RECEIVING,
+                kind: fileName ? BlobKind.ATTACHMENT_FILE : BlobKind.ATTACHMENT_IMAGE,
+                state: BlobWriteState.RECEIVING,
                 persistedBytes: 0n,
                 totalBytes: req.totalBytes,
-                maxChunkBytes: 768 * 1024,
+                blobChunkBytes: 768 * 1024,
                 expiresMs: up.expiresMs,
               }),
             },
           },
         });
       }
-      case "putImageChunk": {
+      case "writeBlobChunk": {
         const req = cmd.value;
         const up = this.demoUploads.get(req.transferId);
         if (!up) throw new CommandError("not_found", "upload not found", true);
@@ -3474,43 +3487,49 @@ export class DemoRemote extends Remote {
         if (end > up.persistedBytes) up.persistedBytes = end > up.totalBytes ? up.totalBytes : end;
         return create(CommandResultSchema, {
           kind: {
-            case: "putImageChunk",
+            case: "writeBlobChunk",
             value: {
-              status: create(ImageUploadStatusSchema, {
+              status: create(BlobWriteStatusSchema, {
                 transferId: req.transferId,
-                state: ImageUploadState.RECEIVING,
+                kind: up.fileName ? BlobKind.ATTACHMENT_FILE : BlobKind.ATTACHMENT_IMAGE,
+                state: BlobWriteState.RECEIVING,
                 persistedBytes: up.persistedBytes,
                 totalBytes: up.totalBytes,
-                maxChunkBytes: 768 * 1024,
+                blobChunkBytes: 768 * 1024,
                 expiresMs: up.expiresMs,
               }),
             },
           },
         });
       }
-      case "getImageUploadStatus": {
+      case "getBlobWriteStatus": {
         const req = cmd.value;
         const up = this.demoUploads.get(req.transferId);
         if (!up) throw new CommandError("not_found", "upload not found", true);
+        const committed = up.fileId
+          ? ({ case: "fileId", value: up.fileId } as const)
+          : up.imageId
+            ? ({ case: "imageId", value: up.imageId } as const)
+            : ({ case: undefined } as const);
         return create(CommandResultSchema, {
           kind: {
-            case: "getImageUploadStatus",
+            case: "getBlobWriteStatus",
             value: {
-              status: create(ImageUploadStatusSchema, {
+              status: create(BlobWriteStatusSchema, {
                 transferId: req.transferId,
-                state: up.completed ? ImageUploadState.COMPLETE : ImageUploadState.RECEIVING,
+                kind: up.fileName ? BlobKind.ATTACHMENT_FILE : BlobKind.ATTACHMENT_IMAGE,
+                state: up.completed ? BlobWriteState.COMPLETE : BlobWriteState.RECEIVING,
                 persistedBytes: up.persistedBytes,
                 totalBytes: up.totalBytes,
-                maxChunkBytes: 768 * 1024,
-                imageId: up.imageId,
-                fileId: up.fileId,
+                blobChunkBytes: 768 * 1024,
+                committed,
                 expiresMs: up.expiresMs,
               }),
             },
           },
         });
       }
-      case "completeImageUpload": {
+      case "commitBlobWrite": {
         const req = cmd.value;
         const up = this.demoUploads.get(req.transferId);
         if (!up) throw new CommandError("not_found", "upload not found", true);
@@ -3518,28 +3537,31 @@ export class DemoRemote extends Remote {
         up.completed = true;
         if (up.fileName) up.fileId = "file-" + id;
         else up.imageId = "img-" + id;
+        const committed = up.fileId
+          ? ({ case: "fileId", value: up.fileId } as const)
+          : ({ case: "imageId", value: up.imageId } as const);
         return create(CommandResultSchema, {
           kind: {
-            case: "completeImageUpload",
+            case: "commitBlobWrite",
             value: {
-              status: create(ImageUploadStatusSchema, {
+              status: create(BlobWriteStatusSchema, {
                 transferId: req.transferId,
-                state: ImageUploadState.COMPLETE,
+                kind: up.fileName ? BlobKind.ATTACHMENT_FILE : BlobKind.ATTACHMENT_IMAGE,
+                state: BlobWriteState.COMPLETE,
                 persistedBytes: up.totalBytes,
                 totalBytes: up.totalBytes,
-                maxChunkBytes: 768 * 1024,
-                imageId: up.imageId,
-                fileId: up.fileId,
+                blobChunkBytes: 768 * 1024,
+                committed,
                 expiresMs: up.expiresMs,
               }),
             },
           },
         });
       }
-      case "abortImageUpload": {
+      case "abortBlobWrite": {
         this.demoUploads.delete(cmd.value.transferId);
         return create(CommandResultSchema, {
-          kind: { case: "abortImageUpload", value: {} },
+          kind: { case: "abortBlobWrite", value: {} },
         });
       }
       case "listModels":

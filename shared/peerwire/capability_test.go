@@ -26,7 +26,7 @@ func TestCapabilitySnapshotVectors(t *testing.T) {
 	codec := fixtureCodec()
 	file := "../../testdata/transport/wire/capability-snapshot.json"
 	if os.Getenv("RA_WRITE_SNAPSHOT_VECTORS") == "1" {
-		caps := &pb.MachineCapabilities{ImageUpload: true, MaxImagesPerMessage: 8, MaxUploadBytes: 32 << 20, MaxChunkBytes: 768 << 10, UploadFormats: []pb.ImageFormat{1, 2, 3, 4}, ApprovalAlways: true, ScheduledTasks: true, FileUpload: true, MaxFileUploadBytes: 64 << 20, MaxFilesPerMessage: 8, SharedFiles: true, MaxSharedFileBytes: 512 << 20, SharedFileChunkBytes: 768 << 10, MachineStatus: true}
+		caps := &pb.MachineCapabilities{ImageUpload: true, MaxImagesPerMessage: 8, MaxUploadBytes: 32 << 20, UploadFormats: []pb.ImageFormat{1, 2, 3, 4}, ApprovalAlways: true, ScheduledTasks: true, FileUpload: true, MaxFileUploadBytes: 64 << 20, MaxFilesPerMessage: 8, SharedFiles: true, MaxSharedFileBytes: 512 << 20, MachineStatus: true, BlobChunkBytes: 768 << 10}
 		var rows []snapshotVector
 		for _, name := range []string{"full", "expired", "over_60_seconds", "wrong_head", "wrong_account", "old_instance", "missing_capabilities"} {
 			c := NewContext(a.Public, b.Public, Hash([]byte("snapshot-connection"))[:16], 0, 1, 14, now, 2, false)
@@ -286,6 +286,8 @@ func TestCapabilitySnapshotAllFieldsRoundTrip(t *testing.T) {
 			rm.Set(fd, protoreflect.ValueOfBool(true))
 		case protoreflect.Int32Kind:
 			rm.Set(fd, protoreflect.ValueOfInt32(int32(fd.Number())*8))
+		case protoreflect.Uint32Kind:
+			rm.Set(fd, protoreflect.ValueOfUint32(uint32(fd.Number())*8))
 		case protoreflect.Int64Kind:
 			rm.Set(fd, protoreflect.ValueOfInt64(int64(fd.Number())<<20))
 		default:

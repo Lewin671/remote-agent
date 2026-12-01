@@ -655,57 +655,47 @@ func isDualSendCommand(prep *PreparedCommand) bool {
 	return prep.RouteHint == corev1.CommandRouteHint_COMMAND_ROUTE_HINT_NORMAL
 }
 
-func (e *Engine) trackCommandTransferLifecycle(cmd *v1.Command, machineID string) {
-	if cmd == nil || e.transportCoord == nil {
-		return
-	}
-	switch k := cmd.Kind.(type) {
-	case *v1.Command_BeginImageUpload:
-		if k.BeginImageUpload != nil && k.BeginImageUpload.TransferId != "" {
-			e.transportCoord.BeginTransfer(machineID, k.BeginImageUpload.TransferId, k.BeginImageUpload.FileName != "")
-		}
-	case *v1.Command_CompleteImageUpload:
-		if k.CompleteImageUpload != nil && k.CompleteImageUpload.TransferId != "" {
-			e.transportCoord.EndTransfer(machineID, k.CompleteImageUpload.TransferId)
-		}
-	case *v1.Command_AbortImageUpload:
-		if k.AbortImageUpload != nil && k.AbortImageUpload.TransferId != "" {
-			e.transportCoord.EndTransfer(machineID, k.AbortImageUpload.TransferId)
-		}
-	}
-}
-
 func (e *Engine) commandTransportHint(prep *PreparedCommand) (transport.Hint, bool) {
 	if prep == nil || prep.Command == nil || e.transportCoord == nil {
 		return transport.Hint{}, false
 	}
 	switch k := prep.Command.Kind.(type) {
-	case *v1.Command_GetSharedFileChunk:
-		if k.GetSharedFileChunk == nil {
+	case *v1.Command_ReadBlobChunk:
+		if k.ReadBlobChunk == nil {
 			return transport.Hint{}, false
 		}
 		fileKey := prep.BulkFileKey
 		if fileKey == "" {
-			fileKey = k.GetSharedFileChunk.SessionId + "/" + k.GetSharedFileChunk.FileId
+			if sf := k.ReadBlobChunk.GetSource().GetSharedFile(); sf != nil {
+				fileKey = sf.SessionId + "/" + sf.FileId
+			}
+		}
+		if fileKey == "" {
+			return transport.Hint{}, false
 		}
 		return transport.Hint{
 			Use:   transport.UseBulk,
 			File:  fileKey,
 			Bytes: prep.BulkBytes,
 		}, true
-	case *v1.Command_PutImageChunk:
-		if k.PutImageChunk == nil {
+	case *v1.Command_WriteBlobChunk:
+		if k.WriteBlobChunk == nil || k.WriteBlobChunk.TransferId == "" {
 			return transport.Hint{}, false
 		}
-		u, ok := e.transportCoord.TransferUploadKind(prep.MachineID, k.PutImageChunk.TransferId)
-		if !ok {
+		var u transport.Upload
+		switch k.WriteBlobChunk.Kind {
+		case v1.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE:
+			u = transport.UploadImage
+		case v1.BlobKind_BLOB_KIND_ATTACHMENT_FILE:
+			u = transport.UploadFile
+		default:
 			return transport.Hint{}, false
 		}
 		return transport.Hint{
 			Use:    transport.UseBulk,
-			File:   k.PutImageChunk.TransferId,
+			File:   k.WriteBlobChunk.TransferId,
 			Upload: u,
-			Bytes:  int64(len(k.PutImageChunk.Data)),
+			Bytes:  int64(len(k.WriteBlobChunk.Data)),
 		}, true
 	default:
 		if prep.RouteHint == corev1.CommandRouteHint_COMMAND_ROUTE_HINT_READ {

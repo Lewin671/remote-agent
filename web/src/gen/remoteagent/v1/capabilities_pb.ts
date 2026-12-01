@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/v1/capabilities.proto.
  */
 export const file_remoteagent_v1_capabilities: GenFile = /*@__PURE__*/
-  fileDesc("CiFyZW1vdGVhZ2VudC92MS9jYXBhYmlsaXRpZXMucHJvdG8SDnJlbW90ZWFnZW50LnYxIooEChNNYWNoaW5lQ2FwYWJpbGl0aWVzEhQKDGltYWdlX3VwbG9hZBgCIAEoCBIeChZtYXhfaW1hZ2VzX3Blcl9tZXNzYWdlGAMgASgFEhgKEG1heF91cGxvYWRfYnl0ZXMYBCABKAMSFwoPbWF4X2NodW5rX2J5dGVzGAUgASgFEjMKDnVwbG9hZF9mb3JtYXRzGAYgAygOMhsucmVtb3RlYWdlbnQudjEuSW1hZ2VGb3JtYXQSFwoPYXBwcm92YWxfYWx3YXlzGAogASgIEhcKD3NjaGVkdWxlZF90YXNrcxgMIAEoCBITCgtmaWxlX3VwbG9hZBgNIAEoCBIdChVtYXhfZmlsZV91cGxvYWRfYnl0ZXMYDiABKAMSHQoVbWF4X2ZpbGVzX3Blcl9tZXNzYWdlGA8gASgFEhQKDHNoYXJlZF9maWxlcxgQIAEoCBIdChVtYXhfc2hhcmVkX2ZpbGVfYnl0ZXMYESABKAMSHwoXc2hhcmVkX2ZpbGVfY2h1bmtfYnl0ZXMYEiABKAUSFgoObWFjaGluZV9zdGF0dXMYEyABKAgSEwoLdXNhZ2Vfc3RhdHMYFCABKAgSFAoMY2xpX3N3aXRjaGVzGBUgASgIEhkKEXNlc3Npb25fc25hcHNob3RzGBYgASgISgQIARACSgQIBxAISgQICBAJSgQICRAKSgQICxAMYgZwcm90bzM", [file_remoteagent_v1_event]);
+  fileDesc("CiFyZW1vdGVhZ2VudC92MS9jYXBhYmlsaXRpZXMucHJvdG8SDnJlbW90ZWFnZW50LnYxIqAEChNNYWNoaW5lQ2FwYWJpbGl0aWVzEhQKDGltYWdlX3VwbG9hZBgCIAEoCBIeChZtYXhfaW1hZ2VzX3Blcl9tZXNzYWdlGAMgASgFEhgKEG1heF91cGxvYWRfYnl0ZXMYBCABKAMSMwoOdXBsb2FkX2Zvcm1hdHMYBiADKA4yGy5yZW1vdGVhZ2VudC52MS5JbWFnZUZvcm1hdBIXCg9hcHByb3ZhbF9hbHdheXMYCiABKAgSFwoPc2NoZWR1bGVkX3Rhc2tzGAwgASgIEhMKC2ZpbGVfdXBsb2FkGA0gASgIEh0KFW1heF9maWxlX3VwbG9hZF9ieXRlcxgOIAEoAxIdChVtYXhfZmlsZXNfcGVyX21lc3NhZ2UYDyABKAUSFAoMc2hhcmVkX2ZpbGVzGBAgASgIEh0KFW1heF9zaGFyZWRfZmlsZV9ieXRlcxgRIAEoAxIWCg5tYWNoaW5lX3N0YXR1cxgTIAEoCBITCgt1c2FnZV9zdGF0cxgUIAEoCBIUCgxjbGlfc3dpdGNoZXMYFSABKAgSGQoRc2Vzc2lvbl9zbmFwc2hvdHMYFiABKAgSGAoQYmxvYl9jaHVua19ieXRlcxgXIAEoDUoECAEQAkoECAUQBkoECAcQCEoECAgQCUoECAkQCkoECAsQDEoECBIQE1IPbWF4X2NodW5rX2J5dGVzUhdzaGFyZWRfZmlsZV9jaHVua19ieXRlc2IGcHJvdG8z", [file_remoteagent_v1_event]);
 
 /**
  * @generated from message remoteagent.v1.MachineCapabilities
@@ -32,21 +32,14 @@ export type MachineCapabilities = Message<"remoteagent.v1.MachineCapabilities"> 
   maxImagesPerMessage: number;
 
   /**
-   * Largest image BeginImageUpload accepts.
+   * Largest image BeginBlobWrite accepts.
    *
    * @generated from field: int64 max_upload_bytes = 4;
    */
   maxUploadBytes: bigint;
 
   /**
-   * Largest data in one PutImageChunk.
-   *
-   * @generated from field: int32 max_chunk_bytes = 5;
-   */
-  maxChunkBytes: number;
-
-  /**
-   * Formats BeginImageUpload accepts.
+   * Formats BeginBlobWrite accepts for attachment images.
    *
    * @generated from field: repeated remoteagent.v1.ImageFormat upload_formats = 6;
    */
@@ -83,7 +76,7 @@ export type MachineCapabilities = Message<"remoteagent.v1.MachineCapabilities"> 
 
   /**
    * Files the agent offers (ToolCall.shared_files) can be fetched with
-   * GetSharedFileChunk.
+   * ReadBlobChunk.
    *
    * @generated from field: bool shared_files = 16;
    */
@@ -93,13 +86,6 @@ export type MachineCapabilities = Message<"remoteagent.v1.MachineCapabilities"> 
    * @generated from field: int64 max_shared_file_bytes = 17;
    */
   maxSharedFileBytes: bigint;
-
-  /**
-   * Every GetSharedFileChunkResponse.data is exactly this long.
-   *
-   * @generated from field: int32 shared_file_chunk_bytes = 18;
-   */
-  sharedFileChunkBytes: number;
 
   /**
    * @generated from field: bool machine_status = 19;
@@ -126,6 +112,13 @@ export type MachineCapabilities = Message<"remoteagent.v1.MachineCapabilities"> 
    * @generated from field: bool session_snapshots = 22;
    */
   sessionSnapshots: boolean;
+
+  /**
+   * Constant chunk length (786,432 bytes = 768 KiB) for WriteBlobChunk and ReadBlobChunk.
+   *
+   * @generated from field: uint32 blob_chunk_bytes = 23;
+   */
+  blobChunkBytes: number;
 };
 
 /**

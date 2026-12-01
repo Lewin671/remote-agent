@@ -408,9 +408,12 @@ func (n *native) sendFile(label string) {
 	}
 	var got []byte
 	for offset := int64(0); offset < f.SizeBytes; offset += 768 << 10 {
-		res, err := n.r.client.Do(n.r.ctx, n.view, &pb.Command{Kind: &pb.Command_GetSharedFileChunk{GetSharedFileChunk: &pb.GetSharedFileChunkRequest{SessionId: n.id, FileId: f.FileId, Offset: offset}}})
+		res, err := n.r.client.Do(n.r.ctx, n.view, &pb.Command{Kind: &pb.Command_ReadBlobChunk{ReadBlobChunk: &pb.ReadBlobChunkRequest{
+			Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: n.id, FileId: f.FileId}}},
+			Offset: offset,
+		}}})
 		must(err)
-		chunk := res.GetGetSharedFileChunk()
+		chunk := res.GetReadBlobChunk()
 		if chunk == nil || chunk.TotalBytes == nil || chunk.GetTotalBytes() != uint64(len(want)) || len(chunk.Data) != 768<<10 {
 			panic("invalid chunk")
 		}

@@ -31,7 +31,7 @@ func (u *uploads) step(name string, work func() error) error {
 
 // All completed artifacts keep .part until the destination ancestry and the
 // completion record are durable. Images use cleaned bytes, files a hard link.
-func (u *uploads) commitUpload(t *transfer, write func(string) error) (*pb.ImageUploadStatus, error) {
+func (u *uploads) commitUpload(t *transfer, write func(string) error) (*pb.BlobWriteStatus, error) {
 	dst := u.pending(t.relativeName())
 	if err := u.step("complete-directory", func() error { return u.mkdirUploadDir(filepath.Dir(dst)) }); err != nil {
 		return nil, err
@@ -60,7 +60,7 @@ func (u *uploads) removeCompletion(dst string, file bool) {
 	}
 }
 
-func (u *uploads) finishCompletion(t *transfer) (*pb.ImageUploadStatus, error) {
+func (u *uploads) finishCompletion(t *transfer) (*pb.BlobWriteStatus, error) {
 	if err := u.step("complete-unlink", func() error {
 		err := os.Remove(u.partial(t.ID) + ".part")
 		if os.IsNotExist(err) {
@@ -78,7 +78,7 @@ func (u *uploads) finishCompletion(t *transfer) (*pb.ImageUploadStatus, error) {
 
 // The completion record may be visible after its last fsync failed. Re-sync
 // both bytes' directory and record before discarding the retained original.
-func (u *uploads) durableFileStatus(t *transfer) (*pb.ImageUploadStatus, error) {
+func (u *uploads) durableFileStatus(t *transfer) (*pb.BlobWriteStatus, error) {
 	if err := u.step("complete-destination", func() error {
 		path := u.pending(t.relativeName())
 		if t.Session != "" {

@@ -205,7 +205,7 @@ java.lang.String defaultValue);
 
   /**
    * <pre>
-   * Images for the first message, IDs from CompleteImageUpload (at most
+   * Images for the first message, IDs from CommitBlobWrite (at most
    * 6). The prompt may be empty when there are images.
    * </pre>
    *
@@ -216,7 +216,7 @@ java.lang.String defaultValue);
       getImageIdsList();
   /**
    * <pre>
-   * Images for the first message, IDs from CompleteImageUpload (at most
+   * Images for the first message, IDs from CommitBlobWrite (at most
    * 6). The prompt may be empty when there are images.
    * </pre>
    *
@@ -226,7 +226,7 @@ java.lang.String defaultValue);
   int getImageIdsCount();
   /**
    * <pre>
-   * Images for the first message, IDs from CompleteImageUpload (at most
+   * Images for the first message, IDs from CommitBlobWrite (at most
    * 6). The prompt may be empty when there are images.
    * </pre>
    *
@@ -237,7 +237,7 @@ java.lang.String defaultValue);
   java.lang.String getImageIds(int index);
   /**
    * <pre>
-   * Images for the first message, IDs from CompleteImageUpload (at most
+   * Images for the first message, IDs from CommitBlobWrite (at most
    * 6). The prompt may be empty when there are images.
    * </pre>
    *

@@ -722,7 +722,7 @@ public  final class ImageRef extends
   private java.lang.String uploadId_;
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *
@@ -735,7 +735,7 @@ public  final class ImageRef extends
   }
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *
@@ -749,7 +749,7 @@ public  final class ImageRef extends
   }
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *
@@ -765,7 +765,7 @@ public  final class ImageRef extends
   }
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *
@@ -777,7 +777,7 @@ public  final class ImageRef extends
   }
   /**
    * <pre>
-   * For an image sent from a client: the image ID CompleteImageUpload
+   * For an image sent from a client: the image ID CommitBlobWrite
    * returned, so the sender can match its local thumbnail.
    * </pre>
    *
@@ -1627,7 +1627,7 @@ public  final class ImageRef extends
 
     /**
      * <pre>
-     * For an image sent from a client: the image ID CompleteImageUpload
+     * For an image sent from a client: the image ID CommitBlobWrite
      * returned, so the sender can match its local thumbnail.
      * </pre>
      *
@@ -1640,7 +1640,7 @@ public  final class ImageRef extends
     }
     /**
      * <pre>
-     * For an image sent from a client: the image ID CompleteImageUpload
+     * For an image sent from a client: the image ID CommitBlobWrite
      * returned, so the sender can match its local thumbnail.
      * </pre>
      *
@@ -1654,7 +1654,7 @@ public  final class ImageRef extends
     }
     /**
      * <pre>
-     * For an image sent from a client: the image ID CompleteImageUpload
+     * For an image sent from a client: the image ID CommitBlobWrite
      * returned, so the sender can match its local thumbnail.
      * </pre>
      *
@@ -1670,7 +1670,7 @@ public  final class ImageRef extends
     }
     /**
      * <pre>
-     * For an image sent from a client: the image ID CompleteImageUpload
+     * For an image sent from a client: the image ID CommitBlobWrite
      * returned, so the sender can match its local thumbnail.
      * </pre>
      *
@@ -1684,7 +1684,7 @@ public  final class ImageRef extends
     }
     /**
      * <pre>
-     * For an image sent from a client: the image ID CompleteImageUpload
+     * For an image sent from a client: the image ID CommitBlobWrite
      * returned, so the sender can match its local thumbnail.
      * </pre>
      *

@@ -17,7 +17,7 @@ private func nextSignal<T: Sendable>(_ stream: AsyncStream<T>) async -> T? {
 /// In-process upload responder for real-Core attachment smoke tests.
 private final class FakeUploadDaemon: @unchecked Sendable {
     private let lock = NSLock()
-    private var transfers: [String: (machine: String, total: Int64, received: Data)] = [:]
+    private var transfers: [String: (machine: String, total: Int64, isFile: Bool, completed: Bool, received: Data)] = [:]
     private var _sentCommands: [(machine: String, send: PBSendRequest)] = []
 
     var sentCommands: [(machine: String, send: PBSendRequest)] {
@@ -26,59 +26,94 @@ private final class FakeUploadDaemon: @unchecked Sendable {
 
     func action(for effect: PBCoreDispatchCommandEffect, cmd: PBCommand) -> CoreHost.DemoCommandAction? {
         switch cmd.kind {
-        case .beginImageUpload(let req)?:
+        case .beginBlobWrite(let req)?:
             return .respond(lock.withLock {
-                transfers[req.transferID] = (effect.machineID, req.totalBytes, Data())
+                let isFile: Bool
+                if case .attachmentFile? = req.target.target { isFile = true } else { isFile = false }
+                transfers[req.transferID] = (effect.machineID, req.totalBytes, isFile, false, Data())
                 return CoreHost.demoExecutedOutcome(for: effect) {
-                    $0.beginImageUpload = .with {
+                    $0.beginBlobWrite = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
+                            $0.kind = isFile ? .attachmentFile : .attachmentImage
                             $0.persistedBytes = 0
-                            $0.maxChunkBytes = 64 * 1024
+                            $0.totalBytes = req.totalBytes
+                            $0.blobChunkBytes = 64 * 1024
                             $0.state = .receiving
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 }
             })
-        case .putImageChunk(let req)?:
+        case .writeBlobChunk(let req)?:
             return .respond(lock.withLock {
-                var entry = transfers[req.transferID] ?? (effect.machineID, 0, Data())
-                if Int64(entry.received.count) == req.offset {
-                    entry.received.append(req.data)
+                var entry = transfers[req.transferID] ?? (effect.machineID, 0, req.kind == .attachmentFile, false, Data())
+                if Int64(entry.received.count) == req.offset && entry.total > req.offset {
+                    let realLen = max(0, min(Int(entry.total - req.offset), req.data.count))
+                    entry.received.append(req.data.prefix(realLen))
                 }
                 transfers[req.transferID] = entry
                 return CoreHost.demoExecutedOutcome(for: effect) {
-                    $0.putImageChunk = .with {
+                    $0.writeBlobChunk = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
+                            $0.kind = entry.isFile ? .attachmentFile : .attachmentImage
                             $0.persistedBytes = Int64(entry.received.count)
-                            $0.maxChunkBytes = 64 * 1024
+                            $0.totalBytes = entry.total
+                            $0.blobChunkBytes = 64 * 1024
                             $0.state = .receiving
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 }
             })
-        case .completeImageUpload(let req)?:
+        case .getBlobWriteStatus(let req)?:
             return .respond(lock.withLock {
-                let entry = transfers[req.transferID]
-                let size = Int64(entry?.received.count ?? 0)
+                let entry = transfers[req.transferID] ?? (effect.machineID, 0, false, false, Data())
                 return CoreHost.demoExecutedOutcome(for: effect) {
-                    $0.completeImageUpload = .with {
+                    $0.getBlobWriteStatus = .with {
                         $0.status = .with {
                             $0.transferID = req.transferID
-                            $0.persistedBytes = size
-                            $0.maxChunkBytes = 64 * 1024
-                            $0.state = .complete
-                            $0.imageID = "remote-\(effect.machineID)-\(req.transferID.prefix(6))"
+                            $0.kind = entry.isFile ? .attachmentFile : .attachmentImage
+                            $0.persistedBytes = Int64(entry.received.count)
+                            $0.totalBytes = entry.total
+                            $0.blobChunkBytes = 64 * 1024
+                            $0.state = entry.completed ? .complete : .receiving
+                            if entry.completed {
+                                let id = "remote-\(effect.machineID)-\(req.transferID.prefix(6))"
+                                if entry.isFile { $0.fileID = id } else { $0.imageID = id }
+                            }
                             $0.expiresMs = nowMs() + 3_600_000
                         }
                     }
                 }
             })
-        case .abortImageUpload?:
-            return .respond(CoreHost.demoExecutedOutcome(for: effect))
+        case .commitBlobWrite(let req)?:
+            return .respond(lock.withLock {
+                var entry = transfers[req.transferID] ?? (effect.machineID, 0, false, false, Data())
+                entry.completed = true
+                transfers[req.transferID] = entry
+                let size = Int64(entry.received.count)
+                let id = "remote-\(effect.machineID)-\(req.transferID.prefix(6))"
+                return CoreHost.demoExecutedOutcome(for: effect) {
+                    $0.commitBlobWrite = .with {
+                        $0.status = .with {
+                            $0.transferID = req.transferID
+                            $0.kind = entry.isFile ? .attachmentFile : .attachmentImage
+                            $0.persistedBytes = size
+                            $0.totalBytes = entry.total
+                            $0.blobChunkBytes = 64 * 1024
+                            $0.state = .complete
+                            if entry.isFile { $0.fileID = id } else { $0.imageID = id }
+                            $0.expiresMs = nowMs() + 3_600_000
+                        }
+                    }
+                }
+            })
+        case .abortBlobWrite?:
+            return .respond(CoreHost.demoExecutedOutcome(for: effect) {
+                $0.abortBlobWrite = .init()
+            })
         case .send(let req)?:
             return .respond(lock.withLock {
                 _sentCommands.append((effect.machineID, req))

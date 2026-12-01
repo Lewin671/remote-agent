@@ -151,26 +151,41 @@ func main() {
 func upload(ctx context.Context, c *remoteclient.Client, machine, name string, data []byte, format pb.ImageFormat) string {
 	id := remoteclient.NewRequestID()
 	sum := sha256.Sum256(data)
-	res, err := c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_BeginImageUpload{BeginImageUpload: &pb.BeginImageUploadRequest{TransferId: id, FileName: name, TotalBytes: int64(len(data)), Format: format, Sha256: sum[:]}}})
-	must(err)
-	chunk := int(res.GetBeginImageUpload().GetStatus().GetMaxChunkBytes())
-	for off := 0; off < len(data); off += chunk {
-		_, err = c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_PutImageChunk{PutImageChunk: &pb.PutImageChunkRequest{TransferId: id, Offset: int64(off), Data: data[off:min(len(data), off+chunk)]}}})
-		must(err)
-	}
-	res, err = c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_CompleteImageUpload{CompleteImageUpload: &pb.CompleteImageUploadRequest{TransferId: id}}})
-	must(err)
-	st := res.GetCompleteImageUpload().GetStatus()
+	var target *pb.BlobWriteTarget
+	kind := pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE
 	if name != "" {
-		if st.FileId == "" || st.ImageId != "" {
+		kind = pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE
+		target = &pb.BlobWriteTarget{Target: &pb.BlobWriteTarget_AttachmentFile{AttachmentFile: &pb.AttachmentFileTarget{FileName: name}}}
+	} else {
+		target = &pb.BlobWriteTarget{Target: &pb.BlobWriteTarget_AttachmentImage{AttachmentImage: &pb.AttachmentImageTarget{Format: format}}}
+	}
+	res, err := c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: &pb.BeginBlobWriteRequest{TransferId: id, Target: target, TotalBytes: int64(len(data)), Sha256: sum[:]}}})
+	must(err)
+	chunk := int(res.GetBeginBlobWrite().GetStatus().GetBlobChunkBytes())
+	if len(data) == 0 {
+		_, err = c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: id, Kind: kind, Offset: 0, Data: make([]byte, chunk)}}})
+		must(err)
+	} else {
+		for off := 0; off < len(data); off += chunk {
+			padded := make([]byte, chunk)
+			copy(padded, data[off:min(len(data), off+chunk)])
+			_, err = c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: id, Kind: kind, Offset: int64(off), Data: padded}}})
+			must(err)
+		}
+	}
+	res, err = c.DoMachine(ctx, machine, &pb.Command{Kind: &pb.Command_CommitBlobWrite{CommitBlobWrite: &pb.CommitBlobWriteRequest{TransferId: id}}})
+	must(err)
+	st := res.GetCommitBlobWrite().GetStatus()
+	if name != "" {
+		if st.GetFileId() == "" || st.GetImageId() != "" {
 			panic("bad file completion")
 		}
-		return st.FileId
+		return st.GetFileId()
 	}
-	if st.ImageId == "" {
+	if st.GetImageId() == "" {
 		panic("missing image completion")
 	}
-	return st.ImageId
+	return st.GetImageId()
 }
 
 // Approvals here are only for the synthetic fixture reads requested below.
@@ -218,7 +233,7 @@ func runFiles(ctx context.Context, c *remoteclient.Client, machine, home, socket
 		for _, m := range ms {
 			if m.ID == machine {
 				caps = m.Meta.GetCapabilities()
-				return caps.FileUpload && caps.MaxFileUploadBytes == 100<<20 && caps.MaxFilesPerMessage == 6 && caps.MaxChunkBytes <= 1<<20
+				return caps.FileUpload && caps.MaxFileUploadBytes == 100<<20 && caps.MaxFilesPerMessage == 6 && caps.BlobChunkBytes == 768<<10
 			}
 		}
 		return false

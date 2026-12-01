@@ -57,7 +57,7 @@ func TestUploadDiskFullIsStructured(t *testing.T) {
 	d.uploads.beforeUploadStep = func(string) error { return syscall.ENOSPC }
 	ctx := context.Background()
 	ctx = agent.WithOrigin(ctx, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "fixture"})
-	_, e := (&handler{d: d}).BeginImageUpload(ctx, connect.NewRequest(&pb.BeginImageUploadRequest{TransferId: strings.Repeat("a", 32), FileName: "fixture.txt", TotalBytes: 1, Sha256: make([]byte, 32)}))
+	_, e := (&handler{d: d}).BeginBlobWrite(ctx, connect.NewRequest(&pb.BeginBlobWriteRequest{TransferId: strings.Repeat("a", 32), Target: fileTarget("fixture.txt"), TotalBytes: 1, Sha256: make([]byte, 32)}))
 	if protocol.MachineErrorCode(e) != protocol.DiskFull {
 		t.Fatal(e)
 	}

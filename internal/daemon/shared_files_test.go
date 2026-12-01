@@ -328,7 +328,7 @@ func TestSendFileQuota(t *testing.T) {
 	}
 	// A client upload counts the copy too.
 	sum := sha256.Sum256(make([]byte, 7000))
-	if _, err := h.d.uploads.begin(&pb.BeginImageUploadRequest{TransferId: strings.Repeat("2", 32), FileName: "x.bin", TotalBytes: 7000, Sha256: sum[:]}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
+	if _, err := h.d.uploads.begin(&pb.BeginBlobWriteRequest{TransferId: strings.Repeat("2", 32), Target: fileTarget("x.bin"), TotalBytes: 7000, Sha256: sum[:]}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("upload past the copy: %v", err)
 	}
 	usage, err := h.d.uploads.usage(false, nil)
@@ -434,15 +434,17 @@ func TestAnnotateSendFileToolCall(t *testing.T) {
 }
 
 // Blocks are for the account's clients and local callers only.
-func TestGetSharedFileChunkOrigins(t *testing.T) {
+func TestReadBlobChunkOrigins(t *testing.T) {
 	h := newSendHarness(t)
 	writeTestFile(t, filepath.Join(h.cwd, "a.txt"), []byte("hello"))
 	f, err := h.send("a.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := func() *connect.Request[pb.GetSharedFileChunkRequest] {
-		return connect.NewRequest(&pb.GetSharedFileChunkRequest{SessionId: h.id(), FileId: f.FileId})
+	req := func() *connect.Request[pb.ReadBlobChunkRequest] {
+		return connect.NewRequest(&pb.ReadBlobChunkRequest{
+			Source: &pb.BlobReadSource{Source: &pb.BlobReadSource_SharedFile{SharedFile: &pb.SharedFileSource{SessionId: h.id(), FileId: f.FileId}}},
+		})
 	}
 	hd := &handler{d: h.d}
 	for _, o := range []*pb.Origin{nil, {Kind: pb.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "phone"}} {
@@ -450,13 +452,13 @@ func TestGetSharedFileChunkOrigins(t *testing.T) {
 		if o != nil {
 			ctx = agent.WithOrigin(ctx, o)
 		}
-		res, err := hd.GetSharedFileChunk(ctx, req())
+		res, err := hd.ReadBlobChunk(ctx, req())
 		if err != nil || !bytes.HasPrefix(res.Msg.Data, []byte("hello")) {
 			t.Fatalf("origin %v: %v", o, err)
 		}
 	}
 	for _, o := range []*pb.Origin{{Kind: pb.OriginKind_ORIGIN_KIND_CLIENT}, {Kind: pb.OriginKind_ORIGIN_KIND_SYSTEM}, {Kind: pb.OriginKind_ORIGIN_KIND_UNSPECIFIED}} {
-		if _, err := hd.GetSharedFileChunk(agent.WithOrigin(context.Background(), o), req()); connect.CodeOf(err) != connect.CodePermissionDenied {
+		if _, err := hd.ReadBlobChunk(agent.WithOrigin(context.Background(), o), req()); connect.CodeOf(err) != connect.CodePermissionDenied {
 			t.Fatalf("origin %v: %v", o, err)
 		}
 	}
@@ -464,7 +466,7 @@ func TestGetSharedFileChunkOrigins(t *testing.T) {
 
 func TestCapabilitiesOfferSharedFiles(t *testing.T) {
 	c := New(t.TempDir(), Config{}).capabilities()
-	if !c.SharedFiles || c.MaxSharedFileBytes != 100<<20 || c.SharedFileChunkBytes != 768<<10 {
+	if !c.SharedFiles || c.MaxSharedFileBytes != 100<<20 || c.BlobChunkBytes != 768<<10 {
 		t.Fatalf("capabilities: %+v", c)
 	}
 }

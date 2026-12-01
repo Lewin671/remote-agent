@@ -103,8 +103,8 @@ func (l phase2FaultLocal) GetSettings(ctx context.Context, _ *connect.Request[pb
 	return connect.NewResponse(&pb.GetSettingsResponse{}), nil
 }
 
-func (l phase2FaultLocal) PutImageChunk(_ context.Context, _ *connect.Request[pb.PutImageChunkRequest]) (*connect.Response[pb.PutImageChunkResponse], error) {
-	return connect.NewResponse(&pb.PutImageChunkResponse{}), nil
+func (l phase2FaultLocal) WriteBlobChunk(_ context.Context, _ *connect.Request[pb.WriteBlobChunkRequest]) (*connect.Response[pb.WriteBlobChunkResponse], error) {
+	return connect.NewResponse(&pb.WriteBlobChunkResponse{}), nil
 }
 
 func openCommandResult(t *testing.T, client *deviceauth.Endpoint, rep *pb.ForwardReply) *pb.CommandResult {
@@ -182,7 +182,11 @@ func TestPhase2CrossPathFaultInjection10000(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		wire, err := client.Prepare(devicesec.Header{
+		prepare := client.Prepare
+		if devicesec.IsRawCommand(cmd) {
+			prepare = client.PrepareUncompressed
+		}
+		wire, err := prepare(devicesec.Header{
 			Purpose:  devicesec.Command,
 			Kind:     5,
 			Machine:  ep.acct.DeviceID,
@@ -202,13 +206,13 @@ func TestPhase2CrossPathFaultInjection10000(t *testing.T) {
 
 	// Verify bulk chunk is still rejected on direct use=1 (path_unavailable).
 	bulkEnv := seal("bulk-use1-check-0001", "", &pb.Command{
-		Kind: &pb.Command_PutImageChunk{PutImageChunk: &pb.PutImageChunkRequest{TransferId: "t1", Data: []byte("x")}},
+		Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: "t1", Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: []byte("x")}},
 	})
 	bulkCh := make(chan *pb.ForwardReply, 1)
 	ep.dispatchDirect(context.Background(), binding, 1, func() bool { return true }, bulkEnv, func(r *pb.ForwardReply) { bulkCh <- r })
 	bulkRep := <-bulkCh
 	if res := openCommandResult(t, client, bulkRep); res == nil || res.Reason != "path_unavailable" {
-		t.Fatalf("expected PutImageChunk on direct use=1 to return path_unavailable, got %+v", res)
+		t.Fatalf("expected WriteBlobChunk on direct use=1 to return path_unavailable, got %+v", res)
 	}
 
 	// Verify forged frame is never cached and does not poison a subsequent valid frame.
@@ -466,7 +470,11 @@ func TestPhase2ApprovalSchedulingP99UnderSaturation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		wire, err := client.Prepare(devicesec.Header{
+		prepare := client.Prepare
+		if devicesec.IsRawCommand(cmd) {
+			prepare = client.PrepareUncompressed
+		}
+		wire, err := prepare(devicesec.Header{
 			Purpose:  devicesec.Command,
 			Kind:     5,
 			Machine:  ep.acct.DeviceID,
@@ -505,7 +513,7 @@ func TestPhase2ApprovalSchedulingP99UnderSaturation(t *testing.T) {
 		ep.dispatch(context.Background(), &pb.ForwardCall{Command: seal(s, &pb.Command{Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: s, Text: "flood"}}})}, func(*pb.ForwardReply) {})
 	}
 	for i := range 16 {
-		ep.dispatchDirect(context.Background(), binding, 2, func() bool { return true }, seal("", &pb.Command{Kind: &pb.Command_PutImageChunk{PutImageChunk: &pb.PutImageChunkRequest{TransferId: fmt.Sprintf("b%d", i), Data: make([]byte, 1024)}}}), func(*pb.ForwardReply) {})
+		ep.dispatchDirect(context.Background(), binding, 2, func() bool { return true }, seal("", &pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: fmt.Sprintf("b%d", i), Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: make([]byte, 1024)}}}), func(*pb.ForwardReply) {})
 	}
 	// Let the pre-loop flood drain through authentication into the scheduler queues
 	// so sample 0 measures scheduler saturation rather than single-peer auth-queue overflow.

@@ -37,11 +37,11 @@ type prerequisiteLocal struct {
 func (b *prerequisiteBackend) Local() remoteagentv1connect.LocalServiceHandler {
 	return prerequisiteLocal{b.fakeBackend.Local(), b}
 }
-func (l prerequisiteLocal) PutImageChunk(ctx context.Context, _ *connect.Request[pb.PutImageChunkRequest]) (*connect.Response[pb.PutImageChunkResponse], error) {
+func (l prerequisiteLocal) WriteBlobChunk(ctx context.Context, _ *connect.Request[pb.WriteBlobChunkRequest]) (*connect.Response[pb.WriteBlobChunkResponse], error) {
 	l.b.bulkEntered <- struct{}{}
 	select {
 	case <-l.b.bulkRelease:
-		return connect.NewResponse(&pb.PutImageChunkResponse{}), nil
+		return connect.NewResponse(&pb.WriteBlobChunkResponse{}), nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -135,7 +135,7 @@ func TestApprovalSnapshotPrerequisiteSurvivesOrdinaryAndBulkSaturation(t *testin
 	bulkDone := make(chan error, 2)
 	for range 2 {
 		go func() {
-			_, err := e.client.DoMachine(ctx, s.MachineID, &pb.Command{Kind: &pb.Command_PutImageChunk{PutImageChunk: &pb.PutImageChunkRequest{TransferId: "fixture-transfer", Data: []byte("fixture")}}})
+			_, err := e.client.DoMachine(ctx, s.MachineID, &pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: "fixture-transfer", Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: []byte("fixture")}}})
 			bulkDone <- err
 		}()
 	}

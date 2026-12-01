@@ -203,6 +203,9 @@ func (s *securitySession) acceptOptions() deviceauth.AcceptOptions {
 		if err != nil || proto.Unmarshal(plain, cmd) != nil {
 			return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
 		}
+		if devicesec.IsRawCommand(cmd) && h.Compression != 0 {
+			return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
+		}
 		if cmd.ProtocolVersion != protocol.PeerVersion {
 			return deviceauth.RejectedEntry("protocol_mismatch", protocol.Mismatch("the client", cmd.ProtocolVersion))
 		}
@@ -212,6 +215,24 @@ func (s *securitySession) acceptOptions() deviceauth.AcceptOptions {
 				return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
 			}
 			return nil
+		}
+		if rb := cmd.GetReadBlobChunk(); rb != nil {
+			src := rb.GetSource()
+			if src == nil {
+				return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
+			}
+			switch sk := src.Source.(type) {
+			case *pb.BlobReadSource_SharedFile:
+				if sk.SharedFile.GetSessionId() == "" || sk.SharedFile.GetSessionId() != h.Session {
+					return deviceauth.RejectedEntry("invalid_scope", devicesec.ErrInvalid)
+				}
+				return nil
+			default:
+				if len(src.ProtoReflect().GetUnknown()) == 0 {
+					return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
+				}
+				return nil
+			}
 		}
 		body := cmd.ProtoReflect().Get(kind).Message()
 		session := body.Descriptor().Fields().ByName("session_id")

@@ -835,7 +835,7 @@ Codex 读这台电脑上所有运行的 rollout 额度字段，不限于 remote-
 
 见 [session-images.md](session-images.md)：从 CLI 的记录里取图、两种尺寸、加密上传、保存期限和配额，以及从客户端发图片、注入、失败处理和存储清理。
 
-任意文件的上传和 CLI 文本引用见 [session-files.md](session-files.md)；与图片共用机器级加密分块指令和电脑上传配额。分块传输选路由 [transport.md](transport.md) 负责；server 的图片显示副本与历史保留不变。`GetSharedFileChunk` 是直连第 1 期的只读下载依赖，本 checkout 尚未整合 agent 发文件任务；共享副本和授权的整合状态见 [plan.md](plan.md#传输模块与直连)，下载不写接受日志的传输约束见 [transport.md](transport.md#2-路径与资源隔离)。
+任意文件的上传和 CLI 文本引用见 [session-files.md](session-files.md)；与图片和共享文件下载共用对称的 `BlobTransfer` 加密分块指令（`BeginBlobWrite` / `WriteBlobChunk` / `GetBlobWriteStatus` / `CommitBlobWrite` / `AbortBlobWrite`、`ReadBlobChunk`）及 `blob_chunk_bytes`（768 KiB 零填充、未压缩信封）和电脑上传配额。分块传输按 `WriteBlobChunk.kind` 与 `ReadBlobChunk` 无状态选路，由 [transport.md](transport.md) 负责；server 的 30 天离线会话图片显示副本（`MachineService.PutImage` / `ClientService.GetImage`）与历史保留不变。下载不写接受日志的传输约束见 [transport.md](transport.md#2-路径与资源隔离)。
 
 Agent 用会话 MCP 的 `send_file` 把电脑上的文件交给客户端：daemon 复制一份放在会话上传目录里，挂在那次工具调用的事件上，客户端用只读指令按固定长度的块取回，中继不保存文件，见 [session-files.md](session-files.md#agent-给客户端发文件)。
 

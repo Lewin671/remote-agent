@@ -1801,8 +1801,8 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 							Home:            "/Users/me",
 							ProtocolVersion: 18,
 							Capabilities: &v1.MachineCapabilities{
-								SharedFiles:          true,
-								SharedFileChunkBytes: chunkBytes,
+								SharedFiles:    true,
+								BlobChunkBytes: uint32(chunkBytes),
 							},
 						}),
 					},
@@ -1944,7 +1944,7 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	})
 	dc, _ := findDispatchChunk(effDisp)
 	if dc == nil {
-		t.Fatalf("expected GetSharedFileChunk dispatch")
+		t.Fatalf("expected ReadBlobChunk dispatch")
 	}
 	effChunk := c.Dispatch(&corev1.Event{
 		NowMs:  17_900,
@@ -1964,8 +1964,8 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 					Outcome:         "executed",
 					Reason:          "executed",
 					ResultAvailable: true,
-					Kind: &v1.CommandResult_GetSharedFileChunk{
-						GetSharedFileChunk: &v1.GetSharedFileChunkResponse{
+					Kind: &v1.CommandResult_ReadBlobChunk{
+						ReadBlobChunk: &v1.ReadBlobChunkResponse{
 							Data:       make([]byte, chunkBytes),
 							TotalBytes: sfUint64(uint64(fileSize)),
 						},

@@ -421,9 +421,9 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         expect(d?.ready).toBe(true);
         expect(d?.items).toHaveLength(2);
       });
-      expect(uploadedCmds).toContain("beginImageUpload");
-      expect(uploadedCmds).toContain("putImageChunk");
-      expect(uploadedCmds).toContain("completeImageUpload");
+      expect(uploadedCmds).toContain("beginBlobWrite");
+      expect(uploadedCmds).toContain("writeBlobChunk");
+      expect(uploadedCmds).toContain("commitBlobWrite");
 
       host1.draftSendSession("s-idle", 1);
       await vi.waitFor(() => expect(sentImageIds).toHaveLength(1));

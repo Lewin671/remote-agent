@@ -152,6 +152,9 @@ enum DefaultModeSource {
 // reuse the local API's messages; the envelope header carries the request
 // ID and deadline.
 message Command {
+  reserved 25, 26, 27, 28, 29, 32;
+  reserved "begin_image_upload", "put_image_chunk", "get_image_upload_status", "complete_image_upload", "abort_image_upload", "get_shared_file_chunk";
+
   oneof kind {
     SendRequest send = 1;
     InterruptRequest interrupt = 2;
@@ -175,18 +178,19 @@ message Command {
     ListDirectoriesRequest list_directories = 22;
     GetSettingsRequest get_settings = 23;
     UpdateSettingsRequest update_settings = 24;
-    BeginImageUploadRequest begin_image_upload = 25;
-    PutImageChunkRequest put_image_chunk = 26;
-    GetImageUploadStatusRequest get_image_upload_status = 27;
-    CompleteImageUploadRequest complete_image_upload = 28;
-    AbortImageUploadRequest abort_image_upload = 29;
     ScheduleRequest schedule = 30;
     GetLiveSnapshotRequest get_live_snapshot = 31;
-    // A session command: its header names the session.
-    GetSharedFileChunkRequest get_shared_file_chunk = 32;
     GetMachineStatusRequest get_machine_status = 33;
     GetUsageStatsRequest get_usage_stats = 34;
     ProbeLatencyRequest probe_latency = 35;
+    BeginBlobWriteRequest begin_blob_write = 36;
+    WriteBlobChunkRequest write_blob_chunk = 37;
+    GetBlobWriteStatusRequest get_blob_write_status = 38;
+    CommitBlobWriteRequest commit_blob_write = 39;
+    AbortBlobWriteRequest abort_blob_write = 40;
+    // Scope depends on source: SharedFileSource is a session command whose
+    // envelope header names shared_file.session_id.
+    ReadBlobChunkRequest read_blob_chunk = 41;
   }
   // The peer protocol version the client speaks (internal/protocol.PeerVersion).
   // A daemon of another version refuses the command and says which side to update.
@@ -196,6 +200,9 @@ message Command {
 // CommandResult is the daemon's reply to a Command. A retried request ID
 // gets the original result instead of running the command again.
 message CommandResult {
+  reserved 35, 36, 37, 38, 39, 42;
+  reserved "begin_image_upload", "put_image_chunk", "get_image_upload_status", "complete_image_upload", "abort_image_upload", "get_shared_file_chunk";
+
   // Connect error code name ("not_found", "unimplemented", ...); empty on
   // success. "unimplemented" means the daemon does not know the command.
   string error_code = 1;
@@ -229,17 +236,17 @@ message CommandResult {
     ListDirectoriesResponse list_directories = 32;
     GetSettingsResponse get_settings = 33;
     UpdateSettingsResponse update_settings = 34;
-    BeginImageUploadResponse begin_image_upload = 35;
-    PutImageChunkResponse put_image_chunk = 36;
-    GetImageUploadStatusResponse get_image_upload_status = 37;
-    CompleteImageUploadResponse complete_image_upload = 38;
-    AbortImageUploadResponse abort_image_upload = 39;
     ScheduleResponse schedule = 40;
     LiveSnapshot live_snapshot = 41;
-    GetSharedFileChunkResponse get_shared_file_chunk = 42;
     MachineStatus machine_status = 43;
     UsageStatsResponse usage_stats = 44;
     ProbeLatencyResponse probe_latency = 45;
+    BeginBlobWriteResponse begin_blob_write = 46;
+    WriteBlobChunkResponse write_blob_chunk = 47;
+    GetBlobWriteStatusResponse get_blob_write_status = 48;
+    CommitBlobWriteResponse commit_blob_write = 49;
+    AbortBlobWriteResponse abort_blob_write = 50;
+    ReadBlobChunkResponse read_blob_chunk = 51;
   }
 }
 

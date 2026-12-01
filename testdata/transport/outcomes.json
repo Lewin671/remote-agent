@@ -82,23 +82,23 @@
     "readOnly": false
   },
   {
-    "kind": "beginImageUpload",
+    "kind": "beginBlobWrite",
     "readOnly": false
   },
   {
-    "kind": "putImageChunk",
+    "kind": "writeBlobChunk",
     "readOnly": false
   },
   {
-    "kind": "getImageUploadStatus",
+    "kind": "getBlobWriteStatus",
     "readOnly": true
   },
   {
-    "kind": "completeImageUpload",
+    "kind": "commitBlobWrite",
     "readOnly": false
   },
   {
-    "kind": "abortImageUpload",
+    "kind": "abortBlobWrite",
     "readOnly": false
   },
   {
@@ -146,7 +146,7 @@
     "readOnly": true
   },
   {
-    "kind": "getSharedFileChunk",
+    "kind": "readBlobChunk",
     "readOnly": true
   },
   {

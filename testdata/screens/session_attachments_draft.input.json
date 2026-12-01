@@ -70,7 +70,7 @@
               {
                 "machineId": "m-gold",
                 "online": true,
-                "rawMeta": "CgtXb3Jrc3RhdGlvbjIKL1VzZXJzL2RldlIMEAFoAYABAZABgIAgYBI="
+                "rawMeta": "CgtXb3Jrc3RhdGlvbjIKL1VzZXJzL2RldlIMEAFoAYABAbgBgIAgYBI="
               }
             ],
             "security": {
@@ -193,7 +193,7 @@
             "outerMatchesInner": true,
             "outerOutcome": "executed",
             "outerReason": "executed",
-            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAZoCIwohCgphdHQtcmVxLTAxEAIqCmltZy1nb2xkLTFAoO/tpJA0",
+            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAfICJQojCgphdHQtcmVxLTAxEAEYAjCg7+2kkDRCCmltZy1nb2xkLTE=",
             "requestId": "att-req-02",
             "signed": true,
             "source": "OUTCOME_SOURCE_DAEMON"

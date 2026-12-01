@@ -47,17 +47,14 @@ func Test3AGapFormatters(t *testing.T) {
 }
 
 func TestUploadChunkProgressAndRetryRules(t *testing.T) {
-	if got := ResolveUploadChunkBytes(0, 0); got != DefaultUploadChunkBytes {
-		t.Fatalf("ResolveUploadChunkBytes(0,0) = %d", got)
+	if got := ResolveBlobChunkBytes(0, 0); got != DefaultUploadChunkBytes {
+		t.Fatalf("ResolveBlobChunkBytes(0,0) = %d", got)
 	}
-	if got := ResolveUploadChunkBytes(0, 256*1024); got != 256*1024 {
-		t.Fatalf("ResolveUploadChunkBytes(0, 256K) = %d", got)
+	if got := ResolveBlobChunkBytes(0, 256*1024); got != 256*1024 {
+		t.Fatalf("ResolveBlobChunkBytes(0, 256K) = %d", got)
 	}
-	if got := ResolveUploadChunkBytes(512*1024, 1024*1024); got != 512*1024 {
-		t.Fatalf("ResolveUploadChunkBytes(512K, 1M) = %d", got)
-	}
-	if got := ResolveUploadChunkBytes(2*1024*1024, 2*1024*1024); got != DefaultUploadChunkBytes {
-		t.Fatalf("ResolveUploadChunkBytes(2M, 2M) = %d, want clamped %d", got, DefaultUploadChunkBytes)
+	if got := ResolveBlobChunkBytes(64*1024, 768*1024); got != 64*1024 {
+		t.Fatalf("ResolveBlobChunkBytes(64K, 768K) = %d", got)
 	}
 
 	if !ValidateUploadProgress(0, 0) || !ValidateUploadProgress(50, 100) || !ValidateUploadProgress(100, 100) {
