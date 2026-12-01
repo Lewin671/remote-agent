@@ -267,6 +267,13 @@ func (c *clientService) GetEvents(ctx context.Context, req *connect.Request[pb.G
 	if req.Msg.BeforeSeq < 0 {
 		return nil, invalid("before_seq must not be negative")
 	}
+	var before uint64
+	if req.Msg.BeforeSeq > 0 {
+		before = uint64(req.Msg.BeforeSeq)
+		if req.Msg.AfterSeq > 0 && req.Msg.AfterSeq >= before {
+			return nil, invalid("after_seq must be less than before_seq")
+		}
+	}
 	limit := int(req.Msg.Limit)
 	if limit <= 0 {
 		limit = defaultEventPage
@@ -274,38 +281,17 @@ func (c *clientService) GetEvents(ctx context.Context, req *connect.Request[pb.G
 	limit = min(limit, maxEventPage)
 	st := c.s.tenantFrom(ctx).store
 
-	var (
-		evs        []*pb.StoredEvent
-		more       bool
-		hasEarlier bool
-		err        error
-	)
-	if req.Msg.BeforeSeq > 0 {
-		before := uint64(req.Msg.BeforeSeq)
-		if req.Msg.AfterSeq > 0 && req.Msg.AfterSeq >= before {
-			return nil, invalid("after_seq must be less than before_seq")
-		}
-		evs, more, hasEarlier, err = st.eventsBefore(ctx, req.Msg.SessionId, req.Msg.AfterSeq, before, limit)
-	} else {
-		evs, more, hasEarlier, err = st.eventsAfter(ctx, req.Msg.SessionId, req.Msg.AfterSeq, limit)
-	}
+	evs, more, hasEarlier, snap, err := st.getEventsPage(ctx, req.Msg.SessionId, req.Msg.AfterSeq, before, limit, req.Msg.IncludeSnapshot)
 	if err != nil {
 		return nil, internal(err)
 	}
 
-	resp := &pb.GetEventsResponse{
-		Events:     evs,
-		More:       more,
-		HasEarlier: hasEarlier,
-	}
-	if req.Msg.IncludeSnapshot {
-		snap, err := st.sessionSnapshot(ctx, req.Msg.SessionId)
-		if err != nil {
-			return nil, internal(err)
-		}
-		resp.SessionSnapshot = snap
-	}
-	return connect.NewResponse(resp), nil
+	return connect.NewResponse(&pb.GetEventsResponse{
+		Events:          evs,
+		More:            more,
+		HasEarlier:      hasEarlier,
+		SessionSnapshot: snap,
+	}), nil
 }
 
 func (c *clientService) Forward(ctx context.Context, req *connect.Request[pb.ForwardRequest]) (*connect.Response[pb.ForwardResponse], error) {

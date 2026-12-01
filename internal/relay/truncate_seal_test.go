@@ -50,3 +50,64 @@ func TestSealEventPreservesOversizedQuestion(t *testing.T) {
 		t.Fatal("encrypted question lost")
 	}
 }
+
+func TestMaybeBuildSessionSnapshotAdvancesStrideOnOversizedSnapshot(t *testing.T) {
+	c := &conn{acct: &Account{DeviceID: "machine"}}
+	initializeTestSecurity(t, c)
+	key := make([]byte, 32)
+	r := &Relay{}
+	st := r.snapshotState("sess-oversized", pb.Agent_AGENT_CLAUDE)
+
+	// Populate incompressible high-entropy ForkSourceTitles so the deflated+sealed snapshot exceeds 1 MiB (uploadBytes).
+	rng := uint64(0x9e3779b97f4a7c15)
+	incompressible := func(n int) string {
+		const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+		buf := make([]byte, n)
+		for i := range buf {
+			rng ^= rng << 13
+			rng ^= rng >> 7
+			rng ^= rng << 17
+			buf[i] = alphabet[rng&63]
+		}
+		return string(buf)
+	}
+	for seq := uint64(1); seq <= snapshotMinSeq; seq++ {
+		var ev *pb.Event
+		if seq <= 50 {
+			ev = &pb.Event{
+				Seq: seq,
+				Kind: &pb.Event_SessionForked{
+					SessionForked: &pb.SessionForked{
+						SourceSessionId: incompressible(24),
+						SourceTitle:     incompressible(32 * 1024),
+					},
+				},
+			}
+		} else {
+			ev = &pb.Event{
+				Seq:  seq,
+				Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}},
+			}
+		}
+		st.reducer.Append([]*pb.Event{ev})
+		st.reducedThrough = seq
+	}
+	st.pendingTurnEnd = true
+
+	env, snapSeq := c.maybeBuildSessionSnapshot(key, "sess-oversized", st, snapshotMinSeq)
+	if env != nil || snapSeq != 0 {
+		t.Fatalf("expected oversized (>1 MiB) snapshot to be skipped, got size=%d seq=%d", proto.Size(env), snapSeq)
+	}
+	if st.lastSnapshotSeq != snapshotMinSeq || st.pendingTurnEnd {
+		t.Fatalf("expected oversized snapshot to advance lastSnapshotSeq=%d and clear pendingTurnEnd, got last=%d pending=%v",
+			snapshotMinSeq, st.lastSnapshotSeq, st.pendingTurnEnd)
+	}
+
+	// Next small event batch must NOT re-export/seal the oversized snapshot before the next stride.
+	nextSeq := uint64(snapshotMinSeq + 1)
+	st.reducer.Append([]*pb.Event{{Seq: nextSeq, Kind: &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "small"}}}})
+	st.reducedThrough = nextSeq
+	if env2, seq2 := c.maybeBuildSessionSnapshot(key, "sess-oversized", st, nextSeq); env2 != nil || seq2 != 0 {
+		t.Fatalf("expected no snapshot retry at seq=%d, got seq=%d", nextSeq, seq2)
+	}
+}

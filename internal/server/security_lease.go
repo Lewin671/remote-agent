@@ -111,7 +111,7 @@ func (t *tstore) deleteMachineRecords(ctx context.Context, id string) error {
 		`DELETE FROM task_owned_sessions WHERE account_id=?1 AND session_id IN(SELECT session_id FROM sessions WHERE account_id=?1 AND machine_id=?2)`,
 		`DELETE FROM sessions WHERE account_id=?1 AND machine_id=?2`,
 		`DELETE FROM machines WHERE account_id=?1 AND id=?2`,
-		`UPDATE accounts SET event_bytes=(SELECT COALESCE(SUM(LENGTH(envelope)),0) FROM events WHERE account_id=?1) WHERE id=?1`,
+		`UPDATE accounts SET event_bytes=(SELECT COALESCE(SUM(LENGTH(envelope)),0) FROM events WHERE account_id=?1)+(SELECT COALESCE(SUM(LENGTH(envelope)),0) FROM session_snapshots WHERE account_id=?1) WHERE id=?1`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, t.acct, id); err != nil {
 			return err

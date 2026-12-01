@@ -624,7 +624,16 @@ func (c *conn) maybeBuildSessionSnapshot(key []byte, sessionID string, st *sessi
 		Seq:       uploadedLastSeq,
 		Sender:    c.acct.DeviceID,
 	}, devicesec.SessionSnapshot, key, snap)
-	if err != nil || proto.Size(env) > uploadBytes {
+	if err != nil {
+		return nil, 0
+	}
+	if proto.Size(env) > uploadBytes {
+		st.mu.Lock()
+		if uploadedLastSeq > st.lastSnapshotSeq {
+			st.lastSnapshotSeq = uploadedLastSeq
+		}
+		st.pendingTurnEnd = false
+		st.mu.Unlock()
 		return nil, 0
 	}
 	return env, uploadedLastSeq
