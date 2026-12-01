@@ -90,6 +90,7 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		out.WindowEndSeq = buf.WindowEndSeq()
 		out.AnchorSeq = buf.AnchorSeq()
 		out.LoadingEarlier = buf.loadingEarlier
+		out.NoEarlierOnServer = buf.noEarlierOnServer
 		out.PendingCount = int32(len(buf.pending))
 		out.UnavailableCount = uint32(len(buf.unavailableSeqs))
 		out.EventRev = buf.rev
@@ -131,20 +132,24 @@ func (e *Engine) LookupSessionIfMissing(ctx *StepContext, sessionID string) {
 	e.fetchSessionByID(ctx, sessionID)
 }
 
-// RetrySessionHistory retries loading/catching up session events after an error or gap.
+// RetrySessionHistory retries loading/catching up session events after an error or gap,
+// or retries a failed upward pagination page when no tail gap exists.
 func (e *Engine) RetrySessionHistory(ctx *StepContext, sessionID string) {
-	e.retryEvents(ctx, sessionID)
-}
-
-// LoadEarlierSessionHistory paginates upward before WindowStartSeq when anchored,
-// or retries event catch-up when unanchored / gapped.
-func (e *Engine) LoadEarlierSessionHistory(ctx *StepContext, sessionID string) {
+	s := e.sessions[sessionID]
 	b := e.buffers[sessionID]
-	if b != nil && b.WindowStartSeq() > 1 && b.errorReason.IsZero() && !b.retired {
+	if b != nil && b.lastFetchErrorWasEarlier && !b.fetchErrorReason.IsZero() && (s == nil || !b.hasServerGap(s.ServerLastSeq)) && b.CanPaginateEarlier() {
 		e.startLoadEarlierEvents(ctx, sessionID)
 		return
 	}
 	e.retryEvents(ctx, sessionID)
+}
+
+// LoadEarlierSessionHistory paginates upward before WindowStartSeq when anchored.
+func (e *Engine) LoadEarlierSessionHistory(ctx *StepContext, sessionID string) {
+	b := e.buffers[sessionID]
+	if b != nil && b.CanPaginateEarlier() {
+		e.startLoadEarlierEvents(ctx, sessionID)
+	}
 }
 
 func makeDeviceNameMap(devices map[string]*DeviceEntry) map[string]string {

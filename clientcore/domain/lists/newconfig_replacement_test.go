@@ -175,3 +175,62 @@ func TestApplySettingsUpdateMachinePreservesAgents(t *testing.T) {
 		t.Fatalf("expected existing agent settings preserved, got %+v", next.Agents)
 	}
 }
+
+func TestProjectPrefsPreservesUnknownProtobufFieldsOnPinHideAndMoved(t *testing.T) {
+	// Raw unknown field tag 99 varint 42 (0x83 0x06 = (99<<3)|0 = 792 = 0x98 0x06, value 0x2a).
+	unknownBytes := []byte{0x98, 0x06, 0x2a}
+
+	pref := &v1.ProjectPref{Path: "/work/app", SinceMs: 100}
+	pref.ProtoReflect().SetUnknown(unknownBytes)
+	base := &v1.ProjectPrefs{
+		Schema: 1,
+		Hidden: []*v1.ProjectPref{pref},
+	}
+
+	// Hidden -> Pinned preserves unknown fields while updating SinceMs.
+	pinned := ApplyPrefsOp(base, &FullPrefsOp{Kind: PrefsOpPin, Path: "/work/app"}, "op-pin", 500)
+	if len(pinned.Hidden) != 0 || len(pinned.Pinned) != 1 || pinned.Pinned[0].SinceMs != 500 {
+		t.Fatalf("unexpected pinned state: %+v", pinned)
+	}
+	if got := pinned.Pinned[0].ProtoReflect().GetUnknown(); string(got) != string(unknownBytes) {
+		t.Fatalf("PrefsOpPin dropped ProjectPref unknown fields: got %x, want %x", got, unknownBytes)
+	}
+
+	// Pinned -> Hidden also preserves unknown fields.
+	hidden := ApplyPrefsOp(pinned, &FullPrefsOp{Kind: PrefsOpHide, Path: "/work/app"}, "op-hide", 900)
+	if len(hidden.Pinned) != 0 || len(hidden.Hidden) != 1 || hidden.Hidden[0].SinceMs != 900 {
+		t.Fatalf("unexpected hidden state: %+v", hidden)
+	}
+	if got := hidden.Hidden[0].ProtoReflect().GetUnknown(); string(got) != string(unknownBytes) {
+		t.Fatalf("PrefsOpHide dropped ProjectPref unknown fields: got %x, want %x", got, unknownBytes)
+	}
+
+	// ApplySettings with Moved=true clears known agent settings while preserving unknown fields on AgentSettings.
+	claudeSet := &v1.AgentSettings{Agent: v1.Agent_AGENT_CLAUDE, Model: "old-model", Effort: "high"}
+	claudeSet.ProtoReflect().SetUnknown(unknownBytes)
+	stored := &v1.ProjectSettings{
+		Path:      "/work/app",
+		MachineId: "m-old",
+		Agents:    []*v1.AgentSettings{claudeSet},
+	}
+	moved := ApplySettings(stored, &PrefsSetSettingsOp{
+		Path:      "/work/app",
+		MachineID: "m-new",
+		Moved:     true,
+		Sets: []*v1.AgentSettings{
+			{Agent: v1.Agent_AGENT_CLAUDE, Model: "new-model"},
+		},
+	}, 1200)
+	var gotClaude *v1.AgentSettings
+	for _, a := range moved.Agents {
+		if a.GetAgent() == v1.Agent_AGENT_CLAUDE {
+			gotClaude = a
+		}
+	}
+	if gotClaude == nil || gotClaude.Model != "new-model" || gotClaude.Effort != "" {
+		t.Fatalf("unexpected moved Claude AgentSettings: %+v", gotClaude)
+	}
+	if got := gotClaude.ProtoReflect().GetUnknown(); string(got) != string(unknownBytes) {
+		t.Fatalf("ApplySettings(Moved=true) dropped AgentSettings unknown fields: got %x, want %x", got, unknownBytes)
+	}
+}

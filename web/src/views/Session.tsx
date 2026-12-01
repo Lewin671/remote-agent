@@ -1488,6 +1488,12 @@ export function SessionPage({
   const onDraft = useCallback((text: string) => host.draftSetText(scope, text), [host, scope]);
   const vmRef = useRef(vm);
   vmRef.current = vm;
+  const loadEarlierPendingRef = useRef(false);
+  useEffect(() => {
+    if (!vm.loadingEarlierMessages) {
+      loadEarlierPendingRef.current = false;
+    }
+  }, [vm, sessionId]);
   const onLoadEarlier = useCallback(() => {
     const tl = timelineRef.current;
     const curVm = vmRef.current;
@@ -1496,9 +1502,15 @@ export function SessionPage({
       setWindowLimit((n) => Math.max(n, tl.items.length) + DEFAULT_WINDOW_LIMIT);
       return;
     }
-    if (curVm.hasEarlierMessages || tl.hasGap || tl.canLoadEarlier) {
+    if (curVm.hasEarlierMessages) {
+      if (curVm.loadingEarlierMessages || loadEarlierPendingRef.current) return;
+      loadEarlierPendingRef.current = true;
       setWindowLimit((n) => Math.max(n, tl.items.length) + 200);
       host.sessionLoadEarlier(sessionId);
+      return;
+    }
+    if (tl.hasGap && !tl.backfilling && !tl.fetching) {
+      host.retryEvents(sessionId);
     }
   }, [host, sessionId]);
   const onRetrySession = useCallback(() => host.retrySession(sessionId), [host, sessionId]);
@@ -1689,7 +1701,7 @@ const ChatBody = memo(function ChatBody({
     readyRef.current.ready = false;
   }
   const canRevealTail =
-    !timeline?.awaitingCache &&
+    (!timeline?.awaitingCache || !!timeline?.backfilling) &&
     count > 0 &&
     (!needFullCache ||
       (!timeline?.backfilling &&
@@ -1800,11 +1812,18 @@ const ChatBody = memo(function ChatBody({
   useEffect(() => {
     const el = scroller.current;
     if (!el || el.classList.contains("mo-hold") || stick.current) return;
-    if (el.scrollTop <= 40 && !loadingEarlier && (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== count) {
+    if (
+      el.scrollTop <= 40 &&
+      !loadingEarlier &&
+      !fetchError &&
+      !historyError &&
+      (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) &&
+      loadedTopAt.current !== count
+    ) {
       loadedTopAt.current = count;
       onLoadEarlier();
     }
-  }, [loadingEarlier, vm.hasEarlierMessages, timeline?.hasEarlier, timeline?.canLoadEarlier, count, onLoadEarlier]);
+  }, [loadingEarlier, fetchError, historyError, vm.hasEarlierMessages, timeline?.hasEarlier, timeline?.canLoadEarlier, count, onLoadEarlier]);
 
   useLayoutEffect(() => {
     const el = scroller.current;

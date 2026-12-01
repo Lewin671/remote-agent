@@ -44,18 +44,20 @@ type EventBuffer struct {
 	approxBytes      int64
 	usedAtMs         int64
 
-	errorReason          world.Reason
-	fetchErrorReason     world.Reason
-	retired              bool
-	tailRequested        bool
-	awaitingCache        bool
-	backfilling          bool
-	fetching             bool
-	refetch              bool
-	loaded               bool
-	retryingCorruptCache bool
+	errorReason              world.Reason
+	fetchErrorReason         world.Reason
+	lastFetchErrorWasEarlier bool
+	retired                  bool
+	tailRequested            bool
+	awaitingCache            bool
+	backfilling              bool
+	fetching                 bool
+	refetch                  bool
+	loaded                   bool
+	retryingCorruptCache     bool
 
 	loadingEarlier         bool
+	noEarlierOnServer      bool
 	activeEarlierCacheOpID uint64
 	activeEarlierFetchOpID uint64
 	earlierFetchGen        uint64
@@ -100,10 +102,12 @@ func (b *EventBuffer) resetContent(agent v1.Agent) {
 	b.approxBytes = 0
 	b.tailRequested = false
 	b.loadingEarlier = false
+	b.noEarlierOnServer = false
 	b.activeEarlierCacheOpID = 0
 	b.activeEarlierFetchOpID = 0
 	b.errorReason = world.Reason{}
 	b.fetchErrorReason = world.Reason{}
+	b.lastFetchErrorWasEarlier = false
 	b.loaded = false
 	b.reducer = projection.NewReducer(agent)
 	b.cachedSnap = nil
@@ -229,6 +233,11 @@ func (b *EventBuffer) AnchorSeq() uint64 {
 	return b.anchorSeq
 }
 
+// CanPaginateEarlier reports whether upward pagination before WindowStartSeq can proceed.
+func (b *EventBuffer) CanPaginateEarlier() bool {
+	return b != nil && b.WindowStartSeq() > 1 && !b.noEarlierOnServer && !b.retired && b.errorReason.IsZero()
+}
+
 // PendingCount returns the number of buffered out-of-order events beyond the contiguous window.
 func (b *EventBuffer) PendingCount() int {
 	if b == nil {
@@ -315,17 +324,24 @@ func (b *EventBuffer) applyVerifiedSnapshot(snap *v1.SessionHistorySnapshot, age
 	}
 	k := snap.ThroughSeq
 
-	// Already anchored with a contiguous window covering up to windowEndSeq >= k: keep current window.
-	if len(b.events) > 0 && !b.tailRequested && b.windowEndSeq() >= k && b.windowStartSeq <= k+1 {
-		if b.anchorSnap == nil && b.windowStartSeq == 1 {
-			// Full [1..N] prefix already held; keep anchorSeq = 0 or record k without truncating events.
+	// Already anchored with a contiguous window: never discard b.events or jump over a gap.
+	if len(b.events) > 0 && !b.tailRequested {
+		if b.windowEndSeq() >= k && b.windowStartSeq <= k+1 {
+			if b.anchorSnap == nil && b.windowStartSeq == 1 {
+				// Full [1..N] prefix already held; keep anchorSeq = 0 without truncating events.
+				return false
+			}
+			if k > b.anchorSeq {
+				b.anchorSeq = k
+				b.anchorSnap = snap
+				b.pendingSnap = nil
+				b.rebuildReducer(agent)
+				return true
+			}
 			return false
 		}
-		if k > b.anchorSeq {
-			b.anchorSeq = k
-			b.anchorSnap = snap
-			b.rebuildReducer(agent)
-			return true
+		if k > b.windowEndSeq() && b.anchorSnap != nil && (b.pendingSnap == nil || k >= b.pendingSnap.ThroughSeq) {
+			b.pendingSnap = snap
 		}
 		return false
 	}
@@ -451,6 +467,7 @@ func (e *Engine) retryEvents(ctx *StepContext, sid string) {
 		return
 	}
 	b.fetchErrorReason = world.Reason{}
+	b.lastFetchErrorWasEarlier = false
 	if !b.retired {
 		b.errorReason = world.Reason{}
 	}
@@ -765,6 +782,7 @@ func (e *Engine) finishCacheEventsLoaded(
 }
 
 func (e *Engine) requestNextCacheBackfill(ctx *StepContext, sid string, b *EventBuffer) {
+	b.awaitingCache = true
 	b.activeCacheOpID = e.allocOpID()
 	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheRead{
 		CacheRead: &corev1.CacheReadEffect{
@@ -820,7 +838,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 		ctx.Dirty.MarkSessionData()
 		return
 	}
-	if b.fetching || b.awaitingCache {
+	if b.fetching || (b.awaitingCache && !b.backfilling) {
 		b.refetch = true
 		return
 	}
@@ -829,6 +847,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 	b.fetchGen = e.lifecycleGen
 	b.endSeq = nil
 	b.fetchErrorReason = world.Reason{}
+	b.lastFetchErrorWasEarlier = false
 
 	if b.backfilling {
 		latest := s.ServerLastSeq
@@ -839,7 +858,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 		}
 		cursor := held
 		includeSnap := false
-		if latest > held+uint64(EventsPageLimit) {
+		if len(b.events) == 0 && latest > held+uint64(EventsPageLimit) {
 			cursor = latest - uint64(EventsPageLimit)
 			b.tailRequested = true
 			includeSnap = b.anchorSnap == nil && b.pendingSnap == nil
@@ -852,7 +871,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 
 	latest := s.ServerLastSeq
 	cursorBase := b.expectedNextSeq() - 1
-	if latest > cursorBase+uint64(EventsPageLimit) && b.errorReason.IsZero() {
+	if len(b.events) == 0 && latest > cursorBase+uint64(EventsPageLimit) && b.errorReason.IsZero() {
 		after := latest - uint64(EventsPageLimit)
 		if !allTailHeld(b, after, uint64(EventsPageLimit)) {
 			b.tailRequested = true
@@ -920,6 +939,7 @@ func (e *Engine) handleEventsPageFetched(ctx *StepContext, ev eventsPageResult) 
 		b.fetching = false
 		b.retryingCorruptCache = false
 		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryLoadFailed}
+		b.lastFetchErrorWasEarlier = false
 		if b.refetch {
 			e.startFetchEvents(ctx, ev.SessionID)
 		}
@@ -1083,7 +1103,8 @@ func (e *Engine) finishFetchCycle(ctx *StepContext, sid string, b *EventBuffer, 
 	b.loaded = !missing && b.errorReason.IsZero()
 	if missing && b.errorReason.IsZero() {
 		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
-	} else if !missing {
+		b.lastFetchErrorWasEarlier = false
+	} else if !missing && !b.lastFetchErrorWasEarlier {
 		b.fetchErrorReason = world.Reason{}
 	}
 	ctx.Dirty.MarkSessionData()
@@ -1097,7 +1118,7 @@ func (e *Engine) finishFetchCycle(ctx *StepContext, sid string, b *EventBuffer, 
 func (e *Engine) startLoadEarlierEvents(ctx *StepContext, sid string) {
 	b := e.buffers[sid]
 	s := e.sessions[sid]
-	if b == nil || s == nil || b.retired || !b.errorReason.IsZero() || b.WindowStartSeq() <= 1 || b.loadingEarlier || b.awaitingCache {
+	if !e.running || b == nil || s == nil || !b.CanPaginateEarlier() || b.loadingEarlier || b.awaitingCache {
 		return
 	}
 	if e.demoMode {
@@ -1105,6 +1126,7 @@ func (e *Engine) startLoadEarlierEvents(ctx *StepContext, sid string) {
 	}
 	b.loadingEarlier = true
 	b.fetchErrorReason = world.Reason{}
+	b.lastFetchErrorWasEarlier = false
 	b.earlierFetchGen = e.lifecycleGen
 	b.activeEarlierCacheOpID = e.allocOpID()
 	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheRead{
@@ -1127,7 +1149,7 @@ func (e *Engine) handleEarlierCacheLoaded(ctx *StepContext, ev *corev1.CacheEven
 	b.activeEarlierCacheOpID = 0
 	sid := ev.SessionId
 	s := e.sessions[sid]
-	if s == nil || b.WindowStartSeq() <= 1 {
+	if !e.running || b.earlierFetchGen != e.lifecycleGen || s == nil || b.WindowStartSeq() <= 1 {
 		b.loadingEarlier = false
 		ctx.Dirty.MarkSessionData()
 		return
@@ -1179,7 +1201,7 @@ func (e *Engine) finishEarlierCacheLoaded(
 	agent v1.Agent,
 	items []decodedEventItem,
 ) {
-	if s == nil || b.WindowStartSeq() <= 1 {
+	if !e.running || s == nil || b.WindowStartSeq() <= 1 {
 		b.loadingEarlier = false
 		ctx.Dirty.MarkSessionData()
 		return
@@ -1216,10 +1238,16 @@ func (e *Engine) finishEarlierCacheLoaded(
 }
 
 func (e *Engine) requestEarlierFromRelayOrFinish(ctx *StepContext, sid string, b *EventBuffer, limit uint32, hadPartial bool) {
-	if b.WindowStartSeq() <= 1 || !e.running || e.w.World.Connection != lists.ConnConnected {
+	if !e.running {
+		b.loadingEarlier = false
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	if b.WindowStartSeq() <= 1 || e.w.World.Connection != lists.ConnConnected {
 		b.loadingEarlier = false
 		if !hadPartial && b.WindowStartSeq() > 1 {
 			b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryLoadFailed}
+			b.lastFetchErrorWasEarlier = true
 		}
 		ctx.Dirty.MarkSessionData()
 		return
@@ -1258,6 +1286,7 @@ func (e *Engine) handleEarlierEventsPageFetched(ctx *StepContext, ev eventsPageR
 	if ev.Error != "" {
 		b.loadingEarlier = false
 		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryLoadFailed}
+		b.lastFetchErrorWasEarlier = true
 		ctx.Dirty.MarkSessionData()
 		return
 	}
@@ -1272,6 +1301,7 @@ func (e *Engine) finishEarlierPageFetched(
 	sid string,
 	b *EventBuffer,
 	s *SessionEntry,
+	hasEarlier bool,
 	items []decodedEventItem,
 ) {
 	b.loadingEarlier = false
@@ -1296,24 +1326,30 @@ func (e *Engine) finishEarlierPageFetched(
 		}
 	}
 	if len(items) == 0 {
+		b.noEarlierOnServer = true
 		ctx.Dirty.MarkSessionData()
 		return
 	}
 	// Enforce contiguous ascending seq ending strictly at WindowStartSeq - 1.
 	if items[0].Seq == 0 || items[len(items)-1].Seq != b.WindowStartSeq()-1 {
 		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
+		b.lastFetchErrorWasEarlier = true
 		ctx.Dirty.MarkSessionData()
 		return
 	}
 	for i := 1; i < len(items); i++ {
 		if items[i].Seq != items[i-1].Seq+1 {
 			b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
+			b.lastFetchErrorWasEarlier = true
 			ctx.Dirty.MarkSessionData()
 			return
 		}
 	}
 
 	rawBytes := e.prependDecodedSlice(b, items)
+	if !hasEarlier && b.WindowStartSeq() > 1 {
+		b.noEarlierOnServer = true
+	}
 	if len(rawBytes) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
 		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
 			CacheWrite: &corev1.CacheWriteEffect{
@@ -1585,7 +1621,7 @@ func (e *Engine) ingestDecodedEvents(
 	if maxSeq > s.LastSeq {
 		s.LastSeq = maxSeq
 	}
-	if !b.fetchErrorReason.IsZero() && !b.fetching && !b.awaitingCache && !b.backfilling && !b.hasServerGap(s.ServerLastSeq) {
+	if !b.fetchErrorReason.IsZero() && !b.lastFetchErrorWasEarlier && !b.fetching && !b.awaitingCache && !b.backfilling && !b.hasServerGap(s.ServerLastSeq) {
 		b.fetchErrorReason = world.Reason{}
 		if b.errorReason.IsZero() {
 			b.loaded = true

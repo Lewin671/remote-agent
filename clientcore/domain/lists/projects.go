@@ -623,7 +623,13 @@ func ApplySettings(stored *v1.ProjectSettings, op *PrefsSetSettingsOp, nowMs int
 	if op.Moved {
 		b.MachineId = op.MachineID
 		for _, a := range SettingsAgents {
-			sets[a] = &v1.AgentSettings{Agent: a}
+			next := &v1.AgentSettings{Agent: a}
+			if prev := sets[a]; prev != nil {
+				if unk := prev.ProtoReflect().GetUnknown(); len(unk) > 0 {
+					next.ProtoReflect().SetUnknown(slices.Clone(unk))
+				}
+			}
+			sets[a] = next
 		}
 	} else if op.UpdateMachine && op.MachineID != "" {
 		b.MachineId = op.MachineID
@@ -669,13 +675,25 @@ func ApplyPrefsOp(base *v1.ProjectPrefs, op *FullPrefsOp, opID string, nowMs int
 	newPref := func(path string) *v1.ProjectPref {
 		return &v1.ProjectPref{Path: path, SinceMs: nowMs}
 	}
-	removePath := func(list []*v1.ProjectPref, path string) []*v1.ProjectPref {
+	takePath := func(list []*v1.ProjectPref, path string) ([]*v1.ProjectPref, *v1.ProjectPref) {
 		var kept []*v1.ProjectPref
+		var found *v1.ProjectPref
 		for _, p := range list {
-			if p != nil && p.Path != path {
-				kept = append(kept, p)
+			if p == nil {
+				continue
 			}
+			if p.Path == path {
+				if found == nil {
+					found = p
+				}
+				continue
+			}
+			kept = append(kept, p)
 		}
+		return kept, found
+	}
+	removePath := func(list []*v1.ProjectPref, path string) []*v1.ProjectPref {
+		kept, _ := takePath(list, path)
 		return kept
 	}
 	hasPath := func(list []*v1.ProjectPref, path string) bool {
@@ -690,16 +708,32 @@ func ApplyPrefsOp(base *v1.ProjectPrefs, op *FullPrefsOp, opID string, nowMs int
 	if op != nil {
 		switch op.Kind {
 		case PrefsOpPin:
-			out.Hidden = removePath(out.Hidden, op.Path)
+			var moved *v1.ProjectPref
+			out.Hidden, moved = takePath(out.Hidden, op.Path)
 			if !hasPath(out.Pinned, op.Path) {
-				out.Pinned = append(out.Pinned, newPref(op.Path))
+				if moved != nil {
+					p := proto.CloneOf(moved)
+					p.Path = op.Path
+					p.SinceMs = nowMs
+					out.Pinned = append(out.Pinned, p)
+				} else {
+					out.Pinned = append(out.Pinned, newPref(op.Path))
+				}
 			}
 		case PrefsOpUnpin:
 			out.Pinned = removePath(out.Pinned, op.Path)
 		case PrefsOpHide:
-			out.Pinned = removePath(out.Pinned, op.Path)
+			var moved *v1.ProjectPref
+			out.Pinned, moved = takePath(out.Pinned, op.Path)
 			if !hasPath(out.Hidden, op.Path) {
-				out.Hidden = append(out.Hidden, newPref(op.Path))
+				if moved != nil {
+					p := proto.CloneOf(moved)
+					p.Path = op.Path
+					p.SinceMs = nowMs
+					out.Hidden = append(out.Hidden, p)
+				} else {
+					out.Hidden = append(out.Hidden, newPref(op.Path))
+				}
 			}
 		case PrefsOpUnhide, PrefsOpAdd:
 			out.Hidden = removePath(out.Hidden, op.Path)

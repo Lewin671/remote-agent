@@ -1865,11 +1865,19 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 	switch op.eventsKind {
 	case storedEventsCache:
 		if e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
+			if e.buffers[op.sid] == op.b && op.b.activeCacheOpID == 0 {
+				op.b.awaitingCache = false
+				op.b.backfilling = false
+				stepCtx.Dirty.MarkSessionData()
+			}
 			return
 		}
 		e.finishCacheEventsLoaded(stepCtx, op.sid, op.b, e.sessions[op.sid], op.agent, op.wasBackfilling, op.rawCount, op.firstSeq, op.lastSeq, items, decodedSnap, snapBroken, snapRetired)
 	case storedEventsPage:
 		if !e.running || op.b.fetchGen != op.lifeGen || e.buffers[op.sid] != op.b {
+			if e.buffers[op.sid] == op.b && (!e.running || op.b.fetchGen != e.lifecycleGen) {
+				op.b.fetching = false
+			}
 			return
 		}
 		curS := e.sessions[op.sid]
@@ -1879,12 +1887,20 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 		}
 		e.finishEventsPageFetched(stepCtx, op.sid, op.b, curS, op.more, op.lastSeq, items, decodedSnap, snapBroken, snapRetired, op.rawSnapBytes)
 	case storedEventsEarlierCache:
-		if e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
+		if !e.running || e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
+			if e.buffers[op.sid] == op.b && (!e.running || op.b.earlierFetchGen != e.lifecycleGen) {
+				op.b.loadingEarlier = false
+				stepCtx.Dirty.MarkSessionData()
+			}
 			return
 		}
 		e.finishEarlierCacheLoaded(stepCtx, op.sid, op.b, e.sessions[op.sid], op.agent, items)
 	case storedEventsEarlierPage:
 		if !e.running || op.b.earlierFetchGen != op.lifeGen || e.buffers[op.sid] != op.b {
+			if e.buffers[op.sid] == op.b && (!e.running || op.b.earlierFetchGen != e.lifecycleGen) {
+				op.b.loadingEarlier = false
+				stepCtx.Dirty.MarkSessionData()
+			}
 			return
 		}
 		curS := e.sessions[op.sid]
@@ -1892,7 +1908,7 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 			op.b.loadingEarlier = false
 			return
 		}
-		e.finishEarlierPageFetched(stepCtx, op.sid, op.b, curS, items)
+		e.finishEarlierPageFetched(stepCtx, op.sid, op.b, curS, op.hasEarlier, items)
 	case storedEventsStream:
 		if !e.running || e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
 			return

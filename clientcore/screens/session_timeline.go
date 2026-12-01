@@ -354,7 +354,7 @@ func buildSessionTimeline(
 		UnavailableCount:     in.UnavailableCount,
 		Error:                ReasonText(in.Error),
 		FetchError:           ReasonText(in.FetchError),
-		CanLoadEarlier:       (in.HasGap && !in.Backfilling && !in.Fetching) || (in.WindowStartSeq > 1 && !in.LoadingEarlier),
+		CanLoadEarlier:       (in.HasGap && in.WindowStartSeq == 0 && !in.Backfilling && !in.Fetching) || (in.WindowStartSeq > 1 && !in.NoEarlierOnServer && !in.LoadingEarlier && !in.Retired && in.Error.IsZero()),
 		TailRequested:        in.TailRequested,
 		Offline:              in.Conn == lists.ConnOffline || in.Conn == lists.ConnNoNetwork,
 	}

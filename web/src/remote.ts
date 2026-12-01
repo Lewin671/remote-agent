@@ -661,7 +661,13 @@ export class Remote implements CoreExecutor {
         this.scroll.delete(eff.kind.value);
         await this.persistSessionsList();
         break;
-      case "unlistSessionId": this.persistedSessions.delete(eff.kind.value); await this.persistSessionsList(); break;
+      case "unlistSessionId":
+        await this.cache?.drop(eff.kind.value);
+        await this.cache?.set("snapshot:" + eff.kind.value, undefined);
+        this.persistedSessions.delete(eff.kind.value);
+        this.scroll.delete(eff.kind.value);
+        await this.persistSessionsList();
+        break;
       case "removeMachineId":
         await this.dropMachineEventCaches(eff.kind.value);
         this.persistedMachines.delete(eff.kind.value);

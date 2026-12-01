@@ -257,7 +257,7 @@ func BuildSessionView(
 		timeline.Loaded,
 	)
 
-	hasEarlierMessages := in.WindowStartSeq > 1
+	hasEarlierMessages := in.WindowStartSeq > 1 && !in.NoEarlierOnServer && !in.Retired && in.Error.IsZero()
 	loadingEarlierMessages := in.LoadingEarlier
 	var loadEarlierLabel, loadingEarlierLabel *corev1.Text
 	if hasEarlierMessages || loadingEarlierMessages {

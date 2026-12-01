@@ -8,6 +8,17 @@ import (
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
+func (e *Engine) resetBuffersForLifecycle() {
+	for _, b := range e.buffers {
+		if b == nil {
+			continue
+		}
+		b.loadingEarlier = false
+		b.activeEarlierCacheOpID = 0
+		b.activeEarlierFetchOpID = 0
+	}
+}
+
 func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleAction) {
 	if act == nil {
 		return
@@ -33,6 +44,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.selfDescribeActionID = 0
 		clear(e.prunedUntrustedMachines)
 		e.lifecycleGen++
+		e.resetBuffersForLifecycle()
 		if e.security.Loaded || e.everReady {
 			e.networkGen++
 		}
@@ -100,6 +112,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.coldStartGraceExpired = false
 		e.lifecycleGen++
 		e.connectGen++
+		e.resetBuffersForLifecycle()
 		if e.legID > 0 {
 			e.emitCloseStream(ctx, e.legID)
 			e.legID = 0

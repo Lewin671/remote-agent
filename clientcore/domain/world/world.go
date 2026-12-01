@@ -92,6 +92,7 @@ type SessionSnapshot struct {
 	WindowEndSeq         uint64
 	AnchorSeq            uint64
 	LoadingEarlier       bool
+	NoEarlierOnServer    bool
 	PendingCount         int32
 	UnavailableCount     uint32
 	LastSeq              uint64

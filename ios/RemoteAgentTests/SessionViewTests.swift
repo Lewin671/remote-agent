@@ -603,5 +603,29 @@ private struct ComposerWrapper: View {
         }
         await model.logout()
     }
+
+    @Test func nearTopAutoLoadStopsWhenFetchOrHistoryErrorPresent() {
+        var vm = PBSessionViewModel()
+        vm.hasEarlierMessages_p = true
+        var tl = PBSessionTimelineView()
+        tl.canLoadEarlier = true
+
+        #expect(ChatPane.shouldAutoLoadNearTop(tl: tl, vm: vm))
+
+        // Fetch error must suppress automatic scroll-near-top retry loops.
+        var fetchFailed = tl
+        fetchFailed.fetchError = .with { $0.literal = "network error" }
+        #expect(!ChatPane.shouldAutoLoadNearTop(tl: fetchFailed, vm: vm))
+
+        // History error must also suppress automatic scroll-near-top retry loops.
+        var historyFailed = tl
+        historyFailed.error = .with { $0.literal = "corrupt ciphertext" }
+        #expect(!ChatPane.shouldAutoLoadNearTop(tl: historyFailed, vm: vm))
+
+        // In-flight loadingEarlierMessages suppresses duplicate auto-loads.
+        var loadingVM = vm
+        loadingVM.loadingEarlierMessages = true
+        #expect(!ChatPane.shouldAutoLoadNearTop(tl: tl, vm: loadingVM))
+    }
 }
 #endif

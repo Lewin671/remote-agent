@@ -163,6 +163,12 @@ fun SessionScreen(sid: String) {
     val vm by remember(remote, sid, initialWindow) { remote.watchSession(sid, initialWindow) }
         .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
     val header = vm.header
+    var loadEarlierPending by remember(sid) { mutableStateOf(false) }
+    LaunchedEffect(sid, vm) {
+        if (!vm.loadingEarlierMessages) {
+            loadEarlierPending = false
+        }
+    }
 
     LaunchedEffect(remote, sid, header.machineId) {
         remote.openDraft(sessionDraftScope(sid), header.machineId)
@@ -266,24 +272,25 @@ fun SessionScreen(sid: String) {
                     if (tl.hasHistoryNotice()) {
                         Hint(uiText(tl.historyNotice), note, inset = 0.dp)
                     }
-                    val showTopEarlierError = isLoadEarlierFailed(vm) && (tl.itemsCount > 0 || !tl.loading)
-                    if (tl.hasFetchError() && !showTopEarlierError) {
-                        Hint(uiText(tl.fetchError), note, inset = 0.dp)
-                    }
                     ChatPane(
                         sid = sid,
                         vm = vm,
                         modifier = Modifier.weight(1f),
                         onTerminal = { tab = 1 },
                         onLoadEarlierWindow = {
-                            if (tl.hasGap) remote.loadEarlierSessionHistory(sid)
                             if (tl.hasEarlier) {
                                 windowLimit += CORE_SESSION_WINDOW_LIMIT
                             } else if (vm.hasEarlierMessages) {
-                                windowLimit += 200
-                                if (!tl.hasGap) remote.loadEarlierSessionHistory(sid)
+                                if (!vm.loadingEarlierMessages && !loadEarlierPending) {
+                                    loadEarlierPending = true
+                                    windowLimit += 200
+                                    remote.loadEarlierSessionHistory(sid)
+                                }
+                            } else if (tl.hasGap && !tl.backfilling && !tl.fetching) {
+                                remote.retrySessionLoad(sid)
                             }
                         },
+                        onRetryHistory = { remote.retrySessionLoad(sid) },
                         onScheduleRevealed = {
                             if (ScheduleJump.requested[sid] != null) ScheduleJump.requested.remove(sid)
                         },
@@ -603,6 +610,7 @@ internal fun ChatPane(
     onTerminal: () -> Unit,
     onLoadEarlierWindow: () -> Unit,
     onScheduleRevealed: () -> Unit,
+    onRetryHistory: () -> Unit = {},
 ) {
     val copy = uiText()
     val p = pal
@@ -805,7 +813,7 @@ internal fun ChatPane(
                                                 hasGap = tl.hasGap,
                                                 firstSeq = tl.windowFirstSeq,
                                             )
-                                            onLoadEarlierWindow()
+                                            onRetryHistory()
                                         },
                                     )
                                 } else {
@@ -846,14 +854,19 @@ internal fun ChatPane(
                                 )
                             }
                         }
-                        if (tl.hasError()) {
+                        if (tl.hasError() || (tl.hasFetchError() && !loadEarlierFailed)) {
                             item(key = TAIL_ERROR_KEY) {
+                                val msg = if (tl.hasError()) {
+                                    copy(UiMessages.sessionAndroidHistoryTailFailed(reason = uiText(tl.error)))
+                                } else {
+                                    uiText(tl.fetchError)
+                                }
                                 Notice(
-                                    copy(UiMessages.sessionAndroidHistoryTailFailed(reason = uiText(tl.error))),
+                                    msg,
                                     Modifier.padding(horizontal = ChatSide, vertical = 8.dp),
                                     NoticeTone.ERROR,
                                     action = uiText(UiMessages.commonRetry()),
-                                    onAction = { remote.loadEarlierSessionHistory(sid) },
+                                    onAction = onRetryHistory,
                                 )
                             }
                         }
@@ -1152,7 +1165,7 @@ fun rowsInFront(before: List<String>, after: List<String>): Int {
 private fun isLoadingEarlier(vm: SessionViewModel, tl: SessionTimelineView = vm.timeline): Boolean =
     vm.loadingEarlierMessages || tl.backfilling || (tl.fetching && (tl.hasGap || tl.tailRequested))
 
-private fun isLoadEarlierFailed(vm: SessionViewModel, loadingEarlier: Boolean = isLoadingEarlier(vm)): Boolean {
+internal fun isLoadEarlierFailed(vm: SessionViewModel, loadingEarlier: Boolean = isLoadingEarlier(vm)): Boolean {
     val tl = vm.timeline
     return tl.hasFetchError() && (vm.hasEarlierMessages || tl.hasGap || tl.hasEarlier || tl.canLoadEarlier) && !loadingEarlier
 }

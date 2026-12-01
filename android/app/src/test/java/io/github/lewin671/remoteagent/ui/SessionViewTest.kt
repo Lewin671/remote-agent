@@ -282,6 +282,7 @@ class SessionViewTest {
         val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
         var currentVm by mutableStateOf(timelineVm(firstSeq = 21, lastSeq = 50, hasEarlier = true))
         var loadCalls = 0
+        var retryCalls = 0
         try {
             ui.setContent {
                 RaTheme(ThemeMode.LIGHT) {
@@ -294,6 +295,7 @@ class SessionViewTest {
                                 onTerminal = {},
                                 onLoadEarlierWindow = { loadCalls++ },
                                 onScheduleRevealed = {},
+                                onRetryHistory = { retryCalls++ },
                             )
                         }
                     }
@@ -356,9 +358,11 @@ class SessionViewTest {
             ui.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
             ui.waitForIdle()
             assertEquals(1, loadCalls)
+            assertEquals(0, retryCalls)
             ui.onNodeWithText("重试").assertIsDisplayed().performClick()
             ui.waitForIdle()
-            assertEquals(2, loadCalls)
+            assertEquals(1, loadCalls)
+            assertEquals(1, retryCalls)
         } finally {
             remote.close()
         }

@@ -177,6 +177,19 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	})
 	c := fx.core
 	r := fx.relay
+	// Switch to async external crypto batches (InlineCrypto=false) so Stage B exercises real async storedEventsEarlierCache/Page!
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_040, MonoMs: 50_040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      r.Account,
+				DeviceId:     r.Client.ID,
+				Server:       "https://relay.example.com",
+				InlineCrypto: false,
+				Foreground:   true,
+			},
+		}}},
+	})
 
 	wireEvents := make([]*v1.StoredEvent, len(events))
 	for i, ev := range events {
@@ -629,5 +642,772 @@ func TestSessionSnapshotTamperAndReplayRejection(t *testing.T) {
 				t.Fatalf("%s: expected fail-closed timeline error on tampered relay snapshot, got %+v", tc.name, vmBad.GetSession().GetTimeline())
 			}
 		})
+	}
+}
+
+func TestReconnectPreservesContiguousLoadedWindowAcross500EventJump(t *testing.T) {
+	const sid = "sess-reconnect-preserve"
+	baseEvents, snap1000 := buildRich1200Events(sid)
+
+	// Extend session to 2001 events with a newer snapshot at ThroughSeq=1800.
+	red := projection.FromSnapshot(v1.Agent_AGENT_CLAUDE, snap1000)
+	red.Append(baseEvents[1000:1200])
+	allEvents := append([]*v1.Event(nil), baseEvents...)
+	var snap1800 *v1.SessionHistorySnapshot
+	for seq := uint64(1201); seq <= 2001; seq++ {
+		ev := &v1.Event{
+			SessionId: sid,
+			Seq:       seq,
+			Time:      &timestamppb.Timestamp{Seconds: 1_790_000_000 + int64(seq)},
+			Kind:      &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: fmt.Sprintf("post-gap msg %d", seq)}},
+		}
+		if seq == 1995 {
+			ev.Kind = &v1.Event_ApprovalResolved{ApprovalResolved: &v1.ApprovalResolved{
+				ApprovalId: "ap-live-1190",
+				Decision:   v1.ApprovalDecision_APPROVAL_DECISION_ALLOW,
+			}}
+		}
+		allEvents = append(allEvents, ev)
+		red.Append([]*v1.Event{ev})
+		if seq == 1800 {
+			snap1800 = red.ExportSnapshot(1800)
+		}
+	}
+
+	fx := bootConnectedCore(t, 40_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, true, 39_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+		s := r.SessionWire(sid, r.M1, 1200, 39_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+	})
+	c := fx.core
+	r := fx.relay
+	// Switch to async external crypto batches (InlineCrypto=false) so Stage B exercises real async storedEventsEarlierCache/Page!
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_040, MonoMs: 50_040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      r.Account,
+				DeviceId:     r.Client.ID,
+				Server:       "https://relay.example.com",
+				InlineCrypto: false,
+				Foreground:   true,
+			},
+		}}},
+	})
+
+	wireAll := make([]*v1.StoredEvent, len(allEvents))
+	for i, ev := range allEvents {
+		wireAll[i] = r.StoredEventWire(sid, ev.Seq, ev)
+	}
+
+	// 1. Cold-open [701..1200] + snap1000, then paginate upward to [501..1200].
+	wb := c.Dispatch(&corev1.Event{
+		NowMs: 40_100, MonoMs: 40_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	cr := findCacheReadEvents(wb.Effects)[0]
+	mb := c.Dispatch(&corev1.Event{
+		NowMs: 40_110, MonoMs: 40_110,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cr.OpId, SessionId: sid},
+		}}},
+	})
+	tailRpc := findGetEventsRpcs(mb.Effects)[0]
+	tb := c.Dispatch(&corev1.Event{
+		NowMs: 40_120, MonoMs: 40_120,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: tailRpc.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:          wireAll[700:1200],
+					SessionSnapshot: r.SessionSnapshotWire(sid, snap1000),
+					HasEarlier:      true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 40_125, tb.Effects)
+
+	up := c.Dispatch(&corev1.Event{
+		NowMs: 40_130, MonoMs: 40_130,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	upCr := findCacheReadEvents(up.Effects)[0]
+	upMiss := c.Dispatch(&corev1.Event{
+		NowMs: 40_135, MonoMs: 40_135,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: upCr.OpId, SessionId: sid},
+		}}},
+	})
+	upRpc := findGetEventsRpcs(upMiss.Effects)[0]
+	upDone := c.Dispatch(&corev1.Event{
+		NowMs: 40_140, MonoMs: 40_140,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: upRpc.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:     wireAll[500:700],
+					HasEarlier: true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 40_145, upDone.Effects)
+
+	if buf := c.m.sync.Buffer(sid); buf.WindowStartSeq() != 501 || buf.WindowEndSeq() != 1200 {
+		t.Fatalf("precondition failed: want [501..1200], got [%d..%d]", buf.WindowStartSeq(), buf.WindowEndSeq())
+	}
+
+	// 2. Simulate ServerLastSeq jumping to 2000 (> 1200 + 500) plus an out-of-order live event 2001 in pending!
+	updFrame := testrelay.MarshalStd(&v1.ServerFrame{
+		Kind: &v1.ServerFrame_SessionUpdated{
+			SessionUpdated: &v1.SessionUpdated{
+				Session: r.SessionWire(sid, r.M1, 2000, 40_200, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil),
+			},
+		},
+	})
+	updBatch := c.Dispatch(&corev1.Event{
+		NowMs: 40_200, MonoMs: 40_200,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+			StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: fx.legID, RawServerFrame: updFrame},
+		}}},
+	})
+	updEffs := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 40_205, updBatch.Effects)
+	catchupRpcs := findGetEventsRpcs(updEffs)
+	if len(catchupRpcs) != 1 || catchupRpcs[0].req.AfterSeq != 1200 {
+		t.Fatalf("expected forward catch-up from after_seq=1200 (never tail-jumping over loaded history!), got %+v", catchupRpcs)
+	}
+
+	// Deliver live event 2001 while page 1 [1201..1700] is in flight.
+	live2001 := testrelay.MarshalStd(&v1.ServerFrame{
+		Kind: &v1.ServerFrame_EventsAppended{
+			EventsAppended: &v1.EventsAppended{
+				MachineId: r.M1,
+				SessionId: sid,
+				Events:    []*v1.StoredEvent{wireAll[2000]},
+			},
+		},
+	})
+	lb := c.Dispatch(&corev1.Event{
+		NowMs: 40_210, MonoMs: 40_210,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+			StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: fx.legID, RawServerFrame: live2001},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 40_212, lb.Effects)
+
+	// Deliver page 1 [1201..1700] WITH remote snap1800 (ThroughSeq=1800 > 1700, while pending holds 2001!).
+	p1 := c.Dispatch(&corev1.Event{
+		NowMs: 40_220, MonoMs: 40_220,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: catchupRpcs[0].opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:          wireAll[1200:1700],
+					More:            true,
+					HasEarlier:      true,
+					SessionSnapshot: r.SessionSnapshotWire(sid, snap1800),
+				}),
+			},
+		}}},
+	})
+	p1Effs := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 40_225, p1.Effects)
+	if buf := c.m.sync.Buffer(sid); buf.WindowStartSeq() != 501 || buf.WindowEndSeq() != 1700 {
+		t.Fatalf("page 1 must preserve [501..1700] without dropping b.events on snap1800, got [%d..%d]", buf.WindowStartSeq(), buf.WindowEndSeq())
+	}
+	p2Rpcs := findGetEventsRpcs(p1Effs)
+	if len(p2Rpcs) != 1 || p2Rpcs[0].req.AfterSeq != 1700 {
+		t.Fatalf("expected page 2 GetEvents(after_seq=1700), got %+v", p2Rpcs)
+	}
+
+	// Deliver page 2 [1701..2000], draining pending 2001 seamlessly!
+	p2 := c.Dispatch(&corev1.Event{
+		NowMs: 40_230, MonoMs: 40_230,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: p2Rpcs[0].opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:     wireAll[1700:2000],
+					More:       false,
+					HasEarlier: true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 40_235, p2.Effects)
+
+	buf := c.m.sync.Buffer(sid)
+	if buf.WindowStartSeq() != 501 || buf.WindowEndSeq() != 2001 || len(buf.ShownEvents()) != 1501 {
+		t.Fatalf("expected preserved contiguous window [501..2001] (1501 events), got [%d..%d] (%d events)",
+			buf.WindowStartSeq(), buf.WindowEndSeq(), len(buf.ShownEvents()))
+	}
+	vmFinal, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 200}}}})
+	if vmFinal.GetSession().GetDock().GetKind() == corev1.SessionDockKind_SESSION_DOCK_KIND_APPROVAL {
+		t.Fatalf("expected approval ap-live-1190 resolved at seq=1995 in reducer, got dock=%+v", vmFinal.GetSession().GetDock())
+	}
+}
+
+func TestLoadEarlierLifecycleStopStartResetsLoadingEarlierAcrossAllStages(t *testing.T) {
+	const sid = "sess-lifecycle-earlier"
+	events, snap1000 := buildRich1200Events(sid)
+
+	fx := bootConnectedCore(t, 50_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, false, 49_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+		s := r.SessionWire(sid, r.M1, 1200, 49_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+	})
+	c := fx.core
+	r := fx.relay
+	// Switch to async external crypto batches (InlineCrypto=false) so Stage B exercises real async storedEventsEarlierCache/Page!
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_040, MonoMs: 50_040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      r.Account,
+				DeviceId:     r.Client.ID,
+				Server:       "https://relay.example.com",
+				InlineCrypto: false,
+				Foreground:   true,
+			},
+		}}},
+	})
+
+	wireEvents := make([]*v1.StoredEvent, len(events))
+	for i, ev := range events {
+		wireEvents[i] = r.StoredEventWire(sid, ev.Seq, ev)
+	}
+
+	// Cold-anchor at [701..1200].
+	wb := c.Dispatch(&corev1.Event{
+		NowMs: 50_100, MonoMs: 50_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	cr0 := findCacheReadEvents(wb.Effects)[0]
+	mb := c.Dispatch(&corev1.Event{
+		NowMs: 50_110, MonoMs: 50_110,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cr0.OpId, SessionId: sid},
+		}}},
+	})
+	rpc0 := findGetEventsRpcs(mb.Effects)[0]
+	tb := c.Dispatch(&corev1.Event{
+		NowMs: 50_120, MonoMs: 50_120,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: rpc0.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:          wireEvents[700:1200],
+					SessionSnapshot: r.SessionSnapshotWire(sid, snap1000),
+					HasEarlier:      true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 50_125, tb.Effects)
+
+	// Stage A: Start loadEarlier -> STOP while CacheReadEvents is in flight -> late cache response must NOT stick loadingEarlier or set fetchError.
+	sA := c.Dispatch(&corev1.Event{
+		NowMs: 50_200, MonoMs: 50_200,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	crA := findCacheReadEvents(sA.Effects)[0]
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_205, MonoMs: 50_205,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_210, MonoMs: 50_210,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: crA.OpId, SessionId: sid},
+		}}},
+	})
+	vmA, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if vmA.GetSession().GetLoadingEarlierMessages() || vmA.GetSession().GetTimeline().GetFetchError() != nil {
+		t.Fatalf("Stage A: STOP left loadingEarlier=%v fetchError=%+v", vmA.GetSession().GetLoadingEarlierMessages(), vmA.GetSession().GetTimeline().GetFetchError())
+	}
+
+	// Re-START and bring connection back up.
+	bringUp := func(now int64) {
+		t.Helper()
+		c.m.sync.SecurityEngine().SetAuthToken("tok-p24", now+7*86_400_000)
+		stB := c.Dispatch(&corev1.Event{
+			NowMs: now, MonoMs: now,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		curNow := now + 2
+		stEffs := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, curNow, stB.Effects)
+		leg := testrelay.FindOpenStreamLeg(stEffs)
+		if leg == 0 {
+			for _, ef := range stEffs {
+				if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_RECONNECT {
+					curNow = now + st.DelayMs + 3
+					tb := c.Dispatch(&corev1.Event{
+						NowMs: curNow, MonoMs: curNow,
+						Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+							TimerFired: &corev1.TimerFiredEvent{TimerId: st.TimerId, Kind: st.Kind, Key: st.Key},
+						}}},
+					})
+					curNow++
+					tEffs := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, curNow, tb.Effects)
+					leg = testrelay.FindOpenStreamLeg(tEffs)
+				}
+			}
+		}
+		if leg == 0 {
+			t.Fatalf("bringUp(%d): expected OpenStreamEffect, got %+v", now, stEffs)
+		}
+		curNow += 5
+		sr := c.Dispatch(&corev1.Event{
+			NowMs: curNow, MonoMs: curNow,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+				StreamReady: &corev1.StreamReadyEvent{LegId: leg, ServerTimeMs: curNow},
+			}}},
+		})
+		ops := testrelay.FindRefreshOps(sr.Effects)
+		curNow += 3
+		lb := deliverAppRefresh(c, curNow, ops,
+			[]*v1.Machine{r.MachineWire(r.M1, false, curNow, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})},
+			[]*v1.RemoteSession{r.SessionWire(sid, r.M1, 1200, curNow, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)},
+			nil, nil,
+		)
+		curNow += 2
+		r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, curNow, lb.Effects)
+		// Settle any automatic forward catch-up GetEvents triggered on StreamReady for watched session.
+		for _, g := range findGetEventsRpcs(sr.Effects) {
+			curNow += 2
+			db := c.Dispatch(&corev1.Event{
+				NowMs: curNow, MonoMs: curNow,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{
+						OpId:          g.opID,
+						ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{HasEarlier: true}),
+					},
+				}}},
+			})
+			curNow++
+			r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, curNow, db.Effects)
+		}
+	}
+	bringUp(51_000)
+
+	// Stage B: Start loadEarlier -> deliver cached events so async OpenBatch (storedEventsEarlierCache) is pending -> STOP before pumping crypto!
+	sB := c.Dispatch(&corev1.Event{
+		NowMs: 52_000, MonoMs: 52_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	crB := findCacheReadEvents(sB.Effects)[0]
+	rawPage := make([][]byte, 0, 50)
+	for _, se := range wireEvents[650:700] {
+		rawPage = append(rawPage, testrelay.MarshalStd(se))
+	}
+	hitB := c.Dispatch(&corev1.Event{
+		NowMs: 52_005, MonoMs: 52_005,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: crB.OpId, SessionId: sid, RawEvents: rawPage},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 52_008, MonoMs: 52_008,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	// Deliver the stale OpenBatch completion after STOP!
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 52_010, hitB.Effects)
+	vmB, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if vmB.GetSession().GetLoadingEarlierMessages() || vmB.GetSession().GetTimeline().GetFetchError() != nil {
+		t.Fatalf("Stage B: stale crypto after STOP left loadingEarlier=%v fetchError=%+v",
+			vmB.GetSession().GetLoadingEarlierMessages(), vmB.GetSession().GetTimeline().GetFetchError())
+	}
+
+	// Stage C: Re-START and verify a fresh SessionLoadEarlier succeeds cleanly!
+	bringUp(53_000)
+	sC := c.Dispatch(&corev1.Event{
+		NowMs: 54_000, MonoMs: 54_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	crC := findCacheReadEvents(sC.Effects)[0]
+	missC := c.Dispatch(&corev1.Event{
+		NowMs: 54_005, MonoMs: 54_005,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: crC.OpId, SessionId: sid},
+		}}},
+	})
+	rpcCList := findGetEventsRpcs(missC.Effects)
+	if len(rpcCList) != 1 || rpcCList[0].req.BeforeSeq != 701 {
+		t.Fatalf("Stage C: expected GetEvents(before_seq=701), got %+v", rpcCList)
+	}
+	rpcC := rpcCList[0]
+	doneC := c.Dispatch(&corev1.Event{
+		NowMs: 54_010, MonoMs: 54_010,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: rpcC.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:     wireEvents[500:700],
+					HasEarlier: true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 54_015, doneC.Effects)
+	vmC, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
+	if vmC.GetSession().GetLoadingEarlierMessages() || vmC.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
+		t.Fatalf("Stage C: expected clean upward pagination to 501 after restart, got loading=%v firstSeq=%d",
+			vmC.GetSession().GetLoadingEarlierMessages(), vmC.GetSession().GetTimeline().GetWindowFirstSeq())
+	}
+}
+
+func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T) {
+	const sid = "sess-retry-vs-earlier"
+	events, snap1000 := buildRich1200Events(sid)
+	// Add 2 more events [1201..1202] for tail gap test.
+	for seq := uint64(1201); seq <= 1202; seq++ {
+		events = append(events, &v1.Event{
+			SessionId: sid,
+			Seq:       seq,
+			Time:      &timestamppb.Timestamp{Seconds: 1_790_000_000 + int64(seq)},
+			Kind:      &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: fmt.Sprintf("tail %d", seq)}},
+		})
+	}
+
+	fx := bootConnectedCore(t, 60_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, true, 59_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+		s := r.SessionWire(sid, r.M1, 1200, 59_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+	})
+	c := fx.core
+	r := fx.relay
+	// Switch to async external crypto batches (InlineCrypto=false) so Stage B exercises real async storedEventsEarlierCache/Page!
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_040, MonoMs: 50_040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      r.Account,
+				DeviceId:     r.Client.ID,
+				Server:       "https://relay.example.com",
+				InlineCrypto: false,
+				Foreground:   true,
+			},
+		}}},
+	})
+
+	wireEvents := make([]*v1.StoredEvent, len(events))
+	for i, ev := range events {
+		wireEvents[i] = r.StoredEventWire(sid, ev.Seq, ev)
+	}
+
+	// Anchor at [701..1200].
+	wb := c.Dispatch(&corev1.Event{
+		NowMs: 60_100, MonoMs: 60_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	cr0 := findCacheReadEvents(wb.Effects)[0]
+	mb := c.Dispatch(&corev1.Event{
+		NowMs: 60_110, MonoMs: 60_110,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cr0.OpId, SessionId: sid},
+		}}},
+	})
+	rpc0 := findGetEventsRpcs(mb.Effects)[0]
+	tb := c.Dispatch(&corev1.Event{
+		NowMs: 60_120, MonoMs: 60_120,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: rpc0.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:          wireEvents[700:1200],
+					SessionSnapshot: r.SessionSnapshotWire(sid, snap1000),
+					HasEarlier:      true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 60_125, tb.Effects)
+
+	// 1. ServerLastSeq advances to 1202 -> forward GetEvents(after_seq=1200) fails!
+	updFrame := testrelay.MarshalStd(&v1.ServerFrame{
+		Kind: &v1.ServerFrame_SessionUpdated{
+			SessionUpdated: &v1.SessionUpdated{
+				Session: r.SessionWire(sid, r.M1, 1202, 60_200, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil),
+			},
+		},
+	})
+	ub := c.Dispatch(&corev1.Event{
+		NowMs: 60_200, MonoMs: 60_200,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+			StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: fx.legID, RawServerFrame: updFrame},
+		}}},
+	})
+	uEffs := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 60_205, ub.Effects)
+	fwdRpc := findGetEventsRpcs(uEffs)[0]
+	c.Dispatch(&corev1.Event{
+		NowMs: 60_210, MonoMs: 60_210,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:              fwdRpc.opID,
+				ConnectCode:       14, // unavailable
+				DiagnosticMessage: "network down",
+			},
+		}}},
+	})
+	vmGap, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if !vmGap.GetSession().GetTimeline().GetHasGap() || vmGap.GetSession().GetTimeline().GetFetchError() == nil {
+		t.Fatalf("expected HasGap=true and FetchError!=nil, got %+v", vmGap.GetSession().GetTimeline())
+	}
+
+	// Dispatching SessionRetryLoad MUST retry forward catch-up (after_seq=1200), NOT upward pagination (before_seq=701)!
+	retryTail := c.Dispatch(&corev1.Event{
+		NowMs: 60_220, MonoMs: 60_220,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryLoad{
+			SessionRetryLoad: &corev1.SessionRetryLoadAction{SessionId: sid},
+		}}},
+	})
+	if len(findCacheReadEvents(retryTail.Effects)) != 0 {
+		t.Fatalf("SessionRetryLoad on tail gap must NOT trigger upward CacheReadEvents: %+v", findCacheReadEvents(retryTail.Effects))
+	}
+	retryRpcs := findGetEventsRpcs(retryTail.Effects)
+	if len(retryRpcs) != 1 || retryRpcs[0].req.AfterSeq != 1200 || retryRpcs[0].req.BeforeSeq != 0 {
+		t.Fatalf("expected forward GetEvents(after_seq=1200) on SessionRetryLoad, got %+v", retryRpcs)
+	}
+	rbDone := c.Dispatch(&corev1.Event{
+		NowMs: 60_225, MonoMs: 60_225,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: retryRpcs[0].opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:     wireEvents[1200:1202],
+					HasEarlier: true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 60_230, rbDone.Effects)
+
+	// 2. Now fail an upward SessionLoadEarlier(before_seq=701) -> SessionRetryLoad retries the failed upward page!
+	up1 := c.Dispatch(&corev1.Event{
+		NowMs: 60_300, MonoMs: 60_300,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	upCr1 := findCacheReadEvents(up1.Effects)[0]
+	upMiss1 := c.Dispatch(&corev1.Event{
+		NowMs: 60_305, MonoMs: 60_305,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: upCr1.OpId, SessionId: sid},
+		}}},
+	})
+	upRpc1 := findGetEventsRpcs(upMiss1.Effects)[0]
+	c.Dispatch(&corev1.Event{
+		NowMs: 60_310, MonoMs: 60_310,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:              upRpc1.opID,
+				ConnectCode:       14,
+				DiagnosticMessage: "timeout",
+			},
+		}}},
+	})
+	retryEarlier := c.Dispatch(&corev1.Event{
+		NowMs: 60_320, MonoMs: 60_320,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryLoad{
+			SessionRetryLoad: &corev1.SessionRetryLoadAction{SessionId: sid},
+		}}},
+	})
+	retryCr := findCacheReadEvents(retryEarlier.Effects)
+	if len(retryCr) != 1 || retryCr[0].BeforeSeq != 701 {
+		t.Fatalf("expected SessionRetryLoad after failed upward page to retry upward before_seq=701, got %+v", retryCr)
+	}
+}
+
+func TestCacheBackfillMaintainsAwaitingCacheFlag(t *testing.T) {
+	const sid = "sess-cache-awaiting"
+	events, _ := buildRich1200Events(sid)
+
+	fx := bootConnectedCore(t, 70_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, true, 69_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+		s := r.SessionWire(sid, r.M1, 210, 69_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+	})
+	c := fx.core
+	r := fx.relay
+	// Switch to async external crypto batches (InlineCrypto=false) so Stage B exercises real async storedEventsEarlierCache/Page!
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_040, MonoMs: 50_040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      r.Account,
+				DeviceId:     r.Client.ID,
+				Server:       "https://relay.example.com",
+				InlineCrypto: false,
+				Foreground:   true,
+			},
+		}}},
+	})
+
+	// Cache holds newest 128 events [73..200] (no snapshot, firstSeq=73 > 1), while ServerLastSeq=210.
+	newest128 := make([][]byte, 0, 128)
+	for _, ev := range events[72:200] {
+		newest128 = append(newest128, testrelay.MarshalStd(r.StoredEventWire(sid, ev.Seq, ev)))
+	}
+	wb := c.Dispatch(&corev1.Event{
+		NowMs: 70_100, MonoMs: 70_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	cr0 := findCacheReadEvents(wb.Effects)[0]
+	lb := c.Dispatch(&corev1.Event{
+		NowMs: 70_110, MonoMs: 70_110,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
+				OpId:      cr0.OpId,
+				SessionId: sid,
+				RawEvents: newest128,
+			},
+		}}},
+	})
+	all := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 70_115, lb.Effects)
+	bfReads := findCacheReadEvents(all)
+	if len(bfReads) != 1 || bfReads[0].Newest || bfReads[0].AfterSeq != 0 {
+		t.Fatalf("expected backfill CacheReadEvents(newest=false, after_seq=0), got %+v", bfReads)
+	}
+	// Parallel newer fetch for (200..210] must also start!
+	newerRpcs := findGetEventsRpcs(all)
+	if len(newerRpcs) != 1 || newerRpcs[0].req.AfterSeq != 200 {
+		t.Fatalf("expected parallel eventFetchNewer GetEvents(after_seq=200), got %+v", newerRpcs)
+	}
+	snap := c.m.sync.SessionSnapshot(sid)
+	if !snap.AwaitingCache || !snap.Backfilling {
+		t.Fatalf("expected AwaitingCache=true and Backfilling=true while backfill CacheReadEvents is in flight, got awaiting=%v backfilling=%v",
+			snap.AwaitingCache, snap.Backfilling)
+	}
+}
+
+func TestServerHasEarlierFalseHidesLoadEarlierButtonAboveSeqOne(t *testing.T) {
+	const sid = "sess-no-earlier-server"
+	events, snap1000 := buildRich1200Events(sid)
+
+	fx := bootConnectedCore(t, 80_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, false, 79_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+		s := r.SessionWire(sid, r.M1, 1200, 79_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+	})
+	c := fx.core
+	r := fx.relay
+	// Switch to async external crypto batches (InlineCrypto=false) so Stage B exercises real async storedEventsEarlierCache/Page!
+	c.Dispatch(&corev1.Event{
+		NowMs: 50_040, MonoMs: 50_040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      r.Account,
+				DeviceId:     r.Client.ID,
+				Server:       "https://relay.example.com",
+				InlineCrypto: false,
+				Foreground:   true,
+			},
+		}}},
+	})
+
+	wireEvents := make([]*v1.StoredEvent, len(events))
+	for i, ev := range events {
+		wireEvents[i] = r.StoredEventWire(sid, ev.Seq, ev)
+	}
+
+	wb := c.Dispatch(&corev1.Event{
+		NowMs: 80_100, MonoMs: 80_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	cr0 := findCacheReadEvents(wb.Effects)[0]
+	mb := c.Dispatch(&corev1.Event{
+		NowMs: 80_110, MonoMs: 80_110,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cr0.OpId, SessionId: sid},
+		}}},
+	})
+	rpc0 := findGetEventsRpcs(mb.Effects)[0]
+	tb := c.Dispatch(&corev1.Event{
+		NowMs: 80_120, MonoMs: 80_120,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: rpc0.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:          wireEvents[700:1200],
+					SessionSnapshot: r.SessionSnapshotWire(sid, snap1000),
+					HasEarlier:      true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 80_125, tb.Effects)
+
+	// Paginate upward before 701; server returns [501..700] with HasEarlier=false (no events < 501 stored on server).
+	up := c.Dispatch(&corev1.Event{
+		NowMs: 80_200, MonoMs: 80_200,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	upCr := findCacheReadEvents(up.Effects)[0]
+	upMiss := c.Dispatch(&corev1.Event{
+		NowMs: 80_205, MonoMs: 80_205,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: upCr.OpId, SessionId: sid},
+		}}},
+	})
+	upRpc := findGetEventsRpcs(upMiss.Effects)[0]
+	upDone := c.Dispatch(&corev1.Event{
+		NowMs: 80_210, MonoMs: 80_210,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: upRpc.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:     wireEvents[500:700],
+					HasEarlier: false,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 80_215, upDone.Effects)
+
+	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{
+		Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}},
+	}})
+	if vm.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
+		t.Fatalf("expected WindowFirstSeq=501, got %d", vm.GetSession().GetTimeline().GetWindowFirstSeq())
+	}
+	if vm.GetSession().GetHasEarlierMessages() || vm.GetSession().GetTimeline().GetCanLoadEarlier() {
+		t.Fatalf("expected HasEarlierMessages=false and CanLoadEarlier=false when server reported HasEarlier=false, got has=%v can=%v",
+			vm.GetSession().GetHasEarlierMessages(), vm.GetSession().GetTimeline().GetCanLoadEarlier())
+	}
+	noop := c.Dispatch(&corev1.Event{
+		NowMs: 80_220, MonoMs: 80_220,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+		}}},
+	})
+	if len(findCacheReadEvents(noop.Effects)) != 0 || len(findGetEventsRpcs(noop.Effects)) != 0 {
+		t.Fatal("expected subsequent SessionLoadEarlier to be a no-op once noEarlierOnServer is recorded")
 	}
 }

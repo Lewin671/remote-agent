@@ -84,6 +84,7 @@ struct SessionScreen: View {
     @State private var confirmStop = false
     @State private var directPopoverOpen = false
     @State private var windowLimit: Int32 = 80
+    @State private var loadEarlierInFlight = false
     @State private var expandedGroups: [String] = []
     @State private var focusComposerTrigger = 0
 
@@ -419,15 +420,14 @@ struct SessionScreen: View {
                 if vm.timeline.hasEarlier_p {
                     windowLimit += 80
                 } else if vm.hasEarlierMessages_p {
+                    guard !vm.loadingEarlierMessages, !loadEarlierInFlight else { return }
+                    loadEarlierInFlight = true
                     windowLimit += 200
-                    if !vm.loadingEarlierMessages {
-                        Task { await context.coreHost.loadEarlierSessionHistory(id) }
-                    }
-                } else {
-                    windowLimit += 80
-                }
-                if vm.timeline.hasGap_p && !vm.timeline.backfilling && !vm.timeline.fetching {
                     Task { await context.coreHost.loadEarlierSessionHistory(id) }
+                } else if vm.timeline.hasGap_p && !vm.timeline.backfilling && !vm.timeline.fetching {
+                    guard !loadEarlierInFlight else { return }
+                    loadEarlierInFlight = true
+                    Task { await context.coreHost.retryLoadSession(id) }
                 }
             },
             onToggleGroup: { groupID in
@@ -438,6 +438,12 @@ struct SessionScreen: View {
                 }
             }
         )
+        .onChange(of: id) { _, _ in loadEarlierInFlight = false }
+        .onChange(of: vm) { _, next in
+            if !next.loadingEarlierMessages && !next.timeline.fetching {
+                loadEarlierInFlight = false
+            }
+        }
     }
 
     private func groups(actions: PBSessionActionsView) -> [[SheetAction]] {

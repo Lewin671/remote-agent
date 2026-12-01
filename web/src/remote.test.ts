@@ -612,3 +612,45 @@ it("updates security status and trusted machine count when sync pulls a newly en
   expect(getCoreHost(r).viewSettings().security?.authorityDeviceId).not.toBe("");
   expect(enrolled.json.member).not.toBe("");
 });
+
+it("drops both cached events and session snapshot when unlistSessionId fires", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache, eventCache } = await import("./eventcache");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  try {
+    const r = await probe();
+    const cache = eventCache()!;
+    (r as any).cache = cache;
+    const { CacheDeleteEffectSchema, CacheWriteEffectSchema } = await import("./gen/remoteagent/core/v1/app_pb");
+    const { EnvelopeSchema } = await import("./gen/remoteagent/v1/envelope_pb");
+    const { StoredEventSchema, RemoteSessionSchema } = await import("./gen/remoteagent/v1/relay_pb");
+
+    const sid = "s-unlisted";
+    const rawSess = toBinary(RemoteSessionSchema, create(RemoteSessionSchema, { sessionId: sid, machineId: r.machine }));
+    const rawEv = toBinary(
+      StoredEventSchema,
+      create(StoredEventSchema, { seq: 1n, envelope: create(EnvelopeSchema, { ciphertext: new Uint8Array([9]) }) }),
+    );
+    const rawSnap = new Uint8Array([1, 2, 3, 4]);
+
+    await r.writeCache(create(CacheWriteEffectSchema, { kind: { case: "rawWriteSession", value: rawSess } }));
+    await r.writeCache(
+      create(CacheWriteEffectSchema, {
+        kind: {
+          case: "writeStoredEvents",
+          value: { sessionId: sid, rawEvents: [rawEv], rawSnapshot: rawSnap },
+        },
+      }),
+    );
+
+    expect((await cache.read(sid)).length).toBe(1);
+    expect(await cache.get("snapshot:" + sid)).toEqual(rawSnap);
+
+    await r.deleteCache(create(CacheDeleteEffectSchema, { kind: { case: "unlistSessionId", value: sid } }));
+    expect((await cache.read(sid)).length).toBe(0);
+    expect(await cache.get("snapshot:" + sid)).toBeUndefined();
+  } finally {
+    await clearEventCache();
+  }
+});
