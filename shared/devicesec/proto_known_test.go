@@ -1,6 +1,10 @@
 package devicesec_test
 
 import (
+	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ed25519"
 	"errors"
 	"testing"
 
@@ -198,5 +202,252 @@ func TestHasUnknownFieldsAndUnmarshalKnown(t *testing.T) {
 	}
 	if !devicesec.HasUnknownFields(badHolder) {
 		t.Fatal("expected HasUnknownFields=true on map value with unknown field")
+	}
+}
+
+func appendUnknownBytes(b []byte, fieldNum protowire.Number, payload []byte) []byte {
+	out := append([]byte(nil), b...)
+	out = protowire.AppendTag(out, fieldNum, protowire.BytesType)
+	out = protowire.AppendBytes(out, payload)
+	return out
+}
+
+func TestTrustRootsRemainStrictAgainstUnknownFields(t *testing.T) {
+	approverPriv := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x11}, ed25519.SeedSize))
+	approverPub := approverPriv.Public().(ed25519.PublicKey)
+	candPriv := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x22}, ed25519.SeedSize))
+	candPub := candPriv.Public().(ed25519.PublicKey)
+	pairingPriv := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x33}, ed25519.SeedSize))
+	pairingPub := pairingPriv.Public().(ed25519.PublicKey)
+
+	approverID := devicesec.ID(approverPub)
+	pairingID := devicesec.ID(pairingPub)
+
+	// 1. v1.Envelope and v1.Header projection remain fail-closed.
+	sec := bytes.Repeat([]byte{0x44}, 32)
+	seed := bytes.Repeat([]byte{0x55}, 32)
+	hdr := devicesec.Header{
+		Account:      approverID,
+		Domain:       devicesec.Digest("proto-known-domain", []byte{1}),
+		Epoch:        1,
+		State:        devicesec.Digest("proto-known-state", []byte{1}),
+		ContentEpoch: 1,
+		Sender:       approverID,
+		Kind:         devicesec.Event.Kind(),
+		Purpose:      devicesec.Event,
+		Machine:      approverID,
+		Session:      "sess-1",
+		Seq:          1,
+	}
+	plain := []byte{0x08, 0x01}
+	hb, key, nonce, err := devicesec.PrepareCiphertext(sec, seed, hdr, len(plain), bytes.NewReader(bytes.Repeat([]byte{0x66}, 12)))
+	if err != nil {
+		t.Fatalf("PrepareCiphertext: %v", err)
+	}
+	blk, _ := aes.NewCipher(key)
+	aead, _ := cipher.NewGCM(blk)
+	ct, originMsg, err := devicesec.AssembleCiphertext(hb, nonce, aead.Seal(nil, nonce, plain, hb))
+	if err != nil {
+		t.Fatalf("AssembleCiphertext: %v", err)
+	}
+	ct.Origin = ed25519.Sign(approverPriv, originMsg)
+	cleanEnv, err := devicesec.ToProtoEnvelope(ct)
+	if err != nil {
+		t.Fatalf("ToProtoEnvelope: %v", err)
+	}
+	if _, err := devicesec.FromProtoEnvelope(cleanEnv); err != nil {
+		t.Fatalf("clean FromProtoEnvelope: %v", err)
+	}
+
+	rawEnv, _ := proto.Marshal(cleanEnv)
+	var envWithUnknown v1.Envelope
+	if err := proto.Unmarshal(appendUnknownVarint(rawEnv, 999, 1), &envWithUnknown); err != nil {
+		t.Fatalf("proto.Unmarshal envWithUnknown: %v", err)
+	}
+	if _, err := devicesec.FromProtoEnvelope(&envWithUnknown); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("outer Envelope unknown field err = %v, want ErrInvalid", err)
+	}
+
+	envBadProj := proto.CloneOf(cleanEnv)
+	envBadProj.Header = appendUnknownVarint(cleanEnv.Header, 999, 1)
+	if _, err := devicesec.FromProtoEnvelope(envBadProj); !errors.Is(err, devicesec.ErrUntrusted) {
+		t.Fatalf("Header projection unknown field err = %v, want ErrUntrusted", err)
+	}
+
+	// 2. v1.PairApproval remains fail-closed even with a valid Ed25519 signature.
+	approval := &v1.PairApproval{
+		AccountId:                approverID,
+		PairingId:                pairingID,
+		ApproverDeviceId:         approverID,
+		ApproverPublicKey:        approverPub,
+		CandidateDevicePublicKey: candPub,
+		CandidateKind:            v1.DeviceKind_DEVICE_KIND_MACHINE,
+		Nonce:                    bytes.Repeat([]byte{0x77}, 16),
+		ExpiresMs:                1_800_000_000_000,
+	}
+	signApproval := func(raw []byte) []byte {
+		msg := append([]byte(devicesec.PairApprovalContext), raw...)
+		return ed25519.Sign(approverPriv, msg)
+	}
+	cleanApprovalRaw, _ := proto.Marshal(approval)
+	if _, err := devicesec.VerifyPairApproval(cleanApprovalRaw, signApproval(cleanApprovalRaw)); err != nil {
+		t.Fatalf("clean VerifyPairApproval: %v", err)
+	}
+	unknownApprovalRaw := appendUnknownVarint(cleanApprovalRaw, 999, 1)
+	if _, err := devicesec.VerifyPairApproval(unknownApprovalRaw, signApproval(unknownApprovalRaw)); !errors.Is(err, devicesec.ErrPairApproval) {
+		t.Fatalf("PairApproval unknown field err = %v, want ErrPairApproval", err)
+	}
+
+	// 3. v1.MachineReplacementProof remains fail-closed.
+	cleanProofRaw, _ := proto.Marshal(&v1.MachineReplacementProof{
+		Approval:  cleanApprovalRaw,
+		Signature: signApproval(cleanApprovalRaw),
+	})
+	var proofWithUnknown v1.MachineReplacementProof
+	if err := proto.Unmarshal(appendUnknownVarint(cleanProofRaw, 999, 1), &proofWithUnknown); err != nil {
+		t.Fatalf("proto.Unmarshal proofWithUnknown: %v", err)
+	}
+	if _, err := devicesec.MachineReplacementOrigins(approverID, devicesec.ID(candPub), nil, []*v1.MachineReplacementProof{&proofWithUnknown}); !errors.Is(err, devicesec.ErrPairApproval) {
+		t.Fatalf("MachineReplacementProof unknown field err = %v, want ErrPairApproval", err)
+	}
+}
+
+func TestValidateAndDecodeBodyForwardCompatibleUnknownFields(t *testing.T) {
+	mustBytes := func(m proto.Message) []byte {
+		b, err := proto.Marshal(m)
+		if err != nil {
+			t.Fatalf("proto.Marshal(%T): %v", m, err)
+		}
+		return b
+	}
+
+	// 1. Event (top-level + nested Timestamp unknown fields).
+	tsRaw := appendUnknownVarint(mustBytes(&timestamppb.Timestamp{Seconds: 123}), 10, 1)
+	evRaw := mustBytes(&v1.Event{
+		Seq:       7,
+		SessionId: "sess-fw",
+		Kind:      &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hi"}},
+	})
+	evRaw = appendUnknownBytes(evRaw, 3, tsRaw) // Event.time = field 3
+	evRaw = appendUnknownVarint(evRaw, 999, 1)
+	evHdr := devicesec.Header{Purpose: devicesec.Event, Machine: "0123456789abcdef0123456789abcdef", Session: "sess-fw", Seq: 7}
+	gotEvAny, _, err := devicesec.ValidateAndDecodeBody(evHdr, evRaw)
+	if err != nil {
+		t.Fatalf("Event with unknown fields err = %v", err)
+	}
+	if gotEv := gotEvAny.(*v1.Event); gotEv.GetUserMessage().GetText() != "hi" || !devicesec.HasUnknownFields(gotEv) {
+		t.Fatalf("Event known/unknown fields not preserved: %+v", gotEv)
+	}
+	// Structural check still enforced on Event.
+	badEvHdr := evHdr
+	badEvHdr.Seq = 8
+	if _, _, err := devicesec.ValidateAndDecodeBody(badEvHdr, evRaw); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("Event mismatched Seq err = %v, want ErrInvalid", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(evHdr, []byte{0x80}); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("Event malformed wire err = %v, want ErrInvalid", err)
+	}
+
+	// 2. SessionMeta.
+	sessRaw := appendUnknownVarint(mustBytes(&v1.Session{Id: "sess-fw", Title: "t"}), 999, 1)
+	sessHdr := devicesec.Header{Purpose: devicesec.SessionMeta, Machine: "0123456789abcdef0123456789abcdef", Session: "sess-fw", Seq: 1}
+	if _, _, err := devicesec.ValidateAndDecodeBody(sessHdr, sessRaw); err != nil {
+		t.Fatalf("SessionMeta with unknown field err = %v", err)
+	}
+	badSessHdr := sessHdr
+	badSessHdr.Session = "other"
+	if _, _, err := devicesec.ValidateAndDecodeBody(badSessHdr, sessRaw); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("SessionMeta mismatched Session err = %v, want ErrInvalid", err)
+	}
+
+	// 3. MachineMeta (top-level + nested MachineCapabilities unknown fields).
+	capsRaw := appendUnknownVarint(mustBytes(&v1.MachineCapabilities{FileUpload: true}), 99, 1)
+	mmRaw := mustBytes(&v1.MachineMeta{Hostname: "box", ProtocolVersion: 18})
+	mmRaw = appendUnknownBytes(mmRaw, 10, capsRaw) // MachineMeta.capabilities = field 10
+	mmRaw = appendUnknownVarint(mmRaw, 999, 1)
+	mmHdr := devicesec.Header{Purpose: devicesec.MachineMeta, Machine: "0123456789abcdef0123456789abcdef", Seq: 1}
+	gotMMAny, _, err := devicesec.ValidateAndDecodeBody(mmHdr, mmRaw)
+	if err != nil {
+		t.Fatalf("MachineMeta with unknown fields err = %v", err)
+	}
+	if gotMM := gotMMAny.(*v1.MachineMeta); !gotMM.GetCapabilities().GetFileUpload() || !devicesec.HasUnknownFields(gotMM) {
+		t.Fatalf("MachineMeta capabilities/unknowns not preserved: %+v", gotMM)
+	}
+
+	// 4. Command: known Kind with unknown field, unknown future oneof branch, and invalid empty Command.
+	cmdHdr := devicesec.Header{Purpose: devicesec.Command, Machine: "0123456789abcdef0123456789abcdef", Request: "req-0123456789abcdef"}
+	knownCmdRaw := appendUnknownVarint(mustBytes(&v1.Command{ProtocolVersion: 18, Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}}), 999, 1)
+	gotKnownCmd, _, err := devicesec.ValidateAndDecodeBody(cmdHdr, knownCmdRaw)
+	if err != nil || !devicesec.IsReadOnlyCommand(gotKnownCmd.(*v1.Command)) {
+		t.Fatalf("known Command with unknown field err = %v", err)
+	}
+
+	futureCmdRaw := appendUnknownBytes(mustBytes(&v1.Command{ProtocolVersion: 18}), 999, []byte{0x0a, 0x06, 'f', 'u', 't', 'u', 'r', 'e'})
+	gotFutureCmdAny, _, err := devicesec.ValidateAndDecodeBody(cmdHdr, futureCmdRaw)
+	if err != nil {
+		t.Fatalf("future unknown Command oneof err = %v", err)
+	}
+	gotFutureCmd := gotFutureCmdAny.(*v1.Command)
+	if gotFutureCmd.Kind != nil || devicesec.IsReadOnlyCommand(gotFutureCmd) {
+		t.Fatalf("future unknown Command should have Kind==nil and IsReadOnlyCommand==false: %+v", gotFutureCmd)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(cmdHdr, mustBytes(&v1.Command{ProtocolVersion: 18})); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("empty Command without Kind or unknowns err = %v, want ErrInvalid", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(cmdHdr, appendUnknownBytes(nil, 999, []byte{0x08, 0x01})); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("Command with ProtocolVersion==0 err = %v, want ErrInvalid", err)
+	}
+
+	// 5. CommandResult, TerminalFrame, NotifyContent, ImagePayload, ProjectPrefs, DeviceMeta.
+	resHdr := devicesec.Header{Purpose: devicesec.Result, Machine: "0123456789abcdef0123456789abcdef", Request: "req-0123456789abcdef"}
+	if _, _, err := devicesec.ValidateAndDecodeBody(resHdr, appendUnknownVarint(mustBytes(&v1.CommandResult{Outcome: "executed", Reason: "ok"}), 999, 1)); err != nil {
+		t.Fatalf("CommandResult with unknown field err = %v", err)
+	}
+
+	termHdr := devicesec.Header{Purpose: devicesec.TerminalOutput, Machine: "0123456789abcdef0123456789abcdef", Session: "term-1", Seq: 1}
+	if _, _, err := devicesec.ValidateAndDecodeBody(termHdr, appendUnknownVarint(mustBytes(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("ls\n")}}), 999, 1)); err != nil {
+		t.Fatalf("TerminalFrame with unknown field err = %v", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(termHdr, appendUnknownVarint(mustBytes(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: []byte("ls\n")}}), 999, 1)); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("TerminalOutput with Input kind err = %v, want ErrInvalid", err)
+	}
+
+	notifyHdr := devicesec.Header{Purpose: devicesec.Notify, Machine: "0123456789abcdef0123456789abcdef", Session: "s-1", Request: "notify-req-123456"}
+	if _, _, err := devicesec.ValidateAndDecodeBody(notifyHdr, appendUnknownVarint(mustBytes(&v1.NotifyContent{
+		MachineId: "0123456789abcdef0123456789abcdef",
+		SessionId: "s-1",
+		Kind:      v1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
+		Title:     "Done",
+	}), 999, 1)); err != nil {
+		t.Fatalf("NotifyContent with unknown field err = %v", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(notifyHdr, appendUnknownVarint(mustBytes(&v1.NotifyContent{
+		MachineId: "0123456789abcdef0123456789abcdef",
+		SessionId: "wrong-session",
+		Kind:      v1.NotifyKind_NOTIFY_KIND_TURN_ENDED,
+	}), 999, 1)); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("NotifyContent mismatched SessionId err = %v, want ErrInvalid", err)
+	}
+
+	imgHdr := devicesec.Header{Purpose: devicesec.Image, Machine: "0123456789abcdef0123456789abcdef", Session: "s-1", Request: "img-req-012345678"}
+	if _, _, err := devicesec.ValidateAndDecodeBody(imgHdr, appendUnknownVarint(mustBytes(&v1.ImagePayload{Format: v1.ImageFormat_IMAGE_FORMAT_PNG, Data: []byte{1}}), 999, 1)); err != nil {
+		t.Fatalf("ImagePayload with unknown field err = %v", err)
+	}
+
+	prefsHdr := devicesec.Header{Purpose: devicesec.Prefs, Request: "project-prefs", Seq: 1}
+	prefItemRaw := appendUnknownVarint(mustBytes(&v1.ProjectPref{Path: "/repo"}), 88, 1)
+	prefsRaw := appendUnknownBytes(mustBytes(&v1.ProjectPrefs{Schema: 1}), 2, prefItemRaw)
+	prefsRaw = appendUnknownVarint(prefsRaw, 999, 1)
+	gotPrefsAny, _, err := devicesec.ValidateAndDecodeBody(prefsHdr, prefsRaw)
+	if err != nil || !devicesec.HasUnknownFields(gotPrefsAny.(*v1.ProjectPrefs)) {
+		t.Fatalf("ProjectPrefs with unknown fields err = %v", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(prefsHdr, appendUnknownVarint(mustBytes(&v1.ProjectPrefs{Schema: 2}), 999, 1)); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("ProjectPrefs Schema!=1 err = %v, want ErrInvalid", err)
+	}
+
+	dmHdr := devicesec.Header{Purpose: devicesec.DeviceMeta, Seq: 1}
+	if _, _, err := devicesec.ValidateAndDecodeBody(dmHdr, appendUnknownVarint(mustBytes(&v1.DeviceMeta{Name: "Pixel"}), 999, 1)); err != nil {
+		t.Fatalf("DeviceMeta with unknown field err = %v", err)
 	}
 }

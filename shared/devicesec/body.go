@@ -5,8 +5,9 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// ValidateAndDecodeBody unpacks p per h.Compression, rejects unknown fields and
-// wrong types recursively, checks purpose-specific header bindings, and returns
+// ValidateAndDecodeBody unpacks p per h.Compression, decodes the authenticated
+// protobuf body (allowing forward-compatible additive fields on E2EE payloads),
+// checks purpose-specific structural invariants and header bindings, and returns
 // the decoded v1 protobuf message (or raw 32-byte seed for SessionKey).
 //
 //go:noinline
@@ -18,13 +19,13 @@ func ValidateAndDecodeBody(h Header, p []byte) (any, []byte, error) {
 	switch h.Purpose {
 	case Event:
 		var m v1.Event
-		if UnmarshalKnown(plain, &m) != nil || m.SessionId != h.Session || m.Seq != h.Seq || m.Kind == nil {
+		if proto.Unmarshal(plain, &m) != nil || m.SessionId != h.Session || m.Seq != h.Seq || m.Kind == nil {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
 	case SessionMeta:
 		var m v1.Session
-		if UnmarshalKnown(plain, &m) != nil || m.Id != h.Session {
+		if proto.Unmarshal(plain, &m) != nil || m.Id != h.Session {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
@@ -35,25 +36,28 @@ func ValidateAndDecodeBody(h Header, p []byte) (any, []byte, error) {
 		return plain, plain, nil
 	case MachineMeta:
 		var m v1.MachineMeta
-		if UnmarshalKnown(plain, &m) != nil {
+		if proto.Unmarshal(plain, &m) != nil {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
 	case Command:
 		var m v1.Command
-		if UnmarshalKnown(plain, &m) != nil || m.Kind == nil {
+		if proto.Unmarshal(plain, &m) != nil {
+			return nil, nil, ErrInvalid
+		}
+		if m.Kind == nil && (h.Request == "" || m.ProtocolVersion == 0 || len(m.ProtoReflect().GetUnknown()) == 0) {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
 	case Result:
 		var m v1.CommandResult
-		if UnmarshalKnown(plain, &m) != nil {
+		if proto.Unmarshal(plain, &m) != nil {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
 	case TerminalInput, TerminalResize, TerminalHistory, TerminalOutput:
 		var m v1.TerminalFrame
-		if UnmarshalKnown(plain, &m) != nil {
+		if proto.Unmarshal(plain, &m) != nil {
 			return nil, nil, ErrInvalid
 		}
 		switch h.Purpose {
@@ -79,7 +83,7 @@ func ValidateAndDecodeBody(h Header, p []byte) (any, []byte, error) {
 		return &m, plain, nil
 	case Notify:
 		var m v1.NotifyContent
-		if UnmarshalKnown(plain, &m) != nil {
+		if proto.Unmarshal(plain, &m) != nil {
 			return nil, nil, ErrInvalid
 		}
 		if m.MachineId != h.Machine || m.SessionId != h.Session ||
@@ -99,19 +103,19 @@ func ValidateAndDecodeBody(h Header, p []byte) (any, []byte, error) {
 		return &m, plain, nil
 	case Image:
 		var m v1.ImagePayload
-		if UnmarshalKnown(plain, &m) != nil {
+		if proto.Unmarshal(plain, &m) != nil {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
 	case Prefs:
 		var m v1.ProjectPrefs
-		if UnmarshalKnown(plain, &m) != nil || m.Schema != 1 {
+		if proto.Unmarshal(plain, &m) != nil || m.Schema != 1 {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
 	case DeviceMeta:
 		var m v1.DeviceMeta
-		if UnmarshalKnown(plain, &m) != nil {
+		if proto.Unmarshal(plain, &m) != nil {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil

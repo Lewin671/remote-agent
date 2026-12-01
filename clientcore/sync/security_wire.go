@@ -764,7 +764,7 @@ func validateSessionCheckpoint(sid string, meta *v1.Session) (*v1.LiveSnapshot, 
 		return nil, false
 	}
 	var cp v1.LiveSnapshot
-	if err := proto.Unmarshal(meta.CurrentCheckpoint, &cp); err != nil || devicesec.HasUnknownFields(&cp) {
+	if err := proto.Unmarshal(meta.CurrentCheckpoint, &cp); err != nil {
 		return nil, true
 	}
 	if cp.Session == nil || cp.Session.Id != sid || cp.Session.LastSeq > meta.LastSeq {

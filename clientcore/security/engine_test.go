@@ -545,24 +545,26 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 		t.Fatalf("expected ErrClockSkewed, got %v", err)
 	}
 
-	// 3. Unknown field rejection in inner Event and nested Timestamp + outer Envelope projection mismatch.
+	// 3. Forward-compatible unknown fields in inner Event + strict unknown-field rejection on outer Envelope and Header projection.
 	seed := bytes.Repeat([]byte{0x77}, 32)
 	eng.SeedSessionKey("sess-u", seed)
 	baseEv := &v1.Event{
 		Seq:       1,
 		SessionId: "sess-u",
-		Time:      &timestamppb.Timestamp{Seconds: 100},
 		Kind:      &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "ok"}},
 	}
 	rawEv, _ := proto.Marshal(baseEv)
-	// Append unknown tag 999 varint 1.
-	withUnknownEv := append(append([]byte(nil), rawEv...), 0xb8, 0x3e, 0x01)
 	rawTS, _ := proto.Marshal((&timestamppb.Timestamp{Seconds: 100}))
 	rawTSUnknown := append(append([]byte(nil), rawTS...), 0x50, 0x01) // tag 10 varint 1 on Timestamp
 	var tsBad timestamppb.Timestamp
 	if err := proto.Unmarshal(rawTSUnknown, &tsBad); err != nil || !devicesec.HasUnknownFields(&tsBad) {
 		t.Fatalf("expected nested Timestamp HasUnknown()=true")
 	}
+	// Embed Timestamp with unknown field (Event.time = tag 3 bytes) and append top-level unknown tag 999 varint 1.
+	withUnknownEv := append([]byte(nil), rawEv...)
+	withUnknownEv = append(withUnknownEv, 0x1a, byte(len(rawTSUnknown)))
+	withUnknownEv = append(withUnknownEv, rawTSUnknown...)
+	withUnknownEv = append(withUnknownEv, 0xb8, 0x3e, 0x01)
 
 	sh, _ := states[1].Hash()
 	hdr := devicesec.Header{
@@ -581,8 +583,34 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 	eng.OpenBatch(nowMs+100, []OpenItem{{Env: envUnknownInner, ExpectedPurpose: devicesec.Event, SessionID: "sess-u", History: true}}, func(r []OpenResult) {
 		openRes = r
 	})
+	if len(openRes) != 1 || openRes[0].Err != nil {
+		t.Fatalf("expected forward-compatible inner Event with unknown fields to succeed, got %+v", openRes)
+	}
+	if decodedEv, ok := openRes[0].Body.(*v1.Event); !ok || decodedEv.GetUserMessage().GetText() != "ok" || !devicesec.HasUnknownFields(decodedEv) {
+		t.Fatalf("expected decoded Event with preserved known and unknown fields, got %+v", openRes[0].Body)
+	}
+
+	// Outer v1.Envelope with unknown field MUST still be strictly rejected.
+	rawEnvBytes, _ := proto.Marshal(envUnknownInner)
+	var envUnknownOuter v1.Envelope
+	if err := proto.Unmarshal(append(rawEnvBytes, 0xb8, 0x3e, 0x01), &envUnknownOuter); err != nil {
+		t.Fatal(err)
+	}
+	eng.OpenBatch(nowMs+100, []OpenItem{{Env: &envUnknownOuter, ExpectedPurpose: devicesec.Event, SessionID: "sess-u", History: true}}, func(r []OpenResult) {
+		openRes = r
+	})
 	if len(openRes) != 1 || openRes[0].Err == nil || StructuredErrorCode(openRes[0].Err) != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_INVALID {
-		t.Fatalf("expected strict unknown inner Event rejection, got %+v", openRes)
+		t.Fatalf("expected strict outer Envelope unknown-field rejection, got %+v", openRes)
+	}
+
+	// Outer v1.Header projection with unknown field MUST still be strictly rejected.
+	envUnknownProj := proto.CloneOf(envUnknownInner)
+	envUnknownProj.Header = append(append([]byte(nil), envUnknownInner.Header...), 0xb8, 0x3e, 0x01)
+	eng.OpenBatch(nowMs+100, []OpenItem{{Env: envUnknownProj, ExpectedPurpose: devicesec.Event, SessionID: "sess-u", History: true}}, func(r []OpenResult) {
+		openRes = r
+	})
+	if len(openRes) != 1 || !errors.Is(openRes[0].Err, devicesec.ErrUntrusted) {
+		t.Fatalf("expected ErrUntrusted on Header projection unknown field, got %+v", openRes)
 	}
 
 	// Tampered projection Header on outer Envelope.
@@ -1228,5 +1256,94 @@ func TestRetiredHistoryEnvelopeRejectedWithoutMutatingVerifiedState(t *testing.T
 	}))
 	if len(afterRes) != 1 || afterRes[0].Err != nil {
 		t.Fatalf("expected valid event after retired rejection to still open, got %+v", afterRes)
+	}
+}
+
+func TestPairingUnknownFieldBoundaries(t *testing.T) {
+	pairKey := bytes.Repeat([]byte{0x42}, 32)
+	nonce := bytes.Repeat([]byte{0x13}, 12)
+	pairingID := "0123456789abcdef0123456789abcdef"
+
+	// 1. Joiner DeviceMeta allows forward-compatible unknown fields while keeping Envelope and Header strict.
+	dmRaw, err := proto.Marshal(&v1.DeviceMeta{Name: "iPhone"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dmWithUnknown := append(append([]byte(nil), dmRaw...), 0xb8, 0x3e, 0x01) // tag 999 varint 1
+	hdrBytes, err := proto.Marshal(&v1.Header{
+		Version:     1,
+		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
+		RequestId:   pairingID,
+		Seq:         joinerMetaHeaderSeq,
+		Compression: v1.Compression_COMPRESSION_NONE,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctMeta, err := sealPairingEnvelopeAESGCM(pairKey, nonce, hdrBytes, dmWithUnknown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envMeta := &v1.Envelope{Header: hdrBytes, Nonce: nonce, Ciphertext: ctMeta}
+	gotMeta := openJoinerMetaEnvelope(pairKey, pairingID, envMeta)
+	if gotMeta == nil || gotMeta.Name != "iPhone" || !devicesec.HasUnknownFields(gotMeta) {
+		t.Fatalf("expected openJoinerMetaEnvelope to accept unknown fields in DeviceMeta, got %+v", gotMeta)
+	}
+
+	hdrWithUnknown := append(append([]byte(nil), hdrBytes...), 0xb8, 0x3e, 0x01)
+	ctBadHdr, _ := sealPairingEnvelopeAESGCM(pairKey, nonce, hdrWithUnknown, dmRaw)
+	if openJoinerMetaEnvelope(pairKey, pairingID, &v1.Envelope{Header: hdrWithUnknown, Nonce: nonce, Ciphertext: ctBadHdr}) != nil {
+		t.Fatal("expected openJoinerMetaEnvelope to reject unknown fields in Header")
+	}
+
+	rawMetaEnv, _ := proto.Marshal(envMeta)
+	var metaEnvOuterUnknown v1.Envelope
+	if err := proto.Unmarshal(append(rawMetaEnv, 0xb8, 0x3e, 0x01), &metaEnvOuterUnknown); err != nil {
+		t.Fatal(err)
+	}
+	if openJoinerMetaEnvelope(pairKey, pairingID, &metaEnvOuterUnknown) != nil {
+		t.Fatal("expected openJoinerMetaEnvelope to reject unknown fields in outer Envelope")
+	}
+
+	// 2. PairingPayload trust root remains strictly fail-closed on Envelope, Header, and PairingPayload.
+	eng := NewEngine(nil, 0)
+	sess := &joinerPairingSession{
+		pairingID: pairingID,
+		server:    "https://relay.example.com",
+		pairKey:   pairKey,
+	}
+	task := &pollJoinTask{pairingID: pairingID, sess: sess}
+
+	payloadHdrBytes, _ := proto.Marshal(&v1.Header{
+		Version:     1,
+		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
+		RequestId:   pairingID,
+		Seq:         0,
+		Compression: v1.Compression_COMPRESSION_NONE,
+	})
+	payloadRaw, _ := proto.Marshal(&v1.PairingPayload{Server: "https://relay.example.com"})
+	payloadWithUnknown := append(append([]byte(nil), payloadRaw...), 0xb8, 0x3e, 0x01)
+	ctPayload, err := sealPairingEnvelopeAESGCM(pairKey, nonce, payloadHdrBytes, payloadWithUnknown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envPayload := &v1.Envelope{Header: payloadHdrBytes, Nonce: nonce, Ciphertext: ctPayload}
+	if err := task.handleApproved(eng, &v1.GetPairingResponse{Payload: envPayload}); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("expected PairingPayload with unknown field to fail with ErrInvalid, got %v", err)
+	}
+
+	payloadHdrUnknown := append(append([]byte(nil), payloadHdrBytes...), 0xb8, 0x3e, 0x01)
+	ctPayloadBadHdr, _ := sealPairingEnvelopeAESGCM(pairKey, nonce, payloadHdrUnknown, payloadRaw)
+	if err := task.handleApproved(eng, &v1.GetPairingResponse{Payload: &v1.Envelope{Header: payloadHdrUnknown, Nonce: nonce, Ciphertext: ctPayloadBadHdr}}); !errors.Is(err, devicesec.ErrUntrusted) {
+		t.Fatalf("expected PairingPayload Header with unknown field to fail with ErrUntrusted, got %v", err)
+	}
+
+	rawPayloadEnv, _ := proto.Marshal(envPayload)
+	var payloadEnvOuterUnknown v1.Envelope
+	if err := proto.Unmarshal(append(rawPayloadEnv, 0xb8, 0x3e, 0x01), &payloadEnvOuterUnknown); err != nil {
+		t.Fatal(err)
+	}
+	if err := task.handleApproved(eng, &v1.GetPairingResponse{Payload: &payloadEnvOuterUnknown}); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("expected outer PairingPayload Envelope with unknown field to fail with ErrInvalid, got %v", err)
 	}
 }

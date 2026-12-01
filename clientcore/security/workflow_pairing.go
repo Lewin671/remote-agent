@@ -551,7 +551,7 @@ func sealJoinerMetaEnvelope(pairKey, nonce []byte, pairingID string, meta *v1.De
 }
 
 func openJoinerMetaEnvelope(pairKey []byte, pairingID string, env *v1.Envelope) *v1.DeviceMeta {
-	if len(pairKey) != 32 || pairingID == "" || env == nil {
+	if len(pairKey) != 32 || pairingID == "" || env == nil || devicesec.HasUnknownFields(env) {
 		return nil
 	}
 	var hdr v1.Header
@@ -563,7 +563,7 @@ func openJoinerMetaEnvelope(pairKey []byte, pairingID string, env *v1.Envelope) 
 		return nil
 	}
 	var dm v1.DeviceMeta
-	if devicesec.UnmarshalKnown(plain, &dm) != nil {
+	if proto.Unmarshal(plain, &dm) != nil {
 		return nil
 	}
 	return &dm
@@ -1145,6 +1145,9 @@ func (t *pollJoinTask) handleApproved(e *Engine, st *v1.GetPairingResponse) erro
 	if st.Payload == nil {
 		e.scheduleSecurityPollTimer()
 		return nil
+	}
+	if devicesec.HasUnknownFields(st.Payload) {
+		return devicesec.ErrInvalid
 	}
 	var hdr v1.Header
 	if devicesec.UnmarshalKnown(st.Payload.Header, &hdr) != nil || hdr.Kind != v1.PayloadKind_PAYLOAD_KIND_PAIRING || hdr.RequestId != sess.pairingID || hdr.Seq != 0 {

@@ -636,7 +636,13 @@ func ApplySettings(stored *v1.ProjectSettings, op *PrefsSetSettingsOp, nowMs int
 			continue
 		}
 		if !op.KeepExisting || sets[s.Agent] == nil {
-			sets[s.Agent] = proto.CloneOf(s)
+			next := proto.CloneOf(s)
+			if prev := sets[s.Agent]; prev != nil {
+				if unk := prev.ProtoReflect().GetUnknown(); len(unk) > 0 {
+					next.ProtoReflect().SetUnknown(slices.Clone(unk))
+				}
+			}
+			sets[s.Agent] = next
 		}
 	}
 	agents := make([]*v1.AgentSettings, 0, len(sets))

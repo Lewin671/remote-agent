@@ -5,9 +5,10 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-// ValidateAndDecodeBody unpacks p per h.Compression, rejects unknown fields and
-// wrong types recursively, checks purpose-specific header bindings, and returns
-// the decoded v1 protobuf message (or raw 32-byte seed for SessionKey).
+// ValidateAndDecodeBody unpacks p per h.Compression, validates purpose-specific
+// header and structural bindings (allowing forward-compatible unknown fields on
+// application bodies), and returns the decoded v1 protobuf message (or raw
+// 32-byte seed for SessionKey).
 func ValidateAndDecodeBody(h devicesec.Header, p []byte) (any, []byte, error) {
 	return devicesec.ValidateAndDecodeBody(h, p)
 }

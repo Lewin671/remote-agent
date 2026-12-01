@@ -222,7 +222,11 @@ func JoinByPairing(ctx context.Context, link PairLink, confirm func(emoji []stri
 		return nil, err
 	}
 	payload := &pb.PairingPayload{}
-	if _, err := e2e.OpenMessage(secrets.Key, st.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, payload); err != nil {
+	h, err := e2e.OpenMessage(secrets.Key, st.Payload, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, payload)
+	if err == nil && (devicesec.HasUnknownFields(st.Payload) || devicesec.HasUnknownFields(h) || devicesec.HasUnknownFields(payload)) {
+		err = devicesec.ErrInvalid
+	}
+	if err != nil {
 		return nil, fmt.Errorf("the pairing payload does not open: %w", err)
 	}
 	if payload.Server != server {
