@@ -105,7 +105,7 @@ func New(ctx context.Context, cfg Config) (*Path, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	p := &Path{diag: pathDiag{born: time.Now()}, cfg: cfg, ctx: ctx, cancel: cancel, pending: map[string]*partial{}, received: make(chan message, 128), ready: make(chan struct{}, 1), low: make(chan struct{}, 1), sendMu: make(chan struct{}, 1), closed: make(chan struct{}), confirmation: make(chan struct{})}
 	se := webrtc.SettingEngine{}
-	se.LoggerFactory = silentLogger{}
+	se.LoggerFactory = countingLoggerFactory{drops: &p.diag.drops}
 	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4, webrtc.NetworkTypeUDP6})
 	se.SetSCTPMaxMessageSize(maxFrame)
 	se.SetSCTPMaxReceiveBufferSize(1 << 20)
@@ -646,6 +646,7 @@ func (p *Path) snapshotEnd() endSnapshot {
 				}
 			}
 		}
+		snap.checks, snap.remotes = summarizeChecks(p.pc.GetStats())
 	}
 	return snap
 }

@@ -260,6 +260,11 @@ func TestPathEndAppendsEchoSCTPTxRxAndPairFields(t *testing.T) {
 		"last_rx_ms=",
 		"pair=",
 		"pair_changes=",
+		"checks=v4host-v4host:1/1/",
+		"remotes=v4host:1",
+		"drop_unknown_src=0",
+		"drop_asym=0",
+		"role_conflict=0",
 	} {
 		if !strings.Contains(line, want) {
 			t.Errorf("log line missing %q:\n%s", want, line)

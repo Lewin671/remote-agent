@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"math"
 	"net"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -32,6 +34,7 @@ type pathDiag struct {
 	pairChanges                atomic.Int64  // OnSelectedCandidatePairChange count
 	pairTag                    atomic.Value  // last selected pair tag (e.g. v6host-v6prflx)
 	iceState, connState        atomic.Value  // last state word
+	drops                      iceDrops      // ICE messages Pion discarded, by kind
 }
 
 type endSnapshot struct {
@@ -41,6 +44,8 @@ type endSnapshot struct {
 	sctpCwnd    uint32
 	sctpRwnd    uint32
 	pair        string
+	checks      string // per pair kind: pairs, succeeded, our checks sent/answered, peer checks received/answered
+	remotes     string // remote candidates by kind, signalled and learned (prflx)
 }
 
 func atomicMaxUint64(dst *atomic.Uint64, v uint64) {
@@ -74,7 +79,12 @@ func formatCandTag(c *webrtc.ICECandidate) string {
 	if c == nil {
 		return "none"
 	}
-	addr := strings.TrimSpace(c.Address)
+	return candTag(c.Address, c.Typ)
+}
+
+// candTag names a candidate by address family and type only (e.g. v6host).
+func candTag(address string, t webrtc.ICECandidateType) string {
+	addr := strings.TrimSpace(address)
 	if i := strings.IndexByte(addr, '%'); i >= 0 {
 		addr = addr[:i]
 	}
@@ -89,7 +99,7 @@ func formatCandTag(c *webrtc.ICECandidate) string {
 		fam = "v6"
 	}
 	var typ string
-	switch c.Typ {
+	switch t {
 	case webrtc.ICECandidateTypeHost:
 		typ = "host"
 	case webrtc.ICECandidateTypeSrflx:
@@ -102,6 +112,72 @@ func formatCandTag(c *webrtc.ICECandidate) string {
 		typ = "other"
 	}
 	return fam + typ
+}
+
+// summarizeChecks folds the ICE stats into one word per candidate-pair kind,
+// "kind:pairs/succeeded/sent>answered/received>answered", and counts the
+// remote candidates by kind. Sent>answered is this side's checks and the
+// responses it accepted; received>answered is the peer's checks and this
+// side's responses. Kinds and counts only, never an address.
+func summarizeChecks(report webrtc.StatsReport) (checks, remotes string) {
+	tags := map[string]string{}
+	remoteKinds := map[string]int{}
+	for _, st := range report {
+		if c, ok := st.(webrtc.ICECandidateStats); ok {
+			tag := candTag(c.IP, c.CandidateType)
+			tags[c.ID] = tag
+			if c.Type == webrtc.StatsTypeRemoteCandidate {
+				remoteKinds[tag]++
+			}
+		}
+	}
+	type agg struct{ pairs, ok, tx, txOK, rx, rxOK uint64 }
+	kinds := map[string]*agg{}
+	for _, st := range report {
+		ps, ok := st.(webrtc.ICECandidatePairStats)
+		if !ok {
+			continue
+		}
+		local, remote := tags[ps.LocalCandidateID], tags[ps.RemoteCandidateID]
+		if local == "" {
+			local = "none"
+		}
+		if remote == "" {
+			remote = "none"
+		}
+		key := local + "-" + remote
+		a := kinds[key]
+		if a == nil {
+			a = &agg{}
+			kinds[key] = a
+		}
+		a.pairs++
+		if ps.State == webrtc.StatsICECandidatePairStateSucceeded {
+			a.ok++
+		}
+		a.tx += ps.RequestsSent
+		a.txOK += ps.ResponsesReceived
+		a.rx += ps.RequestsReceived
+		a.rxOK += ps.ResponsesSent
+	}
+	var parts []string
+	for key, a := range kinds {
+		n := func(v uint64) string { return strconv.FormatUint(v, 10) }
+		parts = append(parts, key+":"+n(a.pairs)+"/"+n(a.ok)+"/"+n(a.tx)+">"+n(a.txOK)+"/"+n(a.rx)+">"+n(a.rxOK))
+	}
+	sort.Strings(parts)
+	var rk []string
+	for tag, n := range remoteKinds {
+		rk = append(rk, tag+":"+strconv.Itoa(n))
+	}
+	sort.Strings(rk)
+	if len(parts) == 0 {
+		parts = []string{"none"}
+	}
+	if len(rk) == 0 {
+		rk = []string{"none"}
+	}
+	return strings.Join(parts, " "), strings.Join(rk, " ")
 }
 
 func formatPairTag(pair *webrtc.ICECandidatePair) string {
@@ -200,7 +276,11 @@ func (d *pathDiag) end(use, generation uint64, peer string, snap endSnapshot) {
 		"sctp_srtt_ms", snap.sctpSrttMs, "sctp_cwnd", snap.sctpCwnd, "sctp_rwnd", snap.sctpRwnd,
 		"sctp_cwnd_min", uint32(d.cwndMin.Load()),
 		"dc0_tx_frames", d.txFrames.Load(), "dc0_tx_bytes", d.txBytes.Load(),
-		"last_rx_ms", lastRxAgo, "pair", pair, "pair_changes", d.pairChanges.Load())
+		"last_rx_ms", lastRxAgo, "pair", pair, "pair_changes", d.pairChanges.Load(),
+		"checks", snap.checks, "remotes", snap.remotes,
+		"drop_unknown_src", d.drops.unknownSrc.Load(), "drop_asym", d.drops.asym.Load(),
+		"drop_bad_resp", d.drops.badResp.Load(), "drop_unknown_tx", d.drops.unknownTx.Load(),
+		"drop_bad_req", d.drops.badReq.Load(), "role_conflict", d.drops.roleConflict.Load())
 }
 
 func srttSecondsToMs(sec float64) int64 {
