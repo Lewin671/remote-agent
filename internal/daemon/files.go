@@ -201,11 +201,19 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 			if imageproc.Sniff(data) != snap.Format {
 				badMsg = "the bytes are not the format given"
 			} else if img, _, err := permit.Decode(data, imageproc.DefaultLimits); err != nil {
-				badMsg = "the image does not decode"
+				if errors.Is(err, imageproc.ErrTooLarge) {
+					badMsg = "the image dimensions are too large"
+				} else {
+					badMsg = "the image does not decode"
+				}
 			} else if clean, err := permit.StripMetadata(data); err != nil {
-				badMsg = "the image's metadata cannot be read"
+				if errors.Is(err, imageproc.ErrTooLarge) {
+					badMsg = "the image dimensions are too large"
+				} else {
+					badMsg = "the image's metadata cannot be read"
+				}
 			} else if len(clean) > maxUploadBytes {
-				badMsg = "the cleaned image exceeds the image size limit"
+				badMsg = "the cleaned image exceeds 20 MiB"
 			} else {
 				cleanLen = len(clean)
 				cleanFormat = imageproc.Sniff(clean)

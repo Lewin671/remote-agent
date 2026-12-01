@@ -5060,6 +5060,26 @@
     "reason": "Internal WriteBlobChunk trailing zero-padding validation error detail; client UI maps invalid_chunk through structured i18n keys."
   },
   {
+    "path": "internal/daemon/uploads.go",
+    "literal": "an image must not exceed 20 MiB",
+    "reason": "Internal BeginBlobWrite size-limit wire diagnostic; clientcore ClassifyImageProblem maps it to KeyImageImageExceeds20MbTurnOffOriginalAndSend."
+  },
+  {
+    "path": "internal/daemon/uploads.go",
+    "literal": "chunk offset must be a multiple of %d bytes",
+    "reason": "Internal WriteBlobChunk chunk alignment validation error detail; client UI maps invalid_argument through structured i18n keys."
+  },
+  {
+    "path": "internal/daemon/files.go",
+    "literal": "the image dimensions are too large",
+    "reason": "Internal CommitBlobWrite ErrTooLarge wire diagnostic; clientcore ClassifyImageProblem maps it to KeyImageImageDimensionsAreTooLargeResizeItAndRetry."
+  },
+  {
+    "path": "internal/daemon/files.go",
+    "literal": "the cleaned image exceeds 20 MiB",
+    "reason": "Internal CommitBlobWrite post-strip size-limit wire diagnostic; clientcore ClassifyImageProblem maps it to KeyImageImageExceeds20MbTurnOffOriginalAndSend."
+  },
+  {
     "path": "internal/relay/handle.go",
     "literal": "unsupported blob read source",
     "reason": "Internal ReadBlobChunk wire protocol validation error detail returned with invalid_argument reason; client UI maps through structured i18n keys."

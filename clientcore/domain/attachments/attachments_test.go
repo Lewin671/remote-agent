@@ -192,6 +192,32 @@ func TestClassifyImageProblemAndSummary(t *testing.T) {
 			retryable: true,
 		},
 		{
+			name:      "daemon disk_full -> retryable storage_full",
+			in:        &corev1.ImageProblemInput{ErrorCode: "disk_full", RawDiagnostic: "no space"},
+			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
+			wantKey:   text.KeyImageTheComputerSAttachmentStorageIsFullClearSpace,
+			retryable: true,
+		},
+		{
+			name:      "daemon storage_exhausted -> retryable storage_full",
+			in:        &corev1.ImageProblemInput{ErrorCode: "storage_exhausted", RawDiagnostic: "quota full"},
+			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
+			wantKey:   text.KeyImageTheComputerSAttachmentStorageIsFullClearSpace,
+			retryable: true,
+		},
+		{
+			name:     "invalid_argument with 20 MiB -> original_too_large",
+			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "an image must not exceed 20 MiB"},
+			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE,
+			wantKey:  text.KeyImageImageExceeds20MbTurnOffOriginalAndSend,
+		},
+		{
+			name:     "invalid_argument with dimensions -> dimensions",
+			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "the image dimensions are too large"},
+			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS,
+			wantKey:  text.KeyImageImageDimensionsAreTooLargeResizeItAndRetry,
+		},
+		{
 			name:     "invalid_argument with hash mismatch -> source_missing",
 			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "sha256 hash mismatch"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING,

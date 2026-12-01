@@ -127,12 +127,26 @@ func classifyErrorCode(code, rawDiagnostic string) corev1.ImageProblemKind {
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED
 	}
 	switch c {
-	case "resource_exhausted", "enospc", "out_of_space":
+	case "original_too_large":
+		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE
+	case "dimensions":
+		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS
+	case "resource_exhausted", "enospc", "out_of_space", "disk_full", "storage_exhausted":
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL
 	case "network", "unavailable", "deadline_exceeded", "expired", "unknown", "unknown_outcome", "not_found", "generation_conflict", "io_error", "url_error", "timeout":
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED
 	case "invalid_argument":
-		if strings.Contains(strings.ToLower(rawDiagnostic), "hash") {
+		lowerDiag := strings.ToLower(strings.TrimSpace(rawDiagnostic))
+		if stable := classifyStableToken(lowerDiag); stable != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED {
+			return stable
+		}
+		if has20MB(lowerDiag) || strings.Contains(lowerDiag, "image size limit") {
+			return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE
+		}
+		if containsAnyToken(lowerDiag, rawDimensionsTokens) {
+			return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS
+		}
+		if strings.Contains(lowerDiag, "hash") {
 			return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING
 		}
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE

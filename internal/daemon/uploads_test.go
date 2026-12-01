@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,7 +66,13 @@ func TestUploads(t *testing.T) {
 	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: dirtyPad}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("non-zero padding: %v", err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Offset: 1, Data: padBlobChunk(data[1:])}, "phone"); connect.CodeOf(err) != connect.CodeOutOfRange {
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Offset: 1, Data: padBlobChunk(data[1:])}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("misaligned offset: %v", err)
+	}
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Offset: -blobChunkBytes, Data: padBlobChunk(data)}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("negative offset: %v", err)
+	}
+	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Offset: blobChunkBytes, Data: make([]byte, blobChunkBytes)}, "phone"); connect.CodeOf(err) != connect.CodeOutOfRange {
 		t.Fatalf("gap: %v", err)
 	}
 	if _, err := u.commit(tid, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -132,6 +139,16 @@ func TestUploadChecks(t *testing.T) {
 	}
 	if _, err := u.status(context.Background(), tid, "d"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal("failed transfer kept")
+	}
+	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: maxUploadBytes + 1, Sha256: make([]byte, 32)}, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "20 MiB") {
+		t.Fatalf("expected InvalidArgument mentioning 20 MiB for >maxUploadBytes image, got %v", err)
+	}
+	// Valid PNG whose pixel count (8000x8000 = 64 MP > 60 MP DefaultLimits.MaxPixels) triggers ErrTooLarge -> dimensions diagnostic.
+	hugeDimPNG := testPNG(t, 8000, 8000, color.RGBA{9, 9, 9, 255})
+	beginUpload(t, u, hugeDimPNG, "d")
+	u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(hugeDimPNG)}, "d")
+	if _, err := u.commit(tid, "d"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "dimensions") {
+		t.Fatalf("expected InvalidArgument mentioning dimensions for >60 MP image, got %v", err)
 	}
 	for _, req := range []*pb.BeginBlobWriteRequest{
 		{TransferId: "short", Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: 1, Sha256: make([]byte, 32)},

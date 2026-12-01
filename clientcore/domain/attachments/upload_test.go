@@ -118,8 +118,10 @@ func TestErrorClassifiersAndStatusText(t *testing.T) {
 	if got := ClassifyIOErrorToFileText(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, DefaultMaxFileBytes, "a.pdf"); got.GetKey() != text.KeyAttachmentLocalStorageFull {
 		t.Fatalf("local storage full text = %+v", got)
 	}
-	if got := ClassifyDaemonFileUploadError(true, "resource_exhausted", nil); got.GetKey() != text.KeyAttachmentFileStorageFull {
-		t.Fatalf("daemon storage full text = %+v", got)
+	for _, code := range []string{"resource_exhausted", "disk_full", "storage_exhausted"} {
+		if got := ClassifyDaemonFileUploadError(true, code, nil); got.GetKey() != text.KeyAttachmentFileStorageFull {
+			t.Fatalf("daemon %s storage full text = %+v", code, got)
+		}
 	}
 	if got := ClassifyDaemonFileUploadError(true, "invalid_argument", nil); got.GetKey() != text.KeyAttachmentFileVerifyFailed {
 		t.Fatalf("daemon verify failed text = %+v", got)

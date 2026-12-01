@@ -274,8 +274,11 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteReques
 		if imageproc.Ext(format) == "" {
 			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the format must be PNG, JPEG, WebP or GIF")))
 		}
-		if req.TotalBytes <= 0 || req.TotalBytes > maxUploadBytes {
+		if req.TotalBytes <= 0 {
 			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("an image must be 1 to %d bytes", maxUploadBytes)))
+		}
+		if req.TotalBytes > maxUploadBytes {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("an image must not exceed 20 MiB")))
 		}
 	case *pb.BlobWriteTarget_AttachmentFile:
 		wantKind = pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE
@@ -373,7 +376,10 @@ func (u *uploads) writeChunkContext(ctx context.Context, req *pb.WriteBlobChunkR
 	if req.Kind != t.kind() {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("chunk kind does not match the transfer target")))
 	}
-	validOffset := req.Offset >= 0 && ((t.Total == 0 && req.Offset == 0) || (t.Total > 0 && req.Offset < t.Total))
+	if req.Offset < 0 || req.Offset%blobChunkBytes != 0 {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("chunk offset must be a multiple of %d bytes", blobChunkBytes)))
+	}
+	validOffset := (t.Total == 0 && req.Offset == 0) || (t.Total > 0 && req.Offset < t.Total)
 	if t.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
 		if validOffset {
 			realLen := min(int64(blobChunkBytes), t.Total-req.Offset)

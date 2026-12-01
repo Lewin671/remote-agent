@@ -201,7 +201,7 @@ func ClassifyIOErrorToFileText(kind corev1.AttachmentIOErrorKind, maxFileBytes i
 func ClassifyDaemonFileUploadError(fromDaemon bool, errCode string, errText *corev1.Text) *corev1.Text {
 	c := strings.ToLower(strings.TrimSpace(errCode))
 	switch c {
-	case "resource_exhausted":
+	case "resource_exhausted", "disk_full", "storage_exhausted":
 		return text.Msg(text.KeyAttachmentFileStorageFull)
 	case "invalid_argument", "data_loss":
 		return text.Msg(text.KeyAttachmentFileVerifyFailed)
