@@ -18,25 +18,25 @@ struct SchedulesScreen: View {
             onToggleEnded: {
                 let next = !vm.endedExpanded
                 endedExpanded = next
-                context.dispatch { $0.scheduleToggleEnded.value = next }
+                context.dispatch { $0.schedules.scheduleToggleEnded.value = next }
             },
-            onRetryMachine: { mid in context.dispatch { $0.scheduleRefresh.value = mid } },
-            onMarkAllRead: { context.dispatch { $0.scheduleMarkRead = .with { $0.allFresh = true } } },
+            onRetryMachine: { mid in context.dispatch { $0.schedules.scheduleRefresh.value = mid } },
+            onMarkAllRead: { context.dispatch { $0.schedules.scheduleMarkRead = .with { $0.allFresh = true } } },
             onMarkRead: { item in
-                context.dispatch { $0.scheduleMarkRead = .with { $0.tasks = [.with { $0.machineID = item.machineID; $0.taskID = item.taskID }] } }
+                context.dispatch { $0.schedules.scheduleMarkRead = .with { $0.tasks = [.with { $0.machineID = item.machineID; $0.taskID = item.taskID }] } }
             },
             onMarkUnread: { item in
-                context.dispatch { $0.scheduleMarkUnread = .with { $0.machineID = item.machineID; $0.taskID = item.taskID; $0.value = true } }
+                context.dispatch { $0.schedules.scheduleMarkUnread = .with { $0.machineID = item.machineID; $0.taskID = item.taskID; $0.value = true } }
             },
             onOpenTask: { item in
-                context.dispatch { $0.scheduleSelectTask = .with { $0.machineID = item.machineID; $0.taskID = item.taskID } }
+                context.dispatch { $0.schedules.scheduleSelectTask = .with { $0.machineID = item.machineID; $0.taskID = item.taskID } }
                 nav.open(.schedule(machine: item.machineID, id: item.taskID))
             }
         )
         .task {
             let desired = endedExpanded
             if desired != vm.endedExpanded {
-                await context.coreHost.dispatch { @Sendable ev in ev.scheduleToggleEnded.value = desired }
+                await context.coreHost.dispatch { @Sendable ev in ev.schedules.scheduleToggleEnded.value = desired }
             }
         }
     }

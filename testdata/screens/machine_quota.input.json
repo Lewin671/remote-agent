@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,32 +24,38 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
-        "nowMs": "1791078060000",
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        }
+        "nowMs": "1791078060000"
       }
     },
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -55,27 +63,31 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgZNYWNQcm9KDAgBEgYwLjQyLjAYAUoLCAISBTIuMS4wGAFKCQgDEgUxLjIuMFpfCAEQAhoZCgdwcmltYXJ5EQAAAAAAQFVAGOD8pKaQNBobCglzZWNvbmRhcnkRAAAAAAAAREAYgKfdoJA0Igdwcm9saXRlKAEwoNCkpJA0Og9kZXZAZXhhbXBsZS5jb21aMAgCEAMiCmNsYXVkZV9tYXgwgLDXoZA0ShdTdGF0dXMgbGluZSB1bmF2YWlsYWJsZVpOCAMQAhobCglnZW1pbmktNWgRAAAAAAAAWUAY4LbcqZA0GhcKBTNwLTVoEQAAAAAAgEFAGODZgKiQNBoLCgkzcC13ZWVrbHkw4L2/pJA0YBE="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgZNYWNQcm9KDAgBEgYwLjQyLjAYAUoLCAISBTIuMS4wGAFKCQgDEgUxLjIuMFpfCAEQAhoZCgdwcmltYXJ5EQAAAAAAQFVAGOD8pKaQNBobCglzZWNvbmRhcnkRAAAAAAAAREAYgKfdoJA0Igdwcm9saXRlKAEwoNCkpJA0Og9kZXZAZXhhbXBsZS5jb21aMAgCEAMiCmNsYXVkZV9tYXgwgLDXoZA0ShdTdGF0dXMgbGluZSB1bmF2YWlsYWJsZVpOCAMQAhobCglnZW1pbmktNWgRAAAAAAAAWUAY4LbcqZA0GhcKBTNwLTVoEQAAAAAAgEFAGODZgKiQNBoLCgkzcC13ZWVrbHkw4L2/pJA0YBE="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true
+          }
         }
       },
       "views": [

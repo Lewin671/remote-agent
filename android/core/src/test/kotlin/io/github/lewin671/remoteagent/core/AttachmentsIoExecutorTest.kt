@@ -1,5 +1,7 @@
 package io.github.lewin671.remoteagent.core
 
+import io.github.lewin671.remoteagent.core.proto.LifecycleEvent
+import io.github.lewin671.remoteagent.core.proto.SecurityEvent
 import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.proto.AttachmentCandidateInput
 import io.github.lewin671.remoteagent.core.proto.AttachmentHashFileEffect
@@ -472,7 +474,7 @@ class AttachmentsIoExecutorTest {
                 if (cr.kindCase == CacheReadEffect.KindCase.BOOTSTRAP) {
                     host1.dispatch(
                         CoreEvent.newBuilder()
-                            .setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(cr.bootstrap.opId))
+                            .setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(cr.bootstrap.opId)))
                             .build(),
                     )
                 }
@@ -489,7 +491,7 @@ class AttachmentsIoExecutorTest {
                 )
                 host1.dispatchAndWait(
                     CoreEvent.newBuilder()
-                        .setSeedDemoWorld(
+                        .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
                             SeedDemoWorldEvent.newBuilder()
                                 .addMachines(
                                     io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
@@ -507,7 +509,7 @@ class AttachmentsIoExecutorTest {
                                         .addTrustedMachineIds("m1")
                                         .setHeadEpoch(1L),
                                 ),
-                        )
+                        ))
                         .build(),
                 )
                 host1.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)

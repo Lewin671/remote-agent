@@ -76,39 +76,39 @@ func openCoreTerminalForTest(
 	c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 1,
 		MonoMs: 1201,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:   []string{"stream-id-00000001", "req-open-term-0001", "att-open-term-0001", "th-req-00000000001"},
 				UnitFloats:  []float64{0.2, 0.4, 0.6, 0.8},
 				RandomBytes: randBytes,
 			},
-		},
+		}}},
 	})
 	// Start sync engine (producing e.running == true, matching production) and seed a fresh login token.
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 2,
 		MonoMs: 1202,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	for q := append([]*corev1.Effect(nil), startBatch.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityStorage:
+		switch k := eff.GetSecurity().GetEffect().(type) {
+		case *corev1.SecurityEffect_SecurityStorage:
 			if k.SecurityStorage.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
 				next := c.Dispatch(&corev1.Event{
 					NowMs:  nowMs + 3,
 					MonoMs: 1203,
-					Event: &corev1.Event_SecurityStorageResult{
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 						SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 							OpId:                k.SecurityStorage.OpId,
 							Found:               true,
 							LoginToken:          "term-test-tok",
 							LoginTokenExpiresMs: nowMs + 7*24*3600*1000,
 						},
-					},
+					}}},
 				})
 				q = append(q, next.Effects...)
 			}
@@ -118,18 +118,18 @@ func openCoreTerminalForTest(
 	openBatch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 5,
 		MonoMs: 1205,
-		Event: &corev1.Event_TerminalOpen{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
 			TerminalOpen: &corev1.TerminalOpenAction{
 				OpId:       1,
 				SessionId:  sid,
 				MachineId:  trusted.id,
 				TerminalId: tid,
 			},
-		},
+		}}},
 	})
 	var openSock *corev1.TerminalOpenSocketEffect
 	for _, eff := range openBatch.Effects {
-		if os := eff.GetTerminalOpenSocket(); os != nil {
+		if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
 			openSock = os
 		}
 	}
@@ -148,13 +148,13 @@ func openCoreTerminalForTest(
 	sockBatch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 10,
 		MonoMs: 1210,
-		Event: &corev1.Event_TerminalSocket{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
 			TerminalSocket: &corev1.TerminalSocketEvent{
 				StreamId: openSock.StreamId,
 				LegId:    openSock.LegId,
 				Opened:   true,
 			},
-		},
+		}}},
 	})
 
 	var fwdRpc *corev1.RelayRpcEffect
@@ -163,126 +163,133 @@ func openCoreTerminalForTest(
 	for len(queue) > 0 {
 		eff := queue[0]
 		queue = queue[1:]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityStorage:
-			next := c.Dispatch(&corev1.Event{
-				NowMs:  nowMs + 12,
-				MonoMs: 1212,
-				Event: &corev1.Event_SecurityStorageResult{
-					SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: k.SecurityStorage.OpId},
-				},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_SecurityKeySign:
-			sig := ed25519.Sign(phone.ed, k.SecurityKeySign.Message)
-			next := c.Dispatch(&corev1.Event{
-				NowMs:  nowMs + 11,
-				MonoMs: 1211,
-				Event: &corev1.Event_SecurityKeySigned{
-					SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig},
-				},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_SecurityCryptoBatch:
-			next := c.Dispatch(&corev1.Event{
-				NowMs:  nowMs + 12,
-				MonoMs: 1212,
-				Event: &corev1.Event_SecurityCryptoBatchDone{
-					SecurityCryptoBatchDone: runTestCryptoBatch(t, k.SecurityCryptoBatch),
-				},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_RelayRpc:
-			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
-				respBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("chal-term-1")})
+		switch _dom := eff.GetDomain().(type) {
+		case *corev1.Effect_Security:
+			switch k := _dom.Security.GetEffect().(type) {
+			case *corev1.SecurityEffect_SecurityStorage:
 				next := c.Dispatch(&corev1.Event{
 					NowMs:  nowMs + 12,
 					MonoMs: 1212,
-					Event:  &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: respBytes}},
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: k.SecurityStorage.OpId},
+					}}},
 				})
 				queue = append(queue, next.Effects...)
-				continue
-			}
-			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
-				respBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "tok-term-1", ExpiresMs: nowMs + 86_400_000})
+			case *corev1.SecurityEffect_SecurityKeySign:
+				sig := ed25519.Sign(phone.ed, k.SecurityKeySign.Message)
+				next := c.Dispatch(&corev1.Event{
+					NowMs:  nowMs + 11,
+					MonoMs: 1211,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+						SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig},
+					}}},
+				})
+				queue = append(queue, next.Effects...)
+			case *corev1.SecurityEffect_SecurityCryptoBatch:
 				next := c.Dispatch(&corev1.Event{
 					NowMs:  nowMs + 12,
 					MonoMs: 1212,
-					Event:  &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: respBytes}},
-				})
-				queue = append(queue, next.Effects...)
-				continue
-			}
-			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
-				next := c.Dispatch(&corev1.Event{
-					NowMs:  nowMs + 13,
-					MonoMs: 1213,
-					Event: &corev1.Event_RelayRpcResult{
-						RelayRpcResult: &corev1.RelayRpcResultEvent{
-							OpId:       k.RelayRpc.OpId,
-							RelayEpoch: "epoch-1",
-						},
-					},
-				})
-				queue = append(queue, next.Effects...)
-				continue
-			}
-			if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
-				fwdRpc = k.RelayRpc
-				var fwdReq v1.ForwardRequest
-				if err := proto.Unmarshal(fwdRpc.RequestBytes, &fwdReq); err != nil {
-					t.Fatalf("unmarshal ForwardRequest: %v", err)
-				}
-				// Daemon opens command, computes hashes, and seals executed CommandResult!
-				cmdEnvBytes, _ := proto.Marshal(fwdReq.Command)
-				cmdHdr, cmdPlain := openDaemonEnvelopeWithSeed(t, cmdEnvBytes, sec, nil, phone.edP)
-				var cmd v1.Command
-				if err := proto.Unmarshal(cmdPlain, &cmd); err != nil {
-					t.Fatalf("unmarshal Command: %v", err)
-				}
-				if cmd.GetOpenTerminal().GetStreamId() != openSock.StreamId {
-					t.Fatalf("OpenTerminal streamId mismatch: got %q want %q", cmd.GetOpenTerminal().GetStreamId(), openSock.StreamId)
-				}
-				reqKeyHash := devicesec.RequestIdentity(cmdHdr)
-				payloadHash, err := devicesec.AuthorizedPayloadHash(cmdHdr, cmdPlain)
-				if err != nil {
-					t.Fatalf("AuthorizedPayloadHash: %v", err)
-				}
-				resPlain, _ := proto.Marshal(&v1.CommandResult{
-					Outcome:         "executed",
-					Reason:          "ok",
-					ResultAvailable: true,
-					RequestKeyHash:  reqKeyHash[:],
-					PayloadHash:     payloadHash[:],
-					Kind:            &v1.CommandResult_OpenTerminal{OpenTerminal: &v1.OpenTerminalResponse{}},
-				})
-				resEnv := sealDaemonWireWithSeed(t, trusted, dom, st, sec, nil, resPlain, devicesec.Result, trusted.id, sid, cmdHdr.Request, 0)
-				rawResEnv, _ := proto.Marshal(resEnv)
-				var stdResEnv v1.Envelope
-				_ = proto.Unmarshal(rawResEnv, &stdResEnv)
-				fwdRespBytes, _ := proto.Marshal(&v1.ForwardResponse{
-					AttemptId: fwdReq.AttemptId,
-					Outcome:   "executed",
-					Reason:    "ok",
-					Result:    &stdResEnv,
-				})
-				next := c.Dispatch(&corev1.Event{
-					NowMs:  nowMs + 15,
-					MonoMs: 1215,
-					Event: &corev1.Event_RelayRpcResult{
-						RelayRpcResult: &corev1.RelayRpcResultEvent{
-							OpId:          fwdRpc.OpId,
-							ResponseBytes: fwdRespBytes,
-						},
-					},
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
+						SecurityCryptoBatchDone: runTestCryptoBatch(t, k.SecurityCryptoBatch),
+					}}},
 				})
 				queue = append(queue, next.Effects...)
 			}
-		case *corev1.Effect_TerminalStateChanged:
-			if k.TerminalStateChanged.OpenSettled {
-				stateLive = k.TerminalStateChanged
+		case *corev1.Effect_Transport:
+			switch k := _dom.Transport.GetEffect().(type) {
+			case *corev1.TransportEffect_RelayRpc:
+				if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+					respBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("chal-term-1")})
+					next := c.Dispatch(&corev1.Event{
+						NowMs:  nowMs + 12,
+						MonoMs: 1212,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: respBytes}}}},
+					})
+					queue = append(queue, next.Effects...)
+					continue
+				}
+				if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+					respBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "tok-term-1", ExpiresMs: nowMs + 86_400_000})
+					next := c.Dispatch(&corev1.Event{
+						NowMs:  nowMs + 12,
+						MonoMs: 1212,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: respBytes}}}},
+					})
+					queue = append(queue, next.Effects...)
+					continue
+				}
+				if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+					next := c.Dispatch(&corev1.Event{
+						NowMs:  nowMs + 13,
+						MonoMs: 1213,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{
+								OpId:       k.RelayRpc.OpId,
+								RelayEpoch: "epoch-1",
+							},
+						}}},
+					})
+					queue = append(queue, next.Effects...)
+					continue
+				}
+				if k.RelayRpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+					fwdRpc = k.RelayRpc
+					var fwdReq v1.ForwardRequest
+					if err := proto.Unmarshal(fwdRpc.RequestBytes, &fwdReq); err != nil {
+						t.Fatalf("unmarshal ForwardRequest: %v", err)
+					}
+					// Daemon opens command, computes hashes, and seals executed CommandResult!
+					cmdEnvBytes, _ := proto.Marshal(fwdReq.Command)
+					cmdHdr, cmdPlain := openDaemonEnvelopeWithSeed(t, cmdEnvBytes, sec, nil, phone.edP)
+					var cmd v1.Command
+					if err := proto.Unmarshal(cmdPlain, &cmd); err != nil {
+						t.Fatalf("unmarshal Command: %v", err)
+					}
+					if cmd.GetOpenTerminal().GetStreamId() != openSock.StreamId {
+						t.Fatalf("OpenTerminal streamId mismatch: got %q want %q", cmd.GetOpenTerminal().GetStreamId(), openSock.StreamId)
+					}
+					reqKeyHash := devicesec.RequestIdentity(cmdHdr)
+					payloadHash, err := devicesec.AuthorizedPayloadHash(cmdHdr, cmdPlain)
+					if err != nil {
+						t.Fatalf("AuthorizedPayloadHash: %v", err)
+					}
+					resPlain, _ := proto.Marshal(&v1.CommandResult{
+						Outcome:         "executed",
+						Reason:          "ok",
+						ResultAvailable: true,
+						RequestKeyHash:  reqKeyHash[:],
+						PayloadHash:     payloadHash[:],
+						Kind:            &v1.CommandResult_OpenTerminal{OpenTerminal: &v1.OpenTerminalResponse{}},
+					})
+					resEnv := sealDaemonWireWithSeed(t, trusted, dom, st, sec, nil, resPlain, devicesec.Result, trusted.id, sid, cmdHdr.Request, 0)
+					rawResEnv, _ := proto.Marshal(resEnv)
+					var stdResEnv v1.Envelope
+					_ = proto.Unmarshal(rawResEnv, &stdResEnv)
+					fwdRespBytes, _ := proto.Marshal(&v1.ForwardResponse{
+						AttemptId: fwdReq.AttemptId,
+						Outcome:   "executed",
+						Reason:    "ok",
+						Result:    &stdResEnv,
+					})
+					next := c.Dispatch(&corev1.Event{
+						NowMs:  nowMs + 15,
+						MonoMs: 1215,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{
+								OpId:          fwdRpc.OpId,
+								ResponseBytes: fwdRespBytes,
+							},
+						}}},
+					})
+					queue = append(queue, next.Effects...)
+				}
+			case *corev1.TransportEffect_TerminalStateChanged:
+				if k.TerminalStateChanged.OpenSettled {
+					stateLive = k.TerminalStateChanged
+				}
 			}
 		}
+
 	}
 	if fwdRpc == nil {
 		t.Fatal("expected Forward RelayRpcEffect for OpenTerminal")
@@ -358,22 +365,22 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 			b := c.Dispatch(&corev1.Event{
 				NowMs:  nowMs + 200 + int64(i)*10,
 				MonoMs: 2200 + int64(i)*10,
-				Event:  &corev1.Event_TerminalInput{TerminalInput: tc.act},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: tc.act}}},
 			})
 			var sent *corev1.TerminalDirectSendEffect
 			queue := b.Effects
 			for len(queue) > 0 {
 				eff := queue[0]
 				queue = queue[1:]
-				if ks := eff.GetSecurityKeySign(); ks != nil {
+				if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 					sig := ed25519.Sign(phone.ed, ks.Message)
 					next := c.Dispatch(&corev1.Event{
 						NowMs:  nowMs + 201 + int64(i)*10,
 						MonoMs: 2201 + int64(i)*10,
-						Event:  &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: sig}},
+						Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: sig}}}},
 					})
 					queue = append(queue, next.Effects...)
-				} else if ds := eff.GetTerminalDirectSend(); ds != nil {
+				} else if ds := eff.GetTransport().GetTerminalDirectSend(); ds != nil {
 					sent = ds
 				}
 			}
@@ -401,16 +408,16 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	bSnap := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 300,
 		MonoMs: 2300,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: snapRaw},
-		},
+		}}},
 	})
 	var deliveredSnap *corev1.TerminalDeliverOutputEffect
 	for _, eff := range bSnap.Effects {
-		if eff.GetRender() != nil {
-			t.Fatalf("HOT PATH VIOLATION: TerminalInboundBytes emitted RenderEffect %+v", eff.GetRender())
+		if eff.GetLifecycle().GetRender() != nil {
+			t.Fatalf("HOT PATH VIOLATION: TerminalInboundBytes emitted RenderEffect %+v", eff.GetLifecycle().GetRender())
 		}
-		if d := eff.GetTerminalDeliverOutput(); d != nil {
+		if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil {
 			deliveredSnap = d
 		}
 	}
@@ -426,16 +433,16 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	bOut := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 301,
 		MonoMs: 2301,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: outRaw},
-		},
+		}}},
 	})
 	var deliveredOut *corev1.TerminalDeliverOutputEffect
 	for _, eff := range bOut.Effects {
-		if eff.GetRender() != nil {
-			t.Fatalf("HOT PATH VIOLATION: output frame emitted RenderEffect %+v", eff.GetRender())
+		if eff.GetLifecycle().GetRender() != nil {
+			t.Fatalf("HOT PATH VIOLATION: output frame emitted RenderEffect %+v", eff.GetLifecycle().GetRender())
 		}
-		if d := eff.GetTerminalDeliverOutput(); d != nil {
+		if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil {
 			deliveredOut = d
 		}
 	}
@@ -447,12 +454,12 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	openHist := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 310,
 		MonoMs: 2310,
-		Event: &corev1.Event_TerminalHistory{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 			TerminalHistory: &corev1.TerminalHistoryEvent{
 				TerminalId: tid,
 				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_OPEN,
 			},
-		},
+		}}},
 	})
 	histReq := findTermHistorySendReq(openHist)
 	if histReq == nil || histReq.RequestId == "" {
@@ -472,16 +479,16 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	bHP := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 315,
 		MonoMs: 2315,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: hpRaw},
-		},
+		}}},
 	})
 	upd := findTermHistoryUpdated(bHP)
 	if upd == nil || upd.Phase != corev1.TerminalHistoryPhase_TERMINAL_HISTORY_PHASE_OPEN || upd.AddedPage == nil || len(upd.AddedPage.Lines) != 2 {
 		t.Fatalf("expected HistoryPage to feed directly into Core termhistory.Machine, got %+v", upd)
 	}
 	for _, eff := range bHP.Effects {
-		if d := eff.GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
+		if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
 			t.Fatal("HistoryPage must not be redundantly emitted as output frames on TerminalDeliverOutputEffect")
 		}
 	}
@@ -502,15 +509,15 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 
 	bDirectBad := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 120, MonoMs: 1300,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: tamperedRaw, FromDirect: true, PcId: 1},
-		},
+		}}},
 	})
 	for _, eff := range bDirectBad.Effects {
-		if d := eff.GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
+		if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
 			t.Fatalf("tampered direct frame must not deliver output frames, got %+v", d)
 		}
-		if eff.GetTerminalStateChanged() != nil {
+		if eff.GetTransport().GetTerminalStateChanged() != nil {
 			t.Fatalf("tampered direct frame must not close stream, got %+v", eff)
 		}
 	}
@@ -520,13 +527,13 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	wrongPurposeRaw, _ := proto.Marshal(wrongPurposeEnv)
 	bWrongP := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 125, MonoMs: 1305,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: wrongPurposeRaw},
-		},
+		}}},
 	})
 	var closedState *corev1.TerminalStateChangedEffect
 	for _, eff := range bWrongP.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			closedState = st
 		}
 	}
@@ -540,13 +547,13 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	wrongSeedRaw, _ := proto.Marshal(wrongSeedEnv)
 	bWrongSeed := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 220, MonoMs: 1400,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: stream2, RawEnvelope: wrongSeedRaw},
-		},
+		}}},
 	})
 	closedState = nil
 	for _, eff := range bWrongSeed.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			closedState = st
 		}
 	}
@@ -560,22 +567,22 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	raw1, _ := proto.Marshal(env1)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 320, MonoMs: 1500,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: stream3, RawEnvelope: raw1},
-		},
+		}}},
 	})
 	conflictBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("DIFFERENT")}})
 	envConflict := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, conflictBytes, devicesec.TerminalOutput, trusted.id, "s-neg-t", stream3, 1)
 	rawConflict, _ := proto.Marshal(envConflict)
 	bConflict := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 325, MonoMs: 1505,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: stream3, RawEnvelope: rawConflict},
-		},
+		}}},
 	})
 	closedState = nil
 	for _, eff := range bConflict.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			closedState = st
 		}
 	}
@@ -595,12 +602,12 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 	bigIn := bytes.Repeat([]byte("A"), 20*1024)
 	bIn := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 150, MonoMs: 1500,
-		Event: &corev1.Event_TerminalInput{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
 			TerminalInput: &corev1.TerminalInputAction{
 				StreamId: streamID,
 				Kind:     &corev1.TerminalInputAction_Input{Input: bigIn},
 			},
-		},
+		}}},
 	})
 	batches := 0
 	var sent *corev1.TerminalDirectSendEffect
@@ -608,33 +615,40 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 	for len(queue) > 0 {
 		eff := queue[0]
 		queue = queue[1:]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityCryptoBatch:
-			batches++
-			next := c.Dispatch(&corev1.Event{
-				NowMs: nowMs + 151, MonoMs: 1501,
-				Event: &corev1.Event_SecurityCryptoBatchDone{SecurityCryptoBatchDone: runTestCryptoBatch(t, k.SecurityCryptoBatch)},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_SecurityStorage:
-			next := c.Dispatch(&corev1.Event{
-				NowMs:  nowMs + 12,
-				MonoMs: 1212,
-				Event: &corev1.Event_SecurityStorageResult{
-					SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: k.SecurityStorage.OpId},
-				},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_SecurityKeySign:
-			sig := ed25519.Sign(phone.ed, k.SecurityKeySign.Message)
-			next := c.Dispatch(&corev1.Event{
-				NowMs: nowMs + 152, MonoMs: 1502,
-				Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_TerminalDirectSend:
-			sent = k.TerminalDirectSend
+		switch _dom := eff.GetDomain().(type) {
+		case *corev1.Effect_Security:
+			switch k := _dom.Security.GetEffect().(type) {
+			case *corev1.SecurityEffect_SecurityCryptoBatch:
+				batches++
+				next := c.Dispatch(&corev1.Event{
+					NowMs: nowMs + 151, MonoMs: 1501,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{SecurityCryptoBatchDone: runTestCryptoBatch(t, k.SecurityCryptoBatch)}}},
+				})
+				queue = append(queue, next.Effects...)
+			case *corev1.SecurityEffect_SecurityStorage:
+				next := c.Dispatch(&corev1.Event{
+					NowMs:  nowMs + 12,
+					MonoMs: 1212,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: k.SecurityStorage.OpId},
+					}}},
+				})
+				queue = append(queue, next.Effects...)
+			case *corev1.SecurityEffect_SecurityKeySign:
+				sig := ed25519.Sign(phone.ed, k.SecurityKeySign.Message)
+				next := c.Dispatch(&corev1.Event{
+					NowMs: nowMs + 152, MonoMs: 1502,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}}}},
+				})
+				queue = append(queue, next.Effects...)
+			}
+		case *corev1.Effect_Transport:
+			switch k := _dom.Transport.GetEffect().(type) {
+			case *corev1.TransportEffect_TerminalDirectSend:
+				sent = k.TerminalDirectSend
+			}
 		}
+
 	}
 	if batches != 1 || sent == nil {
 		t.Fatalf("expected 1 CryptoBatch + TerminalDirectSendEffect for >16 KiB input, got batches=%d sent=%v", batches, sent != nil)
@@ -653,9 +667,9 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 	outRaw, _ := proto.Marshal(outEnv)
 	bOut := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200, MonoMs: 1600,
-		Event: &corev1.Event_TerminalInboundBytes{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: outRaw},
-		},
+		}}},
 	})
 	inBatches := 0
 	var delivered *corev1.TerminalDeliverOutputEffect
@@ -663,17 +677,17 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 	for len(queue) > 0 {
 		eff := queue[0]
 		queue = queue[1:]
-		if eff.GetRender() != nil {
+		if eff.GetLifecycle().GetRender() != nil {
 			t.Fatal("HOT PATH VIOLATION: >16 KiB terminal output emitted RenderEffect")
 		}
-		if cb := eff.GetSecurityCryptoBatch(); cb != nil {
+		if cb := eff.GetSecurity().GetSecurityCryptoBatch(); cb != nil {
 			inBatches++
 			next := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 1601,
-				Event: &corev1.Event_SecurityCryptoBatchDone{SecurityCryptoBatchDone: runTestCryptoBatch(t, cb)},
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{SecurityCryptoBatchDone: runTestCryptoBatch(t, cb)}}},
 			})
 			queue = append(queue, next.Effects...)
-		} else if d := eff.GetTerminalDeliverOutput(); d != nil {
+		} else if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil {
 			delivered = d
 		}
 	}
@@ -705,7 +719,7 @@ func BenchmarkTerminalHotPath5MB(b *testing.B) {
 			b.StopTimer()
 			c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 500, MonoMs: 2500,
-				Event: &corev1.Event_TerminalClose{TerminalClose: &corev1.TerminalCloseAction{StreamId: streamID}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalClose{TerminalClose: &corev1.TerminalCloseAction{StreamId: streamID}}}},
 			})
 			streamID, _ = openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-bench", "", nowMs+600)
 			for i := 0; i < framesPer5MB; i++ {
@@ -718,19 +732,19 @@ func BenchmarkTerminalHotPath5MB(b *testing.B) {
 			res := c.Dispatch(&corev1.Event{
 				NowMs:  nowMs + 700,
 				MonoMs: 2700,
-				Event: &corev1.Event_TerminalInboundBytes{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
 					TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{
 						StreamId:    streamID,
 						RawEnvelope: rawFrames[i],
 					},
-				},
+				}}},
 			})
 			gotDeliver := false
 			for _, eff := range res.Effects {
-				if eff.GetRender() != nil {
+				if eff.GetLifecycle().GetRender() != nil {
 					b.Fatalf("frame %d emitted unexpected RenderEffect", i)
 				}
-				if eff.GetTerminalDeliverOutput() != nil {
+				if eff.GetTransport().GetTerminalDeliverOutput() != nil {
 					gotDeliver = true
 				}
 			}
@@ -757,11 +771,11 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		bigRaw, _ := proto.Marshal(bigEnv)
 		b1 := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 200, MonoMs: 2000,
-			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: bigRaw}},
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: bigRaw}}}},
 		})
 		var sawBatch bool
 		for _, eff := range b1.Effects {
-			if eff.GetSecurityCryptoBatch() != nil {
+			if eff.GetSecurity().GetSecurityCryptoBatch() != nil {
 				sawBatch = true
 			}
 		}
@@ -776,10 +790,10 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		for i := 0; i < 511; i++ {
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 2001,
-				Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: smallRaw}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: smallRaw}}}},
 			})
 			for _, eff := range b.Effects {
-				if eff.GetTerminalStateChanged() != nil {
+				if eff.GetTransport().GetTerminalStateChanged() != nil {
 					t.Fatalf("unexpected close at frame %d: %+v", i+2, eff)
 				}
 			}
@@ -788,11 +802,11 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		// Frame 513 exceeds 512-frame cap -> closes with "backlog".
 		bOver := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 202, MonoMs: 2002,
-			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: smallRaw}},
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: smallRaw}}}},
 		})
 		var st *corev1.TerminalStateChangedEffect
 		for _, eff := range bOver.Effects {
-			if s := eff.GetTerminalStateChanged(); s != nil {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
 				st = s
 			}
 		}
@@ -818,10 +832,10 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		for i := 0; i < 80 && closed == nil; i++ {
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 200, MonoMs: 2000,
-				Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: chunkRaw}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: chunkRaw}}}},
 			})
 			for _, eff := range b.Effects {
-				if s := eff.GetTerminalStateChanged(); s != nil {
+				if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
 					closed = s
 				}
 			}
@@ -843,20 +857,20 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		_, _ = rand.Read(bigIn)
 		c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 200, MonoMs: 2000,
-			Event: &corev1.Event_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
 				StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: bigIn},
-			}},
+			}}}},
 		})
 		// Next 63 inputs fill the 64-frame cap without closing.
 		for i := 0; i < 63; i++ {
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 2001,
-				Event: &corev1.Event_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
 					StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: []byte("a")},
-				}},
+				}}}},
 			})
 			for _, eff := range b.Effects {
-				if eff.GetTerminalStateChanged() != nil {
+				if eff.GetTransport().GetTerminalStateChanged() != nil {
 					t.Fatalf("unexpected close at outbound input %d: %+v", i+2, eff)
 				}
 			}
@@ -864,13 +878,13 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 		// 65th input trips the 64-frame cap -> "input_backlog".
 		bOver := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 202, MonoMs: 2002,
-			Event: &corev1.Event_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
 				StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: []byte("a")},
-			}},
+			}}}},
 		})
 		var st *corev1.TerminalStateChangedEffect
 		for _, eff := range bOver.Effects {
-			if s := eff.GetTerminalStateChanged(); s != nil {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
 				st = s
 			}
 		}
@@ -890,11 +904,11 @@ func TestTerminalPipe_PolicyViolation1008ChecksPerLegToken(t *testing.T) {
 	// Rotate cached token via real 401 refresh flow on RefreshDevices -> "term-test-tok-newer".
 	bRef := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 150, MonoMs: 1500,
-		Event: &corev1.Event_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}}}},
 	})
 	var listOp uint64
 	for _, eff := range bRef.Effects {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES {
 			listOp = r.OpId
 		}
 	}
@@ -903,36 +917,36 @@ func TestTerminalPipe_PolicyViolation1008ChecksPerLegToken(t *testing.T) {
 	}
 	b401 := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 160, MonoMs: 1510,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: listOp, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "expired",
-		}},
+		}}}},
 	})
 	for q := append([]*corev1.Effect(nil), b401.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
-		if r := eff.GetRelayRpc(); r != nil {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
 				rb, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{5}, 32)})
 				next := c.Dispatch(&corev1.Event{
 					NowMs: nowMs + 161, MonoMs: 1511,
-					Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, ResponseBytes: rb}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, ResponseBytes: rb}}}},
 				})
 				q = append(q, next.Effects...)
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
 				rb, _ := proto.Marshal(&v1.LoginResponse{Token: "term-test-tok-newer", ExpiresMs: nowMs + 7*24*3600*1000})
 				next := c.Dispatch(&corev1.Event{
 					NowMs: nowMs + 163, MonoMs: 1513,
-					Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, ResponseBytes: rb}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, ResponseBytes: rb}}}},
 				})
 				q = append(q, next.Effects...)
 			}
-		} else if ks := eff.GetSecurityKeySign(); ks != nil {
+		} else if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			next := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 162, MonoMs: 1512,
-				Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 					OpId: ks.OpId, Signature: ed25519.Sign(phone.ed, ks.Message),
-				}},
+				}}}},
 			})
 			q = append(q, next.Effects...)
 		}
@@ -941,12 +955,12 @@ func TestTerminalPipe_PolicyViolation1008ChecksPerLegToken(t *testing.T) {
 	// Old leg1 (opened with "term-test-tok") reports 1008: MUST NOT clear "term-test-tok-newer"!
 	bOld := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200, MonoMs: 2000,
-		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
 			StreamId: streamID, LegId: leg1, Closed: true, PolicyViolation: true,
-		}},
+		}}}},
 	})
 	for _, eff := range bOld.Effects {
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
 			t.Fatal("1008 on stale-token leg must NOT clear newer cached token")
 		}
 	}
@@ -955,13 +969,13 @@ func TestTerminalPipe_PolicyViolation1008ChecksPerLegToken(t *testing.T) {
 	stream2, leg2 := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-1008", "", nowMs+300)
 	bCur := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 350, MonoMs: 2350,
-		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
 			StreamId: stream2, LegId: leg2, Closed: true, PolicyViolation: true,
-		}},
+		}}}},
 	})
 	var cleared bool
 	for _, eff := range bCur.Effects {
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
 			cleared = true
 		}
 	}
@@ -982,29 +996,29 @@ func TestTerminalPipe_InputSealErrNeedEntropyRetriesAfterEntropyProvided(t *test
 	for seq := uint64(1); seq <= 64; seq++ {
 		b := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 200 + int64(seq), MonoMs: 2000 + int64(seq),
-			Event: &corev1.Event_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
 				StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: []byte("entropy-step")},
-			}},
+			}}}},
 		})
 		var sent bool
 		for q := append([]*corev1.Effect(nil), b.Effects...); len(q) > 0; {
 			eff := q[0]
 			q = q[1:]
-			if eff.GetTerminalStateChanged() != nil {
+			if eff.GetTransport().GetTerminalStateChanged() != nil {
 				t.Fatalf("ErrNeedEntropy must NOT close terminal at seq %d, got %+v", seq, eff)
 			}
-			if eff.GetRequestEntropy() != nil {
+			if eff.GetLifecycle().GetRequestEntropy() != nil {
 				askedEntropy = true
 			}
-			if ks := eff.GetSecurityKeySign(); ks != nil {
+			if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 				next := c.Dispatch(&corev1.Event{
 					NowMs: nowMs + 200 + int64(seq), MonoMs: 2000 + int64(seq),
-					Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 						OpId: ks.OpId, Signature: ed25519.Sign(phone.ed, ks.Message),
-					}},
+					}}}},
 				})
 				q = append(q, next.Effects...)
-			} else if eff.GetTerminalDirectSend() != nil {
+			} else if eff.GetTransport().GetTerminalDirectSend() != nil {
 				sent = true
 			}
 		}
@@ -1022,21 +1036,21 @@ func TestTerminalPipe_InputSealErrNeedEntropyRetriesAfterEntropyProvided(t *test
 	_, _ = rand.Read(rb)
 	b2 := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 300, MonoMs: 2300,
-		Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: rb}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: rb}}}},
 	})
 	var sent *corev1.TerminalDirectSendEffect
 	for q := append([]*corev1.Effect(nil), b2.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
-		if ks := eff.GetSecurityKeySign(); ks != nil {
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			next := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 301, MonoMs: 2301,
-				Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 					OpId: ks.OpId, Signature: ed25519.Sign(phone.ed, ks.Message),
-				}},
+				}}}},
 			})
 			q = append(q, next.Effects...)
-		} else if s := eff.GetTerminalDirectSend(); s != nil {
+		} else if s := eff.GetTransport().GetTerminalDirectSend(); s != nil {
 			sent = s
 		}
 	}
@@ -1066,13 +1080,13 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 			streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-neg2", "", nowMs+100)
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 150, MonoMs: 1500,
-				Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{
 					StreamId: streamID, RawEnvelope: makeRaw(t, streamID),
-				}},
+				}}}},
 			})
 			var closed bool
 			for _, eff := range b.Effects {
-				if st := eff.GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+				if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 					closed = true
 				}
 			}
@@ -1117,11 +1131,11 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 		raw1, _ := proto.Marshal(env1)
 		bFirst := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 210, MonoMs: 2100,
-			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: raw1}},
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: raw1}}}},
 		})
 		var firstFrames int
 		for _, eff := range bFirst.Effects {
-			if d := eff.GetTerminalDeliverOutput(); d != nil {
+			if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil {
 				firstFrames += len(d.Frames)
 			}
 		}
@@ -1131,14 +1145,14 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 
 		bReplay := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 211, MonoMs: 2101,
-			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: raw1}},
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: raw1}}}},
 		})
 		var acked uint32
 		for _, eff := range bReplay.Effects {
-			if eff.GetTerminalStateChanged() != nil {
+			if eff.GetTransport().GetTerminalStateChanged() != nil {
 				t.Fatalf("identical replay must NOT close terminal, got %+v", eff)
 			}
-			if d := eff.GetTerminalDeliverOutput(); d != nil {
+			if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil {
 				if len(d.Frames) != 0 {
 					t.Fatalf("identical replay must NOT re-deliver frames, got %d", len(d.Frames))
 				}
@@ -1154,10 +1168,10 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 		rawJump, _ := proto.Marshal(envJump)
 		bJump := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 212, MonoMs: 2102,
-			Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: rawJump}},
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: rawJump}}}},
 		})
 		for _, eff := range bJump.Effects {
-			if d := eff.GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
+			if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
 				t.Fatal("seq jump (seq=3 before seq=2) must NOT deliver frame 3 out of order")
 			}
 		}
@@ -1172,25 +1186,25 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 		metaEnv := sealDaemonWireWithSeed(t, trusted2, dom2, s12, sec2, nil, metaBytes, devicesec.SessionMeta, trusted2.id, "s-noseed", "", 1)
 		c2.Dispatch(&corev1.Event{
 			NowMs: now2 + 40, MonoMs: 1040,
-			Event: &corev1.Event_CacheBootstrapLoaded{CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
 				OpId: 1,
 				RawSessions: testrelay.MustRawSlice([]*v1.RemoteSession{{
 					SessionId: "s-noseed", MachineId: trusted2.id, Meta: metaEnv,
 				}}),
-			}},
+			}}}},
 		})
 		bOpen := c2.Dispatch(&corev1.Event{
 			NowMs: now2 + 50, MonoMs: 1050,
-			Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
 				OpId: 505, SessionId: "s-noseed", MachineId: trusted2.id,
-			}},
+			}}}},
 		})
 		var openFailed bool
 		for _, eff := range bOpen.Effects {
-			if eff.GetTerminalOpenSocket() != nil {
+			if eff.GetTransport().GetTerminalOpenSocket() != nil {
 				t.Fatal("TerminalOpen must NOT open socket when sessionSeed is missing")
 			}
-			if st := eff.GetTerminalStateChanged(); st != nil && st.OpenSettled && !st.OpenOk && st.ReasonCode == "not_found" {
+			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.OpenSettled && !st.OpenOk && st.ReasonCode == "not_found" {
 				openFailed = true
 			}
 		}
@@ -1204,31 +1218,31 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 		streamID, _ := openCoreTerminalForTest(t, c2, phone2, trusted2, dom2, s12, sec2, seed2, "s-dropseed", "", now2+100)
 		bClr := c2.Dispatch(&corev1.Event{
 			NowMs: now2 + 120, MonoMs: 1220,
-			Event: &corev1.Event_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 99,
 				Action:   &corev1.SecurityWorkflowActionEvent_ClearSecurity{ClearSecurity: &corev1.SecurityActionEmpty{}},
-			}},
+			}}}},
 		})
 		for _, eff := range bClr.Effects {
-			if st := eff.GetSecurityStorage(); st != nil {
+			if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 				c2.Dispatch(&corev1.Event{
 					NowMs: now2 + 121, MonoMs: 1221,
-					Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st.OpId}},
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st.OpId}}}},
 				})
 			}
 		}
 		b := c2.Dispatch(&corev1.Event{
 			NowMs: now2 + 150, MonoMs: 1500,
-			Event: &corev1.Event_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
 				StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: []byte("ls")},
-			}},
+			}}}},
 		})
 		var closed bool
 		for _, eff := range b.Effects {
-			if eff.GetTerminalDirectSend() != nil {
+			if eff.GetTransport().GetTerminalDirectSend() != nil {
 				t.Fatal("outbound input with missing sessionSeed must NOT emit TerminalDirectSendEffect")
 			}
-			if st := eff.GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 				closed = true
 			}
 		}
@@ -1247,23 +1261,23 @@ func TestTerminalPipe_DaemonWireRoundTrip(t *testing.T) {
 	// Direction 1: TerminalInputAction -> sealed envelope -> verified via daemon-side openDaemonEnvelopeWithSeed.
 	bIn := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200, MonoMs: 2000,
-		Event: &corev1.Event_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: &corev1.TerminalInputAction{
 			StreamId: streamID, Kind: &corev1.TerminalInputAction_Input{Input: []byte("compat-in")},
-		}},
+		}}}},
 	})
 	var sealedIn []byte
 	for q := append([]*corev1.Effect(nil), bIn.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
-		if ks := eff.GetSecurityKeySign(); ks != nil {
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			next := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 2001,
-				Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 					OpId: ks.OpId, Signature: ed25519.Sign(phone.ed, ks.Message),
-				}},
+				}}}},
 			})
 			q = append(q, next.Effects...)
-		} else if s := eff.GetTerminalDirectSend(); s != nil {
+		} else if s := eff.GetTransport().GetTerminalDirectSend(); s != nil {
 			sealedIn = s.SealedEnvelope
 		}
 	}
@@ -1283,13 +1297,13 @@ func TestTerminalPipe_DaemonWireRoundTrip(t *testing.T) {
 	rawOut, _ := proto.Marshal(outEnv)
 	bDel := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 220, MonoMs: 2020,
-		Event: &corev1.Event_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{
 			StreamId: streamID, RawEnvelope: rawOut,
-		}},
+		}}}},
 	})
 	var delivered *corev1.TerminalDeliverOutputEffect
 	for _, eff := range bDel.Effects {
-		if d := eff.GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
+		if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
 			delivered = d
 		}
 	}
@@ -1322,7 +1336,7 @@ func TestDecorateTerminalStateEffectsReasonTexts(t *testing.T) {
 			if tc.literal != "" {
 				st.ReasonText = &corev1.Text{Literal: tc.literal}
 			}
-			effs := []*corev1.Effect{{Effect: &corev1.Effect_TerminalStateChanged{TerminalStateChanged: st}}}
+			effs := []*corev1.Effect{{Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalStateChanged{TerminalStateChanged: st}}}}}
 			decorateTerminalStateEffects(effs)
 			if st.ReasonText == nil || st.ReasonText.Key != tc.wantKey {
 				t.Fatalf("ReasonCode=%q -> ReasonText=%+v, want key %q", tc.reasonCode, st.ReasonText, tc.wantKey)

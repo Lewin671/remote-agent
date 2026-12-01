@@ -5,7 +5,7 @@ import { IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AttachmentExecutor } from "./attachment-executor";
 import { MemoryAttachmentStore, WebAttachmentStore } from "./attachment-store";
-import type { Event } from "./gen/remoteagent/core/v1/app_pb";
+import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
   AttachmentHashFileEffectSchema,
   AttachmentIOErrorKind,
@@ -67,7 +67,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       return origRelease(refs);
     };
 
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new AttachmentExecutor({ store, onEvent: (ev) => events.push(ev) });
     const ref = exec.stagePickedBlob(new Blob(["abc"], { type: "text/plain" }));
 
@@ -114,7 +114,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const store = new MemoryAttachmentStore({ maxBytes: 8 });
     store.seedRecord(DraftStorageBucket.DRAFT, "session:bad", new Uint8Array([9]), true);
     store.seedBlob("orphan-1.bin", new Blob(["x"]));
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new AttachmentExecutor({ store, onEvent: (ev) => events.push(ev) });
 
     exec.handleDraftStorageList(create(DraftStorageListEffectSchema, { opId: 10n }));
@@ -155,7 +155,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const store = new MemoryAttachmentStore();
     const calls: Array<{ original: boolean; maxOriginalBytes: number; maxDimensionPx: number; maxCompressedBytes: number }> = [];
     let failWith: Error | undefined;
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new AttachmentExecutor({
       store,
       onEvent: (ev) => events.push(ev),
@@ -230,7 +230,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
   it("hashes files streamingly (including 0-byte files & video duration) and reads exact chunks", async () => {
     const store = new MemoryAttachmentStore();
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new AttachmentExecutor({
       store,
       onEvent: (ev) => events.push(ev),
@@ -629,7 +629,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     expect((await store2.readLocalSlice("att_tampered.bin", 0, 16, plain.length)).kind).toBe("changed");
 
     // L8: handlePrepareImage on OPFS-backed store caches thumbRef only, NOT full preparedBlob in RAM.
-    const prepEvents: Event["event"][] = [];
+    const prepEvents: MediaEvent["event"][] = [];
     const exec = new AttachmentExecutor({
       store: store2,
       onEvent: (ev) => prepEvents.push(ev),
@@ -670,7 +670,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
   it("clearEpoch prevents in-flight prepareImage from leaving orphan blobs after clearAll (M2)", async () => {
     const store = new MemoryAttachmentStore();
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     let releasePrepare!: () => void;
     const prepareGate = new Promise<void>((res) => {
       releasePrepare = res;
@@ -735,7 +735,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     expect(deliverCount).toBe(1);
 
     // L6: NotReadableError -> SOURCE_CHANGED, NotFoundError -> SOURCE_MISSING.
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const flakyStore = new MemoryAttachmentStore();
     const refA = flakyStore.stageBlob(new Blob(["abc"]));
     const refB = flakyStore.stageBlob(new Blob(["def"]));

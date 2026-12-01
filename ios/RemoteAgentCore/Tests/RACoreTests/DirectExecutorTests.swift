@@ -91,21 +91,21 @@ import Testing
             $0.roundID = 10; $0.machineID = "m1"; $0.pcID = 102; $0.use = 1; $0.generation = 1; $0.stunServers = ["stun:127.0.0.1:3478"]
         })
         let createdIds = emitted.items.compactMap { e -> UInt64? in
-            if case .directPcCreated(let c)? = e.event, c.ok { return c.pcID }
+            if case .directPcCreated(let c)? = e.transport.event, c.ok { return c.pcID }
             return nil
         }
         #expect(createdIds == [101, 102])
 
         await exec.pcDescribe(.with { $0.pcID = 101; $0.offer = true })
         let offerOpt = emitted.items.compactMap { e -> Data? in
-            if case .directPcDescription(let d)? = e.event, d.pcID == 101, d.ok { return d.sdp }
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 101, d.ok { return d.sdp }
             return nil
         }.last
         let offer = try #require(offerOpt)
         await exec.pcSetRemote(.with { $0.pcID = 102; $0.offer = true; $0.sdp = offer })
         await exec.pcDescribe(.with { $0.pcID = 102; $0.offer = false })
         let answerOpt = emitted.items.compactMap { e -> Data? in
-            if case .directPcDescription(let d)? = e.event, d.pcID == 102, d.ok { return d.sdp }
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 102, d.ok { return d.sdp }
             return nil
         }.last
         let answer = try #require(answerOpt)
@@ -115,7 +115,7 @@ import Testing
         exec.pcConfirm(.with { $0.pcID = 102; $0.machineID = "m1"; $0.use = 1 })
 
         try await emitted.wait { items in
-            items.filter({ if case .directDcState(let s)? = $0.event { return s.open }; return false }).count >= 2
+            items.filter({ if case .directDcState(let s)? = $0.transport.event { return s.open }; return false }).count >= 2
         }
 
         let pc102 = try #require(net.all.last)
@@ -158,15 +158,15 @@ import Testing
 
         // dcReadStats
         await exec.dcReadStats(.with { $0.pcID = 101 })
-        #expect(emitted.items.contains { if case .directDcStats(let s)? = $0.event { return s.pcID == 101 }; return false })
+        #expect(emitted.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 101 }; return false })
 
         // Closing 101 by Core must NOT emit directPcClosed for 101 (while peer 102 disconnecting does emit 102).
         exec.pcClose(.with { $0.pcID = 101; $0.reason = "done" })
         try await emitted.wait { items in
-            items.contains(where: { if case .directPcClosed(let c)? = $0.event { return c.pcID == 102 }; return false })
+            items.contains(where: { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false })
         }
-        let closedFor101 = emitted.items.filter { if case .directPcClosed(let c)? = $0.event { return c.pcID == 101 }; return false }.count
-        let closedFor102 = emitted.items.filter { if case .directPcClosed(let c)? = $0.event { return c.pcID == 102 }; return false }.count
+        let closedFor101 = emitted.items.filter { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 101 }; return false }.count
+        let closedFor102 = emitted.items.filter { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false }.count
         #expect(closedFor101 == 0)
         #expect(closedFor102 == 1)
     }
@@ -213,7 +213,7 @@ import Testing
         exec.pcCreate(.with {
             $0.roundID = 21; $0.machineID = "m1"; $0.pcID = 202; $0.use = 0; $0.generation = 2; $0.stunServers = ["stun:127.0.0.1:3478"]
         })
-        #expect(emitted.items.contains { if case .directPcCreated(let c)? = $0.event { return c.pcID == 202 && c.ok }; return false })
+        #expect(emitted.items.contains { if case .directPcCreated(let c)? = $0.transport.event { return c.pcID == 202 && c.ok }; return false })
 
         net.releaseClose()
         while net.closeFinished == 0 {
@@ -257,6 +257,6 @@ import Testing
 
         // Successor pc2 still describes and reads stats normally.
         await exec.pcDescribe(.with { $0.pcID = 301; $0.offer = true })
-        #expect(emitted.items.contains { if case .directPcDescription(let d)? = $0.event { return d.pcID == 301 && d.ok }; return false })
+        #expect(emitted.items.contains { if case .directPcDescription(let d)? = $0.transport.event { return d.pcID == 301 && d.ok }; return false })
     }
 }

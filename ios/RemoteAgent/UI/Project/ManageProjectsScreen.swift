@@ -27,9 +27,9 @@ struct ManageProjectsScreen: View {
             onShowAllMachines: {
                 context.selectProjectsMachine("")
             },
-            onSearch: { q in context.dispatch { $0.projectSetSearch.query = q } },
+            onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
             onOpenProject: { key in
-                context.dispatch { $0.homeSetScope.scopeKey = key }
+                context.dispatch { $0.navigation.homeSetScope.scopeKey = key }
                 nav.open(.home)
             },
             onOpenMenu: { pr in
@@ -38,7 +38,7 @@ struct ManageProjectsScreen: View {
             },
             onPin: { key in
                 Haptics.confirm()
-                context.dispatch { $0.projectTogglePin.projectKey = key }
+                context.dispatch { $0.navigation.projectTogglePin.projectKey = key }
             },
             onAskRemove: { key in removingKey = key },
             onStartAdd: { adding = true }
@@ -53,13 +53,13 @@ struct ManageProjectsScreen: View {
             }
         }
         .removeProjectConfirm($removingKey, name: projectName(for: removingKey, in: manage)) { key in
-            context.dispatch { $0.projectToggleHide.projectKey = key }
+            context.dispatch { $0.navigation.projectToggleHide.projectKey = key }
         }
         .kitSheet(isPresented: $adding, size: .large) {
             SheetHead(L10n.projectsNewChooseDirectory())
             CoreDirPicker(pickerKey: "manage") { _, path in
                 context.dispatch {
-                    $0.projectAdd = .with {
+                    $0.navigation.projectAdd = .with {
                         $0.path = path
                         $0.pickerKey = "manage"
                     }
@@ -82,7 +82,7 @@ struct ManageProjectsScreen: View {
         .debugSignal("projects.pin") {
             if let key = HomeLaunch.value("-projectsTarget") {
                 Haptics.confirm()
-                context.dispatch { $0.projectTogglePin.projectKey = key }
+                context.dispatch { $0.navigation.projectTogglePin.projectKey = key }
             }
         }
         .debugSignal("projects.remove") {
@@ -96,7 +96,7 @@ struct ManageProjectsScreen: View {
         }
         .debugSignal("projects.remove.confirm") {
             if let key = HomeLaunch.value("-projectsTarget") {
-                context.dispatch { $0.projectToggleHide.projectKey = key }
+                context.dispatch { $0.navigation.projectToggleHide.projectKey = key }
             }
         }
     }
@@ -116,7 +116,7 @@ struct ManageProjectsScreen: View {
                 note: blocked
             ) {
                 Haptics.confirm()
-                context.dispatch { $0.projectTogglePin.projectKey = pr.key }
+                context.dispatch { $0.navigation.projectTogglePin.projectKey = pr.key }
             },
             SheetAction(
                 L10n.projectsRemoveAction(),

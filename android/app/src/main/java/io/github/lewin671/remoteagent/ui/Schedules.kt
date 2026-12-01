@@ -76,7 +76,7 @@ fun SchedulesScreen() {
     LaunchedEffect(remote) {
         if (prefs.contains("ended-open")) {
             val saved = prefs.getBoolean("ended-open", false)
-            if (saved != vm.endedExpanded) remote.coreHost.sendEvent {
+            if (saved != vm.endedExpanded) remote.coreHost.sendSchedules {
                 setScheduleToggleEnded(ScheduleBoolAction.newBuilder().setValue(saved))
             }
         }
@@ -94,9 +94,9 @@ fun SchedulesScreen() {
         },
         connBanner = { if (!vm.initialLoaded) ConnStrip(connView) },
         onEvent = { block ->
-            val ev = CoreEvent.newBuilder().apply(block).build()
+            val ev = ScheduleEvent.newBuilder().apply(block).build()
             if (ev.hasScheduleToggleEnded()) prefs.edit().putBoolean("ended-open", ev.scheduleToggleEnded.value).apply()
-            remote.coreHost.dispatch(ev)
+            remote.coreHost.dispatch(CoreEvent.newBuilder().setSchedules(ev).build())
         },
         onOpenTask = { item ->
             remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
@@ -110,7 +110,7 @@ internal fun SchedulesScreenContent(
     vm: SchedulesViewModel,
     bottom: @Composable () -> Unit = {},
     connBanner: @Composable () -> Unit = {},
-    onEvent: (CoreEvent.Builder.() -> Unit) -> Unit = {},
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onOpenTask: (ScheduleTaskItemView) -> Unit = {},
 ) {
     val copy = uiText()
@@ -344,10 +344,10 @@ fun ScheduleDetailScreen(machine: String, id: String) {
 
     LifecycleStartEffect(remote, machine, id) {
         remote.coreHost.openScheduleDetail(machine, id)
-        onStopOrDispose { remote.coreHost.sendEvent { setScheduleDetailHide(ScheduleTaskRef.newBuilder().setMachineId(machine).setTaskId(id)) } }
+        onStopOrDispose { remote.coreHost.sendSchedules { setScheduleDetailHide(ScheduleTaskRef.newBuilder().setMachineId(machine).setTaskId(id)) } }
     }
     DisposableEffect(remote, machine, id) {
-        onDispose { remote.coreHost.sendEvent { setScheduleDetailClose(ScheduleTaskRef.newBuilder().setMachineId(machine).setTaskId(id)) } }
+        onDispose { remote.coreHost.sendSchedules { setScheduleDetailClose(ScheduleTaskRef.newBuilder().setMachineId(machine).setTaskId(id)) } }
     }
     val activeEdit = formVm.takeIf {
         it.open && it.machineId == machine && it.taskId == id &&
@@ -359,12 +359,12 @@ fun ScheduleDetailScreen(machine: String, id: String) {
         editForm = activeEdit,
         connBanner = { if (!vm.initialLoaded) ConnBanner(connView) },
         onBack = nav.back,
-        onEvent = remote.coreHost::sendEvent,
+        onEvent = remote.coreHost::sendSchedules,
         onOpenSession = { sid, seq -> if (seq > 0L) nav.scheduledSession(sid, seq) else nav.session(sid) },
         onOpenTargetSession = nav.session,
         onOpenEdit = { mode -> remote.coreHost.openScheduleForm(mode, machineId = machine, taskId = id) },
         onMarkUnreadAndBackToInbox = {
-            remote.coreHost.sendEvent { setScheduleMarkUnread(ScheduleTaskBoolAction.newBuilder().setMachineId(machine).setTaskId(id).setValue(true)) }
+            remote.coreHost.sendSchedules { setScheduleMarkUnread(ScheduleTaskBoolAction.newBuilder().setMachineId(machine).setTaskId(id).setValue(true)) }
             nav.schedules()
         },
         onOpenMachineSettings = { m, ag ->
@@ -380,7 +380,7 @@ internal fun ScheduleDetailScreenContent(
     editForm: ScheduleFormViewModel? = null,
     connBanner: @Composable () -> Unit = {},
     onBack: () -> Unit = {},
-    onEvent: (CoreEvent.Builder.() -> Unit) -> Unit = {},
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onOpenSession: (sessionId: String, firstSeq: Long) -> Unit = { _, _ -> },
     onOpenTargetSession: (String) -> Unit = {},
     onOpenEdit: (ScheduleFormMode) -> Unit = {},
@@ -676,7 +676,7 @@ internal fun ScheduleRenameDialog(initialTitle: String, mutation: ScheduleMutati
 }
 
 @Composable
-internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (CoreEvent.Builder.() -> Unit) -> Unit = {}, close: () -> Unit = {}) {
+internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {}, close: () -> Unit = {}) {
     val copy = uiText()
     var text by remember(vm.formKey) { mutableStateOf(vm.message) }
     var discard by remember { mutableStateOf(false) }
@@ -767,13 +767,13 @@ fun NewScheduleScreen(session: String) {
     val mode = if (session.isNotEmpty()) ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION else ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_NEW
     LaunchedEffect(remote, session) { remote.coreHost.openScheduleForm(mode = mode, sessionId = session) }
     fun close() {
-        if (vm.formKey.isNotEmpty()) remote.coreHost.sendEvent { setScheduleFormClose(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(true)) }
+        if (vm.formKey.isNotEmpty()) remote.coreHost.sendSchedules { setScheduleFormClose(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(true)) }
         nav.back()
     }
     val content: @Composable () -> Unit = {
         ScheduleEditorContent(
             vm, home.sidebarProjects, dirPicker, { ConnBanner(connView) }, ::close,
-            { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendEvent,
+            { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendSchedules,
         )
     }
     if (session.isEmpty()) content() else Sheet(::close, scroll = false) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
@@ -788,7 +788,7 @@ internal fun ScheduleEditorContent(
     onClose: () -> Unit = {},
     onOpenDirPicker: () -> Unit = {},
     onCloseDirPicker: () -> Unit = {},
-    onEvent: (CoreEvent.Builder.() -> Unit) -> Unit = {},
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
 ) {
     val copy = uiText()
     val current = vm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
@@ -899,7 +899,7 @@ private fun ScheduleConfigSheet(
     vm: ScheduleFormViewModel,
     focus: ScheduleConfigFocus,
     showSaveButton: Boolean,
-    onEvent: (CoreEvent.Builder.() -> Unit) -> Unit,
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
     onClose: () -> Unit,
 ) {
     val copy = uiText()
@@ -1000,7 +1000,7 @@ internal fun ScheduleTimeSheet(
     formKey: String = "",
     enabled: Boolean = true,
     submitOnApply: Boolean = false,
-    onEvent: (CoreEvent.Builder.() -> Unit) -> Unit = {},
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onAppliedSubmit: () -> Unit = {},
     close: () -> Unit = {},
 ) {

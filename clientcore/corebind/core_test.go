@@ -42,19 +42,23 @@ func TestCoreRoundTrip(t *testing.T) {
 	// Seed demo world directly; Core handles demo mode natively without emitting RelayRpcEffect.
 	dispatchEvent(t, c, &stdcorev1.Event{
 		NowMs: 1_700_000_000_000,
-		Event: &stdcorev1.Event_SeedDemoWorld{
-			SeedDemoWorld: &stdcorev1.SeedDemoWorldEvent{
-				Security: &stdcorev1.DemoSecurity{
-					IsMember:          true,
-					SelfDeviceId:      "dev-1",
-					AuthorityDeviceId: "dev-1",
-					TrustedMachineIds: []string{"m1"},
+		Domain: &stdcorev1.Event_Security{
+			Security: &stdcorev1.SecurityEvent{
+				Event: &stdcorev1.SecurityEvent_SeedDemoWorld{
+					SeedDemoWorld: &stdcorev1.SeedDemoWorldEvent{
+						Security: &stdcorev1.DemoSecurity{
+							IsMember:          true,
+							SelfDeviceId:      "dev-1",
+							AuthorityDeviceId: "dev-1",
+							TrustedMachineIds: []string{"m1"},
+						},
+						Machines: []*stdcorev1.DemoMachine{{
+							MachineId: "m1",
+							Online:    true,
+							RawMeta:   metaBytes,
+						}},
+					},
 				},
-				Machines: []*stdcorev1.DemoMachine{{
-					MachineId: "m1",
-					Online:    true,
-					RawMeta:   metaBytes,
-				}},
 			},
 		},
 	})
@@ -62,18 +66,22 @@ func TestCoreRoundTrip(t *testing.T) {
 	startBatch := dispatchEvent(t, c, &stdcorev1.Event{
 		NowMs:  1_700_000_000_000,
 		MonoMs: 1_000,
-		Event: &stdcorev1.Event_SyncLifecycle{
-			SyncLifecycle: &stdcorev1.SyncLifecycleAction{
-				Kind: stdcorev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
+		Domain: &stdcorev1.Event_Lifecycle{
+			Lifecycle: &stdcorev1.LifecycleEvent{
+				Event: &stdcorev1.LifecycleEvent_SyncLifecycle{
+					SyncLifecycle: &stdcorev1.SyncLifecycleAction{
+						Kind: stdcorev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
+					},
+				},
 			},
 		},
 	})
 	var hasRender bool
 	for _, e := range startBatch.Effects {
-		if e.GetRender() != nil {
+		if e.GetLifecycle().GetRender() != nil {
 			hasRender = true
 		}
-		if e.GetOpenStream() != nil || e.GetRelayRpc() != nil || e.GetCacheRead() != nil {
+		if e.GetTransport().GetOpenStream() != nil || e.GetTransport().GetRelayRpc() != nil || e.GetStorage().GetCacheRead() != nil {
 			t.Fatalf("demo mode must not emit open_stream/relay/cache effects on start, got %+v", e)
 		}
 	}
@@ -83,14 +91,18 @@ func TestCoreRoundTrip(t *testing.T) {
 
 	readyBatch := dispatchEvent(t, c, &stdcorev1.Event{
 		NowMs: 1_700_000_000_200,
-		Event: &stdcorev1.Event_StreamReady{
-			StreamReady: &stdcorev1.StreamReadyEvent{
-				ServerTimeMs: 1_700_000_000_200,
+		Domain: &stdcorev1.Event_Transport{
+			Transport: &stdcorev1.TransportEvent{
+				Event: &stdcorev1.TransportEvent_StreamReady{
+					StreamReady: &stdcorev1.StreamReadyEvent{
+						ServerTimeMs: 1_700_000_000_200,
+					},
+				},
 			},
 		},
 	})
 	for _, e := range readyBatch.Effects {
-		if e.GetRelayRpc() != nil {
+		if e.GetTransport().GetRelayRpc() != nil {
 			t.Fatalf("demo mode must not emit RelayRpcEffect on stream ready, got %+v", e)
 		}
 	}

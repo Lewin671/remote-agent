@@ -37,8 +37,8 @@ struct ScheduleConfigSheet: View {
                     if showSaveButton {
                         ScheduleMutationBanner(
                             mutation: vm.mutation,
-                            onRetry: { context.dispatch { $0.scheduleRetryMutation = .with { $0.formKey = formKey } } },
-                            onAbandon: { context.dispatch { $0.scheduleAbandonMutation = .with { $0.formKey = formKey } } }
+                            onRetry: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = formKey } } },
+                            onAbandon: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } }
                         )
                     }
                     if focus == .target {
@@ -47,7 +47,7 @@ struct ScheduleConfigSheet: View {
                                 if enabled { pickingProject = true }
                             }
                             ScheduleAgentRow(availableAgents: vm.availableAgents, selected: vm.agent, enabled: enabled) { agent in
-                                context.dispatch { $0.scheduleFormSelectAgent = .with { $0.formKey = formKey; $0.agent = agent } }
+                                context.dispatch { $0.schedules.scheduleFormSelectAgent = .with { $0.formKey = formKey; $0.agent = agent } }
                             }
                         }
                     }
@@ -57,7 +57,7 @@ struct ScheduleConfigSheet: View {
                             ForEach(vm.machineChoices, id: \.machineID) { m in
                                 let note = m.hasNote ? m.note.rendered() : ""
                                 ListItem(m.name, desc: note.isEmpty ? nil : note, checked: m.selected, enabled: enabled && m.supported) {
-                                    context.dispatch { $0.scheduleFormSelectMachine = .with { $0.formKey = formKey; $0.value = m.machineID } }
+                                    context.dispatch { $0.schedules.scheduleFormSelectMachine = .with { $0.formKey = formKey; $0.value = m.machineID } }
                                 }
                             }
                         }
@@ -80,7 +80,7 @@ struct ScheduleConfigSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(L10n.commonCancel()) {
-                        if showSaveButton { context.dispatch { $0.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } } }
+                        if showSaveButton { context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } } }
                         onClose()
                     }.disabled(busy)
                 }
@@ -100,7 +100,7 @@ struct ScheduleConfigSheet: View {
         GroupLabel(L10n.modelsTitle())
         if panel.hasModelsError && panel.models.isEmpty {
             Banner(panel.modelsError.rendered(), tone: .warn, action: L10n.commonRetry()) {
-                context.dispatch { $0.scheduleFormRetryModels = .with { $0.formKey = formKey } }
+                context.dispatch { $0.schedules.scheduleFormRetryModels = .with { $0.formKey = formKey } }
             }
         } else if panel.modelsLoading && panel.models.isEmpty {
             LoadingRow(L10n.modelsReadingMachine(name: vm.machineName))
@@ -127,16 +127,16 @@ struct ScheduleConfigSheet: View {
             Group {
                 if browsingNewDir {
                     CoreDirPicker(pickerKey: "schedule-\(formKey)", machine: vm.lockMachine && !vm.machineID.isEmpty ? vm.machineID : nil, forNewTask: true) { mid, path in
-                        context.dispatch { $0.scheduleFormSelectProject = .with { $0.formKey = formKey; $0.projectKey = path; $0.machineID = mid } }
+                        context.dispatch { $0.schedules.scheduleFormSelectProject = .with { $0.formKey = formKey; $0.projectKey = path; $0.machineID = mid } }
                         finishProjectPick()
                     }
                 } else {
                     CoreProjectPickList(
                         listing: context.core.manageProjects.listing,
-                        onSearch: { q in context.dispatch { $0.projectSetSearch.query = q } },
+                        onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
                         onPick: { key in
                             guard enabled else { return }
-                            context.dispatch { $0.scheduleFormSelectProject = .with { $0.formKey = formKey; $0.projectKey = key } }
+                            context.dispatch { $0.schedules.scheduleFormSelectProject = .with { $0.formKey = formKey; $0.projectKey = key } }
                             finishProjectPick()
                         },
                         onNew: { browsingNewDir = true }
@@ -158,9 +158,9 @@ struct ScheduleConfigSheet: View {
         return head
     }
     private func selectModel(_ model: String, effort: String, mode: PBApprovalMode? = nil) {
-        context.dispatch { $0.scheduleFormSelectModel = .with { $0.formKey = formKey; $0.model = model; $0.effort = effort; if let mode { $0.mode = mode } } }
+        context.dispatch { $0.schedules.scheduleFormSelectModel = .with { $0.formKey = formKey; $0.model = model; $0.effort = effort; if let mode { $0.mode = mode } } }
     }
     private func submitForm(_ confirmedFullAccess: Bool) {
-        context.dispatch { $0.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = confirmedFullAccess } }
+        context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = confirmedFullAccess } }
     }
 }

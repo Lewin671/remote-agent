@@ -97,7 +97,7 @@ extension Remote {
         guard !sid.isEmpty, header.seq > 0, watchedSessionIds.contains(sid) else { return }
         guard sessionMachines[sid] == machineId, header.sender == machineId else { return }
         var event = PBCoreEvent()
-        event.directEventsReceived = .with {
+        event.transport.directEventsReceived = .with {
             $0.machineID = machineId
             $0.sessionID = sid
             $0.pcID = pcId

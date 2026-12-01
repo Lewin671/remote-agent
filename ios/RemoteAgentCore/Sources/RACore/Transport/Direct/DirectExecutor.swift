@@ -132,7 +132,7 @@ final class DirectExecutor: @unchecked Sendable {
     func pcCreate(_ eff: PBCoreDirectPcCreateEffect) {
         guard let rtc = factory, !lock.withLock({ closed }) else {
             emitEvent {
-                $0.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = false }
+                $0.transport.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = false }
             }
             return
         }
@@ -165,7 +165,7 @@ final class DirectExecutor: @unchecked Sendable {
                 candidate: { [weak self, weak entry] cand in
                     guard let self, let entry, self.lock.withLock({ !self.closed && self.pcs[pcID] === entry }) else { return }
                     self.emitEvent {
-                        $0.directPcLocalCandidate = .with {
+                        $0.transport.directPcLocalCandidate = .with {
                             $0.pcID = pcID
                             if let cand {
                                 $0.candidate = cand.candidate
@@ -178,7 +178,7 @@ final class DirectExecutor: @unchecked Sendable {
                 state: { [weak self, weak entry] kind, value in
                     guard let self, let entry, self.lock.withLock({ !self.closed && self.pcs[pcID] === entry }) else { return }
                     self.emitEvent {
-                        $0.directPcState = .with {
+                        $0.transport.directPcState = .with {
                             $0.pcID = pcID
                             $0.kind = kind
                             $0.value = value
@@ -188,7 +188,7 @@ final class DirectExecutor: @unchecked Sendable {
                 dcState: { [weak self, weak entry] open in
                     guard let self, let entry, self.lock.withLock({ !self.closed && self.pcs[pcID] === entry }) else { return }
                     self.emitEvent {
-                        $0.directDcState = .with {
+                        $0.transport.directDcState = .with {
                             $0.pcID = pcID
                             $0.open = open
                         }
@@ -197,7 +197,7 @@ final class DirectExecutor: @unchecked Sendable {
                 stunError: { [weak self, weak entry] code, address in
                     guard let self, let entry, self.lock.withLock({ !self.closed && self.pcs[pcID] === entry }) else { return }
                     self.emitEvent {
-                        $0.directPcStunError = .with {
+                        $0.transport.directPcStunError = .with {
                             $0.pcID = pcID
                             $0.code = Int32(code)
                             $0.address = address
@@ -217,14 +217,14 @@ final class DirectExecutor: @unchecked Sendable {
                     self.rejectPending(for: pcID)
                     if !closedByCore {
                         self.emitEvent {
-                            $0.directPcClosed = .with { $0.pcID = pcID }
+                            $0.transport.directPcClosed = .with { $0.pcID = pcID }
                         }
                     }
                 },
                 probeReply: { [weak self, weak entry] raw in
                     guard let self, let entry, self.lock.withLock({ !self.closed && self.pcs[pcID] === entry }) else { return }
                     self.emitEvent {
-                        $0.directPcProbeReceived = .with {
+                        $0.transport.directPcProbeReceived = .with {
                             $0.pcID = pcID
                             $0.raw = raw
                         }
@@ -242,18 +242,18 @@ final class DirectExecutor: @unchecked Sendable {
             guard stillActive else {
                 entry.closedByCore = true
                 ch.close()
-                emitEvent { $0.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = false } }
+                emitEvent { $0.transport.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = false } }
                 return
             }
             emitEvent {
-                $0.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = true }
+                $0.transport.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = true }
             }
         } catch {
             lock.withLock {
                 if pcs[eff.pcID] === entry { pcs.removeValue(forKey: eff.pcID) }
             }
             emitEvent {
-                $0.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = false }
+                $0.transport.directPcCreated = .with { $0.pcID = eff.pcID; $0.ok = false }
             }
         }
     }
@@ -262,14 +262,14 @@ final class DirectExecutor: @unchecked Sendable {
         let ch = lock.withLock { pcs[eff.pcID]?.channel }
         guard let ch else {
             emitEvent {
-                $0.directPcDescription = .with { $0.pcID = eff.pcID; $0.ok = false }
+                $0.transport.directPcDescription = .with { $0.pcID = eff.pcID; $0.ok = false }
             }
             return
         }
         do {
             let sdp = try await ch.description(offer: eff.offer, restart: eff.iceRestart)
             emitEvent {
-                $0.directPcDescription = .with {
+                $0.transport.directPcDescription = .with {
                     $0.pcID = eff.pcID
                     $0.sdp = sdp
                     $0.ok = true
@@ -278,7 +278,7 @@ final class DirectExecutor: @unchecked Sendable {
         } catch is CancellationError {
         } catch {
             emitEvent {
-                $0.directPcDescription = .with { $0.pcID = eff.pcID; $0.ok = false }
+                $0.transport.directPcDescription = .with { $0.pcID = eff.pcID; $0.ok = false }
             }
         }
     }
@@ -287,19 +287,19 @@ final class DirectExecutor: @unchecked Sendable {
         let ch = lock.withLock { pcs[eff.pcID]?.channel }
         guard let ch else {
             emitEvent {
-                $0.directPcRemoteSet = .with { $0.pcID = eff.pcID; $0.ok = false; $0.error = "closed" }
+                $0.transport.directPcRemoteSet = .with { $0.pcID = eff.pcID; $0.ok = false; $0.error = "closed" }
             }
             return
         }
         do {
             try await ch.remote(eff.sdp, offer: eff.offer)
             emitEvent {
-                $0.directPcRemoteSet = .with { $0.pcID = eff.pcID; $0.ok = true }
+                $0.transport.directPcRemoteSet = .with { $0.pcID = eff.pcID; $0.ok = true }
             }
         } catch is CancellationError {
         } catch {
             emitEvent {
-                $0.directPcRemoteSet = .with {
+                $0.transport.directPcRemoteSet = .with {
                     $0.pcID = eff.pcID
                     $0.ok = false
                     $0.error = String(describing: type(of: error))
@@ -312,7 +312,7 @@ final class DirectExecutor: @unchecked Sendable {
         let ch = lock.withLock { pcs[eff.pcID]?.channel }
         guard let ch else {
             emitEvent {
-                $0.directPcCandidatesAdded = .with { $0.pcID = eff.pcID; $0.ok = false; $0.error = "closed" }
+                $0.transport.directPcCandidatesAdded = .with { $0.pcID = eff.pcID; $0.ok = false; $0.error = "closed" }
             }
             return
         }
@@ -326,12 +326,12 @@ final class DirectExecutor: @unchecked Sendable {
                 try await ch.addCandidateLine(line, mid: mid, mlineIndex: Int(c.mlineIndex), ufrag: ufrag)
             }
             emitEvent {
-                $0.directPcCandidatesAdded = .with { $0.pcID = eff.pcID; $0.ok = true }
+                $0.transport.directPcCandidatesAdded = .with { $0.pcID = eff.pcID; $0.ok = true }
             }
         } catch is CancellationError {
         } catch {
             emitEvent {
-                $0.directPcCandidatesAdded = .with {
+                $0.transport.directPcCandidatesAdded = .with {
                     $0.pcID = eff.pcID
                     $0.ok = false
                     $0.error = String(describing: type(of: error))
@@ -381,7 +381,7 @@ final class DirectExecutor: @unchecked Sendable {
         let ch = lock.withLock { pcs[eff.pcID]?.channel }
         let report = if let ch { await ch.readStats() } else { PBCoreDirectStatsReport() }
         emitEvent {
-            $0.directDcStats = .with {
+            $0.transport.directDcStats = .with {
                 $0.pcID = eff.pcID
                 $0.report = report
             }

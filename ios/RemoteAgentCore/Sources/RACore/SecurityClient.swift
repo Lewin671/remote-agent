@@ -182,7 +182,7 @@ public final class SecurityClient: @unchecked Sendable {
                 var action = PBSecurityWorkflowActionEvent()
                 action.actionID = id
                 build(&action)
-                dispatchEvent(PBCoreEvent.with { $0.securityAction = action })
+                dispatchEvent(PBCoreEvent.with { $0.security.securityAction = action })
             }
         )
     }

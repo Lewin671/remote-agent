@@ -16,31 +16,31 @@ struct NewScheduleScreen: View {
     private var vm: PBScheduleFormViewModel { context.core.scheduleForm }
     private var formKey: String { vm.formKey }
     private func close() {
-        context.dispatch { $0.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
+        context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
         if let onClose { onClose() } else { nav.back(from: page) }
     }
 
     var body: some View {
         NewScheduleContent(
             vm: vm,
-            onSetMessage: { t in context.dispatch { $0.scheduleFormSetMessage = .with { $0.formKey = formKey; $0.value = t } } },
-            onSetTitle: { t in context.dispatch { $0.scheduleFormSetTitle = .with { $0.formKey = formKey; $0.value = t } } },
-            onSetNotify: { on in context.dispatch { $0.scheduleFormSetNotify = .with { $0.formKey = formKey; $0.value = on } } },
-            onSelectAgent: { ag in context.dispatch { $0.scheduleFormSelectAgent = .with { $0.formKey = formKey; $0.agent = ag } } },
+            onSetMessage: { t in context.dispatch { $0.schedules.scheduleFormSetMessage = .with { $0.formKey = formKey; $0.value = t } } },
+            onSetTitle: { t in context.dispatch { $0.schedules.scheduleFormSetTitle = .with { $0.formKey = formKey; $0.value = t } } },
+            onSetNotify: { on in context.dispatch { $0.schedules.scheduleFormSetNotify = .with { $0.formKey = formKey; $0.value = on } } },
+            onSelectAgent: { ag in context.dispatch { $0.schedules.scheduleFormSelectAgent = .with { $0.formKey = formKey; $0.agent = ag } } },
             onOpenTiming: { sheet = .timing }, onOpenProject: { sheet = .project },
             onOpenMode: { sheet = .mode }, onOpenModels: { sheet = vm.machineChoices.count > 1 ? .machineAll : .model },
-            onRetryMutation: { context.dispatch { $0.scheduleRetryMutation = .with { $0.formKey = formKey } } },
-            onAbandonMutation: { context.dispatch { $0.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
+            onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = formKey } } },
+            onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
             onClose: close,
             onCreate: {
                 if vm.requiresFullAccessConfirm { confirmFullAccess = true }
-                else { context.dispatch { $0.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = false } } }
+                else { context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = false } } }
             }
         )
         .confirm(isPresented: $confirmFullAccess, title: L10n.scheduleRunWithFullAccess(),
                  text: L10n.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis(),
                  confirm: L10n.modesFullAccess(), danger: true) {
-            context.dispatch { $0.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = true } }
+            context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = true } }
         }
         .kitSheet(item: $sheet, size: .large) { which in
             switch which {
@@ -58,16 +58,16 @@ struct NewScheduleScreen: View {
             if URL(string: context.account.server)?.host == "127.0.0.1", let cwd = HomeLaunch.value("-scheduleCwd") {
                 let targetKey = context.core.scheduleForm.formKey
                 let machineID = context.core.scheduleForm.machineID.isEmpty ? (context.core.scheduleForm.machineChoices.first?.machineID ?? "") : context.core.scheduleForm.machineID
-                await context.coreHost.dispatch { @Sendable ev in ev.scheduleFormSelectProject = .with { $0.formKey = targetKey; $0.projectKey = cwd; if !machineID.isEmpty { $0.machineID = machineID } } }
+                await context.coreHost.dispatch { @Sendable ev in ev.schedules.scheduleFormSelectProject = .with { $0.formKey = targetKey; $0.projectKey = cwd; if !machineID.isEmpty { $0.machineID = machineID } } }
                 if let agentStr = HomeLaunch.value("-scheduleAgent") {
                     let ag: PBAgent = agentStr == "codex" ? .codex : agentStr == "antigravity" ? .antigravity : .claude
-                    await context.coreHost.dispatch { @Sendable ev in ev.scheduleFormSelectAgent = .with { $0.formKey = targetKey; $0.agent = ag } }
+                    await context.coreHost.dispatch { @Sendable ev in ev.schedules.scheduleFormSelectAgent = .with { $0.formKey = targetKey; $0.agent = ag } }
                 }
                 let m = HomeLaunch.value("-scheduleModel") ?? context.core.scheduleForm.model
                 let modeStr = HomeLaunch.value("-scheduleMode")
                 let modeVal: PBApprovalMode? = modeStr == "full" ? .fullAccess : modeStr == "auto" ? .auto : modeStr == "ask" ? .ask : nil
                 if HomeLaunch.value("-scheduleModel") != nil || modeVal != nil {
-                    await context.coreHost.dispatch { @Sendable ev in ev.scheduleFormSelectModel = .with { $0.formKey = targetKey; $0.model = m; if let modeVal { $0.mode = modeVal } } }
+                    await context.coreHost.dispatch { @Sendable ev in ev.schedules.scheduleFormSelectModel = .with { $0.formKey = targetKey; $0.model = m; if let modeVal { $0.mode = modeVal } } }
                 }
             }
             #endif
@@ -86,15 +86,15 @@ struct NewScheduleScreen: View {
             }
             let host = context.coreHost
             Task {
-                if !fallbackMachine.isEmpty { await host.dispatch { @Sendable ev in ev.scheduleFormSelectMachine = .with { $0.formKey = targetKey; $0.value = fallbackMachine } } }
-                if let message { await host.dispatch { @Sendable ev in ev.scheduleFormSetMessage = .with { $0.formKey = targetKey; $0.value = message } } }
-                if let name { await host.dispatch { @Sendable ev in ev.scheduleFormSetTitle = .with { $0.formKey = targetKey; $0.value = name } } }
+                if !fallbackMachine.isEmpty { await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSelectMachine = .with { $0.formKey = targetKey; $0.value = fallbackMachine } } }
+                if let message { await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSetMessage = .with { $0.formKey = targetKey; $0.value = message } } }
+                if let name { await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSetTitle = .with { $0.formKey = targetKey; $0.value = name } } }
                 if let atTiming {
                     await host.dispatch { @Sendable ev in
-                        ev.scheduleFormUpdateTiming = .with { $0.formKey = targetKey; $0.kind = .once; $0.date = atTiming.date; $0.time = atTiming.time; $0.zone = atTiming.zone; $0.apply = true }
+                        ev.schedules.scheduleFormUpdateTiming = .with { $0.formKey = targetKey; $0.kind = .once; $0.date = atTiming.date; $0.time = atTiming.time; $0.zone = atTiming.zone; $0.apply = true }
                     }
                 }
-                await host.dispatch { @Sendable ev in ev.scheduleFormSubmit = .with { $0.formKey = targetKey; $0.value = true } }
+                await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSubmit = .with { $0.formKey = targetKey; $0.value = true } }
             }
             #endif
         }

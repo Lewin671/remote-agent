@@ -200,19 +200,18 @@ func (e *Engine) emitRelayRpc(
 	if timeoutMs <= 0 {
 		timeoutMs = relayRpcDefaultTimeoutMs
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_RelayRpc{
-			RelayRpc: &corev1.RelayRpcEffect{
-				OpId:          opID,
-				Method:        method,
-				Server:        e.relayServer(),
-				AuthToken:     token,
-				TimeoutMs:     timeoutMs,
-				AttemptHeader: attemptHeader,
-				RequestBytes:  reqBytes,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_RelayRpc{
+		RelayRpc: &corev1.RelayRpcEffect{
+			OpId:          opID,
+			Method:        method,
+			Server:        e.relayServer(),
+			AuthToken:     token,
+			TimeoutMs:     timeoutMs,
+			AttemptHeader: attemptHeader,
+			RequestBytes:  reqBytes,
 		},
-	})
+	}}),
+	)
 	return opID
 }
 
@@ -224,11 +223,10 @@ func (e *Engine) cancelRelayRpc(ctx *StepContext, opID uint64) {
 		return
 	}
 	delete(e.relayRpcOps, opID)
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_RelayRpcCancel{
-			RelayRpcCancel: &corev1.RelayRpcCancelEffect{OpId: opID},
-		},
-	})
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_RelayRpcCancel{
+		RelayRpcCancel: &corev1.RelayRpcCancelEffect{OpId: opID},
+	}}),
+	)
 }
 
 func (e *Engine) cancelAllSyncRelayRpcs(ctx *StepContext, forLogout bool) {
@@ -258,11 +256,10 @@ func (e *Engine) cancelAllSyncRelayRpcs(ctx *StepContext, forLogout bool) {
 		}
 		delete(e.relayRpcOps, opID)
 		canceled = append(canceled, op)
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_RelayRpcCancel{
-				RelayRpcCancel: &corev1.RelayRpcCancelEffect{OpId: opID},
-			},
-		})
+		ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_RelayRpcCancel{
+			RelayRpcCancel: &corev1.RelayRpcCancelEffect{OpId: opID},
+		}}),
+		)
 	}
 	if forLogout {
 		clear(e.forwardRelayOpByAttempt)
@@ -636,19 +633,17 @@ func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, toke
 }
 
 func (e *Engine) emitPushRpcResult(ctx *StepContext, res *corev1.PushRpcResultEffect) {
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_PushRpcResult{
-			PushRpcResult: res,
-		},
-	})
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_PushRpcResult{
+		PushRpcResult: res,
+	}}),
+	)
 }
 
 func (e *Engine) emitSessionImageLoaded(ctx *StepContext, res *corev1.SessionImageLoadedEffect) {
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_SessionImageLoaded{
-			SessionImageLoaded: res,
-		},
-	})
+	ctx.emit(mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionImageLoaded{
+		SessionImageLoaded: res,
+	}}),
+	)
 }
 
 func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFetchImageAction) {

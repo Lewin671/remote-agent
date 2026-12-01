@@ -40,13 +40,13 @@ struct ProjectPageView: View {
             onOpenSettings: { page in settings = ProjectSettingsRequest(page: page) },
             onUnhide: {
                 Haptics.confirm()
-                context.dispatch { $0.projectToggleHide.projectKey = detail.key.or(key) }
+                context.dispatch { $0.navigation.projectToggleHide.projectKey = detail.key.or(key) }
             },
             onRetrySaveConfig: {
-                context.dispatch { $0.newSessionRetrySaveConfig.projectKey = detail.key.or(key) }
+                context.dispatch { $0.navigation.newSessionRetrySaveConfig.projectKey = detail.key.or(key) }
             },
             onLoadMoreEnded: {
-                context.dispatch { $0.projectLoadMoreEnded.projectKey = detail.key.or(key) }
+                context.dispatch { $0.navigation.projectLoadMoreEnded.projectKey = detail.key.or(key) }
             },
             composer: {
                 NewSessionBox(
@@ -69,8 +69,8 @@ struct ProjectPageView: View {
             await context.coreHost.showProject(key: key)
             await context.coreHost.showNewSession(projectKey: key)
             if let machine, !machine.isEmpty {
-                await context.coreHost.dispatch(PBCoreEvent.with { $0.projectAdd.path = key })
-                await context.coreHost.dispatch(PBCoreEvent.with { $0.newSessionSelectMachine.machineID = machine })
+                await context.coreHost.dispatch(PBCoreEvent.with { $0.navigation.projectAdd.path = key })
+                await context.coreHost.dispatch(PBCoreEvent.with { $0.navigation.newSessionSelectMachine.machineID = machine })
             }
         }
         .onDisappear {

@@ -83,7 +83,7 @@ enum HomeLaunch {
             await host.appendDemoSessionData(world: w)
         }
         if let scope = value("-homeScope") {
-            context.dispatch { $0.homeSetScope.scopeKey = scope == "all" ? "" : scope }
+            context.dispatch { $0.navigation.homeSetScope.scopeKey = scope == "all" ? "" : scope }
         }
         done = true
     }

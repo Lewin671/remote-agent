@@ -189,199 +189,207 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 		if eff == nil {
 			continue
 		}
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_RequestEntropy:
-			need := max(int(k.RequestEntropy.MinRandomBytes), 128)
-			h.seedEntropy(need)
-			queue = append(queue, h.eng.FlushEntropy()...)
+		switch _dom := eff.GetDomain().(type) {
+		case *corev1.Effect_Lifecycle:
+			switch k := _dom.Lifecycle.GetEffect().(type) {
+			case *corev1.LifecycleEffect_RequestEntropy:
+				need := max(int(k.RequestEntropy.MinRandomBytes), 128)
+				h.seedEntropy(need)
+				queue = append(queue, h.eng.FlushEntropy()...)
 
-		case *corev1.Effect_SecurityKeyGenerate:
-			kg := k.SecurityKeyGenerate
-			var pub []byte
-			switch kg.KeyKind {
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED, corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED:
-				priv := ed25519.NewKeyFromSeed(h.genRandomKey(32))
-				pub = slices.Clone(priv.Public().(ed25519.PublicKey))
-				if kg.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED && kg.Slot == "" {
-					h.deviceEd = priv
-				} else {
-					h.candEd[kg.Slot] = priv
+			case *corev1.LifecycleEffect_ScheduleTimer:
+				if k.ScheduleTimer.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+					h.pollTimerActive = true
 				}
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X, corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X, corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
-				priv, err := ecdh.X25519().NewPrivateKey(h.genRandomKey(32))
-				if err != nil {
-					h.t.Fatal(err)
+
+			case *corev1.LifecycleEffect_CancelTimer:
+				if k.CancelTimer.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+					h.pollTimerActive = false
 				}
-				pub = slices.Clone(priv.PublicKey().Bytes())
+			}
+		case *corev1.Effect_Security:
+			switch k := _dom.Security.GetEffect().(type) {
+			case *corev1.SecurityEffect_SecurityKeyGenerate:
+				kg := k.SecurityKeyGenerate
+				var pub []byte
 				switch kg.KeyKind {
-				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X:
-					if kg.Slot == "" {
-						h.deviceX = priv
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED, corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED:
+					priv := ed25519.NewKeyFromSeed(h.genRandomKey(32))
+					pub = slices.Clone(priv.Public().(ed25519.PublicKey))
+					if kg.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED && kg.Slot == "" {
+						h.deviceEd = priv
 					} else {
-						h.candX[kg.Slot] = priv
+						h.candEd[kg.Slot] = priv
 					}
-				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X:
-					h.candX[kg.Slot] = priv
-				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
-					h.ephemX[kg.Slot] = priv
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X, corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X, corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
+					priv, err := ecdh.X25519().NewPrivateKey(h.genRandomKey(32))
+					if err != nil {
+						h.t.Fatal(err)
+					}
+					pub = slices.Clone(priv.PublicKey().Bytes())
+					switch kg.KeyKind {
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X:
+						if kg.Slot == "" {
+							h.deviceX = priv
+						} else {
+							h.candX[kg.Slot] = priv
+						}
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X:
+						h.candX[kg.Slot] = priv
+					case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
+						h.ephemX[kg.Slot] = priv
+					}
 				}
-			}
-			queue = append(queue, h.eng.HandleKeyGenerated(h.nowMs, &corev1.SecurityKeyGeneratedEvent{
-				OpId:      kg.OpId,
-				PublicKey: pub,
-			})...)
+				queue = append(queue, h.eng.HandleKeyGenerated(h.nowMs, &corev1.SecurityKeyGeneratedEvent{
+					OpId:      kg.OpId,
+					PublicKey: pub,
+				})...)
 
-		case *corev1.Effect_SecurityKeySign:
-			ks := k.SecurityKeySign
-			var priv ed25519.PrivateKey
-			if ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED && ks.Slot == "" {
-				priv = h.deviceEd
-			} else {
-				priv = h.candEd[ks.Slot]
-			}
-			if priv == nil {
-				queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
-					OpId:  ks.OpId,
-					Error: "missing signing key",
-				})...)
-				continue
-			}
-			sig := ed25519.Sign(priv, ks.Message)
-			h.signCalls = append(h.signCalls, recordedSignCall{
-				Kind: ks.KeyKind,
-				Slot: ks.Slot,
-				Msg:  slices.Clone(ks.Message),
-				Sig:  slices.Clone(sig),
-			})
-			queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
-				OpId:      ks.OpId,
-				Signature: sig,
-			})...)
-
-		case *corev1.Effect_SecurityKeyAgree:
-			ka := k.SecurityKeyAgree
-			if h.keyAgreeErr != "" {
-				queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
-					OpId:  ka.OpId,
-					Error: h.keyAgreeErr,
-				})...)
-				continue
-			}
-			var priv *ecdh.PrivateKey
-			switch ka.KeyKind {
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X:
-				priv = h.deviceX
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X:
-				priv = h.candX[ka.Slot]
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
-				priv = h.ephemX[ka.Slot]
-			}
-			if priv == nil {
-				queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
-					OpId:  ka.OpId,
-					Error: "missing agree key",
-				})...)
-				continue
-			}
-			peer, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
-			if err != nil {
-				queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
-					OpId:  ka.OpId,
-					Error: err.Error(),
-				})...)
-				continue
-			}
-			shared, err := priv.ECDH(peer)
-			if err != nil {
-				queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
-					OpId:  ka.OpId,
-					Error: err.Error(),
-				})...)
-				continue
-			}
-			queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
-				OpId:   ka.OpId,
-				Shared: shared,
-			})...)
-
-		case *corev1.Effect_SecurityKeyEncapsulate:
-			ke := k.SecurityKeyEncapsulate
-			var pairs []*corev1.SecurityEncapsulatedPair
-			for _, rec := range ke.Recipients {
-				eph, err := ecdh.X25519().GenerateKey(rand.Reader)
-				if err != nil {
-					h.t.Fatal(err)
+			case *corev1.SecurityEffect_SecurityKeySign:
+				ks := k.SecurityKeySign
+				var priv ed25519.PrivateKey
+				if ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_ED && ks.Slot == "" {
+					priv = h.deviceEd
+				} else {
+					priv = h.candEd[ks.Slot]
 				}
-				peer, err := ecdh.X25519().NewPublicKey(rec.XPublic)
-				if err != nil {
-					h.t.Fatal(err)
+				if priv == nil {
+					queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
+						OpId:  ks.OpId,
+						Error: "missing signing key",
+					})...)
+					continue
 				}
-				dh, err := eph.ECDH(peer)
-				if err != nil {
-					h.t.Fatal(err)
-				}
-				pairs = append(pairs, &corev1.SecurityEncapsulatedPair{
-					MemberId: rec.MemberId,
-					Enc:      slices.Clone(eph.PublicKey().Bytes()),
-					Dh:       dh,
+				sig := ed25519.Sign(priv, ks.Message)
+				h.signCalls = append(h.signCalls, recordedSignCall{
+					Kind: ks.KeyKind,
+					Slot: ks.Slot,
+					Msg:  slices.Clone(ks.Message),
+					Sig:  slices.Clone(sig),
 				})
+				queue = append(queue, h.eng.HandleKeySigned(h.nowMs, &corev1.SecurityKeySignedEvent{
+					OpId:      ks.OpId,
+					Signature: sig,
+				})...)
+
+			case *corev1.SecurityEffect_SecurityKeyAgree:
+				ka := k.SecurityKeyAgree
+				if h.keyAgreeErr != "" {
+					queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+						OpId:  ka.OpId,
+						Error: h.keyAgreeErr,
+					})...)
+					continue
+				}
+				var priv *ecdh.PrivateKey
+				switch ka.KeyKind {
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X:
+					priv = h.deviceX
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X:
+					priv = h.candX[ka.Slot]
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
+					priv = h.ephemX[ka.Slot]
+				}
+				if priv == nil {
+					queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+						OpId:  ka.OpId,
+						Error: "missing agree key",
+					})...)
+					continue
+				}
+				peer, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
+				if err != nil {
+					queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+						OpId:  ka.OpId,
+						Error: err.Error(),
+					})...)
+					continue
+				}
+				shared, err := priv.ECDH(peer)
+				if err != nil {
+					queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+						OpId:  ka.OpId,
+						Error: err.Error(),
+					})...)
+					continue
+				}
+				queue = append(queue, h.eng.HandleKeyAgreed(h.nowMs, &corev1.SecurityKeyAgreedEvent{
+					OpId:   ka.OpId,
+					Shared: shared,
+				})...)
+
+			case *corev1.SecurityEffect_SecurityKeyEncapsulate:
+				ke := k.SecurityKeyEncapsulate
+				var pairs []*corev1.SecurityEncapsulatedPair
+				for _, rec := range ke.Recipients {
+					eph, err := ecdh.X25519().GenerateKey(rand.Reader)
+					if err != nil {
+						h.t.Fatal(err)
+					}
+					peer, err := ecdh.X25519().NewPublicKey(rec.XPublic)
+					if err != nil {
+						h.t.Fatal(err)
+					}
+					dh, err := eph.ECDH(peer)
+					if err != nil {
+						h.t.Fatal(err)
+					}
+					pairs = append(pairs, &corev1.SecurityEncapsulatedPair{
+						MemberId: rec.MemberId,
+						Enc:      slices.Clone(eph.PublicKey().Bytes()),
+						Dh:       dh,
+					})
+				}
+				queue = append(queue, h.eng.HandleKeyEncapsulated(h.nowMs, &corev1.SecurityKeyEncapsulatedEvent{
+					OpId:  ke.OpId,
+					Pairs: pairs,
+				})...)
+
+			case *corev1.SecurityEffect_SecurityKeyDiscard:
+				kd := k.SecurityKeyDiscard
+				switch kd.KeyKind {
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED:
+					delete(h.candEd, kd.Slot)
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X:
+					delete(h.candX, kd.Slot)
+				case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
+					delete(h.ephemX, kd.Slot)
+				}
+
+			case *corev1.SecurityEffect_SecurityStorage:
+				queue = append(queue, h.handleStorageEffect(k.SecurityStorage)...)
+
+			case *corev1.SecurityEffect_SecurityTokenUpdated:
+				h.tokenEvents = append(h.tokenEvents, k.SecurityTokenUpdated)
+
+			case *corev1.SecurityEffect_SecurityStatusChanged:
+				h.statusUpdates = append(h.statusUpdates, k.SecurityStatusChanged.Status)
+
+			case *corev1.SecurityEffect_SecurityNotifyOpened:
+				no := k.SecurityNotifyOpened
+				h.notifyOpened[no.OpId] = no
+				for opID, out := range h.eng.DrainNotifyOutcomes() {
+					h.notifyOutcomes[opID] = out
+				}
 			}
-			queue = append(queue, h.eng.HandleKeyEncapsulated(h.nowMs, &corev1.SecurityKeyEncapsulatedEvent{
-				OpId:  ke.OpId,
-				Pairs: pairs,
-			})...)
-
-		case *corev1.Effect_SecurityKeyDiscard:
-			kd := k.SecurityKeyDiscard
-			switch kd.KeyKind {
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_ED:
-				delete(h.candEd, kd.Slot)
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_CANDIDATE_X:
-				delete(h.candX, kd.Slot)
-			case corev1.SecurityKeyKind_SECURITY_KEY_KIND_EPHEMERAL_X:
-				delete(h.ephemX, kd.Slot)
-			}
-
-		case *corev1.Effect_SecurityStorage:
-			queue = append(queue, h.handleStorageEffect(k.SecurityStorage)...)
-
-		case *corev1.Effect_RelayRpc:
-			sr := k.RelayRpc
-			respBytes, rErr := h.relay.call(sr.Method, sr.AuthToken, sr.RequestBytes)
-			ev := &corev1.RelayRpcResultEvent{
-				OpId:          sr.OpId,
-				ResponseBytes: respBytes,
-			}
-			if rErr != nil {
-				ev.ConnectCode = rErr.code
-				ev.DiagnosticMessage = rErr.msg
-				ev.NetworkError = rErr.network
-			}
-			queue = append(queue, h.eng.HandleRelayRpcResult(h.nowMs, ev)...)
-
-		case *corev1.Effect_ScheduleTimer:
-			if k.ScheduleTimer.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
-				h.pollTimerActive = true
-			}
-
-		case *corev1.Effect_CancelTimer:
-			if k.CancelTimer.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
-				h.pollTimerActive = false
-			}
-
-		case *corev1.Effect_SecurityTokenUpdated:
-			h.tokenEvents = append(h.tokenEvents, k.SecurityTokenUpdated)
-
-		case *corev1.Effect_SecurityStatusChanged:
-			h.statusUpdates = append(h.statusUpdates, k.SecurityStatusChanged.Status)
-
-		case *corev1.Effect_SecurityNotifyOpened:
-			no := k.SecurityNotifyOpened
-			h.notifyOpened[no.OpId] = no
-			for opID, out := range h.eng.DrainNotifyOutcomes() {
-				h.notifyOutcomes[opID] = out
+		case *corev1.Effect_Transport:
+			switch k := _dom.Transport.GetEffect().(type) {
+			case *corev1.TransportEffect_RelayRpc:
+				sr := k.RelayRpc
+				respBytes, rErr := h.relay.call(sr.Method, sr.AuthToken, sr.RequestBytes)
+				ev := &corev1.RelayRpcResultEvent{
+					OpId:          sr.OpId,
+					ResponseBytes: respBytes,
+				}
+				if rErr != nil {
+					ev.ConnectCode = rErr.code
+					ev.DiagnosticMessage = rErr.msg
+					ev.NetworkError = rErr.network
+				}
+				queue = append(queue, h.eng.HandleRelayRpcResult(h.nowMs, ev)...)
 			}
 		}
+
 		h.drainCompleted()
 	}
 }
@@ -1806,7 +1814,7 @@ func TestStructuredSecurityErrorCodeAndNotifyDisplayValidation(t *testing.T) {
 		false,
 	)
 	effs := eng.DrainEffects()
-	if len(effs) != 1 || effs[0].GetSecurityNotifyOpened() == nil {
+	if len(effs) != 1 || effs[0].GetSecurity().GetSecurityNotifyOpened() == nil {
 		t.Fatalf("expected 1 SecurityNotifyOpenedEffect, got %+v", effs)
 	}
 	outcomes := eng.DrainNotifyOutcomes()
@@ -1845,10 +1853,10 @@ func TestErrInvalidServerIsNonRetryable(t *testing.T) {
 	eng.ensureWF().emitEffect[42] = 1
 	eng.emitActionResult(42, nil, errInvalidServer)
 	effs := eng.DrainEffects()
-	if len(effs) != 1 || effs[0].GetSecurityWorkflowResult() == nil {
+	if len(effs) != 1 || effs[0].GetSecurity().GetSecurityWorkflowResult() == nil {
 		t.Fatalf("expected 1 SecurityWorkflowResultEffect, got %+v", effs)
 	}
-	res := effs[0].GetSecurityWorkflowResult()
+	res := effs[0].GetSecurity().GetSecurityWorkflowResult()
 	if res.Ok || res.Retryable || res.Uncertain || res.StructuredErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_INVALID {
 		t.Fatalf("errInvalidServer effect = %+v, want non-retryable INVALID", res)
 	}

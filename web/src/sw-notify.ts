@@ -128,20 +128,25 @@ async function openNotifyViaCore(
       create(EventSchema, {
         nowMs: BigInt(Date.now()),
         monoMs: 0n,
-        event: {
-          case: "securityOpenNotify",
-          value: create(SecurityOpenNotifyEventSchema, {
-            opId: 1n,
-            recordBlob: new Uint8Array(recordBlob),
-            rawEnvelope: new Uint8Array(rawEnvelope),
-            nowMs: BigInt(Date.now()),
-            sessionId,
-            tag,
-            machineId,
-            expectedKind,
-            eventKey,
-            fallbackBody,
-          }),
+        domain: {
+          case: "security",
+          value: {
+            event: {
+              case: "securityOpenNotify",
+              value: create(SecurityOpenNotifyEventSchema, {
+                opId: 1n,
+                recordBlob: new Uint8Array(recordBlob),
+                rawEnvelope: new Uint8Array(rawEnvelope),
+                nowMs: BigInt(Date.now()),
+                sessionId,
+                tag,
+                machineId,
+                expectedKind,
+                eventKey,
+                fallbackBody,
+              }),
+            },
+          },
         },
       }),
     ];
@@ -150,8 +155,10 @@ async function openNotifyViaCore(
       const ev = queue.shift()!;
       const batch = fromBinary(EffectBatchSchema, appCore.dispatch(toBinary(EventSchema, ev)));
       for (const eff of batch.effects) {
-        if (eff.effect.case === "securityKeyAgree") {
-          const ka = eff.effect.value;
+        if (eff.domain.case !== "security") continue;
+        const secEff = eff.domain.value.effect;
+        if (secEff.case === "securityKeyAgree") {
+          const ka = secEff.value;
           try {
             if (ka.peerPublic.byteLength !== 32) throw new Error("invalid peer public");
             const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(ka.peerPublic), "X25519", false, []);
@@ -159,9 +166,14 @@ async function openNotifyViaCore(
             queue.push(
               create(EventSchema, {
                 nowMs: BigInt(Date.now()),
-                event: {
-                  case: "securityKeyAgreed",
-                  value: create(SecurityKeyAgreedEventSchema, { opId: ka.opId, shared }),
+                domain: {
+                  case: "security",
+                  value: {
+                    event: {
+                      case: "securityKeyAgreed",
+                      value: create(SecurityKeyAgreedEventSchema, { opId: ka.opId, shared }),
+                    },
+                  },
                 },
               }),
             );
@@ -169,18 +181,23 @@ async function openNotifyViaCore(
             queue.push(
               create(EventSchema, {
                 nowMs: BigInt(Date.now()),
-                event: {
-                  case: "securityKeyAgreed",
-                  value: create(SecurityKeyAgreedEventSchema, {
-                    opId: ka.opId,
-                    error: err instanceof Error ? err.message : String(err),
-                  }),
+                domain: {
+                  case: "security",
+                  value: {
+                    event: {
+                      case: "securityKeyAgreed",
+                      value: create(SecurityKeyAgreedEventSchema, {
+                        opId: ka.opId,
+                        error: err instanceof Error ? err.message : String(err),
+                      }),
+                    },
+                  },
                 },
               }),
             );
           }
-        } else if (eff.effect.case === "securityNotifyOpened") {
-          settled = eff.effect.value;
+        } else if (secEff.case === "securityNotifyOpened") {
+          settled = secEff.value;
           break;
         }
       }

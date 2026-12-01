@@ -13,7 +13,7 @@ import {
 import { Agent, ApprovalMode } from "./gen/remoteagent/v1/event_pb";
 import { SessionSchema } from "./gen/remoteagent/v1/local_pb";
 import { MachineMetaSchema } from "./gen/remoteagent/v1/remote_pb";
-import { EventSchema as CoreEventSchema, type Event } from "./gen/remoteagent/core/v1/app_pb";
+import { EventSchema as CoreEventSchema, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import { DemoSecuritySchema, SeedDemoWorldEventSchema } from "./gen/remoteagent/core/v1/security_pb";
 import { SharedFileCardStatus } from "./gen/remoteagent/core/v1/session_view_pb";
 import {
@@ -107,7 +107,7 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
       },
     };
 
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new SharedFileExecutor({ store, onEvent: (ev) => events.push(ev) });
     const data = new Uint8Array([1, 2, 3, 4]);
     const digest = await sha256Of(data);
@@ -234,7 +234,7 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
     expect(partial?.size).toBe(4);
 
     // Quota exhaustion on writeChunk maps strictly to SHARED_FILE_IO_ERROR_KIND_STORAGE_FULL.
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new SharedFileExecutor({ store, onEvent: (ev) => events.push(ev) });
     exec.handleWriteChunk(
       create(SharedFileWriteChunkEffectSchema, {
@@ -273,7 +273,7 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
       expectedSha256: sha,
       resetPartial: true,
     });
-    const commitEvents: Event["event"][] = [];
+    const commitEvents: MediaEvent["event"][] = [];
     const exec2 = new SharedFileExecutor({ store: tightStore, onEvent: (ev) => commitEvents.push(ev) });
     // Simulate a quota error during commitPartial (e.g. fallback copy when OPFS move() is unavailable).
     const commitSpy = vi.spyOn(tightStore, "commitPartial").mockRejectedValueOnce(new StorageQuotaError());
@@ -304,7 +304,7 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
 
   it("handles 0-byte verify, deliver_only direct save without caching, checksum mismatch, and LocalMissing", async () => {
     const store = new MemorySharedFileStore();
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const delivered: Array<{ name: string; size: number; type: string }> = [];
     const exec = new SharedFileExecutor({
       store,
@@ -474,7 +474,7 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
     const store = new MemorySharedFileStore();
     const payload = new Uint8Array([1, 2, 3, 4]);
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", payload));
-    const events: Event["event"][] = [];
+    const events: MediaEvent["event"][] = [];
     const exec = new SharedFileExecutor({
       store,
       onEvent: (ev) => {
@@ -516,7 +516,7 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
     expect(events[1].case === "sharedFileVerifyAndCommitResult" && events[1].value.ok && events[1].value.opId === 102n).toBe(true);
 
     // Quota failure during scanLocal must produce a non-empty error so Core never treats it as empty disk.
-    const scanEvents: Event["event"][] = [];
+    const scanEvents: MediaEvent["event"][] = [];
     const scanSpy = vi.spyOn(store, "scanLocal").mockRejectedValueOnce(new StorageQuotaError());
     const exec2 = new SharedFileExecutor({ store, onEvent: (ev) => scanEvents.push(ev) });
     exec2.handleScanLocal(create(SharedFileScanLocalEffectSchema, { opId: 103n }));
@@ -648,7 +648,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       const { toBinary } = await import("@bufbuild/protobuf");
       host.dispatch(
         create(CoreEventSchema, {
-          event: {
+          domain: { case: "security", value: { event: {
             case: "seedDemoWorld",
             value: create(SeedDemoWorldEventSchema, {
               clearDirectReports: true,
@@ -673,7 +673,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
                 headEpoch: 1n,
               }),
             }),
-          },
+          } } },
         }),
       );
       host.start();

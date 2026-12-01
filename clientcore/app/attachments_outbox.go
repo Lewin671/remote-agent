@@ -234,17 +234,16 @@ func (c *Core) emitOutboxWrite(
 		requestID: reqID,
 		outboxKey: outboxKey,
 	}
-	*effects = append(*effects, &corev1.Effect{
-		Effect: &corev1.Effect_DraftStorageWrite{
-			DraftStorageWrite: &corev1.DraftStorageWriteEffect{
-				OpId:           opID,
-				Bucket:         corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX,
-				Key:            outboxKey,
-				Data:           raw,
-				ReferencedRefs: refs,
-			},
+	*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_DraftStorageWrite{
+		DraftStorageWrite: &corev1.DraftStorageWriteEffect{
+			OpId:           opID,
+			Bucket:         corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX,
+			Key:            outboxKey,
+			Data:           raw,
+			ReferencedRefs: refs,
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) onPreSendOutboxWriteResult(
@@ -1272,14 +1271,13 @@ func (c *Core) handleDraftPutBackInput(ctx *sync.StepContext, act *corev1.DraftP
 	c.applyPutBackToDraft(ctx, sid, reqID, textStr, imgIDs, fileIDs, false, &effects)
 	pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 	store.pendingDirty = true
-	effects = append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_SessionRestoreComposer{
-			SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
-				SessionId: sid,
-				RequestId: reqID,
-			},
+	effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
+		SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
+			SessionId: sid,
+			RequestId: reqID,
 		},
-	})
+	}}),
+	)
 	return effects
 }
 
@@ -1745,10 +1743,9 @@ func (c *Core) handleDraftClearAll(ctx *sync.StepContext) []*corev1.Effect {
 	}
 	mgr.dirtyDraftScreen = true
 	ctx.Dirty.Add(false, false, true)
-	effects = append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_DraftStorageClearAll{
-			DraftStorageClearAll: &corev1.DraftStorageClearAllEffect{},
-		},
-	})
+	effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_DraftStorageClearAll{
+		DraftStorageClearAll: &corev1.DraftStorageClearAllEffect{},
+	}}),
+	)
 	return effects
 }

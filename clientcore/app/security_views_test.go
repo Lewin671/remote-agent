@@ -75,7 +75,7 @@ func findStorageEffect(batch *corev1.EffectBatch, op corev1.SecurityStorageOp) *
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		if st := eff.GetSecurityStorage(); st != nil && st.Op == op {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == op {
 			return st
 		}
 	}
@@ -87,7 +87,7 @@ func findPersistEffect(batch *corev1.EffectBatch) *corev1.RequestStoragePersistE
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		if p := eff.GetRequestStoragePersist(); p != nil {
+		if p := eff.GetSecurity().GetRequestStoragePersist(); p != nil {
 			return p
 		}
 	}
@@ -99,7 +99,7 @@ func findUnregisterPushEffect(batch *corev1.EffectBatch) *corev1.UnregisterPushO
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		if u := eff.GetUnregisterPushOnExit(); u != nil {
+		if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
 			return u
 		}
 	}
@@ -111,7 +111,7 @@ func findClearCachesEffect(batch *corev1.EffectBatch) *corev1.ClearAccountCaches
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		if cl := eff.GetClearAccountCaches(); cl != nil {
+		if cl := eff.GetSecurity().GetClearAccountCaches(); cl != nil {
 			return cl
 		}
 	}
@@ -123,7 +123,7 @@ func findRuntimeChangedEffect(batch *corev1.EffectBatch) *corev1.AccountRuntimeC
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		if rc := eff.GetAccountRuntimeChanged(); rc != nil {
+		if rc := eff.GetSecurity().GetAccountRuntimeChanged(); rc != nil {
 			return rc
 		}
 	}
@@ -135,7 +135,7 @@ func findSecurityRPCEffect(batch *corev1.EffectBatch, method corev1.RelayRpcMeth
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == method {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == method {
 			return r
 		}
 	}
@@ -158,7 +158,7 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		c := New()
 		batch := c.Dispatch(&corev1.Event{
 			NowMs: 1000,
-			Event: &corev1.Event_ClientInit{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 				ClientInit: &corev1.ClientInitEvent{
 					UiLocale:              "zh-CN",
 					Platform:              "web",
@@ -168,7 +168,7 @@ func TestClientInitBootstrapStages(t *testing.T) {
 					DefaultServer:         "https://ra.example.com",
 					RequestStoragePersist: true,
 				},
-			},
+			}}},
 		})
 		if got := mustViewAppRoot(t, c).Stage; got != corev1.AppRootStage_APP_ROOT_STAGE_LOADING {
 			t.Fatalf("stage before storage reply = %v, want LOADING", got)
@@ -179,14 +179,14 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		}
 		resBatch := c.Dispatch(&corev1.Event{
 			NowMs: 1050,
-			Event: &corev1.Event_SecurityStorageResult{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 				SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: bootEff.OpId},
-			},
+			}}},
 		})
 		// Internal workflow result must NOT leak to shell.
 		for _, eff := range resBatch.Effects {
-			if eff.GetSecurityWorkflowResult() != nil {
-				t.Fatalf("internal SecurityWorkflowResult leaked to shell: %+v", eff.GetSecurityWorkflowResult())
+			if eff.GetSecurity().GetSecurityWorkflowResult() != nil {
+				t.Fatalf("internal SecurityWorkflowResult leaked to shell: %+v", eff.GetSecurity().GetSecurityWorkflowResult())
 			}
 		}
 		root := mustViewAppRoot(t, c)
@@ -206,19 +206,19 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		c := New()
 		batch := c.Dispatch(&corev1.Event{
 			NowMs: 1000,
-			Event: &corev1.Event_ClientInit{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 				ClientInit: &corev1.ClientInitEvent{Platform: "android", Foreground: true, NetworkAvailable: true},
-			},
+			}}},
 		})
 		bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		c.Dispatch(&corev1.Event{
 			NowMs: 1050,
-			Event: &corev1.Event_SecurityStorageResult{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 					OpId:  bootEff.OpId,
 					Error: "keystore locked",
 				},
-			},
+			}}},
 		})
 		root := mustViewAppRoot(t, c)
 		if root.Stage != corev1.AppRootStage_APP_ROOT_STAGE_BOOTSTRAP_ERROR {
@@ -233,14 +233,14 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		c := New()
 		batch := c.Dispatch(&corev1.Event{
 			NowMs: 1000,
-			Event: &corev1.Event_ClientInit{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 				ClientInit: &corev1.ClientInitEvent{Platform: "web", Foreground: true, NetworkAvailable: true},
-			},
+			}}},
 		})
 		bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		c.Dispatch(&corev1.Event{
 			NowMs: 1050,
-			Event: &corev1.Event_SecurityStorageResult{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 					OpId: bootEff.OpId,
 					Entries: []*corev1.SecurityStorageEntry{{
@@ -250,7 +250,7 @@ func TestClientInitBootstrapStages(t *testing.T) {
 						Data:     []byte("corrupt-bytes"),
 					}},
 				},
-			},
+			}}},
 		})
 		root := mustViewAppRoot(t, c)
 		if root.Stage != corev1.AppRootStage_APP_ROOT_STAGE_BOOTSTRAP_ERROR {
@@ -268,21 +268,21 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		pairURL := security.FormatPairLink("https://remote-agent.top", "https://ra.example.com", "12345678", commit)
 		batch := c.Dispatch(&corev1.Event{
 			NowMs: 1000,
-			Event: &corev1.Event_ClientInit{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 				ClientInit: &corev1.ClientInitEvent{
 					Platform:         "web",
 					Foreground:       true,
 					NetworkAvailable: true,
 					InitialUrl:       pairURL,
 				},
-			},
+			}}},
 		})
 		bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		resBatch := c.Dispatch(&corev1.Event{
 			NowMs: 1050,
-			Event: &corev1.Event_SecurityStorageResult{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 				SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: bootEff.OpId},
-			},
+			}}},
 		})
 		ob := mustViewOnboarding(t, c)
 		if ob.Mode != corev1.OnboardingMode_ONBOARDING_MODE_JOIN {
@@ -299,14 +299,14 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		_, _ = rand.Read(entBytes)
 		curBatch := c.Dispatch(&corev1.Event{
 			NowMs: 1060,
-			Event: &corev1.Event_EntropyProvided{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 				EntropyProvided: &corev1.EntropyProvided{RandomBytes: entBytes},
-			},
+			}}},
 		})
 		for step := 0; step < 4; step++ {
 			var kg *corev1.SecurityKeyGenerateEffect
 			for _, eff := range curBatch.Effects {
-				if g := eff.GetSecurityKeyGenerate(); g != nil {
+				if g := eff.GetSecurity().GetSecurityKeyGenerate(); g != nil {
 					kg = g
 					break
 				}
@@ -317,12 +317,12 @@ func TestClientInitBootstrapStages(t *testing.T) {
 			pub, _, _ := ed25519.GenerateKey(rand.Reader)
 			curBatch = c.Dispatch(&corev1.Event{
 				NowMs: int64(1070 + step),
-				Event: &corev1.Event_SecurityKeyGenerated{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyGenerated{
 					SecurityKeyGenerated: &corev1.SecurityKeyGeneratedEvent{
 						OpId:      kg.OpId,
 						PublicKey: pub,
 					},
-				},
+				}}},
 			})
 		}
 		// Should have issued PEEK_PAIRING RPC.
@@ -336,14 +336,14 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		// Simulate structured PAIRING_INVALID_OR_EXPIRED error -> structured REFILL banner.
 		c.Dispatch(&corev1.Event{
 			NowMs: 1100,
-			Event: &corev1.Event_RelayRpcResult{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 				RelayRpcResult: &corev1.RelayRpcResultEvent{
 					OpId:              peek.OpId,
 					ConnectCode:       5,
 					DiagnosticMessage: "opaque",
 					ErrorDetails:      makeRelayDetailBytes(v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED),
 				},
-			},
+			}}},
 		})
 		ob2 := mustViewOnboarding(t, c)
 		if ob2.Join.Banner == nil || !ob2.Join.Banner.Visible || ob2.Join.Banner.Action != corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_REFILL {
@@ -359,7 +359,7 @@ func TestOnboardingStoragePersistGatingAndManualCodeEditClearsCommitHint(t *test
 	c := New()
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_ClientInit{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 			ClientInit: &corev1.ClientInitEvent{
 				Platform:              "web",
 				Foreground:            true,
@@ -367,28 +367,28 @@ func TestOnboardingStoragePersistGatingAndManualCodeEditClearsCommitHint(t *test
 				DefaultServer:         "https://ra.example.com",
 				RequestStoragePersist: true,
 			},
-		},
+		}}},
 	})
 	bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1010,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: bootEff.OpId},
-		},
+		}}},
 	})
 
 	// Switch to CREATE and submit -> must emit RequestStoragePersistEffect first.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1020,
-		Event: &corev1.Event_OnboardingSetMode{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingSetMode{
 			OnboardingSetMode: &corev1.OnboardingSetModeAction{Mode: corev1.OnboardingMode_ONBOARDING_MODE_CREATE},
-		},
+		}}},
 	})
 	subBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1030,
-		Event: &corev1.Event_OnboardingCreateSubmit{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingCreateSubmit{
 			OnboardingCreateSubmit: &corev1.OnboardingCreateSubmitAction{ServerInput: "https://ra.example.com"},
-		},
+		}}},
 	})
 	persistEff := findPersistEffect(subBatch)
 	if persistEff == nil {
@@ -397,9 +397,9 @@ func TestOnboardingStoragePersistGatingAndManualCodeEditClearsCommitHint(t *test
 	// Ack persist result -> core records persistence state and proceeds with key generation / entropy.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1040,
-		Event: &corev1.Event_StoragePersistResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_StoragePersistResult{
 			StoragePersistResult: &corev1.StoragePersistResultEvent{OpId: persistEff.OpId, Persisted: false},
-		},
+		}}},
 	})
 	ob := mustViewOnboarding(t, c)
 	if !ob.Create.HasPersistenceResult || ob.Create.StoragePersisted {
@@ -412,9 +412,9 @@ func TestOnboardingStoragePersistGatingAndManualCodeEditClearsCommitHint(t *test
 	sc.ui.JoinCodeDigits = "12345678"
 	c.Dispatch(&corev1.Event{
 		NowMs: 1050,
-		Event: &corev1.Event_OnboardingJoinEdit{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingJoinEdit{
 			OnboardingJoinEdit: &corev1.OnboardingJoinEditAction{HasCodeInput: true, CodeInput: "87654321"},
-		},
+		}}},
 	})
 	if len(sc.ui.JoinCommitHint) != 0 {
 		t.Fatal("manual code edit must clear JoinCommitHint")
@@ -521,7 +521,7 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 	batch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: nowMs,
-		Event: &corev1.Event_ClientInit{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 			ClientInit: &corev1.ClientInitEvent{
 				UiLocale:              locale,
 				Platform:              "web",
@@ -532,7 +532,7 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 				DefaultServer:         server,
 				RequestStoragePersist: false,
 			},
-		},
+		}}},
 	})
 	bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if bootEff == nil {
@@ -541,7 +541,7 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 	cur := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 10,
 		MonoMs: nowMs + 10,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        bootEff.OpId,
 				HasDeviceEd: true,
@@ -555,12 +555,12 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 					Data:     recBytes,
 				}},
 			},
-		},
+		}}},
 	})
 	for step := 0; step < 4; step++ {
 		var ka *corev1.SecurityKeyAgreeEffect
 		for _, eff := range cur.Effects {
-			if g := eff.GetSecurityKeyAgree(); g != nil {
+			if g := eff.GetSecurity().GetSecurityKeyAgree(); g != nil {
 				ka = g
 				break
 			}
@@ -579,12 +579,12 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 		cur = c.Dispatch(&corev1.Event{
 			NowMs:  nowMs + 20 + int64(step),
 			MonoMs: nowMs + 20 + int64(step),
-			Event: &corev1.Event_SecurityKeyAgreed{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
 				SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{
 					OpId:   ka.OpId,
 					Shared: shared,
 				},
-			},
+			}}},
 		})
 	}
 	if got := mustViewAppRoot(t, c).Stage; got != corev1.AppRootStage_APP_ROOT_STAGE_READY {
@@ -709,7 +709,7 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 	batch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: nowMs,
-		Event: &corev1.Event_ClientInit{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 			ClientInit: &corev1.ClientInitEvent{
 				UiLocale:              locale,
 				Platform:              "web",
@@ -720,7 +720,7 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 				DefaultServer:         server,
 				RequestStoragePersist: false,
 			},
-		},
+		}}},
 	})
 	bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if bootEff == nil {
@@ -729,7 +729,7 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 	cur := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 10,
 		MonoMs: nowMs + 10,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        bootEff.OpId,
 				HasDeviceEd: true,
@@ -743,12 +743,12 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 					Data:     recBytes,
 				}},
 			},
-		},
+		}}},
 	})
 	for step := 0; step < 6; step++ {
 		var ka *corev1.SecurityKeyAgreeEffect
 		for _, eff := range cur.Effects {
-			if g := eff.GetSecurityKeyAgree(); g != nil {
+			if g := eff.GetSecurity().GetSecurityKeyAgree(); g != nil {
 				ka = g
 				break
 			}
@@ -767,12 +767,12 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 		cur = c.Dispatch(&corev1.Event{
 			NowMs:  nowMs + 20 + int64(step),
 			MonoMs: nowMs + 20 + int64(step),
-			Event: &corev1.Event_SecurityKeyAgreed{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
 				SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{
 					OpId:   ka.OpId,
 					Shared: shared,
 				},
-			},
+			}}},
 		})
 	}
 	if vm := mustViewAppRoot(t, c); vm.Stage != corev1.AppRootStage_APP_ROOT_STAGE_READY {
@@ -794,9 +794,9 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  10_100,
 		MonoMs: 10_100,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	prev, sctx := c.m.sync.BeginStep()
 	c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "sess-a-1", 5000)
@@ -805,12 +805,12 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	// 2. Request exit (LEAVE_ACCOUNT) -> checkExitAdviceOp re-reads storage -> ONLY_MANAGER (sole managing client).
 	reqBatch := c.Dispatch(&corev1.Event{
 		NowMs: 10_200,
-		Event: &corev1.Event_ExitRequest{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{
 			ExitRequest: &corev1.ExitRequestAction{
 				Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
 				Server: "https://acct-a.example.com",
 			},
-		},
+		}}},
 	})
 	check1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if check1 == nil {
@@ -818,7 +818,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_205,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        check1.OpId,
 				HasDeviceEd: true,
@@ -832,7 +832,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 					Data:     recBytes,
 				}},
 			},
-		},
+		}}},
 	})
 	exView := mustViewExitConfirm(t, c)
 	if exView.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM ||
@@ -855,8 +855,8 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 		t.Fatalf("Encode pending op: %v", err)
 	}
 	recheckBatch := c.Dispatch(&corev1.Event{
-		NowMs: 10_220,
-		Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}},
+		NowMs:  10_220,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
 	})
 	check2 := findStorageEffect(recheckBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if check2 == nil {
@@ -864,7 +864,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_225,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        check2.OpId,
 				HasDeviceEd: true,
@@ -886,7 +886,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	exView2 := mustViewExitConfirm(t, c)
 	if exView2.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM ||
@@ -896,8 +896,8 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 
 	// 4. User confirms again with matching risk -> re-reads storage -> emits UnregisterPushOnExitEffect with cached token.
 	confirm2Batch := c.Dispatch(&corev1.Event{
-		NowMs: 10_240,
-		Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}},
+		NowMs:  10_240,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
 	})
 	check3 := findStorageEffect(confirm2Batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if check3 == nil {
@@ -905,7 +905,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	}
 	pushBatch := c.Dispatch(&corev1.Event{
 		NowMs: 10_245,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        check3.OpId,
 				HasDeviceEd: true,
@@ -917,7 +917,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 					{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION, Key: "pending", Revision: "1", Data: pendingOpData},
 				},
 			},
-		},
+		}}},
 	})
 	pushEff := findUnregisterPushEffect(pushBatch)
 	if pushEff == nil || pushEff.Server != "https://acct-a.example.com" || pushEff.AuthToken != "secret-token-acct-a" {
@@ -926,8 +926,8 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 
 	// 5. Shell acks PushUnregistered -> Core runs ClearSecurity.
 	clearSecBatch := c.Dispatch(&corev1.Event{
-		NowMs: 10_260,
-		Event: &corev1.Event_PushUnregistered{PushUnregistered: &corev1.PushUnregisteredEvent{OpId: pushEff.OpId}},
+		NowMs:  10_260,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{PushUnregistered: &corev1.PushUnregisteredEvent{OpId: pushEff.OpId}}}},
 	})
 	clearAllEff := findStorageEffect(clearSecBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL)
 	if clearAllEff == nil {
@@ -938,9 +938,9 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	// 6. Shell acks CLEAR_ALL -> Core emits PersistLastServer + ClearAccountCachesEffect.
 	clearCacheBatch := c.Dispatch(&corev1.Event{
 		NowMs: 10_270,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: clearAllEff.OpId},
-		},
+		}}},
 	})
 	cacheEff := findClearCachesEffect(clearCacheBatch)
 	if cacheEff == nil || cacheEff.PreserveServer != "https://acct-a.example.com" {
@@ -950,13 +950,13 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	// 7. Shell acks AccountCachesCleared -> Core executes IN-PLACE RESET!
 	resetBatch := c.Dispatch(&corev1.Event{
 		NowMs: 10_280,
-		Event: &corev1.Event_AccountCachesCleared{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountCachesCleared{
 			AccountCachesCleared: &corev1.AccountCachesClearedEvent{OpId: cacheEff.OpId},
-		},
+		}}},
 	})
 	canceledUndo := false
 	for _, eff := range resetBatch.Effects {
-		if ct := eff.GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_UNDO && ct.Key == "sess-a-1" {
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_UNDO && ct.Key == "sess-a-1" {
 			canceledUndo = true
 		}
 	}
@@ -990,8 +990,8 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	// 8. Verify monotonic op_id preservation: starting a new op on Account B allocates op_id > lastOldSecOpID,
 	// and delivering a late old op_id from Account A is silently ignored!
 	retryBatch := c.Dispatch(&corev1.Event{
-		NowMs: 10_300,
-		Event: &corev1.Event_AppRootRetryBootstrap{AppRootRetryBootstrap: &corev1.AppRootRetryBootstrapAction{}},
+		NowMs:  10_300,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AppRootRetryBootstrap{AppRootRetryBootstrap: &corev1.AppRootRetryBootstrapAction{}}}},
 	})
 	newBootEff := findStorageEffect(retryBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if newBootEff == nil || newBootEff.OpId <= lastOldSecOpID {
@@ -1000,9 +1000,9 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	// Late storage error carrying an old Account A op_id must be ignored and NOT fail Account B's bootstrap!
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_305,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: check1.OpId, Error: "stale-account-a-error"},
-		},
+		}}},
 	})
 	if mustViewAppRoot(t, c).Stage != corev1.AppRootStage_APP_ROOT_STAGE_LOADING {
 		t.Fatalf("late Account A result must be ignored; stage=%v", mustViewAppRoot(t, c).Stage)
@@ -1010,9 +1010,9 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 	// Now deliver Account B's matching op_id -> lands cleanly in ONBOARDING.
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_310,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: newBootEff.OpId},
-		},
+		}}},
 	})
 	if mustViewAppRoot(t, c).Stage != corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING {
 		t.Fatalf("Account B bootstrap should complete cleanly, stage=%v", mustViewAppRoot(t, c).Stage)
@@ -1026,11 +1026,11 @@ func TestExternalLogoutResetsCoreInPlaceAndIsolatesNewAccount(t *testing.T) {
 	// Also seed a machine into Account A's world via bootstrap cache.
 	c.Dispatch(&corev1.Event{
 		NowMs: 20_100,
-		Event: &corev1.Event_CacheBootstrapLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
 			CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
 				RawMachines: testrelay.MustRawSlice([]*v1.Machine{{Id: "mach-a", Online: true}}),
 			},
-		},
+		}}},
 	})
 	prev, sctx := c.m.sync.BeginStep()
 	c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "sess-ext-a", 5000)
@@ -1038,8 +1038,8 @@ func TestExternalLogoutResetsCoreInPlaceAndIsolatesNewAccount(t *testing.T) {
 
 	// Another tab broadcasts logout -> ExternalLogoutEvent runs the exact same executeInPlaceExitReset path.
 	extBatch := c.Dispatch(&corev1.Event{
-		NowMs: 20_200,
-		Event: &corev1.Event_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}},
+		NowMs:  20_200,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
 	})
 	rtEff := findRuntimeChangedEffect(extBatch)
 	if rtEff == nil || rtEff.Active || rtEff.Removed {
@@ -1060,7 +1060,7 @@ func TestExternalLogoutResetsCoreInPlaceAndIsolatesNewAccount(t *testing.T) {
 	// Seed Account B -> zero Account A machines/sessions/security state visible.
 	c.Dispatch(&corev1.Event{
 		NowMs: 21_000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -1071,7 +1071,7 @@ func TestExternalLogoutResetsCoreInPlaceAndIsolatesNewAccount(t *testing.T) {
 				},
 				Machines: []*corev1.DemoMachine{{MachineId: "mach-b", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac-B"})}},
 			},
-		},
+		}}},
 	})
 	dv, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Devices{Devices: &corev1.DevicesScreenRequest{}}})
 	if err != nil {
@@ -1086,7 +1086,7 @@ func TestDevicesScreenReportsDirectReadyMachines(t *testing.T) {
 	c := New()
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -1110,7 +1110,7 @@ func TestDevicesScreenReportsDirectReadyMachines(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	dv, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Devices{Devices: &corev1.DevicesScreenRequest{}}})
 	if err != nil {
@@ -1224,19 +1224,19 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 		t.Helper()
 		c := New()
 		initBatch := c.Dispatch(&corev1.Event{
-			NowMs: 10_000,
-			Event: &corev1.Event_ClientInit{ClientInit: &corev1.ClientInitEvent{UiLocale: "en", Platform: "web", InlineCrypto: true, Foreground: true, NetworkAvailable: true}},
+			NowMs:  10_000,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{ClientInit: &corev1.ClientInitEvent{UiLocale: "en", Platform: "web", InlineCrypto: true, Foreground: true, NetworkAvailable: true}}}},
 		})
 		bootEff := findStorageEffect(initBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		c.Dispatch(&corev1.Event{
 			NowMs: 10_010,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId: bootEff.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 				Entries: []*corev1.SecurityStorageEntry{
 					{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes},
 					{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION, Key: "pending", Revision: "1", Data: opBytes},
 				},
-			}},
+			}}}},
 		})
 		st := c.m.sync.SecurityEngine().BuildWorkflowStatus()
 		eng := c.m.sync.SecurityEngine()
@@ -1246,7 +1246,7 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 			AckPublished: ack,
 		}, nil)
 		for _, eff := range effs {
-			if se := eff.GetSecurityStorage(); se != nil && se.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_DELETE_CAS && se.Bucket == corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION {
+			if se := eff.GetSecurity().GetSecurityStorage(); se != nil && se.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_DELETE_CAS && se.Bucket == corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION {
 				return st, true
 			}
 		}
@@ -1309,32 +1309,32 @@ func TestSessionStreamingDoesNotRenderSecurityScreens(t *testing.T) {
 	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
 	c.m.sync.SecurityEngine().SetAuthToken("tok-stream", nowMs+7*86_400_000)
 	startBatch := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 10,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		NowMs:  nowMs + 10,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
 	readyBatch := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 20,
-		Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20}},
+		NowMs:  nowMs + 20,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20}}}},
 	})
 	ops := testrelay.MustFindRefreshOps(t, readyBatch.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Machines, ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{Hostname: "Mac"})}),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Sessions, ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{fx.SessionWire("s-1", fx.M1, 0, 0, 0, &v1.Session{Id: "s-1", Cwd: "/tmp/proj", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil)}, nil),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Devices, ResponseBytes: testrelay.MarshalListDevicesResp(nil),
-		}},
+		}}}},
 	})
 	sc := c.m.ensureSec()
 	sc.ui.Initialized = true
@@ -1343,20 +1343,20 @@ func TestSessionStreamingDoesNotRenderSecurityScreens(t *testing.T) {
 	sc.dirty = securityDirtyFlags{}
 
 	c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 100,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-1", Watched: true}},
+		NowMs:  nowMs + 100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-1", Watched: true}}}},
 	})
 	// Deliver real streaming EventsAppended frames (UserMessage + AgentMessage) and verify Session renders while security screens do NOT.
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200,
-		Event: testrelay.EventsAppendedFrame(legID, "s-1",
+		Domain: testrelay.EventsAppendedFrame(legID, "s-1",
 			fx.StoredEventWire("s-1", 1, &v1.Event{Seq: 1, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hello"}}}),
 			fx.StoredEventWire("s-1", 2, &v1.Event{Seq: 2, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "hi"}}}),
 		),
 	})
 	sawSessionRender := false
 	for _, eff := range batch.Effects {
-		if r := eff.GetRender(); r != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			for _, target := range r.Screens {
 				if target == corev1.ScreenTarget_SCREEN_TARGET_SESSION {
 					sawSessionRender = true
@@ -1386,49 +1386,49 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	}
 	// Request exit -> CheckExitAdvice -> Confirm exit.
 	reqBatch := c.Dispatch(&corev1.Event{
-		NowMs: 40_100,
-		Event: &corev1.Event_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}},
+		NowMs:  40_100,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
 	})
 	advBoot := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	c.Dispatch(&corev1.Event{
 		NowMs: 40_110,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId: advBoot.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-		}},
+		}}}},
 	})
 	confBatch := c.Dispatch(&corev1.Event{
-		NowMs: 40_200,
-		Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}},
+		NowMs:  40_200,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
 	})
 	advBoot2 := findStorageEffect(confBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	execBatch := c.Dispatch(&corev1.Event{
 		NowMs: 40_210,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId: advBoot2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-		}},
+		}}}},
 	})
 
 	// Capture the 3s timer and the in-flight GET_CHALLENGE RPC from SyncNow (after warmTokenTask checks storage).
 	var timerEff *corev1.ScheduleTimerEffect
 	var chalOpID uint64
 	for _, eff := range execBatch.Effects {
-		if te := eff.GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
+		if te := eff.GetLifecycle().GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
 			timerEff = te
 		}
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 			chalOpID = rpc.OpId
 		}
 	}
 	if chalOpID == 0 {
 		if warm := findStorageEffect(execBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP); warm != nil {
 			bWarm := c.Dispatch(&corev1.Event{
-				NowMs: 40_220,
-				Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: warm.OpId}},
+				NowMs:  40_220,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: warm.OpId}}}},
 			})
 			for _, eff := range bWarm.Effects {
-				if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+				if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 					chalOpID = rpc.OpId
 				}
 			}
@@ -1442,13 +1442,13 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	chalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("late-challenge-1234567890")})
 	signBatch := c.Dispatch(&corev1.Event{
 		NowMs: 40_250,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: chalOpID, ResponseBytes: chalBytes,
-		}},
+		}}}},
 	})
 	var signOpID uint64
 	for _, eff := range signBatch.Effects {
-		if sig := eff.GetSecurityKeySign(); sig != nil {
+		if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 			signOpID = sig.OpId
 		}
 	}
@@ -1457,13 +1457,13 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	}
 	loginReqBatch := c.Dispatch(&corev1.Event{
 		NowMs: 40_260,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: signOpID, Signature: make([]byte, ed25519.SignatureSize),
-		}},
+		}}}},
 	})
 	var loginOpID uint64
 	for _, eff := range loginReqBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
 			loginOpID = rpc.OpId
 		}
 	}
@@ -1474,9 +1474,9 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	// Advance past 3s timeout BEFORE LOGIN returns -> Core invalidates account auth and runs ClearSecurity.
 	timeoutBatch := c.Dispatch(&corev1.Event{
 		NowMs: 43_210,
-		Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 			TimerId: timerEff.TimerId, Kind: timerEff.Kind, Key: timerEff.Key,
-		}},
+		}}}},
 	})
 	clearEff := findStorageEffect(timeoutBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL)
 	if clearEff == nil {
@@ -1485,26 +1485,26 @@ func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 
 	// Complete ClearSecurity storage op.
 	c.Dispatch(&corev1.Event{
-		NowMs: 43_220,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: clearEff.OpId}},
+		NowMs:  43_220,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: clearEff.OpId}}}},
 	})
 
 	// Now deliver the LATE LOGIN response carrying a valid old-account token!
 	loginRespBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "stale-old-account-token", ExpiresMs: 99_999_999})
 	lateBatch := c.Dispatch(&corev1.Event{
 		NowMs: 43_250,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: loginOpID, ResponseBytes: loginRespBytes,
-		}},
+		}}}},
 	})
 	for _, eff := range lateBatch.Effects {
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil && tu.Token != "" {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Token != "" {
 			t.Fatalf("late SyncNow LOGIN after exit timeout must NOT emit non-empty SecurityTokenUpdated: %+v", tu)
 		}
-		if se := eff.GetSecurityStorage(); se != nil {
+		if se := eff.GetSecurity().GetSecurityStorage(); se != nil {
 			t.Fatalf("late SyncNow LOGIN after exit timeout must NOT touch storage: %+v", se)
 		}
-		if u := eff.GetUnregisterPushOnExit(); u != nil {
+		if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
 			t.Fatalf("late SyncNow LOGIN after exit timeout must NOT emit UnregisterPushOnExit: %+v", u)
 		}
 	}
@@ -1523,8 +1523,8 @@ func TestCheckExitAdviceDoesNotMutateEngineState(t *testing.T) {
 
 	// Request exit; respond to CheckExitAdvice READ_BOOTSTRAP with storage containing a pending op.
 	reqBatch := c.Dispatch(&corev1.Event{
-		NowMs: 50_100,
-		Event: &corev1.Event_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}},
+		NowMs:  50_100,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
 	})
 	advBoot := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if advBoot == nil {
@@ -1539,21 +1539,21 @@ func TestCheckExitAdviceDoesNotMutateEngineState(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 50_110,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId: advBoot.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 			Entries: []*corev1.SecurityStorageEntry{
 				{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes},
 				{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION, Key: "pending", Revision: "1", Data: opBytes},
 			},
-		}},
+		}}}},
 	})
 	if ex := mustViewExitConfirm(t, c); ex.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM {
 		t.Fatalf("expected AWAITING_CONFIRM, got %v", ex.Step)
 	}
 	// Cancel exit and confirm Engine state was NOT overwritten by CheckExitAdvice!
 	c.Dispatch(&corev1.Event{
-		NowMs: 50_120,
-		Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: false}},
+		NowMs:  50_120,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: false}}}},
 	})
 	after := c.m.sync.SecurityEngine().BuildWorkflowStatus()
 	if after.PendingOp != nil {
@@ -1577,13 +1577,13 @@ func TestEnterReadyAccountAdoptedOnlyEmitsSecurityStatusChanged(t *testing.T) {
 
 	statusIdx, runtimeIdx := -1, -1
 	for i, eff := range out {
-		if sc := eff.GetSecurityStatusChanged(); sc != nil && sc.Status != nil {
+		if sc := eff.GetSecurity().GetSecurityStatusChanged(); sc != nil && sc.Status != nil {
 			statusIdx = i
 			if sc.Status.Server != "https://adopted.example.com" || sc.Status.DeviceId != "dev-adopted" || sc.Status.AccountId != "acct-adopted" {
 				t.Fatalf("unexpected SecurityStatusChanged payload: %+v", sc.Status)
 			}
 		}
-		if rc := eff.GetAccountRuntimeChanged(); rc != nil && rc.Active {
+		if rc := eff.GetSecurity().GetAccountRuntimeChanged(); rc != nil && rc.Active {
 			runtimeIdx = i
 		}
 	}
@@ -1610,13 +1610,13 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	}
 	// Reload via real bootstrap storage so security.Engine builds the genuine SecurityPendingOpSummary!
 	reBoot := c.Dispatch(&corev1.Event{
-		NowMs: 5_050,
-		Event: &corev1.Event_AppRootRetryBootstrap{AppRootRetryBootstrap: &corev1.AppRootRetryBootstrapAction{}},
+		NowMs:  5_050,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AppRootRetryBootstrap{AppRootRetryBootstrap: &corev1.AppRootRetryBootstrapAction{}}}},
 	})
 	bootEff := findStorageEffect(reBoot, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	c.Dispatch(&corev1.Event{
 		NowMs: 5_060,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        bootEff.OpId,
 				HasDeviceEd: true,
@@ -1628,7 +1628,7 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 					{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION, Key: "pending", Revision: "1", Data: rotOpData},
 				},
 			},
-		},
+		}}},
 	})
 
 	secVM := mustViewAccountSecurity(t, c)
@@ -1645,11 +1645,11 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	// Renew lease while pending op exists must surface structured error banner immediately.
 	c.Dispatch(&corev1.Event{
 		NowMs: 5100,
-		Event: &corev1.Event_AccountSecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityAction{
 			AccountSecurityAction: &corev1.AccountSecurityAction{
 				Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE,
 			},
-		},
+		}}},
 	})
 	secVM2 := mustViewAccountSecurity(t, c)
 	if secVM2.ErrorBanner == nil || secVM2.ErrorBanner.Text.GetKey() != text.KeySecurityFinishTheCurrentSecurityOperationBeforeRenewing {
@@ -1661,8 +1661,8 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	sc.ui.SecRotationCode = "TEMP-RECOVERY-CODE"
 	sc.ui.SecRotationCodeSaved = true
 	c.Dispatch(&corev1.Event{
-		NowMs: 5150,
-		Event: &corev1.Event_AccountSecurityClose{AccountSecurityClose: &corev1.AccountSecurityCloseAction{}},
+		NowMs:  5150,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityClose{AccountSecurityClose: &corev1.AccountSecurityCloseAction{}}}},
 	})
 	if mustViewAccountSecurity(t, c).PreparedCode != "" {
 		t.Fatal("AccountSecurityClose must clear plaintext prepared recovery code from Core memory")
@@ -1673,24 +1673,24 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	sc.ui.HandoffCandidates = []*corev1.SecurityHandoffCandidate{{DeviceId: "client-2", DisplayName: "Pixel 9"}}
 	c.Dispatch(&corev1.Event{
 		NowMs: 5180,
-		Event: &corev1.Event_HandoffAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_HandoffAction{
 			HandoffAction: &corev1.HandoffAction{
 				Kind:           corev1.HandoffActionKind_HANDOFF_ACTION_KIND_CONFIRM_TRANSFER,
 				TargetDeviceId: "client-2",
 			},
-		},
+		}}},
 	})
 	if mustViewHandoff(t, c).Busy {
 		t.Fatal("CONFIRM_TRANSFER without prior REQUEST_TRANSFER must be rejected by Core")
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 5200,
-		Event: &corev1.Event_HandoffAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_HandoffAction{
 			HandoffAction: &corev1.HandoffAction{
 				Kind:           corev1.HandoffActionKind_HANDOFF_ACTION_KIND_REQUEST_TRANSFER,
 				TargetDeviceId: "client-2",
 			},
-		},
+		}}},
 	})
 	hVM := mustViewHandoff(t, c)
 	if hVM.Role != corev1.HandoffRole_HANDOFF_ROLE_OUTGOING_MANAGER || hVM.ConfirmingTargetId != "client-2" || hVM.ConfirmDialogBody == nil {
@@ -1704,12 +1704,12 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	sc.ui.AddPairingID = "pair-1"
 	c.Dispatch(&corev1.Event{
 		NowMs: 5250,
-		Event: &corev1.Event_AddDeviceAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AddDeviceAction{
 			AddDeviceAction: &corev1.AddDeviceAction{
 				Kind: corev1.AddDeviceActionKind_ADD_DEVICE_ACTION_KIND_SET_SAS_CONFIRMED,
 				Flag: true,
 			},
-		},
+		}}},
 	})
 	if mustViewAddDevice(t, c).SasConfirmedChecked {
 		t.Fatal("WAITING_JOINER must reject SET_SAS_CONFIRMED")
@@ -1758,12 +1758,12 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 5300,
-		Event: &corev1.Event_AddDeviceAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AddDeviceAction{
 			AddDeviceAction: &corev1.AddDeviceAction{
 				Kind: corev1.AddDeviceActionKind_ADD_DEVICE_ACTION_KIND_SET_SAS_CONFIRMED,
 				Flag: true,
 			},
-		},
+		}}},
 	})
 	if !mustViewAddDevice(t, c).CanApprove {
 		t.Fatal("CanApprove must be true after SAS confirmed")
@@ -1795,36 +1795,36 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		_, _ = rand.Read(randBytes)
 		c.Dispatch(&corev1.Event{
 			NowMs: 50_050,
-			Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
 				RandomIds: []string{"id-1", "id-2"}, UnitFloats: []float64{0.5}, RandomBytes: randBytes,
-			}},
+			}}}},
 		})
 
 		// 1. Start sync so P2-5 shared login (EnsureAuthTokenTag) reaches in-flight LOGIN.
 		startBatch := c.Dispatch(&corev1.Event{
 			NowMs:  50_100,
 			MonoMs: 50_100,
-			Event: &corev1.Event_SyncLifecycle{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-			},
+			}}},
 		})
 		var sharedChalOpID uint64
 		if warmBoot := findStorageEffect(startBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP); warmBoot != nil {
 			b2 := c.Dispatch(&corev1.Event{
 				NowMs: 50_110,
-				Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 					OpId: warmBoot.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 					Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-				}},
+				}}}},
 			})
 			for _, eff := range b2.Effects {
-				if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+				if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 					sharedChalOpID = rpc.OpId
 				}
 			}
 		} else {
 			for _, eff := range startBatch.Effects {
-				if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+				if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 					sharedChalOpID = rpc.OpId
 				}
 			}
@@ -1835,13 +1835,13 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		chalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("pipe-challenge-1234567890")})
 		signBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_120,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: sharedChalOpID, ResponseBytes: chalBytes,
-			}},
+			}}}},
 		})
 		var sharedSignOpID uint64
 		for _, eff := range signBatch.Effects {
-			if sig := eff.GetSecurityKeySign(); sig != nil {
+			if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 				sharedSignOpID = sig.OpId
 			}
 		}
@@ -1850,13 +1850,13 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		}
 		loginBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_130,
-			Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 				OpId: sharedSignOpID, Signature: make([]byte, ed25519.SignatureSize),
-			}},
+			}}}},
 		})
 		var sharedLoginOpID uint64
 		for _, eff := range loginBatch.Effects {
-			if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
 				sharedLoginOpID = rpc.OpId
 			}
 		}
@@ -1871,24 +1871,24 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		// when the late LOGIN response arrives, loginTokenTask.step() executes and ONLY accountGen stops it.
 		// Bump fgGen > 0 so callAuthedProtoRPC(..., t.fgGen, ...) sets fgCheck=true and takes forceLoginToken (non-shared).
 		c.Dispatch(&corev1.Event{
-			NowMs: 50_132,
-			Event: &corev1.Event_SecurityForeground{SecurityForeground: &corev1.SecurityForegroundEvent{Foreground: false}},
+			NowMs:  50_132,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityForeground{SecurityForeground: &corev1.SecurityForegroundEvent{Foreground: false}}}},
 		})
 		c.Dispatch(&corev1.Event{
-			NowMs: 50_133,
-			Event: &corev1.Event_SecurityForeground{SecurityForeground: &corev1.SecurityForegroundEvent{Foreground: true}},
+			NowMs:  50_133,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityForeground{SecurityForeground: &corev1.SecurityForegroundEvent{Foreground: true}}}},
 		})
 		c.m.sync.SecurityEngine().SetAuthToken("tmp-sync-tok", 999_999_999)
 		delBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_135,
-			Event: &corev1.Event_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 76,
 				Action:   &corev1.SecurityWorkflowActionEvent_DeleteAccount{DeleteAccount: &corev1.SecurityActionEmpty{}},
-			}},
+			}}}},
 		})
 		var syncStatesOpID uint64
 		for _, eff := range delBatch.Effects {
-			if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 				syncStatesOpID = rpc.OpId
 			}
 		}
@@ -1900,34 +1900,34 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		statesBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 1})
 		nsChalBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_145,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          syncStatesOpID,
 				ResponseBytes: statesBytes,
-			}},
+			}}}},
 		})
 		var nsChalOpID uint64
 		for _, eff := range nsChalBatch.Effects {
-			if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 				nsChalOpID = rpc.OpId
 			}
 		}
 		if nsChalOpID == 0 {
 			t.Logf("syncStatesOpID=%d", syncStatesOpID)
 			for _, eff := range nsChalBatch.Effects {
-				t.Logf("nsChalBatch eff: %T %+v", eff.Effect, eff.Effect)
+				t.Logf("nsChalBatch eff: %T %+v", eff.Domain, eff.Domain)
 			}
 			t.Fatal("expected GET_CHALLENGE RelayRpcEffect for non-shared foreground loginTokenTask")
 		}
 		nsChalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("nonshared-chal-1234567890")})
 		nsSignBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_150,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: nsChalOpID, ResponseBytes: nsChalBytes,
-			}},
+			}}}},
 		})
 		var nsSignOpID uint64
 		for _, eff := range nsSignBatch.Effects {
-			if sig := eff.GetSecurityKeySign(); sig != nil {
+			if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 				nsSignOpID = sig.OpId
 			}
 		}
@@ -1936,13 +1936,13 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		}
 		nsLoginBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_155,
-			Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 				OpId: nsSignOpID, Signature: make([]byte, ed25519.SignatureSize),
-			}},
+			}}}},
 		})
 		var nsLoginOpID uint64
 		for _, eff := range nsLoginBatch.Effects {
-			if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
 				nsLoginOpID = rpc.OpId
 			}
 		}
@@ -1952,32 +1952,32 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 
 		// 3. Begin exit while both LOGIN RPCs are in flight -> 3s timeout fires -> proceedExitClearSecurity invalidates auth.
 		reqBatch := c.Dispatch(&corev1.Event{
-			NowMs: 50_200,
-			Event: &corev1.Event_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}},
+			NowMs:  50_200,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
 		})
 		adv1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		c.Dispatch(&corev1.Event{
 			NowMs: 50_210,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId: adv1.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 				Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-			}},
+			}}}},
 		})
 		confBatch := c.Dispatch(&corev1.Event{
-			NowMs: 50_220,
-			Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}},
+			NowMs:  50_220,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
 		})
 		adv2 := findStorageEffect(confBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		execBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_230,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId: adv2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 				Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-			}},
+			}}}},
 		})
 		var timerID uint64
 		for _, eff := range execBatch.Effects {
-			if te := eff.GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
+			if te := eff.GetLifecycle().GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
 				timerID = te.TimerId
 			}
 		}
@@ -1987,14 +1987,14 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		timeoutBatch := c.Dispatch(&corev1.Event{
 			NowMs:  53_300,
 			MonoMs: 53_300,
-			Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 				Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: exitPushUnregisterTimerKey, TimerId: timerID,
-			}},
+			}}}},
 		})
 		canceledShared := false
 		canceledNonShared := false
 		for _, eff := range timeoutBatch.Effects {
-			if cxl := eff.GetRelayRpcCancel(); cxl != nil {
+			if cxl := eff.GetTransport().GetRelayRpcCancel(); cxl != nil {
 				if cxl.OpId == sharedLoginOpID {
 					canceledShared = true
 				}
@@ -2015,19 +2015,19 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		loginRespBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "stale-nonshared-token-must-be-dropped", ExpiresMs: 999_999_999})
 		lateBatch := c.Dispatch(&corev1.Event{
 			NowMs: 53_350,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: nsLoginOpID, ResponseBytes: loginRespBytes,
-			}},
+			}}}},
 		})
 		for _, eff := range lateBatch.Effects {
-			if eff.GetSecurityTokenUpdated() != nil {
-				t.Fatalf("late non-shared P2-5 login after exit must NOT emit SecurityTokenUpdatedEffect: %+v", eff.GetSecurityTokenUpdated())
+			if eff.GetSecurity().GetSecurityTokenUpdated() != nil {
+				t.Fatalf("late non-shared P2-5 login after exit must NOT emit SecurityTokenUpdatedEffect: %+v", eff.GetSecurity().GetSecurityTokenUpdated())
 			}
-			if eff.GetSecurityStorage() != nil {
-				t.Fatalf("late non-shared P2-5 login after exit must NOT write storage: %+v", eff.GetSecurityStorage())
+			if eff.GetSecurity().GetSecurityStorage() != nil {
+				t.Fatalf("late non-shared P2-5 login after exit must NOT write storage: %+v", eff.GetSecurity().GetSecurityStorage())
 			}
-			if eff.GetRelayRpc() != nil {
-				t.Fatalf("late non-shared P2-5 login after exit must NOT start new RelayRpcEffect: %+v", eff.GetRelayRpc())
+			if eff.GetTransport().GetRelayRpc() != nil {
+				t.Fatalf("late non-shared P2-5 login after exit must NOT start new RelayRpcEffect: %+v", eff.GetTransport().GetRelayRpc())
 			}
 		}
 		if tok := c.m.sync.SecurityEngine().CachedAuthToken(); tok != "" {
@@ -2043,9 +2043,9 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		startBatch := c.Dispatch(&corev1.Event{
 			NowMs:  55_100,
 			MonoMs: 55_100,
-			Event: &corev1.Event_SyncLifecycle{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-			},
+			}}},
 		})
 		warmBoot := findStorageEffect(startBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		if warmBoot == nil {
@@ -2054,32 +2054,32 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 
 		// Begin exit -> 3s timeout -> proceedExitClearSecurity -> InvalidateAccountAuth bumps accountGen.
 		reqBatch := c.Dispatch(&corev1.Event{
-			NowMs: 55_200,
-			Event: &corev1.Event_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}},
+			NowMs:  55_200,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
 		})
 		adv1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		c.Dispatch(&corev1.Event{
 			NowMs: 55_210,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId: adv1.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 				Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-			}},
+			}}}},
 		})
 		confBatch := c.Dispatch(&corev1.Event{
-			NowMs: 55_220,
-			Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}},
+			NowMs:  55_220,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
 		})
 		adv2 := findStorageEffect(confBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 		execBatch := c.Dispatch(&corev1.Event{
 			NowMs: 55_230,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId: adv2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 				Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-			}},
+			}}}},
 		})
 		var timerID uint64
 		for _, eff := range execBatch.Effects {
-			if te := eff.GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
+			if te := eff.GetLifecycle().GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
 				timerID = te.TimerId
 			}
 		}
@@ -2089,22 +2089,22 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs:  58_300,
 			MonoMs: 58_300,
-			Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 				Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: exitPushUnregisterTimerKey, TimerId: timerID,
-			}},
+			}}}},
 		})
 
 		// Deliver late READ_BOOTSTRAP with a fresh persisted LoginToken: ONLY warmTokenTask.step accountGen check blocks it.
 		lateWarm := c.Dispatch(&corev1.Event{
 			NowMs: 58_350,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:                warmBoot.OpId,
 				LoginToken:          "stale-warm-token-must-be-dropped",
 				LoginTokenExpiresMs: 999_999_999,
-			}},
+			}}}},
 		})
 		for _, eff := range lateWarm.Effects {
-			if eff.GetSecurityTokenUpdated() != nil || eff.GetRelayRpc() != nil || eff.GetOpenStream() != nil {
+			if eff.GetSecurity().GetSecurityTokenUpdated() != nil || eff.GetTransport().GetRelayRpc() != nil || eff.GetTransport().GetOpenStream() != nil {
 				t.Fatalf("late warmTokenTask result after exit must be discarded, got %+v", eff)
 			}
 		}
@@ -2121,53 +2121,53 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	_, _ = rand.Read(randBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: 59_020,
-		Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
 			RandomIds: []string{"req-resume-1", "att-resume-1", "req-resume-2", "att-resume-2"}, UnitFloats: []float64{0.3, 0.7}, RandomBytes: randBytes,
-		}},
+		}}}},
 	})
 	c.m.sync.SecurityEngine().SetAuthToken("initial-tok", 999_999_999)
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  59_050,
 		MonoMs: 59_050,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	// Finish beginConnect's background requestSyncSecurity (READ -> WRITE_CAS -> KeyAgree -> GET_SECURITY_STATES) so syncInFlight is idle.
 	for q := append([]*corev1.Effect(nil), startBatch.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			switch st.Op {
 			case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ:
 				b := c.Dispatch(&corev1.Event{
 					NowMs: 59_052,
-					Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 						OpId: st.OpId, Found: true, Revision: "1", Data: recBytes,
-					}},
+					}}}},
 				})
 				q = append(q, b.Effects...)
 			case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS,
 				corev1.SecurityStorageOp_SECURITY_STORAGE_OP_BATCH_COMMIT:
 				b := c.Dispatch(&corev1.Event{
-					NowMs: 59_055,
-					Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st.OpId}},
+					NowMs:  59_055,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st.OpId}}}},
 				})
 				q = append(q, b.Effects...)
 			}
-		} else if ka := eff.GetSecurityKeyAgree(); ka != nil {
+		} else if ka := eff.GetSecurity().GetSecurityKeyAgree(); ka != nil {
 			peerPub, _ := ecdh.X25519().NewPublicKey(ka.PeerPublic)
 			shared, _ := devXPriv.ECDH(peerPub)
 			b := c.Dispatch(&corev1.Event{
-				NowMs: 59_057,
-				Event: &corev1.Event_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: ka.OpId, Shared: shared}},
+				NowMs:  59_057,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: ka.OpId, Shared: shared}}}},
 			})
 			q = append(q, b.Effects...)
-		} else if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		} else if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			stBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 2})
 			b := c.Dispatch(&corev1.Event{
-				NowMs: 59_060,
-				Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: stBytes}},
+				NowMs:  59_060,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: stBytes}}}},
 			})
 			q = append(q, b.Effects...)
 		}
@@ -2175,36 +2175,36 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 
 	// Request exit -> Confirm -> PushUnregistered -> proceedExitClearSecurity (sets exitingAccount=true).
 	reqBatch := c.Dispatch(&corev1.Event{
-		NowMs: 59_100,
-		Event: &corev1.Event_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}},
+		NowMs:  59_100,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
 	})
 	adv1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	c.Dispatch(&corev1.Event{
 		NowMs: 59_110,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId: adv1.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-		}},
+		}}}},
 	})
 	confBatch := c.Dispatch(&corev1.Event{
-		NowMs: 59_120,
-		Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}},
+		NowMs:  59_120,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
 	})
 	adv2 := findStorageEffect(confBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	execBatch := c.Dispatch(&corev1.Event{
 		NowMs: 59_130,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId: adv2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
 			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
-		}},
+		}}}},
 	})
 	unreg := findUnregisterPushEffect(execBatch)
 	if unreg == nil {
 		t.Fatal("expected UnregisterPushOnExitEffect")
 	}
 	clearBatch := c.Dispatch(&corev1.Event{
-		NowMs: 59_140,
-		Event: &corev1.Event_PushUnregistered{PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId}},
+		NowMs:  59_140,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId}}}},
 	})
 	clearEff := findStorageEffect(clearBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL)
 	if clearEff == nil {
@@ -2214,10 +2214,10 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	// ClearSecurity fails -> enters EXIT_CONFIRM_STEP_FAILED and must reset exitingAccount.
 	c.Dispatch(&corev1.Event{
 		NowMs: 59_150,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId:  clearEff.OpId,
 			Error: "keystore temporarily unavailable",
-		}},
+		}}}},
 	})
 	if vm := mustViewExitConfirm(t, c); vm.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED {
 		t.Fatalf("expected EXIT_CONFIRM_STEP_FAILED, got %v", vm.Step)
@@ -2225,8 +2225,8 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 
 	// User cancels exit and stays on the original account.
 	c.Dispatch(&corev1.Event{
-		NowMs: 59_160,
-		Event: &corev1.Event_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: false}},
+		NowMs:  59_160,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: false}}}},
 	})
 	if vm := mustViewExitConfirm(t, c); vm.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED {
 		t.Fatalf("expected EXIT_CONFIRM_STEP_CLOSED after cancel, got %v", vm.Step)
@@ -2235,45 +2235,45 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	// 1. SyncNow must be able to log in again and obtain a fresh token.
 	syncBatch := c.Dispatch(&corev1.Event{
 		NowMs: 59_200,
-		Event: &corev1.Event_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
 			ActionId: 77,
 			Action:   &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{}},
-		}},
+		}}}},
 	})
 	var chalOpID uint64
 	if warm := findStorageEffect(syncBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP); warm != nil {
 		b2 := c.Dispatch(&corev1.Event{
-			NowMs: 59_205,
-			Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: warm.OpId}},
+			NowMs:  59_205,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: warm.OpId}}}},
 		})
 		for _, eff := range b2.Effects {
-			if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 				chalOpID = rpc.OpId
 			}
 		}
 	} else {
 		for _, eff := range syncBatch.Effects {
-			if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 				chalOpID = rpc.OpId
 			}
 		}
 	}
 	if chalOpID == 0 {
 		for _, eff := range syncBatch.Effects {
-			t.Logf("syncBatch eff: %T %+v", eff.Effect, eff.Effect)
+			t.Logf("syncBatch eff: %T %+v", eff.Domain, eff.Domain)
 		}
 		t.Fatal("expected GET_CHALLENGE from SyncNow after failed exit")
 	}
 	chalBytes, _ := proto.Marshal(&v1.GetChallengeResponse{Challenge: []byte("resume-challenge-12345678")})
 	signBatch := c.Dispatch(&corev1.Event{
 		NowMs: 59_210,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: chalOpID, ResponseBytes: chalBytes,
-		}},
+		}}}},
 	})
 	var signOpID uint64
 	for _, eff := range signBatch.Effects {
-		if sig := eff.GetSecurityKeySign(); sig != nil {
+		if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 			signOpID = sig.OpId
 		}
 	}
@@ -2282,13 +2282,13 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	}
 	loginReqBatch := c.Dispatch(&corev1.Event{
 		NowMs: 59_215,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: signOpID, Signature: make([]byte, ed25519.SignatureSize),
-		}},
+		}}}},
 	})
 	var loginOpID uint64
 	for _, eff := range loginReqBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
 			loginOpID = rpc.OpId
 		}
 	}
@@ -2298,9 +2298,9 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	loginRespBytes, _ := proto.Marshal(&v1.LoginResponse{Token: "resumed-tok-1", ExpiresMs: 999_999_999})
 	c.Dispatch(&corev1.Event{
 		NowMs: 59_220,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: loginOpID, ResponseBytes: loginRespBytes,
-		}},
+		}}}},
 	})
 	if tok := c.m.sync.SecurityEngine().CachedAuthToken(); tok != "resumed-tok-1" {
 		t.Fatalf("expected SyncNow to populate fresh token, got %q", tok)
@@ -2314,16 +2314,16 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 		MonoMs:     59_228,
 		RandomIds:  []string{"stream-exit-fwd-1", "req-exit-fwd-1", "att-exit-fwd-1"},
 		UnitFloats: []float64{0.5},
-		Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
 			OpId:      701,
 			SessionId: "sess-exit-fwd",
 			MachineId: machineID,
-		}},
+		}}}},
 	})
 	var exitTermStreamID string
 	var exitTermLegID []byte
 	for _, eff := range termOpenBatch.Effects {
-		if open := eff.GetTerminalOpenSocket(); open != nil {
+		if open := eff.GetTransport().GetTerminalOpenSocket(); open != nil {
 			exitTermStreamID = open.StreamId
 			exitTermLegID = open.LegId
 		}
@@ -2334,15 +2334,15 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	cmdBatch := c.Dispatch(&corev1.Event{
 		NowMs:  59_230,
 		MonoMs: 59_230,
-		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
 			StreamId: exitTermStreamID,
 			LegId:    exitTermLegID,
 			Opened:   true,
-		}},
+		}}}},
 	})
 	var sealSignOpID uint64
 	for _, eff := range cmdBatch.Effects {
-		if sig := eff.GetSecurityKeySign(); sig != nil {
+		if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 			sealSignOpID = sig.OpId
 		}
 	}
@@ -2352,16 +2352,16 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	hzBatch := c.Dispatch(&corev1.Event{
 		NowMs:  59_235,
 		MonoMs: 59_235,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: sealSignOpID, Signature: make([]byte, ed25519.SignatureSize),
-		}},
+		}}}},
 	})
 	var hzOpID uint64
 	for _, eff := range hzBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
 			hzOpID = rpc.OpId
 		}
-		if ts := eff.GetTerminalStateChanged(); ts != nil && ts.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+		if ts := eff.GetTransport().GetTerminalStateChanged(); ts != nil && ts.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 			t.Fatalf("Forward command must NOT fail with auth error after failed exit, got %+v", ts)
 		}
 	}
@@ -2371,14 +2371,14 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	fwdBatch := c.Dispatch(&corev1.Event{
 		NowMs:  59_240,
 		MonoMs: 59_240,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:       hzOpID,
 			RelayEpoch: "ep-resumed",
-		}},
+		}}}},
 	})
 	var fwdOpID uint64
 	for _, eff := range fwdBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fwdOpID = rpc.OpId
 		}
 	}
@@ -2390,13 +2390,13 @@ func TestExitClearSecurityFailureResumesAccountAuth(t *testing.T) {
 	reconnBatch := c.Dispatch(&corev1.Event{
 		NowMs:  59_250,
 		MonoMs: 59_250,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW},
-		},
+		}}},
 	})
 	var openedStream *corev1.OpenStreamEffect
 	for _, eff := range reconnBatch.Effects {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			openedStream = os
 		}
 	}
@@ -2412,11 +2412,11 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	_, _ = rand.Read(randBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: 60_010,
-		Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
 			RandomIds:   []string{"stream-reset-1", "req-fwd-1", "att-fwd-1", "req-hz-1", "att-hz-1"},
 			UnitFloats:  []float64{0.2, 0.5, 0.8},
 			RandomBytes: randBytes,
-		}},
+		}}}},
 	})
 
 	// Install a cached token + session seed so GetImage, PushRpc, TerminalOpen, Forward, and PrefsPut all go in-flight on the P2-5 pipe.
@@ -2424,13 +2424,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_050,
 		MonoMs: 60_050,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	var legID uint64
 	for _, eff := range startBatch.Effects {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
 	}
@@ -2438,23 +2438,23 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 		c.Dispatch(&corev1.Event{
 			NowMs:  60_055,
 			MonoMs: 60_055,
-			Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{
 				LegId:        legID,
 				ServerTimeMs: 60_055,
-			}},
+			}}}},
 		})
 	}
 	c.m.sync.SecurityEngine().SeedSessionKey("sess-pipe-1", make([]byte, 32))
 
 	imgBatch := c.Dispatch(&corev1.Event{
 		NowMs: 60_100,
-		Event: &corev1.Event_SessionFetchImage{SessionFetchImage: &corev1.SessionFetchImageAction{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SessionFetchImage{SessionFetchImage: &corev1.SessionFetchImageAction{
 			OpId: 901, SessionId: "sess-pipe-1", ImageId: "img-1", MachineId: "m-1",
-		}},
+		}}}},
 	})
 	var imgRpcOpID uint64
 	for _, eff := range imgBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE {
 			imgRpcOpID = rpc.OpId
 		}
 	}
@@ -2464,14 +2464,14 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 
 	pushBatch := c.Dispatch(&corev1.Event{
 		NowMs: 60_102,
-		Event: &corev1.Event_PushRpc{PushRpc: &corev1.PushRpcAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_PushRpc{PushRpc: &corev1.PushRpcAction{
 			OpId:   902,
 			GetKey: true,
-		}},
+		}}}},
 	})
 	var pushRpcOpID uint64
 	for _, eff := range pushBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY {
 			pushRpcOpID = rpc.OpId
 		}
 	}
@@ -2481,14 +2481,14 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 
 	termBatch := c.Dispatch(&corev1.Event{
 		NowMs: 60_104,
-		Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
 			OpId: 903, SessionId: "sess-pipe-1", MachineId: machineID,
-		}},
+		}}}},
 	})
 	var streamID string
 	var termLegID []byte
 	for _, eff := range termBatch.Effects {
-		if open := eff.GetTerminalOpenSocket(); open != nil {
+		if open := eff.GetTransport().GetTerminalOpenSocket(); open != nil {
 			streamID = open.StreamId
 			termLegID = open.LegId
 		}
@@ -2501,15 +2501,15 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	fwdStartBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
 			StreamId: streamID,
 			LegId:    termLegID,
 			Opened:   true,
-		}},
+		}}}},
 	})
 	var fwdSignOpID uint64
 	for _, eff := range fwdStartBatch.Effects {
-		if sig := eff.GetSecurityKeySign(); sig != nil {
+		if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 			fwdSignOpID = sig.OpId
 		}
 	}
@@ -2519,13 +2519,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	fwdHzBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: fwdSignOpID, Signature: make([]byte, ed25519.SignatureSize),
-		}},
+		}}}},
 	})
 	var fwdHzOpID uint64
 	for _, eff := range fwdHzBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
 			fwdHzOpID = rpc.OpId
 		}
 	}
@@ -2535,14 +2535,14 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	fwdEmitBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:       fwdHzOpID,
 			RelayEpoch: "ep-reset-1",
-		}},
+		}}}},
 	})
 	var fwdRpcOpID uint64
 	for _, eff := range fwdEmitBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fwdRpcOpID = rpc.OpId
 		}
 	}
@@ -2554,13 +2554,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	prefsGetBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{
 			ProjectKey: "/work/pin-me",
-		}},
+		}}}},
 	})
 	var prefsGetOpID uint64
 	for _, eff := range prefsGetBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
 			prefsGetOpID = rpc.OpId
 		}
 	}
@@ -2573,14 +2573,14 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	prefsSignBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          prefsGetOpID,
 			ResponseBytes: emptyPrefsResp,
-		}},
+		}}}},
 	})
 	var prefsSignOpID uint64
 	for _, eff := range prefsSignBatch.Effects {
-		if sig := eff.GetSecurityKeySign(); sig != nil {
+		if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 			prefsSignOpID = sig.OpId
 		}
 	}
@@ -2590,13 +2590,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	prefsPutBatch := c.Dispatch(&corev1.Event{
 		NowMs:  60_104,
 		MonoMs: 60_104,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: prefsSignOpID, Signature: make([]byte, ed25519.SignatureSize),
-		}},
+		}}}},
 	})
 	var prefsPutRpcOpID uint64
 	for _, eff := range prefsPutBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
 			prefsPutRpcOpID = rpc.OpId
 		}
 	}
@@ -2606,13 +2606,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 
 	imgRetryBatch := c.Dispatch(&corev1.Event{
 		NowMs: 60_105,
-		Event: &corev1.Event_SessionFetchImage{SessionFetchImage: &corev1.SessionFetchImageAction{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SessionFetchImage{SessionFetchImage: &corev1.SessionFetchImageAction{
 			OpId: 904, SessionId: "sess-pipe-1", ImageId: "img-401", MachineId: "m-1",
-		}},
+		}}}},
 	})
 	var img401RpcOpID uint64
 	for _, eff := range imgRetryBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_IMAGE {
 			img401RpcOpID = rpc.OpId
 		}
 	}
@@ -2623,16 +2623,16 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	// and issue a second PushRpcAction (905) while token refresh is in flight so it waits in secOpPushAuth.
 	c.Dispatch(&corev1.Event{
 		NowMs: 60_108,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: img401RpcOpID, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "expired",
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 60_112,
-		Event: &corev1.Event_PushRpc{PushRpc: &corev1.PushRpcAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_PushRpc{PushRpc: &corev1.PushRpcAction{
 			OpId:   905,
 			GetKey: true,
-		}},
+		}}}},
 	})
 
 	preOpSeq := c.m.sync.NextOpSeq()
@@ -2645,13 +2645,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 
 	// Execute in-place exit reset via ExternalLogoutEvent.
 	resetBatch := c.Dispatch(&corev1.Event{
-		NowMs: 60_200,
-		Event: &corev1.Event_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}},
+		NowMs:  60_200,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
 	})
 
 	var sawImgCancel, sawPushCancel, sawFwdCancel, sawPrefsPutCancel, sawImgSettled, sawImg401Settled, sawPushSettled, sawPushAuthSettled, sawTermClose, sawTermClosed, sawRuntimeInactive bool
 	for _, eff := range resetBatch.Effects {
-		if cxl := eff.GetRelayRpcCancel(); cxl != nil {
+		if cxl := eff.GetTransport().GetRelayRpcCancel(); cxl != nil {
 			if cxl.OpId == imgRpcOpID {
 				sawImgCancel = true
 			}
@@ -2665,7 +2665,7 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 				sawPrefsPutCancel = true
 			}
 		}
-		if img := eff.GetSessionImageLoaded(); img != nil && img.Status == corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR {
+		if img := eff.GetMedia().GetSessionImageLoaded(); img != nil && img.Status == corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR {
 			if img.OpId == 901 && img.ErrorCode == "canceled" {
 				sawImgSettled = true
 			}
@@ -2673,7 +2673,7 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 				sawImg401Settled = true
 			}
 		}
-		if pr := eff.GetPushRpcResult(); pr != nil && !pr.Ok {
+		if pr := eff.GetTransport().GetPushRpcResult(); pr != nil && !pr.Ok {
 			if pr.OpId == 902 && pr.Error == "canceled" {
 				sawPushSettled = true
 			}
@@ -2681,14 +2681,14 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 				sawPushAuthSettled = true
 			}
 		}
-		if tc := eff.GetTerminalCloseSocket(); tc != nil && tc.StreamId == streamID {
+		if tc := eff.GetTransport().GetTerminalCloseSocket(); tc != nil && tc.StreamId == streamID {
 			sawTermClose = true
 		}
-		if ts := eff.GetTerminalStateChanged(); ts != nil && ts.OpId == 903 &&
+		if ts := eff.GetTransport().GetTerminalStateChanged(); ts != nil && ts.OpId == 903 &&
 			ts.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 			sawTermClosed = true
 		}
-		if rt := eff.GetAccountRuntimeChanged(); rt != nil && !rt.Active && !rt.Removed {
+		if rt := eff.GetSecurity().GetAccountRuntimeChanged(); rt != nil && !rt.Active && !rt.Removed {
 			sawRuntimeInactive = true
 		}
 	}
@@ -2716,34 +2716,34 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	_, _, _, _, _, hzMachineID := bootstrapCoreToReadyWithMachine(t, cHz, "https://acct-hz.example.com", "en", 70_000)
 	cHz.Dispatch(&corev1.Event{
 		NowMs: 70_010,
-		Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
 			RandomIds:   []string{"stream-hz-only-1", "req-hz-only-1", "att-hz-only-1"},
 			UnitFloats:  []float64{0.4},
 			RandomBytes: randBytes,
-		}},
+		}}}},
 	})
 	cHz.m.sync.SecurityEngine().SetAuthToken("active-hz-token", 999_999_999)
 	cHz.m.sync.SecurityEngine().SeedSessionKey("sess-hz-only-1", make([]byte, 32))
 	cHz.Dispatch(&corev1.Event{
 		NowMs:  70_020,
 		MonoMs: 70_020,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	hzTermOpenBatch := cHz.Dispatch(&corev1.Event{
 		NowMs:  70_025,
 		MonoMs: 70_025,
-		Event: &corev1.Event_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{TerminalOpen: &corev1.TerminalOpenAction{
 			OpId:      907,
 			SessionId: "sess-hz-only-1",
 			MachineId: hzMachineID,
-		}},
+		}}}},
 	})
 	var hzTermStreamID string
 	var hzTermLegID []byte
 	for _, eff := range hzTermOpenBatch.Effects {
-		if open := eff.GetTerminalOpenSocket(); open != nil {
+		if open := eff.GetTransport().GetTerminalOpenSocket(); open != nil {
 			hzTermStreamID = open.StreamId
 			hzTermLegID = open.LegId
 		}
@@ -2754,15 +2754,15 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	hzCmdBatch := cHz.Dispatch(&corev1.Event{
 		NowMs:  70_030,
 		MonoMs: 70_030,
-		Event: &corev1.Event_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{TerminalSocket: &corev1.TerminalSocketEvent{
 			StreamId: hzTermStreamID,
 			LegId:    hzTermLegID,
 			Opened:   true,
-		}},
+		}}}},
 	})
 	var hzSignOpID uint64
 	for _, eff := range hzCmdBatch.Effects {
-		if sig := eff.GetSecurityKeySign(); sig != nil {
+		if sig := eff.GetSecurity().GetSecurityKeySign(); sig != nil {
 			hzSignOpID = sig.OpId
 		}
 	}
@@ -2772,13 +2772,13 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	hzEmitBatch := cHz.Dispatch(&corev1.Event{
 		NowMs:  70_035,
 		MonoMs: 70_035,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: hzSignOpID, Signature: make([]byte, ed25519.SignatureSize),
-		}},
+		}}}},
 	})
 	var healthzOpID uint64
 	for _, eff := range hzEmitBatch.Effects {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
 			healthzOpID = rpc.OpId
 		}
 	}
@@ -2786,15 +2786,15 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 		t.Fatal("expected in-flight HEALTHZ RelayRpcEffect with waiter")
 	}
 	hzResetBatch := cHz.Dispatch(&corev1.Event{
-		NowMs: 70_050,
-		Event: &corev1.Event_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}},
+		NowMs:  70_050,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
 	})
 	var sawHzCancel, sawHzWaiterSettled bool
 	for _, eff := range hzResetBatch.Effects {
-		if cxl := eff.GetRelayRpcCancel(); cxl != nil && cxl.OpId == healthzOpID {
+		if cxl := eff.GetTransport().GetRelayRpcCancel(); cxl != nil && cxl.OpId == healthzOpID {
 			sawHzCancel = true
 		}
-		if ts := eff.GetTerminalStateChanged(); ts != nil && ts.OpId == 907 &&
+		if ts := eff.GetTransport().GetTerminalStateChanged(); ts != nil && ts.OpId == 907 &&
 			ts.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 			sawHzWaiterSettled = true
 		}
@@ -2808,9 +2808,9 @@ func TestAppRootDismissUpgradeNoticeMarksDirty(t *testing.T) {
 	c := New()
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_ClientInit{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
 			ClientInit: &corev1.ClientInitEvent{Platform: "ios", Foreground: true, NetworkAvailable: true},
-		},
+		}}},
 	})
 	bootEff := findStorageEffect(batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if bootEff == nil {
@@ -2818,12 +2818,12 @@ func TestAppRootDismissUpgradeNoticeMarksDirty(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1050,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:          bootEff.OpId,
 				LegacyCleared: true,
 			},
-		},
+		}}},
 	})
 	if !mustViewOnboarding(t, c).ShowLegacyRepairBanner {
 		t.Fatal("expected ShowLegacyRepairBanner=true after LegacyCleared bootstrap")
@@ -2831,16 +2831,16 @@ func TestAppRootDismissUpgradeNoticeMarksDirty(t *testing.T) {
 
 	dismissBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1100,
-		Event: &corev1.Event_AppRootDismissUpgradeNotice{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AppRootDismissUpgradeNotice{
 			AppRootDismissUpgradeNotice: &corev1.AppRootDismissUpgradeNoticeAction{},
-		},
+		}}},
 	})
 	var sawDismissEff, sawAppRootDirty, sawOnboardingDirty bool
 	for _, eff := range dismissBatch.Effects {
-		if eff.GetDismissUpgradeNotice() != nil {
+		if eff.GetSecurity().GetDismissUpgradeNotice() != nil {
 			sawDismissEff = true
 		}
-		if rnd := eff.GetRender(); rnd != nil {
+		if rnd := eff.GetLifecycle().GetRender(); rnd != nil {
 			for _, s := range rnd.Screens {
 				if s == corev1.ScreenTarget_SCREEN_TARGET_APP_ROOT {
 					sawAppRootDirty = true
@@ -2868,12 +2868,12 @@ func TestAccountSecurityReturnToOverviewPreservesSuccessNotice(t *testing.T) {
 	// Returning from ROTATE_RECOVERY to OVERVIEW keeps the just-published success notice visible.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_AccountSecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityAction{
 			AccountSecurityAction: &corev1.AccountSecurityAction{
 				Kind:    corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE,
 				Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW,
 			},
-		},
+		}}},
 	})
 	if sc.ui.SecSubpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW {
 		t.Fatalf("subpage = %v, want OVERVIEW", sc.ui.SecSubpage)
@@ -2885,12 +2885,12 @@ func TestAccountSecurityReturnToOverviewPreservesSuccessNotice(t *testing.T) {
 	// Entering ROTATE_RECOVERY again clears the prior notice before starting a new rotation.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1100,
-		Event: &corev1.Event_AccountSecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityAction{
 			AccountSecurityAction: &corev1.AccountSecurityAction{
 				Kind:    corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE,
 				Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY,
 			},
-		},
+		}}},
 	})
 	if sc.ui.SecSuccessNotice != nil {
 		t.Fatalf("expected SecSuccessNotice cleared when entering ROTATE_RECOVERY, got %+v", sc.ui.SecSuccessNotice)
@@ -2905,15 +2905,15 @@ func TestExternalSecurityActionAndInternalUIWorkflowActionIDsStayDisjoint(t *tes
 	// Shell SecurityClient starts an async SyncNow at ActionId=1 (which emits RelayRpc and stays in flight).
 	extBatch := c.Dispatch(&corev1.Event{
 		NowMs: 10_100,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: true}},
 			},
-		},
+		}}},
 	})
 	for _, eff := range extBatch.Effects {
-		if eff.GetSecurityWorkflowResult() != nil {
+		if eff.GetSecurity().GetSecurityWorkflowResult() != nil {
 			t.Fatalf("async external SyncNow should not settle immediately: %+v", eff)
 		}
 	}
@@ -2922,12 +2922,12 @@ func TestExternalSecurityActionAndInternalUIWorkflowActionIDsStayDisjoint(t *tes
 	// steal the shell's emitEffect[1] slot.
 	uiBatch := c.Dispatch(&corev1.Event{
 		NowMs: 10_200,
-		Event: &corev1.Event_ExitRequest{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{
 			ExitRequest: &corev1.ExitRequestAction{
 				Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
 				Server: "https://acct-a.example.com",
 			},
-		},
+		}}},
 	})
 	check1 := findStorageEffect(uiBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
 	if check1 == nil {
@@ -2935,7 +2935,7 @@ func TestExternalSecurityActionAndInternalUIWorkflowActionIDsStayDisjoint(t *tes
 	}
 	settledUI := c.Dispatch(&corev1.Event{
 		NowMs: 10_205,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        check1.OpId,
 				HasDeviceEd: true,
@@ -2949,10 +2949,10 @@ func TestExternalSecurityActionAndInternalUIWorkflowActionIDsStayDisjoint(t *tes
 					Data:     recBytes,
 				}},
 			},
-		},
+		}}},
 	})
 	for _, eff := range settledUI.Effects {
-		if r := eff.GetSecurityWorkflowResult(); r != nil {
+		if r := eff.GetSecurity().GetSecurityWorkflowResult(); r != nil {
 			t.Fatalf("internal UI workflow leaked SecurityWorkflowResultEffect: %+v", r)
 		}
 	}
@@ -2972,7 +2972,7 @@ func TestSeedDemoWorldDrivesAppRootStageReadyAndRemoved(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -2981,7 +2981,7 @@ func TestSeedDemoWorldDrivesAppRootStageReadyAndRemoved(t *testing.T) {
 					TrustedClientIds:  []string{"me"},
 				},
 			},
-		},
+		}}},
 	})
 	ar1 := mustViewAppRoot(t, c)
 	if ar1.Stage != corev1.AppRootStage_APP_ROOT_STAGE_READY || ar1.DeviceId != "me" || !ar1.IsManager {
@@ -2990,7 +2990,7 @@ func TestSeedDemoWorldDrivesAppRootStageReadyAndRemoved(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 2_000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          false,
@@ -2999,7 +2999,7 @@ func TestSeedDemoWorldDrivesAppRootStageReadyAndRemoved(t *testing.T) {
 					AuthorityDeviceId: "android",
 				},
 			},
-		},
+		}}},
 	})
 	ar2 := mustViewAppRoot(t, c)
 	if ar2.Stage != corev1.AppRootStage_APP_ROOT_STAGE_REMOVED || ar2.GetRemoved() == nil || !ar2.GetRemoved().GetRemovalVerified() {

@@ -21,7 +21,13 @@ const ConnectCode = {
 } as const;
 
 type ConnectCode = (typeof ConnectCode)[keyof typeof ConnectCode];
-import { EventSchema as CoreEventSchema, type Effect, type Event as CoreEvent } from "../gen/remoteagent/core/v1/app_pb";
+import {
+  EventSchema as CoreEventSchema,
+  type Event as CoreEvent,
+  type SecurityEffect,
+  type SecurityEvent,
+  type TransportEffect,
+} from "../gen/remoteagent/core/v1/app_pb";
 import {
   RelayRpcMethod,
   RelayRpcResultEventSchema,
@@ -267,7 +273,10 @@ export interface SecurityEffectHandler {
 }
 
 /** Routes Go `security*` effects to a `WebSecurityExecutor` or mock `HostExecutor`. */
-export function dispatchSecurityEffect(exec: SecurityEffectHandler | WebSecurityExecutor | undefined, eff: Effect["effect"]): boolean {
+export function dispatchSecurityEffect(
+  exec: SecurityEffectHandler | WebSecurityExecutor | undefined,
+  eff: SecurityEffect["effect"] | TransportEffect["effect"],
+): boolean {
   if (!exec) return false;
   if (exec instanceof WebSecurityExecutor) {
     const h: Record<string, ((v: never) => void) | undefined> = {
@@ -339,11 +348,13 @@ export class WebSecurityExecutor {
     this.store.clearMemoryCache();
   }
 
-  private emit(event: CoreEvent["event"]) {
-    if (!this.closed) this.options.emit(create(CoreEventSchema, { event }));
+  private emitSecurity(event: SecurityEvent["event"]) {
+    if (!this.closed) {
+      this.options.emit(create(CoreEventSchema, { domain: { case: "security", value: { event } } }));
+    }
   }
 
-  private async runEvent<K extends NonNullable<CoreEvent["event"]["case"]>, D extends DescMessage>(
+  private async runEvent<K extends NonNullable<SecurityEvent["event"]["case"]>, D extends DescMessage>(
     caseName: K,
     schema: D,
     opId: bigint,
@@ -352,9 +363,9 @@ export class WebSecurityExecutor {
   ): Promise<void> {
     try {
       const value = makeValue ? makeValue((await fn()) as MessageShape<D>) : create(schema, await fn());
-      this.emit({ case: caseName, value } as CoreEvent["event"]);
+      this.emitSecurity({ case: caseName, value } as SecurityEvent["event"]);
     } catch (err) {
-      this.emit({ case: caseName, value: create(schema, { opId, error: errorMessage(err) } as unknown as MessageInitShape<D>) } as CoreEvent["event"]);
+      this.emitSecurity({ case: caseName, value: create(schema, { opId, error: errorMessage(err) } as unknown as MessageInitShape<D>) } as SecurityEvent["event"]);
     }
   }
 
@@ -486,7 +497,13 @@ export class WebSecurityExecutor {
       requestBytes: eff.requestBytes,
       trackCancel: true,
     });
-    this.emit({ case: "relayRpcResult", value: res });
+    if (!this.closed) {
+      this.options.emit(
+        create(CoreEventSchema, {
+          domain: { case: "transport", value: { event: { case: "relayRpcResult", value: res } } },
+        }),
+      );
+    }
   }
 
   cryptoBatch(eff: SecurityCryptoBatchEffect): Promise<void> {

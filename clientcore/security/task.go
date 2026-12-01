@@ -236,11 +236,10 @@ func (e *Engine) discardCandidatePair(edSlot, xSlot string) {
 
 //go:noinline
 func (e *Engine) emitTokenUpdated(token string, expiresMs int64, cleared bool) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityTokenUpdated{
-			SecurityTokenUpdated: &corev1.SecurityTokenUpdatedEffect{Token: token, ExpiresMs: expiresMs, Cleared: cleared},
-		},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityTokenUpdated{
+		SecurityTokenUpdated: &corev1.SecurityTokenUpdatedEffect{Token: token, ExpiresMs: expiresMs, Cleared: cleared},
+	}}),
+	)
 }
 
 //go:noinline
@@ -293,11 +292,10 @@ func (e *Engine) takeTask(opID uint64) (taskWait, bool) {
 
 //go:noinline
 func (e *Engine) waitSign(kind corev1.SecurityKeyKind, slot string, msg []byte, task secTask, tag uint8) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityKeySign{
-			SecurityKeySign: &corev1.SecurityKeySignEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), KeyKind: kind, Slot: slot, Message: slices.Clone(msg)},
-		},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeySign{
+		SecurityKeySign: &corev1.SecurityKeySignEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), KeyKind: kind, Slot: slot, Message: slices.Clone(msg)},
+	}}),
+	)
 }
 
 //go:noinline
@@ -309,36 +307,31 @@ func (e *Engine) waitAgree(kind corev1.SecurityKeyKind, slot string, peerX [32]b
 		}
 	}
 	opID := e.regTask(taskWait{task: task, tag: tag, cachePeerX: peerX, cachePeer: cachePeer && kind == keyDevX && slot == ""})
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityKeyAgree{
-			SecurityKeyAgree: &corev1.SecurityKeyAgreeEffect{OpId: opID, KeyKind: kind, Slot: slot, PeerPublic: slices.Clone(peerX[:])},
-		},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeyAgree{
+		SecurityKeyAgree: &corev1.SecurityKeyAgreeEffect{OpId: opID, KeyKind: kind, Slot: slot, PeerPublic: slices.Clone(peerX[:])},
+	}}),
+	)
 }
 
 //go:noinline
 func (e *Engine) waitBatch(items []*corev1.SecurityCryptoBatchItem, task secTask, tag uint8) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityCryptoBatch{SecurityCryptoBatch: &corev1.SecurityCryptoBatchEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), Items: items}},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityCryptoBatch{SecurityCryptoBatch: &corev1.SecurityCryptoBatchEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), Items: items}}}))
 }
 
 //go:noinline
 func (e *Engine) waitKeyGen(kind corev1.SecurityKeyKind, slot string, persist bool, task secTask, tag uint8) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityKeyGenerate{
-			SecurityKeyGenerate: &corev1.SecurityKeyGenerateEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), KeyKind: kind, Slot: slot, Persist: persist},
-		},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeyGenerate{
+		SecurityKeyGenerate: &corev1.SecurityKeyGenerateEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), KeyKind: kind, Slot: slot, Persist: persist},
+	}}),
+	)
 }
 
 //go:noinline
 func (e *Engine) waitEncap(recipients []*corev1.SecurityEncapsulateRecipient, task secTask, tag uint8) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityKeyEncapsulate{
-			SecurityKeyEncapsulate: &corev1.SecurityKeyEncapsulateEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), Recipients: recipients},
-		},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeyEncapsulate{
+		SecurityKeyEncapsulate: &corev1.SecurityKeyEncapsulateEffect{OpId: e.regTask(taskWait{task: task, tag: tag}), Recipients: recipients},
+	}}),
+	)
 }
 
 //go:noinline
@@ -348,7 +341,7 @@ func (e *Engine) waitStorage(eff *corev1.SecurityStorageEffect, task secTask, ta
 	} else {
 		eff.OpId = e.allocOp()
 	}
-	e.out = append(e.out, &corev1.Effect{Effect: &corev1.Effect_SecurityStorage{SecurityStorage: eff}})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityStorage{SecurityStorage: eff}}))
 }
 
 func (e *Engine) fireStorage(eff *corev1.SecurityStorageEffect) { e.waitStorage(eff, nil, 0) }
@@ -372,18 +365,17 @@ func (e *Engine) waitRPCTimeout(method corev1.RelayRpcMethod, server, token stri
 			timeoutMs = 5_000
 		}
 	}
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_RelayRpc{
-			RelayRpc: &corev1.RelayRpcEffect{
-				OpId:         opID,
-				Method:       method,
-				Server:       server,
-				AuthToken:    token,
-				TimeoutMs:    timeoutMs,
-				RequestBytes: reqBytes,
-			},
+	e.out = append(e.out, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_RelayRpc{
+		RelayRpc: &corev1.RelayRpcEffect{
+			OpId:         opID,
+			Method:       method,
+			Server:       server,
+			AuthToken:    token,
+			TimeoutMs:    timeoutMs,
+			RequestBytes: reqBytes,
 		},
-	})
+	}}),
+	)
 	return opID
 }
 
@@ -393,11 +385,10 @@ func (e *Engine) cancelRPC(opID uint64) {
 		return
 	}
 	delete(e.tasks, opID)
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_RelayRpcCancel{
-			RelayRpcCancel: &corev1.RelayRpcCancelEffect{OpId: opID},
-		},
-	})
+	e.out = append(e.out, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_RelayRpcCancel{
+		RelayRpcCancel: &corev1.RelayRpcCancelEffect{OpId: opID},
+	}}),
+	)
 }
 
 func (e *Engine) fireRPC(method corev1.RelayRpcMethod, server, token string, reqBytes []byte) {

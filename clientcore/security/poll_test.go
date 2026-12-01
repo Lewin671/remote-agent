@@ -18,7 +18,7 @@ func (r *recordingPollObserver) OnSecurityDevicesMayHaveChanged()  { r.devicesRe
 
 func findPollTimerDelay(effs []*corev1.Effect) (int64, bool) {
 	for _, eff := range effs {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
 			return st.DelayMs, true
 		}
 	}
@@ -27,7 +27,7 @@ func findPollTimerDelay(effs []*corev1.Effect) (int64, bool) {
 
 func hasPollTimerCancel(effs []*corev1.Effect) bool {
 	for _, eff := range effs {
-		if ct := eff.GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
 			return true
 		}
 	}
@@ -165,7 +165,7 @@ func TestManagedRecoveryWindowPollAdaptiveIntervalsAndForeground(t *testing.T) {
 	signEffs := e.HandleRelayRpcResult(92_000, &corev1.RelayRpcResultEvent{OpId: chalRPC.OpId, ResponseBytes: chalBytes})
 	var signOpID uint64
 	for _, eff := range signEffs {
-		if s := eff.GetSecurityKeySign(); s != nil {
+		if s := eff.GetSecurity().GetSecurityKeySign(); s != nil {
 			signOpID = s.OpId
 		}
 	}
@@ -193,7 +193,7 @@ func TestManagedRecoveryWindowPollAdaptiveIntervalsAndForeground(t *testing.T) {
 	signEffs2 := e.HandleRelayRpcResult(100_000, &corev1.RelayRpcResultEvent{OpId: chalRPC2.OpId, ResponseBytes: chalBytes})
 	signOpID = 0
 	for _, eff := range signEffs2 {
-		if s := eff.GetSecurityKeySign(); s != nil {
+		if s := eff.GetSecurity().GetSecurityKeySign(); s != nil {
 			signOpID = s.OpId
 		}
 	}

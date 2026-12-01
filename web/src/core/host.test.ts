@@ -103,10 +103,10 @@ function makeExecutor(
       queueMicrotask(() => {
         getHost?.()?.dispatch(
           create(EventSchema, {
-            event: {
+            domain: { case: "transport", value: { event: {
               case: "relayRpcResult",
               value: create(RelayRpcResultEventSchema, { opId: eff.opId }),
-            },
+            } } },
           }),
         );
       });
@@ -137,7 +137,7 @@ test("CoreHost boots real WASM core, hydrates HomeViewModel, and uses persistent
   try {
     host.dispatch(
       create(EventSchema, {
-        event: {
+        domain: { case: "security", value: { event: {
           case: "seedDemoWorld",
           value: create(SeedDemoWorldEventSchema, {
             clearDirectReports: true,
@@ -182,7 +182,7 @@ test("CoreHost boots real WASM core, hydrates HomeViewModel, and uses persistent
               headEpoch: 1n,
             }),
           }),
-        },
+        } } },
       }),
     );
     host.start();
@@ -326,7 +326,9 @@ test("CoreHost dispatches LocaleChangedEvent on init and locale changes and unsu
   const host = new CoreHost(undefined, {
     executor: makeExecutor(),
     onEffect: (e) => {
-      if (e.effect.case === "render") rendered.push([...e.effect.value.screens]);
+      if (e.domain.case === "lifecycle" && e.domain.value.effect.case === "render") {
+        rendered.push([...e.domain.value.effect.value.screens]);
+      }
     },
   });
   hosts.push(host);
@@ -359,7 +361,7 @@ test("cancelDispatch aborts only the matching request_id signal", async () => {
   host.dispatch(
     create(EventSchema, {
       nowMs: now,
-      event: {
+      domain: { case: "security", value: { event: {
         case: "seedDemoWorld",
         value: create(SeedDemoWorldEventSchema, {
           machines: [
@@ -383,7 +385,7 @@ test("cancelDispatch aborts only the matching request_id signal", async () => {
             leaseEndMs: now + 3_600_000n,
           }),
         }),
-      },
+      } } },
     }),
   );
 
@@ -451,7 +453,7 @@ test("viewSession + viewSessionHeader computes core.view(SESSION) at most once p
   hosts.push(host);
   host.dispatch(
     create(EventSchema, {
-      event: {
+      domain: { case: "security", value: { event: {
         case: "seedDemoWorld",
         value: create(SeedDemoWorldEventSchema, {
           clearDirectReports: true,
@@ -492,7 +494,7 @@ test("viewSession + viewSessionHeader computes core.view(SESSION) at most once p
             headEpoch: 1n,
           }),
         }),
-      },
+      } } },
     }),
   );
   host.start();

@@ -37,7 +37,7 @@ class SchedulesGoldenUiTest {
                     SchedulesScreenContent(
                         vm = currentList,
                         onEvent = { block ->
-                            val ev = CoreEvent.newBuilder().apply(block).build()
+                            val ev = ScheduleEvent.newBuilder().apply(block).build()
                             if (ev.hasScheduleMarkRead() && ev.scheduleMarkRead.allFresh) markedAll++
                         },
                         onOpenTask = { openedTasks++ },
@@ -69,7 +69,7 @@ class SchedulesGoldenUiTest {
                         vm = currentDetail,
                         onOpenSession = { sid, seq -> openedSession = sid to seq },
                         onEvent = { block ->
-                            val ev = CoreEvent.newBuilder().apply(block).build()
+                            val ev = ScheduleEvent.newBuilder().apply(block).build()
                             if (ev.hasScheduleOperate()) ops += ev.scheduleOperate.operation
                             if (ev.hasScheduleRename()) renamed = ev.scheduleRename.value
                         },
@@ -130,7 +130,7 @@ class SchedulesGoldenUiTest {
                     ScheduleEditorContent(
                         vm = currentForm,
                         onEvent = { block ->
-                            val ev = CoreEvent.newBuilder().apply(block).build()
+                            val ev = ScheduleEvent.newBuilder().apply(block).build()
                             if (ev.hasScheduleFormSubmit()) submitted = ev.scheduleFormSubmit.value
                             if (ev.hasScheduleRetryMutation()) retries++
                             if (ev.hasScheduleAbandonMutation()) abandons++

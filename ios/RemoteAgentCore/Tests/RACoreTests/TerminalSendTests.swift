@@ -118,19 +118,23 @@ import os
             onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
-                switch ev.event {
-                case .securityAction(let req)?:
-                    remote?.securityClient.handleWorkflowResult(.with {
-                        $0.actionID = req.actionID
-                        $0.ok = true
-                    })
-                case .sessionFetchImage(let req)?:
-                    seenCachedEnvelope.withLock { $0 = req.cachedEnvelope }
-                    var eff = nextEffect.withLock { $0 }
-                    eff.opID = req.opID
-                    eff.sessionID = req.sessionID
-                    eff.imageID = req.imageID
-                    remote?.handleSessionImageLoaded(eff)
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .media(let media):
+                    if case .sessionFetchImage(let req)? = media.event {
+                        seenCachedEnvelope.withLock { $0 = req.cachedEnvelope }
+                        var eff = nextEffect.withLock { $0 }
+                        eff.opID = req.opID
+                        eff.sessionID = req.sessionID
+                        eff.imageID = req.imageID
+                        remote?.handleSessionImageLoaded(eff)
+                    }
                 default:
                     break
                 }
@@ -299,41 +303,48 @@ import os
             onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
-                switch ev.event {
-                case .securityAction(let req)?:
-                    remote?.securityClient.handleWorkflowResult(.with {
-                        $0.actionID = req.actionID
-                        $0.ok = true
-                    })
-                case .terminalOpen(let req)?:
-                    openEvents.put(req)
-                    remote?.handleTerminalOpenSocket(.with {
-                        $0.opID = req.opID
-                        $0.streamID = streamID
-                        $0.legID = legBytes
-                        $0.helloBytes = expectedHello
-                        $0.isInitial = true
-                    })
-                case .terminalSocket(let s)?:
-                    socketEvents.put(s)
-                    if s.opened {
-                        Task { await socketOpenedLatch.open() }
-                        remote?.handleTerminalStateChanged(.with {
-                            $0.opID = openEvents.all.first?.opID ?? 0
-                            $0.streamID = streamID
-                            $0.openSettled = true
-                            $0.openOk = true
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
                         })
                     }
-                case .terminalInboundBytes(let b)?:
-                    // Yield so any unserialized Task {} scheduling immediately reorders frames.
-                    await Task.yield()
-                    inboundEvents.put(b)
-                case .terminalInput(let inp)?:
-                    await Task.yield()
-                    inputEvents.put(inp)
-                case .terminalClose(let c)?:
-                    closeEvents.put(c)
+                case .transport(let tr):
+                    switch tr.event {
+                    case .terminalOpen(let req)?:
+                        openEvents.put(req)
+                        remote?.handleTerminalOpenSocket(.with {
+                            $0.opID = req.opID
+                            $0.streamID = streamID
+                            $0.legID = legBytes
+                            $0.helloBytes = expectedHello
+                            $0.isInitial = true
+                        })
+                    case .terminalSocket(let s)?:
+                        socketEvents.put(s)
+                        if s.opened {
+                            Task { await socketOpenedLatch.open() }
+                            remote?.handleTerminalStateChanged(.with {
+                                $0.opID = openEvents.all.first?.opID ?? 0
+                                $0.streamID = streamID
+                                $0.openSettled = true
+                                $0.openOk = true
+                            })
+                        }
+                    case .terminalInboundBytes(let b)?:
+                        // Yield so any unserialized Task {} scheduling immediately reorders frames.
+                        await Task.yield()
+                        inboundEvents.put(b)
+                    case .terminalInput(let inp)?:
+                        await Task.yield()
+                        inputEvents.put(inp)
+                    case .terminalClose(let c)?:
+                        closeEvents.put(c)
+                    default:
+                        break
+                    }
                 default:
                     break
                 }
@@ -424,20 +435,24 @@ import os
             onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak failRemote] ev in
-                switch ev.event {
-                case .securityAction(let req)?:
-                    failRemote?.securityClient.handleWorkflowResult(.with {
-                        $0.actionID = req.actionID
-                        $0.ok = true
-                    })
-                case .terminalOpen(let req)?:
-                    failRemote?.handleTerminalStateChanged(.with {
-                        $0.opID = req.opID
-                        $0.openSettled = true
-                        $0.openOk = false
-                        $0.reasonCode = "not_found"
-                        $0.openError = .with { $0.literal = "session missing" }
-                    })
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        failRemote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .transport(let tr):
+                    if case .terminalOpen(let req)? = tr.event {
+                        failRemote?.handleTerminalStateChanged(.with {
+                            $0.opID = req.opID
+                            $0.openSettled = true
+                            $0.openOk = false
+                            $0.reasonCode = "not_found"
+                            $0.openError = .with { $0.literal = "session missing" }
+                        })
+                    }
                 default:
                     break
                 }

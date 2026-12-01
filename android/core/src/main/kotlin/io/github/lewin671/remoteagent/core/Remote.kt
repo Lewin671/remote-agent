@@ -687,14 +687,14 @@ class Remote(
                     if (notifyClose && wasCurrent) {
                         val err = streamError.get()
                         sendEvent {
-                            setStreamClosed(
+                            setTransport(TransportEvent.newBuilder().setStreamClosed(
                                 StreamClosedEvent.newBuilder()
                                     .setLegId(legId)
                                     .setPolicyViolation(policyViolation.get())
                                     .setErrorCode("")
                                     .setError(err?.message ?: "")
                                     .setUnresolvedHost(err != null && unresolvedHost(err)),
-                            )
+                            ))
                         }
                     }
                 }
@@ -759,14 +759,14 @@ class Remote(
         if (routeMid != machineId || header.sender != machineId) return
         coreHost.dispatch(
             CoreEvent.newBuilder()
-                .setDirectEventsReceived(
+                .setTransport(TransportEvent.newBuilder().setDirectEventsReceived(
                     DirectEventsReceivedEvent.newBuilder()
                         .setSessionId(sid)
                         .setMachineId(machineId)
                         .setPcId(pcId)
                         .setSender(machineId)
                         .addRawEnvelopes(env.toByteString()),
-                )
+                ))
                 .build(),
         )
     }
@@ -790,7 +790,7 @@ class Remote(
                     b.setError(e.message ?: e.javaClass.simpleName)
                 }
                 try {
-                    coreHost.dispatchAndWait(CoreEvent.newBuilder().setCacheBootstrapLoaded(b).build())
+                    coreHost.dispatchAndWait(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(b)).build())
                 } finally {
                     _bootstrapped.value = true
                 }
@@ -808,7 +808,7 @@ class Remote(
                     report(e)
                     b.setError(e.message ?: e.javaClass.simpleName)
                 }
-                sendEvent { setCacheEventsLoaded(b) }
+                sendEvent { setLifecycle(LifecycleEvent.newBuilder().setCacheEventsLoaded(b)) }
             }
             else -> {}
         }
@@ -895,7 +895,7 @@ class Remote(
                 .setTransportDetail(e.message ?: e.javaClass.simpleName)
                 .build()
         }
-        coreHost.dispatch(CoreEvent.newBuilder().setCommandOutcome(outcome).build())
+        coreHost.dispatch(CoreEvent.newBuilder().setTransport(TransportEvent.newBuilder().setCommandOutcome(outcome)).build())
     }
 
     internal suspend fun dispatchSingleCommand(
@@ -1094,7 +1094,7 @@ class Remote(
         coreHost.runOnWorkerBlocking {
             coreHost.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setTransportConfig(
+                    .setTransport(TransportEvent.newBuilder().setTransportConfig(
                         TransportConfigEvent.newBuilder()
                             .setSupported(rtcFactory != null)
                             .setAccount(account.accountId)
@@ -1102,18 +1102,18 @@ class Remote(
                             .setServerHost(directServerHost)
                             .setConfiguredStun(directConfiguredStun)
                             .setPlatformAgent("android"),
-                    )
+                    ))
                     .build(),
             )
             coreHost.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setDirectPreferencesLoaded(
+                    .setTransport(TransportEvent.newBuilder().setDirectPreferencesLoaded(
                         DirectPreferencesLoadedEvent.newBuilder().apply {
                             for ((id, en) in runCatching { directPrefs.allEnabled(account.server, account.deviceId) }.getOrDefault(emptyMap())) {
                                 addEntries(DirectPreferenceEntry.newBuilder().setMachineId(id).setEnabled(en))
                             }
                         },
-                    )
+                    ))
                     .build(),
             )
             coreHost.showViewsForTest(sessions = sessions)

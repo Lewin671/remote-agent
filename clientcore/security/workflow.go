@@ -587,9 +587,7 @@ func (e *Engine) FlushEntropy() []*corev1.Effect {
 }
 
 func (e *Engine) emitEntropyNeed(minBytes int) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_RequestEntropy{RequestEntropy: &corev1.RequestEntropyEffect{MinRandomBytes: int32(max(minBytes, entropy.RefillBytes))}},
-	})
+	e.out = append(e.out, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{RequestEntropy: &corev1.RequestEntropyEffect{MinRandomBytes: int32(max(minBytes, entropy.RefillBytes))}}}))
 }
 
 func (e *Engine) readRandom(dst []byte) bool {
@@ -599,9 +597,7 @@ func (e *Engine) readRandom(dst []byte) bool {
 
 //go:noinline
 func (e *Engine) reqKeyDiscard(kind corev1.SecurityKeyKind, slot string) {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityKeyDiscard{SecurityKeyDiscard: &corev1.SecurityKeyDiscardEffect{KeyKind: kind, Slot: slot}},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityKeyDiscard{SecurityKeyDiscard: &corev1.SecurityKeyDiscardEffect{KeyKind: kind, Slot: slot}}}))
 }
 
 // HandleKeyGenerated dispatches key generation completion.
@@ -721,7 +717,7 @@ func (e *Engine) emitActionResult(actionID uint64, res *WorkflowResult, err erro
 			wf.emitEffect[actionID] = n - 1
 		}
 		e.recordWorkflowMeta(actionID, meta)
-		e.out = append(e.out, &corev1.Effect{Effect: &corev1.Effect_SecurityWorkflowResult{SecurityWorkflowResult: res.ToProtoEffect()}})
+		e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityWorkflowResult{SecurityWorkflowResult: res.ToProtoEffect()}}))
 		return
 	}
 	wf.completed = append(wf.completed, *res)
@@ -729,9 +725,7 @@ func (e *Engine) emitActionResult(actionID uint64, res *WorkflowResult, err erro
 
 //go:noinline
 func (e *Engine) emitStatusChanged() {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityStatusChanged{SecurityStatusChanged: &corev1.SecurityStatusChangedEffect{Status: e.BuildWorkflowStatus()}},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityStatusChanged{SecurityStatusChanged: &corev1.SecurityStatusChangedEffect{Status: e.BuildWorkflowStatus()}}}))
 }
 
 // BuildWorkflowStatus returns the unified security workflow & identity status for shell UIs.

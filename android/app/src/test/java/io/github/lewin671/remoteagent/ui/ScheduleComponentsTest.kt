@@ -272,7 +272,7 @@ class ScheduleComponentsTest {
                     enabled = true,
                     submitOnApply = false,
                     onEvent = { block ->
-                        val ev = CoreEvent.newBuilder().apply(block).build()
+                        val ev = ScheduleEvent.newBuilder().apply(block).build()
                         if (!ev.hasScheduleFormUpdateTiming()) return@ScheduleTimeSheet
                         val act = ev.scheduleFormUpdateTiming
                         updates += act
@@ -338,7 +338,7 @@ class ScheduleComponentsTest {
                 ScheduleMessageEditor(
                     vm = formVm,
                     onEvent = { block ->
-                        val ev = CoreEvent.newBuilder().apply(block).build()
+                        val ev = ScheduleEvent.newBuilder().apply(block).build()
                         if (ev.hasScheduleFormSetMessage()) {
                             val msg = ev.scheduleFormSetMessage.value
                             val tooLong = msg.toByteArray(Charsets.UTF_8).size > 32768

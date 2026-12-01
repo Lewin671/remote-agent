@@ -1,7 +1,11 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { EnvelopeSchema, HeaderSchema, PayloadKind, type Envelope, type Header } from "../gen/remoteagent/v1/envelope_pb";
 import { PeerFrameSchema } from "../gen/remoteagent/v1/relay_pb";
-import { EventSchema as CoreEventSchema, type Event as CoreEvent } from "../gen/remoteagent/core/v1/app_pb";
+import {
+  EventSchema as CoreEventSchema,
+  type Event as CoreEvent,
+  type TransportEvent,
+} from "../gen/remoteagent/core/v1/app_pb";
 import {
   DirectDcStateEventSchema,
   DirectDcStatsEventSchema,
@@ -95,8 +99,10 @@ export class DirectExecutor {
 
   get isClosed() { return this.closed; }
 
-  private emit(ev: CoreEvent["event"]) {
-    if (!this.closed) this.options.emit(create(CoreEventSchema, { event: ev }));
+  private emit(ev: TransportEvent["event"]) {
+    if (!this.closed) {
+      this.options.emit(create(CoreEventSchema, { domain: { case: "transport", value: { event: ev } } }));
+    }
   }
 
   attachLeg(leg: FrameStream) {

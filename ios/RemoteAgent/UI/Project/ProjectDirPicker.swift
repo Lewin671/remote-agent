@@ -26,7 +26,7 @@ struct CoreDirPicker: View {
             showMachineSwitch: machine == nil && picker.machines.count > 1,
             onSelectMachine: { next in
                 context.dispatch {
-                    $0.projectOpenDirPicker = .with {
+                    $0.navigation.projectOpenDirPicker = .with {
                         $0.machineID = next
                         $0.path = ""
                         $0.forNewTask = forNewTask
@@ -36,7 +36,7 @@ struct CoreDirPicker: View {
             },
             onNavigate: { path in
                 context.dispatch {
-                    $0.projectDirNavigate = .with {
+                    $0.navigation.projectDirNavigate = .with {
                         $0.machineID = picker.machineID
                         $0.path = path
                         $0.pickerKey = pickerKey
@@ -45,7 +45,7 @@ struct CoreDirPicker: View {
             },
             onRetry: {
                 context.dispatch {
-                    $0.projectDirNavigate = .with {
+                    $0.navigation.projectDirNavigate = .with {
                         $0.machineID = picker.machineID
                         $0.path = picker.currentPath
                         $0.pickerKey = pickerKey
@@ -56,7 +56,7 @@ struct CoreDirPicker: View {
                 Haptics.confirm()
                 let chosenMachine = picker.machineID
                 let chosenPath = picker.currentPath
-                context.dispatch { $0.projectCloseDirPicker = .with { $0.pickerKey = pickerKey } }
+                context.dispatch { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = pickerKey } }
                 onChosen(chosenMachine, chosenPath)
             }
         )
@@ -64,7 +64,7 @@ struct CoreDirPicker: View {
             let token = await context.coreHost.acquireDirPicker(key: pickerKey)
             let initialPath = HomeLaunch.value("-dirPath") ?? ""
             context.dispatch {
-                $0.projectOpenDirPicker = .with {
+                $0.navigation.projectOpenDirPicker = .with {
                     $0.machineID = machine ?? ""
                     $0.path = initialPath
                     $0.forNewTask = forNewTask
@@ -75,7 +75,7 @@ struct CoreDirPicker: View {
                 let host = context.coreHost
                 let key = pickerKey
                 Task {
-                    await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = key } })
+                    await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })
                     await host.releaseDirPicker(token)
                 }
             }
@@ -86,7 +86,7 @@ struct CoreDirPicker: View {
         .debugSignal("dir.first") {
             if let first = picker.dirs.first {
                 context.dispatch {
-                    $0.projectDirNavigate = .with {
+                    $0.navigation.projectDirNavigate = .with {
                         $0.machineID = picker.machineID
                         $0.path = first.path
                         $0.pickerKey = pickerKey
@@ -97,7 +97,7 @@ struct CoreDirPicker: View {
         .debugSignal("dir.up") {
             if !picker.parentPath.isEmpty {
                 context.dispatch {
-                    $0.projectDirNavigate = .with {
+                    $0.navigation.projectDirNavigate = .with {
                         $0.machineID = picker.machineID
                         $0.path = picker.parentPath
                         $0.pickerKey = pickerKey
@@ -109,7 +109,7 @@ struct CoreDirPicker: View {
             if picker.canConfirm {
                 let m = picker.machineID
                 let p = picker.currentPath
-                context.dispatch { $0.projectCloseDirPicker = .with { $0.pickerKey = pickerKey } }
+                context.dispatch { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = pickerKey } }
                 onChosen(m, p)
             }
         }

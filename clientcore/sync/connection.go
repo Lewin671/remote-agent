@@ -68,15 +68,14 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 				e.bootstrapped = true
 			} else {
 				e.activeCacheBootID = e.allocOpID()
-				ctx.emit(&corev1.Effect{
-					Effect: &corev1.Effect_CacheRead{
-						CacheRead: &corev1.CacheReadEffect{
-							Kind: &corev1.CacheReadEffect_Bootstrap{
-								Bootstrap: &corev1.CacheReadBootstrap{OpId: e.activeCacheBootID},
-							},
+				ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheRead{
+					CacheRead: &corev1.CacheReadEffect{
+						Kind: &corev1.CacheReadEffect_Bootstrap{
+							Bootstrap: &corev1.CacheReadBootstrap{OpId: e.activeCacheBootID},
 						},
 					},
-				})
+				}}),
+				)
 			}
 		}
 		if len(e.buffers) > 0 {
@@ -458,16 +457,15 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 			Hello: &v1.StreamHello{Token: ev.Token},
 		},
 	}))
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_OpenStream{
-			OpenStream: &corev1.OpenStreamEffect{
-				LegId:      legID,
-				Token:      ev.Token,
-				TimeoutMs:  StreamOpenTimeoutMs,
-				HelloFrame: helloFrame,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_OpenStream{
+		OpenStream: &corev1.OpenStreamEffect{
+			LegId:      legID,
+			Token:      ev.Token,
+			TimeoutMs:  StreamOpenTimeoutMs,
+			HelloFrame: helloFrame,
 		},
-	})
+	}}),
+	)
 	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_STREAM_OPEN, "", StreamOpenTimeoutMs)
 	ctx.Dirty.Add(true, false, false)
 }
@@ -523,11 +521,10 @@ func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().SetMainLeg(e.nowMs, true))
 	if !e.removed && !e.wasConnectedForPush {
 		e.wasConnectedForPush = true
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_SyncPushSubscription{
-				SyncPushSubscription: &corev1.SyncPushSubscriptionEffect{},
-			},
-		})
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_SyncPushSubscription{
+			SyncPushSubscription: &corev1.SyncPushSubscriptionEffect{},
+		}}),
+		)
 	}
 	e.selfDescribeAttempted = false
 	e.maybeDescribeSelf(ctx)
@@ -694,11 +691,10 @@ func (e *Engine) emitCloseStream(ctx *StepContext, legID uint64) {
 	if legID == 0 || e.demoMode {
 		return
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CloseStream{
-			CloseStream: &corev1.CloseStreamEffect{LegId: legID},
-		},
-	})
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_CloseStream{
+		CloseStream: &corev1.CloseStreamEffect{LegId: legID},
+	}}),
+	)
 }
 
 func toStringSet(items []string) map[string]bool {

@@ -11,25 +11,25 @@ struct ScheduleTimingSheet: View {
         let form = context.core.scheduleForm, formKey = form.formKey
         ScheduleTimingContent(
             draft: form.timing, mutation: form.mutation, enabled: form.editable, submitOnApply: submitOnApply,
-            onUpdate: { fill in context.dispatch { $0.scheduleFormUpdateTiming = .with { $0.formKey = formKey; fill(&$0) } } },
+            onUpdate: { fill in context.dispatch { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; fill(&$0) } } },
             onApply: { fill in
                 let action: PBScheduleFormUpdateTimingAction = .with { $0.formKey = formKey; fill(&$0); $0.apply = true }
                 let host = context.coreHost, screens = context.core
                 Task { @MainActor in
-                    await host.dispatch { @Sendable ev in ev.scheduleFormUpdateTiming = action }
+                    await host.dispatch { @Sendable ev in ev.schedules.scheduleFormUpdateTiming = action }
                     let updated = screens.scheduleForm.timing
                     guard updated.timingApplied && !updated.hasTimingError else { return }
                     if submitOnApply {
-                        await host.dispatch { @Sendable ev in ev.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = false } }
+                        await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = false } }
                     } else { onClose() }
                 }
             },
-            onRetryMutation: { context.dispatch { $0.scheduleRetryMutation = .with { $0.formKey = formKey } } },
-            onAbandonMutation: { context.dispatch { $0.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
+            onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = formKey } } },
+            onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
             onCancel: {
                 context.dispatch {
-                    if submitOnApply { $0.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
-                    else { $0.scheduleFormUpdateTiming = .with { $0.formKey = formKey; $0.resetDraft = true } }
+                    if submitOnApply { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
+                    else { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; $0.resetDraft = true } }
                 }
                 onClose()
             }

@@ -2,96 +2,47 @@
   "steps": [
     {
       "event": {
-        "entropyProvided": {
-          "randomIds": [
-            "att-req-01",
-            "att-req-02",
-            "att-req-03",
-            "att-req-04",
-            "att-req-05",
-            "att-req-06",
-            "att-req-07",
-            "att-req-08",
-            "att-req-09",
-            "att-req-10"
-          ],
-          "unitFloats": [
-            0.5,
-            0.5,
-            0.5
-          ]
-        },
-        "monoMs": "10000",
-        "nowMs": "1791078060000"
-      }
-    },
-    {
-      "event": {
-        "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
-        }
-      }
-    },
-    {
-      "event": {
-        "monoMs": "10000",
-        "nowMs": "1791078060000",
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        }
-      }
-    },
-    {
-      "event": {
-        "monoMs": "10000",
-        "nowMs": "1791078060000",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060000"
-        }
-      }
-    },
-    {
-      "event": {
-        "monoMs": "10000",
-        "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "machines": [
-            {
-              "machineId": "m-gold",
-              "online": true,
-              "rawMeta": "CgtXb3Jrc3RhdGlvbjIKL1VzZXJzL2RldlIMEAFoAYABAZABgIAgYBE="
-            }
-          ],
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedClientIds": [
-              "dev-1"
+        "lifecycle": {
+          "entropyProvided": {
+            "randomIds": [
+              "att-req-01",
+              "att-req-02",
+              "att-req-03",
+              "att-req-04",
+              "att-req-05",
+              "att-req-06",
+              "att-req-07",
+              "att-req-08",
+              "att-req-09",
+              "att-req-10"
             ],
-            "trustedMachineIds": [
-              "m-gold"
+            "unitFloats": [
+              0.5,
+              0.5,
+              0.5
             ]
-          },
-          "sessions": [
-            {
-              "lastSeq": "1",
-              "machineId": "m-gold",
-              "rawMeta": "CgZzLWdvbGQSDi9Vc2Vycy9kZXYvYXBwIAPIAQE=",
-              "sessionId": "s-gold"
-            }
-          ]
+          }
+        },
+        "monoMs": "10000",
+        "nowMs": "1791078060000"
+      }
+    },
+    {
+      "event": {
+        "nowMs": "1791078060000",
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
-        "attachmentConfig": {
-          "persistDrafts": false,
-          "persistOutbox": false
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
         },
         "monoMs": "10000",
         "nowMs": "1791078060000"
@@ -99,12 +50,60 @@
     },
     {
       "event": {
-        "draftSetText": {
-          "scope": {
-            "id": "s-gold",
-            "kind": "DRAFT_SCOPE_KIND_SESSION"
-          },
-          "text": "review screenshot"
+        "monoMs": "10000",
+        "nowMs": "1791078060000",
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060000"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "10000",
+        "nowMs": "1791078060000",
+        "security": {
+          "seedDemoWorld": {
+            "machines": [
+              {
+                "machineId": "m-gold",
+                "online": true,
+                "rawMeta": "CgtXb3Jrc3RhdGlvbjIKL1VzZXJzL2RldlIMEAFoAYABAZABgIAgYBE="
+              }
+            ],
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedClientIds": [
+                "dev-1"
+              ],
+              "trustedMachineIds": [
+                "m-gold"
+              ]
+            },
+            "sessions": [
+              {
+                "lastSeq": "1",
+                "machineId": "m-gold",
+                "rawMeta": "CgZzLWdvbGQSDi9Vc2Vycy9kZXYvYXBwIAPIAQE=",
+                "sessionId": "s-gold"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "media": {
+          "attachmentConfig": {
+            "persistDrafts": false,
+            "persistOutbox": false
+          }
         },
         "monoMs": "10000",
         "nowMs": "1791078060000"
@@ -112,21 +111,38 @@
     },
     {
       "event": {
-        "draftAddItems": {
-          "items": [
-            {
-              "candidate": {
-                "mimeType": "image/jpeg",
-                "name": "screen.jpg",
-                "sizeBytes": "4"
-              },
-              "hasOriginalSource": true,
-              "sourceRef": "src-gold-1"
+        "media": {
+          "draftSetText": {
+            "scope": {
+              "id": "s-gold",
+              "kind": "DRAFT_SCOPE_KIND_SESSION"
+            },
+            "text": "review screenshot"
+          }
+        },
+        "monoMs": "10000",
+        "nowMs": "1791078060000"
+      }
+    },
+    {
+      "event": {
+        "media": {
+          "draftAddItems": {
+            "items": [
+              {
+                "candidate": {
+                  "mimeType": "image/jpeg",
+                  "name": "screen.jpg",
+                  "sizeBytes": "4"
+                },
+                "hasOriginalSource": true,
+                "sourceRef": "src-gold-1"
+              }
+            ],
+            "scope": {
+              "id": "s-gold",
+              "kind": "DRAFT_SCOPE_KIND_SESSION"
             }
-          ],
-          "scope": {
-            "id": "s-gold",
-            "kind": "DRAFT_SCOPE_KIND_SESSION"
           }
         },
         "monoMs": "10000",
@@ -148,16 +164,18 @@
     },
     {
       "event": {
-        "attachmentPrepareImageResult": {
-          "format": "IMAGE_FORMAT_JPEG",
-          "height": 720,
-          "ok": true,
-          "opId": "1",
-          "preparedRef": "prep-gold-1",
-          "sha256": "ERERERERERERERERERERERERERERERERERERERERERE=",
-          "sizeBytes": "4",
-          "thumbRef": "thumb-gold-1",
-          "width": 1280
+        "media": {
+          "attachmentPrepareImageResult": {
+            "format": "IMAGE_FORMAT_JPEG",
+            "height": 720,
+            "ok": true,
+            "opId": "1",
+            "preparedRef": "prep-gold-1",
+            "sha256": "ERERERERERERERERERERERERERERERERERERERERERE=",
+            "sizeBytes": "4",
+            "thumbRef": "thumb-gold-1",
+            "width": 1280
+          }
         },
         "monoMs": "10000",
         "nowMs": "1791078060000"
@@ -165,20 +183,22 @@
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "att-req-03",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "executed",
-          "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAZoCIwohCgphdHQtcmVxLTAxEAIqCmltZy1nb2xkLTFAoO/tpJA0",
-          "requestId": "att-req-02",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "10000",
-        "nowMs": "1791078060000"
+        "nowMs": "1791078060000",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "att-req-03",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "executed",
+            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAZoCIwohCgphdHQtcmVxLTAxEAIqCmltZy1nb2xkLTFAoO/tpJA0",
+            "requestId": "att-req-02",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -196,11 +216,13 @@
     },
     {
       "event": {
-        "draftImageViewerOpen": {
-          "index": 0,
-          "scope": {
-            "id": "s-gold",
-            "kind": "DRAFT_SCOPE_KIND_SESSION"
+        "media": {
+          "draftImageViewerOpen": {
+            "index": 0,
+            "scope": {
+              "id": "s-gold",
+              "kind": "DRAFT_SCOPE_KIND_SESSION"
+            }
           }
         },
         "monoMs": "10000",
@@ -222,9 +244,11 @@
     },
     {
       "event": {
-        "draftSendSession": {
-          "mode": "SEND_MODE_STEER",
-          "sessionId": "s-gold"
+        "media": {
+          "draftSendSession": {
+            "mode": "SEND_MODE_STEER",
+            "sessionId": "s-gold"
+          }
         },
         "monoMs": "10000",
         "nowMs": "1791078060000"

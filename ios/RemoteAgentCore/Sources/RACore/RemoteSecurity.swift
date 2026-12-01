@@ -15,7 +15,7 @@ extension Remote {
     public func setSecurityForeground(_ foreground: Bool) async {
         foregroundActive = foreground
         await emitSecurityCoreEvent(PBCoreEvent.with {
-            $0.securityForeground = .with { $0.foreground = foreground }
+            $0.security.securityForeground = .with { $0.foreground = foreground }
         })
     }
 

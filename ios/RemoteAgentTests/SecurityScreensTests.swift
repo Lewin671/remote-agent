@@ -396,12 +396,12 @@ private enum SwiftUIViewInspector {
 
         try await waitFor("exitConfirm(true) dispatched") {
             recorded.withLock { evs in
-                evs.contains { if case .exitConfirm(let c)? = $0.event { return c.confirm } else { return false } }
+                evs.contains { if case .exitConfirm(let c)? = $0.security.event { return c.confirm } else { return false } }
             }
         }
         await Task.yield()
         let exitEvents = recorded.withLock { $0 }.compactMap { ev -> PBExitConfirmAction? in
-            if case .exitConfirm(let c)? = ev.event { return c } else { return nil }
+            if case .exitConfirm(let c)? = ev.security.event { return c } else { return nil }
         }
         #expect(exitEvents.count == 1)
         #expect(exitEvents.first?.confirm == true)
@@ -427,12 +427,12 @@ private enum SwiftUIViewInspector {
 
         try await waitFor("handoff confirmTransfer dispatched") {
             recorded.withLock { evs in
-                evs.contains { if case .handoffAction(let a)? = $0.event { return a.kind == .confirmTransfer } else { return false } }
+                evs.contains { if case .handoffAction(let a)? = $0.security.event { return a.kind == .confirmTransfer } else { return false } }
             }
         }
         await Task.yield()
         let handoffEvents = recorded.withLock { $0 }.compactMap { ev -> PBHandoffAction? in
-            if case .handoffAction(let a)? = ev.event { return a } else { return nil }
+            if case .handoffAction(let a)? = ev.security.event { return a } else { return nil }
         }
         #expect(handoffEvents.contains { $0.kind == .confirmTransfer && $0.targetDeviceID == "successor-device-id" })
         #expect(!handoffEvents.contains { $0.kind == .cancelTransfer })
@@ -478,7 +478,7 @@ private enum SwiftUIViewInspector {
         // A late SecurityTokenUpdatedEffect for the exited account must NEVER write a token back to storage.
         await host.processEffectBatchForTesting([
             PBCoreEffect.with {
-                $0.securityTokenUpdated = .with {
+                $0.security.securityTokenUpdated = .with {
                     $0.token = "late-stale-token"
                     $0.expiresMs = 1_791_086_400_000
                     $0.cleared = false

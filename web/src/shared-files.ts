@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import type { Event } from "./gen/remoteagent/core/v1/app_pb";
+import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
   SharedFileDiskInspectedEventSchema,
   SharedFileIOErrorKind,
@@ -54,14 +54,14 @@ function classifyIOError(err: unknown): { errorKind: SharedFileIOErrorKind; erro
 
 export interface SharedFileExecutorOptions {
   store?: SharedFileStore;
-  onEvent: (ev: Event["event"]) => void;
+  onEvent: (ev: MediaEvent["event"]) => void;
   onDeliverOnly?: (blob: Blob, displayName: string) => void;
 }
 
 /** Pure platform I/O executor for Core's shared-file Effects (single global FIFO queue). */
 export class SharedFileExecutor {
   readonly store: SharedFileStore;
-  private readonly onEvent: (ev: Event["event"]) => void;
+  private readonly onEvent: (ev: MediaEvent["event"]) => void;
   private readonly onDeliverOnly: (blob: Blob, displayName: string) => void;
   private queue: Promise<void> = Promise.resolve();
   private readonly blobCache = new Map<string, Blob>();
@@ -142,7 +142,7 @@ export class SharedFileExecutor {
 
   handleScanLocal(eff: SharedFileScanLocalEffect) {
     void this.enqueue(async () => {
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       try {
         const scanned = await this.store.scanLocal();
         ev = {

@@ -19,7 +19,9 @@ import {
 import type { CoreExecutor } from "./host-transport";
 import {
   CacheBootstrapLoadedEventSchema, CacheEventsLoadedEventSchema, EventSchema,
-  type CacheBootstrapLoadedEvent, type Effect, type Event,
+  type CacheBootstrapLoadedEvent, type Event, type LifecycleEvent,
+  type ScheduleEvent, type SecurityEffect, type SecurityEvent,
+  type SettingsEvent, type StorageEffect,
 } from "../gen/remoteagent/core/v1/app_pb";
 import { SecurityConfigEventSchema } from "../gen/remoteagent/core/v1/security_pb";
 import {
@@ -141,7 +143,10 @@ export interface HostStorageContext {
   getRemote(): Remote | undefined;
   getExecutor(): CoreExecutor | undefined;
   getGo(): Go | undefined;
-  emit(event: Event["event"], onProcessed?: () => void): void;
+  dispatchLifecycle(event: LifecycleEvent["event"], onProcessed?: () => void): void;
+  dispatchSchedules(event: ScheduleEvent["event"], onProcessed?: () => void): void;
+  dispatchSettings(event: SettingsEvent["event"], onProcessed?: () => void): void;
+  dispatchSecurity(event: SecurityEvent["event"], onProcessed?: () => void): void;
   enqueueEvent(ev: Event): void;
   dispatch(ev: Event, onProcessed?: () => void): void;
   setForeground(active: boolean): void;
@@ -247,7 +252,7 @@ export class HostStorageBridge {
     const cfg = this.ctx.getExecutor()?.securityConfig?.();
     if (!cfg) return;
     this.securityConfigured = true;
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "securityConfig",
       value: create(SecurityConfigEventSchema, {
         account: cfg.account,
@@ -295,7 +300,7 @@ export class HostStorageBridge {
         if (this.ctx.isClosed()) return;
         if (boot && !this.bootstrapped) {
           this.preloadedBootstrap = boot;
-          this.ctx.emit({ case: "cacheBootstrapLoaded", value: boot });
+          this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value: boot });
         }
       } catch { /* Live sync will hydrate when connectivity starts. */ }
     }
@@ -322,7 +327,7 @@ export class HostStorageBridge {
     foreground?: boolean; networkAvailable?: boolean; networkSignature?: string;
     initialUrl?: string; defaultServer?: string; requestStoragePersist?: boolean;
   }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "clientInit",
       value: create(ClientInitEventSchema, {
         uiLocale: params.uiLocale ?? l10n.localeStore.snapshot(),
@@ -339,12 +344,12 @@ export class HostStorageBridge {
     });
   }
 
-  appRootRetryBootstrap(): void { this.ctx.emit({ case: "appRootRetryBootstrap", value: create(AppRootRetryBootstrapActionSchema, {}) }); }
-  appRootVerifyPendingOp(): void { this.ctx.emit({ case: "appRootVerifyPendingOp", value: create(AppRootVerifyPendingOpActionSchema, {}) }); }
-  appRootDismissUpgradeNotice(): void { this.ctx.emit({ case: "appRootDismissUpgradeNotice", value: create(AppRootDismissUpgradeNoticeActionSchema, {}) }); }
+  appRootRetryBootstrap(): void { this.ctx.dispatchSecurity({ case: "appRootRetryBootstrap", value: create(AppRootRetryBootstrapActionSchema, {}) }); }
+  appRootVerifyPendingOp(): void { this.ctx.dispatchSecurity({ case: "appRootVerifyPendingOp", value: create(AppRootVerifyPendingOpActionSchema, {}) }); }
+  appRootDismissUpgradeNotice(): void { this.ctx.dispatchSecurity({ case: "appRootDismissUpgradeNotice", value: create(AppRootDismissUpgradeNoticeActionSchema, {}) }); }
 
   onboardingSetMode(mode: OnboardingMode, opts?: { initialUrl?: string; existingRepair?: boolean; existingServer?: string }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingSetMode",
       value: create(OnboardingSetModeActionSchema, {
         mode, initialUrl: opts?.initialUrl ?? "", existingRepair: !!opts?.existingRepair, existingServer: opts?.existingServer ?? "",
@@ -353,7 +358,7 @@ export class HostStorageBridge {
   }
 
   onboardingCreateEdit(patch: { serverInput?: string; codeSavedChecked?: boolean }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingCreateEdit",
       value: create(OnboardingCreateEditActionSchema, {
         hasServerInput: patch.serverInput !== undefined, serverInput: patch.serverInput ?? "",
@@ -363,7 +368,7 @@ export class HostStorageBridge {
   }
 
   onboardingCreateSubmit(params: { serverInput?: string; setupToken?: string; confirmCodeSaved?: boolean } = {}): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingCreateSubmit",
       value: create(OnboardingCreateSubmitActionSchema, {
         serverInput: params.serverInput ?? "", setupToken: params.setupToken ?? "", confirmCodeSaved: !!params.confirmCodeSaved,
@@ -372,7 +377,7 @@ export class HostStorageBridge {
   }
 
   onboardingJoinEdit(patch: { codeInput?: string; serverInput?: string }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingJoinEdit",
       value: create(OnboardingJoinEditActionSchema, {
         hasCodeInput: patch.codeInput !== undefined, codeInput: patch.codeInput ?? "",
@@ -382,7 +387,7 @@ export class HostStorageBridge {
   }
 
   onboardingJoinSubmit(params: { rawLink?: string; serverInput?: string; codeInput?: string } = {}): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingJoinSubmit",
       value: create(OnboardingJoinSubmitActionSchema, {
         rawLink: params.rawLink ?? "", serverInput: params.serverInput ?? "", codeInput: params.codeInput ?? "",
@@ -390,12 +395,12 @@ export class HostStorageBridge {
     });
   }
 
-  onboardingJoinConfirmSas(): void { this.ctx.emit({ case: "onboardingJoinConfirmSas", value: create(OnboardingJoinConfirmSasActionSchema, {}) }); }
-  onboardingJoinCancel(): void { this.ctx.emit({ case: "onboardingJoinCancel", value: create(OnboardingJoinCancelActionSchema, {}) }); }
-  onboardingJoinBannerAction(): void { this.ctx.emit({ case: "onboardingJoinBannerAction", value: create(OnboardingJoinBannerActionSchema, {}) }); }
+  onboardingJoinConfirmSas(): void { this.ctx.dispatchSecurity({ case: "onboardingJoinConfirmSas", value: create(OnboardingJoinConfirmSasActionSchema, {}) }); }
+  onboardingJoinCancel(): void { this.ctx.dispatchSecurity({ case: "onboardingJoinCancel", value: create(OnboardingJoinCancelActionSchema, {}) }); }
+  onboardingJoinBannerAction(): void { this.ctx.dispatchSecurity({ case: "onboardingJoinBannerAction", value: create(OnboardingJoinBannerActionSchema, {}) }); }
 
   onboardingRecoveryEdit(patch: { serverInput?: string; codeSavedChecked?: boolean }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingRecoveryEdit",
       value: create(OnboardingRecoveryEditActionSchema, {
         hasServerInput: patch.serverInput !== undefined, serverInput: patch.serverInput ?? "",
@@ -405,14 +410,14 @@ export class HostStorageBridge {
   }
 
   onboardingRecoveryAction(kind: OnboardingRecoveryActionKind, params?: { serverInput?: string; oldCode?: string }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "onboardingRecoveryAction",
       value: create(OnboardingRecoveryActionSchema, { kind, serverInput: params?.serverInput ?? "", oldCode: params?.oldCode ?? "" }),
     });
   }
 
   addDeviceOpen(params: { replacesDeviceId?: string; webOrigin?: string; autoStart?: boolean } = {}): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "addDeviceOpen",
       value: create(AddDeviceOpenActionSchema, {
         replacesDeviceId: params.replacesDeviceId ?? "", webOrigin: params.webOrigin ?? "", autoStart: !!params.autoStart,
@@ -421,99 +426,99 @@ export class HostStorageBridge {
   }
 
   addDeviceClose(replacesDeviceId = ""): void {
-    this.ctx.emit({ case: "addDeviceClose", value: create(AddDeviceCloseActionSchema, { replacesDeviceId }) });
+    this.ctx.dispatchSecurity({ case: "addDeviceClose", value: create(AddDeviceCloseActionSchema, { replacesDeviceId }) });
   }
 
   addDeviceAction(kind: AddDeviceActionKind, params?: { flag?: boolean; deviceId?: string }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "addDeviceAction",
       value: create(AddDeviceActionSchema, { kind, flag: !!params?.flag, deviceId: params?.deviceId ?? "" }),
     });
   }
 
   accountSecurityOpen(subpage = AccountSecuritySubpage.OVERVIEW): void {
-    this.ctx.emit({ case: "accountSecurityOpen", value: create(AccountSecurityOpenActionSchema, { subpage }) });
+    this.ctx.dispatchSecurity({ case: "accountSecurityOpen", value: create(AccountSecurityOpenActionSchema, { subpage }) });
   }
 
-  accountSecurityClose(): void { this.ctx.emit({ case: "accountSecurityClose", value: create(AccountSecurityCloseActionSchema, {}) }); }
+  accountSecurityClose(): void { this.ctx.dispatchSecurity({ case: "accountSecurityClose", value: create(AccountSecurityCloseActionSchema, {}) }); }
 
   externalLogout(): void {
     this.ownSecExec?.clearKeyCache();
-    this.ctx.emit({ case: "externalLogout", value: create(ExternalLogoutEventSchema, {}) });
+    this.ctx.dispatchSecurity({ case: "externalLogout", value: create(ExternalLogoutEventSchema, {}) });
   }
 
   accountSecurityAction(kind: AccountSecurityActionKind, params?: { subpage?: AccountSecuritySubpage; flag?: boolean }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "accountSecurityAction",
       value: create(AccountSecurityActionSchema, { kind, subpage: params?.subpage ?? AccountSecuritySubpage.UNSPECIFIED, flag: !!params?.flag }),
     });
   }
 
   handoffAction(kind: HandoffActionKind, params?: { targetDeviceId?: string; flag?: boolean; recoveryCode?: string }): void {
-    this.ctx.emit({
+    this.ctx.dispatchSecurity({
       case: "handoffAction",
       value: create(HandoffActionSchema, { kind, targetDeviceId: params?.targetDeviceId ?? "", flag: !!params?.flag, recoveryCode: params?.recoveryCode ?? "" }),
     });
   }
 
   exitRequest(intent: ExitIntentKind, server = ""): void {
-    this.ctx.emit({ case: "exitRequest", value: create(ExitRequestActionSchema, { intent, server }) });
+    this.ctx.dispatchSecurity({ case: "exitRequest", value: create(ExitRequestActionSchema, { intent, server }) });
   }
 
   exitConfirm(confirm: boolean): void {
-    this.ctx.emit({ case: "exitConfirm", value: create(ExitConfirmActionSchema, { confirm }) });
+    this.ctx.dispatchSecurity({ case: "exitConfirm", value: create(ExitConfirmActionSchema, { confirm }) });
   }
 
   // --- Schedule Intents & Form Listeners ---
 
-  scheduleRefresh(machineId = ""): void { this.ctx.emit({ case: "scheduleRefresh", value: create(ScheduleStringActionSchema, { value: machineId }) }); }
-  scheduleSetVisibleSession(sessionId: string): void { this.ctx.emit({ case: "scheduleSetVisibleSession", value: create(ScheduleStringActionSchema, { value: sessionId }) }); }
-  scheduleListOpen(open: boolean): void { this.ctx.emit({ case: "scheduleListOpen", value: create(ScheduleBoolActionSchema, { value: open }) }); }
-  scheduleSelectTask(machineId: string, taskId: string): void { this.ctx.emit({ case: "scheduleSelectTask", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
+  scheduleRefresh(machineId = ""): void { this.ctx.dispatchSchedules({ case: "scheduleRefresh", value: create(ScheduleStringActionSchema, { value: machineId }) }); }
+  scheduleSetVisibleSession(sessionId: string): void { this.ctx.dispatchSchedules({ case: "scheduleSetVisibleSession", value: create(ScheduleStringActionSchema, { value: sessionId }) }); }
+  scheduleListOpen(open: boolean): void { this.ctx.dispatchSchedules({ case: "scheduleListOpen", value: create(ScheduleBoolActionSchema, { value: open }) }); }
+  scheduleSelectTask(machineId: string, taskId: string): void { this.ctx.dispatchSchedules({ case: "scheduleSelectTask", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
 
   scheduleToggleEnded(open?: boolean): void {
-    this.ctx.emit({ case: "scheduleToggleEnded", value: create(ScheduleBoolActionSchema, open === undefined ? {} : { value: open }) });
+    this.ctx.dispatchSchedules({ case: "scheduleToggleEnded", value: create(ScheduleBoolActionSchema, open === undefined ? {} : { value: open }) });
     try { localStorage.setItem("schedule-ended-open", String(this.ctx.viewSchedules().endedExpanded)); } catch {}
   }
 
   scheduleMarkRead(tasks: Array<{ machineId: string; taskId: string }>, allFresh = false): void {
-    this.ctx.emit({ case: "scheduleMarkRead", value: create(ScheduleMarkReadActionSchema, { tasks: tasks.map((t) => create(ScheduleTaskRefSchema, t)), allFresh }) });
+    this.ctx.dispatchSchedules({ case: "scheduleMarkRead", value: create(ScheduleMarkReadActionSchema, { tasks: tasks.map((t) => create(ScheduleTaskRefSchema, t)), allFresh }) });
   }
 
   scheduleMarkUnread(machineId: string, taskId: string, unread = true): void {
-    this.ctx.emit({ case: "scheduleMarkUnread", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: unread }) });
+    this.ctx.dispatchSchedules({ case: "scheduleMarkUnread", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: unread }) });
   }
 
-  scheduleDetailOpen(machineId: string, taskId: string): void { this.ctx.emit({ case: "scheduleDetailOpen", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
-  scheduleDetailClose(machineId: string, taskId: string): void { this.ctx.emit({ case: "scheduleDetailClose", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
-  scheduleDetailShowLatestResult(machineId: string, taskId: string): void { this.ctx.emit({ case: "scheduleDetailShowLatestResult", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
+  scheduleDetailOpen(machineId: string, taskId: string): void { this.ctx.dispatchSchedules({ case: "scheduleDetailOpen", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
+  scheduleDetailClose(machineId: string, taskId: string): void { this.ctx.dispatchSchedules({ case: "scheduleDetailClose", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
+  scheduleDetailShowLatestResult(machineId: string, taskId: string): void { this.ctx.dispatchSchedules({ case: "scheduleDetailShowLatestResult", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
   scheduleDetailToggleQuietGroup(machineId: string, taskId: string, groupKey: string): void {
-    this.ctx.emit({ case: "scheduleDetailToggleQuietGroup", value: create(ScheduleTaskStringActionSchema, { machineId, taskId, value: groupKey }) });
+    this.ctx.dispatchSchedules({ case: "scheduleDetailToggleQuietGroup", value: create(ScheduleTaskStringActionSchema, { machineId, taskId, value: groupKey }) });
   }
   scheduleDetailShowAllRuns(machineId: string, taskId: string, open: boolean): void {
-    this.ctx.emit({ case: "scheduleDetailShowAllRuns", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: open }) });
+    this.ctx.dispatchSchedules({ case: "scheduleDetailShowAllRuns", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: open }) });
   }
   scheduleDetailOpenRun(machineId: string, taskId: string, runId: string): void {
-    this.ctx.emit({ case: "scheduleDetailOpenRun", value: create(ScheduleTaskStringActionSchema, { machineId, taskId, value: runId }) });
+    this.ctx.dispatchSchedules({ case: "scheduleDetailOpenRun", value: create(ScheduleTaskStringActionSchema, { machineId, taskId, value: runId }) });
   }
   scheduleOperate(machineId: string, taskId: string, operation: ScheduleOperationKind): void {
-    this.ctx.emit({ case: "scheduleOperate", value: create(ScheduleOperateActionSchema, { machineId, taskId, operation }) });
+    this.ctx.dispatchSchedules({ case: "scheduleOperate", value: create(ScheduleOperateActionSchema, { machineId, taskId, operation }) });
   }
   scheduleSetNotify(machineId: string, taskId: string, notify: boolean): void {
-    this.ctx.emit({ case: "scheduleSetNotify", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: notify }) });
+    this.ctx.dispatchSchedules({ case: "scheduleSetNotify", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: notify }) });
   }
   scheduleAbandonMutation(machineId = "", taskId = "", formKey = ""): void {
-    this.ctx.emit({ case: "scheduleAbandonMutation", value: create(ScheduleMutationRefSchema, { formKey, machineId, taskId }) });
+    this.ctx.dispatchSchedules({ case: "scheduleAbandonMutation", value: create(ScheduleMutationRefSchema, { formKey, machineId, taskId }) });
   }
   scheduleRetryMutation(machineId = "", taskId = "", formKey = ""): void {
-    this.ctx.emit({ case: "scheduleRetryMutation", value: create(ScheduleMutationRefSchema, { formKey, machineId, taskId }) });
+    this.ctx.dispatchSchedules({ case: "scheduleRetryMutation", value: create(ScheduleMutationRefSchema, { formKey, machineId, taskId }) });
   }
 
   scheduleFormOpen(
     mode: ScheduleFormMode,
     opts: { machineId?: string; taskId?: string; sessionId?: string; projectKey?: string } = {},
   ): string {
-    this.ctx.emit({
+    this.ctx.dispatchSchedules({
       case: "scheduleFormOpen",
       value: create(ScheduleFormOpenActionSchema, {
         mode, machineId: opts.machineId ?? "", taskId: opts.taskId ?? "",
@@ -527,26 +532,26 @@ export class HostStorageBridge {
 
   scheduleFormClose(formKey: string, discard = false): void {
     if (discard) this.openFormKeys.delete(formKey);
-    this.ctx.emit({ case: "scheduleFormClose", value: create(ScheduleFormBoolActionSchema, { formKey, value: discard }) });
+    this.ctx.dispatchSchedules({ case: "scheduleFormClose", value: create(ScheduleFormBoolActionSchema, { formKey, value: discard }) });
   }
 
-  scheduleFormSetNotify(formKey: string, value: boolean): void { this.ctx.emit({ case: "scheduleFormSetNotify", value: create(ScheduleFormBoolActionSchema, { formKey, value }) }); }
-  scheduleFormSubmit(formKey: string, allowDuplicate = false): void { this.ctx.emit({ case: "scheduleFormSubmit", value: create(ScheduleFormBoolActionSchema, { formKey, value: allowDuplicate }) }); }
-  scheduleFormSetMessage(formKey: string, value: string): void { this.ctx.emit({ case: "scheduleFormSetMessage", value: create(ScheduleFormStringActionSchema, { formKey, value }) }); }
-  scheduleFormSetTitle(formKey: string, value: string): void { this.ctx.emit({ case: "scheduleFormSetTitle", value: create(ScheduleFormStringActionSchema, { formKey, value }) }); }
-  scheduleFormSelectMachine(formKey: string, machineId: string): void { this.ctx.emit({ case: "scheduleFormSelectMachine", value: create(ScheduleFormStringActionSchema, { formKey, value: machineId }) }); }
-  scheduleFormRetryModels(formKey: string): void { this.ctx.emit({ case: "scheduleFormRetryModels", value: create(ScheduleFormStringActionSchema, { formKey, value: "" }) }); }
+  scheduleFormSetNotify(formKey: string, value: boolean): void { this.ctx.dispatchSchedules({ case: "scheduleFormSetNotify", value: create(ScheduleFormBoolActionSchema, { formKey, value }) }); }
+  scheduleFormSubmit(formKey: string, allowDuplicate = false): void { this.ctx.dispatchSchedules({ case: "scheduleFormSubmit", value: create(ScheduleFormBoolActionSchema, { formKey, value: allowDuplicate }) }); }
+  scheduleFormSetMessage(formKey: string, value: string): void { this.ctx.dispatchSchedules({ case: "scheduleFormSetMessage", value: create(ScheduleFormStringActionSchema, { formKey, value }) }); }
+  scheduleFormSetTitle(formKey: string, value: string): void { this.ctx.dispatchSchedules({ case: "scheduleFormSetTitle", value: create(ScheduleFormStringActionSchema, { formKey, value }) }); }
+  scheduleFormSelectMachine(formKey: string, machineId: string): void { this.ctx.dispatchSchedules({ case: "scheduleFormSelectMachine", value: create(ScheduleFormStringActionSchema, { formKey, value: machineId }) }); }
+  scheduleFormRetryModels(formKey: string): void { this.ctx.dispatchSchedules({ case: "scheduleFormRetryModels", value: create(ScheduleFormStringActionSchema, { formKey, value: "" }) }); }
   scheduleFormSelectProject(formKey: string, projectKey: string, machineId = ""): void {
-    this.ctx.emit({ case: "scheduleFormSelectProject", value: create(ScheduleFormSelectProjectActionSchema, { formKey, projectKey, machineId }) });
+    this.ctx.dispatchSchedules({ case: "scheduleFormSelectProject", value: create(ScheduleFormSelectProjectActionSchema, { formKey, projectKey, machineId }) });
   }
   scheduleFormSelectAgent(formKey: string, agent: Agent): void {
-    this.ctx.emit({ case: "scheduleFormSelectAgent", value: create(ScheduleFormSelectAgentActionSchema, { formKey, agent }) });
+    this.ctx.dispatchSchedules({ case: "scheduleFormSelectAgent", value: create(ScheduleFormSelectAgentActionSchema, { formKey, agent }) });
   }
   scheduleFormSelectModel(formKey: string, model: string, effort: string, mode?: ApprovalMode): void {
-    this.ctx.emit({ case: "scheduleFormSelectModel", value: create(ScheduleFormSelectModelActionSchema, { formKey, model, effort, ...(mode !== undefined ? { mode } : {}) }) });
+    this.ctx.dispatchSchedules({ case: "scheduleFormSelectModel", value: create(ScheduleFormSelectModelActionSchema, { formKey, model, effort, ...(mode !== undefined ? { mode } : {}) }) });
   }
   scheduleFormUpdateTiming(opts: Omit<Parameters<typeof create<typeof ScheduleFormUpdateTimingActionSchema>>[1], "$typeName">): void {
-    this.ctx.emit({ case: "scheduleFormUpdateTiming", value: create(ScheduleFormUpdateTimingActionSchema, opts) });
+    this.ctx.dispatchSchedules({ case: "scheduleFormUpdateTiming", value: create(ScheduleFormUpdateTimingActionSchema, opts) });
   }
 
   private addFormListener<T extends unknown[]>(map: Map<string, Set<(...args: T) => void>>, formKey: string, fn: (...args: T) => void): () => void {
@@ -591,14 +596,14 @@ export class HostStorageBridge {
   updateClientName(deviceId: string, name: string, restoreDefault = false): void {
     if (!deviceId || this.ctx.isClosed()) return;
     this.setClientRenameState(deviceId, { saving: false, error: "" });
-    this.ctx.emit({ case: "updateClientName", value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault }) });
+    this.ctx.dispatchSettings({ case: "updateClientName", value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault }) });
   }
 
   private emitNotificationSync(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">, revert = false): void {
     if (revert) this.revertingPushPrefs = true;
     else this.syncingPrefs = true;
     try {
-      this.ctx.emit({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, patch) });
+      this.ctx.dispatchSettings({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, patch) });
     } finally {
       if (revert) this.revertingPushPrefs = false;
       else this.syncingPrefs = false;
@@ -612,7 +617,7 @@ export class HostStorageBridge {
     try {
       this.lastPersistedPrefs = ns.prefs;
       this.lastPushPrefSig = `${ns.prefs.attention}:${ns.prefs.turns}:${ns.prefs.scheduled !== false}`;
-      this.ctx.emit({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()) }) });
+      this.ctx.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()) }) });
       this.emitNotificationSync({
         supported: ns.supported, permission: ns.permission, pushState: ns.pushState,
         notifyAttention: ns.prefs.attention, notifyTurnEnded: ns.prefs.turns,
@@ -624,7 +629,7 @@ export class HostStorageBridge {
   }
 
   setNotificationPref(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">): void {
-    if (!this.ctx.isClosed()) this.ctx.emit({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, patch) });
+    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, patch) });
   }
 
   enablePushNotifications(): void {
@@ -647,15 +652,15 @@ export class HostStorageBridge {
   }
 
   setAppearancePref(theme: ThemePreference): void {
-    if (!this.ctx.isClosed()) this.ctx.emit({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme }) });
+    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme }) });
   }
 
   reportClientUpdateState(ev: Omit<Partial<ClientUpdateStateEvent>, "$typeName">): void {
-    if (!this.ctx.isClosed()) this.ctx.emit({ case: "clientUpdateState", value: create(ClientUpdateStateEventSchema, ev) });
+    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "clientUpdateState", value: create(ClientUpdateStateEventSchema, ev) });
   }
 
   checkForUpdates(): void {
-    if (!this.ctx.isClosed()) this.ctx.emit({ case: "checkForUpdates", value: create(CheckForUpdatesEventSchema) });
+    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "checkForUpdates", value: create(CheckForUpdatesEventSchema) });
   }
 
   private usageCacheStorageKey(machineId: string, preset: UsageRangePreset): string {
@@ -674,7 +679,7 @@ export class HostStorageBridge {
         if (!raw) continue;
         const rawSnapshot = decodeBytesBase64(raw);
         if (rawSnapshot.byteLength === 0) continue;
-        this.ctx.emit({ case: "usageCacheLoaded", value: create(UsageCacheLoadedEventSchema, { machineId, preset, rawSnapshot }) });
+        this.ctx.dispatchSettings({ case: "usageCacheLoaded", value: create(UsageCacheLoadedEventSchema, { machineId, preset, rawSnapshot }) });
       } catch { /* Ignore corrupt cache entries. */ }
     }
   }
@@ -700,7 +705,7 @@ export class HostStorageBridge {
   ): void {
     if (!machineId || this.ctx.isClosed()) return;
     const params = buildUsageOpenParams(preset, customStartMs, customEndMs);
-    this.ctx.emit({
+    this.ctx.dispatchSettings({
       case: "usageScreenOpen",
       value: create(UsageScreenOpenEventSchema, {
         machineId, preset: params.preset, customStartMs: params.customStartMs, customEndMs: params.customEndMs,
@@ -712,24 +717,25 @@ export class HostStorageBridge {
   }
 
   retryUsageScreen(machineId: string): void {
-    if (machineId && !this.ctx.isClosed()) this.ctx.emit({ case: "usageScreenRetry", value: create(UsageScreenRetryEventSchema, { machineId }) });
+    if (machineId && !this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "usageScreenRetry", value: create(UsageScreenRetryEventSchema, { machineId }) });
   }
 
   selectUsageSort(machineId: string, sortBy: UsageSortColumn): void {
-    if (machineId && !this.ctx.isClosed()) this.ctx.emit({ case: "usageScreenSelectSort", value: create(UsageScreenSelectSortEventSchema, { machineId, sortBy }) });
+    if (machineId && !this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "usageScreenSelectSort", value: create(UsageScreenSelectSortEventSchema, { machineId, sortBy }) });
   }
 
   selectUsageSeries(machineId: string, seriesKey: string, toggle = true): void {
-    if (machineId && !this.ctx.isClosed()) this.ctx.emit({ case: "usageScreenSelectSeries", value: create(UsageScreenSelectSeriesEventSchema, { machineId, seriesKey, toggle }) });
+    if (machineId && !this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "usageScreenSelectSeries", value: create(UsageScreenSelectSeriesEventSchema, { machineId, seriesKey, toggle }) });
   }
 
   scrubUsage(machineId: string, bucketIndex: number, clear = false): void {
-    if (machineId && !this.ctx.isClosed()) this.ctx.emit({ case: "usageScreenScrub", value: create(UsageScreenScrubEventSchema, { machineId, bucketIndex, clear }) });
+    if (machineId && !this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "usageScreenScrub", value: create(UsageScreenScrubEventSchema, { machineId, bucketIndex, clear }) });
   }
 
   // --- Storage, Preferences, Schedule & Security Effect Handler ---
 
-  handleEffect(val: Effect["effect"]): boolean {
+  handleStorageEffect(storage: StorageEffect): boolean {
+    const val = storage.effect;
     const exec = this.ctx.getExecutor();
     switch (val.case) {
       case "cacheRead": {
@@ -745,16 +751,16 @@ export class HostStorageBridge {
                 return this.ctx.getExecutor()?.readBootstrapCache(opId);
               });
           void read.then(
-            (value) => !this.ctx.isClosed() && value && this.ctx.emit({ case: "cacheBootstrapLoaded", value }),
-            (err) => !this.ctx.isClosed() && this.ctx.emit({ case: "cacheBootstrapLoaded", value: create(CacheBootstrapLoadedEventSchema, { opId, error: errorMessage(err) }) }),
+            (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value }),
+            (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value: create(CacheBootstrapLoadedEventSchema, { opId, error: errorMessage(err) }) }),
           );
         } else if (kind.case === "events") {
           const { opId, sessionId, newest, afterSeq, limit } = kind.value;
           void this.cacheWriteQueue
             .then(() => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit))
             .then(
-              (value) => !this.ctx.isClosed() && value && this.ctx.emit({ case: "cacheEventsLoaded", value }),
-              (err) => !this.ctx.isClosed() && this.ctx.emit({ case: "cacheEventsLoaded", value: create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorMessage(err) }) }),
+              (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value }),
+              (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value: create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorMessage(err) }) }),
             );
         }
         return true;
@@ -783,10 +789,10 @@ export class HostStorageBridge {
         if (exec?.readScheduleCache) {
           const p = exec.readScheduleCache(opId, machineId)
             .then(
-              (value) => { if (!this.ctx.isClosed()) this.ctx.emit({ case: "scheduleCacheLoaded", value }); },
+              (value) => { if (!this.ctx.isClosed()) this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value }); },
               (err) => {
                 if (!this.ctx.isClosed()) {
-                  this.ctx.emit({ case: "scheduleCacheLoaded", value: create(ScheduleCacheLoadedEventSchema, { opId, machineId, error: errorMessage(err) }) });
+                  this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value: create(ScheduleCacheLoadedEventSchema, { opId, machineId, error: errorMessage(err) }) });
                 }
               },
             )
@@ -796,7 +802,7 @@ export class HostStorageBridge {
           this.ctx.enqueueEvent(create(EventSchema, {
             nowMs: BigInt(Date.now()),
             monoMs: BigInt(Math.max(0, Math.floor(performance.now()))),
-            event: { case: "scheduleCacheLoaded", value: create(ScheduleCacheLoadedEventSchema, { opId, machineId }) },
+            domain: { case: "schedules", value: { event: { case: "scheduleCacheLoaded", value: create(ScheduleCacheLoadedEventSchema, { opId, machineId }) } } },
           }));
         }
         return true;
@@ -805,7 +811,7 @@ export class HostStorageBridge {
       case "scheduleWriteCache": {
         const { machineId, blob } = val.value;
         const done = () => {
-          if (!this.ctx.isClosed()) this.ctx.emit({ case: "scheduleCacheWritten", value: create(ScheduleCacheWrittenEventSchema, { machineId }) });
+          if (!this.ctx.isClosed()) this.ctx.dispatchSchedules({ case: "scheduleCacheWritten", value: create(ScheduleCacheWrittenEventSchema, { machineId }) });
         };
         if (exec?.writeScheduleCache) void exec.writeScheduleCache(machineId, blob).then(done, done);
         else done();
@@ -820,14 +826,14 @@ export class HostStorageBridge {
         const { machineId } = val.value;
         if (exec?.loadScheduleSeen) {
           void exec.loadScheduleSeen(machineId).then(
-            (value) => !this.ctx.isClosed() && this.ctx.emit({ case: "scheduleSeenLoaded", value }),
-            (err) => !this.ctx.isClosed() && this.ctx.emit({ case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { machineId, error: errorMessage(err) }) }),
+            (value) => !this.ctx.isClosed() && this.ctx.dispatchSchedules({ case: "scheduleSeenLoaded", value }),
+            (err) => !this.ctx.isClosed() && this.ctx.dispatchSchedules({ case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { machineId, error: errorMessage(err) }) }),
           );
         } else {
           this.ctx.enqueueEvent(create(EventSchema, {
             nowMs: BigInt(Date.now()),
             monoMs: BigInt(Math.max(0, Math.floor(performance.now()))),
-            event: { case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { machineId, found: false }) },
+            domain: { case: "schedules", value: { event: { case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { machineId, found: false }) } } },
           }));
         }
         return true;
@@ -908,7 +914,7 @@ export class HostStorageBridge {
       case "usageCacheWrite":
         this.persistUsageCache(val.value.machineId, val.value.preset, val.value.rawSnapshot);
         if (!this.ctx.isClosed()) {
-          this.ctx.emit({ case: "usageCacheWritten", value: create(UsageCacheWrittenEventSchema, { machineId: val.value.machineId }) });
+          this.ctx.dispatchSettings({ case: "usageCacheWritten", value: create(UsageCacheWrittenEventSchema, { machineId: val.value.machineId }) });
         }
         return true;
 
@@ -923,6 +929,15 @@ export class HostStorageBridge {
         return true;
       }
 
+      default:
+        return false;
+    }
+  }
+
+  handleSecurityEffect(security: SecurityEffect): boolean {
+    const val = security.effect;
+    const exec = this.ctx.getExecutor();
+    switch (val.case) {
       case "securityTokenUpdated":
         exec?.securityTokenUpdated?.(val.value);
         return true;
@@ -944,7 +959,7 @@ export class HostStorageBridge {
         void requestAuthorityPersistence()
           .catch(() => false)
           .then((persisted) => {
-            if (!this.ctx.isClosed()) this.ctx.emit({ case: "storagePersistResult", value: create(StoragePersistResultEventSchema, { opId, persisted }) });
+            if (!this.ctx.isClosed()) this.ctx.dispatchSecurity({ case: "storagePersistResult", value: create(StoragePersistResultEventSchema, { opId, persisted }) });
           });
         return true;
       }
@@ -957,7 +972,7 @@ export class HostStorageBridge {
         void unregisterPushOnExit(pushTarget)
           .catch(() => undefined)
           .finally(() => {
-            if (!this.ctx.isClosed()) this.ctx.emit({ case: "pushUnregistered", value: create(PushUnregisteredEventSchema, { opId }) });
+            if (!this.ctx.isClosed()) this.ctx.dispatchSecurity({ case: "pushUnregistered", value: create(PushUnregisteredEventSchema, { opId }) });
           });
         return true;
       }
@@ -976,7 +991,7 @@ export class HostStorageBridge {
           } catch (e) {
             errMsg = errorMessage(e);
           }
-          if (!this.ctx.isClosed()) this.ctx.emit({ case: "accountCachesCleared", value: create(AccountCachesClearedEventSchema, { opId, error: errMsg }) });
+          if (!this.ctx.isClosed()) this.ctx.dispatchSecurity({ case: "accountCachesCleared", value: create(AccountCachesClearedEventSchema, { opId, error: errMsg }) });
         })();
         return true;
       }

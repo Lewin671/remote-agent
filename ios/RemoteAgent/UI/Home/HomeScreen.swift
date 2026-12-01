@@ -32,8 +32,8 @@ struct HomeScreen: View {
             allRunning: $allRunning,
             filterText: $filterText,
             onOpenScope: { menu = true },
-            onRetryLoad: { context.dispatch { $0.homeRetryLoad = PBCoreHomeRetryLoadAction() } },
-            onLoadMoreEnded: { context.dispatch { $0.homeLoadMoreEnded.step = Int32(endedPage) } },
+            onRetryLoad: { context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() } },
+            onLoadMoreEnded: { context.dispatch { $0.navigation.homeLoadMoreEnded.step = Int32(endedPage) } },
             onOpenSession: { sid in nav.open(.session(id: sid)) },
             onOpenAddDevice: { nav.open(.addDevice()) },
             onOpenSecurity: { nav.open(.accountSecurity) }
@@ -44,7 +44,7 @@ struct HomeScreen: View {
         }
         .onChange(of: filterText, initial: true) { _, query in
             if query != home.filterQuery {
-                context.dispatch { $0.homeSetFilter.query = query }
+                context.dispatch { $0.navigation.homeSetFilter.query = query }
             }
         }
         .task {
@@ -62,7 +62,7 @@ struct HomeScreen: View {
         .homeLaunchTweaks()
         .debugSignal("home.scope") {
             if let target = HomeLaunch.value("-homeScopeTarget") {
-                context.dispatch { $0.homeSetScope.scopeKey = target == "all" ? "" : target }
+                context.dispatch { $0.navigation.homeSetScope.scopeKey = target == "all" ? "" : target }
             }
         }
     }
@@ -484,7 +484,7 @@ private struct HomeScopeSheet: View {
 
     private func choose(_ scopeKey: String) {
         Haptics.selection()
-        context.dispatch { $0.homeSetScope.scopeKey = scopeKey }
+        context.dispatch { $0.navigation.homeSetScope.scopeKey = scopeKey }
         onClose()
     }
 

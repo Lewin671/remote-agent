@@ -81,9 +81,9 @@ private final class BlockingDispatchExecutor: CoreHostExecutor, @unchecked Senda
     func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent {
         switch effect.kind {
         case .bootstrap(let b):
-            return .with { $0.cacheBootstrapLoaded = .with { $0.opID = b.opID } }
+            return .with { $0.lifecycle.cacheBootstrapLoaded = .with { $0.opID = b.opID } }
         case .events(let e):
-            return .with { $0.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID } }
+            return .with { $0.lifecycle.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID } }
         case nil:
             return PBCoreEvent()
         }
@@ -212,7 +212,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             screens.home.canStart && screens.home.running.count == 1 && screens.home.scopeMenu.count >= 2
         }
 
-        await host.dispatch(PBCoreEvent.with { $0.homeSetScope.scopeKey = "/Users/me/Code/foo" })
+        await host.dispatch(PBCoreEvent.with { $0.navigation.homeSetScope.scopeKey = "/Users/me/Code/foo" })
         let expectedToken = encodeScopeToken(scopeKey: "/Users/me/Code/foo", hmacKey: key)
         try await waitForObservation(label: "homeScopeToken saved") {
             screens.home.scopeKey == "/Users/me/Code/foo"
@@ -221,7 +221,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(screens.home.scopeKey == "/Users/me/Code/foo")
 
         await host.setManageActive(true)
-        await host.dispatch(PBCoreEvent.with { $0.projectTogglePin.projectKey = "/Users/me/Code/foo" })
+        await host.dispatch(PBCoreEvent.with { $0.navigation.projectTogglePin.projectKey = "/Users/me/Code/foo" })
         try await waitForObservation(label: "project pinned in ManageProjectsViewModel") {
             screens.manageProjects.listing.pinned.contains { $0.key == "/Users/me/Code/foo" }
         }
@@ -283,10 +283,10 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
 
         // Disconnect (streamClosed) -> state reflects offline/reconnecting.
         await host.dispatch(PBCoreEvent.with {
-            $0.seedDemoWorld = .with { $0.holdConnecting = true }
+            $0.security.seedDemoWorld = .with { $0.holdConnecting = true }
         })
         await host.dispatch(PBCoreEvent.with {
-            $0.streamClosed = .with {
+            $0.transport.streamClosed = .with {
                 $0.legID = 0
                 $0.errorCode = "unavailable"
                 $0.error = "server restarting"
@@ -306,7 +306,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             $0.createdAt = .with { $0.seconds = 1_790_990_000 }
         }.serializedData()
         await host.dispatch(PBCoreEvent.with {
-            $0.seedDemoWorld = .with {
+            $0.security.seedDemoWorld = .with {
                 $0.holdConnecting = false
                 $0.sessions = [
                     .with {
@@ -319,7 +319,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             }
         })
         await host.dispatch(PBCoreEvent.with {
-            $0.syncLifecycle = .with { $0.kind = .reconnectNow }
+            $0.lifecycle.syncLifecycle = .with { $0.kind = .reconnectNow }
         })
         try await waitForObservation(label: "reconnected and s3 caught up") {
             screens.connection.state == .connected
@@ -370,14 +370,14 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             $0.protocolVersion = peerProtocolVersion
         }.serializedData()
         await host.dispatch(PBCoreEvent.with {
-            $0.entropyProvided = .with {
+            $0.lifecycle.entropyProvided = .with {
                 $0.randomIds = (1...16).map { "req-\($0)" }
                 $0.unitFloats = Array(repeating: 0.5, count: 16)
                 $0.randomBytes = Data(repeating: 0x2a, count: 512)
             }
         })
         await host.dispatch(PBCoreEvent.with {
-            $0.seedDemoWorld = .with {
+            $0.security.seedDemoWorld = .with {
                 $0.security = .with {
                     $0.isMember = true
                     $0.selfDeviceID = account.deviceId
@@ -397,15 +397,15 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             }
         })
         await host.dispatch(PBCoreEvent.with {
-            $0.syncLifecycle = .with { $0.kind = .start }
+            $0.lifecycle.syncLifecycle = .with { $0.kind = .start }
         })
         try await waitForObservation(label: "connected for cancel test") { screens.connection.state == .connected }
 
         await host.dispatch(PBCoreEvent.with {
-            $0.connCheckStart = PBConnCheckStartEvent()
+            $0.settings.connCheckStart = PBConnCheckStartEvent()
         })
         await host.dispatch(PBCoreEvent.with {
-            $0.connCheckStatus = .with {
+            $0.settings.connCheckStatus = .with {
                 $0.serverState = .working
                 $0.latencyMs = 10
             }
@@ -413,7 +413,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         try await eventuallyAsync("dispatchCommandAttempt started") { executor.started.withLock { $0 } }
 
         await host.dispatch(PBCoreEvent.with {
-            $0.connCheckStop = PBConnCheckStopEvent()
+            $0.settings.connCheckStop = PBConnCheckStopEvent()
         })
         try await eventuallyAsync("dispatchCommandAttempt cancelled") { executor.cancelled.withLock { $0 } }
         #expect(executor.cancelled.withLock { $0 })
@@ -520,10 +520,10 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         let t1 = await host.acquireDirPicker(key: "manage")
         let t2 = await host.acquireDirPicker(key: "schedule-form")
         await host.dispatch(PBCoreEvent.with {
-            $0.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Code"; $0.pickerKey = "manage" }
+            $0.navigation.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Code"; $0.pickerKey = "manage" }
         })
         await host.dispatch(PBCoreEvent.with {
-            $0.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Docs"; $0.pickerKey = "schedule-form" }
+            $0.navigation.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Docs"; $0.pickerKey = "schedule-form" }
         })
         try await waitForObservation(label: "concurrent dirPickers hydrated") {
             !(core.dirPickers["manage"]?.currentPath ?? "").isEmpty
@@ -532,11 +532,11 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(core.dirPickers["manage"]?.pickerKey == "manage")
         #expect(core.dirPickers["schedule-form"]?.pickerKey == "schedule-form")
         #expect(core.dirPickers["manage"]?.currentPath != core.dirPickers["schedule-form"]?.currentPath)
-        await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = "manage" } })
+        await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = "manage" } })
         await host.releaseDirPicker(t1)
         #expect(core.dirPickers["manage"] == nil)
         #expect(core.dirPickers["schedule-form"]?.currentPath == "/Users/me/Docs")
-        await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = "schedule-form" } })
+        await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = "schedule-form" } })
         await host.releaseDirPicker(t2)
     }
 

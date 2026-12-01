@@ -3524,264 +3524,4302 @@ func (x *NewSessionSubmitAction) GetAutoModeSupported() bool {
 	return false
 }
 
-type Event struct {
+type LifecycleEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Event:
 	//
-	//	*Event_ClockUpdated
-	//	*Event_EntropyProvided
-	//	*Event_SyncLifecycle
-	//	*Event_NetworkChanged
-	//	*Event_TimerFired
-	//	*Event_CacheBootstrapLoaded
-	//	*Event_CacheEventsLoaded
-	//	*Event_LocaleChanged
-	//	*Event_StreamReady
-	//	*Event_StreamClosed
-	//	*Event_CommandOutcome
-	//	*Event_SessionWatch
-	//	*Event_FetchSession
-	//	*Event_DirectEventsReceived
-	//	*Event_HomeSetScope
-	//	*Event_HomeSetFilter
-	//	*Event_HomeLoadMoreEnded
-	//	*Event_HomeRetryLoad
-	//	*Event_HomeSelectSession
-	//	*Event_HomeResolveApproval
-	//	*Event_HomeEditApprovalDeny
-	//	*Event_HomeAnswerQuestion
-	//	*Event_HomeRetryAttention
-	//	*Event_HomeAbandonAttention
-	//	*Event_ProjectSetSearch
-	//	*Event_ProjectTogglePin
-	//	*Event_ProjectToggleHide
-	//	*Event_ProjectAdd
-	//	*Event_ProjectLoadMoreEnded
-	//	*Event_ProjectOpenDirPicker
-	//	*Event_ProjectDirNavigate
-	//	*Event_ProjectCloseDirPicker
-	//	*Event_NewSessionOpen
-	//	*Event_NewSessionSelectProject
-	//	*Event_NewSessionSelectMachine
-	//	*Event_NewSessionSelectAgent
-	//	*Event_NewSessionSelectModel
-	//	*Event_NewSessionRetryModels
-	//	*Event_NewSessionRetrySaveConfig
-	//	*Event_NewSessionSubmit
-	//	*Event_NewSessionAbandonStart
-	//	*Event_MachineStatusWatch
-	//	*Event_MachineStatusRetry
-	//	*Event_MachineStatusTab
-	//	*Event_MachineStatusScrub
-	//	*Event_MachineStatusCleanup
-	//	*Event_MachineStatusPollTick
-	//	*Event_MachineSettingsOpen
-	//	*Event_MachineSettingsSelectAgent
-	//	*Event_UpdateMachineAgentDefaults
-	//	*Event_UpdateMachineDaemonSettings
-	//	*Event_UpdateDirectPreference
-	//	*Event_ToggleMachineAgent
-	//	*Event_UsageScreenOpen
-	//	*Event_UsageScreenRetry
-	//	*Event_UsageCacheLoaded
-	//	*Event_UsageScreenSelectSort
-	//	*Event_UsageScreenSelectSeries
-	//	*Event_UsageScreenScrub
-	//	*Event_ResolveNotificationTap
-	//	*Event_NewSessionClose
-	//	*Event_ScheduleCacheWritten
-	//	*Event_UsageCacheWritten
-	//	*Event_ConnCheckStart
-	//	*Event_ConnCheckStop
-	//	*Event_UpdateClientName
-	//	*Event_SetNotificationPref
-	//	*Event_SetAppearancePref
-	//	*Event_ConnCheckStatus
-	//	*Event_ClientUpdateState
-	//	*Event_CheckForUpdates
-	//	*Event_SessionAbandonCommand
-	//	*Event_SessionOpen
-	//	*Event_SessionSetQuestionIndex
-	//	*Event_SessionLoadEarlier
-	//	*Event_SessionCancelTrayItem
-	//	*Event_SessionIgnoreTrayItem
-	//	*Event_SessionPromoteTrayItem
-	//	*Event_SessionRestoreTrayItem
-	//	*Event_SessionRetryTrayItem
-	//	*Event_SessionResumeTrayItem
-	//	*Event_SessionCancelAllPaused
-	//	*Event_SessionUndoCancel
-	//	*Event_SessionRetryLoad
-	//	*Event_SessionImageViewerOpen
-	//	*Event_SessionImageViewerNavigate
-	//	*Event_SessionImageViewerClose
-	//	*Event_SharedFileConfig
-	//	*Event_SharedFileLocalScanned
-	//	*Event_SharedFileStartDownload
-	//	*Event_SharedFilePauseDownload
-	//	*Event_SharedFileCancelDownload
-	//	*Event_SharedFileDeleteLocal
-	//	*Event_SharedFileSetVisibleSession
-	//	*Event_SharedFileForgetSession
-	//	*Event_SharedFileDurationProbed
-	//	*Event_SharedFileLocalMissing
-	//	*Event_SharedFileClearAll
-	//	*Event_SharedFileDiskInspected
-	//	*Event_SharedFileWriteChunkResult
-	//	*Event_SharedFileVerifyAndCommitResult
-	//	*Event_AttachmentConfig
-	//	*Event_DraftStorageListed
-	//	*Event_DraftStorageReadResult
-	//	*Event_DraftStorageWriteResult
-	//	*Event_DraftOpen
-	//	*Event_DraftSetText
-	//	*Event_DraftSetTargetMachine
-	//	*Event_DraftReserveSlots
-	//	*Event_DraftReleaseSlots
-	//	*Event_DraftAddItems
-	//	*Event_DraftRemoveItem
-	//	*Event_DraftRetryItem
-	//	*Event_DraftSetOriginal
-	//	*Event_DraftClear
-	//	*Event_DraftForgetSession
-	//	*Event_DraftClearAll
-	//	*Event_DraftDismissNotice
-	//	*Event_AttachmentPauseUpload
-	//	*Event_AttachmentResumeUpload
-	//	*Event_AttachmentPrepareImageResult
-	//	*Event_AttachmentHashFileResult
-	//	*Event_AttachmentReadChunkResult
-	//	*Event_DraftSendSession
-	//	*Event_DraftPutBackInput
-	//	*Event_DraftImageViewerOpen
-	//	*Event_DraftImageViewerNavigate
-	//	*Event_DraftImageViewerClose
-	//	*Event_DraftAppendText
-	//	*Event_SessionEditApprovalDeny
-	//	*Event_SessionResolveApproval
-	//	*Event_SessionToggleQuestionOption
-	//	*Event_SessionAnswerQuestion
-	//	*Event_SessionAnswerPlan
-	//	*Event_SessionSimpleCommand
-	//	*Event_SessionRename
-	//	*Event_SessionSetApprovalMode
-	//	*Event_SessionSetModel
-	//	*Event_SessionRetryCommand
-	//	*Event_ScheduleCacheLoaded
-	//	*Event_ScheduleSeenLoaded
-	//	*Event_ScheduleLocalContext
-	//	*Event_ScheduleRefresh
-	//	*Event_ScheduleSetVisibleSession
-	//	*Event_ScheduleListOpen
-	//	*Event_ScheduleSelectTask
-	//	*Event_ScheduleToggleEnded
-	//	*Event_ScheduleMarkRead
-	//	*Event_ScheduleMarkUnread
-	//	*Event_ScheduleDetailOpen
-	//	*Event_ScheduleDetailHide
-	//	*Event_ScheduleDetailClose
-	//	*Event_ScheduleDetailShowLatestResult
-	//	*Event_ScheduleDetailToggleQuietGroup
-	//	*Event_ScheduleDetailShowAllRuns
-	//	*Event_ScheduleDetailOpenRun
-	//	*Event_ScheduleOperate
-	//	*Event_ScheduleRename
-	//	*Event_ScheduleSetNotify
-	//	*Event_ScheduleUpdateMessage
-	//	*Event_ScheduleAbandonMutation
-	//	*Event_ScheduleRetryMutation
-	//	*Event_ScheduleFormOpen
-	//	*Event_ScheduleFormClose
-	//	*Event_ScheduleFormSetMessage
-	//	*Event_ScheduleFormSetTitle
-	//	*Event_ScheduleFormSetNotify
-	//	*Event_ScheduleFormSelectProject
-	//	*Event_ScheduleFormSelectMachine
-	//	*Event_ScheduleFormSelectAgent
-	//	*Event_ScheduleFormSelectModel
-	//	*Event_ScheduleFormUpdateTiming
-	//	*Event_ScheduleFormSubmit
-	//	*Event_ScheduleFormRetryModels
-	//	*Event_TransportConfig
-	//	*Event_DirectSignalReceived
-	//	*Event_DirectSignalDelivery
-	//	*Event_DirectPcCreated
-	//	*Event_DirectPcDescription
-	//	*Event_DirectPcRemoteSet
-	//	*Event_DirectPcCandidatesAdded
-	//	*Event_DirectPcLocalCandidate
-	//	*Event_DirectPcState
-	//	*Event_DirectPcStunError
-	//	*Event_DirectPcClosed
-	//	*Event_DirectDcState
-	//	*Event_DirectDcStats
-	//	*Event_DirectRetryNow
-	//	*Event_DirectRefreshDiagnostics
-	//	*Event_TerminalStream
-	//	*Event_DirectPreferencesLoaded
-	//	*Event_TerminalHistory
-	//	*Event_DirectPcProbeReceived
-	//	*Event_RelayRpcResult
-	//	*Event_StreamRawFrame
-	//	*Event_RefreshDevices
-	//	*Event_PushRpc
-	//	*Event_SessionFetchImage
-	//	*Event_TerminalOpen
-	//	*Event_TerminalClose
-	//	*Event_TerminalSocket
-	//	*Event_TerminalInboundBytes
-	//	*Event_TerminalInput
-	//	*Event_TerminalConfirmRebuild
-	//	*Event_SecurityConfig
-	//	*Event_SecurityKeySigned
-	//	*Event_SecurityKeyAgreed
-	//	*Event_SecurityCryptoBatchDone
-	//	*Event_SeedDemoWorld
-	//	*Event_SecurityKeyGenerated
-	//	*Event_SecurityKeyEncapsulated
-	//	*Event_SecurityStorageResult
-	//	*Event_SecurityForeground
-	//	*Event_SecurityAction
-	//	*Event_SecurityOpenNotify
-	//	*Event_ClientInit
-	//	*Event_StoragePersistResult
-	//	*Event_PushUnregistered
-	//	*Event_AccountCachesCleared
-	//	*Event_AppRootRetryBootstrap
-	//	*Event_AppRootVerifyPendingOp
-	//	*Event_AppRootDismissUpgradeNotice
-	//	*Event_OnboardingSetMode
-	//	*Event_OnboardingCreateEdit
-	//	*Event_OnboardingCreateSubmit
-	//	*Event_OnboardingJoinEdit
-	//	*Event_OnboardingJoinSubmit
-	//	*Event_OnboardingJoinConfirmSas
-	//	*Event_OnboardingJoinCancel
-	//	*Event_OnboardingJoinBannerAction
-	//	*Event_OnboardingRecoveryEdit
-	//	*Event_OnboardingRecoveryAction
-	//	*Event_AddDeviceOpen
-	//	*Event_AddDeviceClose
-	//	*Event_AddDeviceAction
-	//	*Event_AccountSecurityOpen
-	//	*Event_AccountSecurityAction
-	//	*Event_AccountSecurityClose
-	//	*Event_HandoffAction
-	//	*Event_ExternalLogout
-	//	*Event_ExitRequest
-	//	*Event_ExitConfirm
-	Event         isEvent_Event `protobuf_oneof:"event"`
-	NowMs         int64         `protobuf:"varint,98,opt,name=now_ms,json=nowMs,proto3" json:"now_ms,omitempty"`
-	MonoMs        int64         `protobuf:"varint,99,opt,name=mono_ms,json=monoMs,proto3" json:"mono_ms,omitempty"`
-	RandomIds     []string      `protobuf:"bytes,100,rep,name=random_ids,json=randomIds,proto3" json:"random_ids,omitempty"`
-	UnitFloats    []float64     `protobuf:"fixed64,101,rep,packed,name=unit_floats,json=unitFloats,proto3" json:"unit_floats,omitempty"`
+	//	*LifecycleEvent_ClockUpdated
+	//	*LifecycleEvent_EntropyProvided
+	//	*LifecycleEvent_SyncLifecycle
+	//	*LifecycleEvent_NetworkChanged
+	//	*LifecycleEvent_TimerFired
+	//	*LifecycleEvent_CacheBootstrapLoaded
+	//	*LifecycleEvent_CacheEventsLoaded
+	//	*LifecycleEvent_LocaleChanged
+	//	*LifecycleEvent_ResolveNotificationTap
+	Event         isLifecycleEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LifecycleEvent) Reset() {
+	*x = LifecycleEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LifecycleEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LifecycleEvent) ProtoMessage() {}
+
+func (x *LifecycleEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LifecycleEvent.ProtoReflect.Descriptor instead.
+func (*LifecycleEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *LifecycleEvent) GetEvent() isLifecycleEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetClockUpdated() *LocalCalendar {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_ClockUpdated); ok {
+			return x.ClockUpdated
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetEntropyProvided() *EntropyProvided {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_EntropyProvided); ok {
+			return x.EntropyProvided
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetSyncLifecycle() *SyncLifecycleAction {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_SyncLifecycle); ok {
+			return x.SyncLifecycle
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetNetworkChanged() *NetworkChangedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_NetworkChanged); ok {
+			return x.NetworkChanged
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetTimerFired() *TimerFiredEvent {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_TimerFired); ok {
+			return x.TimerFired
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetCacheBootstrapLoaded() *CacheBootstrapLoadedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_CacheBootstrapLoaded); ok {
+			return x.CacheBootstrapLoaded
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetCacheEventsLoaded() *CacheEventsLoadedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_CacheEventsLoaded); ok {
+			return x.CacheEventsLoaded
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetLocaleChanged() *LocaleChangedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_LocaleChanged); ok {
+			return x.LocaleChanged
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEvent) GetResolveNotificationTap() *ResolveNotificationTapAction {
+	if x != nil {
+		if x, ok := x.Event.(*LifecycleEvent_ResolveNotificationTap); ok {
+			return x.ResolveNotificationTap
+		}
+	}
+	return nil
+}
+
+type isLifecycleEvent_Event interface {
+	isLifecycleEvent_Event()
+}
+
+type LifecycleEvent_ClockUpdated struct {
+	ClockUpdated *LocalCalendar `protobuf:"bytes,1,opt,name=clock_updated,json=clockUpdated,proto3,oneof"`
+}
+
+type LifecycleEvent_EntropyProvided struct {
+	EntropyProvided *EntropyProvided `protobuf:"bytes,2,opt,name=entropy_provided,json=entropyProvided,proto3,oneof"`
+}
+
+type LifecycleEvent_SyncLifecycle struct {
+	SyncLifecycle *SyncLifecycleAction `protobuf:"bytes,3,opt,name=sync_lifecycle,json=syncLifecycle,proto3,oneof"`
+}
+
+type LifecycleEvent_NetworkChanged struct {
+	NetworkChanged *NetworkChangedEvent `protobuf:"bytes,4,opt,name=network_changed,json=networkChanged,proto3,oneof"`
+}
+
+type LifecycleEvent_TimerFired struct {
+	TimerFired *TimerFiredEvent `protobuf:"bytes,5,opt,name=timer_fired,json=timerFired,proto3,oneof"`
+}
+
+type LifecycleEvent_CacheBootstrapLoaded struct {
+	CacheBootstrapLoaded *CacheBootstrapLoadedEvent `protobuf:"bytes,6,opt,name=cache_bootstrap_loaded,json=cacheBootstrapLoaded,proto3,oneof"`
+}
+
+type LifecycleEvent_CacheEventsLoaded struct {
+	CacheEventsLoaded *CacheEventsLoadedEvent `protobuf:"bytes,7,opt,name=cache_events_loaded,json=cacheEventsLoaded,proto3,oneof"`
+}
+
+type LifecycleEvent_LocaleChanged struct {
+	LocaleChanged *LocaleChangedEvent `protobuf:"bytes,8,opt,name=locale_changed,json=localeChanged,proto3,oneof"`
+}
+
+type LifecycleEvent_ResolveNotificationTap struct {
+	ResolveNotificationTap *ResolveNotificationTapAction `protobuf:"bytes,9,opt,name=resolve_notification_tap,json=resolveNotificationTap,proto3,oneof"`
+}
+
+func (*LifecycleEvent_ClockUpdated) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_EntropyProvided) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_SyncLifecycle) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_NetworkChanged) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_TimerFired) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_CacheBootstrapLoaded) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_CacheEventsLoaded) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_LocaleChanged) isLifecycleEvent_Event() {}
+
+func (*LifecycleEvent_ResolveNotificationTap) isLifecycleEvent_Event() {}
+
+type NavigationEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*NavigationEvent_HomeSetScope
+	//	*NavigationEvent_HomeSetFilter
+	//	*NavigationEvent_HomeLoadMoreEnded
+	//	*NavigationEvent_HomeRetryLoad
+	//	*NavigationEvent_HomeSelectSession
+	//	*NavigationEvent_HomeResolveApproval
+	//	*NavigationEvent_HomeEditApprovalDeny
+	//	*NavigationEvent_HomeAnswerQuestion
+	//	*NavigationEvent_HomeRetryAttention
+	//	*NavigationEvent_HomeAbandonAttention
+	//	*NavigationEvent_ProjectSetSearch
+	//	*NavigationEvent_ProjectTogglePin
+	//	*NavigationEvent_ProjectToggleHide
+	//	*NavigationEvent_ProjectAdd
+	//	*NavigationEvent_ProjectLoadMoreEnded
+	//	*NavigationEvent_ProjectOpenDirPicker
+	//	*NavigationEvent_ProjectDirNavigate
+	//	*NavigationEvent_ProjectCloseDirPicker
+	//	*NavigationEvent_NewSessionOpen
+	//	*NavigationEvent_NewSessionClose
+	//	*NavigationEvent_NewSessionSelectProject
+	//	*NavigationEvent_NewSessionSelectMachine
+	//	*NavigationEvent_NewSessionSelectAgent
+	//	*NavigationEvent_NewSessionSelectModel
+	//	*NavigationEvent_NewSessionRetryModels
+	//	*NavigationEvent_NewSessionRetrySaveConfig
+	//	*NavigationEvent_NewSessionSubmit
+	//	*NavigationEvent_NewSessionAbandonStart
+	Event         isNavigationEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NavigationEvent) Reset() {
+	*x = NavigationEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NavigationEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NavigationEvent) ProtoMessage() {}
+
+func (x *NavigationEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NavigationEvent.ProtoReflect.Descriptor instead.
+func (*NavigationEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *NavigationEvent) GetEvent() isNavigationEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeSetScope() *HomeSetScopeAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeSetScope); ok {
+			return x.HomeSetScope
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeSetFilter() *HomeSetFilterAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeSetFilter); ok {
+			return x.HomeSetFilter
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeLoadMoreEnded() *HomeLoadMoreEndedAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeLoadMoreEnded); ok {
+			return x.HomeLoadMoreEnded
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeRetryLoad() *HomeRetryLoadAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeRetryLoad); ok {
+			return x.HomeRetryLoad
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeSelectSession() *HomeSelectSessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeSelectSession); ok {
+			return x.HomeSelectSession
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeResolveApproval() *HomeResolveApprovalAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeResolveApproval); ok {
+			return x.HomeResolveApproval
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeEditApprovalDeny() *HomeEditApprovalDenyAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeEditApprovalDeny); ok {
+			return x.HomeEditApprovalDeny
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeAnswerQuestion() *HomeAnswerQuestionAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeAnswerQuestion); ok {
+			return x.HomeAnswerQuestion
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeRetryAttention() *HomeRetryAttentionAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeRetryAttention); ok {
+			return x.HomeRetryAttention
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetHomeAbandonAttention() *HomeAbandonAttentionAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_HomeAbandonAttention); ok {
+			return x.HomeAbandonAttention
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectSetSearch() *ProjectSetSearchAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectSetSearch); ok {
+			return x.ProjectSetSearch
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectTogglePin() *ProjectKeyAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectTogglePin); ok {
+			return x.ProjectTogglePin
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectToggleHide() *ProjectKeyAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectToggleHide); ok {
+			return x.ProjectToggleHide
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectAdd() *ProjectAddAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectAdd); ok {
+			return x.ProjectAdd
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectLoadMoreEnded() *ProjectKeyAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectLoadMoreEnded); ok {
+			return x.ProjectLoadMoreEnded
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectOpenDirPicker() *DirPickerOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectOpenDirPicker); ok {
+			return x.ProjectOpenDirPicker
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectDirNavigate() *DirNavigateAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectDirNavigate); ok {
+			return x.ProjectDirNavigate
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetProjectCloseDirPicker() *DirPickerCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_ProjectCloseDirPicker); ok {
+			return x.ProjectCloseDirPicker
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionOpen() *NewSessionOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionOpen); ok {
+			return x.NewSessionOpen
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionClose() *NewSessionCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionClose); ok {
+			return x.NewSessionClose
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionSelectProject() *NewSessionSelectProjectAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionSelectProject); ok {
+			return x.NewSessionSelectProject
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionSelectMachine() *NewSessionSelectMachineAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionSelectMachine); ok {
+			return x.NewSessionSelectMachine
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionSelectAgent() *NewSessionSelectAgentAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionSelectAgent); ok {
+			return x.NewSessionSelectAgent
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionSelectModel() *NewSessionSelectModelAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionSelectModel); ok {
+			return x.NewSessionSelectModel
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionRetryModels() *NewSessionProjectAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionRetryModels); ok {
+			return x.NewSessionRetryModels
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionRetrySaveConfig() *NewSessionProjectAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionRetrySaveConfig); ok {
+			return x.NewSessionRetrySaveConfig
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionSubmit() *NewSessionSubmitAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionSubmit); ok {
+			return x.NewSessionSubmit
+		}
+	}
+	return nil
+}
+
+func (x *NavigationEvent) GetNewSessionAbandonStart() *NewSessionProjectAction {
+	if x != nil {
+		if x, ok := x.Event.(*NavigationEvent_NewSessionAbandonStart); ok {
+			return x.NewSessionAbandonStart
+		}
+	}
+	return nil
+}
+
+type isNavigationEvent_Event interface {
+	isNavigationEvent_Event()
+}
+
+type NavigationEvent_HomeSetScope struct {
+	HomeSetScope *HomeSetScopeAction `protobuf:"bytes,1,opt,name=home_set_scope,json=homeSetScope,proto3,oneof"`
+}
+
+type NavigationEvent_HomeSetFilter struct {
+	HomeSetFilter *HomeSetFilterAction `protobuf:"bytes,2,opt,name=home_set_filter,json=homeSetFilter,proto3,oneof"`
+}
+
+type NavigationEvent_HomeLoadMoreEnded struct {
+	HomeLoadMoreEnded *HomeLoadMoreEndedAction `protobuf:"bytes,3,opt,name=home_load_more_ended,json=homeLoadMoreEnded,proto3,oneof"`
+}
+
+type NavigationEvent_HomeRetryLoad struct {
+	HomeRetryLoad *HomeRetryLoadAction `protobuf:"bytes,4,opt,name=home_retry_load,json=homeRetryLoad,proto3,oneof"`
+}
+
+type NavigationEvent_HomeSelectSession struct {
+	HomeSelectSession *HomeSelectSessionAction `protobuf:"bytes,5,opt,name=home_select_session,json=homeSelectSession,proto3,oneof"`
+}
+
+type NavigationEvent_HomeResolveApproval struct {
+	HomeResolveApproval *HomeResolveApprovalAction `protobuf:"bytes,6,opt,name=home_resolve_approval,json=homeResolveApproval,proto3,oneof"`
+}
+
+type NavigationEvent_HomeEditApprovalDeny struct {
+	HomeEditApprovalDeny *HomeEditApprovalDenyAction `protobuf:"bytes,7,opt,name=home_edit_approval_deny,json=homeEditApprovalDeny,proto3,oneof"`
+}
+
+type NavigationEvent_HomeAnswerQuestion struct {
+	HomeAnswerQuestion *HomeAnswerQuestionAction `protobuf:"bytes,8,opt,name=home_answer_question,json=homeAnswerQuestion,proto3,oneof"`
+}
+
+type NavigationEvent_HomeRetryAttention struct {
+	HomeRetryAttention *HomeRetryAttentionAction `protobuf:"bytes,9,opt,name=home_retry_attention,json=homeRetryAttention,proto3,oneof"`
+}
+
+type NavigationEvent_HomeAbandonAttention struct {
+	HomeAbandonAttention *HomeAbandonAttentionAction `protobuf:"bytes,10,opt,name=home_abandon_attention,json=homeAbandonAttention,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectSetSearch struct {
+	ProjectSetSearch *ProjectSetSearchAction `protobuf:"bytes,11,opt,name=project_set_search,json=projectSetSearch,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectTogglePin struct {
+	ProjectTogglePin *ProjectKeyAction `protobuf:"bytes,12,opt,name=project_toggle_pin,json=projectTogglePin,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectToggleHide struct {
+	ProjectToggleHide *ProjectKeyAction `protobuf:"bytes,13,opt,name=project_toggle_hide,json=projectToggleHide,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectAdd struct {
+	ProjectAdd *ProjectAddAction `protobuf:"bytes,14,opt,name=project_add,json=projectAdd,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectLoadMoreEnded struct {
+	ProjectLoadMoreEnded *ProjectKeyAction `protobuf:"bytes,15,opt,name=project_load_more_ended,json=projectLoadMoreEnded,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectOpenDirPicker struct {
+	ProjectOpenDirPicker *DirPickerOpenAction `protobuf:"bytes,16,opt,name=project_open_dir_picker,json=projectOpenDirPicker,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectDirNavigate struct {
+	ProjectDirNavigate *DirNavigateAction `protobuf:"bytes,17,opt,name=project_dir_navigate,json=projectDirNavigate,proto3,oneof"`
+}
+
+type NavigationEvent_ProjectCloseDirPicker struct {
+	ProjectCloseDirPicker *DirPickerCloseAction `protobuf:"bytes,18,opt,name=project_close_dir_picker,json=projectCloseDirPicker,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionOpen struct {
+	NewSessionOpen *NewSessionOpenAction `protobuf:"bytes,19,opt,name=new_session_open,json=newSessionOpen,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionClose struct {
+	NewSessionClose *NewSessionCloseAction `protobuf:"bytes,20,opt,name=new_session_close,json=newSessionClose,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionSelectProject struct {
+	NewSessionSelectProject *NewSessionSelectProjectAction `protobuf:"bytes,21,opt,name=new_session_select_project,json=newSessionSelectProject,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionSelectMachine struct {
+	NewSessionSelectMachine *NewSessionSelectMachineAction `protobuf:"bytes,22,opt,name=new_session_select_machine,json=newSessionSelectMachine,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionSelectAgent struct {
+	NewSessionSelectAgent *NewSessionSelectAgentAction `protobuf:"bytes,23,opt,name=new_session_select_agent,json=newSessionSelectAgent,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionSelectModel struct {
+	NewSessionSelectModel *NewSessionSelectModelAction `protobuf:"bytes,24,opt,name=new_session_select_model,json=newSessionSelectModel,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionRetryModels struct {
+	NewSessionRetryModels *NewSessionProjectAction `protobuf:"bytes,25,opt,name=new_session_retry_models,json=newSessionRetryModels,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionRetrySaveConfig struct {
+	NewSessionRetrySaveConfig *NewSessionProjectAction `protobuf:"bytes,26,opt,name=new_session_retry_save_config,json=newSessionRetrySaveConfig,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionSubmit struct {
+	NewSessionSubmit *NewSessionSubmitAction `protobuf:"bytes,27,opt,name=new_session_submit,json=newSessionSubmit,proto3,oneof"`
+}
+
+type NavigationEvent_NewSessionAbandonStart struct {
+	NewSessionAbandonStart *NewSessionProjectAction `protobuf:"bytes,28,opt,name=new_session_abandon_start,json=newSessionAbandonStart,proto3,oneof"`
+}
+
+func (*NavigationEvent_HomeSetScope) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeSetFilter) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeLoadMoreEnded) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeRetryLoad) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeSelectSession) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeResolveApproval) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeEditApprovalDeny) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeAnswerQuestion) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeRetryAttention) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_HomeAbandonAttention) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectSetSearch) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectTogglePin) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectToggleHide) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectAdd) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectLoadMoreEnded) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectOpenDirPicker) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectDirNavigate) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_ProjectCloseDirPicker) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionOpen) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionClose) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionSelectProject) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionSelectMachine) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionSelectAgent) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionSelectModel) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionRetryModels) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionRetrySaveConfig) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionSubmit) isNavigationEvent_Event() {}
+
+func (*NavigationEvent_NewSessionAbandonStart) isNavigationEvent_Event() {}
+
+type SessionEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*SessionEvent_SessionWatch
+	//	*SessionEvent_FetchSession
+	//	*SessionEvent_SessionAbandonCommand
+	//	*SessionEvent_SessionOpen
+	//	*SessionEvent_SessionSetQuestionIndex
+	//	*SessionEvent_SessionLoadEarlier
+	//	*SessionEvent_SessionCancelTrayItem
+	//	*SessionEvent_SessionIgnoreTrayItem
+	//	*SessionEvent_SessionPromoteTrayItem
+	//	*SessionEvent_SessionRestoreTrayItem
+	//	*SessionEvent_SessionRetryTrayItem
+	//	*SessionEvent_SessionResumeTrayItem
+	//	*SessionEvent_SessionCancelAllPaused
+	//	*SessionEvent_SessionUndoCancel
+	//	*SessionEvent_SessionRetryLoad
+	//	*SessionEvent_SessionImageViewerOpen
+	//	*SessionEvent_SessionImageViewerNavigate
+	//	*SessionEvent_SessionImageViewerClose
+	//	*SessionEvent_SessionEditApprovalDeny
+	//	*SessionEvent_SessionResolveApproval
+	//	*SessionEvent_SessionToggleQuestionOption
+	//	*SessionEvent_SessionAnswerQuestion
+	//	*SessionEvent_SessionAnswerPlan
+	//	*SessionEvent_SessionSimpleCommand
+	//	*SessionEvent_SessionRename
+	//	*SessionEvent_SessionSetApprovalMode
+	//	*SessionEvent_SessionSetModel
+	//	*SessionEvent_SessionRetryCommand
+	Event         isSessionEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionEvent) Reset() {
+	*x = SessionEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionEvent) ProtoMessage() {}
+
+func (x *SessionEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionEvent.ProtoReflect.Descriptor instead.
+func (*SessionEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *SessionEvent) GetEvent() isSessionEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionWatch() *SessionWatchEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionWatch); ok {
+			return x.SessionWatch
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetFetchSession() *FetchSessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_FetchSession); ok {
+			return x.FetchSession
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionAbandonCommand() *SessionSlotAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionAbandonCommand); ok {
+			return x.SessionAbandonCommand
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionOpen() *SessionOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionOpen); ok {
+			return x.SessionOpen
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionSetQuestionIndex() *SessionQuestionStepAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionSetQuestionIndex); ok {
+			return x.SessionSetQuestionIndex
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionLoadEarlier() *SessionRefreshHistoryAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionLoadEarlier); ok {
+			return x.SessionLoadEarlier
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionCancelTrayItem() *SessionTrayItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionCancelTrayItem); ok {
+			return x.SessionCancelTrayItem
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionIgnoreTrayItem() *SessionTrayItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionIgnoreTrayItem); ok {
+			return x.SessionIgnoreTrayItem
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionPromoteTrayItem() *SessionTrayItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionPromoteTrayItem); ok {
+			return x.SessionPromoteTrayItem
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionRestoreTrayItem() *SessionTrayItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionRestoreTrayItem); ok {
+			return x.SessionRestoreTrayItem
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionRetryTrayItem() *SessionTrayItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionRetryTrayItem); ok {
+			return x.SessionRetryTrayItem
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionResumeTrayItem() *SessionTrayItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionResumeTrayItem); ok {
+			return x.SessionResumeTrayItem
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionCancelAllPaused() *SessionTraySessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionCancelAllPaused); ok {
+			return x.SessionCancelAllPaused
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionUndoCancel() *SessionTraySessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionUndoCancel); ok {
+			return x.SessionUndoCancel
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionRetryLoad() *SessionRetryLoadAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionRetryLoad); ok {
+			return x.SessionRetryLoad
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionImageViewerOpen() *SessionImageViewerOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionImageViewerOpen); ok {
+			return x.SessionImageViewerOpen
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionImageViewerNavigate() *SessionImageViewerNavigateAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionImageViewerNavigate); ok {
+			return x.SessionImageViewerNavigate
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionImageViewerClose() *SessionImageViewerCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionImageViewerClose); ok {
+			return x.SessionImageViewerClose
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionEditApprovalDeny() *SessionEditApprovalDenyAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionEditApprovalDeny); ok {
+			return x.SessionEditApprovalDeny
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionResolveApproval() *SessionResolveApprovalAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionResolveApproval); ok {
+			return x.SessionResolveApproval
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionToggleQuestionOption() *SessionToggleQuestionOptionAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionToggleQuestionOption); ok {
+			return x.SessionToggleQuestionOption
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionAnswerQuestion() *SessionAnswerQuestionAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionAnswerQuestion); ok {
+			return x.SessionAnswerQuestion
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionAnswerPlan() *SessionAnswerPlanAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionAnswerPlan); ok {
+			return x.SessionAnswerPlan
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionSimpleCommand() *SessionSimpleCommandAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionSimpleCommand); ok {
+			return x.SessionSimpleCommand
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionRename() *SessionRenameAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionRename); ok {
+			return x.SessionRename
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionSetApprovalMode() *SessionSetApprovalModeAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionSetApprovalMode); ok {
+			return x.SessionSetApprovalMode
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionSetModel() *SessionSetModelAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionSetModel); ok {
+			return x.SessionSetModel
+		}
+	}
+	return nil
+}
+
+func (x *SessionEvent) GetSessionRetryCommand() *SessionRetryCommandAction {
+	if x != nil {
+		if x, ok := x.Event.(*SessionEvent_SessionRetryCommand); ok {
+			return x.SessionRetryCommand
+		}
+	}
+	return nil
+}
+
+type isSessionEvent_Event interface {
+	isSessionEvent_Event()
+}
+
+type SessionEvent_SessionWatch struct {
+	SessionWatch *SessionWatchEvent `protobuf:"bytes,1,opt,name=session_watch,json=sessionWatch,proto3,oneof"`
+}
+
+type SessionEvent_FetchSession struct {
+	FetchSession *FetchSessionAction `protobuf:"bytes,2,opt,name=fetch_session,json=fetchSession,proto3,oneof"`
+}
+
+type SessionEvent_SessionAbandonCommand struct {
+	SessionAbandonCommand *SessionSlotAction `protobuf:"bytes,3,opt,name=session_abandon_command,json=sessionAbandonCommand,proto3,oneof"`
+}
+
+type SessionEvent_SessionOpen struct {
+	SessionOpen *SessionOpenAction `protobuf:"bytes,4,opt,name=session_open,json=sessionOpen,proto3,oneof"`
+}
+
+type SessionEvent_SessionSetQuestionIndex struct {
+	SessionSetQuestionIndex *SessionQuestionStepAction `protobuf:"bytes,5,opt,name=session_set_question_index,json=sessionSetQuestionIndex,proto3,oneof"`
+}
+
+type SessionEvent_SessionLoadEarlier struct {
+	SessionLoadEarlier *SessionRefreshHistoryAction `protobuf:"bytes,6,opt,name=session_load_earlier,json=sessionLoadEarlier,proto3,oneof"`
+}
+
+type SessionEvent_SessionCancelTrayItem struct {
+	SessionCancelTrayItem *SessionTrayItemAction `protobuf:"bytes,7,opt,name=session_cancel_tray_item,json=sessionCancelTrayItem,proto3,oneof"`
+}
+
+type SessionEvent_SessionIgnoreTrayItem struct {
+	SessionIgnoreTrayItem *SessionTrayItemAction `protobuf:"bytes,8,opt,name=session_ignore_tray_item,json=sessionIgnoreTrayItem,proto3,oneof"`
+}
+
+type SessionEvent_SessionPromoteTrayItem struct {
+	SessionPromoteTrayItem *SessionTrayItemAction `protobuf:"bytes,9,opt,name=session_promote_tray_item,json=sessionPromoteTrayItem,proto3,oneof"`
+}
+
+type SessionEvent_SessionRestoreTrayItem struct {
+	SessionRestoreTrayItem *SessionTrayItemAction `protobuf:"bytes,10,opt,name=session_restore_tray_item,json=sessionRestoreTrayItem,proto3,oneof"`
+}
+
+type SessionEvent_SessionRetryTrayItem struct {
+	SessionRetryTrayItem *SessionTrayItemAction `protobuf:"bytes,11,opt,name=session_retry_tray_item,json=sessionRetryTrayItem,proto3,oneof"`
+}
+
+type SessionEvent_SessionResumeTrayItem struct {
+	SessionResumeTrayItem *SessionTrayItemAction `protobuf:"bytes,12,opt,name=session_resume_tray_item,json=sessionResumeTrayItem,proto3,oneof"`
+}
+
+type SessionEvent_SessionCancelAllPaused struct {
+	SessionCancelAllPaused *SessionTraySessionAction `protobuf:"bytes,13,opt,name=session_cancel_all_paused,json=sessionCancelAllPaused,proto3,oneof"`
+}
+
+type SessionEvent_SessionUndoCancel struct {
+	SessionUndoCancel *SessionTraySessionAction `protobuf:"bytes,14,opt,name=session_undo_cancel,json=sessionUndoCancel,proto3,oneof"`
+}
+
+type SessionEvent_SessionRetryLoad struct {
+	SessionRetryLoad *SessionRetryLoadAction `protobuf:"bytes,15,opt,name=session_retry_load,json=sessionRetryLoad,proto3,oneof"`
+}
+
+type SessionEvent_SessionImageViewerOpen struct {
+	SessionImageViewerOpen *SessionImageViewerOpenAction `protobuf:"bytes,16,opt,name=session_image_viewer_open,json=sessionImageViewerOpen,proto3,oneof"`
+}
+
+type SessionEvent_SessionImageViewerNavigate struct {
+	SessionImageViewerNavigate *SessionImageViewerNavigateAction `protobuf:"bytes,17,opt,name=session_image_viewer_navigate,json=sessionImageViewerNavigate,proto3,oneof"`
+}
+
+type SessionEvent_SessionImageViewerClose struct {
+	SessionImageViewerClose *SessionImageViewerCloseAction `protobuf:"bytes,18,opt,name=session_image_viewer_close,json=sessionImageViewerClose,proto3,oneof"`
+}
+
+type SessionEvent_SessionEditApprovalDeny struct {
+	SessionEditApprovalDeny *SessionEditApprovalDenyAction `protobuf:"bytes,19,opt,name=session_edit_approval_deny,json=sessionEditApprovalDeny,proto3,oneof"`
+}
+
+type SessionEvent_SessionResolveApproval struct {
+	SessionResolveApproval *SessionResolveApprovalAction `protobuf:"bytes,20,opt,name=session_resolve_approval,json=sessionResolveApproval,proto3,oneof"`
+}
+
+type SessionEvent_SessionToggleQuestionOption struct {
+	SessionToggleQuestionOption *SessionToggleQuestionOptionAction `protobuf:"bytes,21,opt,name=session_toggle_question_option,json=sessionToggleQuestionOption,proto3,oneof"`
+}
+
+type SessionEvent_SessionAnswerQuestion struct {
+	SessionAnswerQuestion *SessionAnswerQuestionAction `protobuf:"bytes,22,opt,name=session_answer_question,json=sessionAnswerQuestion,proto3,oneof"`
+}
+
+type SessionEvent_SessionAnswerPlan struct {
+	SessionAnswerPlan *SessionAnswerPlanAction `protobuf:"bytes,23,opt,name=session_answer_plan,json=sessionAnswerPlan,proto3,oneof"`
+}
+
+type SessionEvent_SessionSimpleCommand struct {
+	SessionSimpleCommand *SessionSimpleCommandAction `protobuf:"bytes,24,opt,name=session_simple_command,json=sessionSimpleCommand,proto3,oneof"`
+}
+
+type SessionEvent_SessionRename struct {
+	SessionRename *SessionRenameAction `protobuf:"bytes,25,opt,name=session_rename,json=sessionRename,proto3,oneof"`
+}
+
+type SessionEvent_SessionSetApprovalMode struct {
+	SessionSetApprovalMode *SessionSetApprovalModeAction `protobuf:"bytes,26,opt,name=session_set_approval_mode,json=sessionSetApprovalMode,proto3,oneof"`
+}
+
+type SessionEvent_SessionSetModel struct {
+	SessionSetModel *SessionSetModelAction `protobuf:"bytes,27,opt,name=session_set_model,json=sessionSetModel,proto3,oneof"`
+}
+
+type SessionEvent_SessionRetryCommand struct {
+	SessionRetryCommand *SessionRetryCommandAction `protobuf:"bytes,28,opt,name=session_retry_command,json=sessionRetryCommand,proto3,oneof"`
+}
+
+func (*SessionEvent_SessionWatch) isSessionEvent_Event() {}
+
+func (*SessionEvent_FetchSession) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionAbandonCommand) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionOpen) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionSetQuestionIndex) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionLoadEarlier) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionCancelTrayItem) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionIgnoreTrayItem) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionPromoteTrayItem) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionRestoreTrayItem) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionRetryTrayItem) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionResumeTrayItem) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionCancelAllPaused) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionUndoCancel) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionRetryLoad) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionImageViewerOpen) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionImageViewerNavigate) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionImageViewerClose) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionEditApprovalDeny) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionResolveApproval) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionToggleQuestionOption) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionAnswerQuestion) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionAnswerPlan) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionSimpleCommand) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionRename) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionSetApprovalMode) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionSetModel) isSessionEvent_Event() {}
+
+func (*SessionEvent_SessionRetryCommand) isSessionEvent_Event() {}
+
+type MediaEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*MediaEvent_SessionFetchImage
+	//	*MediaEvent_SharedFileConfig
+	//	*MediaEvent_SharedFileLocalScanned
+	//	*MediaEvent_SharedFileStartDownload
+	//	*MediaEvent_SharedFilePauseDownload
+	//	*MediaEvent_SharedFileCancelDownload
+	//	*MediaEvent_SharedFileDeleteLocal
+	//	*MediaEvent_SharedFileSetVisibleSession
+	//	*MediaEvent_SharedFileForgetSession
+	//	*MediaEvent_SharedFileDurationProbed
+	//	*MediaEvent_SharedFileLocalMissing
+	//	*MediaEvent_SharedFileClearAll
+	//	*MediaEvent_SharedFileDiskInspected
+	//	*MediaEvent_SharedFileWriteChunkResult
+	//	*MediaEvent_SharedFileVerifyAndCommitResult
+	//	*MediaEvent_AttachmentConfig
+	//	*MediaEvent_DraftStorageListed
+	//	*MediaEvent_DraftStorageReadResult
+	//	*MediaEvent_DraftStorageWriteResult
+	//	*MediaEvent_DraftOpen
+	//	*MediaEvent_DraftSetText
+	//	*MediaEvent_DraftSetTargetMachine
+	//	*MediaEvent_DraftReserveSlots
+	//	*MediaEvent_DraftReleaseSlots
+	//	*MediaEvent_DraftAddItems
+	//	*MediaEvent_DraftRemoveItem
+	//	*MediaEvent_DraftRetryItem
+	//	*MediaEvent_DraftSetOriginal
+	//	*MediaEvent_DraftClear
+	//	*MediaEvent_DraftForgetSession
+	//	*MediaEvent_DraftClearAll
+	//	*MediaEvent_DraftDismissNotice
+	//	*MediaEvent_AttachmentPauseUpload
+	//	*MediaEvent_AttachmentResumeUpload
+	//	*MediaEvent_AttachmentPrepareImageResult
+	//	*MediaEvent_AttachmentHashFileResult
+	//	*MediaEvent_AttachmentReadChunkResult
+	//	*MediaEvent_DraftSendSession
+	//	*MediaEvent_DraftPutBackInput
+	//	*MediaEvent_DraftImageViewerOpen
+	//	*MediaEvent_DraftImageViewerNavigate
+	//	*MediaEvent_DraftImageViewerClose
+	//	*MediaEvent_DraftAppendText
+	Event         isMediaEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MediaEvent) Reset() {
+	*x = MediaEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MediaEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MediaEvent) ProtoMessage() {}
+
+func (x *MediaEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MediaEvent.ProtoReflect.Descriptor instead.
+func (*MediaEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *MediaEvent) GetEvent() isMediaEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSessionFetchImage() *SessionFetchImageAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SessionFetchImage); ok {
+			return x.SessionFetchImage
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileConfig() *SharedFileConfigEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileConfig); ok {
+			return x.SharedFileConfig
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileLocalScanned() *SharedFileLocalScannedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileLocalScanned); ok {
+			return x.SharedFileLocalScanned
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileStartDownload() *SharedFileStartDownloadAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileStartDownload); ok {
+			return x.SharedFileStartDownload
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFilePauseDownload() *SharedFilePauseDownloadAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFilePauseDownload); ok {
+			return x.SharedFilePauseDownload
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileCancelDownload() *SharedFileCancelDownloadAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileCancelDownload); ok {
+			return x.SharedFileCancelDownload
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileDeleteLocal() *SharedFileDeleteLocalAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileDeleteLocal); ok {
+			return x.SharedFileDeleteLocal
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileSetVisibleSession() *SharedFileSetVisibleSessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileSetVisibleSession); ok {
+			return x.SharedFileSetVisibleSession
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileForgetSession() *SharedFileForgetSessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileForgetSession); ok {
+			return x.SharedFileForgetSession
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileDurationProbed() *SharedFileDurationProbedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileDurationProbed); ok {
+			return x.SharedFileDurationProbed
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileLocalMissing() *SharedFileLocalMissingEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileLocalMissing); ok {
+			return x.SharedFileLocalMissing
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileClearAll() *SharedFileClearAllAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileClearAll); ok {
+			return x.SharedFileClearAll
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileDiskInspected() *SharedFileDiskInspectedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileDiskInspected); ok {
+			return x.SharedFileDiskInspected
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileWriteChunkResult() *SharedFileWriteChunkResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileWriteChunkResult); ok {
+			return x.SharedFileWriteChunkResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetSharedFileVerifyAndCommitResult() *SharedFileVerifyAndCommitResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_SharedFileVerifyAndCommitResult); ok {
+			return x.SharedFileVerifyAndCommitResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetAttachmentConfig() *AttachmentConfigEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_AttachmentConfig); ok {
+			return x.AttachmentConfig
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftStorageListed() *DraftStorageListedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftStorageListed); ok {
+			return x.DraftStorageListed
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftStorageReadResult() *DraftStorageReadResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftStorageReadResult); ok {
+			return x.DraftStorageReadResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftStorageWriteResult() *DraftStorageWriteResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftStorageWriteResult); ok {
+			return x.DraftStorageWriteResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftOpen() *DraftOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftOpen); ok {
+			return x.DraftOpen
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftSetText() *DraftSetTextAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftSetText); ok {
+			return x.DraftSetText
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftSetTargetMachine() *DraftSetTargetMachineAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftSetTargetMachine); ok {
+			return x.DraftSetTargetMachine
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftReserveSlots() *DraftReserveSlotsAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftReserveSlots); ok {
+			return x.DraftReserveSlots
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftReleaseSlots() *DraftReleaseSlotsAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftReleaseSlots); ok {
+			return x.DraftReleaseSlots
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftAddItems() *DraftAddItemsAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftAddItems); ok {
+			return x.DraftAddItems
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftRemoveItem() *DraftRemoveItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftRemoveItem); ok {
+			return x.DraftRemoveItem
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftRetryItem() *DraftRetryItemAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftRetryItem); ok {
+			return x.DraftRetryItem
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftSetOriginal() *DraftSetOriginalAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftSetOriginal); ok {
+			return x.DraftSetOriginal
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftClear() *DraftClearAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftClear); ok {
+			return x.DraftClear
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftForgetSession() *DraftForgetSessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftForgetSession); ok {
+			return x.DraftForgetSession
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftClearAll() *DraftClearAllAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftClearAll); ok {
+			return x.DraftClearAll
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftDismissNotice() *DraftDismissNoticeAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftDismissNotice); ok {
+			return x.DraftDismissNotice
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetAttachmentPauseUpload() *AttachmentPauseUploadAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_AttachmentPauseUpload); ok {
+			return x.AttachmentPauseUpload
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetAttachmentResumeUpload() *AttachmentResumeUploadAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_AttachmentResumeUpload); ok {
+			return x.AttachmentResumeUpload
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetAttachmentPrepareImageResult() *AttachmentPrepareImageResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_AttachmentPrepareImageResult); ok {
+			return x.AttachmentPrepareImageResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetAttachmentHashFileResult() *AttachmentHashFileResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_AttachmentHashFileResult); ok {
+			return x.AttachmentHashFileResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetAttachmentReadChunkResult() *AttachmentReadChunkResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_AttachmentReadChunkResult); ok {
+			return x.AttachmentReadChunkResult
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftSendSession() *DraftSendSessionAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftSendSession); ok {
+			return x.DraftSendSession
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftPutBackInput() *DraftPutBackInputAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftPutBackInput); ok {
+			return x.DraftPutBackInput
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftImageViewerOpen() *DraftImageViewerOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftImageViewerOpen); ok {
+			return x.DraftImageViewerOpen
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftImageViewerNavigate() *DraftImageViewerNavigateAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftImageViewerNavigate); ok {
+			return x.DraftImageViewerNavigate
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftImageViewerClose() *DraftImageViewerCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftImageViewerClose); ok {
+			return x.DraftImageViewerClose
+		}
+	}
+	return nil
+}
+
+func (x *MediaEvent) GetDraftAppendText() *DraftAppendTextAction {
+	if x != nil {
+		if x, ok := x.Event.(*MediaEvent_DraftAppendText); ok {
+			return x.DraftAppendText
+		}
+	}
+	return nil
+}
+
+type isMediaEvent_Event interface {
+	isMediaEvent_Event()
+}
+
+type MediaEvent_SessionFetchImage struct {
+	SessionFetchImage *SessionFetchImageAction `protobuf:"bytes,1,opt,name=session_fetch_image,json=sessionFetchImage,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileConfig struct {
+	SharedFileConfig *SharedFileConfigEvent `protobuf:"bytes,2,opt,name=shared_file_config,json=sharedFileConfig,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileLocalScanned struct {
+	SharedFileLocalScanned *SharedFileLocalScannedEvent `protobuf:"bytes,3,opt,name=shared_file_local_scanned,json=sharedFileLocalScanned,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileStartDownload struct {
+	SharedFileStartDownload *SharedFileStartDownloadAction `protobuf:"bytes,4,opt,name=shared_file_start_download,json=sharedFileStartDownload,proto3,oneof"`
+}
+
+type MediaEvent_SharedFilePauseDownload struct {
+	SharedFilePauseDownload *SharedFilePauseDownloadAction `protobuf:"bytes,5,opt,name=shared_file_pause_download,json=sharedFilePauseDownload,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileCancelDownload struct {
+	SharedFileCancelDownload *SharedFileCancelDownloadAction `protobuf:"bytes,6,opt,name=shared_file_cancel_download,json=sharedFileCancelDownload,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileDeleteLocal struct {
+	SharedFileDeleteLocal *SharedFileDeleteLocalAction `protobuf:"bytes,7,opt,name=shared_file_delete_local,json=sharedFileDeleteLocal,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileSetVisibleSession struct {
+	SharedFileSetVisibleSession *SharedFileSetVisibleSessionAction `protobuf:"bytes,8,opt,name=shared_file_set_visible_session,json=sharedFileSetVisibleSession,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileForgetSession struct {
+	SharedFileForgetSession *SharedFileForgetSessionAction `protobuf:"bytes,9,opt,name=shared_file_forget_session,json=sharedFileForgetSession,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileDurationProbed struct {
+	SharedFileDurationProbed *SharedFileDurationProbedEvent `protobuf:"bytes,10,opt,name=shared_file_duration_probed,json=sharedFileDurationProbed,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileLocalMissing struct {
+	SharedFileLocalMissing *SharedFileLocalMissingEvent `protobuf:"bytes,11,opt,name=shared_file_local_missing,json=sharedFileLocalMissing,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileClearAll struct {
+	SharedFileClearAll *SharedFileClearAllAction `protobuf:"bytes,12,opt,name=shared_file_clear_all,json=sharedFileClearAll,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileDiskInspected struct {
+	SharedFileDiskInspected *SharedFileDiskInspectedEvent `protobuf:"bytes,13,opt,name=shared_file_disk_inspected,json=sharedFileDiskInspected,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileWriteChunkResult struct {
+	SharedFileWriteChunkResult *SharedFileWriteChunkResultEvent `protobuf:"bytes,14,opt,name=shared_file_write_chunk_result,json=sharedFileWriteChunkResult,proto3,oneof"`
+}
+
+type MediaEvent_SharedFileVerifyAndCommitResult struct {
+	SharedFileVerifyAndCommitResult *SharedFileVerifyAndCommitResultEvent `protobuf:"bytes,15,opt,name=shared_file_verify_and_commit_result,json=sharedFileVerifyAndCommitResult,proto3,oneof"`
+}
+
+type MediaEvent_AttachmentConfig struct {
+	AttachmentConfig *AttachmentConfigEvent `protobuf:"bytes,16,opt,name=attachment_config,json=attachmentConfig,proto3,oneof"`
+}
+
+type MediaEvent_DraftStorageListed struct {
+	DraftStorageListed *DraftStorageListedEvent `protobuf:"bytes,17,opt,name=draft_storage_listed,json=draftStorageListed,proto3,oneof"`
+}
+
+type MediaEvent_DraftStorageReadResult struct {
+	DraftStorageReadResult *DraftStorageReadResultEvent `protobuf:"bytes,18,opt,name=draft_storage_read_result,json=draftStorageReadResult,proto3,oneof"`
+}
+
+type MediaEvent_DraftStorageWriteResult struct {
+	DraftStorageWriteResult *DraftStorageWriteResultEvent `protobuf:"bytes,19,opt,name=draft_storage_write_result,json=draftStorageWriteResult,proto3,oneof"`
+}
+
+type MediaEvent_DraftOpen struct {
+	DraftOpen *DraftOpenAction `protobuf:"bytes,20,opt,name=draft_open,json=draftOpen,proto3,oneof"`
+}
+
+type MediaEvent_DraftSetText struct {
+	DraftSetText *DraftSetTextAction `protobuf:"bytes,21,opt,name=draft_set_text,json=draftSetText,proto3,oneof"`
+}
+
+type MediaEvent_DraftSetTargetMachine struct {
+	DraftSetTargetMachine *DraftSetTargetMachineAction `protobuf:"bytes,22,opt,name=draft_set_target_machine,json=draftSetTargetMachine,proto3,oneof"`
+}
+
+type MediaEvent_DraftReserveSlots struct {
+	DraftReserveSlots *DraftReserveSlotsAction `protobuf:"bytes,23,opt,name=draft_reserve_slots,json=draftReserveSlots,proto3,oneof"`
+}
+
+type MediaEvent_DraftReleaseSlots struct {
+	DraftReleaseSlots *DraftReleaseSlotsAction `protobuf:"bytes,24,opt,name=draft_release_slots,json=draftReleaseSlots,proto3,oneof"`
+}
+
+type MediaEvent_DraftAddItems struct {
+	DraftAddItems *DraftAddItemsAction `protobuf:"bytes,25,opt,name=draft_add_items,json=draftAddItems,proto3,oneof"`
+}
+
+type MediaEvent_DraftRemoveItem struct {
+	DraftRemoveItem *DraftRemoveItemAction `protobuf:"bytes,26,opt,name=draft_remove_item,json=draftRemoveItem,proto3,oneof"`
+}
+
+type MediaEvent_DraftRetryItem struct {
+	DraftRetryItem *DraftRetryItemAction `protobuf:"bytes,27,opt,name=draft_retry_item,json=draftRetryItem,proto3,oneof"`
+}
+
+type MediaEvent_DraftSetOriginal struct {
+	DraftSetOriginal *DraftSetOriginalAction `protobuf:"bytes,28,opt,name=draft_set_original,json=draftSetOriginal,proto3,oneof"`
+}
+
+type MediaEvent_DraftClear struct {
+	DraftClear *DraftClearAction `protobuf:"bytes,29,opt,name=draft_clear,json=draftClear,proto3,oneof"`
+}
+
+type MediaEvent_DraftForgetSession struct {
+	DraftForgetSession *DraftForgetSessionAction `protobuf:"bytes,30,opt,name=draft_forget_session,json=draftForgetSession,proto3,oneof"`
+}
+
+type MediaEvent_DraftClearAll struct {
+	DraftClearAll *DraftClearAllAction `protobuf:"bytes,31,opt,name=draft_clear_all,json=draftClearAll,proto3,oneof"`
+}
+
+type MediaEvent_DraftDismissNotice struct {
+	DraftDismissNotice *DraftDismissNoticeAction `protobuf:"bytes,32,opt,name=draft_dismiss_notice,json=draftDismissNotice,proto3,oneof"`
+}
+
+type MediaEvent_AttachmentPauseUpload struct {
+	AttachmentPauseUpload *AttachmentPauseUploadAction `protobuf:"bytes,33,opt,name=attachment_pause_upload,json=attachmentPauseUpload,proto3,oneof"`
+}
+
+type MediaEvent_AttachmentResumeUpload struct {
+	AttachmentResumeUpload *AttachmentResumeUploadAction `protobuf:"bytes,34,opt,name=attachment_resume_upload,json=attachmentResumeUpload,proto3,oneof"`
+}
+
+type MediaEvent_AttachmentPrepareImageResult struct {
+	AttachmentPrepareImageResult *AttachmentPrepareImageResultEvent `protobuf:"bytes,35,opt,name=attachment_prepare_image_result,json=attachmentPrepareImageResult,proto3,oneof"`
+}
+
+type MediaEvent_AttachmentHashFileResult struct {
+	AttachmentHashFileResult *AttachmentHashFileResultEvent `protobuf:"bytes,36,opt,name=attachment_hash_file_result,json=attachmentHashFileResult,proto3,oneof"`
+}
+
+type MediaEvent_AttachmentReadChunkResult struct {
+	AttachmentReadChunkResult *AttachmentReadChunkResultEvent `protobuf:"bytes,37,opt,name=attachment_read_chunk_result,json=attachmentReadChunkResult,proto3,oneof"`
+}
+
+type MediaEvent_DraftSendSession struct {
+	DraftSendSession *DraftSendSessionAction `protobuf:"bytes,38,opt,name=draft_send_session,json=draftSendSession,proto3,oneof"`
+}
+
+type MediaEvent_DraftPutBackInput struct {
+	DraftPutBackInput *DraftPutBackInputAction `protobuf:"bytes,39,opt,name=draft_put_back_input,json=draftPutBackInput,proto3,oneof"`
+}
+
+type MediaEvent_DraftImageViewerOpen struct {
+	DraftImageViewerOpen *DraftImageViewerOpenAction `protobuf:"bytes,40,opt,name=draft_image_viewer_open,json=draftImageViewerOpen,proto3,oneof"`
+}
+
+type MediaEvent_DraftImageViewerNavigate struct {
+	DraftImageViewerNavigate *DraftImageViewerNavigateAction `protobuf:"bytes,41,opt,name=draft_image_viewer_navigate,json=draftImageViewerNavigate,proto3,oneof"`
+}
+
+type MediaEvent_DraftImageViewerClose struct {
+	DraftImageViewerClose *DraftImageViewerCloseAction `protobuf:"bytes,42,opt,name=draft_image_viewer_close,json=draftImageViewerClose,proto3,oneof"`
+}
+
+type MediaEvent_DraftAppendText struct {
+	DraftAppendText *DraftAppendTextAction `protobuf:"bytes,43,opt,name=draft_append_text,json=draftAppendText,proto3,oneof"`
+}
+
+func (*MediaEvent_SessionFetchImage) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileConfig) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileLocalScanned) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileStartDownload) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFilePauseDownload) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileCancelDownload) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileDeleteLocal) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileSetVisibleSession) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileForgetSession) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileDurationProbed) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileLocalMissing) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileClearAll) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileDiskInspected) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileWriteChunkResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_SharedFileVerifyAndCommitResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_AttachmentConfig) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftStorageListed) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftStorageReadResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftStorageWriteResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftOpen) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftSetText) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftSetTargetMachine) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftReserveSlots) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftReleaseSlots) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftAddItems) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftRemoveItem) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftRetryItem) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftSetOriginal) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftClear) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftForgetSession) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftClearAll) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftDismissNotice) isMediaEvent_Event() {}
+
+func (*MediaEvent_AttachmentPauseUpload) isMediaEvent_Event() {}
+
+func (*MediaEvent_AttachmentResumeUpload) isMediaEvent_Event() {}
+
+func (*MediaEvent_AttachmentPrepareImageResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_AttachmentHashFileResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_AttachmentReadChunkResult) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftSendSession) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftPutBackInput) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftImageViewerOpen) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftImageViewerNavigate) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftImageViewerClose) isMediaEvent_Event() {}
+
+func (*MediaEvent_DraftAppendText) isMediaEvent_Event() {}
+
+type ScheduleEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*ScheduleEvent_ScheduleCacheLoaded
+	//	*ScheduleEvent_ScheduleCacheWritten
+	//	*ScheduleEvent_ScheduleSeenLoaded
+	//	*ScheduleEvent_ScheduleLocalContext
+	//	*ScheduleEvent_ScheduleRefresh
+	//	*ScheduleEvent_ScheduleSetVisibleSession
+	//	*ScheduleEvent_ScheduleListOpen
+	//	*ScheduleEvent_ScheduleSelectTask
+	//	*ScheduleEvent_ScheduleToggleEnded
+	//	*ScheduleEvent_ScheduleMarkRead
+	//	*ScheduleEvent_ScheduleMarkUnread
+	//	*ScheduleEvent_ScheduleDetailOpen
+	//	*ScheduleEvent_ScheduleDetailHide
+	//	*ScheduleEvent_ScheduleDetailClose
+	//	*ScheduleEvent_ScheduleDetailShowLatestResult
+	//	*ScheduleEvent_ScheduleDetailToggleQuietGroup
+	//	*ScheduleEvent_ScheduleDetailShowAllRuns
+	//	*ScheduleEvent_ScheduleDetailOpenRun
+	//	*ScheduleEvent_ScheduleOperate
+	//	*ScheduleEvent_ScheduleRename
+	//	*ScheduleEvent_ScheduleSetNotify
+	//	*ScheduleEvent_ScheduleUpdateMessage
+	//	*ScheduleEvent_ScheduleAbandonMutation
+	//	*ScheduleEvent_ScheduleRetryMutation
+	//	*ScheduleEvent_ScheduleFormOpen
+	//	*ScheduleEvent_ScheduleFormClose
+	//	*ScheduleEvent_ScheduleFormSetMessage
+	//	*ScheduleEvent_ScheduleFormSetTitle
+	//	*ScheduleEvent_ScheduleFormSetNotify
+	//	*ScheduleEvent_ScheduleFormSelectProject
+	//	*ScheduleEvent_ScheduleFormSelectMachine
+	//	*ScheduleEvent_ScheduleFormSelectAgent
+	//	*ScheduleEvent_ScheduleFormSelectModel
+	//	*ScheduleEvent_ScheduleFormUpdateTiming
+	//	*ScheduleEvent_ScheduleFormSubmit
+	//	*ScheduleEvent_ScheduleFormRetryModels
+	Event         isScheduleEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleEvent) Reset() {
+	*x = ScheduleEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleEvent) ProtoMessage() {}
+
+func (x *ScheduleEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleEvent.ProtoReflect.Descriptor instead.
+func (*ScheduleEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ScheduleEvent) GetEvent() isScheduleEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleCacheLoaded() *ScheduleCacheLoadedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleCacheLoaded); ok {
+			return x.ScheduleCacheLoaded
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleCacheWritten() *ScheduleCacheWrittenEvent {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleCacheWritten); ok {
+			return x.ScheduleCacheWritten
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleSeenLoaded() *ScheduleSeenLoadedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleSeenLoaded); ok {
+			return x.ScheduleSeenLoaded
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleLocalContext() *ScheduleLocalContextEvent {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleLocalContext); ok {
+			return x.ScheduleLocalContext
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleRefresh() *ScheduleStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleRefresh); ok {
+			return x.ScheduleRefresh
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleSetVisibleSession() *ScheduleStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleSetVisibleSession); ok {
+			return x.ScheduleSetVisibleSession
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleListOpen() *ScheduleBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleListOpen); ok {
+			return x.ScheduleListOpen
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleSelectTask() *ScheduleTaskRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleSelectTask); ok {
+			return x.ScheduleSelectTask
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleToggleEnded() *ScheduleBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleToggleEnded); ok {
+			return x.ScheduleToggleEnded
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleMarkRead() *ScheduleMarkReadAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleMarkRead); ok {
+			return x.ScheduleMarkRead
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleMarkUnread() *ScheduleTaskBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleMarkUnread); ok {
+			return x.ScheduleMarkUnread
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailOpen() *ScheduleTaskRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailOpen); ok {
+			return x.ScheduleDetailOpen
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailHide() *ScheduleTaskRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailHide); ok {
+			return x.ScheduleDetailHide
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailClose() *ScheduleTaskRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailClose); ok {
+			return x.ScheduleDetailClose
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailShowLatestResult() *ScheduleTaskRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailShowLatestResult); ok {
+			return x.ScheduleDetailShowLatestResult
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailToggleQuietGroup() *ScheduleTaskStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailToggleQuietGroup); ok {
+			return x.ScheduleDetailToggleQuietGroup
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailShowAllRuns() *ScheduleTaskBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailShowAllRuns); ok {
+			return x.ScheduleDetailShowAllRuns
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleDetailOpenRun() *ScheduleTaskStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleDetailOpenRun); ok {
+			return x.ScheduleDetailOpenRun
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleOperate() *ScheduleOperateAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleOperate); ok {
+			return x.ScheduleOperate
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleRename() *ScheduleTaskStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleRename); ok {
+			return x.ScheduleRename
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleSetNotify() *ScheduleTaskBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleSetNotify); ok {
+			return x.ScheduleSetNotify
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleUpdateMessage() *ScheduleTaskStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleUpdateMessage); ok {
+			return x.ScheduleUpdateMessage
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleAbandonMutation() *ScheduleMutationRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleAbandonMutation); ok {
+			return x.ScheduleAbandonMutation
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleRetryMutation() *ScheduleMutationRef {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleRetryMutation); ok {
+			return x.ScheduleRetryMutation
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormOpen() *ScheduleFormOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormOpen); ok {
+			return x.ScheduleFormOpen
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormClose() *ScheduleFormBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormClose); ok {
+			return x.ScheduleFormClose
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSetMessage() *ScheduleFormStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSetMessage); ok {
+			return x.ScheduleFormSetMessage
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSetTitle() *ScheduleFormStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSetTitle); ok {
+			return x.ScheduleFormSetTitle
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSetNotify() *ScheduleFormBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSetNotify); ok {
+			return x.ScheduleFormSetNotify
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSelectProject() *ScheduleFormSelectProjectAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSelectProject); ok {
+			return x.ScheduleFormSelectProject
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSelectMachine() *ScheduleFormStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSelectMachine); ok {
+			return x.ScheduleFormSelectMachine
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSelectAgent() *ScheduleFormSelectAgentAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSelectAgent); ok {
+			return x.ScheduleFormSelectAgent
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSelectModel() *ScheduleFormSelectModelAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSelectModel); ok {
+			return x.ScheduleFormSelectModel
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormUpdateTiming() *ScheduleFormUpdateTimingAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormUpdateTiming); ok {
+			return x.ScheduleFormUpdateTiming
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormSubmit() *ScheduleFormBoolAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormSubmit); ok {
+			return x.ScheduleFormSubmit
+		}
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetScheduleFormRetryModels() *ScheduleFormStringAction {
+	if x != nil {
+		if x, ok := x.Event.(*ScheduleEvent_ScheduleFormRetryModels); ok {
+			return x.ScheduleFormRetryModels
+		}
+	}
+	return nil
+}
+
+type isScheduleEvent_Event interface {
+	isScheduleEvent_Event()
+}
+
+type ScheduleEvent_ScheduleCacheLoaded struct {
+	ScheduleCacheLoaded *ScheduleCacheLoadedEvent `protobuf:"bytes,1,opt,name=schedule_cache_loaded,json=scheduleCacheLoaded,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleCacheWritten struct {
+	ScheduleCacheWritten *ScheduleCacheWrittenEvent `protobuf:"bytes,2,opt,name=schedule_cache_written,json=scheduleCacheWritten,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleSeenLoaded struct {
+	ScheduleSeenLoaded *ScheduleSeenLoadedEvent `protobuf:"bytes,3,opt,name=schedule_seen_loaded,json=scheduleSeenLoaded,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleLocalContext struct {
+	ScheduleLocalContext *ScheduleLocalContextEvent `protobuf:"bytes,4,opt,name=schedule_local_context,json=scheduleLocalContext,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleRefresh struct {
+	ScheduleRefresh *ScheduleStringAction `protobuf:"bytes,5,opt,name=schedule_refresh,json=scheduleRefresh,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleSetVisibleSession struct {
+	ScheduleSetVisibleSession *ScheduleStringAction `protobuf:"bytes,6,opt,name=schedule_set_visible_session,json=scheduleSetVisibleSession,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleListOpen struct {
+	ScheduleListOpen *ScheduleBoolAction `protobuf:"bytes,7,opt,name=schedule_list_open,json=scheduleListOpen,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleSelectTask struct {
+	ScheduleSelectTask *ScheduleTaskRef `protobuf:"bytes,8,opt,name=schedule_select_task,json=scheduleSelectTask,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleToggleEnded struct {
+	ScheduleToggleEnded *ScheduleBoolAction `protobuf:"bytes,9,opt,name=schedule_toggle_ended,json=scheduleToggleEnded,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleMarkRead struct {
+	ScheduleMarkRead *ScheduleMarkReadAction `protobuf:"bytes,10,opt,name=schedule_mark_read,json=scheduleMarkRead,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleMarkUnread struct {
+	ScheduleMarkUnread *ScheduleTaskBoolAction `protobuf:"bytes,11,opt,name=schedule_mark_unread,json=scheduleMarkUnread,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailOpen struct {
+	ScheduleDetailOpen *ScheduleTaskRef `protobuf:"bytes,12,opt,name=schedule_detail_open,json=scheduleDetailOpen,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailHide struct {
+	ScheduleDetailHide *ScheduleTaskRef `protobuf:"bytes,13,opt,name=schedule_detail_hide,json=scheduleDetailHide,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailClose struct {
+	ScheduleDetailClose *ScheduleTaskRef `protobuf:"bytes,14,opt,name=schedule_detail_close,json=scheduleDetailClose,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailShowLatestResult struct {
+	ScheduleDetailShowLatestResult *ScheduleTaskRef `protobuf:"bytes,15,opt,name=schedule_detail_show_latest_result,json=scheduleDetailShowLatestResult,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailToggleQuietGroup struct {
+	ScheduleDetailToggleQuietGroup *ScheduleTaskStringAction `protobuf:"bytes,16,opt,name=schedule_detail_toggle_quiet_group,json=scheduleDetailToggleQuietGroup,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailShowAllRuns struct {
+	ScheduleDetailShowAllRuns *ScheduleTaskBoolAction `protobuf:"bytes,17,opt,name=schedule_detail_show_all_runs,json=scheduleDetailShowAllRuns,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleDetailOpenRun struct {
+	ScheduleDetailOpenRun *ScheduleTaskStringAction `protobuf:"bytes,18,opt,name=schedule_detail_open_run,json=scheduleDetailOpenRun,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleOperate struct {
+	ScheduleOperate *ScheduleOperateAction `protobuf:"bytes,19,opt,name=schedule_operate,json=scheduleOperate,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleRename struct {
+	ScheduleRename *ScheduleTaskStringAction `protobuf:"bytes,20,opt,name=schedule_rename,json=scheduleRename,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleSetNotify struct {
+	ScheduleSetNotify *ScheduleTaskBoolAction `protobuf:"bytes,21,opt,name=schedule_set_notify,json=scheduleSetNotify,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleUpdateMessage struct {
+	ScheduleUpdateMessage *ScheduleTaskStringAction `protobuf:"bytes,22,opt,name=schedule_update_message,json=scheduleUpdateMessage,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleAbandonMutation struct {
+	ScheduleAbandonMutation *ScheduleMutationRef `protobuf:"bytes,23,opt,name=schedule_abandon_mutation,json=scheduleAbandonMutation,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleRetryMutation struct {
+	ScheduleRetryMutation *ScheduleMutationRef `protobuf:"bytes,24,opt,name=schedule_retry_mutation,json=scheduleRetryMutation,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormOpen struct {
+	ScheduleFormOpen *ScheduleFormOpenAction `protobuf:"bytes,25,opt,name=schedule_form_open,json=scheduleFormOpen,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormClose struct {
+	ScheduleFormClose *ScheduleFormBoolAction `protobuf:"bytes,26,opt,name=schedule_form_close,json=scheduleFormClose,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSetMessage struct {
+	ScheduleFormSetMessage *ScheduleFormStringAction `protobuf:"bytes,27,opt,name=schedule_form_set_message,json=scheduleFormSetMessage,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSetTitle struct {
+	ScheduleFormSetTitle *ScheduleFormStringAction `protobuf:"bytes,28,opt,name=schedule_form_set_title,json=scheduleFormSetTitle,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSetNotify struct {
+	ScheduleFormSetNotify *ScheduleFormBoolAction `protobuf:"bytes,29,opt,name=schedule_form_set_notify,json=scheduleFormSetNotify,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSelectProject struct {
+	ScheduleFormSelectProject *ScheduleFormSelectProjectAction `protobuf:"bytes,30,opt,name=schedule_form_select_project,json=scheduleFormSelectProject,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSelectMachine struct {
+	ScheduleFormSelectMachine *ScheduleFormStringAction `protobuf:"bytes,31,opt,name=schedule_form_select_machine,json=scheduleFormSelectMachine,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSelectAgent struct {
+	ScheduleFormSelectAgent *ScheduleFormSelectAgentAction `protobuf:"bytes,32,opt,name=schedule_form_select_agent,json=scheduleFormSelectAgent,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSelectModel struct {
+	ScheduleFormSelectModel *ScheduleFormSelectModelAction `protobuf:"bytes,33,opt,name=schedule_form_select_model,json=scheduleFormSelectModel,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormUpdateTiming struct {
+	ScheduleFormUpdateTiming *ScheduleFormUpdateTimingAction `protobuf:"bytes,34,opt,name=schedule_form_update_timing,json=scheduleFormUpdateTiming,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormSubmit struct {
+	ScheduleFormSubmit *ScheduleFormBoolAction `protobuf:"bytes,35,opt,name=schedule_form_submit,json=scheduleFormSubmit,proto3,oneof"`
+}
+
+type ScheduleEvent_ScheduleFormRetryModels struct {
+	ScheduleFormRetryModels *ScheduleFormStringAction `protobuf:"bytes,36,opt,name=schedule_form_retry_models,json=scheduleFormRetryModels,proto3,oneof"`
+}
+
+func (*ScheduleEvent_ScheduleCacheLoaded) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleCacheWritten) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleSeenLoaded) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleLocalContext) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleRefresh) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleSetVisibleSession) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleListOpen) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleSelectTask) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleToggleEnded) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleMarkRead) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleMarkUnread) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailOpen) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailHide) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailClose) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailShowLatestResult) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailToggleQuietGroup) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailShowAllRuns) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleDetailOpenRun) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleOperate) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleRename) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleSetNotify) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleUpdateMessage) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleAbandonMutation) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleRetryMutation) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormOpen) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormClose) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSetMessage) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSetTitle) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSetNotify) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSelectProject) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSelectMachine) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSelectAgent) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSelectModel) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormUpdateTiming) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormSubmit) isScheduleEvent_Event() {}
+
+func (*ScheduleEvent_ScheduleFormRetryModels) isScheduleEvent_Event() {}
+
+type SettingsEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*SettingsEvent_MachineStatusWatch
+	//	*SettingsEvent_MachineStatusRetry
+	//	*SettingsEvent_MachineStatusTab
+	//	*SettingsEvent_MachineStatusScrub
+	//	*SettingsEvent_MachineStatusCleanup
+	//	*SettingsEvent_MachineStatusPollTick
+	//	*SettingsEvent_MachineSettingsOpen
+	//	*SettingsEvent_MachineSettingsSelectAgent
+	//	*SettingsEvent_UpdateMachineAgentDefaults
+	//	*SettingsEvent_UpdateMachineDaemonSettings
+	//	*SettingsEvent_UpdateDirectPreference
+	//	*SettingsEvent_ToggleMachineAgent
+	//	*SettingsEvent_UsageScreenOpen
+	//	*SettingsEvent_UsageScreenRetry
+	//	*SettingsEvent_UsageCacheLoaded
+	//	*SettingsEvent_UsageScreenSelectSort
+	//	*SettingsEvent_UsageScreenSelectSeries
+	//	*SettingsEvent_UsageScreenScrub
+	//	*SettingsEvent_UsageCacheWritten
+	//	*SettingsEvent_ConnCheckStart
+	//	*SettingsEvent_ConnCheckStop
+	//	*SettingsEvent_ConnCheckStatus
+	//	*SettingsEvent_UpdateClientName
+	//	*SettingsEvent_SetNotificationPref
+	//	*SettingsEvent_SetAppearancePref
+	//	*SettingsEvent_ClientUpdateState
+	//	*SettingsEvent_CheckForUpdates
+	Event         isSettingsEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingsEvent) Reset() {
+	*x = SettingsEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsEvent) ProtoMessage() {}
+
+func (x *SettingsEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsEvent.ProtoReflect.Descriptor instead.
+func (*SettingsEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *SettingsEvent) GetEvent() isSettingsEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineStatusWatch() *MachineStatusWatchEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineStatusWatch); ok {
+			return x.MachineStatusWatch
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineStatusRetry() *MachineStatusRetryEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineStatusRetry); ok {
+			return x.MachineStatusRetry
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineStatusTab() *MachineStatusTabEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineStatusTab); ok {
+			return x.MachineStatusTab
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineStatusScrub() *MachineStatusScrubEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineStatusScrub); ok {
+			return x.MachineStatusScrub
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineStatusCleanup() *MachineStatusCleanupEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineStatusCleanup); ok {
+			return x.MachineStatusCleanup
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineStatusPollTick() *MachineStatusPollTickEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineStatusPollTick); ok {
+			return x.MachineStatusPollTick
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineSettingsOpen() *MachineSettingsOpenEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineSettingsOpen); ok {
+			return x.MachineSettingsOpen
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetMachineSettingsSelectAgent() *MachineSettingsSelectAgentEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_MachineSettingsSelectAgent); ok {
+			return x.MachineSettingsSelectAgent
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUpdateMachineAgentDefaults() *UpdateMachineAgentDefaultsEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UpdateMachineAgentDefaults); ok {
+			return x.UpdateMachineAgentDefaults
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUpdateMachineDaemonSettings() *UpdateMachineDaemonSettingsEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UpdateMachineDaemonSettings); ok {
+			return x.UpdateMachineDaemonSettings
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUpdateDirectPreference() *UpdateDirectPreferenceEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UpdateDirectPreference); ok {
+			return x.UpdateDirectPreference
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetToggleMachineAgent() *ToggleMachineAgentEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_ToggleMachineAgent); ok {
+			return x.ToggleMachineAgent
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageScreenOpen() *UsageScreenOpenEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageScreenOpen); ok {
+			return x.UsageScreenOpen
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageScreenRetry() *UsageScreenRetryEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageScreenRetry); ok {
+			return x.UsageScreenRetry
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageCacheLoaded() *UsageCacheLoadedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageCacheLoaded); ok {
+			return x.UsageCacheLoaded
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageScreenSelectSort() *UsageScreenSelectSortEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageScreenSelectSort); ok {
+			return x.UsageScreenSelectSort
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageScreenSelectSeries() *UsageScreenSelectSeriesEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageScreenSelectSeries); ok {
+			return x.UsageScreenSelectSeries
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageScreenScrub() *UsageScreenScrubEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageScreenScrub); ok {
+			return x.UsageScreenScrub
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUsageCacheWritten() *UsageCacheWrittenEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UsageCacheWritten); ok {
+			return x.UsageCacheWritten
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetConnCheckStart() *ConnCheckStartEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_ConnCheckStart); ok {
+			return x.ConnCheckStart
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetConnCheckStop() *ConnCheckStopEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_ConnCheckStop); ok {
+			return x.ConnCheckStop
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetConnCheckStatus() *ConnCheckStatusEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_ConnCheckStatus); ok {
+			return x.ConnCheckStatus
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetUpdateClientName() *UpdateClientNameEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_UpdateClientName); ok {
+			return x.UpdateClientName
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetSetNotificationPref() *SetNotificationPrefEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_SetNotificationPref); ok {
+			return x.SetNotificationPref
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetSetAppearancePref() *SetAppearancePrefEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_SetAppearancePref); ok {
+			return x.SetAppearancePref
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetClientUpdateState() *ClientUpdateStateEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_ClientUpdateState); ok {
+			return x.ClientUpdateState
+		}
+	}
+	return nil
+}
+
+func (x *SettingsEvent) GetCheckForUpdates() *CheckForUpdatesEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SettingsEvent_CheckForUpdates); ok {
+			return x.CheckForUpdates
+		}
+	}
+	return nil
+}
+
+type isSettingsEvent_Event interface {
+	isSettingsEvent_Event()
+}
+
+type SettingsEvent_MachineStatusWatch struct {
+	MachineStatusWatch *MachineStatusWatchEvent `protobuf:"bytes,1,opt,name=machine_status_watch,json=machineStatusWatch,proto3,oneof"`
+}
+
+type SettingsEvent_MachineStatusRetry struct {
+	MachineStatusRetry *MachineStatusRetryEvent `protobuf:"bytes,2,opt,name=machine_status_retry,json=machineStatusRetry,proto3,oneof"`
+}
+
+type SettingsEvent_MachineStatusTab struct {
+	MachineStatusTab *MachineStatusTabEvent `protobuf:"bytes,3,opt,name=machine_status_tab,json=machineStatusTab,proto3,oneof"`
+}
+
+type SettingsEvent_MachineStatusScrub struct {
+	MachineStatusScrub *MachineStatusScrubEvent `protobuf:"bytes,4,opt,name=machine_status_scrub,json=machineStatusScrub,proto3,oneof"`
+}
+
+type SettingsEvent_MachineStatusCleanup struct {
+	MachineStatusCleanup *MachineStatusCleanupEvent `protobuf:"bytes,5,opt,name=machine_status_cleanup,json=machineStatusCleanup,proto3,oneof"`
+}
+
+type SettingsEvent_MachineStatusPollTick struct {
+	MachineStatusPollTick *MachineStatusPollTickEvent `protobuf:"bytes,6,opt,name=machine_status_poll_tick,json=machineStatusPollTick,proto3,oneof"`
+}
+
+type SettingsEvent_MachineSettingsOpen struct {
+	MachineSettingsOpen *MachineSettingsOpenEvent `protobuf:"bytes,7,opt,name=machine_settings_open,json=machineSettingsOpen,proto3,oneof"`
+}
+
+type SettingsEvent_MachineSettingsSelectAgent struct {
+	MachineSettingsSelectAgent *MachineSettingsSelectAgentEvent `protobuf:"bytes,8,opt,name=machine_settings_select_agent,json=machineSettingsSelectAgent,proto3,oneof"`
+}
+
+type SettingsEvent_UpdateMachineAgentDefaults struct {
+	UpdateMachineAgentDefaults *UpdateMachineAgentDefaultsEvent `protobuf:"bytes,9,opt,name=update_machine_agent_defaults,json=updateMachineAgentDefaults,proto3,oneof"`
+}
+
+type SettingsEvent_UpdateMachineDaemonSettings struct {
+	UpdateMachineDaemonSettings *UpdateMachineDaemonSettingsEvent `protobuf:"bytes,10,opt,name=update_machine_daemon_settings,json=updateMachineDaemonSettings,proto3,oneof"`
+}
+
+type SettingsEvent_UpdateDirectPreference struct {
+	UpdateDirectPreference *UpdateDirectPreferenceEvent `protobuf:"bytes,11,opt,name=update_direct_preference,json=updateDirectPreference,proto3,oneof"`
+}
+
+type SettingsEvent_ToggleMachineAgent struct {
+	ToggleMachineAgent *ToggleMachineAgentEvent `protobuf:"bytes,12,opt,name=toggle_machine_agent,json=toggleMachineAgent,proto3,oneof"`
+}
+
+type SettingsEvent_UsageScreenOpen struct {
+	UsageScreenOpen *UsageScreenOpenEvent `protobuf:"bytes,13,opt,name=usage_screen_open,json=usageScreenOpen,proto3,oneof"`
+}
+
+type SettingsEvent_UsageScreenRetry struct {
+	UsageScreenRetry *UsageScreenRetryEvent `protobuf:"bytes,14,opt,name=usage_screen_retry,json=usageScreenRetry,proto3,oneof"`
+}
+
+type SettingsEvent_UsageCacheLoaded struct {
+	UsageCacheLoaded *UsageCacheLoadedEvent `protobuf:"bytes,15,opt,name=usage_cache_loaded,json=usageCacheLoaded,proto3,oneof"`
+}
+
+type SettingsEvent_UsageScreenSelectSort struct {
+	UsageScreenSelectSort *UsageScreenSelectSortEvent `protobuf:"bytes,16,opt,name=usage_screen_select_sort,json=usageScreenSelectSort,proto3,oneof"`
+}
+
+type SettingsEvent_UsageScreenSelectSeries struct {
+	UsageScreenSelectSeries *UsageScreenSelectSeriesEvent `protobuf:"bytes,17,opt,name=usage_screen_select_series,json=usageScreenSelectSeries,proto3,oneof"`
+}
+
+type SettingsEvent_UsageScreenScrub struct {
+	UsageScreenScrub *UsageScreenScrubEvent `protobuf:"bytes,18,opt,name=usage_screen_scrub,json=usageScreenScrub,proto3,oneof"`
+}
+
+type SettingsEvent_UsageCacheWritten struct {
+	UsageCacheWritten *UsageCacheWrittenEvent `protobuf:"bytes,19,opt,name=usage_cache_written,json=usageCacheWritten,proto3,oneof"`
+}
+
+type SettingsEvent_ConnCheckStart struct {
+	ConnCheckStart *ConnCheckStartEvent `protobuf:"bytes,20,opt,name=conn_check_start,json=connCheckStart,proto3,oneof"`
+}
+
+type SettingsEvent_ConnCheckStop struct {
+	ConnCheckStop *ConnCheckStopEvent `protobuf:"bytes,21,opt,name=conn_check_stop,json=connCheckStop,proto3,oneof"`
+}
+
+type SettingsEvent_ConnCheckStatus struct {
+	ConnCheckStatus *ConnCheckStatusEvent `protobuf:"bytes,22,opt,name=conn_check_status,json=connCheckStatus,proto3,oneof"`
+}
+
+type SettingsEvent_UpdateClientName struct {
+	UpdateClientName *UpdateClientNameEvent `protobuf:"bytes,23,opt,name=update_client_name,json=updateClientName,proto3,oneof"`
+}
+
+type SettingsEvent_SetNotificationPref struct {
+	SetNotificationPref *SetNotificationPrefEvent `protobuf:"bytes,24,opt,name=set_notification_pref,json=setNotificationPref,proto3,oneof"`
+}
+
+type SettingsEvent_SetAppearancePref struct {
+	SetAppearancePref *SetAppearancePrefEvent `protobuf:"bytes,25,opt,name=set_appearance_pref,json=setAppearancePref,proto3,oneof"`
+}
+
+type SettingsEvent_ClientUpdateState struct {
+	ClientUpdateState *ClientUpdateStateEvent `protobuf:"bytes,26,opt,name=client_update_state,json=clientUpdateState,proto3,oneof"`
+}
+
+type SettingsEvent_CheckForUpdates struct {
+	CheckForUpdates *CheckForUpdatesEvent `protobuf:"bytes,27,opt,name=check_for_updates,json=checkForUpdates,proto3,oneof"`
+}
+
+func (*SettingsEvent_MachineStatusWatch) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineStatusRetry) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineStatusTab) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineStatusScrub) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineStatusCleanup) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineStatusPollTick) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineSettingsOpen) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_MachineSettingsSelectAgent) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UpdateMachineAgentDefaults) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UpdateMachineDaemonSettings) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UpdateDirectPreference) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_ToggleMachineAgent) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageScreenOpen) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageScreenRetry) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageCacheLoaded) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageScreenSelectSort) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageScreenSelectSeries) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageScreenScrub) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UsageCacheWritten) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_ConnCheckStart) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_ConnCheckStop) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_ConnCheckStatus) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_UpdateClientName) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_SetNotificationPref) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_SetAppearancePref) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_ClientUpdateState) isSettingsEvent_Event() {}
+
+func (*SettingsEvent_CheckForUpdates) isSettingsEvent_Event() {}
+
+type TransportEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*TransportEvent_StreamReady
+	//	*TransportEvent_StreamClosed
+	//	*TransportEvent_StreamRawFrame
+	//	*TransportEvent_CommandOutcome
+	//	*TransportEvent_RelayRpcResult
+	//	*TransportEvent_RefreshDevices
+	//	*TransportEvent_PushRpc
+	//	*TransportEvent_TransportConfig
+	//	*TransportEvent_DirectPreferencesLoaded
+	//	*TransportEvent_DirectEventsReceived
+	//	*TransportEvent_DirectSignalReceived
+	//	*TransportEvent_DirectSignalDelivery
+	//	*TransportEvent_DirectPcCreated
+	//	*TransportEvent_DirectPcDescription
+	//	*TransportEvent_DirectPcRemoteSet
+	//	*TransportEvent_DirectPcCandidatesAdded
+	//	*TransportEvent_DirectPcLocalCandidate
+	//	*TransportEvent_DirectPcState
+	//	*TransportEvent_DirectPcStunError
+	//	*TransportEvent_DirectPcClosed
+	//	*TransportEvent_DirectPcProbeReceived
+	//	*TransportEvent_DirectDcState
+	//	*TransportEvent_DirectDcStats
+	//	*TransportEvent_DirectRetryNow
+	//	*TransportEvent_DirectRefreshDiagnostics
+	//	*TransportEvent_TerminalStream
+	//	*TransportEvent_TerminalHistory
+	//	*TransportEvent_TerminalOpen
+	//	*TransportEvent_TerminalClose
+	//	*TransportEvent_TerminalSocket
+	//	*TransportEvent_TerminalInboundBytes
+	//	*TransportEvent_TerminalInput
+	//	*TransportEvent_TerminalConfirmRebuild
+	Event         isTransportEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransportEvent) Reset() {
+	*x = TransportEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransportEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransportEvent) ProtoMessage() {}
+
+func (x *TransportEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransportEvent.ProtoReflect.Descriptor instead.
+func (*TransportEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *TransportEvent) GetEvent() isTransportEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetStreamReady() *StreamReadyEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_StreamReady); ok {
+			return x.StreamReady
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetStreamClosed() *StreamClosedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_StreamClosed); ok {
+			return x.StreamClosed
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetStreamRawFrame() *StreamRawFrameEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_StreamRawFrame); ok {
+			return x.StreamRawFrame
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetCommandOutcome() *CommandOutcomeEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_CommandOutcome); ok {
+			return x.CommandOutcome
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetRelayRpcResult() *RelayRpcResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_RelayRpcResult); ok {
+			return x.RelayRpcResult
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetRefreshDevices() *RefreshDevicesAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_RefreshDevices); ok {
+			return x.RefreshDevices
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetPushRpc() *PushRpcAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_PushRpc); ok {
+			return x.PushRpc
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTransportConfig() *TransportConfigEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TransportConfig); ok {
+			return x.TransportConfig
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPreferencesLoaded() *DirectPreferencesLoadedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPreferencesLoaded); ok {
+			return x.DirectPreferencesLoaded
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectEventsReceived() *DirectEventsReceivedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectEventsReceived); ok {
+			return x.DirectEventsReceived
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectSignalReceived() *DirectSignalReceivedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectSignalReceived); ok {
+			return x.DirectSignalReceived
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectSignalDelivery() *DirectSignalDeliveryEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectSignalDelivery); ok {
+			return x.DirectSignalDelivery
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcCreated() *DirectPcCreatedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcCreated); ok {
+			return x.DirectPcCreated
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcDescription() *DirectPcDescriptionEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcDescription); ok {
+			return x.DirectPcDescription
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcRemoteSet() *DirectPcRemoteSetEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcRemoteSet); ok {
+			return x.DirectPcRemoteSet
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcCandidatesAdded() *DirectPcCandidatesAddedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcCandidatesAdded); ok {
+			return x.DirectPcCandidatesAdded
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcLocalCandidate() *DirectPcLocalCandidateEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcLocalCandidate); ok {
+			return x.DirectPcLocalCandidate
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcState() *DirectPcStateEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcState); ok {
+			return x.DirectPcState
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcStunError() *DirectPcStunErrorEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcStunError); ok {
+			return x.DirectPcStunError
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcClosed() *DirectPcClosedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcClosed); ok {
+			return x.DirectPcClosed
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectPcProbeReceived() *DirectPcProbeReceivedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectPcProbeReceived); ok {
+			return x.DirectPcProbeReceived
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectDcState() *DirectDcStateEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectDcState); ok {
+			return x.DirectDcState
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectDcStats() *DirectDcStatsEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectDcStats); ok {
+			return x.DirectDcStats
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectRetryNow() *DirectRetryNowAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectRetryNow); ok {
+			return x.DirectRetryNow
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetDirectRefreshDiagnostics() *DirectRefreshDiagnosticsAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_DirectRefreshDiagnostics); ok {
+			return x.DirectRefreshDiagnostics
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalStream() *TerminalStreamEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalStream); ok {
+			return x.TerminalStream
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalHistory() *TerminalHistoryEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalHistory); ok {
+			return x.TerminalHistory
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalOpen() *TerminalOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalOpen); ok {
+			return x.TerminalOpen
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalClose() *TerminalCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalClose); ok {
+			return x.TerminalClose
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalSocket() *TerminalSocketEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalSocket); ok {
+			return x.TerminalSocket
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalInboundBytes() *TerminalInboundBytesEvent {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalInboundBytes); ok {
+			return x.TerminalInboundBytes
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalInput() *TerminalInputAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalInput); ok {
+			return x.TerminalInput
+		}
+	}
+	return nil
+}
+
+func (x *TransportEvent) GetTerminalConfirmRebuild() *TerminalConfirmRebuildAction {
+	if x != nil {
+		if x, ok := x.Event.(*TransportEvent_TerminalConfirmRebuild); ok {
+			return x.TerminalConfirmRebuild
+		}
+	}
+	return nil
+}
+
+type isTransportEvent_Event interface {
+	isTransportEvent_Event()
+}
+
+type TransportEvent_StreamReady struct {
+	StreamReady *StreamReadyEvent `protobuf:"bytes,1,opt,name=stream_ready,json=streamReady,proto3,oneof"`
+}
+
+type TransportEvent_StreamClosed struct {
+	StreamClosed *StreamClosedEvent `protobuf:"bytes,2,opt,name=stream_closed,json=streamClosed,proto3,oneof"`
+}
+
+type TransportEvent_StreamRawFrame struct {
+	StreamRawFrame *StreamRawFrameEvent `protobuf:"bytes,3,opt,name=stream_raw_frame,json=streamRawFrame,proto3,oneof"`
+}
+
+type TransportEvent_CommandOutcome struct {
+	CommandOutcome *CommandOutcomeEvent `protobuf:"bytes,4,opt,name=command_outcome,json=commandOutcome,proto3,oneof"`
+}
+
+type TransportEvent_RelayRpcResult struct {
+	RelayRpcResult *RelayRpcResultEvent `protobuf:"bytes,5,opt,name=relay_rpc_result,json=relayRpcResult,proto3,oneof"`
+}
+
+type TransportEvent_RefreshDevices struct {
+	RefreshDevices *RefreshDevicesAction `protobuf:"bytes,6,opt,name=refresh_devices,json=refreshDevices,proto3,oneof"`
+}
+
+type TransportEvent_PushRpc struct {
+	PushRpc *PushRpcAction `protobuf:"bytes,7,opt,name=push_rpc,json=pushRpc,proto3,oneof"`
+}
+
+type TransportEvent_TransportConfig struct {
+	TransportConfig *TransportConfigEvent `protobuf:"bytes,8,opt,name=transport_config,json=transportConfig,proto3,oneof"`
+}
+
+type TransportEvent_DirectPreferencesLoaded struct {
+	DirectPreferencesLoaded *DirectPreferencesLoadedEvent `protobuf:"bytes,9,opt,name=direct_preferences_loaded,json=directPreferencesLoaded,proto3,oneof"`
+}
+
+type TransportEvent_DirectEventsReceived struct {
+	DirectEventsReceived *DirectEventsReceivedEvent `protobuf:"bytes,10,opt,name=direct_events_received,json=directEventsReceived,proto3,oneof"`
+}
+
+type TransportEvent_DirectSignalReceived struct {
+	DirectSignalReceived *DirectSignalReceivedEvent `protobuf:"bytes,11,opt,name=direct_signal_received,json=directSignalReceived,proto3,oneof"`
+}
+
+type TransportEvent_DirectSignalDelivery struct {
+	DirectSignalDelivery *DirectSignalDeliveryEvent `protobuf:"bytes,12,opt,name=direct_signal_delivery,json=directSignalDelivery,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcCreated struct {
+	DirectPcCreated *DirectPcCreatedEvent `protobuf:"bytes,13,opt,name=direct_pc_created,json=directPcCreated,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcDescription struct {
+	DirectPcDescription *DirectPcDescriptionEvent `protobuf:"bytes,14,opt,name=direct_pc_description,json=directPcDescription,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcRemoteSet struct {
+	DirectPcRemoteSet *DirectPcRemoteSetEvent `protobuf:"bytes,15,opt,name=direct_pc_remote_set,json=directPcRemoteSet,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcCandidatesAdded struct {
+	DirectPcCandidatesAdded *DirectPcCandidatesAddedEvent `protobuf:"bytes,16,opt,name=direct_pc_candidates_added,json=directPcCandidatesAdded,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcLocalCandidate struct {
+	DirectPcLocalCandidate *DirectPcLocalCandidateEvent `protobuf:"bytes,17,opt,name=direct_pc_local_candidate,json=directPcLocalCandidate,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcState struct {
+	DirectPcState *DirectPcStateEvent `protobuf:"bytes,18,opt,name=direct_pc_state,json=directPcState,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcStunError struct {
+	DirectPcStunError *DirectPcStunErrorEvent `protobuf:"bytes,19,opt,name=direct_pc_stun_error,json=directPcStunError,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcClosed struct {
+	DirectPcClosed *DirectPcClosedEvent `protobuf:"bytes,20,opt,name=direct_pc_closed,json=directPcClosed,proto3,oneof"`
+}
+
+type TransportEvent_DirectPcProbeReceived struct {
+	DirectPcProbeReceived *DirectPcProbeReceivedEvent `protobuf:"bytes,21,opt,name=direct_pc_probe_received,json=directPcProbeReceived,proto3,oneof"`
+}
+
+type TransportEvent_DirectDcState struct {
+	DirectDcState *DirectDcStateEvent `protobuf:"bytes,22,opt,name=direct_dc_state,json=directDcState,proto3,oneof"`
+}
+
+type TransportEvent_DirectDcStats struct {
+	DirectDcStats *DirectDcStatsEvent `protobuf:"bytes,23,opt,name=direct_dc_stats,json=directDcStats,proto3,oneof"`
+}
+
+type TransportEvent_DirectRetryNow struct {
+	DirectRetryNow *DirectRetryNowAction `protobuf:"bytes,24,opt,name=direct_retry_now,json=directRetryNow,proto3,oneof"`
+}
+
+type TransportEvent_DirectRefreshDiagnostics struct {
+	DirectRefreshDiagnostics *DirectRefreshDiagnosticsAction `protobuf:"bytes,25,opt,name=direct_refresh_diagnostics,json=directRefreshDiagnostics,proto3,oneof"`
+}
+
+type TransportEvent_TerminalStream struct {
+	TerminalStream *TerminalStreamEvent `protobuf:"bytes,26,opt,name=terminal_stream,json=terminalStream,proto3,oneof"`
+}
+
+type TransportEvent_TerminalHistory struct {
+	TerminalHistory *TerminalHistoryEvent `protobuf:"bytes,27,opt,name=terminal_history,json=terminalHistory,proto3,oneof"`
+}
+
+type TransportEvent_TerminalOpen struct {
+	TerminalOpen *TerminalOpenAction `protobuf:"bytes,28,opt,name=terminal_open,json=terminalOpen,proto3,oneof"`
+}
+
+type TransportEvent_TerminalClose struct {
+	TerminalClose *TerminalCloseAction `protobuf:"bytes,29,opt,name=terminal_close,json=terminalClose,proto3,oneof"`
+}
+
+type TransportEvent_TerminalSocket struct {
+	TerminalSocket *TerminalSocketEvent `protobuf:"bytes,30,opt,name=terminal_socket,json=terminalSocket,proto3,oneof"`
+}
+
+type TransportEvent_TerminalInboundBytes struct {
+	TerminalInboundBytes *TerminalInboundBytesEvent `protobuf:"bytes,31,opt,name=terminal_inbound_bytes,json=terminalInboundBytes,proto3,oneof"`
+}
+
+type TransportEvent_TerminalInput struct {
+	TerminalInput *TerminalInputAction `protobuf:"bytes,32,opt,name=terminal_input,json=terminalInput,proto3,oneof"`
+}
+
+type TransportEvent_TerminalConfirmRebuild struct {
+	TerminalConfirmRebuild *TerminalConfirmRebuildAction `protobuf:"bytes,33,opt,name=terminal_confirm_rebuild,json=terminalConfirmRebuild,proto3,oneof"`
+}
+
+func (*TransportEvent_StreamReady) isTransportEvent_Event() {}
+
+func (*TransportEvent_StreamClosed) isTransportEvent_Event() {}
+
+func (*TransportEvent_StreamRawFrame) isTransportEvent_Event() {}
+
+func (*TransportEvent_CommandOutcome) isTransportEvent_Event() {}
+
+func (*TransportEvent_RelayRpcResult) isTransportEvent_Event() {}
+
+func (*TransportEvent_RefreshDevices) isTransportEvent_Event() {}
+
+func (*TransportEvent_PushRpc) isTransportEvent_Event() {}
+
+func (*TransportEvent_TransportConfig) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPreferencesLoaded) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectEventsReceived) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectSignalReceived) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectSignalDelivery) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcCreated) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcDescription) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcRemoteSet) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcCandidatesAdded) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcLocalCandidate) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcState) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcStunError) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcClosed) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectPcProbeReceived) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectDcState) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectDcStats) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectRetryNow) isTransportEvent_Event() {}
+
+func (*TransportEvent_DirectRefreshDiagnostics) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalStream) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalHistory) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalOpen) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalClose) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalSocket) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalInboundBytes) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalInput) isTransportEvent_Event() {}
+
+func (*TransportEvent_TerminalConfirmRebuild) isTransportEvent_Event() {}
+
+type SecurityEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*SecurityEvent_SecurityConfig
+	//	*SecurityEvent_SecurityKeySigned
+	//	*SecurityEvent_SecurityKeyAgreed
+	//	*SecurityEvent_SecurityCryptoBatchDone
+	//	*SecurityEvent_SeedDemoWorld
+	//	*SecurityEvent_SecurityKeyGenerated
+	//	*SecurityEvent_SecurityKeyEncapsulated
+	//	*SecurityEvent_SecurityStorageResult
+	//	*SecurityEvent_SecurityForeground
+	//	*SecurityEvent_SecurityAction
+	//	*SecurityEvent_SecurityOpenNotify
+	//	*SecurityEvent_ClientInit
+	//	*SecurityEvent_StoragePersistResult
+	//	*SecurityEvent_PushUnregistered
+	//	*SecurityEvent_AccountCachesCleared
+	//	*SecurityEvent_AppRootRetryBootstrap
+	//	*SecurityEvent_AppRootVerifyPendingOp
+	//	*SecurityEvent_AppRootDismissUpgradeNotice
+	//	*SecurityEvent_OnboardingSetMode
+	//	*SecurityEvent_OnboardingCreateEdit
+	//	*SecurityEvent_OnboardingCreateSubmit
+	//	*SecurityEvent_OnboardingJoinEdit
+	//	*SecurityEvent_OnboardingJoinSubmit
+	//	*SecurityEvent_OnboardingJoinConfirmSas
+	//	*SecurityEvent_OnboardingJoinCancel
+	//	*SecurityEvent_OnboardingJoinBannerAction
+	//	*SecurityEvent_OnboardingRecoveryEdit
+	//	*SecurityEvent_OnboardingRecoveryAction
+	//	*SecurityEvent_AddDeviceOpen
+	//	*SecurityEvent_AddDeviceClose
+	//	*SecurityEvent_AddDeviceAction
+	//	*SecurityEvent_AccountSecurityOpen
+	//	*SecurityEvent_AccountSecurityAction
+	//	*SecurityEvent_AccountSecurityClose
+	//	*SecurityEvent_HandoffAction
+	//	*SecurityEvent_ExternalLogout
+	//	*SecurityEvent_ExitRequest
+	//	*SecurityEvent_ExitConfirm
+	Event         isSecurityEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SecurityEvent) Reset() {
+	*x = SecurityEvent{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SecurityEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SecurityEvent) ProtoMessage() {}
+
+func (x *SecurityEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SecurityEvent.ProtoReflect.Descriptor instead.
+func (*SecurityEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *SecurityEvent) GetEvent() isSecurityEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityConfig() *SecurityConfigEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityConfig); ok {
+			return x.SecurityConfig
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityKeySigned() *SecurityKeySignedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityKeySigned); ok {
+			return x.SecurityKeySigned
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityKeyAgreed() *SecurityKeyAgreedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityKeyAgreed); ok {
+			return x.SecurityKeyAgreed
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityCryptoBatchDone() *SecurityCryptoBatchDoneEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityCryptoBatchDone); ok {
+			return x.SecurityCryptoBatchDone
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSeedDemoWorld() *SeedDemoWorldEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SeedDemoWorld); ok {
+			return x.SeedDemoWorld
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityKeyGenerated() *SecurityKeyGeneratedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityKeyGenerated); ok {
+			return x.SecurityKeyGenerated
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityKeyEncapsulated() *SecurityKeyEncapsulatedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityKeyEncapsulated); ok {
+			return x.SecurityKeyEncapsulated
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityStorageResult() *SecurityStorageResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityStorageResult); ok {
+			return x.SecurityStorageResult
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityForeground() *SecurityForegroundEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityForeground); ok {
+			return x.SecurityForeground
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityAction() *SecurityWorkflowActionEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityAction); ok {
+			return x.SecurityAction
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetSecurityOpenNotify() *SecurityOpenNotifyEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_SecurityOpenNotify); ok {
+			return x.SecurityOpenNotify
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetClientInit() *ClientInitEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_ClientInit); ok {
+			return x.ClientInit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetStoragePersistResult() *StoragePersistResultEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_StoragePersistResult); ok {
+			return x.StoragePersistResult
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetPushUnregistered() *PushUnregisteredEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_PushUnregistered); ok {
+			return x.PushUnregistered
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAccountCachesCleared() *AccountCachesClearedEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AccountCachesCleared); ok {
+			return x.AccountCachesCleared
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAppRootRetryBootstrap() *AppRootRetryBootstrapAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AppRootRetryBootstrap); ok {
+			return x.AppRootRetryBootstrap
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAppRootVerifyPendingOp() *AppRootVerifyPendingOpAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AppRootVerifyPendingOp); ok {
+			return x.AppRootVerifyPendingOp
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAppRootDismissUpgradeNotice() *AppRootDismissUpgradeNoticeAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AppRootDismissUpgradeNotice); ok {
+			return x.AppRootDismissUpgradeNotice
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingSetMode() *OnboardingSetModeAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingSetMode); ok {
+			return x.OnboardingSetMode
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingCreateEdit() *OnboardingCreateEditAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingCreateEdit); ok {
+			return x.OnboardingCreateEdit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingCreateSubmit() *OnboardingCreateSubmitAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingCreateSubmit); ok {
+			return x.OnboardingCreateSubmit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingJoinEdit() *OnboardingJoinEditAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingJoinEdit); ok {
+			return x.OnboardingJoinEdit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingJoinSubmit() *OnboardingJoinSubmitAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingJoinSubmit); ok {
+			return x.OnboardingJoinSubmit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingJoinConfirmSas() *OnboardingJoinConfirmSasAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingJoinConfirmSas); ok {
+			return x.OnboardingJoinConfirmSas
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingJoinCancel() *OnboardingJoinCancelAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingJoinCancel); ok {
+			return x.OnboardingJoinCancel
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingJoinBannerAction() *OnboardingJoinBannerAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingJoinBannerAction); ok {
+			return x.OnboardingJoinBannerAction
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingRecoveryEdit() *OnboardingRecoveryEditAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingRecoveryEdit); ok {
+			return x.OnboardingRecoveryEdit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetOnboardingRecoveryAction() *OnboardingRecoveryAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_OnboardingRecoveryAction); ok {
+			return x.OnboardingRecoveryAction
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAddDeviceOpen() *AddDeviceOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AddDeviceOpen); ok {
+			return x.AddDeviceOpen
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAddDeviceClose() *AddDeviceCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AddDeviceClose); ok {
+			return x.AddDeviceClose
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAddDeviceAction() *AddDeviceAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AddDeviceAction); ok {
+			return x.AddDeviceAction
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAccountSecurityOpen() *AccountSecurityOpenAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AccountSecurityOpen); ok {
+			return x.AccountSecurityOpen
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAccountSecurityAction() *AccountSecurityAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AccountSecurityAction); ok {
+			return x.AccountSecurityAction
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetAccountSecurityClose() *AccountSecurityCloseAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_AccountSecurityClose); ok {
+			return x.AccountSecurityClose
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetHandoffAction() *HandoffAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_HandoffAction); ok {
+			return x.HandoffAction
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetExternalLogout() *ExternalLogoutEvent {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_ExternalLogout); ok {
+			return x.ExternalLogout
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetExitRequest() *ExitRequestAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_ExitRequest); ok {
+			return x.ExitRequest
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEvent) GetExitConfirm() *ExitConfirmAction {
+	if x != nil {
+		if x, ok := x.Event.(*SecurityEvent_ExitConfirm); ok {
+			return x.ExitConfirm
+		}
+	}
+	return nil
+}
+
+type isSecurityEvent_Event interface {
+	isSecurityEvent_Event()
+}
+
+type SecurityEvent_SecurityConfig struct {
+	SecurityConfig *SecurityConfigEvent `protobuf:"bytes,1,opt,name=security_config,json=securityConfig,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityKeySigned struct {
+	SecurityKeySigned *SecurityKeySignedEvent `protobuf:"bytes,2,opt,name=security_key_signed,json=securityKeySigned,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityKeyAgreed struct {
+	SecurityKeyAgreed *SecurityKeyAgreedEvent `protobuf:"bytes,3,opt,name=security_key_agreed,json=securityKeyAgreed,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityCryptoBatchDone struct {
+	SecurityCryptoBatchDone *SecurityCryptoBatchDoneEvent `protobuf:"bytes,4,opt,name=security_crypto_batch_done,json=securityCryptoBatchDone,proto3,oneof"`
+}
+
+type SecurityEvent_SeedDemoWorld struct {
+	SeedDemoWorld *SeedDemoWorldEvent `protobuf:"bytes,5,opt,name=seed_demo_world,json=seedDemoWorld,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityKeyGenerated struct {
+	SecurityKeyGenerated *SecurityKeyGeneratedEvent `protobuf:"bytes,6,opt,name=security_key_generated,json=securityKeyGenerated,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityKeyEncapsulated struct {
+	SecurityKeyEncapsulated *SecurityKeyEncapsulatedEvent `protobuf:"bytes,7,opt,name=security_key_encapsulated,json=securityKeyEncapsulated,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityStorageResult struct {
+	SecurityStorageResult *SecurityStorageResultEvent `protobuf:"bytes,8,opt,name=security_storage_result,json=securityStorageResult,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityForeground struct {
+	SecurityForeground *SecurityForegroundEvent `protobuf:"bytes,9,opt,name=security_foreground,json=securityForeground,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityAction struct {
+	SecurityAction *SecurityWorkflowActionEvent `protobuf:"bytes,10,opt,name=security_action,json=securityAction,proto3,oneof"`
+}
+
+type SecurityEvent_SecurityOpenNotify struct {
+	SecurityOpenNotify *SecurityOpenNotifyEvent `protobuf:"bytes,11,opt,name=security_open_notify,json=securityOpenNotify,proto3,oneof"`
+}
+
+type SecurityEvent_ClientInit struct {
+	ClientInit *ClientInitEvent `protobuf:"bytes,12,opt,name=client_init,json=clientInit,proto3,oneof"`
+}
+
+type SecurityEvent_StoragePersistResult struct {
+	StoragePersistResult *StoragePersistResultEvent `protobuf:"bytes,13,opt,name=storage_persist_result,json=storagePersistResult,proto3,oneof"`
+}
+
+type SecurityEvent_PushUnregistered struct {
+	PushUnregistered *PushUnregisteredEvent `protobuf:"bytes,14,opt,name=push_unregistered,json=pushUnregistered,proto3,oneof"`
+}
+
+type SecurityEvent_AccountCachesCleared struct {
+	AccountCachesCleared *AccountCachesClearedEvent `protobuf:"bytes,15,opt,name=account_caches_cleared,json=accountCachesCleared,proto3,oneof"`
+}
+
+type SecurityEvent_AppRootRetryBootstrap struct {
+	AppRootRetryBootstrap *AppRootRetryBootstrapAction `protobuf:"bytes,16,opt,name=app_root_retry_bootstrap,json=appRootRetryBootstrap,proto3,oneof"`
+}
+
+type SecurityEvent_AppRootVerifyPendingOp struct {
+	AppRootVerifyPendingOp *AppRootVerifyPendingOpAction `protobuf:"bytes,17,opt,name=app_root_verify_pending_op,json=appRootVerifyPendingOp,proto3,oneof"`
+}
+
+type SecurityEvent_AppRootDismissUpgradeNotice struct {
+	AppRootDismissUpgradeNotice *AppRootDismissUpgradeNoticeAction `protobuf:"bytes,18,opt,name=app_root_dismiss_upgrade_notice,json=appRootDismissUpgradeNotice,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingSetMode struct {
+	OnboardingSetMode *OnboardingSetModeAction `protobuf:"bytes,19,opt,name=onboarding_set_mode,json=onboardingSetMode,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingCreateEdit struct {
+	OnboardingCreateEdit *OnboardingCreateEditAction `protobuf:"bytes,20,opt,name=onboarding_create_edit,json=onboardingCreateEdit,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingCreateSubmit struct {
+	OnboardingCreateSubmit *OnboardingCreateSubmitAction `protobuf:"bytes,21,opt,name=onboarding_create_submit,json=onboardingCreateSubmit,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingJoinEdit struct {
+	OnboardingJoinEdit *OnboardingJoinEditAction `protobuf:"bytes,22,opt,name=onboarding_join_edit,json=onboardingJoinEdit,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingJoinSubmit struct {
+	OnboardingJoinSubmit *OnboardingJoinSubmitAction `protobuf:"bytes,23,opt,name=onboarding_join_submit,json=onboardingJoinSubmit,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingJoinConfirmSas struct {
+	OnboardingJoinConfirmSas *OnboardingJoinConfirmSasAction `protobuf:"bytes,24,opt,name=onboarding_join_confirm_sas,json=onboardingJoinConfirmSas,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingJoinCancel struct {
+	OnboardingJoinCancel *OnboardingJoinCancelAction `protobuf:"bytes,25,opt,name=onboarding_join_cancel,json=onboardingJoinCancel,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingJoinBannerAction struct {
+	OnboardingJoinBannerAction *OnboardingJoinBannerAction `protobuf:"bytes,26,opt,name=onboarding_join_banner_action,json=onboardingJoinBannerAction,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingRecoveryEdit struct {
+	OnboardingRecoveryEdit *OnboardingRecoveryEditAction `protobuf:"bytes,27,opt,name=onboarding_recovery_edit,json=onboardingRecoveryEdit,proto3,oneof"`
+}
+
+type SecurityEvent_OnboardingRecoveryAction struct {
+	OnboardingRecoveryAction *OnboardingRecoveryAction `protobuf:"bytes,28,opt,name=onboarding_recovery_action,json=onboardingRecoveryAction,proto3,oneof"`
+}
+
+type SecurityEvent_AddDeviceOpen struct {
+	AddDeviceOpen *AddDeviceOpenAction `protobuf:"bytes,29,opt,name=add_device_open,json=addDeviceOpen,proto3,oneof"`
+}
+
+type SecurityEvent_AddDeviceClose struct {
+	AddDeviceClose *AddDeviceCloseAction `protobuf:"bytes,30,opt,name=add_device_close,json=addDeviceClose,proto3,oneof"`
+}
+
+type SecurityEvent_AddDeviceAction struct {
+	AddDeviceAction *AddDeviceAction `protobuf:"bytes,31,opt,name=add_device_action,json=addDeviceAction,proto3,oneof"`
+}
+
+type SecurityEvent_AccountSecurityOpen struct {
+	AccountSecurityOpen *AccountSecurityOpenAction `protobuf:"bytes,32,opt,name=account_security_open,json=accountSecurityOpen,proto3,oneof"`
+}
+
+type SecurityEvent_AccountSecurityAction struct {
+	AccountSecurityAction *AccountSecurityAction `protobuf:"bytes,33,opt,name=account_security_action,json=accountSecurityAction,proto3,oneof"`
+}
+
+type SecurityEvent_AccountSecurityClose struct {
+	AccountSecurityClose *AccountSecurityCloseAction `protobuf:"bytes,34,opt,name=account_security_close,json=accountSecurityClose,proto3,oneof"`
+}
+
+type SecurityEvent_HandoffAction struct {
+	HandoffAction *HandoffAction `protobuf:"bytes,35,opt,name=handoff_action,json=handoffAction,proto3,oneof"`
+}
+
+type SecurityEvent_ExternalLogout struct {
+	ExternalLogout *ExternalLogoutEvent `protobuf:"bytes,36,opt,name=external_logout,json=externalLogout,proto3,oneof"`
+}
+
+type SecurityEvent_ExitRequest struct {
+	ExitRequest *ExitRequestAction `protobuf:"bytes,37,opt,name=exit_request,json=exitRequest,proto3,oneof"`
+}
+
+type SecurityEvent_ExitConfirm struct {
+	ExitConfirm *ExitConfirmAction `protobuf:"bytes,38,opt,name=exit_confirm,json=exitConfirm,proto3,oneof"`
+}
+
+func (*SecurityEvent_SecurityConfig) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityKeySigned) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityKeyAgreed) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityCryptoBatchDone) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SeedDemoWorld) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityKeyGenerated) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityKeyEncapsulated) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityStorageResult) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityForeground) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityAction) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_SecurityOpenNotify) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_ClientInit) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_StoragePersistResult) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_PushUnregistered) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AccountCachesCleared) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AppRootRetryBootstrap) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AppRootVerifyPendingOp) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AppRootDismissUpgradeNotice) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingSetMode) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingCreateEdit) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingCreateSubmit) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingJoinEdit) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingJoinSubmit) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingJoinConfirmSas) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingJoinCancel) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingJoinBannerAction) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingRecoveryEdit) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_OnboardingRecoveryAction) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AddDeviceOpen) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AddDeviceClose) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AddDeviceAction) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AccountSecurityOpen) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AccountSecurityAction) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_AccountSecurityClose) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_HandoffAction) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_ExternalLogout) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_ExitRequest) isSecurityEvent_Event() {}
+
+func (*SecurityEvent_ExitConfirm) isSecurityEvent_Event() {}
+
+type Event struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	NowMs      int64                  `protobuf:"varint,1,opt,name=now_ms,json=nowMs,proto3" json:"now_ms,omitempty"`
+	RandomIds  []string               `protobuf:"bytes,2,rep,name=random_ids,json=randomIds,proto3" json:"random_ids,omitempty"`
+	UnitFloats []float64              `protobuf:"fixed64,3,rep,packed,name=unit_floats,json=unitFloats,proto3" json:"unit_floats,omitempty"`
+	MonoMs     int64                  `protobuf:"varint,4,opt,name=mono_ms,json=monoMs,proto3" json:"mono_ms,omitempty"`
+	// Types that are valid to be assigned to Domain:
+	//
+	//	*Event_Lifecycle
+	//	*Event_Navigation
+	//	*Event_Session
+	//	*Event_Media
+	//	*Event_Schedules
+	//	*Event_Settings
+	//	*Event_Transport
+	//	*Event_Security
+	Domain        isEvent_Domain `protobuf_oneof:"domain"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3793,7 +7831,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3806,2204 +7844,12 @@ func (x *Event) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Event.ProtoReflect.Descriptor instead.
 func (*Event) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{39}
-}
-
-func (x *Event) GetEvent() isEvent_Event {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-func (x *Event) GetClockUpdated() *LocalCalendar {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ClockUpdated); ok {
-			return x.ClockUpdated
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetEntropyProvided() *EntropyProvided {
-	if x != nil {
-		if x, ok := x.Event.(*Event_EntropyProvided); ok {
-			return x.EntropyProvided
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSyncLifecycle() *SyncLifecycleAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SyncLifecycle); ok {
-			return x.SyncLifecycle
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNetworkChanged() *NetworkChangedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NetworkChanged); ok {
-			return x.NetworkChanged
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTimerFired() *TimerFiredEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TimerFired); ok {
-			return x.TimerFired
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetCacheBootstrapLoaded() *CacheBootstrapLoadedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_CacheBootstrapLoaded); ok {
-			return x.CacheBootstrapLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetCacheEventsLoaded() *CacheEventsLoadedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_CacheEventsLoaded); ok {
-			return x.CacheEventsLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetLocaleChanged() *LocaleChangedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_LocaleChanged); ok {
-			return x.LocaleChanged
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetStreamReady() *StreamReadyEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_StreamReady); ok {
-			return x.StreamReady
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetStreamClosed() *StreamClosedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_StreamClosed); ok {
-			return x.StreamClosed
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetCommandOutcome() *CommandOutcomeEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_CommandOutcome); ok {
-			return x.CommandOutcome
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionWatch() *SessionWatchEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionWatch); ok {
-			return x.SessionWatch
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetFetchSession() *FetchSessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_FetchSession); ok {
-			return x.FetchSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectEventsReceived() *DirectEventsReceivedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectEventsReceived); ok {
-			return x.DirectEventsReceived
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeSetScope() *HomeSetScopeAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeSetScope); ok {
-			return x.HomeSetScope
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeSetFilter() *HomeSetFilterAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeSetFilter); ok {
-			return x.HomeSetFilter
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeLoadMoreEnded() *HomeLoadMoreEndedAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeLoadMoreEnded); ok {
-			return x.HomeLoadMoreEnded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeRetryLoad() *HomeRetryLoadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeRetryLoad); ok {
-			return x.HomeRetryLoad
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeSelectSession() *HomeSelectSessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeSelectSession); ok {
-			return x.HomeSelectSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeResolveApproval() *HomeResolveApprovalAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeResolveApproval); ok {
-			return x.HomeResolveApproval
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeEditApprovalDeny() *HomeEditApprovalDenyAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeEditApprovalDeny); ok {
-			return x.HomeEditApprovalDeny
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeAnswerQuestion() *HomeAnswerQuestionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeAnswerQuestion); ok {
-			return x.HomeAnswerQuestion
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeRetryAttention() *HomeRetryAttentionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeRetryAttention); ok {
-			return x.HomeRetryAttention
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHomeAbandonAttention() *HomeAbandonAttentionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HomeAbandonAttention); ok {
-			return x.HomeAbandonAttention
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectSetSearch() *ProjectSetSearchAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectSetSearch); ok {
-			return x.ProjectSetSearch
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectTogglePin() *ProjectKeyAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectTogglePin); ok {
-			return x.ProjectTogglePin
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectToggleHide() *ProjectKeyAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectToggleHide); ok {
-			return x.ProjectToggleHide
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectAdd() *ProjectAddAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectAdd); ok {
-			return x.ProjectAdd
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectLoadMoreEnded() *ProjectKeyAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectLoadMoreEnded); ok {
-			return x.ProjectLoadMoreEnded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectOpenDirPicker() *DirPickerOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectOpenDirPicker); ok {
-			return x.ProjectOpenDirPicker
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectDirNavigate() *DirNavigateAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectDirNavigate); ok {
-			return x.ProjectDirNavigate
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetProjectCloseDirPicker() *DirPickerCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ProjectCloseDirPicker); ok {
-			return x.ProjectCloseDirPicker
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionOpen() *NewSessionOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionOpen); ok {
-			return x.NewSessionOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionSelectProject() *NewSessionSelectProjectAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionSelectProject); ok {
-			return x.NewSessionSelectProject
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionSelectMachine() *NewSessionSelectMachineAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionSelectMachine); ok {
-			return x.NewSessionSelectMachine
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionSelectAgent() *NewSessionSelectAgentAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionSelectAgent); ok {
-			return x.NewSessionSelectAgent
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionSelectModel() *NewSessionSelectModelAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionSelectModel); ok {
-			return x.NewSessionSelectModel
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionRetryModels() *NewSessionProjectAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionRetryModels); ok {
-			return x.NewSessionRetryModels
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionRetrySaveConfig() *NewSessionProjectAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionRetrySaveConfig); ok {
-			return x.NewSessionRetrySaveConfig
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionSubmit() *NewSessionSubmitAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionSubmit); ok {
-			return x.NewSessionSubmit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionAbandonStart() *NewSessionProjectAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionAbandonStart); ok {
-			return x.NewSessionAbandonStart
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineStatusWatch() *MachineStatusWatchEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineStatusWatch); ok {
-			return x.MachineStatusWatch
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineStatusRetry() *MachineStatusRetryEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineStatusRetry); ok {
-			return x.MachineStatusRetry
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineStatusTab() *MachineStatusTabEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineStatusTab); ok {
-			return x.MachineStatusTab
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineStatusScrub() *MachineStatusScrubEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineStatusScrub); ok {
-			return x.MachineStatusScrub
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineStatusCleanup() *MachineStatusCleanupEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineStatusCleanup); ok {
-			return x.MachineStatusCleanup
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineStatusPollTick() *MachineStatusPollTickEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineStatusPollTick); ok {
-			return x.MachineStatusPollTick
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineSettingsOpen() *MachineSettingsOpenEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineSettingsOpen); ok {
-			return x.MachineSettingsOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetMachineSettingsSelectAgent() *MachineSettingsSelectAgentEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_MachineSettingsSelectAgent); ok {
-			return x.MachineSettingsSelectAgent
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUpdateMachineAgentDefaults() *UpdateMachineAgentDefaultsEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UpdateMachineAgentDefaults); ok {
-			return x.UpdateMachineAgentDefaults
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUpdateMachineDaemonSettings() *UpdateMachineDaemonSettingsEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UpdateMachineDaemonSettings); ok {
-			return x.UpdateMachineDaemonSettings
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUpdateDirectPreference() *UpdateDirectPreferenceEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UpdateDirectPreference); ok {
-			return x.UpdateDirectPreference
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetToggleMachineAgent() *ToggleMachineAgentEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ToggleMachineAgent); ok {
-			return x.ToggleMachineAgent
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageScreenOpen() *UsageScreenOpenEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageScreenOpen); ok {
-			return x.UsageScreenOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageScreenRetry() *UsageScreenRetryEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageScreenRetry); ok {
-			return x.UsageScreenRetry
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageCacheLoaded() *UsageCacheLoadedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageCacheLoaded); ok {
-			return x.UsageCacheLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageScreenSelectSort() *UsageScreenSelectSortEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageScreenSelectSort); ok {
-			return x.UsageScreenSelectSort
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageScreenSelectSeries() *UsageScreenSelectSeriesEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageScreenSelectSeries); ok {
-			return x.UsageScreenSelectSeries
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageScreenScrub() *UsageScreenScrubEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageScreenScrub); ok {
-			return x.UsageScreenScrub
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetResolveNotificationTap() *ResolveNotificationTapAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ResolveNotificationTap); ok {
-			return x.ResolveNotificationTap
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetNewSessionClose() *NewSessionCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_NewSessionClose); ok {
-			return x.NewSessionClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleCacheWritten() *ScheduleCacheWrittenEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleCacheWritten); ok {
-			return x.ScheduleCacheWritten
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUsageCacheWritten() *UsageCacheWrittenEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UsageCacheWritten); ok {
-			return x.UsageCacheWritten
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetConnCheckStart() *ConnCheckStartEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ConnCheckStart); ok {
-			return x.ConnCheckStart
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetConnCheckStop() *ConnCheckStopEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ConnCheckStop); ok {
-			return x.ConnCheckStop
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetUpdateClientName() *UpdateClientNameEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_UpdateClientName); ok {
-			return x.UpdateClientName
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSetNotificationPref() *SetNotificationPrefEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SetNotificationPref); ok {
-			return x.SetNotificationPref
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSetAppearancePref() *SetAppearancePrefEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SetAppearancePref); ok {
-			return x.SetAppearancePref
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetConnCheckStatus() *ConnCheckStatusEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ConnCheckStatus); ok {
-			return x.ConnCheckStatus
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetClientUpdateState() *ClientUpdateStateEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ClientUpdateState); ok {
-			return x.ClientUpdateState
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetCheckForUpdates() *CheckForUpdatesEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_CheckForUpdates); ok {
-			return x.CheckForUpdates
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionAbandonCommand() *SessionSlotAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionAbandonCommand); ok {
-			return x.SessionAbandonCommand
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionOpen() *SessionOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionOpen); ok {
-			return x.SessionOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionSetQuestionIndex() *SessionQuestionStepAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionSetQuestionIndex); ok {
-			return x.SessionSetQuestionIndex
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionLoadEarlier() *SessionRefreshHistoryAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionLoadEarlier); ok {
-			return x.SessionLoadEarlier
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionCancelTrayItem() *SessionTrayItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionCancelTrayItem); ok {
-			return x.SessionCancelTrayItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionIgnoreTrayItem() *SessionTrayItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionIgnoreTrayItem); ok {
-			return x.SessionIgnoreTrayItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionPromoteTrayItem() *SessionTrayItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionPromoteTrayItem); ok {
-			return x.SessionPromoteTrayItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionRestoreTrayItem() *SessionTrayItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionRestoreTrayItem); ok {
-			return x.SessionRestoreTrayItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionRetryTrayItem() *SessionTrayItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionRetryTrayItem); ok {
-			return x.SessionRetryTrayItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionResumeTrayItem() *SessionTrayItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionResumeTrayItem); ok {
-			return x.SessionResumeTrayItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionCancelAllPaused() *SessionTraySessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionCancelAllPaused); ok {
-			return x.SessionCancelAllPaused
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionUndoCancel() *SessionTraySessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionUndoCancel); ok {
-			return x.SessionUndoCancel
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionRetryLoad() *SessionRetryLoadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionRetryLoad); ok {
-			return x.SessionRetryLoad
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionImageViewerOpen() *SessionImageViewerOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionImageViewerOpen); ok {
-			return x.SessionImageViewerOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionImageViewerNavigate() *SessionImageViewerNavigateAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionImageViewerNavigate); ok {
-			return x.SessionImageViewerNavigate
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionImageViewerClose() *SessionImageViewerCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionImageViewerClose); ok {
-			return x.SessionImageViewerClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileConfig() *SharedFileConfigEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileConfig); ok {
-			return x.SharedFileConfig
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileLocalScanned() *SharedFileLocalScannedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileLocalScanned); ok {
-			return x.SharedFileLocalScanned
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileStartDownload() *SharedFileStartDownloadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileStartDownload); ok {
-			return x.SharedFileStartDownload
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFilePauseDownload() *SharedFilePauseDownloadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFilePauseDownload); ok {
-			return x.SharedFilePauseDownload
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileCancelDownload() *SharedFileCancelDownloadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileCancelDownload); ok {
-			return x.SharedFileCancelDownload
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileDeleteLocal() *SharedFileDeleteLocalAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileDeleteLocal); ok {
-			return x.SharedFileDeleteLocal
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileSetVisibleSession() *SharedFileSetVisibleSessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileSetVisibleSession); ok {
-			return x.SharedFileSetVisibleSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileForgetSession() *SharedFileForgetSessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileForgetSession); ok {
-			return x.SharedFileForgetSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileDurationProbed() *SharedFileDurationProbedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileDurationProbed); ok {
-			return x.SharedFileDurationProbed
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileLocalMissing() *SharedFileLocalMissingEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileLocalMissing); ok {
-			return x.SharedFileLocalMissing
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileClearAll() *SharedFileClearAllAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileClearAll); ok {
-			return x.SharedFileClearAll
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileDiskInspected() *SharedFileDiskInspectedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileDiskInspected); ok {
-			return x.SharedFileDiskInspected
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileWriteChunkResult() *SharedFileWriteChunkResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileWriteChunkResult); ok {
-			return x.SharedFileWriteChunkResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSharedFileVerifyAndCommitResult() *SharedFileVerifyAndCommitResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SharedFileVerifyAndCommitResult); ok {
-			return x.SharedFileVerifyAndCommitResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAttachmentConfig() *AttachmentConfigEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AttachmentConfig); ok {
-			return x.AttachmentConfig
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftStorageListed() *DraftStorageListedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftStorageListed); ok {
-			return x.DraftStorageListed
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftStorageReadResult() *DraftStorageReadResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftStorageReadResult); ok {
-			return x.DraftStorageReadResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftStorageWriteResult() *DraftStorageWriteResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftStorageWriteResult); ok {
-			return x.DraftStorageWriteResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftOpen() *DraftOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftOpen); ok {
-			return x.DraftOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftSetText() *DraftSetTextAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftSetText); ok {
-			return x.DraftSetText
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftSetTargetMachine() *DraftSetTargetMachineAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftSetTargetMachine); ok {
-			return x.DraftSetTargetMachine
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftReserveSlots() *DraftReserveSlotsAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftReserveSlots); ok {
-			return x.DraftReserveSlots
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftReleaseSlots() *DraftReleaseSlotsAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftReleaseSlots); ok {
-			return x.DraftReleaseSlots
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftAddItems() *DraftAddItemsAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftAddItems); ok {
-			return x.DraftAddItems
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftRemoveItem() *DraftRemoveItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftRemoveItem); ok {
-			return x.DraftRemoveItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftRetryItem() *DraftRetryItemAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftRetryItem); ok {
-			return x.DraftRetryItem
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftSetOriginal() *DraftSetOriginalAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftSetOriginal); ok {
-			return x.DraftSetOriginal
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftClear() *DraftClearAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftClear); ok {
-			return x.DraftClear
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftForgetSession() *DraftForgetSessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftForgetSession); ok {
-			return x.DraftForgetSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftClearAll() *DraftClearAllAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftClearAll); ok {
-			return x.DraftClearAll
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftDismissNotice() *DraftDismissNoticeAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftDismissNotice); ok {
-			return x.DraftDismissNotice
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAttachmentPauseUpload() *AttachmentPauseUploadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AttachmentPauseUpload); ok {
-			return x.AttachmentPauseUpload
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAttachmentResumeUpload() *AttachmentResumeUploadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AttachmentResumeUpload); ok {
-			return x.AttachmentResumeUpload
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAttachmentPrepareImageResult() *AttachmentPrepareImageResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AttachmentPrepareImageResult); ok {
-			return x.AttachmentPrepareImageResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAttachmentHashFileResult() *AttachmentHashFileResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AttachmentHashFileResult); ok {
-			return x.AttachmentHashFileResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAttachmentReadChunkResult() *AttachmentReadChunkResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AttachmentReadChunkResult); ok {
-			return x.AttachmentReadChunkResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftSendSession() *DraftSendSessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftSendSession); ok {
-			return x.DraftSendSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftPutBackInput() *DraftPutBackInputAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftPutBackInput); ok {
-			return x.DraftPutBackInput
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftImageViewerOpen() *DraftImageViewerOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftImageViewerOpen); ok {
-			return x.DraftImageViewerOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftImageViewerNavigate() *DraftImageViewerNavigateAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftImageViewerNavigate); ok {
-			return x.DraftImageViewerNavigate
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftImageViewerClose() *DraftImageViewerCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftImageViewerClose); ok {
-			return x.DraftImageViewerClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDraftAppendText() *DraftAppendTextAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DraftAppendText); ok {
-			return x.DraftAppendText
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionEditApprovalDeny() *SessionEditApprovalDenyAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionEditApprovalDeny); ok {
-			return x.SessionEditApprovalDeny
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionResolveApproval() *SessionResolveApprovalAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionResolveApproval); ok {
-			return x.SessionResolveApproval
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionToggleQuestionOption() *SessionToggleQuestionOptionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionToggleQuestionOption); ok {
-			return x.SessionToggleQuestionOption
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionAnswerQuestion() *SessionAnswerQuestionAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionAnswerQuestion); ok {
-			return x.SessionAnswerQuestion
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionAnswerPlan() *SessionAnswerPlanAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionAnswerPlan); ok {
-			return x.SessionAnswerPlan
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionSimpleCommand() *SessionSimpleCommandAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionSimpleCommand); ok {
-			return x.SessionSimpleCommand
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionRename() *SessionRenameAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionRename); ok {
-			return x.SessionRename
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionSetApprovalMode() *SessionSetApprovalModeAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionSetApprovalMode); ok {
-			return x.SessionSetApprovalMode
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionSetModel() *SessionSetModelAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionSetModel); ok {
-			return x.SessionSetModel
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionRetryCommand() *SessionRetryCommandAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionRetryCommand); ok {
-			return x.SessionRetryCommand
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleCacheLoaded() *ScheduleCacheLoadedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleCacheLoaded); ok {
-			return x.ScheduleCacheLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleSeenLoaded() *ScheduleSeenLoadedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleSeenLoaded); ok {
-			return x.ScheduleSeenLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleLocalContext() *ScheduleLocalContextEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleLocalContext); ok {
-			return x.ScheduleLocalContext
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleRefresh() *ScheduleStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleRefresh); ok {
-			return x.ScheduleRefresh
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleSetVisibleSession() *ScheduleStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleSetVisibleSession); ok {
-			return x.ScheduleSetVisibleSession
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleListOpen() *ScheduleBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleListOpen); ok {
-			return x.ScheduleListOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleSelectTask() *ScheduleTaskRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleSelectTask); ok {
-			return x.ScheduleSelectTask
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleToggleEnded() *ScheduleBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleToggleEnded); ok {
-			return x.ScheduleToggleEnded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleMarkRead() *ScheduleMarkReadAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleMarkRead); ok {
-			return x.ScheduleMarkRead
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleMarkUnread() *ScheduleTaskBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleMarkUnread); ok {
-			return x.ScheduleMarkUnread
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailOpen() *ScheduleTaskRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailOpen); ok {
-			return x.ScheduleDetailOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailHide() *ScheduleTaskRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailHide); ok {
-			return x.ScheduleDetailHide
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailClose() *ScheduleTaskRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailClose); ok {
-			return x.ScheduleDetailClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailShowLatestResult() *ScheduleTaskRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailShowLatestResult); ok {
-			return x.ScheduleDetailShowLatestResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailToggleQuietGroup() *ScheduleTaskStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailToggleQuietGroup); ok {
-			return x.ScheduleDetailToggleQuietGroup
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailShowAllRuns() *ScheduleTaskBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailShowAllRuns); ok {
-			return x.ScheduleDetailShowAllRuns
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleDetailOpenRun() *ScheduleTaskStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleDetailOpenRun); ok {
-			return x.ScheduleDetailOpenRun
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleOperate() *ScheduleOperateAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleOperate); ok {
-			return x.ScheduleOperate
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleRename() *ScheduleTaskStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleRename); ok {
-			return x.ScheduleRename
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleSetNotify() *ScheduleTaskBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleSetNotify); ok {
-			return x.ScheduleSetNotify
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleUpdateMessage() *ScheduleTaskStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleUpdateMessage); ok {
-			return x.ScheduleUpdateMessage
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleAbandonMutation() *ScheduleMutationRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleAbandonMutation); ok {
-			return x.ScheduleAbandonMutation
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleRetryMutation() *ScheduleMutationRef {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleRetryMutation); ok {
-			return x.ScheduleRetryMutation
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormOpen() *ScheduleFormOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormOpen); ok {
-			return x.ScheduleFormOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormClose() *ScheduleFormBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormClose); ok {
-			return x.ScheduleFormClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSetMessage() *ScheduleFormStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSetMessage); ok {
-			return x.ScheduleFormSetMessage
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSetTitle() *ScheduleFormStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSetTitle); ok {
-			return x.ScheduleFormSetTitle
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSetNotify() *ScheduleFormBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSetNotify); ok {
-			return x.ScheduleFormSetNotify
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSelectProject() *ScheduleFormSelectProjectAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSelectProject); ok {
-			return x.ScheduleFormSelectProject
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSelectMachine() *ScheduleFormStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSelectMachine); ok {
-			return x.ScheduleFormSelectMachine
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSelectAgent() *ScheduleFormSelectAgentAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSelectAgent); ok {
-			return x.ScheduleFormSelectAgent
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSelectModel() *ScheduleFormSelectModelAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSelectModel); ok {
-			return x.ScheduleFormSelectModel
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormUpdateTiming() *ScheduleFormUpdateTimingAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormUpdateTiming); ok {
-			return x.ScheduleFormUpdateTiming
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormSubmit() *ScheduleFormBoolAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormSubmit); ok {
-			return x.ScheduleFormSubmit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetScheduleFormRetryModels() *ScheduleFormStringAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ScheduleFormRetryModels); ok {
-			return x.ScheduleFormRetryModels
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTransportConfig() *TransportConfigEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TransportConfig); ok {
-			return x.TransportConfig
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectSignalReceived() *DirectSignalReceivedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectSignalReceived); ok {
-			return x.DirectSignalReceived
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectSignalDelivery() *DirectSignalDeliveryEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectSignalDelivery); ok {
-			return x.DirectSignalDelivery
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcCreated() *DirectPcCreatedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcCreated); ok {
-			return x.DirectPcCreated
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcDescription() *DirectPcDescriptionEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcDescription); ok {
-			return x.DirectPcDescription
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcRemoteSet() *DirectPcRemoteSetEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcRemoteSet); ok {
-			return x.DirectPcRemoteSet
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcCandidatesAdded() *DirectPcCandidatesAddedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcCandidatesAdded); ok {
-			return x.DirectPcCandidatesAdded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcLocalCandidate() *DirectPcLocalCandidateEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcLocalCandidate); ok {
-			return x.DirectPcLocalCandidate
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcState() *DirectPcStateEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcState); ok {
-			return x.DirectPcState
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcStunError() *DirectPcStunErrorEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcStunError); ok {
-			return x.DirectPcStunError
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcClosed() *DirectPcClosedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcClosed); ok {
-			return x.DirectPcClosed
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectDcState() *DirectDcStateEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectDcState); ok {
-			return x.DirectDcState
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectDcStats() *DirectDcStatsEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectDcStats); ok {
-			return x.DirectDcStats
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectRetryNow() *DirectRetryNowAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectRetryNow); ok {
-			return x.DirectRetryNow
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectRefreshDiagnostics() *DirectRefreshDiagnosticsAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectRefreshDiagnostics); ok {
-			return x.DirectRefreshDiagnostics
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalStream() *TerminalStreamEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalStream); ok {
-			return x.TerminalStream
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPreferencesLoaded() *DirectPreferencesLoadedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPreferencesLoaded); ok {
-			return x.DirectPreferencesLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalHistory() *TerminalHistoryEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalHistory); ok {
-			return x.TerminalHistory
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetDirectPcProbeReceived() *DirectPcProbeReceivedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_DirectPcProbeReceived); ok {
-			return x.DirectPcProbeReceived
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetRelayRpcResult() *RelayRpcResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_RelayRpcResult); ok {
-			return x.RelayRpcResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetStreamRawFrame() *StreamRawFrameEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_StreamRawFrame); ok {
-			return x.StreamRawFrame
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetRefreshDevices() *RefreshDevicesAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_RefreshDevices); ok {
-			return x.RefreshDevices
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetPushRpc() *PushRpcAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_PushRpc); ok {
-			return x.PushRpc
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSessionFetchImage() *SessionFetchImageAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SessionFetchImage); ok {
-			return x.SessionFetchImage
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalOpen() *TerminalOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalOpen); ok {
-			return x.TerminalOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalClose() *TerminalCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalClose); ok {
-			return x.TerminalClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalSocket() *TerminalSocketEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalSocket); ok {
-			return x.TerminalSocket
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalInboundBytes() *TerminalInboundBytesEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalInboundBytes); ok {
-			return x.TerminalInboundBytes
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalInput() *TerminalInputAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalInput); ok {
-			return x.TerminalInput
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetTerminalConfirmRebuild() *TerminalConfirmRebuildAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_TerminalConfirmRebuild); ok {
-			return x.TerminalConfirmRebuild
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityConfig() *SecurityConfigEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityConfig); ok {
-			return x.SecurityConfig
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityKeySigned() *SecurityKeySignedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityKeySigned); ok {
-			return x.SecurityKeySigned
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityKeyAgreed() *SecurityKeyAgreedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityKeyAgreed); ok {
-			return x.SecurityKeyAgreed
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityCryptoBatchDone() *SecurityCryptoBatchDoneEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityCryptoBatchDone); ok {
-			return x.SecurityCryptoBatchDone
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSeedDemoWorld() *SeedDemoWorldEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SeedDemoWorld); ok {
-			return x.SeedDemoWorld
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityKeyGenerated() *SecurityKeyGeneratedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityKeyGenerated); ok {
-			return x.SecurityKeyGenerated
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityKeyEncapsulated() *SecurityKeyEncapsulatedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityKeyEncapsulated); ok {
-			return x.SecurityKeyEncapsulated
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityStorageResult() *SecurityStorageResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityStorageResult); ok {
-			return x.SecurityStorageResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityForeground() *SecurityForegroundEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityForeground); ok {
-			return x.SecurityForeground
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityAction() *SecurityWorkflowActionEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityAction); ok {
-			return x.SecurityAction
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetSecurityOpenNotify() *SecurityOpenNotifyEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_SecurityOpenNotify); ok {
-			return x.SecurityOpenNotify
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetClientInit() *ClientInitEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ClientInit); ok {
-			return x.ClientInit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetStoragePersistResult() *StoragePersistResultEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_StoragePersistResult); ok {
-			return x.StoragePersistResult
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetPushUnregistered() *PushUnregisteredEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_PushUnregistered); ok {
-			return x.PushUnregistered
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAccountCachesCleared() *AccountCachesClearedEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AccountCachesCleared); ok {
-			return x.AccountCachesCleared
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAppRootRetryBootstrap() *AppRootRetryBootstrapAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AppRootRetryBootstrap); ok {
-			return x.AppRootRetryBootstrap
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAppRootVerifyPendingOp() *AppRootVerifyPendingOpAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AppRootVerifyPendingOp); ok {
-			return x.AppRootVerifyPendingOp
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAppRootDismissUpgradeNotice() *AppRootDismissUpgradeNoticeAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AppRootDismissUpgradeNotice); ok {
-			return x.AppRootDismissUpgradeNotice
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingSetMode() *OnboardingSetModeAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingSetMode); ok {
-			return x.OnboardingSetMode
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingCreateEdit() *OnboardingCreateEditAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingCreateEdit); ok {
-			return x.OnboardingCreateEdit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingCreateSubmit() *OnboardingCreateSubmitAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingCreateSubmit); ok {
-			return x.OnboardingCreateSubmit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingJoinEdit() *OnboardingJoinEditAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingJoinEdit); ok {
-			return x.OnboardingJoinEdit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingJoinSubmit() *OnboardingJoinSubmitAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingJoinSubmit); ok {
-			return x.OnboardingJoinSubmit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingJoinConfirmSas() *OnboardingJoinConfirmSasAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingJoinConfirmSas); ok {
-			return x.OnboardingJoinConfirmSas
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingJoinCancel() *OnboardingJoinCancelAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingJoinCancel); ok {
-			return x.OnboardingJoinCancel
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingJoinBannerAction() *OnboardingJoinBannerAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingJoinBannerAction); ok {
-			return x.OnboardingJoinBannerAction
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingRecoveryEdit() *OnboardingRecoveryEditAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingRecoveryEdit); ok {
-			return x.OnboardingRecoveryEdit
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetOnboardingRecoveryAction() *OnboardingRecoveryAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_OnboardingRecoveryAction); ok {
-			return x.OnboardingRecoveryAction
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAddDeviceOpen() *AddDeviceOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AddDeviceOpen); ok {
-			return x.AddDeviceOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAddDeviceClose() *AddDeviceCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AddDeviceClose); ok {
-			return x.AddDeviceClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAddDeviceAction() *AddDeviceAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AddDeviceAction); ok {
-			return x.AddDeviceAction
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAccountSecurityOpen() *AccountSecurityOpenAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AccountSecurityOpen); ok {
-			return x.AccountSecurityOpen
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAccountSecurityAction() *AccountSecurityAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AccountSecurityAction); ok {
-			return x.AccountSecurityAction
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetAccountSecurityClose() *AccountSecurityCloseAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_AccountSecurityClose); ok {
-			return x.AccountSecurityClose
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetHandoffAction() *HandoffAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_HandoffAction); ok {
-			return x.HandoffAction
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetExternalLogout() *ExternalLogoutEvent {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ExternalLogout); ok {
-			return x.ExternalLogout
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetExitRequest() *ExitRequestAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ExitRequest); ok {
-			return x.ExitRequest
-		}
-	}
-	return nil
-}
-
-func (x *Event) GetExitConfirm() *ExitConfirmAction {
-	if x != nil {
-		if x, ok := x.Event.(*Event_ExitConfirm); ok {
-			return x.ExitConfirm
-		}
-	}
-	return nil
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *Event) GetNowMs() int64 {
 	if x != nil {
 		return x.NowMs
-	}
-	return 0
-}
-
-func (x *Event) GetMonoMs() int64 {
-	if x != nil {
-		return x.MonoMs
 	}
 	return 0
 }
@@ -6022,1465 +7868,143 @@ func (x *Event) GetUnitFloats() []float64 {
 	return nil
 }
 
-type isEvent_Event interface {
-	isEvent_Event()
+func (x *Event) GetMonoMs() int64 {
+	if x != nil {
+		return x.MonoMs
+	}
+	return 0
 }
 
-type Event_ClockUpdated struct {
-	ClockUpdated *LocalCalendar `protobuf:"bytes,1,opt,name=clock_updated,json=clockUpdated,proto3,oneof"`
+func (x *Event) GetDomain() isEvent_Domain {
+	if x != nil {
+		return x.Domain
+	}
+	return nil
 }
 
-type Event_EntropyProvided struct {
-	EntropyProvided *EntropyProvided `protobuf:"bytes,2,opt,name=entropy_provided,json=entropyProvided,proto3,oneof"`
+func (x *Event) GetLifecycle() *LifecycleEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Lifecycle); ok {
+			return x.Lifecycle
+		}
+	}
+	return nil
 }
 
-type Event_SyncLifecycle struct {
-	SyncLifecycle *SyncLifecycleAction `protobuf:"bytes,3,opt,name=sync_lifecycle,json=syncLifecycle,proto3,oneof"`
+func (x *Event) GetNavigation() *NavigationEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Navigation); ok {
+			return x.Navigation
+		}
+	}
+	return nil
 }
 
-type Event_NetworkChanged struct {
-	NetworkChanged *NetworkChangedEvent `protobuf:"bytes,4,opt,name=network_changed,json=networkChanged,proto3,oneof"`
+func (x *Event) GetSession() *SessionEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Session); ok {
+			return x.Session
+		}
+	}
+	return nil
 }
 
-type Event_TimerFired struct {
-	TimerFired *TimerFiredEvent `protobuf:"bytes,5,opt,name=timer_fired,json=timerFired,proto3,oneof"`
+func (x *Event) GetMedia() *MediaEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Media); ok {
+			return x.Media
+		}
+	}
+	return nil
 }
 
-type Event_CacheBootstrapLoaded struct {
-	CacheBootstrapLoaded *CacheBootstrapLoadedEvent `protobuf:"bytes,6,opt,name=cache_bootstrap_loaded,json=cacheBootstrapLoaded,proto3,oneof"`
+func (x *Event) GetSchedules() *ScheduleEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Schedules); ok {
+			return x.Schedules
+		}
+	}
+	return nil
 }
 
-type Event_CacheEventsLoaded struct {
-	CacheEventsLoaded *CacheEventsLoadedEvent `protobuf:"bytes,7,opt,name=cache_events_loaded,json=cacheEventsLoaded,proto3,oneof"`
+func (x *Event) GetSettings() *SettingsEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Settings); ok {
+			return x.Settings
+		}
+	}
+	return nil
 }
 
-type Event_LocaleChanged struct {
-	LocaleChanged *LocaleChangedEvent `protobuf:"bytes,9,opt,name=locale_changed,json=localeChanged,proto3,oneof"`
+func (x *Event) GetTransport() *TransportEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Transport); ok {
+			return x.Transport
+		}
+	}
+	return nil
 }
 
-type Event_StreamReady struct {
-	StreamReady *StreamReadyEvent `protobuf:"bytes,10,opt,name=stream_ready,json=streamReady,proto3,oneof"`
+func (x *Event) GetSecurity() *SecurityEvent {
+	if x != nil {
+		if x, ok := x.Domain.(*Event_Security); ok {
+			return x.Security
+		}
+	}
+	return nil
 }
 
-type Event_StreamClosed struct {
-	StreamClosed *StreamClosedEvent `protobuf:"bytes,11,opt,name=stream_closed,json=streamClosed,proto3,oneof"`
+type isEvent_Domain interface {
+	isEvent_Domain()
 }
 
-type Event_CommandOutcome struct {
-	CommandOutcome *CommandOutcomeEvent `protobuf:"bytes,20,opt,name=command_outcome,json=commandOutcome,proto3,oneof"`
+type Event_Lifecycle struct {
+	Lifecycle *LifecycleEvent `protobuf:"bytes,10,opt,name=lifecycle,proto3,oneof"`
 }
 
-type Event_SessionWatch struct {
-	SessionWatch *SessionWatchEvent `protobuf:"bytes,21,opt,name=session_watch,json=sessionWatch,proto3,oneof"`
+type Event_Navigation struct {
+	Navigation *NavigationEvent `protobuf:"bytes,11,opt,name=navigation,proto3,oneof"`
 }
 
-type Event_FetchSession struct {
-	FetchSession *FetchSessionAction `protobuf:"bytes,24,opt,name=fetch_session,json=fetchSession,proto3,oneof"`
+type Event_Session struct {
+	Session *SessionEvent `protobuf:"bytes,12,opt,name=session,proto3,oneof"`
 }
 
-type Event_DirectEventsReceived struct {
-	DirectEventsReceived *DirectEventsReceivedEvent `protobuf:"bytes,27,opt,name=direct_events_received,json=directEventsReceived,proto3,oneof"`
+type Event_Media struct {
+	Media *MediaEvent `protobuf:"bytes,13,opt,name=media,proto3,oneof"`
 }
 
-type Event_HomeSetScope struct {
-	HomeSetScope *HomeSetScopeAction `protobuf:"bytes,30,opt,name=home_set_scope,json=homeSetScope,proto3,oneof"`
+type Event_Schedules struct {
+	Schedules *ScheduleEvent `protobuf:"bytes,14,opt,name=schedules,proto3,oneof"`
 }
 
-type Event_HomeSetFilter struct {
-	HomeSetFilter *HomeSetFilterAction `protobuf:"bytes,31,opt,name=home_set_filter,json=homeSetFilter,proto3,oneof"`
+type Event_Settings struct {
+	Settings *SettingsEvent `protobuf:"bytes,15,opt,name=settings,proto3,oneof"`
 }
 
-type Event_HomeLoadMoreEnded struct {
-	HomeLoadMoreEnded *HomeLoadMoreEndedAction `protobuf:"bytes,32,opt,name=home_load_more_ended,json=homeLoadMoreEnded,proto3,oneof"`
+type Event_Transport struct {
+	Transport *TransportEvent `protobuf:"bytes,16,opt,name=transport,proto3,oneof"`
 }
 
-type Event_HomeRetryLoad struct {
-	HomeRetryLoad *HomeRetryLoadAction `protobuf:"bytes,33,opt,name=home_retry_load,json=homeRetryLoad,proto3,oneof"`
+type Event_Security struct {
+	Security *SecurityEvent `protobuf:"bytes,17,opt,name=security,proto3,oneof"`
 }
 
-type Event_HomeSelectSession struct {
-	HomeSelectSession *HomeSelectSessionAction `protobuf:"bytes,34,opt,name=home_select_session,json=homeSelectSession,proto3,oneof"`
-}
-
-type Event_HomeResolveApproval struct {
-	HomeResolveApproval *HomeResolveApprovalAction `protobuf:"bytes,35,opt,name=home_resolve_approval,json=homeResolveApproval,proto3,oneof"`
-}
-
-type Event_HomeEditApprovalDeny struct {
-	HomeEditApprovalDeny *HomeEditApprovalDenyAction `protobuf:"bytes,36,opt,name=home_edit_approval_deny,json=homeEditApprovalDeny,proto3,oneof"`
-}
-
-type Event_HomeAnswerQuestion struct {
-	HomeAnswerQuestion *HomeAnswerQuestionAction `protobuf:"bytes,37,opt,name=home_answer_question,json=homeAnswerQuestion,proto3,oneof"`
-}
-
-type Event_HomeRetryAttention struct {
-	HomeRetryAttention *HomeRetryAttentionAction `protobuf:"bytes,38,opt,name=home_retry_attention,json=homeRetryAttention,proto3,oneof"`
-}
-
-type Event_HomeAbandonAttention struct {
-	HomeAbandonAttention *HomeAbandonAttentionAction `protobuf:"bytes,39,opt,name=home_abandon_attention,json=homeAbandonAttention,proto3,oneof"`
-}
-
-type Event_ProjectSetSearch struct {
-	ProjectSetSearch *ProjectSetSearchAction `protobuf:"bytes,40,opt,name=project_set_search,json=projectSetSearch,proto3,oneof"`
-}
-
-type Event_ProjectTogglePin struct {
-	ProjectTogglePin *ProjectKeyAction `protobuf:"bytes,41,opt,name=project_toggle_pin,json=projectTogglePin,proto3,oneof"`
-}
-
-type Event_ProjectToggleHide struct {
-	ProjectToggleHide *ProjectKeyAction `protobuf:"bytes,42,opt,name=project_toggle_hide,json=projectToggleHide,proto3,oneof"`
-}
-
-type Event_ProjectAdd struct {
-	ProjectAdd *ProjectAddAction `protobuf:"bytes,43,opt,name=project_add,json=projectAdd,proto3,oneof"`
-}
-
-type Event_ProjectLoadMoreEnded struct {
-	ProjectLoadMoreEnded *ProjectKeyAction `protobuf:"bytes,44,opt,name=project_load_more_ended,json=projectLoadMoreEnded,proto3,oneof"`
-}
-
-type Event_ProjectOpenDirPicker struct {
-	ProjectOpenDirPicker *DirPickerOpenAction `protobuf:"bytes,45,opt,name=project_open_dir_picker,json=projectOpenDirPicker,proto3,oneof"`
-}
-
-type Event_ProjectDirNavigate struct {
-	ProjectDirNavigate *DirNavigateAction `protobuf:"bytes,46,opt,name=project_dir_navigate,json=projectDirNavigate,proto3,oneof"`
-}
-
-type Event_ProjectCloseDirPicker struct {
-	ProjectCloseDirPicker *DirPickerCloseAction `protobuf:"bytes,47,opt,name=project_close_dir_picker,json=projectCloseDirPicker,proto3,oneof"`
-}
-
-type Event_NewSessionOpen struct {
-	NewSessionOpen *NewSessionOpenAction `protobuf:"bytes,50,opt,name=new_session_open,json=newSessionOpen,proto3,oneof"`
-}
-
-type Event_NewSessionSelectProject struct {
-	NewSessionSelectProject *NewSessionSelectProjectAction `protobuf:"bytes,51,opt,name=new_session_select_project,json=newSessionSelectProject,proto3,oneof"`
-}
-
-type Event_NewSessionSelectMachine struct {
-	NewSessionSelectMachine *NewSessionSelectMachineAction `protobuf:"bytes,52,opt,name=new_session_select_machine,json=newSessionSelectMachine,proto3,oneof"`
-}
-
-type Event_NewSessionSelectAgent struct {
-	NewSessionSelectAgent *NewSessionSelectAgentAction `protobuf:"bytes,53,opt,name=new_session_select_agent,json=newSessionSelectAgent,proto3,oneof"`
-}
-
-type Event_NewSessionSelectModel struct {
-	NewSessionSelectModel *NewSessionSelectModelAction `protobuf:"bytes,54,opt,name=new_session_select_model,json=newSessionSelectModel,proto3,oneof"`
-}
-
-type Event_NewSessionRetryModels struct {
-	NewSessionRetryModels *NewSessionProjectAction `protobuf:"bytes,56,opt,name=new_session_retry_models,json=newSessionRetryModels,proto3,oneof"`
-}
-
-type Event_NewSessionRetrySaveConfig struct {
-	NewSessionRetrySaveConfig *NewSessionProjectAction `protobuf:"bytes,57,opt,name=new_session_retry_save_config,json=newSessionRetrySaveConfig,proto3,oneof"`
-}
-
-type Event_NewSessionSubmit struct {
-	NewSessionSubmit *NewSessionSubmitAction `protobuf:"bytes,58,opt,name=new_session_submit,json=newSessionSubmit,proto3,oneof"`
-}
-
-type Event_NewSessionAbandonStart struct {
-	NewSessionAbandonStart *NewSessionProjectAction `protobuf:"bytes,59,opt,name=new_session_abandon_start,json=newSessionAbandonStart,proto3,oneof"`
-}
-
-type Event_MachineStatusWatch struct {
-	MachineStatusWatch *MachineStatusWatchEvent `protobuf:"bytes,350,opt,name=machine_status_watch,json=machineStatusWatch,proto3,oneof"`
-}
-
-type Event_MachineStatusRetry struct {
-	MachineStatusRetry *MachineStatusRetryEvent `protobuf:"bytes,351,opt,name=machine_status_retry,json=machineStatusRetry,proto3,oneof"`
-}
-
-type Event_MachineStatusTab struct {
-	MachineStatusTab *MachineStatusTabEvent `protobuf:"bytes,352,opt,name=machine_status_tab,json=machineStatusTab,proto3,oneof"`
-}
-
-type Event_MachineStatusScrub struct {
-	MachineStatusScrub *MachineStatusScrubEvent `protobuf:"bytes,353,opt,name=machine_status_scrub,json=machineStatusScrub,proto3,oneof"`
-}
-
-type Event_MachineStatusCleanup struct {
-	MachineStatusCleanup *MachineStatusCleanupEvent `protobuf:"bytes,354,opt,name=machine_status_cleanup,json=machineStatusCleanup,proto3,oneof"`
-}
-
-type Event_MachineStatusPollTick struct {
-	MachineStatusPollTick *MachineStatusPollTickEvent `protobuf:"bytes,355,opt,name=machine_status_poll_tick,json=machineStatusPollTick,proto3,oneof"`
-}
-
-type Event_MachineSettingsOpen struct {
-	MachineSettingsOpen *MachineSettingsOpenEvent `protobuf:"bytes,360,opt,name=machine_settings_open,json=machineSettingsOpen,proto3,oneof"`
-}
-
-type Event_MachineSettingsSelectAgent struct {
-	MachineSettingsSelectAgent *MachineSettingsSelectAgentEvent `protobuf:"bytes,361,opt,name=machine_settings_select_agent,json=machineSettingsSelectAgent,proto3,oneof"`
-}
-
-type Event_UpdateMachineAgentDefaults struct {
-	UpdateMachineAgentDefaults *UpdateMachineAgentDefaultsEvent `protobuf:"bytes,362,opt,name=update_machine_agent_defaults,json=updateMachineAgentDefaults,proto3,oneof"`
-}
-
-type Event_UpdateMachineDaemonSettings struct {
-	UpdateMachineDaemonSettings *UpdateMachineDaemonSettingsEvent `protobuf:"bytes,363,opt,name=update_machine_daemon_settings,json=updateMachineDaemonSettings,proto3,oneof"`
-}
-
-type Event_UpdateDirectPreference struct {
-	UpdateDirectPreference *UpdateDirectPreferenceEvent `protobuf:"bytes,364,opt,name=update_direct_preference,json=updateDirectPreference,proto3,oneof"`
-}
-
-type Event_ToggleMachineAgent struct {
-	ToggleMachineAgent *ToggleMachineAgentEvent `protobuf:"bytes,366,opt,name=toggle_machine_agent,json=toggleMachineAgent,proto3,oneof"`
-}
-
-type Event_UsageScreenOpen struct {
-	UsageScreenOpen *UsageScreenOpenEvent `protobuf:"bytes,380,opt,name=usage_screen_open,json=usageScreenOpen,proto3,oneof"`
-}
-
-type Event_UsageScreenRetry struct {
-	UsageScreenRetry *UsageScreenRetryEvent `protobuf:"bytes,381,opt,name=usage_screen_retry,json=usageScreenRetry,proto3,oneof"`
-}
-
-type Event_UsageCacheLoaded struct {
-	UsageCacheLoaded *UsageCacheLoadedEvent `protobuf:"bytes,382,opt,name=usage_cache_loaded,json=usageCacheLoaded,proto3,oneof"`
-}
-
-type Event_UsageScreenSelectSort struct {
-	UsageScreenSelectSort *UsageScreenSelectSortEvent `protobuf:"bytes,383,opt,name=usage_screen_select_sort,json=usageScreenSelectSort,proto3,oneof"`
-}
-
-type Event_UsageScreenSelectSeries struct {
-	UsageScreenSelectSeries *UsageScreenSelectSeriesEvent `protobuf:"bytes,384,opt,name=usage_screen_select_series,json=usageScreenSelectSeries,proto3,oneof"`
-}
-
-type Event_UsageScreenScrub struct {
-	UsageScreenScrub *UsageScreenScrubEvent `protobuf:"bytes,385,opt,name=usage_screen_scrub,json=usageScreenScrub,proto3,oneof"`
-}
-
-type Event_ResolveNotificationTap struct {
-	// P2-4 housekeeping & cache gate events (390-395).
-	ResolveNotificationTap *ResolveNotificationTapAction `protobuf:"bytes,390,opt,name=resolve_notification_tap,json=resolveNotificationTap,proto3,oneof"`
-}
-
-type Event_NewSessionClose struct {
-	NewSessionClose *NewSessionCloseAction `protobuf:"bytes,391,opt,name=new_session_close,json=newSessionClose,proto3,oneof"`
-}
-
-type Event_ScheduleCacheWritten struct {
-	ScheduleCacheWritten *ScheduleCacheWrittenEvent `protobuf:"bytes,392,opt,name=schedule_cache_written,json=scheduleCacheWritten,proto3,oneof"`
-}
-
-type Event_UsageCacheWritten struct {
-	UsageCacheWritten *UsageCacheWrittenEvent `protobuf:"bytes,393,opt,name=usage_cache_written,json=usageCacheWritten,proto3,oneof"`
-}
-
-type Event_ConnCheckStart struct {
-	ConnCheckStart *ConnCheckStartEvent `protobuf:"bytes,396,opt,name=conn_check_start,json=connCheckStart,proto3,oneof"`
-}
-
-type Event_ConnCheckStop struct {
-	ConnCheckStop *ConnCheckStopEvent `protobuf:"bytes,397,opt,name=conn_check_stop,json=connCheckStop,proto3,oneof"`
-}
-
-type Event_UpdateClientName struct {
-	UpdateClientName *UpdateClientNameEvent `protobuf:"bytes,370,opt,name=update_client_name,json=updateClientName,proto3,oneof"`
-}
-
-type Event_SetNotificationPref struct {
-	SetNotificationPref *SetNotificationPrefEvent `protobuf:"bytes,375,opt,name=set_notification_pref,json=setNotificationPref,proto3,oneof"`
-}
-
-type Event_SetAppearancePref struct {
-	SetAppearancePref *SetAppearancePrefEvent `protobuf:"bytes,376,opt,name=set_appearance_pref,json=setAppearancePref,proto3,oneof"`
-}
-
-type Event_ConnCheckStatus struct {
-	ConnCheckStatus *ConnCheckStatusEvent `protobuf:"bytes,377,opt,name=conn_check_status,json=connCheckStatus,proto3,oneof"`
-}
-
-type Event_ClientUpdateState struct {
-	ClientUpdateState *ClientUpdateStateEvent `protobuf:"bytes,378,opt,name=client_update_state,json=clientUpdateState,proto3,oneof"`
-}
-
-type Event_CheckForUpdates struct {
-	CheckForUpdates *CheckForUpdatesEvent `protobuf:"bytes,379,opt,name=check_for_updates,json=checkForUpdates,proto3,oneof"`
-}
-
-type Event_SessionAbandonCommand struct {
-	SessionAbandonCommand *SessionSlotAction `protobuf:"bytes,201,opt,name=session_abandon_command,json=sessionAbandonCommand,proto3,oneof"`
-}
-
-type Event_SessionOpen struct {
-	SessionOpen *SessionOpenAction `protobuf:"bytes,202,opt,name=session_open,json=sessionOpen,proto3,oneof"`
-}
-
-type Event_SessionSetQuestionIndex struct {
-	SessionSetQuestionIndex *SessionQuestionStepAction `protobuf:"bytes,205,opt,name=session_set_question_index,json=sessionSetQuestionIndex,proto3,oneof"`
-}
-
-type Event_SessionLoadEarlier struct {
-	SessionLoadEarlier *SessionRefreshHistoryAction `protobuf:"bytes,206,opt,name=session_load_earlier,json=sessionLoadEarlier,proto3,oneof"`
-}
-
-type Event_SessionCancelTrayItem struct {
-	SessionCancelTrayItem *SessionTrayItemAction `protobuf:"bytes,207,opt,name=session_cancel_tray_item,json=sessionCancelTrayItem,proto3,oneof"`
-}
-
-type Event_SessionIgnoreTrayItem struct {
-	SessionIgnoreTrayItem *SessionTrayItemAction `protobuf:"bytes,208,opt,name=session_ignore_tray_item,json=sessionIgnoreTrayItem,proto3,oneof"`
-}
-
-type Event_SessionPromoteTrayItem struct {
-	SessionPromoteTrayItem *SessionTrayItemAction `protobuf:"bytes,209,opt,name=session_promote_tray_item,json=sessionPromoteTrayItem,proto3,oneof"`
-}
-
-type Event_SessionRestoreTrayItem struct {
-	SessionRestoreTrayItem *SessionTrayItemAction `protobuf:"bytes,210,opt,name=session_restore_tray_item,json=sessionRestoreTrayItem,proto3,oneof"`
-}
-
-type Event_SessionRetryTrayItem struct {
-	SessionRetryTrayItem *SessionTrayItemAction `protobuf:"bytes,211,opt,name=session_retry_tray_item,json=sessionRetryTrayItem,proto3,oneof"`
-}
-
-type Event_SessionResumeTrayItem struct {
-	SessionResumeTrayItem *SessionTrayItemAction `protobuf:"bytes,212,opt,name=session_resume_tray_item,json=sessionResumeTrayItem,proto3,oneof"`
-}
-
-type Event_SessionCancelAllPaused struct {
-	SessionCancelAllPaused *SessionTraySessionAction `protobuf:"bytes,213,opt,name=session_cancel_all_paused,json=sessionCancelAllPaused,proto3,oneof"`
-}
-
-type Event_SessionUndoCancel struct {
-	SessionUndoCancel *SessionTraySessionAction `protobuf:"bytes,214,opt,name=session_undo_cancel,json=sessionUndoCancel,proto3,oneof"`
-}
-
-type Event_SessionRetryLoad struct {
-	SessionRetryLoad *SessionRetryLoadAction `protobuf:"bytes,215,opt,name=session_retry_load,json=sessionRetryLoad,proto3,oneof"`
-}
-
-type Event_SessionImageViewerOpen struct {
-	SessionImageViewerOpen *SessionImageViewerOpenAction `protobuf:"bytes,217,opt,name=session_image_viewer_open,json=sessionImageViewerOpen,proto3,oneof"`
-}
-
-type Event_SessionImageViewerNavigate struct {
-	SessionImageViewerNavigate *SessionImageViewerNavigateAction `protobuf:"bytes,218,opt,name=session_image_viewer_navigate,json=sessionImageViewerNavigate,proto3,oneof"`
-}
-
-type Event_SessionImageViewerClose struct {
-	SessionImageViewerClose *SessionImageViewerCloseAction `protobuf:"bytes,219,opt,name=session_image_viewer_close,json=sessionImageViewerClose,proto3,oneof"`
-}
-
-type Event_SharedFileConfig struct {
-	SharedFileConfig *SharedFileConfigEvent `protobuf:"bytes,220,opt,name=shared_file_config,json=sharedFileConfig,proto3,oneof"`
-}
-
-type Event_SharedFileLocalScanned struct {
-	SharedFileLocalScanned *SharedFileLocalScannedEvent `protobuf:"bytes,221,opt,name=shared_file_local_scanned,json=sharedFileLocalScanned,proto3,oneof"`
-}
-
-type Event_SharedFileStartDownload struct {
-	SharedFileStartDownload *SharedFileStartDownloadAction `protobuf:"bytes,222,opt,name=shared_file_start_download,json=sharedFileStartDownload,proto3,oneof"`
-}
-
-type Event_SharedFilePauseDownload struct {
-	SharedFilePauseDownload *SharedFilePauseDownloadAction `protobuf:"bytes,223,opt,name=shared_file_pause_download,json=sharedFilePauseDownload,proto3,oneof"`
-}
-
-type Event_SharedFileCancelDownload struct {
-	SharedFileCancelDownload *SharedFileCancelDownloadAction `protobuf:"bytes,224,opt,name=shared_file_cancel_download,json=sharedFileCancelDownload,proto3,oneof"`
-}
-
-type Event_SharedFileDeleteLocal struct {
-	SharedFileDeleteLocal *SharedFileDeleteLocalAction `protobuf:"bytes,225,opt,name=shared_file_delete_local,json=sharedFileDeleteLocal,proto3,oneof"`
-}
-
-type Event_SharedFileSetVisibleSession struct {
-	SharedFileSetVisibleSession *SharedFileSetVisibleSessionAction `protobuf:"bytes,226,opt,name=shared_file_set_visible_session,json=sharedFileSetVisibleSession,proto3,oneof"`
-}
-
-type Event_SharedFileForgetSession struct {
-	SharedFileForgetSession *SharedFileForgetSessionAction `protobuf:"bytes,227,opt,name=shared_file_forget_session,json=sharedFileForgetSession,proto3,oneof"`
-}
-
-type Event_SharedFileDurationProbed struct {
-	SharedFileDurationProbed *SharedFileDurationProbedEvent `protobuf:"bytes,228,opt,name=shared_file_duration_probed,json=sharedFileDurationProbed,proto3,oneof"`
-}
-
-type Event_SharedFileLocalMissing struct {
-	SharedFileLocalMissing *SharedFileLocalMissingEvent `protobuf:"bytes,229,opt,name=shared_file_local_missing,json=sharedFileLocalMissing,proto3,oneof"`
-}
-
-type Event_SharedFileClearAll struct {
-	SharedFileClearAll *SharedFileClearAllAction `protobuf:"bytes,230,opt,name=shared_file_clear_all,json=sharedFileClearAll,proto3,oneof"`
-}
-
-type Event_SharedFileDiskInspected struct {
-	SharedFileDiskInspected *SharedFileDiskInspectedEvent `protobuf:"bytes,231,opt,name=shared_file_disk_inspected,json=sharedFileDiskInspected,proto3,oneof"`
-}
-
-type Event_SharedFileWriteChunkResult struct {
-	SharedFileWriteChunkResult *SharedFileWriteChunkResultEvent `protobuf:"bytes,232,opt,name=shared_file_write_chunk_result,json=sharedFileWriteChunkResult,proto3,oneof"`
-}
-
-type Event_SharedFileVerifyAndCommitResult struct {
-	SharedFileVerifyAndCommitResult *SharedFileVerifyAndCommitResultEvent `protobuf:"bytes,233,opt,name=shared_file_verify_and_commit_result,json=sharedFileVerifyAndCommitResult,proto3,oneof"`
-}
-
-type Event_AttachmentConfig struct {
-	AttachmentConfig *AttachmentConfigEvent `protobuf:"bytes,240,opt,name=attachment_config,json=attachmentConfig,proto3,oneof"`
-}
-
-type Event_DraftStorageListed struct {
-	DraftStorageListed *DraftStorageListedEvent `protobuf:"bytes,241,opt,name=draft_storage_listed,json=draftStorageListed,proto3,oneof"`
-}
-
-type Event_DraftStorageReadResult struct {
-	DraftStorageReadResult *DraftStorageReadResultEvent `protobuf:"bytes,242,opt,name=draft_storage_read_result,json=draftStorageReadResult,proto3,oneof"`
-}
-
-type Event_DraftStorageWriteResult struct {
-	DraftStorageWriteResult *DraftStorageWriteResultEvent `protobuf:"bytes,243,opt,name=draft_storage_write_result,json=draftStorageWriteResult,proto3,oneof"`
-}
-
-type Event_DraftOpen struct {
-	DraftOpen *DraftOpenAction `protobuf:"bytes,244,opt,name=draft_open,json=draftOpen,proto3,oneof"`
-}
-
-type Event_DraftSetText struct {
-	DraftSetText *DraftSetTextAction `protobuf:"bytes,245,opt,name=draft_set_text,json=draftSetText,proto3,oneof"`
-}
-
-type Event_DraftSetTargetMachine struct {
-	DraftSetTargetMachine *DraftSetTargetMachineAction `protobuf:"bytes,246,opt,name=draft_set_target_machine,json=draftSetTargetMachine,proto3,oneof"`
-}
-
-type Event_DraftReserveSlots struct {
-	DraftReserveSlots *DraftReserveSlotsAction `protobuf:"bytes,247,opt,name=draft_reserve_slots,json=draftReserveSlots,proto3,oneof"`
-}
-
-type Event_DraftReleaseSlots struct {
-	DraftReleaseSlots *DraftReleaseSlotsAction `protobuf:"bytes,248,opt,name=draft_release_slots,json=draftReleaseSlots,proto3,oneof"`
-}
-
-type Event_DraftAddItems struct {
-	DraftAddItems *DraftAddItemsAction `protobuf:"bytes,249,opt,name=draft_add_items,json=draftAddItems,proto3,oneof"`
-}
-
-type Event_DraftRemoveItem struct {
-	DraftRemoveItem *DraftRemoveItemAction `protobuf:"bytes,250,opt,name=draft_remove_item,json=draftRemoveItem,proto3,oneof"`
-}
-
-type Event_DraftRetryItem struct {
-	DraftRetryItem *DraftRetryItemAction `protobuf:"bytes,251,opt,name=draft_retry_item,json=draftRetryItem,proto3,oneof"`
-}
-
-type Event_DraftSetOriginal struct {
-	DraftSetOriginal *DraftSetOriginalAction `protobuf:"bytes,252,opt,name=draft_set_original,json=draftSetOriginal,proto3,oneof"`
-}
-
-type Event_DraftClear struct {
-	DraftClear *DraftClearAction `protobuf:"bytes,253,opt,name=draft_clear,json=draftClear,proto3,oneof"`
-}
-
-type Event_DraftForgetSession struct {
-	DraftForgetSession *DraftForgetSessionAction `protobuf:"bytes,254,opt,name=draft_forget_session,json=draftForgetSession,proto3,oneof"`
-}
-
-type Event_DraftClearAll struct {
-	DraftClearAll *DraftClearAllAction `protobuf:"bytes,255,opt,name=draft_clear_all,json=draftClearAll,proto3,oneof"`
-}
-
-type Event_DraftDismissNotice struct {
-	DraftDismissNotice *DraftDismissNoticeAction `protobuf:"bytes,256,opt,name=draft_dismiss_notice,json=draftDismissNotice,proto3,oneof"`
-}
-
-type Event_AttachmentPauseUpload struct {
-	AttachmentPauseUpload *AttachmentPauseUploadAction `protobuf:"bytes,257,opt,name=attachment_pause_upload,json=attachmentPauseUpload,proto3,oneof"`
-}
-
-type Event_AttachmentResumeUpload struct {
-	AttachmentResumeUpload *AttachmentResumeUploadAction `protobuf:"bytes,258,opt,name=attachment_resume_upload,json=attachmentResumeUpload,proto3,oneof"`
-}
-
-type Event_AttachmentPrepareImageResult struct {
-	AttachmentPrepareImageResult *AttachmentPrepareImageResultEvent `protobuf:"bytes,259,opt,name=attachment_prepare_image_result,json=attachmentPrepareImageResult,proto3,oneof"`
-}
-
-type Event_AttachmentHashFileResult struct {
-	AttachmentHashFileResult *AttachmentHashFileResultEvent `protobuf:"bytes,260,opt,name=attachment_hash_file_result,json=attachmentHashFileResult,proto3,oneof"`
-}
-
-type Event_AttachmentReadChunkResult struct {
-	AttachmentReadChunkResult *AttachmentReadChunkResultEvent `protobuf:"bytes,261,opt,name=attachment_read_chunk_result,json=attachmentReadChunkResult,proto3,oneof"`
-}
-
-type Event_DraftSendSession struct {
-	DraftSendSession *DraftSendSessionAction `protobuf:"bytes,262,opt,name=draft_send_session,json=draftSendSession,proto3,oneof"`
-}
-
-type Event_DraftPutBackInput struct {
-	DraftPutBackInput *DraftPutBackInputAction `protobuf:"bytes,263,opt,name=draft_put_back_input,json=draftPutBackInput,proto3,oneof"`
-}
-
-type Event_DraftImageViewerOpen struct {
-	DraftImageViewerOpen *DraftImageViewerOpenAction `protobuf:"bytes,264,opt,name=draft_image_viewer_open,json=draftImageViewerOpen,proto3,oneof"`
-}
-
-type Event_DraftImageViewerNavigate struct {
-	DraftImageViewerNavigate *DraftImageViewerNavigateAction `protobuf:"bytes,265,opt,name=draft_image_viewer_navigate,json=draftImageViewerNavigate,proto3,oneof"`
-}
-
-type Event_DraftImageViewerClose struct {
-	DraftImageViewerClose *DraftImageViewerCloseAction `protobuf:"bytes,266,opt,name=draft_image_viewer_close,json=draftImageViewerClose,proto3,oneof"`
-}
-
-type Event_DraftAppendText struct {
-	DraftAppendText *DraftAppendTextAction `protobuf:"bytes,267,opt,name=draft_append_text,json=draftAppendText,proto3,oneof"`
-}
-
-type Event_SessionEditApprovalDeny struct {
-	SessionEditApprovalDeny *SessionEditApprovalDenyAction `protobuf:"bytes,270,opt,name=session_edit_approval_deny,json=sessionEditApprovalDeny,proto3,oneof"`
-}
-
-type Event_SessionResolveApproval struct {
-	SessionResolveApproval *SessionResolveApprovalAction `protobuf:"bytes,271,opt,name=session_resolve_approval,json=sessionResolveApproval,proto3,oneof"`
-}
-
-type Event_SessionToggleQuestionOption struct {
-	SessionToggleQuestionOption *SessionToggleQuestionOptionAction `protobuf:"bytes,272,opt,name=session_toggle_question_option,json=sessionToggleQuestionOption,proto3,oneof"`
-}
-
-type Event_SessionAnswerQuestion struct {
-	SessionAnswerQuestion *SessionAnswerQuestionAction `protobuf:"bytes,273,opt,name=session_answer_question,json=sessionAnswerQuestion,proto3,oneof"`
-}
-
-type Event_SessionAnswerPlan struct {
-	SessionAnswerPlan *SessionAnswerPlanAction `protobuf:"bytes,274,opt,name=session_answer_plan,json=sessionAnswerPlan,proto3,oneof"`
-}
-
-type Event_SessionSimpleCommand struct {
-	SessionSimpleCommand *SessionSimpleCommandAction `protobuf:"bytes,275,opt,name=session_simple_command,json=sessionSimpleCommand,proto3,oneof"`
-}
-
-type Event_SessionRename struct {
-	SessionRename *SessionRenameAction `protobuf:"bytes,276,opt,name=session_rename,json=sessionRename,proto3,oneof"`
-}
-
-type Event_SessionSetApprovalMode struct {
-	SessionSetApprovalMode *SessionSetApprovalModeAction `protobuf:"bytes,277,opt,name=session_set_approval_mode,json=sessionSetApprovalMode,proto3,oneof"`
-}
-
-type Event_SessionSetModel struct {
-	SessionSetModel *SessionSetModelAction `protobuf:"bytes,278,opt,name=session_set_model,json=sessionSetModel,proto3,oneof"`
-}
-
-type Event_SessionRetryCommand struct {
-	SessionRetryCommand *SessionRetryCommandAction `protobuf:"bytes,279,opt,name=session_retry_command,json=sessionRetryCommand,proto3,oneof"`
-}
-
-type Event_ScheduleCacheLoaded struct {
-	ScheduleCacheLoaded *ScheduleCacheLoadedEvent `protobuf:"bytes,300,opt,name=schedule_cache_loaded,json=scheduleCacheLoaded,proto3,oneof"`
-}
-
-type Event_ScheduleSeenLoaded struct {
-	ScheduleSeenLoaded *ScheduleSeenLoadedEvent `protobuf:"bytes,301,opt,name=schedule_seen_loaded,json=scheduleSeenLoaded,proto3,oneof"`
-}
-
-type Event_ScheduleLocalContext struct {
-	ScheduleLocalContext *ScheduleLocalContextEvent `protobuf:"bytes,302,opt,name=schedule_local_context,json=scheduleLocalContext,proto3,oneof"`
-}
-
-type Event_ScheduleRefresh struct {
-	ScheduleRefresh *ScheduleStringAction `protobuf:"bytes,303,opt,name=schedule_refresh,json=scheduleRefresh,proto3,oneof"`
-}
-
-type Event_ScheduleSetVisibleSession struct {
-	ScheduleSetVisibleSession *ScheduleStringAction `protobuf:"bytes,304,opt,name=schedule_set_visible_session,json=scheduleSetVisibleSession,proto3,oneof"`
-}
-
-type Event_ScheduleListOpen struct {
-	ScheduleListOpen *ScheduleBoolAction `protobuf:"bytes,310,opt,name=schedule_list_open,json=scheduleListOpen,proto3,oneof"`
-}
-
-type Event_ScheduleSelectTask struct {
-	ScheduleSelectTask *ScheduleTaskRef `protobuf:"bytes,311,opt,name=schedule_select_task,json=scheduleSelectTask,proto3,oneof"`
-}
-
-type Event_ScheduleToggleEnded struct {
-	ScheduleToggleEnded *ScheduleBoolAction `protobuf:"bytes,312,opt,name=schedule_toggle_ended,json=scheduleToggleEnded,proto3,oneof"`
-}
-
-type Event_ScheduleMarkRead struct {
-	ScheduleMarkRead *ScheduleMarkReadAction `protobuf:"bytes,313,opt,name=schedule_mark_read,json=scheduleMarkRead,proto3,oneof"`
-}
-
-type Event_ScheduleMarkUnread struct {
-	ScheduleMarkUnread *ScheduleTaskBoolAction `protobuf:"bytes,314,opt,name=schedule_mark_unread,json=scheduleMarkUnread,proto3,oneof"`
-}
-
-type Event_ScheduleDetailOpen struct {
-	ScheduleDetailOpen *ScheduleTaskRef `protobuf:"bytes,320,opt,name=schedule_detail_open,json=scheduleDetailOpen,proto3,oneof"`
-}
-
-type Event_ScheduleDetailHide struct {
-	ScheduleDetailHide *ScheduleTaskRef `protobuf:"bytes,321,opt,name=schedule_detail_hide,json=scheduleDetailHide,proto3,oneof"`
-}
-
-type Event_ScheduleDetailClose struct {
-	ScheduleDetailClose *ScheduleTaskRef `protobuf:"bytes,322,opt,name=schedule_detail_close,json=scheduleDetailClose,proto3,oneof"`
-}
-
-type Event_ScheduleDetailShowLatestResult struct {
-	ScheduleDetailShowLatestResult *ScheduleTaskRef `protobuf:"bytes,323,opt,name=schedule_detail_show_latest_result,json=scheduleDetailShowLatestResult,proto3,oneof"`
-}
-
-type Event_ScheduleDetailToggleQuietGroup struct {
-	ScheduleDetailToggleQuietGroup *ScheduleTaskStringAction `protobuf:"bytes,324,opt,name=schedule_detail_toggle_quiet_group,json=scheduleDetailToggleQuietGroup,proto3,oneof"`
-}
-
-type Event_ScheduleDetailShowAllRuns struct {
-	ScheduleDetailShowAllRuns *ScheduleTaskBoolAction `protobuf:"bytes,325,opt,name=schedule_detail_show_all_runs,json=scheduleDetailShowAllRuns,proto3,oneof"`
-}
-
-type Event_ScheduleDetailOpenRun struct {
-	ScheduleDetailOpenRun *ScheduleTaskStringAction `protobuf:"bytes,326,opt,name=schedule_detail_open_run,json=scheduleDetailOpenRun,proto3,oneof"`
-}
-
-type Event_ScheduleOperate struct {
-	ScheduleOperate *ScheduleOperateAction `protobuf:"bytes,330,opt,name=schedule_operate,json=scheduleOperate,proto3,oneof"`
-}
-
-type Event_ScheduleRename struct {
-	ScheduleRename *ScheduleTaskStringAction `protobuf:"bytes,331,opt,name=schedule_rename,json=scheduleRename,proto3,oneof"`
-}
-
-type Event_ScheduleSetNotify struct {
-	ScheduleSetNotify *ScheduleTaskBoolAction `protobuf:"bytes,332,opt,name=schedule_set_notify,json=scheduleSetNotify,proto3,oneof"`
-}
-
-type Event_ScheduleUpdateMessage struct {
-	ScheduleUpdateMessage *ScheduleTaskStringAction `protobuf:"bytes,333,opt,name=schedule_update_message,json=scheduleUpdateMessage,proto3,oneof"`
-}
-
-type Event_ScheduleAbandonMutation struct {
-	ScheduleAbandonMutation *ScheduleMutationRef `protobuf:"bytes,334,opt,name=schedule_abandon_mutation,json=scheduleAbandonMutation,proto3,oneof"`
-}
-
-type Event_ScheduleRetryMutation struct {
-	ScheduleRetryMutation *ScheduleMutationRef `protobuf:"bytes,335,opt,name=schedule_retry_mutation,json=scheduleRetryMutation,proto3,oneof"`
-}
-
-type Event_ScheduleFormOpen struct {
-	ScheduleFormOpen *ScheduleFormOpenAction `protobuf:"bytes,338,opt,name=schedule_form_open,json=scheduleFormOpen,proto3,oneof"`
-}
-
-type Event_ScheduleFormClose struct {
-	ScheduleFormClose *ScheduleFormBoolAction `protobuf:"bytes,339,opt,name=schedule_form_close,json=scheduleFormClose,proto3,oneof"`
-}
-
-type Event_ScheduleFormSetMessage struct {
-	ScheduleFormSetMessage *ScheduleFormStringAction `protobuf:"bytes,340,opt,name=schedule_form_set_message,json=scheduleFormSetMessage,proto3,oneof"`
-}
-
-type Event_ScheduleFormSetTitle struct {
-	ScheduleFormSetTitle *ScheduleFormStringAction `protobuf:"bytes,341,opt,name=schedule_form_set_title,json=scheduleFormSetTitle,proto3,oneof"`
-}
-
-type Event_ScheduleFormSetNotify struct {
-	ScheduleFormSetNotify *ScheduleFormBoolAction `protobuf:"bytes,342,opt,name=schedule_form_set_notify,json=scheduleFormSetNotify,proto3,oneof"`
-}
-
-type Event_ScheduleFormSelectProject struct {
-	ScheduleFormSelectProject *ScheduleFormSelectProjectAction `protobuf:"bytes,343,opt,name=schedule_form_select_project,json=scheduleFormSelectProject,proto3,oneof"`
-}
-
-type Event_ScheduleFormSelectMachine struct {
-	ScheduleFormSelectMachine *ScheduleFormStringAction `protobuf:"bytes,344,opt,name=schedule_form_select_machine,json=scheduleFormSelectMachine,proto3,oneof"`
-}
-
-type Event_ScheduleFormSelectAgent struct {
-	ScheduleFormSelectAgent *ScheduleFormSelectAgentAction `protobuf:"bytes,345,opt,name=schedule_form_select_agent,json=scheduleFormSelectAgent,proto3,oneof"`
-}
-
-type Event_ScheduleFormSelectModel struct {
-	ScheduleFormSelectModel *ScheduleFormSelectModelAction `protobuf:"bytes,346,opt,name=schedule_form_select_model,json=scheduleFormSelectModel,proto3,oneof"`
-}
-
-type Event_ScheduleFormUpdateTiming struct {
-	ScheduleFormUpdateTiming *ScheduleFormUpdateTimingAction `protobuf:"bytes,347,opt,name=schedule_form_update_timing,json=scheduleFormUpdateTiming,proto3,oneof"`
-}
-
-type Event_ScheduleFormSubmit struct {
-	ScheduleFormSubmit *ScheduleFormBoolAction `protobuf:"bytes,348,opt,name=schedule_form_submit,json=scheduleFormSubmit,proto3,oneof"`
-}
-
-type Event_ScheduleFormRetryModels struct {
-	ScheduleFormRetryModels *ScheduleFormStringAction `protobuf:"bytes,349,opt,name=schedule_form_retry_models,json=scheduleFormRetryModels,proto3,oneof"`
-}
-
-type Event_TransportConfig struct {
-	TransportConfig *TransportConfigEvent `protobuf:"bytes,400,opt,name=transport_config,json=transportConfig,proto3,oneof"`
-}
-
-type Event_DirectSignalReceived struct {
-	DirectSignalReceived *DirectSignalReceivedEvent `protobuf:"bytes,402,opt,name=direct_signal_received,json=directSignalReceived,proto3,oneof"`
-}
-
-type Event_DirectSignalDelivery struct {
-	DirectSignalDelivery *DirectSignalDeliveryEvent `protobuf:"bytes,403,opt,name=direct_signal_delivery,json=directSignalDelivery,proto3,oneof"`
-}
-
-type Event_DirectPcCreated struct {
-	DirectPcCreated *DirectPcCreatedEvent `protobuf:"bytes,406,opt,name=direct_pc_created,json=directPcCreated,proto3,oneof"`
-}
-
-type Event_DirectPcDescription struct {
-	DirectPcDescription *DirectPcDescriptionEvent `protobuf:"bytes,407,opt,name=direct_pc_description,json=directPcDescription,proto3,oneof"`
-}
-
-type Event_DirectPcRemoteSet struct {
-	DirectPcRemoteSet *DirectPcRemoteSetEvent `protobuf:"bytes,408,opt,name=direct_pc_remote_set,json=directPcRemoteSet,proto3,oneof"`
-}
-
-type Event_DirectPcCandidatesAdded struct {
-	DirectPcCandidatesAdded *DirectPcCandidatesAddedEvent `protobuf:"bytes,409,opt,name=direct_pc_candidates_added,json=directPcCandidatesAdded,proto3,oneof"`
-}
-
-type Event_DirectPcLocalCandidate struct {
-	DirectPcLocalCandidate *DirectPcLocalCandidateEvent `protobuf:"bytes,410,opt,name=direct_pc_local_candidate,json=directPcLocalCandidate,proto3,oneof"`
-}
-
-type Event_DirectPcState struct {
-	DirectPcState *DirectPcStateEvent `protobuf:"bytes,411,opt,name=direct_pc_state,json=directPcState,proto3,oneof"`
-}
-
-type Event_DirectPcStunError struct {
-	DirectPcStunError *DirectPcStunErrorEvent `protobuf:"bytes,412,opt,name=direct_pc_stun_error,json=directPcStunError,proto3,oneof"`
-}
-
-type Event_DirectPcClosed struct {
-	DirectPcClosed *DirectPcClosedEvent `protobuf:"bytes,413,opt,name=direct_pc_closed,json=directPcClosed,proto3,oneof"`
-}
-
-type Event_DirectDcState struct {
-	DirectDcState *DirectDcStateEvent `protobuf:"bytes,414,opt,name=direct_dc_state,json=directDcState,proto3,oneof"`
-}
-
-type Event_DirectDcStats struct {
-	DirectDcStats *DirectDcStatsEvent `protobuf:"bytes,415,opt,name=direct_dc_stats,json=directDcStats,proto3,oneof"`
-}
-
-type Event_DirectRetryNow struct {
-	DirectRetryNow *DirectRetryNowAction `protobuf:"bytes,416,opt,name=direct_retry_now,json=directRetryNow,proto3,oneof"`
-}
-
-type Event_DirectRefreshDiagnostics struct {
-	DirectRefreshDiagnostics *DirectRefreshDiagnosticsAction `protobuf:"bytes,417,opt,name=direct_refresh_diagnostics,json=directRefreshDiagnostics,proto3,oneof"`
-}
-
-type Event_TerminalStream struct {
-	TerminalStream *TerminalStreamEvent `protobuf:"bytes,420,opt,name=terminal_stream,json=terminalStream,proto3,oneof"`
-}
-
-type Event_DirectPreferencesLoaded struct {
-	DirectPreferencesLoaded *DirectPreferencesLoadedEvent `protobuf:"bytes,421,opt,name=direct_preferences_loaded,json=directPreferencesLoaded,proto3,oneof"`
-}
-
-type Event_TerminalHistory struct {
-	TerminalHistory *TerminalHistoryEvent `protobuf:"bytes,422,opt,name=terminal_history,json=terminalHistory,proto3,oneof"`
-}
-
-type Event_DirectPcProbeReceived struct {
-	DirectPcProbeReceived *DirectPcProbeReceivedEvent `protobuf:"bytes,423,opt,name=direct_pc_probe_received,json=directPcProbeReceived,proto3,oneof"`
-}
-
-type Event_RelayRpcResult struct {
-	// Unified relay byte-pipe events (431-449 reserved for P2-5).
-	RelayRpcResult *RelayRpcResultEvent `protobuf:"bytes,431,opt,name=relay_rpc_result,json=relayRpcResult,proto3,oneof"`
-}
-
-type Event_StreamRawFrame struct {
-	StreamRawFrame *StreamRawFrameEvent `protobuf:"bytes,432,opt,name=stream_raw_frame,json=streamRawFrame,proto3,oneof"`
-}
-
-type Event_RefreshDevices struct {
-	RefreshDevices *RefreshDevicesAction `protobuf:"bytes,433,opt,name=refresh_devices,json=refreshDevices,proto3,oneof"`
-}
-
-type Event_PushRpc struct {
-	PushRpc *PushRpcAction `protobuf:"bytes,434,opt,name=push_rpc,json=pushRpc,proto3,oneof"`
-}
-
-type Event_SessionFetchImage struct {
-	SessionFetchImage *SessionFetchImageAction `protobuf:"bytes,435,opt,name=session_fetch_image,json=sessionFetchImage,proto3,oneof"`
-}
-
-type Event_TerminalOpen struct {
-	TerminalOpen *TerminalOpenAction `protobuf:"bytes,436,opt,name=terminal_open,json=terminalOpen,proto3,oneof"`
-}
-
-type Event_TerminalClose struct {
-	TerminalClose *TerminalCloseAction `protobuf:"bytes,437,opt,name=terminal_close,json=terminalClose,proto3,oneof"`
-}
-
-type Event_TerminalSocket struct {
-	TerminalSocket *TerminalSocketEvent `protobuf:"bytes,438,opt,name=terminal_socket,json=terminalSocket,proto3,oneof"`
-}
-
-type Event_TerminalInboundBytes struct {
-	TerminalInboundBytes *TerminalInboundBytesEvent `protobuf:"bytes,439,opt,name=terminal_inbound_bytes,json=terminalInboundBytes,proto3,oneof"`
-}
-
-type Event_TerminalInput struct {
-	TerminalInput *TerminalInputAction `protobuf:"bytes,440,opt,name=terminal_input,json=terminalInput,proto3,oneof"`
-}
-
-type Event_TerminalConfirmRebuild struct {
-	TerminalConfirmRebuild *TerminalConfirmRebuildAction `protobuf:"bytes,441,opt,name=terminal_confirm_rebuild,json=terminalConfirmRebuild,proto3,oneof"`
-}
-
-type Event_SecurityConfig struct {
-	// Security engine (450-499 reserved for security).
-	SecurityConfig *SecurityConfigEvent `protobuf:"bytes,450,opt,name=security_config,json=securityConfig,proto3,oneof"`
-}
-
-type Event_SecurityKeySigned struct {
-	SecurityKeySigned *SecurityKeySignedEvent `protobuf:"bytes,452,opt,name=security_key_signed,json=securityKeySigned,proto3,oneof"`
-}
-
-type Event_SecurityKeyAgreed struct {
-	SecurityKeyAgreed *SecurityKeyAgreedEvent `protobuf:"bytes,453,opt,name=security_key_agreed,json=securityKeyAgreed,proto3,oneof"`
-}
-
-type Event_SecurityCryptoBatchDone struct {
-	SecurityCryptoBatchDone *SecurityCryptoBatchDoneEvent `protobuf:"bytes,456,opt,name=security_crypto_batch_done,json=securityCryptoBatchDone,proto3,oneof"`
-}
-
-type Event_SeedDemoWorld struct {
-	SeedDemoWorld *SeedDemoWorldEvent `protobuf:"bytes,458,opt,name=seed_demo_world,json=seedDemoWorld,proto3,oneof"`
-}
-
-type Event_SecurityKeyGenerated struct {
-	SecurityKeyGenerated *SecurityKeyGeneratedEvent `protobuf:"bytes,459,opt,name=security_key_generated,json=securityKeyGenerated,proto3,oneof"`
-}
-
-type Event_SecurityKeyEncapsulated struct {
-	SecurityKeyEncapsulated *SecurityKeyEncapsulatedEvent `protobuf:"bytes,460,opt,name=security_key_encapsulated,json=securityKeyEncapsulated,proto3,oneof"`
-}
-
-type Event_SecurityStorageResult struct {
-	SecurityStorageResult *SecurityStorageResultEvent `protobuf:"bytes,461,opt,name=security_storage_result,json=securityStorageResult,proto3,oneof"`
-}
-
-type Event_SecurityForeground struct {
-	SecurityForeground *SecurityForegroundEvent `protobuf:"bytes,463,opt,name=security_foreground,json=securityForeground,proto3,oneof"`
-}
-
-type Event_SecurityAction struct {
-	SecurityAction *SecurityWorkflowActionEvent `protobuf:"bytes,464,opt,name=security_action,json=securityAction,proto3,oneof"`
-}
-
-type Event_SecurityOpenNotify struct {
-	SecurityOpenNotify *SecurityOpenNotifyEvent `protobuf:"bytes,465,opt,name=security_open_notify,json=securityOpenNotify,proto3,oneof"`
-}
-
-type Event_ClientInit struct {
-	// Security UI views, single-core startup & exit (470-499).
-	ClientInit *ClientInitEvent `protobuf:"bytes,470,opt,name=client_init,json=clientInit,proto3,oneof"`
-}
-
-type Event_StoragePersistResult struct {
-	StoragePersistResult *StoragePersistResultEvent `protobuf:"bytes,471,opt,name=storage_persist_result,json=storagePersistResult,proto3,oneof"`
-}
-
-type Event_PushUnregistered struct {
-	PushUnregistered *PushUnregisteredEvent `protobuf:"bytes,472,opt,name=push_unregistered,json=pushUnregistered,proto3,oneof"`
-}
-
-type Event_AccountCachesCleared struct {
-	AccountCachesCleared *AccountCachesClearedEvent `protobuf:"bytes,473,opt,name=account_caches_cleared,json=accountCachesCleared,proto3,oneof"`
-}
-
-type Event_AppRootRetryBootstrap struct {
-	AppRootRetryBootstrap *AppRootRetryBootstrapAction `protobuf:"bytes,474,opt,name=app_root_retry_bootstrap,json=appRootRetryBootstrap,proto3,oneof"`
-}
-
-type Event_AppRootVerifyPendingOp struct {
-	AppRootVerifyPendingOp *AppRootVerifyPendingOpAction `protobuf:"bytes,475,opt,name=app_root_verify_pending_op,json=appRootVerifyPendingOp,proto3,oneof"`
-}
-
-type Event_AppRootDismissUpgradeNotice struct {
-	AppRootDismissUpgradeNotice *AppRootDismissUpgradeNoticeAction `protobuf:"bytes,476,opt,name=app_root_dismiss_upgrade_notice,json=appRootDismissUpgradeNotice,proto3,oneof"`
-}
-
-type Event_OnboardingSetMode struct {
-	OnboardingSetMode *OnboardingSetModeAction `protobuf:"bytes,477,opt,name=onboarding_set_mode,json=onboardingSetMode,proto3,oneof"`
-}
-
-type Event_OnboardingCreateEdit struct {
-	OnboardingCreateEdit *OnboardingCreateEditAction `protobuf:"bytes,478,opt,name=onboarding_create_edit,json=onboardingCreateEdit,proto3,oneof"`
-}
-
-type Event_OnboardingCreateSubmit struct {
-	OnboardingCreateSubmit *OnboardingCreateSubmitAction `protobuf:"bytes,479,opt,name=onboarding_create_submit,json=onboardingCreateSubmit,proto3,oneof"`
-}
-
-type Event_OnboardingJoinEdit struct {
-	OnboardingJoinEdit *OnboardingJoinEditAction `protobuf:"bytes,480,opt,name=onboarding_join_edit,json=onboardingJoinEdit,proto3,oneof"`
-}
-
-type Event_OnboardingJoinSubmit struct {
-	OnboardingJoinSubmit *OnboardingJoinSubmitAction `protobuf:"bytes,481,opt,name=onboarding_join_submit,json=onboardingJoinSubmit,proto3,oneof"`
-}
-
-type Event_OnboardingJoinConfirmSas struct {
-	OnboardingJoinConfirmSas *OnboardingJoinConfirmSasAction `protobuf:"bytes,482,opt,name=onboarding_join_confirm_sas,json=onboardingJoinConfirmSas,proto3,oneof"`
-}
-
-type Event_OnboardingJoinCancel struct {
-	OnboardingJoinCancel *OnboardingJoinCancelAction `protobuf:"bytes,483,opt,name=onboarding_join_cancel,json=onboardingJoinCancel,proto3,oneof"`
-}
-
-type Event_OnboardingJoinBannerAction struct {
-	OnboardingJoinBannerAction *OnboardingJoinBannerAction `protobuf:"bytes,484,opt,name=onboarding_join_banner_action,json=onboardingJoinBannerAction,proto3,oneof"`
-}
-
-type Event_OnboardingRecoveryEdit struct {
-	OnboardingRecoveryEdit *OnboardingRecoveryEditAction `protobuf:"bytes,485,opt,name=onboarding_recovery_edit,json=onboardingRecoveryEdit,proto3,oneof"`
-}
-
-type Event_OnboardingRecoveryAction struct {
-	OnboardingRecoveryAction *OnboardingRecoveryAction `protobuf:"bytes,486,opt,name=onboarding_recovery_action,json=onboardingRecoveryAction,proto3,oneof"`
-}
-
-type Event_AddDeviceOpen struct {
-	AddDeviceOpen *AddDeviceOpenAction `protobuf:"bytes,489,opt,name=add_device_open,json=addDeviceOpen,proto3,oneof"`
-}
-
-type Event_AddDeviceClose struct {
-	AddDeviceClose *AddDeviceCloseAction `protobuf:"bytes,490,opt,name=add_device_close,json=addDeviceClose,proto3,oneof"`
-}
-
-type Event_AddDeviceAction struct {
-	AddDeviceAction *AddDeviceAction `protobuf:"bytes,491,opt,name=add_device_action,json=addDeviceAction,proto3,oneof"`
-}
-
-type Event_AccountSecurityOpen struct {
-	AccountSecurityOpen *AccountSecurityOpenAction `protobuf:"bytes,493,opt,name=account_security_open,json=accountSecurityOpen,proto3,oneof"`
-}
-
-type Event_AccountSecurityAction struct {
-	AccountSecurityAction *AccountSecurityAction `protobuf:"bytes,494,opt,name=account_security_action,json=accountSecurityAction,proto3,oneof"`
-}
-
-type Event_AccountSecurityClose struct {
-	AccountSecurityClose *AccountSecurityCloseAction `protobuf:"bytes,495,opt,name=account_security_close,json=accountSecurityClose,proto3,oneof"`
-}
-
-type Event_HandoffAction struct {
-	HandoffAction *HandoffAction `protobuf:"bytes,496,opt,name=handoff_action,json=handoffAction,proto3,oneof"`
-}
-
-type Event_ExternalLogout struct {
-	ExternalLogout *ExternalLogoutEvent `protobuf:"bytes,497,opt,name=external_logout,json=externalLogout,proto3,oneof"`
-}
-
-type Event_ExitRequest struct {
-	ExitRequest *ExitRequestAction `protobuf:"bytes,498,opt,name=exit_request,json=exitRequest,proto3,oneof"`
-}
-
-type Event_ExitConfirm struct {
-	ExitConfirm *ExitConfirmAction `protobuf:"bytes,499,opt,name=exit_confirm,json=exitConfirm,proto3,oneof"`
-}
-
-func (*Event_ClockUpdated) isEvent_Event() {}
-
-func (*Event_EntropyProvided) isEvent_Event() {}
-
-func (*Event_SyncLifecycle) isEvent_Event() {}
-
-func (*Event_NetworkChanged) isEvent_Event() {}
-
-func (*Event_TimerFired) isEvent_Event() {}
-
-func (*Event_CacheBootstrapLoaded) isEvent_Event() {}
-
-func (*Event_CacheEventsLoaded) isEvent_Event() {}
-
-func (*Event_LocaleChanged) isEvent_Event() {}
-
-func (*Event_StreamReady) isEvent_Event() {}
-
-func (*Event_StreamClosed) isEvent_Event() {}
-
-func (*Event_CommandOutcome) isEvent_Event() {}
-
-func (*Event_SessionWatch) isEvent_Event() {}
-
-func (*Event_FetchSession) isEvent_Event() {}
-
-func (*Event_DirectEventsReceived) isEvent_Event() {}
-
-func (*Event_HomeSetScope) isEvent_Event() {}
-
-func (*Event_HomeSetFilter) isEvent_Event() {}
-
-func (*Event_HomeLoadMoreEnded) isEvent_Event() {}
-
-func (*Event_HomeRetryLoad) isEvent_Event() {}
-
-func (*Event_HomeSelectSession) isEvent_Event() {}
-
-func (*Event_HomeResolveApproval) isEvent_Event() {}
-
-func (*Event_HomeEditApprovalDeny) isEvent_Event() {}
-
-func (*Event_HomeAnswerQuestion) isEvent_Event() {}
-
-func (*Event_HomeRetryAttention) isEvent_Event() {}
-
-func (*Event_HomeAbandonAttention) isEvent_Event() {}
-
-func (*Event_ProjectSetSearch) isEvent_Event() {}
-
-func (*Event_ProjectTogglePin) isEvent_Event() {}
-
-func (*Event_ProjectToggleHide) isEvent_Event() {}
-
-func (*Event_ProjectAdd) isEvent_Event() {}
-
-func (*Event_ProjectLoadMoreEnded) isEvent_Event() {}
-
-func (*Event_ProjectOpenDirPicker) isEvent_Event() {}
-
-func (*Event_ProjectDirNavigate) isEvent_Event() {}
-
-func (*Event_ProjectCloseDirPicker) isEvent_Event() {}
-
-func (*Event_NewSessionOpen) isEvent_Event() {}
-
-func (*Event_NewSessionSelectProject) isEvent_Event() {}
-
-func (*Event_NewSessionSelectMachine) isEvent_Event() {}
-
-func (*Event_NewSessionSelectAgent) isEvent_Event() {}
-
-func (*Event_NewSessionSelectModel) isEvent_Event() {}
-
-func (*Event_NewSessionRetryModels) isEvent_Event() {}
-
-func (*Event_NewSessionRetrySaveConfig) isEvent_Event() {}
-
-func (*Event_NewSessionSubmit) isEvent_Event() {}
-
-func (*Event_NewSessionAbandonStart) isEvent_Event() {}
-
-func (*Event_MachineStatusWatch) isEvent_Event() {}
-
-func (*Event_MachineStatusRetry) isEvent_Event() {}
-
-func (*Event_MachineStatusTab) isEvent_Event() {}
-
-func (*Event_MachineStatusScrub) isEvent_Event() {}
-
-func (*Event_MachineStatusCleanup) isEvent_Event() {}
-
-func (*Event_MachineStatusPollTick) isEvent_Event() {}
-
-func (*Event_MachineSettingsOpen) isEvent_Event() {}
-
-func (*Event_MachineSettingsSelectAgent) isEvent_Event() {}
-
-func (*Event_UpdateMachineAgentDefaults) isEvent_Event() {}
-
-func (*Event_UpdateMachineDaemonSettings) isEvent_Event() {}
-
-func (*Event_UpdateDirectPreference) isEvent_Event() {}
-
-func (*Event_ToggleMachineAgent) isEvent_Event() {}
-
-func (*Event_UsageScreenOpen) isEvent_Event() {}
-
-func (*Event_UsageScreenRetry) isEvent_Event() {}
-
-func (*Event_UsageCacheLoaded) isEvent_Event() {}
-
-func (*Event_UsageScreenSelectSort) isEvent_Event() {}
-
-func (*Event_UsageScreenSelectSeries) isEvent_Event() {}
-
-func (*Event_UsageScreenScrub) isEvent_Event() {}
-
-func (*Event_ResolveNotificationTap) isEvent_Event() {}
-
-func (*Event_NewSessionClose) isEvent_Event() {}
-
-func (*Event_ScheduleCacheWritten) isEvent_Event() {}
-
-func (*Event_UsageCacheWritten) isEvent_Event() {}
-
-func (*Event_ConnCheckStart) isEvent_Event() {}
-
-func (*Event_ConnCheckStop) isEvent_Event() {}
-
-func (*Event_UpdateClientName) isEvent_Event() {}
-
-func (*Event_SetNotificationPref) isEvent_Event() {}
-
-func (*Event_SetAppearancePref) isEvent_Event() {}
-
-func (*Event_ConnCheckStatus) isEvent_Event() {}
-
-func (*Event_ClientUpdateState) isEvent_Event() {}
-
-func (*Event_CheckForUpdates) isEvent_Event() {}
-
-func (*Event_SessionAbandonCommand) isEvent_Event() {}
-
-func (*Event_SessionOpen) isEvent_Event() {}
-
-func (*Event_SessionSetQuestionIndex) isEvent_Event() {}
-
-func (*Event_SessionLoadEarlier) isEvent_Event() {}
-
-func (*Event_SessionCancelTrayItem) isEvent_Event() {}
-
-func (*Event_SessionIgnoreTrayItem) isEvent_Event() {}
-
-func (*Event_SessionPromoteTrayItem) isEvent_Event() {}
-
-func (*Event_SessionRestoreTrayItem) isEvent_Event() {}
-
-func (*Event_SessionRetryTrayItem) isEvent_Event() {}
-
-func (*Event_SessionResumeTrayItem) isEvent_Event() {}
-
-func (*Event_SessionCancelAllPaused) isEvent_Event() {}
-
-func (*Event_SessionUndoCancel) isEvent_Event() {}
-
-func (*Event_SessionRetryLoad) isEvent_Event() {}
-
-func (*Event_SessionImageViewerOpen) isEvent_Event() {}
-
-func (*Event_SessionImageViewerNavigate) isEvent_Event() {}
-
-func (*Event_SessionImageViewerClose) isEvent_Event() {}
-
-func (*Event_SharedFileConfig) isEvent_Event() {}
-
-func (*Event_SharedFileLocalScanned) isEvent_Event() {}
-
-func (*Event_SharedFileStartDownload) isEvent_Event() {}
-
-func (*Event_SharedFilePauseDownload) isEvent_Event() {}
-
-func (*Event_SharedFileCancelDownload) isEvent_Event() {}
-
-func (*Event_SharedFileDeleteLocal) isEvent_Event() {}
-
-func (*Event_SharedFileSetVisibleSession) isEvent_Event() {}
-
-func (*Event_SharedFileForgetSession) isEvent_Event() {}
-
-func (*Event_SharedFileDurationProbed) isEvent_Event() {}
-
-func (*Event_SharedFileLocalMissing) isEvent_Event() {}
-
-func (*Event_SharedFileClearAll) isEvent_Event() {}
-
-func (*Event_SharedFileDiskInspected) isEvent_Event() {}
-
-func (*Event_SharedFileWriteChunkResult) isEvent_Event() {}
-
-func (*Event_SharedFileVerifyAndCommitResult) isEvent_Event() {}
-
-func (*Event_AttachmentConfig) isEvent_Event() {}
-
-func (*Event_DraftStorageListed) isEvent_Event() {}
-
-func (*Event_DraftStorageReadResult) isEvent_Event() {}
-
-func (*Event_DraftStorageWriteResult) isEvent_Event() {}
-
-func (*Event_DraftOpen) isEvent_Event() {}
-
-func (*Event_DraftSetText) isEvent_Event() {}
-
-func (*Event_DraftSetTargetMachine) isEvent_Event() {}
-
-func (*Event_DraftReserveSlots) isEvent_Event() {}
-
-func (*Event_DraftReleaseSlots) isEvent_Event() {}
-
-func (*Event_DraftAddItems) isEvent_Event() {}
-
-func (*Event_DraftRemoveItem) isEvent_Event() {}
-
-func (*Event_DraftRetryItem) isEvent_Event() {}
-
-func (*Event_DraftSetOriginal) isEvent_Event() {}
-
-func (*Event_DraftClear) isEvent_Event() {}
-
-func (*Event_DraftForgetSession) isEvent_Event() {}
-
-func (*Event_DraftClearAll) isEvent_Event() {}
-
-func (*Event_DraftDismissNotice) isEvent_Event() {}
-
-func (*Event_AttachmentPauseUpload) isEvent_Event() {}
-
-func (*Event_AttachmentResumeUpload) isEvent_Event() {}
-
-func (*Event_AttachmentPrepareImageResult) isEvent_Event() {}
-
-func (*Event_AttachmentHashFileResult) isEvent_Event() {}
-
-func (*Event_AttachmentReadChunkResult) isEvent_Event() {}
-
-func (*Event_DraftSendSession) isEvent_Event() {}
-
-func (*Event_DraftPutBackInput) isEvent_Event() {}
-
-func (*Event_DraftImageViewerOpen) isEvent_Event() {}
-
-func (*Event_DraftImageViewerNavigate) isEvent_Event() {}
-
-func (*Event_DraftImageViewerClose) isEvent_Event() {}
-
-func (*Event_DraftAppendText) isEvent_Event() {}
-
-func (*Event_SessionEditApprovalDeny) isEvent_Event() {}
-
-func (*Event_SessionResolveApproval) isEvent_Event() {}
-
-func (*Event_SessionToggleQuestionOption) isEvent_Event() {}
-
-func (*Event_SessionAnswerQuestion) isEvent_Event() {}
-
-func (*Event_SessionAnswerPlan) isEvent_Event() {}
-
-func (*Event_SessionSimpleCommand) isEvent_Event() {}
-
-func (*Event_SessionRename) isEvent_Event() {}
-
-func (*Event_SessionSetApprovalMode) isEvent_Event() {}
-
-func (*Event_SessionSetModel) isEvent_Event() {}
-
-func (*Event_SessionRetryCommand) isEvent_Event() {}
-
-func (*Event_ScheduleCacheLoaded) isEvent_Event() {}
-
-func (*Event_ScheduleSeenLoaded) isEvent_Event() {}
-
-func (*Event_ScheduleLocalContext) isEvent_Event() {}
-
-func (*Event_ScheduleRefresh) isEvent_Event() {}
-
-func (*Event_ScheduleSetVisibleSession) isEvent_Event() {}
-
-func (*Event_ScheduleListOpen) isEvent_Event() {}
-
-func (*Event_ScheduleSelectTask) isEvent_Event() {}
-
-func (*Event_ScheduleToggleEnded) isEvent_Event() {}
-
-func (*Event_ScheduleMarkRead) isEvent_Event() {}
-
-func (*Event_ScheduleMarkUnread) isEvent_Event() {}
-
-func (*Event_ScheduleDetailOpen) isEvent_Event() {}
-
-func (*Event_ScheduleDetailHide) isEvent_Event() {}
-
-func (*Event_ScheduleDetailClose) isEvent_Event() {}
-
-func (*Event_ScheduleDetailShowLatestResult) isEvent_Event() {}
-
-func (*Event_ScheduleDetailToggleQuietGroup) isEvent_Event() {}
-
-func (*Event_ScheduleDetailShowAllRuns) isEvent_Event() {}
-
-func (*Event_ScheduleDetailOpenRun) isEvent_Event() {}
-
-func (*Event_ScheduleOperate) isEvent_Event() {}
-
-func (*Event_ScheduleRename) isEvent_Event() {}
-
-func (*Event_ScheduleSetNotify) isEvent_Event() {}
-
-func (*Event_ScheduleUpdateMessage) isEvent_Event() {}
-
-func (*Event_ScheduleAbandonMutation) isEvent_Event() {}
-
-func (*Event_ScheduleRetryMutation) isEvent_Event() {}
-
-func (*Event_ScheduleFormOpen) isEvent_Event() {}
-
-func (*Event_ScheduleFormClose) isEvent_Event() {}
-
-func (*Event_ScheduleFormSetMessage) isEvent_Event() {}
-
-func (*Event_ScheduleFormSetTitle) isEvent_Event() {}
-
-func (*Event_ScheduleFormSetNotify) isEvent_Event() {}
-
-func (*Event_ScheduleFormSelectProject) isEvent_Event() {}
-
-func (*Event_ScheduleFormSelectMachine) isEvent_Event() {}
-
-func (*Event_ScheduleFormSelectAgent) isEvent_Event() {}
-
-func (*Event_ScheduleFormSelectModel) isEvent_Event() {}
-
-func (*Event_ScheduleFormUpdateTiming) isEvent_Event() {}
-
-func (*Event_ScheduleFormSubmit) isEvent_Event() {}
-
-func (*Event_ScheduleFormRetryModels) isEvent_Event() {}
-
-func (*Event_TransportConfig) isEvent_Event() {}
-
-func (*Event_DirectSignalReceived) isEvent_Event() {}
-
-func (*Event_DirectSignalDelivery) isEvent_Event() {}
-
-func (*Event_DirectPcCreated) isEvent_Event() {}
-
-func (*Event_DirectPcDescription) isEvent_Event() {}
-
-func (*Event_DirectPcRemoteSet) isEvent_Event() {}
-
-func (*Event_DirectPcCandidatesAdded) isEvent_Event() {}
-
-func (*Event_DirectPcLocalCandidate) isEvent_Event() {}
-
-func (*Event_DirectPcState) isEvent_Event() {}
-
-func (*Event_DirectPcStunError) isEvent_Event() {}
-
-func (*Event_DirectPcClosed) isEvent_Event() {}
-
-func (*Event_DirectDcState) isEvent_Event() {}
-
-func (*Event_DirectDcStats) isEvent_Event() {}
-
-func (*Event_DirectRetryNow) isEvent_Event() {}
-
-func (*Event_DirectRefreshDiagnostics) isEvent_Event() {}
-
-func (*Event_TerminalStream) isEvent_Event() {}
-
-func (*Event_DirectPreferencesLoaded) isEvent_Event() {}
-
-func (*Event_TerminalHistory) isEvent_Event() {}
-
-func (*Event_DirectPcProbeReceived) isEvent_Event() {}
-
-func (*Event_RelayRpcResult) isEvent_Event() {}
-
-func (*Event_StreamRawFrame) isEvent_Event() {}
-
-func (*Event_RefreshDevices) isEvent_Event() {}
-
-func (*Event_PushRpc) isEvent_Event() {}
-
-func (*Event_SessionFetchImage) isEvent_Event() {}
-
-func (*Event_TerminalOpen) isEvent_Event() {}
-
-func (*Event_TerminalClose) isEvent_Event() {}
-
-func (*Event_TerminalSocket) isEvent_Event() {}
-
-func (*Event_TerminalInboundBytes) isEvent_Event() {}
-
-func (*Event_TerminalInput) isEvent_Event() {}
-
-func (*Event_TerminalConfirmRebuild) isEvent_Event() {}
-
-func (*Event_SecurityConfig) isEvent_Event() {}
-
-func (*Event_SecurityKeySigned) isEvent_Event() {}
-
-func (*Event_SecurityKeyAgreed) isEvent_Event() {}
-
-func (*Event_SecurityCryptoBatchDone) isEvent_Event() {}
-
-func (*Event_SeedDemoWorld) isEvent_Event() {}
-
-func (*Event_SecurityKeyGenerated) isEvent_Event() {}
-
-func (*Event_SecurityKeyEncapsulated) isEvent_Event() {}
-
-func (*Event_SecurityStorageResult) isEvent_Event() {}
-
-func (*Event_SecurityForeground) isEvent_Event() {}
-
-func (*Event_SecurityAction) isEvent_Event() {}
-
-func (*Event_SecurityOpenNotify) isEvent_Event() {}
-
-func (*Event_ClientInit) isEvent_Event() {}
-
-func (*Event_StoragePersistResult) isEvent_Event() {}
-
-func (*Event_PushUnregistered) isEvent_Event() {}
-
-func (*Event_AccountCachesCleared) isEvent_Event() {}
-
-func (*Event_AppRootRetryBootstrap) isEvent_Event() {}
-
-func (*Event_AppRootVerifyPendingOp) isEvent_Event() {}
-
-func (*Event_AppRootDismissUpgradeNotice) isEvent_Event() {}
-
-func (*Event_OnboardingSetMode) isEvent_Event() {}
-
-func (*Event_OnboardingCreateEdit) isEvent_Event() {}
-
-func (*Event_OnboardingCreateSubmit) isEvent_Event() {}
-
-func (*Event_OnboardingJoinEdit) isEvent_Event() {}
-
-func (*Event_OnboardingJoinSubmit) isEvent_Event() {}
-
-func (*Event_OnboardingJoinConfirmSas) isEvent_Event() {}
-
-func (*Event_OnboardingJoinCancel) isEvent_Event() {}
-
-func (*Event_OnboardingJoinBannerAction) isEvent_Event() {}
-
-func (*Event_OnboardingRecoveryEdit) isEvent_Event() {}
-
-func (*Event_OnboardingRecoveryAction) isEvent_Event() {}
-
-func (*Event_AddDeviceOpen) isEvent_Event() {}
-
-func (*Event_AddDeviceClose) isEvent_Event() {}
-
-func (*Event_AddDeviceAction) isEvent_Event() {}
+func (*Event_Lifecycle) isEvent_Domain() {}
 
-func (*Event_AccountSecurityOpen) isEvent_Event() {}
+func (*Event_Navigation) isEvent_Domain() {}
 
-func (*Event_AccountSecurityAction) isEvent_Event() {}
+func (*Event_Session) isEvent_Domain() {}
 
-func (*Event_AccountSecurityClose) isEvent_Event() {}
+func (*Event_Media) isEvent_Domain() {}
 
-func (*Event_HandoffAction) isEvent_Event() {}
+func (*Event_Schedules) isEvent_Domain() {}
 
-func (*Event_ExternalLogout) isEvent_Event() {}
+func (*Event_Settings) isEvent_Domain() {}
 
-func (*Event_ExitRequest) isEvent_Event() {}
+func (*Event_Transport) isEvent_Domain() {}
 
-func (*Event_ExitConfirm) isEvent_Event() {}
+func (*Event_Security) isEvent_Domain() {}
 
 type RenderEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -7491,7 +8015,7 @@ type RenderEffect struct {
 
 func (x *RenderEffect) Reset() {
 	*x = RenderEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7503,7 +8027,7 @@ func (x *RenderEffect) String() string {
 func (*RenderEffect) ProtoMessage() {}
 
 func (x *RenderEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7516,7 +8040,7 @@ func (x *RenderEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderEffect.ProtoReflect.Descriptor instead.
 func (*RenderEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{40}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *RenderEffect) GetScreens() []ScreenTarget {
@@ -7538,7 +8062,7 @@ type OpenStreamEffect struct {
 
 func (x *OpenStreamEffect) Reset() {
 	*x = OpenStreamEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7550,7 +8074,7 @@ func (x *OpenStreamEffect) String() string {
 func (*OpenStreamEffect) ProtoMessage() {}
 
 func (x *OpenStreamEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7563,7 +8087,7 @@ func (x *OpenStreamEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenStreamEffect.ProtoReflect.Descriptor instead.
 func (*OpenStreamEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{41}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *OpenStreamEffect) GetLegId() uint64 {
@@ -7603,7 +8127,7 @@ type CloseStreamEffect struct {
 
 func (x *CloseStreamEffect) Reset() {
 	*x = CloseStreamEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7615,7 +8139,7 @@ func (x *CloseStreamEffect) String() string {
 func (*CloseStreamEffect) ProtoMessage() {}
 
 func (x *CloseStreamEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7628,7 +8152,7 @@ func (x *CloseStreamEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseStreamEffect.ProtoReflect.Descriptor instead.
 func (*CloseStreamEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{42}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CloseStreamEffect) GetLegId() uint64 {
@@ -7650,7 +8174,7 @@ type ScheduleTimerEffect struct {
 
 func (x *ScheduleTimerEffect) Reset() {
 	*x = ScheduleTimerEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7662,7 +8186,7 @@ func (x *ScheduleTimerEffect) String() string {
 func (*ScheduleTimerEffect) ProtoMessage() {}
 
 func (x *ScheduleTimerEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7675,7 +8199,7 @@ func (x *ScheduleTimerEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleTimerEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleTimerEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ScheduleTimerEffect) GetTimerId() uint64 {
@@ -7717,7 +8241,7 @@ type CancelTimerEffect struct {
 
 func (x *CancelTimerEffect) Reset() {
 	*x = CancelTimerEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7729,7 +8253,7 @@ func (x *CancelTimerEffect) String() string {
 func (*CancelTimerEffect) ProtoMessage() {}
 
 func (x *CancelTimerEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7742,7 +8266,7 @@ func (x *CancelTimerEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelTimerEffect.ProtoReflect.Descriptor instead.
 func (*CancelTimerEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *CancelTimerEffect) GetTimerId() uint64 {
@@ -7775,7 +8299,7 @@ type CacheReadBootstrap struct {
 
 func (x *CacheReadBootstrap) Reset() {
 	*x = CacheReadBootstrap{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7787,7 +8311,7 @@ func (x *CacheReadBootstrap) String() string {
 func (*CacheReadBootstrap) ProtoMessage() {}
 
 func (x *CacheReadBootstrap) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7800,7 +8324,7 @@ func (x *CacheReadBootstrap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheReadBootstrap.ProtoReflect.Descriptor instead.
 func (*CacheReadBootstrap) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *CacheReadBootstrap) GetOpId() uint64 {
@@ -7823,7 +8347,7 @@ type CacheReadEvents struct {
 
 func (x *CacheReadEvents) Reset() {
 	*x = CacheReadEvents{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7835,7 +8359,7 @@ func (x *CacheReadEvents) String() string {
 func (*CacheReadEvents) ProtoMessage() {}
 
 func (x *CacheReadEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7848,7 +8372,7 @@ func (x *CacheReadEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheReadEvents.ProtoReflect.Descriptor instead.
 func (*CacheReadEvents) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *CacheReadEvents) GetOpId() uint64 {
@@ -7899,7 +8423,7 @@ type CacheReadEffect struct {
 
 func (x *CacheReadEffect) Reset() {
 	*x = CacheReadEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7911,7 +8435,7 @@ func (x *CacheReadEffect) String() string {
 func (*CacheReadEffect) ProtoMessage() {}
 
 func (x *CacheReadEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7924,7 +8448,7 @@ func (x *CacheReadEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheReadEffect.ProtoReflect.Descriptor instead.
 func (*CacheReadEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *CacheReadEffect) GetKind() isCacheReadEffect_Kind {
@@ -7978,7 +8502,7 @@ type CacheSessionOpen struct {
 
 func (x *CacheSessionOpen) Reset() {
 	*x = CacheSessionOpen{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7990,7 +8514,7 @@ func (x *CacheSessionOpen) String() string {
 func (*CacheSessionOpen) ProtoMessage() {}
 
 func (x *CacheSessionOpen) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8003,7 +8527,7 @@ func (x *CacheSessionOpen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheSessionOpen.ProtoReflect.Descriptor instead.
 func (*CacheSessionOpen) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{48}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *CacheSessionOpen) GetSessionId() string {
@@ -8037,7 +8561,7 @@ type CacheWriteEffect struct {
 
 func (x *CacheWriteEffect) Reset() {
 	*x = CacheWriteEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8049,7 +8573,7 @@ func (x *CacheWriteEffect) String() string {
 func (*CacheWriteEffect) ProtoMessage() {}
 
 func (x *CacheWriteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8062,7 +8586,7 @@ func (x *CacheWriteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheWriteEffect.ProtoReflect.Descriptor instead.
 func (*CacheWriteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *CacheWriteEffect) GetKind() isCacheWriteEffect_Kind {
@@ -8181,7 +8705,7 @@ type CacheDeleteEffect struct {
 
 func (x *CacheDeleteEffect) Reset() {
 	*x = CacheDeleteEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8193,7 +8717,7 @@ func (x *CacheDeleteEffect) String() string {
 func (*CacheDeleteEffect) ProtoMessage() {}
 
 func (x *CacheDeleteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8206,7 +8730,7 @@ func (x *CacheDeleteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheDeleteEffect.ProtoReflect.Descriptor instead.
 func (*CacheDeleteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *CacheDeleteEffect) GetKind() isCacheDeleteEffect_Kind {
@@ -8305,7 +8829,7 @@ type DispatchCommandEffect struct {
 
 func (x *DispatchCommandEffect) Reset() {
 	*x = DispatchCommandEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8317,7 +8841,7 @@ func (x *DispatchCommandEffect) String() string {
 func (*DispatchCommandEffect) ProtoMessage() {}
 
 func (x *DispatchCommandEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8330,7 +8854,7 @@ func (x *DispatchCommandEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DispatchCommandEffect.ProtoReflect.Descriptor instead.
 func (*DispatchCommandEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *DispatchCommandEffect) GetRequestId() string {
@@ -8461,7 +8985,7 @@ type CancelDispatchEffect struct {
 
 func (x *CancelDispatchEffect) Reset() {
 	*x = CancelDispatchEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8473,7 +8997,7 @@ func (x *CancelDispatchEffect) String() string {
 func (*CancelDispatchEffect) ProtoMessage() {}
 
 func (x *CancelDispatchEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8486,7 +9010,7 @@ func (x *CancelDispatchEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDispatchEffect.ProtoReflect.Descriptor instead.
 func (*CancelDispatchEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *CancelDispatchEffect) GetRequestId() string {
@@ -8506,7 +9030,7 @@ type SaveHomeScopeEffect struct {
 
 func (x *SaveHomeScopeEffect) Reset() {
 	*x = SaveHomeScopeEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8518,7 +9042,7 @@ func (x *SaveHomeScopeEffect) String() string {
 func (*SaveHomeScopeEffect) ProtoMessage() {}
 
 func (x *SaveHomeScopeEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8531,7 +9055,7 @@ func (x *SaveHomeScopeEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveHomeScopeEffect.ProtoReflect.Descriptor instead.
 func (*SaveHomeScopeEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *SaveHomeScopeEffect) GetScopeKey() string {
@@ -8560,7 +9084,7 @@ type NavigateEffect struct {
 
 func (x *NavigateEffect) Reset() {
 	*x = NavigateEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8572,7 +9096,7 @@ func (x *NavigateEffect) String() string {
 func (*NavigateEffect) ProtoMessage() {}
 
 func (x *NavigateEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8585,7 +9109,7 @@ func (x *NavigateEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigateEffect.ProtoReflect.Descriptor instead.
 func (*NavigateEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *NavigateEffect) GetRoute() NavigateRoute {
@@ -8627,7 +9151,7 @@ type RequestEntropyEffect struct {
 
 func (x *RequestEntropyEffect) Reset() {
 	*x = RequestEntropyEffect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8639,7 +9163,7 @@ func (x *RequestEntropyEffect) String() string {
 func (*RequestEntropyEffect) ProtoMessage() {}
 
 func (x *RequestEntropyEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8652,7 +9176,7 @@ func (x *RequestEntropyEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestEntropyEffect.ProtoReflect.Descriptor instead.
 func (*RequestEntropyEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *RequestEntropyEffect) GetMinIds() int32 {
@@ -8676,106 +9200,1681 @@ func (x *RequestEntropyEffect) GetMinRandomBytes() int32 {
 	return 0
 }
 
-type Effect struct {
+type LifecycleEffect struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Effect:
 	//
-	//	*Effect_Render
-	//	*Effect_OpenStream
-	//	*Effect_CloseStream
-	//	*Effect_ScheduleTimer
-	//	*Effect_CancelTimer
-	//	*Effect_CacheRead
-	//	*Effect_CacheWrite
-	//	*Effect_CacheDelete
-	//	*Effect_DispatchCommand
-	//	*Effect_SaveHomeScope
-	//	*Effect_Navigate
-	//	*Effect_RequestEntropy
-	//	*Effect_CancelDispatch
-	//	*Effect_RelayRpc
-	//	*Effect_RelayRpcCancel
-	//	*Effect_PushRpcResult
-	//	*Effect_SessionImageLoaded
-	//	*Effect_TerminalOpenSocket
-	//	*Effect_TerminalCloseSocket
-	//	*Effect_TerminalDeliverOutput
-	//	*Effect_TerminalStateChanged
-	//	*Effect_ScheduleMachinePoll
-	//	*Effect_DirectPreference
-	//	*Effect_RenameClient
-	//	*Effect_CheckUpdates
-	//	*Effect_PersistClientPrefs
-	//	*Effect_PrepareCleanupSession
-	//	*Effect_UsageCacheWrite
-	//	*Effect_WatchedSessions
-	//	*Effect_UsageCacheRequest
-	//	*Effect_SyncPushSubscription
-	//	*Effect_DraftStorageList
-	//	*Effect_DraftStorageRead
-	//	*Effect_DraftStorageWrite
-	//	*Effect_DraftStorageDelete
-	//	*Effect_DraftStorageClearAll
-	//	*Effect_AttachmentPrepareImage
-	//	*Effect_AttachmentHashFile
-	//	*Effect_AttachmentReadChunk
-	//	*Effect_AttachmentReleaseLocal
-	//	*Effect_ScheduleWriteCache
-	//	*Effect_SessionRestoreComposer
-	//	*Effect_SharedFileScanLocal
-	//	*Effect_SharedFileInspectDisk
-	//	*Effect_SharedFileWriteChunk
-	//	*Effect_SharedFileVerifyAndCommit
-	//	*Effect_SharedFileDeletePartial
-	//	*Effect_SharedFileDeleteLocal
-	//	*Effect_SharedFileDeleteSession
-	//	*Effect_SharedFileClearAll
-	//	*Effect_SharedFileCompleted
-	//	*Effect_ScheduleReadCache
-	//	*Effect_ScheduleDeleteCache
-	//	*Effect_ScheduleLoadSeen
-	//	*Effect_ScheduleSaveSeen
-	//	*Effect_ScheduleDismissNotifications
-	//	*Effect_ScheduleNavigate
-	//	*Effect_DirectSignalSend
-	//	*Effect_DirectPcCreate
-	//	*Effect_DirectPcDescribe
-	//	*Effect_DirectPcSetRemote
-	//	*Effect_DirectPcAddCandidates
-	//	*Effect_DirectPcConfirm
-	//	*Effect_DirectPcClose
-	//	*Effect_DirectDcReadStats
-	//	*Effect_TerminalReopen
-	//	*Effect_DirectRetryNowResult
-	//	*Effect_TerminalHistorySendRequest
-	//	*Effect_TerminalHistoryUpdated
-	//	*Effect_DirectPcSendProbe
-	//	*Effect_TerminalDirectSend
-	//	*Effect_SecurityKeySign
-	//	*Effect_SecurityKeyAgree
-	//	*Effect_SecurityCryptoBatch
-	//	*Effect_SecurityKeyGenerate
-	//	*Effect_SecurityKeyEncapsulate
-	//	*Effect_SecurityKeyDiscard
-	//	*Effect_SecurityStorage
-	//	*Effect_SecurityWorkflowResult
-	//	*Effect_SecurityStatusChanged
-	//	*Effect_SecurityNotifyOpened
-	//	*Effect_SecurityTokenUpdated
-	//	*Effect_RequestStoragePersist
-	//	*Effect_UnregisterPushOnExit
-	//	*Effect_ClearAccountCaches
-	//	*Effect_AccountRuntimeChanged
-	//	*Effect_DismissUpgradeNotice
-	//	*Effect_PersistLastServer
-	Effect        isEffect_Effect `protobuf_oneof:"effect"`
+	//	*LifecycleEffect_Render
+	//	*LifecycleEffect_ScheduleTimer
+	//	*LifecycleEffect_CancelTimer
+	//	*LifecycleEffect_Navigate
+	//	*LifecycleEffect_RequestEntropy
+	Effect        isLifecycleEffect_Effect `protobuf_oneof:"effect"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LifecycleEffect) Reset() {
+	*x = LifecycleEffect{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LifecycleEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LifecycleEffect) ProtoMessage() {}
+
+func (x *LifecycleEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LifecycleEffect.ProtoReflect.Descriptor instead.
+func (*LifecycleEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *LifecycleEffect) GetEffect() isLifecycleEffect_Effect {
+	if x != nil {
+		return x.Effect
+	}
+	return nil
+}
+
+func (x *LifecycleEffect) GetRender() *RenderEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*LifecycleEffect_Render); ok {
+			return x.Render
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEffect) GetScheduleTimer() *ScheduleTimerEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*LifecycleEffect_ScheduleTimer); ok {
+			return x.ScheduleTimer
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEffect) GetCancelTimer() *CancelTimerEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*LifecycleEffect_CancelTimer); ok {
+			return x.CancelTimer
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEffect) GetNavigate() *NavigateEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*LifecycleEffect_Navigate); ok {
+			return x.Navigate
+		}
+	}
+	return nil
+}
+
+func (x *LifecycleEffect) GetRequestEntropy() *RequestEntropyEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*LifecycleEffect_RequestEntropy); ok {
+			return x.RequestEntropy
+		}
+	}
+	return nil
+}
+
+type isLifecycleEffect_Effect interface {
+	isLifecycleEffect_Effect()
+}
+
+type LifecycleEffect_Render struct {
+	Render *RenderEffect `protobuf:"bytes,1,opt,name=render,proto3,oneof"`
+}
+
+type LifecycleEffect_ScheduleTimer struct {
+	ScheduleTimer *ScheduleTimerEffect `protobuf:"bytes,2,opt,name=schedule_timer,json=scheduleTimer,proto3,oneof"`
+}
+
+type LifecycleEffect_CancelTimer struct {
+	CancelTimer *CancelTimerEffect `protobuf:"bytes,3,opt,name=cancel_timer,json=cancelTimer,proto3,oneof"`
+}
+
+type LifecycleEffect_Navigate struct {
+	Navigate *NavigateEffect `protobuf:"bytes,4,opt,name=navigate,proto3,oneof"`
+}
+
+type LifecycleEffect_RequestEntropy struct {
+	RequestEntropy *RequestEntropyEffect `protobuf:"bytes,5,opt,name=request_entropy,json=requestEntropy,proto3,oneof"`
+}
+
+func (*LifecycleEffect_Render) isLifecycleEffect_Effect() {}
+
+func (*LifecycleEffect_ScheduleTimer) isLifecycleEffect_Effect() {}
+
+func (*LifecycleEffect_CancelTimer) isLifecycleEffect_Effect() {}
+
+func (*LifecycleEffect_Navigate) isLifecycleEffect_Effect() {}
+
+func (*LifecycleEffect_RequestEntropy) isLifecycleEffect_Effect() {}
+
+type StorageEffect struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Effect:
+	//
+	//	*StorageEffect_CacheRead
+	//	*StorageEffect_CacheWrite
+	//	*StorageEffect_CacheDelete
+	//	*StorageEffect_SaveHomeScope
+	//	*StorageEffect_RenameClient
+	//	*StorageEffect_CheckUpdates
+	//	*StorageEffect_PersistClientPrefs
+	//	*StorageEffect_UsageCacheWrite
+	//	*StorageEffect_UsageCacheRequest
+	//	*StorageEffect_SyncPushSubscription
+	//	*StorageEffect_ScheduleReadCache
+	//	*StorageEffect_ScheduleWriteCache
+	//	*StorageEffect_ScheduleDeleteCache
+	//	*StorageEffect_ScheduleLoadSeen
+	//	*StorageEffect_ScheduleSaveSeen
+	//	*StorageEffect_ScheduleDismissNotifications
+	//	*StorageEffect_ScheduleNavigate
+	Effect        isStorageEffect_Effect `protobuf_oneof:"effect"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StorageEffect) Reset() {
+	*x = StorageEffect{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StorageEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StorageEffect) ProtoMessage() {}
+
+func (x *StorageEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StorageEffect.ProtoReflect.Descriptor instead.
+func (*StorageEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *StorageEffect) GetEffect() isStorageEffect_Effect {
+	if x != nil {
+		return x.Effect
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetCacheRead() *CacheReadEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_CacheRead); ok {
+			return x.CacheRead
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetCacheWrite() *CacheWriteEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_CacheWrite); ok {
+			return x.CacheWrite
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetCacheDelete() *CacheDeleteEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_CacheDelete); ok {
+			return x.CacheDelete
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetSaveHomeScope() *SaveHomeScopeEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_SaveHomeScope); ok {
+			return x.SaveHomeScope
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetRenameClient() *RenameClientEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_RenameClient); ok {
+			return x.RenameClient
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetCheckUpdates() *CheckUpdatesEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_CheckUpdates); ok {
+			return x.CheckUpdates
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetPersistClientPrefs() *PersistClientPrefsEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_PersistClientPrefs); ok {
+			return x.PersistClientPrefs
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetUsageCacheWrite() *UsageCacheWriteEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_UsageCacheWrite); ok {
+			return x.UsageCacheWrite
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetUsageCacheRequest() *UsageCacheRequestEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_UsageCacheRequest); ok {
+			return x.UsageCacheRequest
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetSyncPushSubscription() *SyncPushSubscriptionEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_SyncPushSubscription); ok {
+			return x.SyncPushSubscription
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleReadCache() *ScheduleReadCacheEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleReadCache); ok {
+			return x.ScheduleReadCache
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleWriteCache() *ScheduleWriteCacheEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleWriteCache); ok {
+			return x.ScheduleWriteCache
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleDeleteCache() *ScheduleDeleteCacheEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleDeleteCache); ok {
+			return x.ScheduleDeleteCache
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleLoadSeen() *ScheduleLoadSeenEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleLoadSeen); ok {
+			return x.ScheduleLoadSeen
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleSaveSeen() *ScheduleSaveSeenEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleSaveSeen); ok {
+			return x.ScheduleSaveSeen
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleDismissNotifications() *ScheduleDismissNotificationsEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleDismissNotifications); ok {
+			return x.ScheduleDismissNotifications
+		}
+	}
+	return nil
+}
+
+func (x *StorageEffect) GetScheduleNavigate() *ScheduleNavigateEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*StorageEffect_ScheduleNavigate); ok {
+			return x.ScheduleNavigate
+		}
+	}
+	return nil
+}
+
+type isStorageEffect_Effect interface {
+	isStorageEffect_Effect()
+}
+
+type StorageEffect_CacheRead struct {
+	CacheRead *CacheReadEffect `protobuf:"bytes,1,opt,name=cache_read,json=cacheRead,proto3,oneof"`
+}
+
+type StorageEffect_CacheWrite struct {
+	CacheWrite *CacheWriteEffect `protobuf:"bytes,2,opt,name=cache_write,json=cacheWrite,proto3,oneof"`
+}
+
+type StorageEffect_CacheDelete struct {
+	CacheDelete *CacheDeleteEffect `protobuf:"bytes,3,opt,name=cache_delete,json=cacheDelete,proto3,oneof"`
+}
+
+type StorageEffect_SaveHomeScope struct {
+	SaveHomeScope *SaveHomeScopeEffect `protobuf:"bytes,4,opt,name=save_home_scope,json=saveHomeScope,proto3,oneof"`
+}
+
+type StorageEffect_RenameClient struct {
+	RenameClient *RenameClientEffect `protobuf:"bytes,5,opt,name=rename_client,json=renameClient,proto3,oneof"`
+}
+
+type StorageEffect_CheckUpdates struct {
+	CheckUpdates *CheckUpdatesEffect `protobuf:"bytes,6,opt,name=check_updates,json=checkUpdates,proto3,oneof"`
+}
+
+type StorageEffect_PersistClientPrefs struct {
+	PersistClientPrefs *PersistClientPrefsEffect `protobuf:"bytes,7,opt,name=persist_client_prefs,json=persistClientPrefs,proto3,oneof"`
+}
+
+type StorageEffect_UsageCacheWrite struct {
+	UsageCacheWrite *UsageCacheWriteEffect `protobuf:"bytes,8,opt,name=usage_cache_write,json=usageCacheWrite,proto3,oneof"`
+}
+
+type StorageEffect_UsageCacheRequest struct {
+	UsageCacheRequest *UsageCacheRequestEffect `protobuf:"bytes,9,opt,name=usage_cache_request,json=usageCacheRequest,proto3,oneof"`
+}
+
+type StorageEffect_SyncPushSubscription struct {
+	SyncPushSubscription *SyncPushSubscriptionEffect `protobuf:"bytes,10,opt,name=sync_push_subscription,json=syncPushSubscription,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleReadCache struct {
+	ScheduleReadCache *ScheduleReadCacheEffect `protobuf:"bytes,11,opt,name=schedule_read_cache,json=scheduleReadCache,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleWriteCache struct {
+	ScheduleWriteCache *ScheduleWriteCacheEffect `protobuf:"bytes,12,opt,name=schedule_write_cache,json=scheduleWriteCache,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleDeleteCache struct {
+	ScheduleDeleteCache *ScheduleDeleteCacheEffect `protobuf:"bytes,13,opt,name=schedule_delete_cache,json=scheduleDeleteCache,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleLoadSeen struct {
+	ScheduleLoadSeen *ScheduleLoadSeenEffect `protobuf:"bytes,14,opt,name=schedule_load_seen,json=scheduleLoadSeen,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleSaveSeen struct {
+	ScheduleSaveSeen *ScheduleSaveSeenEffect `protobuf:"bytes,15,opt,name=schedule_save_seen,json=scheduleSaveSeen,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleDismissNotifications struct {
+	ScheduleDismissNotifications *ScheduleDismissNotificationsEffect `protobuf:"bytes,16,opt,name=schedule_dismiss_notifications,json=scheduleDismissNotifications,proto3,oneof"`
+}
+
+type StorageEffect_ScheduleNavigate struct {
+	ScheduleNavigate *ScheduleNavigateEffect `protobuf:"bytes,17,opt,name=schedule_navigate,json=scheduleNavigate,proto3,oneof"`
+}
+
+func (*StorageEffect_CacheRead) isStorageEffect_Effect() {}
+
+func (*StorageEffect_CacheWrite) isStorageEffect_Effect() {}
+
+func (*StorageEffect_CacheDelete) isStorageEffect_Effect() {}
+
+func (*StorageEffect_SaveHomeScope) isStorageEffect_Effect() {}
+
+func (*StorageEffect_RenameClient) isStorageEffect_Effect() {}
+
+func (*StorageEffect_CheckUpdates) isStorageEffect_Effect() {}
+
+func (*StorageEffect_PersistClientPrefs) isStorageEffect_Effect() {}
+
+func (*StorageEffect_UsageCacheWrite) isStorageEffect_Effect() {}
+
+func (*StorageEffect_UsageCacheRequest) isStorageEffect_Effect() {}
+
+func (*StorageEffect_SyncPushSubscription) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleReadCache) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleWriteCache) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleDeleteCache) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleLoadSeen) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleSaveSeen) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleDismissNotifications) isStorageEffect_Effect() {}
+
+func (*StorageEffect_ScheduleNavigate) isStorageEffect_Effect() {}
+
+type MediaEffect struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Effect:
+	//
+	//	*MediaEffect_SessionImageLoaded
+	//	*MediaEffect_SessionRestoreComposer
+	//	*MediaEffect_SharedFileScanLocal
+	//	*MediaEffect_SharedFileInspectDisk
+	//	*MediaEffect_SharedFileWriteChunk
+	//	*MediaEffect_SharedFileVerifyAndCommit
+	//	*MediaEffect_SharedFileDeletePartial
+	//	*MediaEffect_SharedFileDeleteLocal
+	//	*MediaEffect_SharedFileDeleteSession
+	//	*MediaEffect_SharedFileClearAll
+	//	*MediaEffect_SharedFileCompleted
+	//	*MediaEffect_DraftStorageList
+	//	*MediaEffect_DraftStorageRead
+	//	*MediaEffect_DraftStorageWrite
+	//	*MediaEffect_DraftStorageDelete
+	//	*MediaEffect_DraftStorageClearAll
+	//	*MediaEffect_AttachmentPrepareImage
+	//	*MediaEffect_AttachmentHashFile
+	//	*MediaEffect_AttachmentReadChunk
+	//	*MediaEffect_AttachmentReleaseLocal
+	Effect        isMediaEffect_Effect `protobuf_oneof:"effect"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MediaEffect) Reset() {
+	*x = MediaEffect{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MediaEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MediaEffect) ProtoMessage() {}
+
+func (x *MediaEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MediaEffect.ProtoReflect.Descriptor instead.
+func (*MediaEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *MediaEffect) GetEffect() isMediaEffect_Effect {
+	if x != nil {
+		return x.Effect
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSessionImageLoaded() *SessionImageLoadedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SessionImageLoaded); ok {
+			return x.SessionImageLoaded
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSessionRestoreComposer() *SessionRestoreComposerEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SessionRestoreComposer); ok {
+			return x.SessionRestoreComposer
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileScanLocal() *SharedFileScanLocalEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileScanLocal); ok {
+			return x.SharedFileScanLocal
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileInspectDisk() *SharedFileInspectDiskEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileInspectDisk); ok {
+			return x.SharedFileInspectDisk
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileWriteChunk() *SharedFileWriteChunkEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileWriteChunk); ok {
+			return x.SharedFileWriteChunk
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileVerifyAndCommit() *SharedFileVerifyAndCommitEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileVerifyAndCommit); ok {
+			return x.SharedFileVerifyAndCommit
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileDeletePartial() *SharedFileDeletePartialEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileDeletePartial); ok {
+			return x.SharedFileDeletePartial
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileDeleteLocal() *SharedFileDeleteLocalEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileDeleteLocal); ok {
+			return x.SharedFileDeleteLocal
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileDeleteSession() *SharedFileDeleteSessionEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileDeleteSession); ok {
+			return x.SharedFileDeleteSession
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileClearAll() *SharedFileClearAllEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileClearAll); ok {
+			return x.SharedFileClearAll
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetSharedFileCompleted() *SharedFileCompletedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_SharedFileCompleted); ok {
+			return x.SharedFileCompleted
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetDraftStorageList() *DraftStorageListEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_DraftStorageList); ok {
+			return x.DraftStorageList
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetDraftStorageRead() *DraftStorageReadEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_DraftStorageRead); ok {
+			return x.DraftStorageRead
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetDraftStorageWrite() *DraftStorageWriteEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_DraftStorageWrite); ok {
+			return x.DraftStorageWrite
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetDraftStorageDelete() *DraftStorageDeleteEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_DraftStorageDelete); ok {
+			return x.DraftStorageDelete
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetDraftStorageClearAll() *DraftStorageClearAllEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_DraftStorageClearAll); ok {
+			return x.DraftStorageClearAll
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetAttachmentPrepareImage() *AttachmentPrepareImageEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_AttachmentPrepareImage); ok {
+			return x.AttachmentPrepareImage
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetAttachmentHashFile() *AttachmentHashFileEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_AttachmentHashFile); ok {
+			return x.AttachmentHashFile
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetAttachmentReadChunk() *AttachmentReadChunkEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_AttachmentReadChunk); ok {
+			return x.AttachmentReadChunk
+		}
+	}
+	return nil
+}
+
+func (x *MediaEffect) GetAttachmentReleaseLocal() *AttachmentReleaseLocalEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*MediaEffect_AttachmentReleaseLocal); ok {
+			return x.AttachmentReleaseLocal
+		}
+	}
+	return nil
+}
+
+type isMediaEffect_Effect interface {
+	isMediaEffect_Effect()
+}
+
+type MediaEffect_SessionImageLoaded struct {
+	SessionImageLoaded *SessionImageLoadedEffect `protobuf:"bytes,1,opt,name=session_image_loaded,json=sessionImageLoaded,proto3,oneof"`
+}
+
+type MediaEffect_SessionRestoreComposer struct {
+	SessionRestoreComposer *SessionRestoreComposerEffect `protobuf:"bytes,2,opt,name=session_restore_composer,json=sessionRestoreComposer,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileScanLocal struct {
+	SharedFileScanLocal *SharedFileScanLocalEffect `protobuf:"bytes,3,opt,name=shared_file_scan_local,json=sharedFileScanLocal,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileInspectDisk struct {
+	SharedFileInspectDisk *SharedFileInspectDiskEffect `protobuf:"bytes,4,opt,name=shared_file_inspect_disk,json=sharedFileInspectDisk,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileWriteChunk struct {
+	SharedFileWriteChunk *SharedFileWriteChunkEffect `protobuf:"bytes,5,opt,name=shared_file_write_chunk,json=sharedFileWriteChunk,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileVerifyAndCommit struct {
+	SharedFileVerifyAndCommit *SharedFileVerifyAndCommitEffect `protobuf:"bytes,6,opt,name=shared_file_verify_and_commit,json=sharedFileVerifyAndCommit,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileDeletePartial struct {
+	SharedFileDeletePartial *SharedFileDeletePartialEffect `protobuf:"bytes,7,opt,name=shared_file_delete_partial,json=sharedFileDeletePartial,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileDeleteLocal struct {
+	SharedFileDeleteLocal *SharedFileDeleteLocalEffect `protobuf:"bytes,8,opt,name=shared_file_delete_local,json=sharedFileDeleteLocal,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileDeleteSession struct {
+	SharedFileDeleteSession *SharedFileDeleteSessionEffect `protobuf:"bytes,9,opt,name=shared_file_delete_session,json=sharedFileDeleteSession,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileClearAll struct {
+	SharedFileClearAll *SharedFileClearAllEffect `protobuf:"bytes,10,opt,name=shared_file_clear_all,json=sharedFileClearAll,proto3,oneof"`
+}
+
+type MediaEffect_SharedFileCompleted struct {
+	SharedFileCompleted *SharedFileCompletedEffect `protobuf:"bytes,11,opt,name=shared_file_completed,json=sharedFileCompleted,proto3,oneof"`
+}
+
+type MediaEffect_DraftStorageList struct {
+	DraftStorageList *DraftStorageListEffect `protobuf:"bytes,12,opt,name=draft_storage_list,json=draftStorageList,proto3,oneof"`
+}
+
+type MediaEffect_DraftStorageRead struct {
+	DraftStorageRead *DraftStorageReadEffect `protobuf:"bytes,13,opt,name=draft_storage_read,json=draftStorageRead,proto3,oneof"`
+}
+
+type MediaEffect_DraftStorageWrite struct {
+	DraftStorageWrite *DraftStorageWriteEffect `protobuf:"bytes,14,opt,name=draft_storage_write,json=draftStorageWrite,proto3,oneof"`
+}
+
+type MediaEffect_DraftStorageDelete struct {
+	DraftStorageDelete *DraftStorageDeleteEffect `protobuf:"bytes,15,opt,name=draft_storage_delete,json=draftStorageDelete,proto3,oneof"`
+}
+
+type MediaEffect_DraftStorageClearAll struct {
+	DraftStorageClearAll *DraftStorageClearAllEffect `protobuf:"bytes,16,opt,name=draft_storage_clear_all,json=draftStorageClearAll,proto3,oneof"`
+}
+
+type MediaEffect_AttachmentPrepareImage struct {
+	AttachmentPrepareImage *AttachmentPrepareImageEffect `protobuf:"bytes,17,opt,name=attachment_prepare_image,json=attachmentPrepareImage,proto3,oneof"`
+}
+
+type MediaEffect_AttachmentHashFile struct {
+	AttachmentHashFile *AttachmentHashFileEffect `protobuf:"bytes,18,opt,name=attachment_hash_file,json=attachmentHashFile,proto3,oneof"`
+}
+
+type MediaEffect_AttachmentReadChunk struct {
+	AttachmentReadChunk *AttachmentReadChunkEffect `protobuf:"bytes,19,opt,name=attachment_read_chunk,json=attachmentReadChunk,proto3,oneof"`
+}
+
+type MediaEffect_AttachmentReleaseLocal struct {
+	AttachmentReleaseLocal *AttachmentReleaseLocalEffect `protobuf:"bytes,20,opt,name=attachment_release_local,json=attachmentReleaseLocal,proto3,oneof"`
+}
+
+func (*MediaEffect_SessionImageLoaded) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SessionRestoreComposer) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileScanLocal) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileInspectDisk) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileWriteChunk) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileVerifyAndCommit) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileDeletePartial) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileDeleteLocal) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileDeleteSession) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileClearAll) isMediaEffect_Effect() {}
+
+func (*MediaEffect_SharedFileCompleted) isMediaEffect_Effect() {}
+
+func (*MediaEffect_DraftStorageList) isMediaEffect_Effect() {}
+
+func (*MediaEffect_DraftStorageRead) isMediaEffect_Effect() {}
+
+func (*MediaEffect_DraftStorageWrite) isMediaEffect_Effect() {}
+
+func (*MediaEffect_DraftStorageDelete) isMediaEffect_Effect() {}
+
+func (*MediaEffect_DraftStorageClearAll) isMediaEffect_Effect() {}
+
+func (*MediaEffect_AttachmentPrepareImage) isMediaEffect_Effect() {}
+
+func (*MediaEffect_AttachmentHashFile) isMediaEffect_Effect() {}
+
+func (*MediaEffect_AttachmentReadChunk) isMediaEffect_Effect() {}
+
+func (*MediaEffect_AttachmentReleaseLocal) isMediaEffect_Effect() {}
+
+type TransportEffect struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Effect:
+	//
+	//	*TransportEffect_OpenStream
+	//	*TransportEffect_CloseStream
+	//	*TransportEffect_DispatchCommand
+	//	*TransportEffect_CancelDispatch
+	//	*TransportEffect_RelayRpc
+	//	*TransportEffect_RelayRpcCancel
+	//	*TransportEffect_PushRpcResult
+	//	*TransportEffect_WatchedSessions
+	//	*TransportEffect_ScheduleMachinePoll
+	//	*TransportEffect_PrepareCleanupSession
+	//	*TransportEffect_DirectPreference
+	//	*TransportEffect_DirectSignalSend
+	//	*TransportEffect_DirectPcCreate
+	//	*TransportEffect_DirectPcDescribe
+	//	*TransportEffect_DirectPcSetRemote
+	//	*TransportEffect_DirectPcAddCandidates
+	//	*TransportEffect_DirectPcConfirm
+	//	*TransportEffect_DirectPcClose
+	//	*TransportEffect_DirectPcSendProbe
+	//	*TransportEffect_DirectDcReadStats
+	//	*TransportEffect_DirectRetryNowResult
+	//	*TransportEffect_TerminalReopen
+	//	*TransportEffect_TerminalHistorySendRequest
+	//	*TransportEffect_TerminalHistoryUpdated
+	//	*TransportEffect_TerminalDirectSend
+	//	*TransportEffect_TerminalOpenSocket
+	//	*TransportEffect_TerminalCloseSocket
+	//	*TransportEffect_TerminalDeliverOutput
+	//	*TransportEffect_TerminalStateChanged
+	Effect        isTransportEffect_Effect `protobuf_oneof:"effect"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransportEffect) Reset() {
+	*x = TransportEffect{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransportEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransportEffect) ProtoMessage() {}
+
+func (x *TransportEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransportEffect.ProtoReflect.Descriptor instead.
+func (*TransportEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *TransportEffect) GetEffect() isTransportEffect_Effect {
+	if x != nil {
+		return x.Effect
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetOpenStream() *OpenStreamEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_OpenStream); ok {
+			return x.OpenStream
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetCloseStream() *CloseStreamEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_CloseStream); ok {
+			return x.CloseStream
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDispatchCommand() *DispatchCommandEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DispatchCommand); ok {
+			return x.DispatchCommand
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetCancelDispatch() *CancelDispatchEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_CancelDispatch); ok {
+			return x.CancelDispatch
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetRelayRpc() *RelayRpcEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_RelayRpc); ok {
+			return x.RelayRpc
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetRelayRpcCancel() *RelayRpcCancelEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_RelayRpcCancel); ok {
+			return x.RelayRpcCancel
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetPushRpcResult() *PushRpcResultEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_PushRpcResult); ok {
+			return x.PushRpcResult
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetWatchedSessions() *WatchedSessionsEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_WatchedSessions); ok {
+			return x.WatchedSessions
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetScheduleMachinePoll() *ScheduleMachinePollEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_ScheduleMachinePoll); ok {
+			return x.ScheduleMachinePoll
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetPrepareCleanupSession() *PrepareCleanupSessionEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_PrepareCleanupSession); ok {
+			return x.PrepareCleanupSession
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPreference() *DirectPreferenceEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPreference); ok {
+			return x.DirectPreference
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectSignalSend() *DirectSignalSendEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectSignalSend); ok {
+			return x.DirectSignalSend
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcCreate() *DirectPcCreateEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcCreate); ok {
+			return x.DirectPcCreate
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcDescribe() *DirectPcDescribeEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcDescribe); ok {
+			return x.DirectPcDescribe
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcSetRemote() *DirectPcSetRemoteEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcSetRemote); ok {
+			return x.DirectPcSetRemote
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcAddCandidates() *DirectPcAddCandidatesEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcAddCandidates); ok {
+			return x.DirectPcAddCandidates
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcConfirm() *DirectPcConfirmEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcConfirm); ok {
+			return x.DirectPcConfirm
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcClose() *DirectPcCloseEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcClose); ok {
+			return x.DirectPcClose
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectPcSendProbe() *DirectPcSendProbeEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectPcSendProbe); ok {
+			return x.DirectPcSendProbe
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectDcReadStats() *DirectDcReadStatsEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectDcReadStats); ok {
+			return x.DirectDcReadStats
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetDirectRetryNowResult() *DirectRetryNowResultEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectRetryNowResult); ok {
+			return x.DirectRetryNowResult
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalReopen() *TerminalReopenEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalReopen); ok {
+			return x.TerminalReopen
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalHistorySendRequest() *TerminalHistorySendRequestEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalHistorySendRequest); ok {
+			return x.TerminalHistorySendRequest
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalHistoryUpdated() *TerminalHistoryUpdatedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalHistoryUpdated); ok {
+			return x.TerminalHistoryUpdated
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalDirectSend() *TerminalDirectSendEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalDirectSend); ok {
+			return x.TerminalDirectSend
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalOpenSocket() *TerminalOpenSocketEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalOpenSocket); ok {
+			return x.TerminalOpenSocket
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalCloseSocket() *TerminalCloseSocketEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalCloseSocket); ok {
+			return x.TerminalCloseSocket
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalDeliverOutput() *TerminalDeliverOutputEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalDeliverOutput); ok {
+			return x.TerminalDeliverOutput
+		}
+	}
+	return nil
+}
+
+func (x *TransportEffect) GetTerminalStateChanged() *TerminalStateChangedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_TerminalStateChanged); ok {
+			return x.TerminalStateChanged
+		}
+	}
+	return nil
+}
+
+type isTransportEffect_Effect interface {
+	isTransportEffect_Effect()
+}
+
+type TransportEffect_OpenStream struct {
+	OpenStream *OpenStreamEffect `protobuf:"bytes,1,opt,name=open_stream,json=openStream,proto3,oneof"`
+}
+
+type TransportEffect_CloseStream struct {
+	CloseStream *CloseStreamEffect `protobuf:"bytes,2,opt,name=close_stream,json=closeStream,proto3,oneof"`
+}
+
+type TransportEffect_DispatchCommand struct {
+	DispatchCommand *DispatchCommandEffect `protobuf:"bytes,3,opt,name=dispatch_command,json=dispatchCommand,proto3,oneof"`
+}
+
+type TransportEffect_CancelDispatch struct {
+	CancelDispatch *CancelDispatchEffect `protobuf:"bytes,4,opt,name=cancel_dispatch,json=cancelDispatch,proto3,oneof"`
+}
+
+type TransportEffect_RelayRpc struct {
+	RelayRpc *RelayRpcEffect `protobuf:"bytes,5,opt,name=relay_rpc,json=relayRpc,proto3,oneof"`
+}
+
+type TransportEffect_RelayRpcCancel struct {
+	RelayRpcCancel *RelayRpcCancelEffect `protobuf:"bytes,6,opt,name=relay_rpc_cancel,json=relayRpcCancel,proto3,oneof"`
+}
+
+type TransportEffect_PushRpcResult struct {
+	PushRpcResult *PushRpcResultEffect `protobuf:"bytes,7,opt,name=push_rpc_result,json=pushRpcResult,proto3,oneof"`
+}
+
+type TransportEffect_WatchedSessions struct {
+	WatchedSessions *WatchedSessionsEffect `protobuf:"bytes,8,opt,name=watched_sessions,json=watchedSessions,proto3,oneof"`
+}
+
+type TransportEffect_ScheduleMachinePoll struct {
+	ScheduleMachinePoll *ScheduleMachinePollEffect `protobuf:"bytes,9,opt,name=schedule_machine_poll,json=scheduleMachinePoll,proto3,oneof"`
+}
+
+type TransportEffect_PrepareCleanupSession struct {
+	PrepareCleanupSession *PrepareCleanupSessionEffect `protobuf:"bytes,10,opt,name=prepare_cleanup_session,json=prepareCleanupSession,proto3,oneof"`
+}
+
+type TransportEffect_DirectPreference struct {
+	DirectPreference *DirectPreferenceEffect `protobuf:"bytes,11,opt,name=direct_preference,json=directPreference,proto3,oneof"`
+}
+
+type TransportEffect_DirectSignalSend struct {
+	DirectSignalSend *DirectSignalSendEffect `protobuf:"bytes,12,opt,name=direct_signal_send,json=directSignalSend,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcCreate struct {
+	DirectPcCreate *DirectPcCreateEffect `protobuf:"bytes,13,opt,name=direct_pc_create,json=directPcCreate,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcDescribe struct {
+	DirectPcDescribe *DirectPcDescribeEffect `protobuf:"bytes,14,opt,name=direct_pc_describe,json=directPcDescribe,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcSetRemote struct {
+	DirectPcSetRemote *DirectPcSetRemoteEffect `protobuf:"bytes,15,opt,name=direct_pc_set_remote,json=directPcSetRemote,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcAddCandidates struct {
+	DirectPcAddCandidates *DirectPcAddCandidatesEffect `protobuf:"bytes,16,opt,name=direct_pc_add_candidates,json=directPcAddCandidates,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcConfirm struct {
+	DirectPcConfirm *DirectPcConfirmEffect `protobuf:"bytes,17,opt,name=direct_pc_confirm,json=directPcConfirm,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcClose struct {
+	DirectPcClose *DirectPcCloseEffect `protobuf:"bytes,18,opt,name=direct_pc_close,json=directPcClose,proto3,oneof"`
+}
+
+type TransportEffect_DirectPcSendProbe struct {
+	DirectPcSendProbe *DirectPcSendProbeEffect `protobuf:"bytes,19,opt,name=direct_pc_send_probe,json=directPcSendProbe,proto3,oneof"`
+}
+
+type TransportEffect_DirectDcReadStats struct {
+	DirectDcReadStats *DirectDcReadStatsEffect `protobuf:"bytes,20,opt,name=direct_dc_read_stats,json=directDcReadStats,proto3,oneof"`
+}
+
+type TransportEffect_DirectRetryNowResult struct {
+	DirectRetryNowResult *DirectRetryNowResultEffect `protobuf:"bytes,21,opt,name=direct_retry_now_result,json=directRetryNowResult,proto3,oneof"`
+}
+
+type TransportEffect_TerminalReopen struct {
+	TerminalReopen *TerminalReopenEffect `protobuf:"bytes,22,opt,name=terminal_reopen,json=terminalReopen,proto3,oneof"`
+}
+
+type TransportEffect_TerminalHistorySendRequest struct {
+	TerminalHistorySendRequest *TerminalHistorySendRequestEffect `protobuf:"bytes,23,opt,name=terminal_history_send_request,json=terminalHistorySendRequest,proto3,oneof"`
+}
+
+type TransportEffect_TerminalHistoryUpdated struct {
+	TerminalHistoryUpdated *TerminalHistoryUpdatedEffect `protobuf:"bytes,24,opt,name=terminal_history_updated,json=terminalHistoryUpdated,proto3,oneof"`
+}
+
+type TransportEffect_TerminalDirectSend struct {
+	TerminalDirectSend *TerminalDirectSendEffect `protobuf:"bytes,25,opt,name=terminal_direct_send,json=terminalDirectSend,proto3,oneof"`
+}
+
+type TransportEffect_TerminalOpenSocket struct {
+	TerminalOpenSocket *TerminalOpenSocketEffect `protobuf:"bytes,26,opt,name=terminal_open_socket,json=terminalOpenSocket,proto3,oneof"`
+}
+
+type TransportEffect_TerminalCloseSocket struct {
+	TerminalCloseSocket *TerminalCloseSocketEffect `protobuf:"bytes,27,opt,name=terminal_close_socket,json=terminalCloseSocket,proto3,oneof"`
+}
+
+type TransportEffect_TerminalDeliverOutput struct {
+	TerminalDeliverOutput *TerminalDeliverOutputEffect `protobuf:"bytes,28,opt,name=terminal_deliver_output,json=terminalDeliverOutput,proto3,oneof"`
+}
+
+type TransportEffect_TerminalStateChanged struct {
+	TerminalStateChanged *TerminalStateChangedEffect `protobuf:"bytes,29,opt,name=terminal_state_changed,json=terminalStateChanged,proto3,oneof"`
+}
+
+func (*TransportEffect_OpenStream) isTransportEffect_Effect() {}
+
+func (*TransportEffect_CloseStream) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DispatchCommand) isTransportEffect_Effect() {}
+
+func (*TransportEffect_CancelDispatch) isTransportEffect_Effect() {}
+
+func (*TransportEffect_RelayRpc) isTransportEffect_Effect() {}
+
+func (*TransportEffect_RelayRpcCancel) isTransportEffect_Effect() {}
+
+func (*TransportEffect_PushRpcResult) isTransportEffect_Effect() {}
+
+func (*TransportEffect_WatchedSessions) isTransportEffect_Effect() {}
+
+func (*TransportEffect_ScheduleMachinePoll) isTransportEffect_Effect() {}
+
+func (*TransportEffect_PrepareCleanupSession) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPreference) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectSignalSend) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcCreate) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcDescribe) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcSetRemote) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcAddCandidates) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcConfirm) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcClose) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectPcSendProbe) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectDcReadStats) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectRetryNowResult) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalReopen) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalHistorySendRequest) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalHistoryUpdated) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalDirectSend) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalOpenSocket) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalCloseSocket) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalDeliverOutput) isTransportEffect_Effect() {}
+
+func (*TransportEffect_TerminalStateChanged) isTransportEffect_Effect() {}
+
+type SecurityEffect struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Effect:
+	//
+	//	*SecurityEffect_SecurityKeySign
+	//	*SecurityEffect_SecurityKeyAgree
+	//	*SecurityEffect_SecurityCryptoBatch
+	//	*SecurityEffect_SecurityKeyGenerate
+	//	*SecurityEffect_SecurityKeyEncapsulate
+	//	*SecurityEffect_SecurityKeyDiscard
+	//	*SecurityEffect_SecurityStorage
+	//	*SecurityEffect_SecurityWorkflowResult
+	//	*SecurityEffect_SecurityStatusChanged
+	//	*SecurityEffect_SecurityNotifyOpened
+	//	*SecurityEffect_SecurityTokenUpdated
+	//	*SecurityEffect_RequestStoragePersist
+	//	*SecurityEffect_UnregisterPushOnExit
+	//	*SecurityEffect_ClearAccountCaches
+	//	*SecurityEffect_AccountRuntimeChanged
+	//	*SecurityEffect_DismissUpgradeNotice
+	//	*SecurityEffect_PersistLastServer
+	Effect        isSecurityEffect_Effect `protobuf_oneof:"effect"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SecurityEffect) Reset() {
+	*x = SecurityEffect{}
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SecurityEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SecurityEffect) ProtoMessage() {}
+
+func (x *SecurityEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SecurityEffect.ProtoReflect.Descriptor instead.
+func (*SecurityEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *SecurityEffect) GetEffect() isSecurityEffect_Effect {
+	if x != nil {
+		return x.Effect
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityKeySign() *SecurityKeySignEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityKeySign); ok {
+			return x.SecurityKeySign
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityKeyAgree() *SecurityKeyAgreeEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityKeyAgree); ok {
+			return x.SecurityKeyAgree
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityCryptoBatch() *SecurityCryptoBatchEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityCryptoBatch); ok {
+			return x.SecurityCryptoBatch
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityKeyGenerate() *SecurityKeyGenerateEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityKeyGenerate); ok {
+			return x.SecurityKeyGenerate
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityKeyEncapsulate() *SecurityKeyEncapsulateEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityKeyEncapsulate); ok {
+			return x.SecurityKeyEncapsulate
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityKeyDiscard() *SecurityKeyDiscardEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityKeyDiscard); ok {
+			return x.SecurityKeyDiscard
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityStorage() *SecurityStorageEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityStorage); ok {
+			return x.SecurityStorage
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityWorkflowResult() *SecurityWorkflowResultEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityWorkflowResult); ok {
+			return x.SecurityWorkflowResult
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityStatusChanged() *SecurityStatusChangedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityStatusChanged); ok {
+			return x.SecurityStatusChanged
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityNotifyOpened() *SecurityNotifyOpenedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityNotifyOpened); ok {
+			return x.SecurityNotifyOpened
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetSecurityTokenUpdated() *SecurityTokenUpdatedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_SecurityTokenUpdated); ok {
+			return x.SecurityTokenUpdated
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetRequestStoragePersist() *RequestStoragePersistEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_RequestStoragePersist); ok {
+			return x.RequestStoragePersist
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetUnregisterPushOnExit() *UnregisterPushOnExitEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_UnregisterPushOnExit); ok {
+			return x.UnregisterPushOnExit
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetClearAccountCaches() *ClearAccountCachesEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_ClearAccountCaches); ok {
+			return x.ClearAccountCaches
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetAccountRuntimeChanged() *AccountRuntimeChangedEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_AccountRuntimeChanged); ok {
+			return x.AccountRuntimeChanged
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetDismissUpgradeNotice() *DismissUpgradeNoticeEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_DismissUpgradeNotice); ok {
+			return x.DismissUpgradeNotice
+		}
+	}
+	return nil
+}
+
+func (x *SecurityEffect) GetPersistLastServer() *PersistLastServerEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*SecurityEffect_PersistLastServer); ok {
+			return x.PersistLastServer
+		}
+	}
+	return nil
+}
+
+type isSecurityEffect_Effect interface {
+	isSecurityEffect_Effect()
+}
+
+type SecurityEffect_SecurityKeySign struct {
+	SecurityKeySign *SecurityKeySignEffect `protobuf:"bytes,1,opt,name=security_key_sign,json=securityKeySign,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityKeyAgree struct {
+	SecurityKeyAgree *SecurityKeyAgreeEffect `protobuf:"bytes,2,opt,name=security_key_agree,json=securityKeyAgree,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityCryptoBatch struct {
+	SecurityCryptoBatch *SecurityCryptoBatchEffect `protobuf:"bytes,3,opt,name=security_crypto_batch,json=securityCryptoBatch,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityKeyGenerate struct {
+	SecurityKeyGenerate *SecurityKeyGenerateEffect `protobuf:"bytes,4,opt,name=security_key_generate,json=securityKeyGenerate,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityKeyEncapsulate struct {
+	SecurityKeyEncapsulate *SecurityKeyEncapsulateEffect `protobuf:"bytes,5,opt,name=security_key_encapsulate,json=securityKeyEncapsulate,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityKeyDiscard struct {
+	SecurityKeyDiscard *SecurityKeyDiscardEffect `protobuf:"bytes,6,opt,name=security_key_discard,json=securityKeyDiscard,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityStorage struct {
+	SecurityStorage *SecurityStorageEffect `protobuf:"bytes,7,opt,name=security_storage,json=securityStorage,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityWorkflowResult struct {
+	SecurityWorkflowResult *SecurityWorkflowResultEffect `protobuf:"bytes,8,opt,name=security_workflow_result,json=securityWorkflowResult,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityStatusChanged struct {
+	SecurityStatusChanged *SecurityStatusChangedEffect `protobuf:"bytes,9,opt,name=security_status_changed,json=securityStatusChanged,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityNotifyOpened struct {
+	SecurityNotifyOpened *SecurityNotifyOpenedEffect `protobuf:"bytes,10,opt,name=security_notify_opened,json=securityNotifyOpened,proto3,oneof"`
+}
+
+type SecurityEffect_SecurityTokenUpdated struct {
+	SecurityTokenUpdated *SecurityTokenUpdatedEffect `protobuf:"bytes,11,opt,name=security_token_updated,json=securityTokenUpdated,proto3,oneof"`
+}
+
+type SecurityEffect_RequestStoragePersist struct {
+	RequestStoragePersist *RequestStoragePersistEffect `protobuf:"bytes,12,opt,name=request_storage_persist,json=requestStoragePersist,proto3,oneof"`
+}
+
+type SecurityEffect_UnregisterPushOnExit struct {
+	UnregisterPushOnExit *UnregisterPushOnExitEffect `protobuf:"bytes,13,opt,name=unregister_push_on_exit,json=unregisterPushOnExit,proto3,oneof"`
+}
+
+type SecurityEffect_ClearAccountCaches struct {
+	ClearAccountCaches *ClearAccountCachesEffect `protobuf:"bytes,14,opt,name=clear_account_caches,json=clearAccountCaches,proto3,oneof"`
+}
+
+type SecurityEffect_AccountRuntimeChanged struct {
+	AccountRuntimeChanged *AccountRuntimeChangedEffect `protobuf:"bytes,15,opt,name=account_runtime_changed,json=accountRuntimeChanged,proto3,oneof"`
+}
+
+type SecurityEffect_DismissUpgradeNotice struct {
+	DismissUpgradeNotice *DismissUpgradeNoticeEffect `protobuf:"bytes,16,opt,name=dismiss_upgrade_notice,json=dismissUpgradeNotice,proto3,oneof"`
+}
+
+type SecurityEffect_PersistLastServer struct {
+	PersistLastServer *PersistLastServerEffect `protobuf:"bytes,17,opt,name=persist_last_server,json=persistLastServer,proto3,oneof"`
+}
+
+func (*SecurityEffect_SecurityKeySign) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityKeyAgree) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityCryptoBatch) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityKeyGenerate) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityKeyEncapsulate) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityKeyDiscard) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityStorage) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityWorkflowResult) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityStatusChanged) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityNotifyOpened) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_SecurityTokenUpdated) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_RequestStoragePersist) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_UnregisterPushOnExit) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_ClearAccountCaches) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_AccountRuntimeChanged) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_DismissUpgradeNotice) isSecurityEffect_Effect() {}
+
+func (*SecurityEffect_PersistLastServer) isSecurityEffect_Effect() {}
+
+type Effect struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Domain:
+	//
+	//	*Effect_Lifecycle
+	//	*Effect_Storage
+	//	*Effect_Media
+	//	*Effect_Transport
+	//	*Effect_Security
+	Domain        isEffect_Domain `protobuf_oneof:"domain"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Effect) Reset() {
 	*x = Effect{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8787,7 +10886,7 @@ func (x *Effect) String() string {
 func (*Effect) ProtoMessage() {}
 
 func (x *Effect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8800,1342 +10899,94 @@ func (x *Effect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Effect.ProtoReflect.Descriptor instead.
 func (*Effect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{56}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{69}
 }
 
-func (x *Effect) GetEffect() isEffect_Effect {
+func (x *Effect) GetDomain() isEffect_Domain {
 	if x != nil {
-		return x.Effect
+		return x.Domain
 	}
 	return nil
 }
 
-func (x *Effect) GetRender() *RenderEffect {
+func (x *Effect) GetLifecycle() *LifecycleEffect {
 	if x != nil {
-		if x, ok := x.Effect.(*Effect_Render); ok {
-			return x.Render
+		if x, ok := x.Domain.(*Effect_Lifecycle); ok {
+			return x.Lifecycle
 		}
 	}
 	return nil
 }
 
-func (x *Effect) GetOpenStream() *OpenStreamEffect {
+func (x *Effect) GetStorage() *StorageEffect {
 	if x != nil {
-		if x, ok := x.Effect.(*Effect_OpenStream); ok {
-			return x.OpenStream
+		if x, ok := x.Domain.(*Effect_Storage); ok {
+			return x.Storage
 		}
 	}
 	return nil
 }
 
-func (x *Effect) GetCloseStream() *CloseStreamEffect {
+func (x *Effect) GetMedia() *MediaEffect {
 	if x != nil {
-		if x, ok := x.Effect.(*Effect_CloseStream); ok {
-			return x.CloseStream
+		if x, ok := x.Domain.(*Effect_Media); ok {
+			return x.Media
 		}
 	}
 	return nil
 }
 
-func (x *Effect) GetScheduleTimer() *ScheduleTimerEffect {
+func (x *Effect) GetTransport() *TransportEffect {
 	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleTimer); ok {
-			return x.ScheduleTimer
+		if x, ok := x.Domain.(*Effect_Transport); ok {
+			return x.Transport
 		}
 	}
 	return nil
 }
 
-func (x *Effect) GetCancelTimer() *CancelTimerEffect {
+func (x *Effect) GetSecurity() *SecurityEffect {
 	if x != nil {
-		if x, ok := x.Effect.(*Effect_CancelTimer); ok {
-			return x.CancelTimer
+		if x, ok := x.Domain.(*Effect_Security); ok {
+			return x.Security
 		}
 	}
 	return nil
 }
 
-func (x *Effect) GetCacheRead() *CacheReadEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_CacheRead); ok {
-			return x.CacheRead
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetCacheWrite() *CacheWriteEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_CacheWrite); ok {
-			return x.CacheWrite
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetCacheDelete() *CacheDeleteEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_CacheDelete); ok {
-			return x.CacheDelete
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDispatchCommand() *DispatchCommandEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DispatchCommand); ok {
-			return x.DispatchCommand
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSaveHomeScope() *SaveHomeScopeEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SaveHomeScope); ok {
-			return x.SaveHomeScope
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetNavigate() *NavigateEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_Navigate); ok {
-			return x.Navigate
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetRequestEntropy() *RequestEntropyEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_RequestEntropy); ok {
-			return x.RequestEntropy
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetCancelDispatch() *CancelDispatchEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_CancelDispatch); ok {
-			return x.CancelDispatch
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetRelayRpc() *RelayRpcEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_RelayRpc); ok {
-			return x.RelayRpc
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetRelayRpcCancel() *RelayRpcCancelEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_RelayRpcCancel); ok {
-			return x.RelayRpcCancel
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetPushRpcResult() *PushRpcResultEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_PushRpcResult); ok {
-			return x.PushRpcResult
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSessionImageLoaded() *SessionImageLoadedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SessionImageLoaded); ok {
-			return x.SessionImageLoaded
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalOpenSocket() *TerminalOpenSocketEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalOpenSocket); ok {
-			return x.TerminalOpenSocket
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalCloseSocket() *TerminalCloseSocketEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalCloseSocket); ok {
-			return x.TerminalCloseSocket
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalDeliverOutput() *TerminalDeliverOutputEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalDeliverOutput); ok {
-			return x.TerminalDeliverOutput
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalStateChanged() *TerminalStateChangedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalStateChanged); ok {
-			return x.TerminalStateChanged
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleMachinePoll() *ScheduleMachinePollEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleMachinePoll); ok {
-			return x.ScheduleMachinePoll
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPreference() *DirectPreferenceEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPreference); ok {
-			return x.DirectPreference
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetRenameClient() *RenameClientEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_RenameClient); ok {
-			return x.RenameClient
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetCheckUpdates() *CheckUpdatesEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_CheckUpdates); ok {
-			return x.CheckUpdates
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetPersistClientPrefs() *PersistClientPrefsEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_PersistClientPrefs); ok {
-			return x.PersistClientPrefs
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetPrepareCleanupSession() *PrepareCleanupSessionEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_PrepareCleanupSession); ok {
-			return x.PrepareCleanupSession
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetUsageCacheWrite() *UsageCacheWriteEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_UsageCacheWrite); ok {
-			return x.UsageCacheWrite
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetWatchedSessions() *WatchedSessionsEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_WatchedSessions); ok {
-			return x.WatchedSessions
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetUsageCacheRequest() *UsageCacheRequestEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_UsageCacheRequest); ok {
-			return x.UsageCacheRequest
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSyncPushSubscription() *SyncPushSubscriptionEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SyncPushSubscription); ok {
-			return x.SyncPushSubscription
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDraftStorageList() *DraftStorageListEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DraftStorageList); ok {
-			return x.DraftStorageList
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDraftStorageRead() *DraftStorageReadEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DraftStorageRead); ok {
-			return x.DraftStorageRead
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDraftStorageWrite() *DraftStorageWriteEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DraftStorageWrite); ok {
-			return x.DraftStorageWrite
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDraftStorageDelete() *DraftStorageDeleteEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DraftStorageDelete); ok {
-			return x.DraftStorageDelete
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDraftStorageClearAll() *DraftStorageClearAllEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DraftStorageClearAll); ok {
-			return x.DraftStorageClearAll
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetAttachmentPrepareImage() *AttachmentPrepareImageEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_AttachmentPrepareImage); ok {
-			return x.AttachmentPrepareImage
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetAttachmentHashFile() *AttachmentHashFileEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_AttachmentHashFile); ok {
-			return x.AttachmentHashFile
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetAttachmentReadChunk() *AttachmentReadChunkEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_AttachmentReadChunk); ok {
-			return x.AttachmentReadChunk
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetAttachmentReleaseLocal() *AttachmentReleaseLocalEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_AttachmentReleaseLocal); ok {
-			return x.AttachmentReleaseLocal
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleWriteCache() *ScheduleWriteCacheEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleWriteCache); ok {
-			return x.ScheduleWriteCache
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSessionRestoreComposer() *SessionRestoreComposerEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SessionRestoreComposer); ok {
-			return x.SessionRestoreComposer
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileScanLocal() *SharedFileScanLocalEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileScanLocal); ok {
-			return x.SharedFileScanLocal
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileInspectDisk() *SharedFileInspectDiskEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileInspectDisk); ok {
-			return x.SharedFileInspectDisk
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileWriteChunk() *SharedFileWriteChunkEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileWriteChunk); ok {
-			return x.SharedFileWriteChunk
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileVerifyAndCommit() *SharedFileVerifyAndCommitEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileVerifyAndCommit); ok {
-			return x.SharedFileVerifyAndCommit
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileDeletePartial() *SharedFileDeletePartialEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileDeletePartial); ok {
-			return x.SharedFileDeletePartial
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileDeleteLocal() *SharedFileDeleteLocalEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileDeleteLocal); ok {
-			return x.SharedFileDeleteLocal
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileDeleteSession() *SharedFileDeleteSessionEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileDeleteSession); ok {
-			return x.SharedFileDeleteSession
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileClearAll() *SharedFileClearAllEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileClearAll); ok {
-			return x.SharedFileClearAll
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSharedFileCompleted() *SharedFileCompletedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SharedFileCompleted); ok {
-			return x.SharedFileCompleted
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleReadCache() *ScheduleReadCacheEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleReadCache); ok {
-			return x.ScheduleReadCache
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleDeleteCache() *ScheduleDeleteCacheEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleDeleteCache); ok {
-			return x.ScheduleDeleteCache
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleLoadSeen() *ScheduleLoadSeenEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleLoadSeen); ok {
-			return x.ScheduleLoadSeen
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleSaveSeen() *ScheduleSaveSeenEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleSaveSeen); ok {
-			return x.ScheduleSaveSeen
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleDismissNotifications() *ScheduleDismissNotificationsEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleDismissNotifications); ok {
-			return x.ScheduleDismissNotifications
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetScheduleNavigate() *ScheduleNavigateEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ScheduleNavigate); ok {
-			return x.ScheduleNavigate
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectSignalSend() *DirectSignalSendEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectSignalSend); ok {
-			return x.DirectSignalSend
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcCreate() *DirectPcCreateEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcCreate); ok {
-			return x.DirectPcCreate
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcDescribe() *DirectPcDescribeEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcDescribe); ok {
-			return x.DirectPcDescribe
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcSetRemote() *DirectPcSetRemoteEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcSetRemote); ok {
-			return x.DirectPcSetRemote
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcAddCandidates() *DirectPcAddCandidatesEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcAddCandidates); ok {
-			return x.DirectPcAddCandidates
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcConfirm() *DirectPcConfirmEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcConfirm); ok {
-			return x.DirectPcConfirm
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcClose() *DirectPcCloseEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcClose); ok {
-			return x.DirectPcClose
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectDcReadStats() *DirectDcReadStatsEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectDcReadStats); ok {
-			return x.DirectDcReadStats
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalReopen() *TerminalReopenEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalReopen); ok {
-			return x.TerminalReopen
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectRetryNowResult() *DirectRetryNowResultEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectRetryNowResult); ok {
-			return x.DirectRetryNowResult
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalHistorySendRequest() *TerminalHistorySendRequestEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalHistorySendRequest); ok {
-			return x.TerminalHistorySendRequest
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalHistoryUpdated() *TerminalHistoryUpdatedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalHistoryUpdated); ok {
-			return x.TerminalHistoryUpdated
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDirectPcSendProbe() *DirectPcSendProbeEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DirectPcSendProbe); ok {
-			return x.DirectPcSendProbe
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetTerminalDirectSend() *TerminalDirectSendEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_TerminalDirectSend); ok {
-			return x.TerminalDirectSend
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityKeySign() *SecurityKeySignEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityKeySign); ok {
-			return x.SecurityKeySign
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityKeyAgree() *SecurityKeyAgreeEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityKeyAgree); ok {
-			return x.SecurityKeyAgree
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityCryptoBatch() *SecurityCryptoBatchEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityCryptoBatch); ok {
-			return x.SecurityCryptoBatch
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityKeyGenerate() *SecurityKeyGenerateEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityKeyGenerate); ok {
-			return x.SecurityKeyGenerate
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityKeyEncapsulate() *SecurityKeyEncapsulateEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityKeyEncapsulate); ok {
-			return x.SecurityKeyEncapsulate
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityKeyDiscard() *SecurityKeyDiscardEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityKeyDiscard); ok {
-			return x.SecurityKeyDiscard
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityStorage() *SecurityStorageEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityStorage); ok {
-			return x.SecurityStorage
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityWorkflowResult() *SecurityWorkflowResultEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityWorkflowResult); ok {
-			return x.SecurityWorkflowResult
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityStatusChanged() *SecurityStatusChangedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityStatusChanged); ok {
-			return x.SecurityStatusChanged
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityNotifyOpened() *SecurityNotifyOpenedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityNotifyOpened); ok {
-			return x.SecurityNotifyOpened
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetSecurityTokenUpdated() *SecurityTokenUpdatedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_SecurityTokenUpdated); ok {
-			return x.SecurityTokenUpdated
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetRequestStoragePersist() *RequestStoragePersistEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_RequestStoragePersist); ok {
-			return x.RequestStoragePersist
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetUnregisterPushOnExit() *UnregisterPushOnExitEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_UnregisterPushOnExit); ok {
-			return x.UnregisterPushOnExit
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetClearAccountCaches() *ClearAccountCachesEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_ClearAccountCaches); ok {
-			return x.ClearAccountCaches
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetAccountRuntimeChanged() *AccountRuntimeChangedEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_AccountRuntimeChanged); ok {
-			return x.AccountRuntimeChanged
-		}
-	}
-	return nil
-}
-
-func (x *Effect) GetDismissUpgradeNotice() *DismissUpgradeNoticeEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_DismissUpgradeNotice); ok {
-			return x.DismissUpgradeNotice
-		}
-	}
-	return nil
+type isEffect_Domain interface {
+	isEffect_Domain()
 }
 
-func (x *Effect) GetPersistLastServer() *PersistLastServerEffect {
-	if x != nil {
-		if x, ok := x.Effect.(*Effect_PersistLastServer); ok {
-			return x.PersistLastServer
-		}
-	}
-	return nil
-}
-
-type isEffect_Effect interface {
-	isEffect_Effect()
-}
-
-type Effect_Render struct {
-	Render *RenderEffect `protobuf:"bytes,1,opt,name=render,proto3,oneof"`
-}
-
-type Effect_OpenStream struct {
-	OpenStream *OpenStreamEffect `protobuf:"bytes,2,opt,name=open_stream,json=openStream,proto3,oneof"`
-}
-
-type Effect_CloseStream struct {
-	CloseStream *CloseStreamEffect `protobuf:"bytes,3,opt,name=close_stream,json=closeStream,proto3,oneof"`
-}
-
-type Effect_ScheduleTimer struct {
-	ScheduleTimer *ScheduleTimerEffect `protobuf:"bytes,7,opt,name=schedule_timer,json=scheduleTimer,proto3,oneof"`
-}
-
-type Effect_CancelTimer struct {
-	CancelTimer *CancelTimerEffect `protobuf:"bytes,8,opt,name=cancel_timer,json=cancelTimer,proto3,oneof"`
-}
-
-type Effect_CacheRead struct {
-	CacheRead *CacheReadEffect `protobuf:"bytes,9,opt,name=cache_read,json=cacheRead,proto3,oneof"`
-}
-
-type Effect_CacheWrite struct {
-	CacheWrite *CacheWriteEffect `protobuf:"bytes,10,opt,name=cache_write,json=cacheWrite,proto3,oneof"`
-}
-
-type Effect_CacheDelete struct {
-	CacheDelete *CacheDeleteEffect `protobuf:"bytes,11,opt,name=cache_delete,json=cacheDelete,proto3,oneof"`
-}
-
-type Effect_DispatchCommand struct {
-	DispatchCommand *DispatchCommandEffect `protobuf:"bytes,13,opt,name=dispatch_command,json=dispatchCommand,proto3,oneof"`
-}
-
-type Effect_SaveHomeScope struct {
-	SaveHomeScope *SaveHomeScopeEffect `protobuf:"bytes,14,opt,name=save_home_scope,json=saveHomeScope,proto3,oneof"`
-}
-
-type Effect_Navigate struct {
-	Navigate *NavigateEffect `protobuf:"bytes,15,opt,name=navigate,proto3,oneof"`
-}
-
-type Effect_RequestEntropy struct {
-	RequestEntropy *RequestEntropyEffect `protobuf:"bytes,17,opt,name=request_entropy,json=requestEntropy,proto3,oneof"`
-}
-
-type Effect_CancelDispatch struct {
-	CancelDispatch *CancelDispatchEffect `protobuf:"bytes,19,opt,name=cancel_dispatch,json=cancelDispatch,proto3,oneof"`
-}
-
-type Effect_RelayRpc struct {
-	// Unified relay byte-pipe effects (20-29 reserved for P2-5).
-	RelayRpc *RelayRpcEffect `protobuf:"bytes,20,opt,name=relay_rpc,json=relayRpc,proto3,oneof"`
-}
-
-type Effect_RelayRpcCancel struct {
-	RelayRpcCancel *RelayRpcCancelEffect `protobuf:"bytes,21,opt,name=relay_rpc_cancel,json=relayRpcCancel,proto3,oneof"`
-}
-
-type Effect_PushRpcResult struct {
-	PushRpcResult *PushRpcResultEffect `protobuf:"bytes,22,opt,name=push_rpc_result,json=pushRpcResult,proto3,oneof"`
-}
-
-type Effect_SessionImageLoaded struct {
-	SessionImageLoaded *SessionImageLoadedEffect `protobuf:"bytes,23,opt,name=session_image_loaded,json=sessionImageLoaded,proto3,oneof"`
-}
-
-type Effect_TerminalOpenSocket struct {
-	TerminalOpenSocket *TerminalOpenSocketEffect `protobuf:"bytes,24,opt,name=terminal_open_socket,json=terminalOpenSocket,proto3,oneof"`
-}
-
-type Effect_TerminalCloseSocket struct {
-	TerminalCloseSocket *TerminalCloseSocketEffect `protobuf:"bytes,25,opt,name=terminal_close_socket,json=terminalCloseSocket,proto3,oneof"`
-}
-
-type Effect_TerminalDeliverOutput struct {
-	TerminalDeliverOutput *TerminalDeliverOutputEffect `protobuf:"bytes,26,opt,name=terminal_deliver_output,json=terminalDeliverOutput,proto3,oneof"`
-}
-
-type Effect_TerminalStateChanged struct {
-	TerminalStateChanged *TerminalStateChangedEffect `protobuf:"bytes,27,opt,name=terminal_state_changed,json=terminalStateChanged,proto3,oneof"`
-}
-
-type Effect_ScheduleMachinePoll struct {
-	ScheduleMachinePoll *ScheduleMachinePollEffect `protobuf:"bytes,70,opt,name=schedule_machine_poll,json=scheduleMachinePoll,proto3,oneof"`
-}
-
-type Effect_DirectPreference struct {
-	DirectPreference *DirectPreferenceEffect `protobuf:"bytes,71,opt,name=direct_preference,json=directPreference,proto3,oneof"`
-}
-
-type Effect_RenameClient struct {
-	RenameClient *RenameClientEffect `protobuf:"bytes,72,opt,name=rename_client,json=renameClient,proto3,oneof"`
-}
-
-type Effect_CheckUpdates struct {
-	CheckUpdates *CheckUpdatesEffect `protobuf:"bytes,73,opt,name=check_updates,json=checkUpdates,proto3,oneof"`
-}
-
-type Effect_PersistClientPrefs struct {
-	PersistClientPrefs *PersistClientPrefsEffect `protobuf:"bytes,74,opt,name=persist_client_prefs,json=persistClientPrefs,proto3,oneof"`
-}
-
-type Effect_PrepareCleanupSession struct {
-	PrepareCleanupSession *PrepareCleanupSessionEffect `protobuf:"bytes,75,opt,name=prepare_cleanup_session,json=prepareCleanupSession,proto3,oneof"`
-}
-
-type Effect_UsageCacheWrite struct {
-	UsageCacheWrite *UsageCacheWriteEffect `protobuf:"bytes,76,opt,name=usage_cache_write,json=usageCacheWrite,proto3,oneof"`
-}
-
-type Effect_WatchedSessions struct {
-	// P2-4 housekeeping & cache gates (77-79, 89; 80-88 used by drafts/attachments).
-	WatchedSessions *WatchedSessionsEffect `protobuf:"bytes,77,opt,name=watched_sessions,json=watchedSessions,proto3,oneof"`
-}
-
-type Effect_UsageCacheRequest struct {
-	UsageCacheRequest *UsageCacheRequestEffect `protobuf:"bytes,78,opt,name=usage_cache_request,json=usageCacheRequest,proto3,oneof"`
-}
-
-type Effect_SyncPushSubscription struct {
-	SyncPushSubscription *SyncPushSubscriptionEffect `protobuf:"bytes,79,opt,name=sync_push_subscription,json=syncPushSubscription,proto3,oneof"`
-}
-
-type Effect_DraftStorageList struct {
-	DraftStorageList *DraftStorageListEffect `protobuf:"bytes,80,opt,name=draft_storage_list,json=draftStorageList,proto3,oneof"`
-}
-
-type Effect_DraftStorageRead struct {
-	DraftStorageRead *DraftStorageReadEffect `protobuf:"bytes,81,opt,name=draft_storage_read,json=draftStorageRead,proto3,oneof"`
-}
-
-type Effect_DraftStorageWrite struct {
-	DraftStorageWrite *DraftStorageWriteEffect `protobuf:"bytes,82,opt,name=draft_storage_write,json=draftStorageWrite,proto3,oneof"`
-}
-
-type Effect_DraftStorageDelete struct {
-	DraftStorageDelete *DraftStorageDeleteEffect `protobuf:"bytes,83,opt,name=draft_storage_delete,json=draftStorageDelete,proto3,oneof"`
-}
-
-type Effect_DraftStorageClearAll struct {
-	DraftStorageClearAll *DraftStorageClearAllEffect `protobuf:"bytes,84,opt,name=draft_storage_clear_all,json=draftStorageClearAll,proto3,oneof"`
-}
-
-type Effect_AttachmentPrepareImage struct {
-	AttachmentPrepareImage *AttachmentPrepareImageEffect `protobuf:"bytes,85,opt,name=attachment_prepare_image,json=attachmentPrepareImage,proto3,oneof"`
-}
-
-type Effect_AttachmentHashFile struct {
-	AttachmentHashFile *AttachmentHashFileEffect `protobuf:"bytes,86,opt,name=attachment_hash_file,json=attachmentHashFile,proto3,oneof"`
-}
-
-type Effect_AttachmentReadChunk struct {
-	AttachmentReadChunk *AttachmentReadChunkEffect `protobuf:"bytes,87,opt,name=attachment_read_chunk,json=attachmentReadChunk,proto3,oneof"`
-}
-
-type Effect_AttachmentReleaseLocal struct {
-	AttachmentReleaseLocal *AttachmentReleaseLocalEffect `protobuf:"bytes,88,opt,name=attachment_release_local,json=attachmentReleaseLocal,proto3,oneof"`
-}
-
-type Effect_ScheduleWriteCache struct {
-	ScheduleWriteCache *ScheduleWriteCacheEffect `protobuf:"bytes,89,opt,name=schedule_write_cache,json=scheduleWriteCache,proto3,oneof"`
-}
-
-type Effect_SessionRestoreComposer struct {
-	SessionRestoreComposer *SessionRestoreComposerEffect `protobuf:"bytes,40,opt,name=session_restore_composer,json=sessionRestoreComposer,proto3,oneof"`
-}
-
-type Effect_SharedFileScanLocal struct {
-	SharedFileScanLocal *SharedFileScanLocalEffect `protobuf:"bytes,42,opt,name=shared_file_scan_local,json=sharedFileScanLocal,proto3,oneof"`
-}
-
-type Effect_SharedFileInspectDisk struct {
-	SharedFileInspectDisk *SharedFileInspectDiskEffect `protobuf:"bytes,43,opt,name=shared_file_inspect_disk,json=sharedFileInspectDisk,proto3,oneof"`
-}
-
-type Effect_SharedFileWriteChunk struct {
-	SharedFileWriteChunk *SharedFileWriteChunkEffect `protobuf:"bytes,44,opt,name=shared_file_write_chunk,json=sharedFileWriteChunk,proto3,oneof"`
-}
-
-type Effect_SharedFileVerifyAndCommit struct {
-	SharedFileVerifyAndCommit *SharedFileVerifyAndCommitEffect `protobuf:"bytes,45,opt,name=shared_file_verify_and_commit,json=sharedFileVerifyAndCommit,proto3,oneof"`
-}
-
-type Effect_SharedFileDeletePartial struct {
-	SharedFileDeletePartial *SharedFileDeletePartialEffect `protobuf:"bytes,46,opt,name=shared_file_delete_partial,json=sharedFileDeletePartial,proto3,oneof"`
-}
-
-type Effect_SharedFileDeleteLocal struct {
-	SharedFileDeleteLocal *SharedFileDeleteLocalEffect `protobuf:"bytes,47,opt,name=shared_file_delete_local,json=sharedFileDeleteLocal,proto3,oneof"`
-}
-
-type Effect_SharedFileDeleteSession struct {
-	SharedFileDeleteSession *SharedFileDeleteSessionEffect `protobuf:"bytes,48,opt,name=shared_file_delete_session,json=sharedFileDeleteSession,proto3,oneof"`
-}
-
-type Effect_SharedFileClearAll struct {
-	SharedFileClearAll *SharedFileClearAllEffect `protobuf:"bytes,49,opt,name=shared_file_clear_all,json=sharedFileClearAll,proto3,oneof"`
-}
-
-type Effect_SharedFileCompleted struct {
-	SharedFileCompleted *SharedFileCompletedEffect `protobuf:"bytes,50,opt,name=shared_file_completed,json=sharedFileCompleted,proto3,oneof"`
-}
-
-type Effect_ScheduleReadCache struct {
-	ScheduleReadCache *ScheduleReadCacheEffect `protobuf:"bytes,60,opt,name=schedule_read_cache,json=scheduleReadCache,proto3,oneof"`
-}
-
-type Effect_ScheduleDeleteCache struct {
-	ScheduleDeleteCache *ScheduleDeleteCacheEffect `protobuf:"bytes,61,opt,name=schedule_delete_cache,json=scheduleDeleteCache,proto3,oneof"`
-}
-
-type Effect_ScheduleLoadSeen struct {
-	ScheduleLoadSeen *ScheduleLoadSeenEffect `protobuf:"bytes,62,opt,name=schedule_load_seen,json=scheduleLoadSeen,proto3,oneof"`
-}
-
-type Effect_ScheduleSaveSeen struct {
-	ScheduleSaveSeen *ScheduleSaveSeenEffect `protobuf:"bytes,63,opt,name=schedule_save_seen,json=scheduleSaveSeen,proto3,oneof"`
-}
-
-type Effect_ScheduleDismissNotifications struct {
-	ScheduleDismissNotifications *ScheduleDismissNotificationsEffect `protobuf:"bytes,64,opt,name=schedule_dismiss_notifications,json=scheduleDismissNotifications,proto3,oneof"`
-}
-
-type Effect_ScheduleNavigate struct {
-	ScheduleNavigate *ScheduleNavigateEffect `protobuf:"bytes,65,opt,name=schedule_navigate,json=scheduleNavigate,proto3,oneof"`
-}
-
-type Effect_DirectSignalSend struct {
-	DirectSignalSend *DirectSignalSendEffect `protobuf:"bytes,102,opt,name=direct_signal_send,json=directSignalSend,proto3,oneof"`
-}
-
-type Effect_DirectPcCreate struct {
-	DirectPcCreate *DirectPcCreateEffect `protobuf:"bytes,103,opt,name=direct_pc_create,json=directPcCreate,proto3,oneof"`
-}
-
-type Effect_DirectPcDescribe struct {
-	DirectPcDescribe *DirectPcDescribeEffect `protobuf:"bytes,104,opt,name=direct_pc_describe,json=directPcDescribe,proto3,oneof"`
-}
-
-type Effect_DirectPcSetRemote struct {
-	DirectPcSetRemote *DirectPcSetRemoteEffect `protobuf:"bytes,105,opt,name=direct_pc_set_remote,json=directPcSetRemote,proto3,oneof"`
+type Effect_Lifecycle struct {
+	Lifecycle *LifecycleEffect `protobuf:"bytes,1,opt,name=lifecycle,proto3,oneof"`
 }
 
-type Effect_DirectPcAddCandidates struct {
-	DirectPcAddCandidates *DirectPcAddCandidatesEffect `protobuf:"bytes,106,opt,name=direct_pc_add_candidates,json=directPcAddCandidates,proto3,oneof"`
+type Effect_Storage struct {
+	Storage *StorageEffect `protobuf:"bytes,2,opt,name=storage,proto3,oneof"`
 }
 
-type Effect_DirectPcConfirm struct {
-	DirectPcConfirm *DirectPcConfirmEffect `protobuf:"bytes,107,opt,name=direct_pc_confirm,json=directPcConfirm,proto3,oneof"`
+type Effect_Media struct {
+	Media *MediaEffect `protobuf:"bytes,3,opt,name=media,proto3,oneof"`
 }
 
-type Effect_DirectPcClose struct {
-	DirectPcClose *DirectPcCloseEffect `protobuf:"bytes,108,opt,name=direct_pc_close,json=directPcClose,proto3,oneof"`
+type Effect_Transport struct {
+	Transport *TransportEffect `protobuf:"bytes,4,opt,name=transport,proto3,oneof"`
 }
 
-type Effect_DirectDcReadStats struct {
-	DirectDcReadStats *DirectDcReadStatsEffect `protobuf:"bytes,109,opt,name=direct_dc_read_stats,json=directDcReadStats,proto3,oneof"`
+type Effect_Security struct {
+	Security *SecurityEffect `protobuf:"bytes,5,opt,name=security,proto3,oneof"`
 }
-
-type Effect_TerminalReopen struct {
-	TerminalReopen *TerminalReopenEffect `protobuf:"bytes,112,opt,name=terminal_reopen,json=terminalReopen,proto3,oneof"`
-}
-
-type Effect_DirectRetryNowResult struct {
-	DirectRetryNowResult *DirectRetryNowResultEffect `protobuf:"bytes,113,opt,name=direct_retry_now_result,json=directRetryNowResult,proto3,oneof"`
-}
-
-type Effect_TerminalHistorySendRequest struct {
-	TerminalHistorySendRequest *TerminalHistorySendRequestEffect `protobuf:"bytes,114,opt,name=terminal_history_send_request,json=terminalHistorySendRequest,proto3,oneof"`
-}
-
-type Effect_TerminalHistoryUpdated struct {
-	TerminalHistoryUpdated *TerminalHistoryUpdatedEffect `protobuf:"bytes,115,opt,name=terminal_history_updated,json=terminalHistoryUpdated,proto3,oneof"`
-}
-
-type Effect_DirectPcSendProbe struct {
-	DirectPcSendProbe *DirectPcSendProbeEffect `protobuf:"bytes,116,opt,name=direct_pc_send_probe,json=directPcSendProbe,proto3,oneof"`
-}
-
-type Effect_TerminalDirectSend struct {
-	TerminalDirectSend *TerminalDirectSendEffect `protobuf:"bytes,117,opt,name=terminal_direct_send,json=terminalDirectSend,proto3,oneof"`
-}
-
-type Effect_SecurityKeySign struct {
-	// Security engine (130-159 reserved for security).
-	SecurityKeySign *SecurityKeySignEffect `protobuf:"bytes,130,opt,name=security_key_sign,json=securityKeySign,proto3,oneof"`
-}
-
-type Effect_SecurityKeyAgree struct {
-	SecurityKeyAgree *SecurityKeyAgreeEffect `protobuf:"bytes,131,opt,name=security_key_agree,json=securityKeyAgree,proto3,oneof"`
-}
-
-type Effect_SecurityCryptoBatch struct {
-	SecurityCryptoBatch *SecurityCryptoBatchEffect `protobuf:"bytes,135,opt,name=security_crypto_batch,json=securityCryptoBatch,proto3,oneof"`
-}
-
-type Effect_SecurityKeyGenerate struct {
-	SecurityKeyGenerate *SecurityKeyGenerateEffect `protobuf:"bytes,137,opt,name=security_key_generate,json=securityKeyGenerate,proto3,oneof"`
-}
-
-type Effect_SecurityKeyEncapsulate struct {
-	SecurityKeyEncapsulate *SecurityKeyEncapsulateEffect `protobuf:"bytes,138,opt,name=security_key_encapsulate,json=securityKeyEncapsulate,proto3,oneof"`
-}
-
-type Effect_SecurityKeyDiscard struct {
-	SecurityKeyDiscard *SecurityKeyDiscardEffect `protobuf:"bytes,139,opt,name=security_key_discard,json=securityKeyDiscard,proto3,oneof"`
-}
-
-type Effect_SecurityStorage struct {
-	SecurityStorage *SecurityStorageEffect `protobuf:"bytes,140,opt,name=security_storage,json=securityStorage,proto3,oneof"`
-}
-
-type Effect_SecurityWorkflowResult struct {
-	SecurityWorkflowResult *SecurityWorkflowResultEffect `protobuf:"bytes,142,opt,name=security_workflow_result,json=securityWorkflowResult,proto3,oneof"`
-}
-
-type Effect_SecurityStatusChanged struct {
-	SecurityStatusChanged *SecurityStatusChangedEffect `protobuf:"bytes,143,opt,name=security_status_changed,json=securityStatusChanged,proto3,oneof"`
-}
-
-type Effect_SecurityNotifyOpened struct {
-	SecurityNotifyOpened *SecurityNotifyOpenedEffect `protobuf:"bytes,144,opt,name=security_notify_opened,json=securityNotifyOpened,proto3,oneof"`
-}
-
-type Effect_SecurityTokenUpdated struct {
-	SecurityTokenUpdated *SecurityTokenUpdatedEffect `protobuf:"bytes,145,opt,name=security_token_updated,json=securityTokenUpdated,proto3,oneof"`
-}
-
-type Effect_RequestStoragePersist struct {
-	RequestStoragePersist *RequestStoragePersistEffect `protobuf:"bytes,146,opt,name=request_storage_persist,json=requestStoragePersist,proto3,oneof"`
-}
-
-type Effect_UnregisterPushOnExit struct {
-	UnregisterPushOnExit *UnregisterPushOnExitEffect `protobuf:"bytes,147,opt,name=unregister_push_on_exit,json=unregisterPushOnExit,proto3,oneof"`
-}
-
-type Effect_ClearAccountCaches struct {
-	ClearAccountCaches *ClearAccountCachesEffect `protobuf:"bytes,148,opt,name=clear_account_caches,json=clearAccountCaches,proto3,oneof"`
-}
-
-type Effect_AccountRuntimeChanged struct {
-	AccountRuntimeChanged *AccountRuntimeChangedEffect `protobuf:"bytes,149,opt,name=account_runtime_changed,json=accountRuntimeChanged,proto3,oneof"`
-}
-
-type Effect_DismissUpgradeNotice struct {
-	DismissUpgradeNotice *DismissUpgradeNoticeEffect `protobuf:"bytes,150,opt,name=dismiss_upgrade_notice,json=dismissUpgradeNotice,proto3,oneof"`
-}
-
-type Effect_PersistLastServer struct {
-	PersistLastServer *PersistLastServerEffect `protobuf:"bytes,151,opt,name=persist_last_server,json=persistLastServer,proto3,oneof"`
-}
-
-func (*Effect_Render) isEffect_Effect() {}
-
-func (*Effect_OpenStream) isEffect_Effect() {}
-
-func (*Effect_CloseStream) isEffect_Effect() {}
-
-func (*Effect_ScheduleTimer) isEffect_Effect() {}
-
-func (*Effect_CancelTimer) isEffect_Effect() {}
-
-func (*Effect_CacheRead) isEffect_Effect() {}
-
-func (*Effect_CacheWrite) isEffect_Effect() {}
-
-func (*Effect_CacheDelete) isEffect_Effect() {}
-
-func (*Effect_DispatchCommand) isEffect_Effect() {}
-
-func (*Effect_SaveHomeScope) isEffect_Effect() {}
-
-func (*Effect_Navigate) isEffect_Effect() {}
-
-func (*Effect_RequestEntropy) isEffect_Effect() {}
-
-func (*Effect_CancelDispatch) isEffect_Effect() {}
-
-func (*Effect_RelayRpc) isEffect_Effect() {}
-
-func (*Effect_RelayRpcCancel) isEffect_Effect() {}
-
-func (*Effect_PushRpcResult) isEffect_Effect() {}
-
-func (*Effect_SessionImageLoaded) isEffect_Effect() {}
-
-func (*Effect_TerminalOpenSocket) isEffect_Effect() {}
-
-func (*Effect_TerminalCloseSocket) isEffect_Effect() {}
-
-func (*Effect_TerminalDeliverOutput) isEffect_Effect() {}
-
-func (*Effect_TerminalStateChanged) isEffect_Effect() {}
-
-func (*Effect_ScheduleMachinePoll) isEffect_Effect() {}
-
-func (*Effect_DirectPreference) isEffect_Effect() {}
-
-func (*Effect_RenameClient) isEffect_Effect() {}
-
-func (*Effect_CheckUpdates) isEffect_Effect() {}
-
-func (*Effect_PersistClientPrefs) isEffect_Effect() {}
-
-func (*Effect_PrepareCleanupSession) isEffect_Effect() {}
-
-func (*Effect_UsageCacheWrite) isEffect_Effect() {}
-
-func (*Effect_WatchedSessions) isEffect_Effect() {}
-
-func (*Effect_UsageCacheRequest) isEffect_Effect() {}
-
-func (*Effect_SyncPushSubscription) isEffect_Effect() {}
-
-func (*Effect_DraftStorageList) isEffect_Effect() {}
-
-func (*Effect_DraftStorageRead) isEffect_Effect() {}
-
-func (*Effect_DraftStorageWrite) isEffect_Effect() {}
-
-func (*Effect_DraftStorageDelete) isEffect_Effect() {}
-
-func (*Effect_DraftStorageClearAll) isEffect_Effect() {}
-
-func (*Effect_AttachmentPrepareImage) isEffect_Effect() {}
-
-func (*Effect_AttachmentHashFile) isEffect_Effect() {}
-
-func (*Effect_AttachmentReadChunk) isEffect_Effect() {}
-
-func (*Effect_AttachmentReleaseLocal) isEffect_Effect() {}
-
-func (*Effect_ScheduleWriteCache) isEffect_Effect() {}
-
-func (*Effect_SessionRestoreComposer) isEffect_Effect() {}
-
-func (*Effect_SharedFileScanLocal) isEffect_Effect() {}
-
-func (*Effect_SharedFileInspectDisk) isEffect_Effect() {}
-
-func (*Effect_SharedFileWriteChunk) isEffect_Effect() {}
-
-func (*Effect_SharedFileVerifyAndCommit) isEffect_Effect() {}
-
-func (*Effect_SharedFileDeletePartial) isEffect_Effect() {}
-
-func (*Effect_SharedFileDeleteLocal) isEffect_Effect() {}
-
-func (*Effect_SharedFileDeleteSession) isEffect_Effect() {}
-
-func (*Effect_SharedFileClearAll) isEffect_Effect() {}
-
-func (*Effect_SharedFileCompleted) isEffect_Effect() {}
-
-func (*Effect_ScheduleReadCache) isEffect_Effect() {}
-
-func (*Effect_ScheduleDeleteCache) isEffect_Effect() {}
-
-func (*Effect_ScheduleLoadSeen) isEffect_Effect() {}
-
-func (*Effect_ScheduleSaveSeen) isEffect_Effect() {}
-
-func (*Effect_ScheduleDismissNotifications) isEffect_Effect() {}
-
-func (*Effect_ScheduleNavigate) isEffect_Effect() {}
-
-func (*Effect_DirectSignalSend) isEffect_Effect() {}
-
-func (*Effect_DirectPcCreate) isEffect_Effect() {}
-
-func (*Effect_DirectPcDescribe) isEffect_Effect() {}
-
-func (*Effect_DirectPcSetRemote) isEffect_Effect() {}
-
-func (*Effect_DirectPcAddCandidates) isEffect_Effect() {}
-
-func (*Effect_DirectPcConfirm) isEffect_Effect() {}
-
-func (*Effect_DirectPcClose) isEffect_Effect() {}
-
-func (*Effect_DirectDcReadStats) isEffect_Effect() {}
-
-func (*Effect_TerminalReopen) isEffect_Effect() {}
-
-func (*Effect_DirectRetryNowResult) isEffect_Effect() {}
-
-func (*Effect_TerminalHistorySendRequest) isEffect_Effect() {}
-
-func (*Effect_TerminalHistoryUpdated) isEffect_Effect() {}
-
-func (*Effect_DirectPcSendProbe) isEffect_Effect() {}
-
-func (*Effect_TerminalDirectSend) isEffect_Effect() {}
-
-func (*Effect_SecurityKeySign) isEffect_Effect() {}
-
-func (*Effect_SecurityKeyAgree) isEffect_Effect() {}
-
-func (*Effect_SecurityCryptoBatch) isEffect_Effect() {}
-
-func (*Effect_SecurityKeyGenerate) isEffect_Effect() {}
-
-func (*Effect_SecurityKeyEncapsulate) isEffect_Effect() {}
-
-func (*Effect_SecurityKeyDiscard) isEffect_Effect() {}
-
-func (*Effect_SecurityStorage) isEffect_Effect() {}
-
-func (*Effect_SecurityWorkflowResult) isEffect_Effect() {}
-
-func (*Effect_SecurityStatusChanged) isEffect_Effect() {}
-
-func (*Effect_SecurityNotifyOpened) isEffect_Effect() {}
-
-func (*Effect_SecurityTokenUpdated) isEffect_Effect() {}
-
-func (*Effect_RequestStoragePersist) isEffect_Effect() {}
 
-func (*Effect_UnregisterPushOnExit) isEffect_Effect() {}
+func (*Effect_Lifecycle) isEffect_Domain() {}
 
-func (*Effect_ClearAccountCaches) isEffect_Effect() {}
+func (*Effect_Storage) isEffect_Domain() {}
 
-func (*Effect_AccountRuntimeChanged) isEffect_Effect() {}
+func (*Effect_Media) isEffect_Domain() {}
 
-func (*Effect_DismissUpgradeNotice) isEffect_Effect() {}
+func (*Effect_Transport) isEffect_Domain() {}
 
-func (*Effect_PersistLastServer) isEffect_Effect() {}
+func (*Effect_Security) isEffect_Domain() {}
 
 type EffectBatch struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -10146,7 +10997,7 @@ type EffectBatch struct {
 
 func (x *EffectBatch) Reset() {
 	*x = EffectBatch{}
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10158,7 +11009,7 @@ func (x *EffectBatch) String() string {
 func (*EffectBatch) ProtoMessage() {}
 
 func (x *EffectBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_app_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_app_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10171,7 +11022,7 @@ func (x *EffectBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EffectBatch.ProtoReflect.Descriptor instead.
 func (*EffectBatch) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{57}
+	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *EffectBatch) GetEffects() []*Effect {
@@ -10438,8 +11289,8 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x16NewSessionSubmitAction\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\x12.\n" +
-	"\x13auto_mode_supported\x18\x02 \x01(\bR\x11autoModeSupportedJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\timage_idsR\bfile_ids\"\xc1\xc4\x01\n" +
-	"\x05Event\x12I\n" +
+	"\x13auto_mode_supported\x18\x02 \x01(\bR\x11autoModeSupportedJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\timage_idsR\bfile_ids\"\xb0\x06\n" +
+	"\x0eLifecycleEvent\x12I\n" +
 	"\rclock_updated\x18\x01 \x01(\v2\".remoteagent.core.v1.LocalCalendarH\x00R\fclockUpdated\x12Q\n" +
 	"\x10entropy_provided\x18\x02 \x01(\v2$.remoteagent.core.v1.EntropyProvidedH\x00R\x0fentropyProvided\x12Q\n" +
 	"\x0esync_lifecycle\x18\x03 \x01(\v2(.remoteagent.core.v1.SyncLifecycleActionH\x00R\rsyncLifecycle\x12S\n" +
@@ -10448,253 +11299,287 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"timerFired\x12f\n" +
 	"\x16cache_bootstrap_loaded\x18\x06 \x01(\v2..remoteagent.core.v1.CacheBootstrapLoadedEventH\x00R\x14cacheBootstrapLoaded\x12]\n" +
 	"\x13cache_events_loaded\x18\a \x01(\v2+.remoteagent.core.v1.CacheEventsLoadedEventH\x00R\x11cacheEventsLoaded\x12P\n" +
-	"\x0elocale_changed\x18\t \x01(\v2'.remoteagent.core.v1.LocaleChangedEventH\x00R\rlocaleChanged\x12J\n" +
-	"\fstream_ready\x18\n" +
-	" \x01(\v2%.remoteagent.core.v1.StreamReadyEventH\x00R\vstreamReady\x12M\n" +
-	"\rstream_closed\x18\v \x01(\v2&.remoteagent.core.v1.StreamClosedEventH\x00R\fstreamClosed\x12S\n" +
-	"\x0fcommand_outcome\x18\x14 \x01(\v2(.remoteagent.core.v1.CommandOutcomeEventH\x00R\x0ecommandOutcome\x12M\n" +
-	"\rsession_watch\x18\x15 \x01(\v2&.remoteagent.core.v1.SessionWatchEventH\x00R\fsessionWatch\x12N\n" +
-	"\rfetch_session\x18\x18 \x01(\v2'.remoteagent.core.v1.FetchSessionActionH\x00R\ffetchSession\x12f\n" +
-	"\x16direct_events_received\x18\x1b \x01(\v2..remoteagent.core.v1.DirectEventsReceivedEventH\x00R\x14directEventsReceived\x12O\n" +
-	"\x0ehome_set_scope\x18\x1e \x01(\v2'.remoteagent.core.v1.HomeSetScopeActionH\x00R\fhomeSetScope\x12R\n" +
-	"\x0fhome_set_filter\x18\x1f \x01(\v2(.remoteagent.core.v1.HomeSetFilterActionH\x00R\rhomeSetFilter\x12_\n" +
-	"\x14home_load_more_ended\x18  \x01(\v2,.remoteagent.core.v1.HomeLoadMoreEndedActionH\x00R\x11homeLoadMoreEnded\x12R\n" +
-	"\x0fhome_retry_load\x18! \x01(\v2(.remoteagent.core.v1.HomeRetryLoadActionH\x00R\rhomeRetryLoad\x12^\n" +
-	"\x13home_select_session\x18\" \x01(\v2,.remoteagent.core.v1.HomeSelectSessionActionH\x00R\x11homeSelectSession\x12d\n" +
-	"\x15home_resolve_approval\x18# \x01(\v2..remoteagent.core.v1.HomeResolveApprovalActionH\x00R\x13homeResolveApproval\x12h\n" +
-	"\x17home_edit_approval_deny\x18$ \x01(\v2/.remoteagent.core.v1.HomeEditApprovalDenyActionH\x00R\x14homeEditApprovalDeny\x12a\n" +
-	"\x14home_answer_question\x18% \x01(\v2-.remoteagent.core.v1.HomeAnswerQuestionActionH\x00R\x12homeAnswerQuestion\x12a\n" +
-	"\x14home_retry_attention\x18& \x01(\v2-.remoteagent.core.v1.HomeRetryAttentionActionH\x00R\x12homeRetryAttention\x12g\n" +
-	"\x16home_abandon_attention\x18' \x01(\v2/.remoteagent.core.v1.HomeAbandonAttentionActionH\x00R\x14homeAbandonAttention\x12[\n" +
-	"\x12project_set_search\x18( \x01(\v2+.remoteagent.core.v1.ProjectSetSearchActionH\x00R\x10projectSetSearch\x12U\n" +
-	"\x12project_toggle_pin\x18) \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x10projectTogglePin\x12W\n" +
-	"\x13project_toggle_hide\x18* \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x11projectToggleHide\x12H\n" +
-	"\vproject_add\x18+ \x01(\v2%.remoteagent.core.v1.ProjectAddActionH\x00R\n" +
+	"\x0elocale_changed\x18\b \x01(\v2'.remoteagent.core.v1.LocaleChangedEventH\x00R\rlocaleChanged\x12m\n" +
+	"\x18resolve_notification_tap\x18\t \x01(\v21.remoteagent.core.v1.ResolveNotificationTapActionH\x00R\x16resolveNotificationTapB\a\n" +
+	"\x05event\"\xc3\x15\n" +
+	"\x0fNavigationEvent\x12O\n" +
+	"\x0ehome_set_scope\x18\x01 \x01(\v2'.remoteagent.core.v1.HomeSetScopeActionH\x00R\fhomeSetScope\x12R\n" +
+	"\x0fhome_set_filter\x18\x02 \x01(\v2(.remoteagent.core.v1.HomeSetFilterActionH\x00R\rhomeSetFilter\x12_\n" +
+	"\x14home_load_more_ended\x18\x03 \x01(\v2,.remoteagent.core.v1.HomeLoadMoreEndedActionH\x00R\x11homeLoadMoreEnded\x12R\n" +
+	"\x0fhome_retry_load\x18\x04 \x01(\v2(.remoteagent.core.v1.HomeRetryLoadActionH\x00R\rhomeRetryLoad\x12^\n" +
+	"\x13home_select_session\x18\x05 \x01(\v2,.remoteagent.core.v1.HomeSelectSessionActionH\x00R\x11homeSelectSession\x12d\n" +
+	"\x15home_resolve_approval\x18\x06 \x01(\v2..remoteagent.core.v1.HomeResolveApprovalActionH\x00R\x13homeResolveApproval\x12h\n" +
+	"\x17home_edit_approval_deny\x18\a \x01(\v2/.remoteagent.core.v1.HomeEditApprovalDenyActionH\x00R\x14homeEditApprovalDeny\x12a\n" +
+	"\x14home_answer_question\x18\b \x01(\v2-.remoteagent.core.v1.HomeAnswerQuestionActionH\x00R\x12homeAnswerQuestion\x12a\n" +
+	"\x14home_retry_attention\x18\t \x01(\v2-.remoteagent.core.v1.HomeRetryAttentionActionH\x00R\x12homeRetryAttention\x12g\n" +
+	"\x16home_abandon_attention\x18\n" +
+	" \x01(\v2/.remoteagent.core.v1.HomeAbandonAttentionActionH\x00R\x14homeAbandonAttention\x12[\n" +
+	"\x12project_set_search\x18\v \x01(\v2+.remoteagent.core.v1.ProjectSetSearchActionH\x00R\x10projectSetSearch\x12U\n" +
+	"\x12project_toggle_pin\x18\f \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x10projectTogglePin\x12W\n" +
+	"\x13project_toggle_hide\x18\r \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x11projectToggleHide\x12H\n" +
+	"\vproject_add\x18\x0e \x01(\v2%.remoteagent.core.v1.ProjectAddActionH\x00R\n" +
 	"projectAdd\x12^\n" +
-	"\x17project_load_more_ended\x18, \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x14projectLoadMoreEnded\x12a\n" +
-	"\x17project_open_dir_picker\x18- \x01(\v2(.remoteagent.core.v1.DirPickerOpenActionH\x00R\x14projectOpenDirPicker\x12Z\n" +
-	"\x14project_dir_navigate\x18. \x01(\v2&.remoteagent.core.v1.DirNavigateActionH\x00R\x12projectDirNavigate\x12d\n" +
-	"\x18project_close_dir_picker\x18/ \x01(\v2).remoteagent.core.v1.DirPickerCloseActionH\x00R\x15projectCloseDirPicker\x12U\n" +
-	"\x10new_session_open\x182 \x01(\v2).remoteagent.core.v1.NewSessionOpenActionH\x00R\x0enewSessionOpen\x12q\n" +
-	"\x1anew_session_select_project\x183 \x01(\v22.remoteagent.core.v1.NewSessionSelectProjectActionH\x00R\x17newSessionSelectProject\x12q\n" +
-	"\x1anew_session_select_machine\x184 \x01(\v22.remoteagent.core.v1.NewSessionSelectMachineActionH\x00R\x17newSessionSelectMachine\x12k\n" +
-	"\x18new_session_select_agent\x185 \x01(\v20.remoteagent.core.v1.NewSessionSelectAgentActionH\x00R\x15newSessionSelectAgent\x12k\n" +
-	"\x18new_session_select_model\x186 \x01(\v20.remoteagent.core.v1.NewSessionSelectModelActionH\x00R\x15newSessionSelectModel\x12g\n" +
-	"\x18new_session_retry_models\x188 \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x15newSessionRetryModels\x12p\n" +
-	"\x1dnew_session_retry_save_config\x189 \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x19newSessionRetrySaveConfig\x12[\n" +
-	"\x12new_session_submit\x18: \x01(\v2+.remoteagent.core.v1.NewSessionSubmitActionH\x00R\x10newSessionSubmit\x12i\n" +
-	"\x19new_session_abandon_start\x18; \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x16newSessionAbandonStart\x12a\n" +
-	"\x14machine_status_watch\x18\xde\x02 \x01(\v2,.remoteagent.core.v1.MachineStatusWatchEventH\x00R\x12machineStatusWatch\x12a\n" +
-	"\x14machine_status_retry\x18\xdf\x02 \x01(\v2,.remoteagent.core.v1.MachineStatusRetryEventH\x00R\x12machineStatusRetry\x12[\n" +
-	"\x12machine_status_tab\x18\xe0\x02 \x01(\v2*.remoteagent.core.v1.MachineStatusTabEventH\x00R\x10machineStatusTab\x12a\n" +
-	"\x14machine_status_scrub\x18\xe1\x02 \x01(\v2,.remoteagent.core.v1.MachineStatusScrubEventH\x00R\x12machineStatusScrub\x12g\n" +
-	"\x16machine_status_cleanup\x18\xe2\x02 \x01(\v2..remoteagent.core.v1.MachineStatusCleanupEventH\x00R\x14machineStatusCleanup\x12k\n" +
-	"\x18machine_status_poll_tick\x18\xe3\x02 \x01(\v2/.remoteagent.core.v1.MachineStatusPollTickEventH\x00R\x15machineStatusPollTick\x12d\n" +
-	"\x15machine_settings_open\x18\xe8\x02 \x01(\v2-.remoteagent.core.v1.MachineSettingsOpenEventH\x00R\x13machineSettingsOpen\x12z\n" +
-	"\x1dmachine_settings_select_agent\x18\xe9\x02 \x01(\v24.remoteagent.core.v1.MachineSettingsSelectAgentEventH\x00R\x1amachineSettingsSelectAgent\x12z\n" +
-	"\x1dupdate_machine_agent_defaults\x18\xea\x02 \x01(\v24.remoteagent.core.v1.UpdateMachineAgentDefaultsEventH\x00R\x1aupdateMachineAgentDefaults\x12}\n" +
-	"\x1eupdate_machine_daemon_settings\x18\xeb\x02 \x01(\v25.remoteagent.core.v1.UpdateMachineDaemonSettingsEventH\x00R\x1bupdateMachineDaemonSettings\x12m\n" +
-	"\x18update_direct_preference\x18\xec\x02 \x01(\v20.remoteagent.core.v1.UpdateDirectPreferenceEventH\x00R\x16updateDirectPreference\x12a\n" +
-	"\x14toggle_machine_agent\x18\xee\x02 \x01(\v2,.remoteagent.core.v1.ToggleMachineAgentEventH\x00R\x12toggleMachineAgent\x12X\n" +
-	"\x11usage_screen_open\x18\xfc\x02 \x01(\v2).remoteagent.core.v1.UsageScreenOpenEventH\x00R\x0fusageScreenOpen\x12[\n" +
-	"\x12usage_screen_retry\x18\xfd\x02 \x01(\v2*.remoteagent.core.v1.UsageScreenRetryEventH\x00R\x10usageScreenRetry\x12[\n" +
-	"\x12usage_cache_loaded\x18\xfe\x02 \x01(\v2*.remoteagent.core.v1.UsageCacheLoadedEventH\x00R\x10usageCacheLoaded\x12k\n" +
-	"\x18usage_screen_select_sort\x18\xff\x02 \x01(\v2/.remoteagent.core.v1.UsageScreenSelectSortEventH\x00R\x15usageScreenSelectSort\x12q\n" +
-	"\x1ausage_screen_select_series\x18\x80\x03 \x01(\v21.remoteagent.core.v1.UsageScreenSelectSeriesEventH\x00R\x17usageScreenSelectSeries\x12[\n" +
-	"\x12usage_screen_scrub\x18\x81\x03 \x01(\v2*.remoteagent.core.v1.UsageScreenScrubEventH\x00R\x10usageScreenScrub\x12n\n" +
-	"\x18resolve_notification_tap\x18\x86\x03 \x01(\v21.remoteagent.core.v1.ResolveNotificationTapActionH\x00R\x16resolveNotificationTap\x12Y\n" +
-	"\x11new_session_close\x18\x87\x03 \x01(\v2*.remoteagent.core.v1.NewSessionCloseActionH\x00R\x0fnewSessionClose\x12g\n" +
-	"\x16schedule_cache_written\x18\x88\x03 \x01(\v2..remoteagent.core.v1.ScheduleCacheWrittenEventH\x00R\x14scheduleCacheWritten\x12^\n" +
-	"\x13usage_cache_written\x18\x89\x03 \x01(\v2+.remoteagent.core.v1.UsageCacheWrittenEventH\x00R\x11usageCacheWritten\x12U\n" +
-	"\x10conn_check_start\x18\x8c\x03 \x01(\v2(.remoteagent.core.v1.ConnCheckStartEventH\x00R\x0econnCheckStart\x12R\n" +
-	"\x0fconn_check_stop\x18\x8d\x03 \x01(\v2'.remoteagent.core.v1.ConnCheckStopEventH\x00R\rconnCheckStop\x12[\n" +
-	"\x12update_client_name\x18\xf2\x02 \x01(\v2*.remoteagent.core.v1.UpdateClientNameEventH\x00R\x10updateClientName\x12d\n" +
-	"\x15set_notification_pref\x18\xf7\x02 \x01(\v2-.remoteagent.core.v1.SetNotificationPrefEventH\x00R\x13setNotificationPref\x12^\n" +
-	"\x13set_appearance_pref\x18\xf8\x02 \x01(\v2+.remoteagent.core.v1.SetAppearancePrefEventH\x00R\x11setAppearancePref\x12X\n" +
-	"\x11conn_check_status\x18\xf9\x02 \x01(\v2).remoteagent.core.v1.ConnCheckStatusEventH\x00R\x0fconnCheckStatus\x12^\n" +
-	"\x13client_update_state\x18\xfa\x02 \x01(\v2+.remoteagent.core.v1.ClientUpdateStateEventH\x00R\x11clientUpdateState\x12X\n" +
-	"\x11check_for_updates\x18\xfb\x02 \x01(\v2).remoteagent.core.v1.CheckForUpdatesEventH\x00R\x0fcheckForUpdates\x12a\n" +
-	"\x17session_abandon_command\x18\xc9\x01 \x01(\v2&.remoteagent.core.v1.SessionSlotActionH\x00R\x15sessionAbandonCommand\x12L\n" +
-	"\fsession_open\x18\xca\x01 \x01(\v2&.remoteagent.core.v1.SessionOpenActionH\x00R\vsessionOpen\x12n\n" +
-	"\x1asession_set_question_index\x18\xcd\x01 \x01(\v2..remoteagent.core.v1.SessionQuestionStepActionH\x00R\x17sessionSetQuestionIndex\x12e\n" +
-	"\x14session_load_earlier\x18\xce\x01 \x01(\v20.remoteagent.core.v1.SessionRefreshHistoryActionH\x00R\x12sessionLoadEarlier\x12f\n" +
-	"\x18session_cancel_tray_item\x18\xcf\x01 \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionCancelTrayItem\x12f\n" +
-	"\x18session_ignore_tray_item\x18\xd0\x01 \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionIgnoreTrayItem\x12h\n" +
-	"\x19session_promote_tray_item\x18\xd1\x01 \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x16sessionPromoteTrayItem\x12h\n" +
-	"\x19session_restore_tray_item\x18\xd2\x01 \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x16sessionRestoreTrayItem\x12d\n" +
-	"\x17session_retry_tray_item\x18\xd3\x01 \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x14sessionRetryTrayItem\x12f\n" +
-	"\x18session_resume_tray_item\x18\xd4\x01 \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionResumeTrayItem\x12k\n" +
-	"\x19session_cancel_all_paused\x18\xd5\x01 \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x16sessionCancelAllPaused\x12`\n" +
-	"\x13session_undo_cancel\x18\xd6\x01 \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x11sessionUndoCancel\x12\\\n" +
-	"\x12session_retry_load\x18\xd7\x01 \x01(\v2+.remoteagent.core.v1.SessionRetryLoadActionH\x00R\x10sessionRetryLoad\x12o\n" +
-	"\x19session_image_viewer_open\x18\xd9\x01 \x01(\v21.remoteagent.core.v1.SessionImageViewerOpenActionH\x00R\x16sessionImageViewerOpen\x12{\n" +
-	"\x1dsession_image_viewer_navigate\x18\xda\x01 \x01(\v25.remoteagent.core.v1.SessionImageViewerNavigateActionH\x00R\x1asessionImageViewerNavigate\x12r\n" +
-	"\x1asession_image_viewer_close\x18\xdb\x01 \x01(\v22.remoteagent.core.v1.SessionImageViewerCloseActionH\x00R\x17sessionImageViewerClose\x12[\n" +
-	"\x12shared_file_config\x18\xdc\x01 \x01(\v2*.remoteagent.core.v1.SharedFileConfigEventH\x00R\x10sharedFileConfig\x12n\n" +
-	"\x19shared_file_local_scanned\x18\xdd\x01 \x01(\v20.remoteagent.core.v1.SharedFileLocalScannedEventH\x00R\x16sharedFileLocalScanned\x12r\n" +
-	"\x1ashared_file_start_download\x18\xde\x01 \x01(\v22.remoteagent.core.v1.SharedFileStartDownloadActionH\x00R\x17sharedFileStartDownload\x12r\n" +
-	"\x1ashared_file_pause_download\x18\xdf\x01 \x01(\v22.remoteagent.core.v1.SharedFilePauseDownloadActionH\x00R\x17sharedFilePauseDownload\x12u\n" +
-	"\x1bshared_file_cancel_download\x18\xe0\x01 \x01(\v23.remoteagent.core.v1.SharedFileCancelDownloadActionH\x00R\x18sharedFileCancelDownload\x12l\n" +
-	"\x18shared_file_delete_local\x18\xe1\x01 \x01(\v20.remoteagent.core.v1.SharedFileDeleteLocalActionH\x00R\x15sharedFileDeleteLocal\x12\x7f\n" +
-	"\x1fshared_file_set_visible_session\x18\xe2\x01 \x01(\v26.remoteagent.core.v1.SharedFileSetVisibleSessionActionH\x00R\x1bsharedFileSetVisibleSession\x12r\n" +
-	"\x1ashared_file_forget_session\x18\xe3\x01 \x01(\v22.remoteagent.core.v1.SharedFileForgetSessionActionH\x00R\x17sharedFileForgetSession\x12t\n" +
-	"\x1bshared_file_duration_probed\x18\xe4\x01 \x01(\v22.remoteagent.core.v1.SharedFileDurationProbedEventH\x00R\x18sharedFileDurationProbed\x12n\n" +
-	"\x19shared_file_local_missing\x18\xe5\x01 \x01(\v20.remoteagent.core.v1.SharedFileLocalMissingEventH\x00R\x16sharedFileLocalMissing\x12c\n" +
-	"\x15shared_file_clear_all\x18\xe6\x01 \x01(\v2-.remoteagent.core.v1.SharedFileClearAllActionH\x00R\x12sharedFileClearAll\x12q\n" +
-	"\x1ashared_file_disk_inspected\x18\xe7\x01 \x01(\v21.remoteagent.core.v1.SharedFileDiskInspectedEventH\x00R\x17sharedFileDiskInspected\x12{\n" +
-	"\x1eshared_file_write_chunk_result\x18\xe8\x01 \x01(\v24.remoteagent.core.v1.SharedFileWriteChunkResultEventH\x00R\x1asharedFileWriteChunkResult\x12\x8b\x01\n" +
-	"$shared_file_verify_and_commit_result\x18\xe9\x01 \x01(\v29.remoteagent.core.v1.SharedFileVerifyAndCommitResultEventH\x00R\x1fsharedFileVerifyAndCommitResult\x12Z\n" +
-	"\x11attachment_config\x18\xf0\x01 \x01(\v2*.remoteagent.core.v1.AttachmentConfigEventH\x00R\x10attachmentConfig\x12a\n" +
-	"\x14draft_storage_listed\x18\xf1\x01 \x01(\v2,.remoteagent.core.v1.DraftStorageListedEventH\x00R\x12draftStorageListed\x12n\n" +
-	"\x19draft_storage_read_result\x18\xf2\x01 \x01(\v20.remoteagent.core.v1.DraftStorageReadResultEventH\x00R\x16draftStorageReadResult\x12q\n" +
-	"\x1adraft_storage_write_result\x18\xf3\x01 \x01(\v21.remoteagent.core.v1.DraftStorageWriteResultEventH\x00R\x17draftStorageWriteResult\x12F\n" +
+	"\x17project_load_more_ended\x18\x0f \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x14projectLoadMoreEnded\x12a\n" +
+	"\x17project_open_dir_picker\x18\x10 \x01(\v2(.remoteagent.core.v1.DirPickerOpenActionH\x00R\x14projectOpenDirPicker\x12Z\n" +
+	"\x14project_dir_navigate\x18\x11 \x01(\v2&.remoteagent.core.v1.DirNavigateActionH\x00R\x12projectDirNavigate\x12d\n" +
+	"\x18project_close_dir_picker\x18\x12 \x01(\v2).remoteagent.core.v1.DirPickerCloseActionH\x00R\x15projectCloseDirPicker\x12U\n" +
+	"\x10new_session_open\x18\x13 \x01(\v2).remoteagent.core.v1.NewSessionOpenActionH\x00R\x0enewSessionOpen\x12X\n" +
+	"\x11new_session_close\x18\x14 \x01(\v2*.remoteagent.core.v1.NewSessionCloseActionH\x00R\x0fnewSessionClose\x12q\n" +
+	"\x1anew_session_select_project\x18\x15 \x01(\v22.remoteagent.core.v1.NewSessionSelectProjectActionH\x00R\x17newSessionSelectProject\x12q\n" +
+	"\x1anew_session_select_machine\x18\x16 \x01(\v22.remoteagent.core.v1.NewSessionSelectMachineActionH\x00R\x17newSessionSelectMachine\x12k\n" +
+	"\x18new_session_select_agent\x18\x17 \x01(\v20.remoteagent.core.v1.NewSessionSelectAgentActionH\x00R\x15newSessionSelectAgent\x12k\n" +
+	"\x18new_session_select_model\x18\x18 \x01(\v20.remoteagent.core.v1.NewSessionSelectModelActionH\x00R\x15newSessionSelectModel\x12g\n" +
+	"\x18new_session_retry_models\x18\x19 \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x15newSessionRetryModels\x12p\n" +
+	"\x1dnew_session_retry_save_config\x18\x1a \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x19newSessionRetrySaveConfig\x12[\n" +
+	"\x12new_session_submit\x18\x1b \x01(\v2+.remoteagent.core.v1.NewSessionSubmitActionH\x00R\x10newSessionSubmit\x12i\n" +
+	"\x19new_session_abandon_start\x18\x1c \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x16newSessionAbandonStartB\a\n" +
+	"\x05event\"\xc8\x16\n" +
+	"\fSessionEvent\x12M\n" +
+	"\rsession_watch\x18\x01 \x01(\v2&.remoteagent.core.v1.SessionWatchEventH\x00R\fsessionWatch\x12N\n" +
+	"\rfetch_session\x18\x02 \x01(\v2'.remoteagent.core.v1.FetchSessionActionH\x00R\ffetchSession\x12`\n" +
+	"\x17session_abandon_command\x18\x03 \x01(\v2&.remoteagent.core.v1.SessionSlotActionH\x00R\x15sessionAbandonCommand\x12K\n" +
+	"\fsession_open\x18\x04 \x01(\v2&.remoteagent.core.v1.SessionOpenActionH\x00R\vsessionOpen\x12m\n" +
+	"\x1asession_set_question_index\x18\x05 \x01(\v2..remoteagent.core.v1.SessionQuestionStepActionH\x00R\x17sessionSetQuestionIndex\x12d\n" +
+	"\x14session_load_earlier\x18\x06 \x01(\v20.remoteagent.core.v1.SessionRefreshHistoryActionH\x00R\x12sessionLoadEarlier\x12e\n" +
+	"\x18session_cancel_tray_item\x18\a \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionCancelTrayItem\x12e\n" +
+	"\x18session_ignore_tray_item\x18\b \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionIgnoreTrayItem\x12g\n" +
+	"\x19session_promote_tray_item\x18\t \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x16sessionPromoteTrayItem\x12g\n" +
+	"\x19session_restore_tray_item\x18\n" +
+	" \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x16sessionRestoreTrayItem\x12c\n" +
+	"\x17session_retry_tray_item\x18\v \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x14sessionRetryTrayItem\x12e\n" +
+	"\x18session_resume_tray_item\x18\f \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionResumeTrayItem\x12j\n" +
+	"\x19session_cancel_all_paused\x18\r \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x16sessionCancelAllPaused\x12_\n" +
+	"\x13session_undo_cancel\x18\x0e \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x11sessionUndoCancel\x12[\n" +
+	"\x12session_retry_load\x18\x0f \x01(\v2+.remoteagent.core.v1.SessionRetryLoadActionH\x00R\x10sessionRetryLoad\x12n\n" +
+	"\x19session_image_viewer_open\x18\x10 \x01(\v21.remoteagent.core.v1.SessionImageViewerOpenActionH\x00R\x16sessionImageViewerOpen\x12z\n" +
+	"\x1dsession_image_viewer_navigate\x18\x11 \x01(\v25.remoteagent.core.v1.SessionImageViewerNavigateActionH\x00R\x1asessionImageViewerNavigate\x12q\n" +
+	"\x1asession_image_viewer_close\x18\x12 \x01(\v22.remoteagent.core.v1.SessionImageViewerCloseActionH\x00R\x17sessionImageViewerClose\x12q\n" +
+	"\x1asession_edit_approval_deny\x18\x13 \x01(\v22.remoteagent.core.v1.SessionEditApprovalDenyActionH\x00R\x17sessionEditApprovalDeny\x12m\n" +
+	"\x18session_resolve_approval\x18\x14 \x01(\v21.remoteagent.core.v1.SessionResolveApprovalActionH\x00R\x16sessionResolveApproval\x12}\n" +
+	"\x1esession_toggle_question_option\x18\x15 \x01(\v26.remoteagent.core.v1.SessionToggleQuestionOptionActionH\x00R\x1bsessionToggleQuestionOption\x12j\n" +
+	"\x17session_answer_question\x18\x16 \x01(\v20.remoteagent.core.v1.SessionAnswerQuestionActionH\x00R\x15sessionAnswerQuestion\x12^\n" +
+	"\x13session_answer_plan\x18\x17 \x01(\v2,.remoteagent.core.v1.SessionAnswerPlanActionH\x00R\x11sessionAnswerPlan\x12g\n" +
+	"\x16session_simple_command\x18\x18 \x01(\v2/.remoteagent.core.v1.SessionSimpleCommandActionH\x00R\x14sessionSimpleCommand\x12Q\n" +
+	"\x0esession_rename\x18\x19 \x01(\v2(.remoteagent.core.v1.SessionRenameActionH\x00R\rsessionRename\x12n\n" +
+	"\x19session_set_approval_mode\x18\x1a \x01(\v21.remoteagent.core.v1.SessionSetApprovalModeActionH\x00R\x16sessionSetApprovalMode\x12X\n" +
+	"\x11session_set_model\x18\x1b \x01(\v2*.remoteagent.core.v1.SessionSetModelActionH\x00R\x0fsessionSetModel\x12d\n" +
+	"\x15session_retry_command\x18\x1c \x01(\v2..remoteagent.core.v1.SessionRetryCommandActionH\x00R\x13sessionRetryCommandB\a\n" +
+	"\x05event\"\x96#\n" +
 	"\n" +
-	"draft_open\x18\xf4\x01 \x01(\v2$.remoteagent.core.v1.DraftOpenActionH\x00R\tdraftOpen\x12P\n" +
-	"\x0edraft_set_text\x18\xf5\x01 \x01(\v2'.remoteagent.core.v1.DraftSetTextActionH\x00R\fdraftSetText\x12l\n" +
-	"\x18draft_set_target_machine\x18\xf6\x01 \x01(\v20.remoteagent.core.v1.DraftSetTargetMachineActionH\x00R\x15draftSetTargetMachine\x12_\n" +
-	"\x13draft_reserve_slots\x18\xf7\x01 \x01(\v2,.remoteagent.core.v1.DraftReserveSlotsActionH\x00R\x11draftReserveSlots\x12_\n" +
-	"\x13draft_release_slots\x18\xf8\x01 \x01(\v2,.remoteagent.core.v1.DraftReleaseSlotsActionH\x00R\x11draftReleaseSlots\x12S\n" +
-	"\x0fdraft_add_items\x18\xf9\x01 \x01(\v2(.remoteagent.core.v1.DraftAddItemsActionH\x00R\rdraftAddItems\x12Y\n" +
-	"\x11draft_remove_item\x18\xfa\x01 \x01(\v2*.remoteagent.core.v1.DraftRemoveItemActionH\x00R\x0fdraftRemoveItem\x12V\n" +
-	"\x10draft_retry_item\x18\xfb\x01 \x01(\v2).remoteagent.core.v1.DraftRetryItemActionH\x00R\x0edraftRetryItem\x12\\\n" +
-	"\x12draft_set_original\x18\xfc\x01 \x01(\v2+.remoteagent.core.v1.DraftSetOriginalActionH\x00R\x10draftSetOriginal\x12I\n" +
-	"\vdraft_clear\x18\xfd\x01 \x01(\v2%.remoteagent.core.v1.DraftClearActionH\x00R\n" +
-	"draftClear\x12b\n" +
-	"\x14draft_forget_session\x18\xfe\x01 \x01(\v2-.remoteagent.core.v1.DraftForgetSessionActionH\x00R\x12draftForgetSession\x12S\n" +
-	"\x0fdraft_clear_all\x18\xff\x01 \x01(\v2(.remoteagent.core.v1.DraftClearAllActionH\x00R\rdraftClearAll\x12b\n" +
-	"\x14draft_dismiss_notice\x18\x80\x02 \x01(\v2-.remoteagent.core.v1.DraftDismissNoticeActionH\x00R\x12draftDismissNotice\x12k\n" +
-	"\x17attachment_pause_upload\x18\x81\x02 \x01(\v20.remoteagent.core.v1.AttachmentPauseUploadActionH\x00R\x15attachmentPauseUpload\x12n\n" +
-	"\x18attachment_resume_upload\x18\x82\x02 \x01(\v21.remoteagent.core.v1.AttachmentResumeUploadActionH\x00R\x16attachmentResumeUpload\x12\x80\x01\n" +
-	"\x1fattachment_prepare_image_result\x18\x83\x02 \x01(\v26.remoteagent.core.v1.AttachmentPrepareImageResultEventH\x00R\x1cattachmentPrepareImageResult\x12t\n" +
-	"\x1battachment_hash_file_result\x18\x84\x02 \x01(\v22.remoteagent.core.v1.AttachmentHashFileResultEventH\x00R\x18attachmentHashFileResult\x12w\n" +
-	"\x1cattachment_read_chunk_result\x18\x85\x02 \x01(\v23.remoteagent.core.v1.AttachmentReadChunkResultEventH\x00R\x19attachmentReadChunkResult\x12\\\n" +
-	"\x12draft_send_session\x18\x86\x02 \x01(\v2+.remoteagent.core.v1.DraftSendSessionActionH\x00R\x10draftSendSession\x12`\n" +
-	"\x14draft_put_back_input\x18\x87\x02 \x01(\v2,.remoteagent.core.v1.DraftPutBackInputActionH\x00R\x11draftPutBackInput\x12i\n" +
-	"\x17draft_image_viewer_open\x18\x88\x02 \x01(\v2/.remoteagent.core.v1.DraftImageViewerOpenActionH\x00R\x14draftImageViewerOpen\x12u\n" +
-	"\x1bdraft_image_viewer_navigate\x18\x89\x02 \x01(\v23.remoteagent.core.v1.DraftImageViewerNavigateActionH\x00R\x18draftImageViewerNavigate\x12l\n" +
-	"\x18draft_image_viewer_close\x18\x8a\x02 \x01(\v20.remoteagent.core.v1.DraftImageViewerCloseActionH\x00R\x15draftImageViewerClose\x12Y\n" +
-	"\x11draft_append_text\x18\x8b\x02 \x01(\v2*.remoteagent.core.v1.DraftAppendTextActionH\x00R\x0fdraftAppendText\x12r\n" +
-	"\x1asession_edit_approval_deny\x18\x8e\x02 \x01(\v22.remoteagent.core.v1.SessionEditApprovalDenyActionH\x00R\x17sessionEditApprovalDeny\x12n\n" +
-	"\x18session_resolve_approval\x18\x8f\x02 \x01(\v21.remoteagent.core.v1.SessionResolveApprovalActionH\x00R\x16sessionResolveApproval\x12~\n" +
-	"\x1esession_toggle_question_option\x18\x90\x02 \x01(\v26.remoteagent.core.v1.SessionToggleQuestionOptionActionH\x00R\x1bsessionToggleQuestionOption\x12k\n" +
-	"\x17session_answer_question\x18\x91\x02 \x01(\v20.remoteagent.core.v1.SessionAnswerQuestionActionH\x00R\x15sessionAnswerQuestion\x12_\n" +
-	"\x13session_answer_plan\x18\x92\x02 \x01(\v2,.remoteagent.core.v1.SessionAnswerPlanActionH\x00R\x11sessionAnswerPlan\x12h\n" +
-	"\x16session_simple_command\x18\x93\x02 \x01(\v2/.remoteagent.core.v1.SessionSimpleCommandActionH\x00R\x14sessionSimpleCommand\x12R\n" +
-	"\x0esession_rename\x18\x94\x02 \x01(\v2(.remoteagent.core.v1.SessionRenameActionH\x00R\rsessionRename\x12o\n" +
-	"\x19session_set_approval_mode\x18\x95\x02 \x01(\v21.remoteagent.core.v1.SessionSetApprovalModeActionH\x00R\x16sessionSetApprovalMode\x12Y\n" +
-	"\x11session_set_model\x18\x96\x02 \x01(\v2*.remoteagent.core.v1.SessionSetModelActionH\x00R\x0fsessionSetModel\x12e\n" +
-	"\x15session_retry_command\x18\x97\x02 \x01(\v2..remoteagent.core.v1.SessionRetryCommandActionH\x00R\x13sessionRetryCommand\x12d\n" +
-	"\x15schedule_cache_loaded\x18\xac\x02 \x01(\v2-.remoteagent.core.v1.ScheduleCacheLoadedEventH\x00R\x13scheduleCacheLoaded\x12a\n" +
-	"\x14schedule_seen_loaded\x18\xad\x02 \x01(\v2,.remoteagent.core.v1.ScheduleSeenLoadedEventH\x00R\x12scheduleSeenLoaded\x12g\n" +
-	"\x16schedule_local_context\x18\xae\x02 \x01(\v2..remoteagent.core.v1.ScheduleLocalContextEventH\x00R\x14scheduleLocalContext\x12W\n" +
-	"\x10schedule_refresh\x18\xaf\x02 \x01(\v2).remoteagent.core.v1.ScheduleStringActionH\x00R\x0fscheduleRefresh\x12m\n" +
-	"\x1cschedule_set_visible_session\x18\xb0\x02 \x01(\v2).remoteagent.core.v1.ScheduleStringActionH\x00R\x19scheduleSetVisibleSession\x12X\n" +
-	"\x12schedule_list_open\x18\xb6\x02 \x01(\v2'.remoteagent.core.v1.ScheduleBoolActionH\x00R\x10scheduleListOpen\x12Y\n" +
-	"\x14schedule_select_task\x18\xb7\x02 \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x12scheduleSelectTask\x12^\n" +
-	"\x15schedule_toggle_ended\x18\xb8\x02 \x01(\v2'.remoteagent.core.v1.ScheduleBoolActionH\x00R\x13scheduleToggleEnded\x12\\\n" +
-	"\x12schedule_mark_read\x18\xb9\x02 \x01(\v2+.remoteagent.core.v1.ScheduleMarkReadActionH\x00R\x10scheduleMarkRead\x12`\n" +
-	"\x14schedule_mark_unread\x18\xba\x02 \x01(\v2+.remoteagent.core.v1.ScheduleTaskBoolActionH\x00R\x12scheduleMarkUnread\x12Y\n" +
-	"\x14schedule_detail_open\x18\xc0\x02 \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x12scheduleDetailOpen\x12Y\n" +
-	"\x14schedule_detail_hide\x18\xc1\x02 \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x12scheduleDetailHide\x12[\n" +
-	"\x15schedule_detail_close\x18\xc2\x02 \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x13scheduleDetailClose\x12s\n" +
-	"\"schedule_detail_show_latest_result\x18\xc3\x02 \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x1escheduleDetailShowLatestResult\x12|\n" +
-	"\"schedule_detail_toggle_quiet_group\x18\xc4\x02 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x1escheduleDetailToggleQuietGroup\x12p\n" +
-	"\x1dschedule_detail_show_all_runs\x18\xc5\x02 \x01(\v2+.remoteagent.core.v1.ScheduleTaskBoolActionH\x00R\x19scheduleDetailShowAllRuns\x12i\n" +
-	"\x18schedule_detail_open_run\x18\xc6\x02 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x15scheduleDetailOpenRun\x12X\n" +
-	"\x10schedule_operate\x18\xca\x02 \x01(\v2*.remoteagent.core.v1.ScheduleOperateActionH\x00R\x0fscheduleOperate\x12Y\n" +
-	"\x0fschedule_rename\x18\xcb\x02 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x0escheduleRename\x12^\n" +
-	"\x13schedule_set_notify\x18\xcc\x02 \x01(\v2+.remoteagent.core.v1.ScheduleTaskBoolActionH\x00R\x11scheduleSetNotify\x12h\n" +
-	"\x17schedule_update_message\x18\xcd\x02 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x15scheduleUpdateMessage\x12g\n" +
-	"\x19schedule_abandon_mutation\x18\xce\x02 \x01(\v2(.remoteagent.core.v1.ScheduleMutationRefH\x00R\x17scheduleAbandonMutation\x12c\n" +
-	"\x17schedule_retry_mutation\x18\xcf\x02 \x01(\v2(.remoteagent.core.v1.ScheduleMutationRefH\x00R\x15scheduleRetryMutation\x12\\\n" +
-	"\x12schedule_form_open\x18\xd2\x02 \x01(\v2+.remoteagent.core.v1.ScheduleFormOpenActionH\x00R\x10scheduleFormOpen\x12^\n" +
-	"\x13schedule_form_close\x18\xd3\x02 \x01(\v2+.remoteagent.core.v1.ScheduleFormBoolActionH\x00R\x11scheduleFormClose\x12k\n" +
-	"\x19schedule_form_set_message\x18\xd4\x02 \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x16scheduleFormSetMessage\x12g\n" +
-	"\x17schedule_form_set_title\x18\xd5\x02 \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x14scheduleFormSetTitle\x12g\n" +
-	"\x18schedule_form_set_notify\x18\xd6\x02 \x01(\v2+.remoteagent.core.v1.ScheduleFormBoolActionH\x00R\x15scheduleFormSetNotify\x12x\n" +
-	"\x1cschedule_form_select_project\x18\xd7\x02 \x01(\v24.remoteagent.core.v1.ScheduleFormSelectProjectActionH\x00R\x19scheduleFormSelectProject\x12q\n" +
-	"\x1cschedule_form_select_machine\x18\xd8\x02 \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x19scheduleFormSelectMachine\x12r\n" +
-	"\x1aschedule_form_select_agent\x18\xd9\x02 \x01(\v22.remoteagent.core.v1.ScheduleFormSelectAgentActionH\x00R\x17scheduleFormSelectAgent\x12r\n" +
-	"\x1aschedule_form_select_model\x18\xda\x02 \x01(\v22.remoteagent.core.v1.ScheduleFormSelectModelActionH\x00R\x17scheduleFormSelectModel\x12u\n" +
-	"\x1bschedule_form_update_timing\x18\xdb\x02 \x01(\v23.remoteagent.core.v1.ScheduleFormUpdateTimingActionH\x00R\x18scheduleFormUpdateTiming\x12`\n" +
-	"\x14schedule_form_submit\x18\xdc\x02 \x01(\v2+.remoteagent.core.v1.ScheduleFormBoolActionH\x00R\x12scheduleFormSubmit\x12m\n" +
-	"\x1aschedule_form_retry_models\x18\xdd\x02 \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x17scheduleFormRetryModels\x12W\n" +
-	"\x10transport_config\x18\x90\x03 \x01(\v2).remoteagent.core.v1.TransportConfigEventH\x00R\x0ftransportConfig\x12g\n" +
-	"\x16direct_signal_received\x18\x92\x03 \x01(\v2..remoteagent.core.v1.DirectSignalReceivedEventH\x00R\x14directSignalReceived\x12g\n" +
-	"\x16direct_signal_delivery\x18\x93\x03 \x01(\v2..remoteagent.core.v1.DirectSignalDeliveryEventH\x00R\x14directSignalDelivery\x12X\n" +
-	"\x11direct_pc_created\x18\x96\x03 \x01(\v2).remoteagent.core.v1.DirectPcCreatedEventH\x00R\x0fdirectPcCreated\x12d\n" +
-	"\x15direct_pc_description\x18\x97\x03 \x01(\v2-.remoteagent.core.v1.DirectPcDescriptionEventH\x00R\x13directPcDescription\x12_\n" +
-	"\x14direct_pc_remote_set\x18\x98\x03 \x01(\v2+.remoteagent.core.v1.DirectPcRemoteSetEventH\x00R\x11directPcRemoteSet\x12q\n" +
-	"\x1adirect_pc_candidates_added\x18\x99\x03 \x01(\v21.remoteagent.core.v1.DirectPcCandidatesAddedEventH\x00R\x17directPcCandidatesAdded\x12n\n" +
-	"\x19direct_pc_local_candidate\x18\x9a\x03 \x01(\v20.remoteagent.core.v1.DirectPcLocalCandidateEventH\x00R\x16directPcLocalCandidate\x12R\n" +
-	"\x0fdirect_pc_state\x18\x9b\x03 \x01(\v2'.remoteagent.core.v1.DirectPcStateEventH\x00R\rdirectPcState\x12_\n" +
-	"\x14direct_pc_stun_error\x18\x9c\x03 \x01(\v2+.remoteagent.core.v1.DirectPcStunErrorEventH\x00R\x11directPcStunError\x12U\n" +
-	"\x10direct_pc_closed\x18\x9d\x03 \x01(\v2(.remoteagent.core.v1.DirectPcClosedEventH\x00R\x0edirectPcClosed\x12R\n" +
-	"\x0fdirect_dc_state\x18\x9e\x03 \x01(\v2'.remoteagent.core.v1.DirectDcStateEventH\x00R\rdirectDcState\x12R\n" +
-	"\x0fdirect_dc_stats\x18\x9f\x03 \x01(\v2'.remoteagent.core.v1.DirectDcStatsEventH\x00R\rdirectDcStats\x12V\n" +
-	"\x10direct_retry_now\x18\xa0\x03 \x01(\v2).remoteagent.core.v1.DirectRetryNowActionH\x00R\x0edirectRetryNow\x12t\n" +
-	"\x1adirect_refresh_diagnostics\x18\xa1\x03 \x01(\v23.remoteagent.core.v1.DirectRefreshDiagnosticsActionH\x00R\x18directRefreshDiagnostics\x12T\n" +
-	"\x0fterminal_stream\x18\xa4\x03 \x01(\v2(.remoteagent.core.v1.TerminalStreamEventH\x00R\x0eterminalStream\x12p\n" +
-	"\x19direct_preferences_loaded\x18\xa5\x03 \x01(\v21.remoteagent.core.v1.DirectPreferencesLoadedEventH\x00R\x17directPreferencesLoaded\x12W\n" +
-	"\x10terminal_history\x18\xa6\x03 \x01(\v2).remoteagent.core.v1.TerminalHistoryEventH\x00R\x0fterminalHistory\x12k\n" +
-	"\x18direct_pc_probe_received\x18\xa7\x03 \x01(\v2/.remoteagent.core.v1.DirectPcProbeReceivedEventH\x00R\x15directPcProbeReceived\x12U\n" +
-	"\x10relay_rpc_result\x18\xaf\x03 \x01(\v2(.remoteagent.core.v1.RelayRpcResultEventH\x00R\x0erelayRpcResult\x12U\n" +
-	"\x10stream_raw_frame\x18\xb0\x03 \x01(\v2(.remoteagent.core.v1.StreamRawFrameEventH\x00R\x0estreamRawFrame\x12U\n" +
-	"\x0frefresh_devices\x18\xb1\x03 \x01(\v2).remoteagent.core.v1.RefreshDevicesActionH\x00R\x0erefreshDevices\x12@\n" +
-	"\bpush_rpc\x18\xb2\x03 \x01(\v2\".remoteagent.core.v1.PushRpcActionH\x00R\apushRpc\x12_\n" +
-	"\x13session_fetch_image\x18\xb3\x03 \x01(\v2,.remoteagent.core.v1.SessionFetchImageActionH\x00R\x11sessionFetchImage\x12O\n" +
-	"\rterminal_open\x18\xb4\x03 \x01(\v2'.remoteagent.core.v1.TerminalOpenActionH\x00R\fterminalOpen\x12R\n" +
-	"\x0eterminal_close\x18\xb5\x03 \x01(\v2(.remoteagent.core.v1.TerminalCloseActionH\x00R\rterminalClose\x12T\n" +
-	"\x0fterminal_socket\x18\xb6\x03 \x01(\v2(.remoteagent.core.v1.TerminalSocketEventH\x00R\x0eterminalSocket\x12g\n" +
-	"\x16terminal_inbound_bytes\x18\xb7\x03 \x01(\v2..remoteagent.core.v1.TerminalInboundBytesEventH\x00R\x14terminalInboundBytes\x12R\n" +
-	"\x0eterminal_input\x18\xb8\x03 \x01(\v2(.remoteagent.core.v1.TerminalInputActionH\x00R\rterminalInput\x12n\n" +
-	"\x18terminal_confirm_rebuild\x18\xb9\x03 \x01(\v21.remoteagent.core.v1.TerminalConfirmRebuildActionH\x00R\x16terminalConfirmRebuild\x12T\n" +
-	"\x0fsecurity_config\x18\xc2\x03 \x01(\v2(.remoteagent.core.v1.SecurityConfigEventH\x00R\x0esecurityConfig\x12^\n" +
-	"\x13security_key_signed\x18\xc4\x03 \x01(\v2+.remoteagent.core.v1.SecurityKeySignedEventH\x00R\x11securityKeySigned\x12^\n" +
-	"\x13security_key_agreed\x18\xc5\x03 \x01(\v2+.remoteagent.core.v1.SecurityKeyAgreedEventH\x00R\x11securityKeyAgreed\x12q\n" +
-	"\x1asecurity_crypto_batch_done\x18\xc8\x03 \x01(\v21.remoteagent.core.v1.SecurityCryptoBatchDoneEventH\x00R\x17securityCryptoBatchDone\x12R\n" +
-	"\x0fseed_demo_world\x18\xca\x03 \x01(\v2'.remoteagent.core.v1.SeedDemoWorldEventH\x00R\rseedDemoWorld\x12g\n" +
-	"\x16security_key_generated\x18\xcb\x03 \x01(\v2..remoteagent.core.v1.SecurityKeyGeneratedEventH\x00R\x14securityKeyGenerated\x12p\n" +
-	"\x19security_key_encapsulated\x18\xcc\x03 \x01(\v21.remoteagent.core.v1.SecurityKeyEncapsulatedEventH\x00R\x17securityKeyEncapsulated\x12j\n" +
-	"\x17security_storage_result\x18\xcd\x03 \x01(\v2/.remoteagent.core.v1.SecurityStorageResultEventH\x00R\x15securityStorageResult\x12`\n" +
-	"\x13security_foreground\x18\xcf\x03 \x01(\v2,.remoteagent.core.v1.SecurityForegroundEventH\x00R\x12securityForeground\x12\\\n" +
-	"\x0fsecurity_action\x18\xd0\x03 \x01(\v20.remoteagent.core.v1.SecurityWorkflowActionEventH\x00R\x0esecurityAction\x12a\n" +
-	"\x14security_open_notify\x18\xd1\x03 \x01(\v2,.remoteagent.core.v1.SecurityOpenNotifyEventH\x00R\x12securityOpenNotify\x12H\n" +
-	"\vclient_init\x18\xd6\x03 \x01(\v2$.remoteagent.core.v1.ClientInitEventH\x00R\n" +
-	"clientInit\x12g\n" +
-	"\x16storage_persist_result\x18\xd7\x03 \x01(\v2..remoteagent.core.v1.StoragePersistResultEventH\x00R\x14storagePersistResult\x12Z\n" +
-	"\x11push_unregistered\x18\xd8\x03 \x01(\v2*.remoteagent.core.v1.PushUnregisteredEventH\x00R\x10pushUnregistered\x12g\n" +
-	"\x16account_caches_cleared\x18\xd9\x03 \x01(\v2..remoteagent.core.v1.AccountCachesClearedEventH\x00R\x14accountCachesCleared\x12l\n" +
-	"\x18app_root_retry_bootstrap\x18\xda\x03 \x01(\v20.remoteagent.core.v1.AppRootRetryBootstrapActionH\x00R\x15appRootRetryBootstrap\x12p\n" +
-	"\x1aapp_root_verify_pending_op\x18\xdb\x03 \x01(\v21.remoteagent.core.v1.AppRootVerifyPendingOpActionH\x00R\x16appRootVerifyPendingOp\x12\x7f\n" +
-	"\x1fapp_root_dismiss_upgrade_notice\x18\xdc\x03 \x01(\v26.remoteagent.core.v1.AppRootDismissUpgradeNoticeActionH\x00R\x1bappRootDismissUpgradeNotice\x12_\n" +
-	"\x13onboarding_set_mode\x18\xdd\x03 \x01(\v2,.remoteagent.core.v1.OnboardingSetModeActionH\x00R\x11onboardingSetMode\x12h\n" +
-	"\x16onboarding_create_edit\x18\xde\x03 \x01(\v2/.remoteagent.core.v1.OnboardingCreateEditActionH\x00R\x14onboardingCreateEdit\x12n\n" +
-	"\x18onboarding_create_submit\x18\xdf\x03 \x01(\v21.remoteagent.core.v1.OnboardingCreateSubmitActionH\x00R\x16onboardingCreateSubmit\x12b\n" +
-	"\x14onboarding_join_edit\x18\xe0\x03 \x01(\v2-.remoteagent.core.v1.OnboardingJoinEditActionH\x00R\x12onboardingJoinEdit\x12h\n" +
-	"\x16onboarding_join_submit\x18\xe1\x03 \x01(\v2/.remoteagent.core.v1.OnboardingJoinSubmitActionH\x00R\x14onboardingJoinSubmit\x12u\n" +
-	"\x1bonboarding_join_confirm_sas\x18\xe2\x03 \x01(\v23.remoteagent.core.v1.OnboardingJoinConfirmSasActionH\x00R\x18onboardingJoinConfirmSas\x12h\n" +
-	"\x16onboarding_join_cancel\x18\xe3\x03 \x01(\v2/.remoteagent.core.v1.OnboardingJoinCancelActionH\x00R\x14onboardingJoinCancel\x12u\n" +
-	"\x1donboarding_join_banner_action\x18\xe4\x03 \x01(\v2/.remoteagent.core.v1.OnboardingJoinBannerActionH\x00R\x1aonboardingJoinBannerAction\x12n\n" +
-	"\x18onboarding_recovery_edit\x18\xe5\x03 \x01(\v21.remoteagent.core.v1.OnboardingRecoveryEditActionH\x00R\x16onboardingRecoveryEdit\x12n\n" +
-	"\x1aonboarding_recovery_action\x18\xe6\x03 \x01(\v2-.remoteagent.core.v1.OnboardingRecoveryActionH\x00R\x18onboardingRecoveryAction\x12S\n" +
-	"\x0fadd_device_open\x18\xe9\x03 \x01(\v2(.remoteagent.core.v1.AddDeviceOpenActionH\x00R\raddDeviceOpen\x12V\n" +
-	"\x10add_device_close\x18\xea\x03 \x01(\v2).remoteagent.core.v1.AddDeviceCloseActionH\x00R\x0eaddDeviceClose\x12S\n" +
-	"\x11add_device_action\x18\xeb\x03 \x01(\v2$.remoteagent.core.v1.AddDeviceActionH\x00R\x0faddDeviceAction\x12e\n" +
-	"\x15account_security_open\x18\xed\x03 \x01(\v2..remoteagent.core.v1.AccountSecurityOpenActionH\x00R\x13accountSecurityOpen\x12e\n" +
-	"\x17account_security_action\x18\xee\x03 \x01(\v2*.remoteagent.core.v1.AccountSecurityActionH\x00R\x15accountSecurityAction\x12h\n" +
-	"\x16account_security_close\x18\xef\x03 \x01(\v2/.remoteagent.core.v1.AccountSecurityCloseActionH\x00R\x14accountSecurityClose\x12L\n" +
-	"\x0ehandoff_action\x18\xf0\x03 \x01(\v2\".remoteagent.core.v1.HandoffActionH\x00R\rhandoffAction\x12T\n" +
-	"\x0fexternal_logout\x18\xf1\x03 \x01(\v2(.remoteagent.core.v1.ExternalLogoutEventH\x00R\x0eexternalLogout\x12L\n" +
-	"\fexit_request\x18\xf2\x03 \x01(\v2&.remoteagent.core.v1.ExitRequestActionH\x00R\vexitRequest\x12L\n" +
-	"\fexit_confirm\x18\xf3\x03 \x01(\v2&.remoteagent.core.v1.ExitConfirmActionH\x00R\vexitConfirm\x12\x15\n" +
-	"\x06now_ms\x18b \x01(\x03R\x05nowMs\x12\x17\n" +
-	"\amono_ms\x18c \x01(\x03R\x06monoMs\x12\x1d\n" +
+	"MediaEvent\x12^\n" +
+	"\x13session_fetch_image\x18\x01 \x01(\v2,.remoteagent.core.v1.SessionFetchImageActionH\x00R\x11sessionFetchImage\x12Z\n" +
+	"\x12shared_file_config\x18\x02 \x01(\v2*.remoteagent.core.v1.SharedFileConfigEventH\x00R\x10sharedFileConfig\x12m\n" +
+	"\x19shared_file_local_scanned\x18\x03 \x01(\v20.remoteagent.core.v1.SharedFileLocalScannedEventH\x00R\x16sharedFileLocalScanned\x12q\n" +
+	"\x1ashared_file_start_download\x18\x04 \x01(\v22.remoteagent.core.v1.SharedFileStartDownloadActionH\x00R\x17sharedFileStartDownload\x12q\n" +
+	"\x1ashared_file_pause_download\x18\x05 \x01(\v22.remoteagent.core.v1.SharedFilePauseDownloadActionH\x00R\x17sharedFilePauseDownload\x12t\n" +
+	"\x1bshared_file_cancel_download\x18\x06 \x01(\v23.remoteagent.core.v1.SharedFileCancelDownloadActionH\x00R\x18sharedFileCancelDownload\x12k\n" +
+	"\x18shared_file_delete_local\x18\a \x01(\v20.remoteagent.core.v1.SharedFileDeleteLocalActionH\x00R\x15sharedFileDeleteLocal\x12~\n" +
+	"\x1fshared_file_set_visible_session\x18\b \x01(\v26.remoteagent.core.v1.SharedFileSetVisibleSessionActionH\x00R\x1bsharedFileSetVisibleSession\x12q\n" +
+	"\x1ashared_file_forget_session\x18\t \x01(\v22.remoteagent.core.v1.SharedFileForgetSessionActionH\x00R\x17sharedFileForgetSession\x12s\n" +
+	"\x1bshared_file_duration_probed\x18\n" +
+	" \x01(\v22.remoteagent.core.v1.SharedFileDurationProbedEventH\x00R\x18sharedFileDurationProbed\x12m\n" +
+	"\x19shared_file_local_missing\x18\v \x01(\v20.remoteagent.core.v1.SharedFileLocalMissingEventH\x00R\x16sharedFileLocalMissing\x12b\n" +
+	"\x15shared_file_clear_all\x18\f \x01(\v2-.remoteagent.core.v1.SharedFileClearAllActionH\x00R\x12sharedFileClearAll\x12p\n" +
+	"\x1ashared_file_disk_inspected\x18\r \x01(\v21.remoteagent.core.v1.SharedFileDiskInspectedEventH\x00R\x17sharedFileDiskInspected\x12z\n" +
+	"\x1eshared_file_write_chunk_result\x18\x0e \x01(\v24.remoteagent.core.v1.SharedFileWriteChunkResultEventH\x00R\x1asharedFileWriteChunkResult\x12\x8a\x01\n" +
+	"$shared_file_verify_and_commit_result\x18\x0f \x01(\v29.remoteagent.core.v1.SharedFileVerifyAndCommitResultEventH\x00R\x1fsharedFileVerifyAndCommitResult\x12Y\n" +
+	"\x11attachment_config\x18\x10 \x01(\v2*.remoteagent.core.v1.AttachmentConfigEventH\x00R\x10attachmentConfig\x12`\n" +
+	"\x14draft_storage_listed\x18\x11 \x01(\v2,.remoteagent.core.v1.DraftStorageListedEventH\x00R\x12draftStorageListed\x12m\n" +
+	"\x19draft_storage_read_result\x18\x12 \x01(\v20.remoteagent.core.v1.DraftStorageReadResultEventH\x00R\x16draftStorageReadResult\x12p\n" +
+	"\x1adraft_storage_write_result\x18\x13 \x01(\v21.remoteagent.core.v1.DraftStorageWriteResultEventH\x00R\x17draftStorageWriteResult\x12E\n" +
 	"\n" +
-	"random_ids\x18d \x03(\tR\trandomIds\x12\x1f\n" +
-	"\vunit_floats\x18e \x03(\x01R\n" +
-	"unitFloatsB\a\n" +
-	"\x05eventJ\x04\b\b\x10\tJ\x04\b\f\x10\x14J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x1a\x10\x1bJ\x04\b7\x108J\x06\b\xc8\x01\x10\xc9\x01J\x06\b\xcb\x01\x10\xcc\x01J\x06\b\xcc\x01\x10\xcd\x01J\x06\b\xd8\x01\x10\xd9\x01J\x06\b\x8a\x03\x10\x8b\x03J\x06\b\x8b\x03\x10\x8c\x03J\x06\b\xa2\x03\x10\xa3\x03J\x06\b\xa3\x03\x10\xa4\x03J\x06\b\xa8\x03\x10\xaf\x03J\x06\b\xc9\x03\x10\xca\x03J\x06\b\xce\x03\x10\xcf\x03R\ftoken_resultR\fstream_frameR\rlists_fetchedR\x15sessions_page_fetchedR\x15session_by_id_fetchedR\x13events_page_fetchedR\x15account_prefs_fetchedR\x18account_prefs_put_resultR\x0fdevices_fetchedR\vsession_pinR\x14retry_session_eventsR\x16session_schedule_hintsR\x16new_session_set_promptR\x16session_submit_commandR\x13run_machine_commandR\x16cancel_machine_commandR\x17shared_file_local_stateR\fping_machineR\x13cancel_ping_machineR\x1adirect_bulk_transfer_beginR\x19direct_bulk_transfer_doneR\x14terminal_direct_openR\x15terminal_direct_closeR\x13terminal_direct_legR\x15terminal_direct_inputR\x16terminal_direct_outputR\x1fterminal_direct_confirm_rebuildR\x11relay_pipe_configR\x13security_op_requestR\x13security_rpc_result\"K\n" +
+	"draft_open\x18\x14 \x01(\v2$.remoteagent.core.v1.DraftOpenActionH\x00R\tdraftOpen\x12O\n" +
+	"\x0edraft_set_text\x18\x15 \x01(\v2'.remoteagent.core.v1.DraftSetTextActionH\x00R\fdraftSetText\x12k\n" +
+	"\x18draft_set_target_machine\x18\x16 \x01(\v20.remoteagent.core.v1.DraftSetTargetMachineActionH\x00R\x15draftSetTargetMachine\x12^\n" +
+	"\x13draft_reserve_slots\x18\x17 \x01(\v2,.remoteagent.core.v1.DraftReserveSlotsActionH\x00R\x11draftReserveSlots\x12^\n" +
+	"\x13draft_release_slots\x18\x18 \x01(\v2,.remoteagent.core.v1.DraftReleaseSlotsActionH\x00R\x11draftReleaseSlots\x12R\n" +
+	"\x0fdraft_add_items\x18\x19 \x01(\v2(.remoteagent.core.v1.DraftAddItemsActionH\x00R\rdraftAddItems\x12X\n" +
+	"\x11draft_remove_item\x18\x1a \x01(\v2*.remoteagent.core.v1.DraftRemoveItemActionH\x00R\x0fdraftRemoveItem\x12U\n" +
+	"\x10draft_retry_item\x18\x1b \x01(\v2).remoteagent.core.v1.DraftRetryItemActionH\x00R\x0edraftRetryItem\x12[\n" +
+	"\x12draft_set_original\x18\x1c \x01(\v2+.remoteagent.core.v1.DraftSetOriginalActionH\x00R\x10draftSetOriginal\x12H\n" +
+	"\vdraft_clear\x18\x1d \x01(\v2%.remoteagent.core.v1.DraftClearActionH\x00R\n" +
+	"draftClear\x12a\n" +
+	"\x14draft_forget_session\x18\x1e \x01(\v2-.remoteagent.core.v1.DraftForgetSessionActionH\x00R\x12draftForgetSession\x12R\n" +
+	"\x0fdraft_clear_all\x18\x1f \x01(\v2(.remoteagent.core.v1.DraftClearAllActionH\x00R\rdraftClearAll\x12a\n" +
+	"\x14draft_dismiss_notice\x18  \x01(\v2-.remoteagent.core.v1.DraftDismissNoticeActionH\x00R\x12draftDismissNotice\x12j\n" +
+	"\x17attachment_pause_upload\x18! \x01(\v20.remoteagent.core.v1.AttachmentPauseUploadActionH\x00R\x15attachmentPauseUpload\x12m\n" +
+	"\x18attachment_resume_upload\x18\" \x01(\v21.remoteagent.core.v1.AttachmentResumeUploadActionH\x00R\x16attachmentResumeUpload\x12\x7f\n" +
+	"\x1fattachment_prepare_image_result\x18# \x01(\v26.remoteagent.core.v1.AttachmentPrepareImageResultEventH\x00R\x1cattachmentPrepareImageResult\x12s\n" +
+	"\x1battachment_hash_file_result\x18$ \x01(\v22.remoteagent.core.v1.AttachmentHashFileResultEventH\x00R\x18attachmentHashFileResult\x12v\n" +
+	"\x1cattachment_read_chunk_result\x18% \x01(\v23.remoteagent.core.v1.AttachmentReadChunkResultEventH\x00R\x19attachmentReadChunkResult\x12[\n" +
+	"\x12draft_send_session\x18& \x01(\v2+.remoteagent.core.v1.DraftSendSessionActionH\x00R\x10draftSendSession\x12_\n" +
+	"\x14draft_put_back_input\x18' \x01(\v2,.remoteagent.core.v1.DraftPutBackInputActionH\x00R\x11draftPutBackInput\x12h\n" +
+	"\x17draft_image_viewer_open\x18( \x01(\v2/.remoteagent.core.v1.DraftImageViewerOpenActionH\x00R\x14draftImageViewerOpen\x12t\n" +
+	"\x1bdraft_image_viewer_navigate\x18) \x01(\v23.remoteagent.core.v1.DraftImageViewerNavigateActionH\x00R\x18draftImageViewerNavigate\x12k\n" +
+	"\x18draft_image_viewer_close\x18* \x01(\v20.remoteagent.core.v1.DraftImageViewerCloseActionH\x00R\x15draftImageViewerClose\x12X\n" +
+	"\x11draft_append_text\x18+ \x01(\v2*.remoteagent.core.v1.DraftAppendTextActionH\x00R\x0fdraftAppendTextB\a\n" +
+	"\x05event\"\xf6\x1c\n" +
+	"\rScheduleEvent\x12c\n" +
+	"\x15schedule_cache_loaded\x18\x01 \x01(\v2-.remoteagent.core.v1.ScheduleCacheLoadedEventH\x00R\x13scheduleCacheLoaded\x12f\n" +
+	"\x16schedule_cache_written\x18\x02 \x01(\v2..remoteagent.core.v1.ScheduleCacheWrittenEventH\x00R\x14scheduleCacheWritten\x12`\n" +
+	"\x14schedule_seen_loaded\x18\x03 \x01(\v2,.remoteagent.core.v1.ScheduleSeenLoadedEventH\x00R\x12scheduleSeenLoaded\x12f\n" +
+	"\x16schedule_local_context\x18\x04 \x01(\v2..remoteagent.core.v1.ScheduleLocalContextEventH\x00R\x14scheduleLocalContext\x12V\n" +
+	"\x10schedule_refresh\x18\x05 \x01(\v2).remoteagent.core.v1.ScheduleStringActionH\x00R\x0fscheduleRefresh\x12l\n" +
+	"\x1cschedule_set_visible_session\x18\x06 \x01(\v2).remoteagent.core.v1.ScheduleStringActionH\x00R\x19scheduleSetVisibleSession\x12W\n" +
+	"\x12schedule_list_open\x18\a \x01(\v2'.remoteagent.core.v1.ScheduleBoolActionH\x00R\x10scheduleListOpen\x12X\n" +
+	"\x14schedule_select_task\x18\b \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x12scheduleSelectTask\x12]\n" +
+	"\x15schedule_toggle_ended\x18\t \x01(\v2'.remoteagent.core.v1.ScheduleBoolActionH\x00R\x13scheduleToggleEnded\x12[\n" +
+	"\x12schedule_mark_read\x18\n" +
+	" \x01(\v2+.remoteagent.core.v1.ScheduleMarkReadActionH\x00R\x10scheduleMarkRead\x12_\n" +
+	"\x14schedule_mark_unread\x18\v \x01(\v2+.remoteagent.core.v1.ScheduleTaskBoolActionH\x00R\x12scheduleMarkUnread\x12X\n" +
+	"\x14schedule_detail_open\x18\f \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x12scheduleDetailOpen\x12X\n" +
+	"\x14schedule_detail_hide\x18\r \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x12scheduleDetailHide\x12Z\n" +
+	"\x15schedule_detail_close\x18\x0e \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x13scheduleDetailClose\x12r\n" +
+	"\"schedule_detail_show_latest_result\x18\x0f \x01(\v2$.remoteagent.core.v1.ScheduleTaskRefH\x00R\x1escheduleDetailShowLatestResult\x12{\n" +
+	"\"schedule_detail_toggle_quiet_group\x18\x10 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x1escheduleDetailToggleQuietGroup\x12o\n" +
+	"\x1dschedule_detail_show_all_runs\x18\x11 \x01(\v2+.remoteagent.core.v1.ScheduleTaskBoolActionH\x00R\x19scheduleDetailShowAllRuns\x12h\n" +
+	"\x18schedule_detail_open_run\x18\x12 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x15scheduleDetailOpenRun\x12W\n" +
+	"\x10schedule_operate\x18\x13 \x01(\v2*.remoteagent.core.v1.ScheduleOperateActionH\x00R\x0fscheduleOperate\x12X\n" +
+	"\x0fschedule_rename\x18\x14 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x0escheduleRename\x12]\n" +
+	"\x13schedule_set_notify\x18\x15 \x01(\v2+.remoteagent.core.v1.ScheduleTaskBoolActionH\x00R\x11scheduleSetNotify\x12g\n" +
+	"\x17schedule_update_message\x18\x16 \x01(\v2-.remoteagent.core.v1.ScheduleTaskStringActionH\x00R\x15scheduleUpdateMessage\x12f\n" +
+	"\x19schedule_abandon_mutation\x18\x17 \x01(\v2(.remoteagent.core.v1.ScheduleMutationRefH\x00R\x17scheduleAbandonMutation\x12b\n" +
+	"\x17schedule_retry_mutation\x18\x18 \x01(\v2(.remoteagent.core.v1.ScheduleMutationRefH\x00R\x15scheduleRetryMutation\x12[\n" +
+	"\x12schedule_form_open\x18\x19 \x01(\v2+.remoteagent.core.v1.ScheduleFormOpenActionH\x00R\x10scheduleFormOpen\x12]\n" +
+	"\x13schedule_form_close\x18\x1a \x01(\v2+.remoteagent.core.v1.ScheduleFormBoolActionH\x00R\x11scheduleFormClose\x12j\n" +
+	"\x19schedule_form_set_message\x18\x1b \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x16scheduleFormSetMessage\x12f\n" +
+	"\x17schedule_form_set_title\x18\x1c \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x14scheduleFormSetTitle\x12f\n" +
+	"\x18schedule_form_set_notify\x18\x1d \x01(\v2+.remoteagent.core.v1.ScheduleFormBoolActionH\x00R\x15scheduleFormSetNotify\x12w\n" +
+	"\x1cschedule_form_select_project\x18\x1e \x01(\v24.remoteagent.core.v1.ScheduleFormSelectProjectActionH\x00R\x19scheduleFormSelectProject\x12p\n" +
+	"\x1cschedule_form_select_machine\x18\x1f \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x19scheduleFormSelectMachine\x12q\n" +
+	"\x1aschedule_form_select_agent\x18  \x01(\v22.remoteagent.core.v1.ScheduleFormSelectAgentActionH\x00R\x17scheduleFormSelectAgent\x12q\n" +
+	"\x1aschedule_form_select_model\x18! \x01(\v22.remoteagent.core.v1.ScheduleFormSelectModelActionH\x00R\x17scheduleFormSelectModel\x12t\n" +
+	"\x1bschedule_form_update_timing\x18\" \x01(\v23.remoteagent.core.v1.ScheduleFormUpdateTimingActionH\x00R\x18scheduleFormUpdateTiming\x12_\n" +
+	"\x14schedule_form_submit\x18# \x01(\v2+.remoteagent.core.v1.ScheduleFormBoolActionH\x00R\x12scheduleFormSubmit\x12l\n" +
+	"\x1aschedule_form_retry_models\x18$ \x01(\v2-.remoteagent.core.v1.ScheduleFormStringActionH\x00R\x17scheduleFormRetryModelsB\a\n" +
+	"\x05event\"\x9b\x15\n" +
+	"\rSettingsEvent\x12`\n" +
+	"\x14machine_status_watch\x18\x01 \x01(\v2,.remoteagent.core.v1.MachineStatusWatchEventH\x00R\x12machineStatusWatch\x12`\n" +
+	"\x14machine_status_retry\x18\x02 \x01(\v2,.remoteagent.core.v1.MachineStatusRetryEventH\x00R\x12machineStatusRetry\x12Z\n" +
+	"\x12machine_status_tab\x18\x03 \x01(\v2*.remoteagent.core.v1.MachineStatusTabEventH\x00R\x10machineStatusTab\x12`\n" +
+	"\x14machine_status_scrub\x18\x04 \x01(\v2,.remoteagent.core.v1.MachineStatusScrubEventH\x00R\x12machineStatusScrub\x12f\n" +
+	"\x16machine_status_cleanup\x18\x05 \x01(\v2..remoteagent.core.v1.MachineStatusCleanupEventH\x00R\x14machineStatusCleanup\x12j\n" +
+	"\x18machine_status_poll_tick\x18\x06 \x01(\v2/.remoteagent.core.v1.MachineStatusPollTickEventH\x00R\x15machineStatusPollTick\x12c\n" +
+	"\x15machine_settings_open\x18\a \x01(\v2-.remoteagent.core.v1.MachineSettingsOpenEventH\x00R\x13machineSettingsOpen\x12y\n" +
+	"\x1dmachine_settings_select_agent\x18\b \x01(\v24.remoteagent.core.v1.MachineSettingsSelectAgentEventH\x00R\x1amachineSettingsSelectAgent\x12y\n" +
+	"\x1dupdate_machine_agent_defaults\x18\t \x01(\v24.remoteagent.core.v1.UpdateMachineAgentDefaultsEventH\x00R\x1aupdateMachineAgentDefaults\x12|\n" +
+	"\x1eupdate_machine_daemon_settings\x18\n" +
+	" \x01(\v25.remoteagent.core.v1.UpdateMachineDaemonSettingsEventH\x00R\x1bupdateMachineDaemonSettings\x12l\n" +
+	"\x18update_direct_preference\x18\v \x01(\v20.remoteagent.core.v1.UpdateDirectPreferenceEventH\x00R\x16updateDirectPreference\x12`\n" +
+	"\x14toggle_machine_agent\x18\f \x01(\v2,.remoteagent.core.v1.ToggleMachineAgentEventH\x00R\x12toggleMachineAgent\x12W\n" +
+	"\x11usage_screen_open\x18\r \x01(\v2).remoteagent.core.v1.UsageScreenOpenEventH\x00R\x0fusageScreenOpen\x12Z\n" +
+	"\x12usage_screen_retry\x18\x0e \x01(\v2*.remoteagent.core.v1.UsageScreenRetryEventH\x00R\x10usageScreenRetry\x12Z\n" +
+	"\x12usage_cache_loaded\x18\x0f \x01(\v2*.remoteagent.core.v1.UsageCacheLoadedEventH\x00R\x10usageCacheLoaded\x12j\n" +
+	"\x18usage_screen_select_sort\x18\x10 \x01(\v2/.remoteagent.core.v1.UsageScreenSelectSortEventH\x00R\x15usageScreenSelectSort\x12p\n" +
+	"\x1ausage_screen_select_series\x18\x11 \x01(\v21.remoteagent.core.v1.UsageScreenSelectSeriesEventH\x00R\x17usageScreenSelectSeries\x12Z\n" +
+	"\x12usage_screen_scrub\x18\x12 \x01(\v2*.remoteagent.core.v1.UsageScreenScrubEventH\x00R\x10usageScreenScrub\x12]\n" +
+	"\x13usage_cache_written\x18\x13 \x01(\v2+.remoteagent.core.v1.UsageCacheWrittenEventH\x00R\x11usageCacheWritten\x12T\n" +
+	"\x10conn_check_start\x18\x14 \x01(\v2(.remoteagent.core.v1.ConnCheckStartEventH\x00R\x0econnCheckStart\x12Q\n" +
+	"\x0fconn_check_stop\x18\x15 \x01(\v2'.remoteagent.core.v1.ConnCheckStopEventH\x00R\rconnCheckStop\x12W\n" +
+	"\x11conn_check_status\x18\x16 \x01(\v2).remoteagent.core.v1.ConnCheckStatusEventH\x00R\x0fconnCheckStatus\x12Z\n" +
+	"\x12update_client_name\x18\x17 \x01(\v2*.remoteagent.core.v1.UpdateClientNameEventH\x00R\x10updateClientName\x12c\n" +
+	"\x15set_notification_pref\x18\x18 \x01(\v2-.remoteagent.core.v1.SetNotificationPrefEventH\x00R\x13setNotificationPref\x12]\n" +
+	"\x13set_appearance_pref\x18\x19 \x01(\v2+.remoteagent.core.v1.SetAppearancePrefEventH\x00R\x11setAppearancePref\x12]\n" +
+	"\x13client_update_state\x18\x1a \x01(\v2+.remoteagent.core.v1.ClientUpdateStateEventH\x00R\x11clientUpdateState\x12W\n" +
+	"\x11check_for_updates\x18\x1b \x01(\v2).remoteagent.core.v1.CheckForUpdatesEventH\x00R\x0fcheckForUpdatesB\a\n" +
+	"\x05event\"\x82\x18\n" +
+	"\x0eTransportEvent\x12J\n" +
+	"\fstream_ready\x18\x01 \x01(\v2%.remoteagent.core.v1.StreamReadyEventH\x00R\vstreamReady\x12M\n" +
+	"\rstream_closed\x18\x02 \x01(\v2&.remoteagent.core.v1.StreamClosedEventH\x00R\fstreamClosed\x12T\n" +
+	"\x10stream_raw_frame\x18\x03 \x01(\v2(.remoteagent.core.v1.StreamRawFrameEventH\x00R\x0estreamRawFrame\x12S\n" +
+	"\x0fcommand_outcome\x18\x04 \x01(\v2(.remoteagent.core.v1.CommandOutcomeEventH\x00R\x0ecommandOutcome\x12T\n" +
+	"\x10relay_rpc_result\x18\x05 \x01(\v2(.remoteagent.core.v1.RelayRpcResultEventH\x00R\x0erelayRpcResult\x12T\n" +
+	"\x0frefresh_devices\x18\x06 \x01(\v2).remoteagent.core.v1.RefreshDevicesActionH\x00R\x0erefreshDevices\x12?\n" +
+	"\bpush_rpc\x18\a \x01(\v2\".remoteagent.core.v1.PushRpcActionH\x00R\apushRpc\x12V\n" +
+	"\x10transport_config\x18\b \x01(\v2).remoteagent.core.v1.TransportConfigEventH\x00R\x0ftransportConfig\x12o\n" +
+	"\x19direct_preferences_loaded\x18\t \x01(\v21.remoteagent.core.v1.DirectPreferencesLoadedEventH\x00R\x17directPreferencesLoaded\x12f\n" +
+	"\x16direct_events_received\x18\n" +
+	" \x01(\v2..remoteagent.core.v1.DirectEventsReceivedEventH\x00R\x14directEventsReceived\x12f\n" +
+	"\x16direct_signal_received\x18\v \x01(\v2..remoteagent.core.v1.DirectSignalReceivedEventH\x00R\x14directSignalReceived\x12f\n" +
+	"\x16direct_signal_delivery\x18\f \x01(\v2..remoteagent.core.v1.DirectSignalDeliveryEventH\x00R\x14directSignalDelivery\x12W\n" +
+	"\x11direct_pc_created\x18\r \x01(\v2).remoteagent.core.v1.DirectPcCreatedEventH\x00R\x0fdirectPcCreated\x12c\n" +
+	"\x15direct_pc_description\x18\x0e \x01(\v2-.remoteagent.core.v1.DirectPcDescriptionEventH\x00R\x13directPcDescription\x12^\n" +
+	"\x14direct_pc_remote_set\x18\x0f \x01(\v2+.remoteagent.core.v1.DirectPcRemoteSetEventH\x00R\x11directPcRemoteSet\x12p\n" +
+	"\x1adirect_pc_candidates_added\x18\x10 \x01(\v21.remoteagent.core.v1.DirectPcCandidatesAddedEventH\x00R\x17directPcCandidatesAdded\x12m\n" +
+	"\x19direct_pc_local_candidate\x18\x11 \x01(\v20.remoteagent.core.v1.DirectPcLocalCandidateEventH\x00R\x16directPcLocalCandidate\x12Q\n" +
+	"\x0fdirect_pc_state\x18\x12 \x01(\v2'.remoteagent.core.v1.DirectPcStateEventH\x00R\rdirectPcState\x12^\n" +
+	"\x14direct_pc_stun_error\x18\x13 \x01(\v2+.remoteagent.core.v1.DirectPcStunErrorEventH\x00R\x11directPcStunError\x12T\n" +
+	"\x10direct_pc_closed\x18\x14 \x01(\v2(.remoteagent.core.v1.DirectPcClosedEventH\x00R\x0edirectPcClosed\x12j\n" +
+	"\x18direct_pc_probe_received\x18\x15 \x01(\v2/.remoteagent.core.v1.DirectPcProbeReceivedEventH\x00R\x15directPcProbeReceived\x12Q\n" +
+	"\x0fdirect_dc_state\x18\x16 \x01(\v2'.remoteagent.core.v1.DirectDcStateEventH\x00R\rdirectDcState\x12Q\n" +
+	"\x0fdirect_dc_stats\x18\x17 \x01(\v2'.remoteagent.core.v1.DirectDcStatsEventH\x00R\rdirectDcStats\x12U\n" +
+	"\x10direct_retry_now\x18\x18 \x01(\v2).remoteagent.core.v1.DirectRetryNowActionH\x00R\x0edirectRetryNow\x12s\n" +
+	"\x1adirect_refresh_diagnostics\x18\x19 \x01(\v23.remoteagent.core.v1.DirectRefreshDiagnosticsActionH\x00R\x18directRefreshDiagnostics\x12S\n" +
+	"\x0fterminal_stream\x18\x1a \x01(\v2(.remoteagent.core.v1.TerminalStreamEventH\x00R\x0eterminalStream\x12V\n" +
+	"\x10terminal_history\x18\x1b \x01(\v2).remoteagent.core.v1.TerminalHistoryEventH\x00R\x0fterminalHistory\x12N\n" +
+	"\rterminal_open\x18\x1c \x01(\v2'.remoteagent.core.v1.TerminalOpenActionH\x00R\fterminalOpen\x12Q\n" +
+	"\x0eterminal_close\x18\x1d \x01(\v2(.remoteagent.core.v1.TerminalCloseActionH\x00R\rterminalClose\x12S\n" +
+	"\x0fterminal_socket\x18\x1e \x01(\v2(.remoteagent.core.v1.TerminalSocketEventH\x00R\x0eterminalSocket\x12f\n" +
+	"\x16terminal_inbound_bytes\x18\x1f \x01(\v2..remoteagent.core.v1.TerminalInboundBytesEventH\x00R\x14terminalInboundBytes\x12Q\n" +
+	"\x0eterminal_input\x18  \x01(\v2(.remoteagent.core.v1.TerminalInputActionH\x00R\rterminalInput\x12m\n" +
+	"\x18terminal_confirm_rebuild\x18! \x01(\v21.remoteagent.core.v1.TerminalConfirmRebuildActionH\x00R\x16terminalConfirmRebuildB\a\n" +
+	"\x05event\"\xcd\x1d\n" +
+	"\rSecurityEvent\x12S\n" +
+	"\x0fsecurity_config\x18\x01 \x01(\v2(.remoteagent.core.v1.SecurityConfigEventH\x00R\x0esecurityConfig\x12]\n" +
+	"\x13security_key_signed\x18\x02 \x01(\v2+.remoteagent.core.v1.SecurityKeySignedEventH\x00R\x11securityKeySigned\x12]\n" +
+	"\x13security_key_agreed\x18\x03 \x01(\v2+.remoteagent.core.v1.SecurityKeyAgreedEventH\x00R\x11securityKeyAgreed\x12p\n" +
+	"\x1asecurity_crypto_batch_done\x18\x04 \x01(\v21.remoteagent.core.v1.SecurityCryptoBatchDoneEventH\x00R\x17securityCryptoBatchDone\x12Q\n" +
+	"\x0fseed_demo_world\x18\x05 \x01(\v2'.remoteagent.core.v1.SeedDemoWorldEventH\x00R\rseedDemoWorld\x12f\n" +
+	"\x16security_key_generated\x18\x06 \x01(\v2..remoteagent.core.v1.SecurityKeyGeneratedEventH\x00R\x14securityKeyGenerated\x12o\n" +
+	"\x19security_key_encapsulated\x18\a \x01(\v21.remoteagent.core.v1.SecurityKeyEncapsulatedEventH\x00R\x17securityKeyEncapsulated\x12i\n" +
+	"\x17security_storage_result\x18\b \x01(\v2/.remoteagent.core.v1.SecurityStorageResultEventH\x00R\x15securityStorageResult\x12_\n" +
+	"\x13security_foreground\x18\t \x01(\v2,.remoteagent.core.v1.SecurityForegroundEventH\x00R\x12securityForeground\x12[\n" +
+	"\x0fsecurity_action\x18\n" +
+	" \x01(\v20.remoteagent.core.v1.SecurityWorkflowActionEventH\x00R\x0esecurityAction\x12`\n" +
+	"\x14security_open_notify\x18\v \x01(\v2,.remoteagent.core.v1.SecurityOpenNotifyEventH\x00R\x12securityOpenNotify\x12G\n" +
+	"\vclient_init\x18\f \x01(\v2$.remoteagent.core.v1.ClientInitEventH\x00R\n" +
+	"clientInit\x12f\n" +
+	"\x16storage_persist_result\x18\r \x01(\v2..remoteagent.core.v1.StoragePersistResultEventH\x00R\x14storagePersistResult\x12Y\n" +
+	"\x11push_unregistered\x18\x0e \x01(\v2*.remoteagent.core.v1.PushUnregisteredEventH\x00R\x10pushUnregistered\x12f\n" +
+	"\x16account_caches_cleared\x18\x0f \x01(\v2..remoteagent.core.v1.AccountCachesClearedEventH\x00R\x14accountCachesCleared\x12k\n" +
+	"\x18app_root_retry_bootstrap\x18\x10 \x01(\v20.remoteagent.core.v1.AppRootRetryBootstrapActionH\x00R\x15appRootRetryBootstrap\x12o\n" +
+	"\x1aapp_root_verify_pending_op\x18\x11 \x01(\v21.remoteagent.core.v1.AppRootVerifyPendingOpActionH\x00R\x16appRootVerifyPendingOp\x12~\n" +
+	"\x1fapp_root_dismiss_upgrade_notice\x18\x12 \x01(\v26.remoteagent.core.v1.AppRootDismissUpgradeNoticeActionH\x00R\x1bappRootDismissUpgradeNotice\x12^\n" +
+	"\x13onboarding_set_mode\x18\x13 \x01(\v2,.remoteagent.core.v1.OnboardingSetModeActionH\x00R\x11onboardingSetMode\x12g\n" +
+	"\x16onboarding_create_edit\x18\x14 \x01(\v2/.remoteagent.core.v1.OnboardingCreateEditActionH\x00R\x14onboardingCreateEdit\x12m\n" +
+	"\x18onboarding_create_submit\x18\x15 \x01(\v21.remoteagent.core.v1.OnboardingCreateSubmitActionH\x00R\x16onboardingCreateSubmit\x12a\n" +
+	"\x14onboarding_join_edit\x18\x16 \x01(\v2-.remoteagent.core.v1.OnboardingJoinEditActionH\x00R\x12onboardingJoinEdit\x12g\n" +
+	"\x16onboarding_join_submit\x18\x17 \x01(\v2/.remoteagent.core.v1.OnboardingJoinSubmitActionH\x00R\x14onboardingJoinSubmit\x12t\n" +
+	"\x1bonboarding_join_confirm_sas\x18\x18 \x01(\v23.remoteagent.core.v1.OnboardingJoinConfirmSasActionH\x00R\x18onboardingJoinConfirmSas\x12g\n" +
+	"\x16onboarding_join_cancel\x18\x19 \x01(\v2/.remoteagent.core.v1.OnboardingJoinCancelActionH\x00R\x14onboardingJoinCancel\x12t\n" +
+	"\x1donboarding_join_banner_action\x18\x1a \x01(\v2/.remoteagent.core.v1.OnboardingJoinBannerActionH\x00R\x1aonboardingJoinBannerAction\x12m\n" +
+	"\x18onboarding_recovery_edit\x18\x1b \x01(\v21.remoteagent.core.v1.OnboardingRecoveryEditActionH\x00R\x16onboardingRecoveryEdit\x12m\n" +
+	"\x1aonboarding_recovery_action\x18\x1c \x01(\v2-.remoteagent.core.v1.OnboardingRecoveryActionH\x00R\x18onboardingRecoveryAction\x12R\n" +
+	"\x0fadd_device_open\x18\x1d \x01(\v2(.remoteagent.core.v1.AddDeviceOpenActionH\x00R\raddDeviceOpen\x12U\n" +
+	"\x10add_device_close\x18\x1e \x01(\v2).remoteagent.core.v1.AddDeviceCloseActionH\x00R\x0eaddDeviceClose\x12R\n" +
+	"\x11add_device_action\x18\x1f \x01(\v2$.remoteagent.core.v1.AddDeviceActionH\x00R\x0faddDeviceAction\x12d\n" +
+	"\x15account_security_open\x18  \x01(\v2..remoteagent.core.v1.AccountSecurityOpenActionH\x00R\x13accountSecurityOpen\x12d\n" +
+	"\x17account_security_action\x18! \x01(\v2*.remoteagent.core.v1.AccountSecurityActionH\x00R\x15accountSecurityAction\x12g\n" +
+	"\x16account_security_close\x18\" \x01(\v2/.remoteagent.core.v1.AccountSecurityCloseActionH\x00R\x14accountSecurityClose\x12K\n" +
+	"\x0ehandoff_action\x18# \x01(\v2\".remoteagent.core.v1.HandoffActionH\x00R\rhandoffAction\x12S\n" +
+	"\x0fexternal_logout\x18$ \x01(\v2(.remoteagent.core.v1.ExternalLogoutEventH\x00R\x0eexternalLogout\x12K\n" +
+	"\fexit_request\x18% \x01(\v2&.remoteagent.core.v1.ExitRequestActionH\x00R\vexitRequest\x12K\n" +
+	"\fexit_confirm\x18& \x01(\v2&.remoteagent.core.v1.ExitConfirmActionH\x00R\vexitConfirmB\a\n" +
+	"\x05event\"\x93\x05\n" +
+	"\x05Event\x12\x15\n" +
+	"\x06now_ms\x18\x01 \x01(\x03R\x05nowMs\x12\x1d\n" +
+	"\n" +
+	"random_ids\x18\x02 \x03(\tR\trandomIds\x12\x1f\n" +
+	"\vunit_floats\x18\x03 \x03(\x01R\n" +
+	"unitFloats\x12\x17\n" +
+	"\amono_ms\x18\x04 \x01(\x03R\x06monoMs\x12C\n" +
+	"\tlifecycle\x18\n" +
+	" \x01(\v2#.remoteagent.core.v1.LifecycleEventH\x00R\tlifecycle\x12F\n" +
+	"\n" +
+	"navigation\x18\v \x01(\v2$.remoteagent.core.v1.NavigationEventH\x00R\n" +
+	"navigation\x12=\n" +
+	"\asession\x18\f \x01(\v2!.remoteagent.core.v1.SessionEventH\x00R\asession\x127\n" +
+	"\x05media\x18\r \x01(\v2\x1f.remoteagent.core.v1.MediaEventH\x00R\x05media\x12B\n" +
+	"\tschedules\x18\x0e \x01(\v2\".remoteagent.core.v1.ScheduleEventH\x00R\tschedules\x12@\n" +
+	"\bsettings\x18\x0f \x01(\v2\".remoteagent.core.v1.SettingsEventH\x00R\bsettings\x12C\n" +
+	"\ttransport\x18\x10 \x01(\v2#.remoteagent.core.v1.TransportEventH\x00R\ttransport\x12@\n" +
+	"\bsecurity\x18\x11 \x01(\v2\".remoteagent.core.v1.SecurityEventH\x00R\bsecurityB\b\n" +
+	"\x06domain\"K\n" +
 	"\fRenderEffect\x12;\n" +
 	"\ascreens\x18\x01 \x03(\x0e2!.remoteagent.core.v1.ScreenTargetR\ascreens\"\x7f\n" +
 	"\x10OpenStreamEffect\x12\x15\n" +
@@ -10796,101 +11681,119 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\amin_ids\x18\x01 \x01(\x05R\x06minIds\x12\x1d\n" +
 	"\n" +
 	"min_floats\x18\x02 \x01(\x05R\tminFloats\x12(\n" +
-	"\x10min_random_bytes\x18\x03 \x01(\x05R\x0eminRandomBytes\"\xbfE\n" +
-	"\x06Effect\x12;\n" +
-	"\x06render\x18\x01 \x01(\v2!.remoteagent.core.v1.RenderEffectH\x00R\x06render\x12H\n" +
-	"\vopen_stream\x18\x02 \x01(\v2%.remoteagent.core.v1.OpenStreamEffectH\x00R\n" +
-	"openStream\x12K\n" +
-	"\fclose_stream\x18\x03 \x01(\v2&.remoteagent.core.v1.CloseStreamEffectH\x00R\vcloseStream\x12Q\n" +
-	"\x0eschedule_timer\x18\a \x01(\v2(.remoteagent.core.v1.ScheduleTimerEffectH\x00R\rscheduleTimer\x12K\n" +
-	"\fcancel_timer\x18\b \x01(\v2&.remoteagent.core.v1.CancelTimerEffectH\x00R\vcancelTimer\x12E\n" +
+	"\x10min_random_bytes\x18\x03 \x01(\x05R\x0eminRandomBytes\"\x91\x03\n" +
+	"\x0fLifecycleEffect\x12;\n" +
+	"\x06render\x18\x01 \x01(\v2!.remoteagent.core.v1.RenderEffectH\x00R\x06render\x12Q\n" +
+	"\x0eschedule_timer\x18\x02 \x01(\v2(.remoteagent.core.v1.ScheduleTimerEffectH\x00R\rscheduleTimer\x12K\n" +
+	"\fcancel_timer\x18\x03 \x01(\v2&.remoteagent.core.v1.CancelTimerEffectH\x00R\vcancelTimer\x12A\n" +
+	"\bnavigate\x18\x04 \x01(\v2#.remoteagent.core.v1.NavigateEffectH\x00R\bnavigate\x12T\n" +
+	"\x0frequest_entropy\x18\x05 \x01(\v2).remoteagent.core.v1.RequestEntropyEffectH\x00R\x0erequestEntropyB\b\n" +
+	"\x06effect\"\xb1\f\n" +
+	"\rStorageEffect\x12E\n" +
 	"\n" +
-	"cache_read\x18\t \x01(\v2$.remoteagent.core.v1.CacheReadEffectH\x00R\tcacheRead\x12H\n" +
-	"\vcache_write\x18\n" +
-	" \x01(\v2%.remoteagent.core.v1.CacheWriteEffectH\x00R\n" +
+	"cache_read\x18\x01 \x01(\v2$.remoteagent.core.v1.CacheReadEffectH\x00R\tcacheRead\x12H\n" +
+	"\vcache_write\x18\x02 \x01(\v2%.remoteagent.core.v1.CacheWriteEffectH\x00R\n" +
 	"cacheWrite\x12K\n" +
-	"\fcache_delete\x18\v \x01(\v2&.remoteagent.core.v1.CacheDeleteEffectH\x00R\vcacheDelete\x12W\n" +
-	"\x10dispatch_command\x18\r \x01(\v2*.remoteagent.core.v1.DispatchCommandEffectH\x00R\x0fdispatchCommand\x12R\n" +
-	"\x0fsave_home_scope\x18\x0e \x01(\v2(.remoteagent.core.v1.SaveHomeScopeEffectH\x00R\rsaveHomeScope\x12A\n" +
-	"\bnavigate\x18\x0f \x01(\v2#.remoteagent.core.v1.NavigateEffectH\x00R\bnavigate\x12T\n" +
-	"\x0frequest_entropy\x18\x11 \x01(\v2).remoteagent.core.v1.RequestEntropyEffectH\x00R\x0erequestEntropy\x12T\n" +
-	"\x0fcancel_dispatch\x18\x13 \x01(\v2).remoteagent.core.v1.CancelDispatchEffectH\x00R\x0ecancelDispatch\x12B\n" +
-	"\trelay_rpc\x18\x14 \x01(\v2#.remoteagent.core.v1.RelayRpcEffectH\x00R\brelayRpc\x12U\n" +
-	"\x10relay_rpc_cancel\x18\x15 \x01(\v2).remoteagent.core.v1.RelayRpcCancelEffectH\x00R\x0erelayRpcCancel\x12R\n" +
-	"\x0fpush_rpc_result\x18\x16 \x01(\v2(.remoteagent.core.v1.PushRpcResultEffectH\x00R\rpushRpcResult\x12a\n" +
-	"\x14session_image_loaded\x18\x17 \x01(\v2-.remoteagent.core.v1.SessionImageLoadedEffectH\x00R\x12sessionImageLoaded\x12a\n" +
-	"\x14terminal_open_socket\x18\x18 \x01(\v2-.remoteagent.core.v1.TerminalOpenSocketEffectH\x00R\x12terminalOpenSocket\x12d\n" +
-	"\x15terminal_close_socket\x18\x19 \x01(\v2..remoteagent.core.v1.TerminalCloseSocketEffectH\x00R\x13terminalCloseSocket\x12j\n" +
-	"\x17terminal_deliver_output\x18\x1a \x01(\v20.remoteagent.core.v1.TerminalDeliverOutputEffectH\x00R\x15terminalDeliverOutput\x12g\n" +
-	"\x16terminal_state_changed\x18\x1b \x01(\v2/.remoteagent.core.v1.TerminalStateChangedEffectH\x00R\x14terminalStateChanged\x12d\n" +
-	"\x15schedule_machine_poll\x18F \x01(\v2..remoteagent.core.v1.ScheduleMachinePollEffectH\x00R\x13scheduleMachinePoll\x12Z\n" +
-	"\x11direct_preference\x18G \x01(\v2+.remoteagent.core.v1.DirectPreferenceEffectH\x00R\x10directPreference\x12N\n" +
-	"\rrename_client\x18H \x01(\v2'.remoteagent.core.v1.RenameClientEffectH\x00R\frenameClient\x12N\n" +
-	"\rcheck_updates\x18I \x01(\v2'.remoteagent.core.v1.CheckUpdatesEffectH\x00R\fcheckUpdates\x12a\n" +
-	"\x14persist_client_prefs\x18J \x01(\v2-.remoteagent.core.v1.PersistClientPrefsEffectH\x00R\x12persistClientPrefs\x12j\n" +
-	"\x17prepare_cleanup_session\x18K \x01(\v20.remoteagent.core.v1.PrepareCleanupSessionEffectH\x00R\x15prepareCleanupSession\x12X\n" +
-	"\x11usage_cache_write\x18L \x01(\v2*.remoteagent.core.v1.UsageCacheWriteEffectH\x00R\x0fusageCacheWrite\x12W\n" +
-	"\x10watched_sessions\x18M \x01(\v2*.remoteagent.core.v1.WatchedSessionsEffectH\x00R\x0fwatchedSessions\x12^\n" +
-	"\x13usage_cache_request\x18N \x01(\v2,.remoteagent.core.v1.UsageCacheRequestEffectH\x00R\x11usageCacheRequest\x12g\n" +
-	"\x16sync_push_subscription\x18O \x01(\v2/.remoteagent.core.v1.SyncPushSubscriptionEffectH\x00R\x14syncPushSubscription\x12[\n" +
-	"\x12draft_storage_list\x18P \x01(\v2+.remoteagent.core.v1.DraftStorageListEffectH\x00R\x10draftStorageList\x12[\n" +
-	"\x12draft_storage_read\x18Q \x01(\v2+.remoteagent.core.v1.DraftStorageReadEffectH\x00R\x10draftStorageRead\x12^\n" +
-	"\x13draft_storage_write\x18R \x01(\v2,.remoteagent.core.v1.DraftStorageWriteEffectH\x00R\x11draftStorageWrite\x12a\n" +
-	"\x14draft_storage_delete\x18S \x01(\v2-.remoteagent.core.v1.DraftStorageDeleteEffectH\x00R\x12draftStorageDelete\x12h\n" +
-	"\x17draft_storage_clear_all\x18T \x01(\v2/.remoteagent.core.v1.DraftStorageClearAllEffectH\x00R\x14draftStorageClearAll\x12m\n" +
-	"\x18attachment_prepare_image\x18U \x01(\v21.remoteagent.core.v1.AttachmentPrepareImageEffectH\x00R\x16attachmentPrepareImage\x12a\n" +
-	"\x14attachment_hash_file\x18V \x01(\v2-.remoteagent.core.v1.AttachmentHashFileEffectH\x00R\x12attachmentHashFile\x12d\n" +
-	"\x15attachment_read_chunk\x18W \x01(\v2..remoteagent.core.v1.AttachmentReadChunkEffectH\x00R\x13attachmentReadChunk\x12m\n" +
-	"\x18attachment_release_local\x18X \x01(\v21.remoteagent.core.v1.AttachmentReleaseLocalEffectH\x00R\x16attachmentReleaseLocal\x12a\n" +
-	"\x14schedule_write_cache\x18Y \x01(\v2-.remoteagent.core.v1.ScheduleWriteCacheEffectH\x00R\x12scheduleWriteCache\x12m\n" +
-	"\x18session_restore_composer\x18( \x01(\v21.remoteagent.core.v1.SessionRestoreComposerEffectH\x00R\x16sessionRestoreComposer\x12e\n" +
-	"\x16shared_file_scan_local\x18* \x01(\v2..remoteagent.core.v1.SharedFileScanLocalEffectH\x00R\x13sharedFileScanLocal\x12k\n" +
-	"\x18shared_file_inspect_disk\x18+ \x01(\v20.remoteagent.core.v1.SharedFileInspectDiskEffectH\x00R\x15sharedFileInspectDisk\x12h\n" +
-	"\x17shared_file_write_chunk\x18, \x01(\v2/.remoteagent.core.v1.SharedFileWriteChunkEffectH\x00R\x14sharedFileWriteChunk\x12x\n" +
-	"\x1dshared_file_verify_and_commit\x18- \x01(\v24.remoteagent.core.v1.SharedFileVerifyAndCommitEffectH\x00R\x19sharedFileVerifyAndCommit\x12q\n" +
-	"\x1ashared_file_delete_partial\x18. \x01(\v22.remoteagent.core.v1.SharedFileDeletePartialEffectH\x00R\x17sharedFileDeletePartial\x12k\n" +
-	"\x18shared_file_delete_local\x18/ \x01(\v20.remoteagent.core.v1.SharedFileDeleteLocalEffectH\x00R\x15sharedFileDeleteLocal\x12q\n" +
-	"\x1ashared_file_delete_session\x180 \x01(\v22.remoteagent.core.v1.SharedFileDeleteSessionEffectH\x00R\x17sharedFileDeleteSession\x12b\n" +
-	"\x15shared_file_clear_all\x181 \x01(\v2-.remoteagent.core.v1.SharedFileClearAllEffectH\x00R\x12sharedFileClearAll\x12d\n" +
-	"\x15shared_file_completed\x182 \x01(\v2..remoteagent.core.v1.SharedFileCompletedEffectH\x00R\x13sharedFileCompleted\x12^\n" +
-	"\x13schedule_read_cache\x18< \x01(\v2,.remoteagent.core.v1.ScheduleReadCacheEffectH\x00R\x11scheduleReadCache\x12d\n" +
-	"\x15schedule_delete_cache\x18= \x01(\v2..remoteagent.core.v1.ScheduleDeleteCacheEffectH\x00R\x13scheduleDeleteCache\x12[\n" +
-	"\x12schedule_load_seen\x18> \x01(\v2+.remoteagent.core.v1.ScheduleLoadSeenEffectH\x00R\x10scheduleLoadSeen\x12[\n" +
-	"\x12schedule_save_seen\x18? \x01(\v2+.remoteagent.core.v1.ScheduleSaveSeenEffectH\x00R\x10scheduleSaveSeen\x12\x7f\n" +
-	"\x1eschedule_dismiss_notifications\x18@ \x01(\v27.remoteagent.core.v1.ScheduleDismissNotificationsEffectH\x00R\x1cscheduleDismissNotifications\x12Z\n" +
-	"\x11schedule_navigate\x18A \x01(\v2+.remoteagent.core.v1.ScheduleNavigateEffectH\x00R\x10scheduleNavigate\x12[\n" +
-	"\x12direct_signal_send\x18f \x01(\v2+.remoteagent.core.v1.DirectSignalSendEffectH\x00R\x10directSignalSend\x12U\n" +
-	"\x10direct_pc_create\x18g \x01(\v2).remoteagent.core.v1.DirectPcCreateEffectH\x00R\x0edirectPcCreate\x12[\n" +
-	"\x12direct_pc_describe\x18h \x01(\v2+.remoteagent.core.v1.DirectPcDescribeEffectH\x00R\x10directPcDescribe\x12_\n" +
-	"\x14direct_pc_set_remote\x18i \x01(\v2,.remoteagent.core.v1.DirectPcSetRemoteEffectH\x00R\x11directPcSetRemote\x12k\n" +
-	"\x18direct_pc_add_candidates\x18j \x01(\v20.remoteagent.core.v1.DirectPcAddCandidatesEffectH\x00R\x15directPcAddCandidates\x12X\n" +
-	"\x11direct_pc_confirm\x18k \x01(\v2*.remoteagent.core.v1.DirectPcConfirmEffectH\x00R\x0fdirectPcConfirm\x12R\n" +
-	"\x0fdirect_pc_close\x18l \x01(\v2(.remoteagent.core.v1.DirectPcCloseEffectH\x00R\rdirectPcClose\x12_\n" +
-	"\x14direct_dc_read_stats\x18m \x01(\v2,.remoteagent.core.v1.DirectDcReadStatsEffectH\x00R\x11directDcReadStats\x12T\n" +
-	"\x0fterminal_reopen\x18p \x01(\v2).remoteagent.core.v1.TerminalReopenEffectH\x00R\x0eterminalReopen\x12h\n" +
-	"\x17direct_retry_now_result\x18q \x01(\v2/.remoteagent.core.v1.DirectRetryNowResultEffectH\x00R\x14directRetryNowResult\x12z\n" +
-	"\x1dterminal_history_send_request\x18r \x01(\v25.remoteagent.core.v1.TerminalHistorySendRequestEffectH\x00R\x1aterminalHistorySendRequest\x12m\n" +
-	"\x18terminal_history_updated\x18s \x01(\v21.remoteagent.core.v1.TerminalHistoryUpdatedEffectH\x00R\x16terminalHistoryUpdated\x12_\n" +
-	"\x14direct_pc_send_probe\x18t \x01(\v2,.remoteagent.core.v1.DirectPcSendProbeEffectH\x00R\x11directPcSendProbe\x12a\n" +
-	"\x14terminal_direct_send\x18u \x01(\v2-.remoteagent.core.v1.TerminalDirectSendEffectH\x00R\x12terminalDirectSend\x12Y\n" +
-	"\x11security_key_sign\x18\x82\x01 \x01(\v2*.remoteagent.core.v1.SecurityKeySignEffectH\x00R\x0fsecurityKeySign\x12\\\n" +
-	"\x12security_key_agree\x18\x83\x01 \x01(\v2+.remoteagent.core.v1.SecurityKeyAgreeEffectH\x00R\x10securityKeyAgree\x12e\n" +
-	"\x15security_crypto_batch\x18\x87\x01 \x01(\v2..remoteagent.core.v1.SecurityCryptoBatchEffectH\x00R\x13securityCryptoBatch\x12e\n" +
-	"\x15security_key_generate\x18\x89\x01 \x01(\v2..remoteagent.core.v1.SecurityKeyGenerateEffectH\x00R\x13securityKeyGenerate\x12n\n" +
-	"\x18security_key_encapsulate\x18\x8a\x01 \x01(\v21.remoteagent.core.v1.SecurityKeyEncapsulateEffectH\x00R\x16securityKeyEncapsulate\x12b\n" +
-	"\x14security_key_discard\x18\x8b\x01 \x01(\v2-.remoteagent.core.v1.SecurityKeyDiscardEffectH\x00R\x12securityKeyDiscard\x12X\n" +
-	"\x10security_storage\x18\x8c\x01 \x01(\v2*.remoteagent.core.v1.SecurityStorageEffectH\x00R\x0fsecurityStorage\x12n\n" +
-	"\x18security_workflow_result\x18\x8e\x01 \x01(\v21.remoteagent.core.v1.SecurityWorkflowResultEffectH\x00R\x16securityWorkflowResult\x12k\n" +
-	"\x17security_status_changed\x18\x8f\x01 \x01(\v20.remoteagent.core.v1.SecurityStatusChangedEffectH\x00R\x15securityStatusChanged\x12h\n" +
-	"\x16security_notify_opened\x18\x90\x01 \x01(\v2/.remoteagent.core.v1.SecurityNotifyOpenedEffectH\x00R\x14securityNotifyOpened\x12h\n" +
-	"\x16security_token_updated\x18\x91\x01 \x01(\v2/.remoteagent.core.v1.SecurityTokenUpdatedEffectH\x00R\x14securityTokenUpdated\x12k\n" +
-	"\x17request_storage_persist\x18\x92\x01 \x01(\v20.remoteagent.core.v1.RequestStoragePersistEffectH\x00R\x15requestStoragePersist\x12i\n" +
-	"\x17unregister_push_on_exit\x18\x93\x01 \x01(\v2/.remoteagent.core.v1.UnregisterPushOnExitEffectH\x00R\x14unregisterPushOnExit\x12b\n" +
-	"\x14clear_account_caches\x18\x94\x01 \x01(\v2-.remoteagent.core.v1.ClearAccountCachesEffectH\x00R\x12clearAccountCaches\x12k\n" +
-	"\x17account_runtime_changed\x18\x95\x01 \x01(\v20.remoteagent.core.v1.AccountRuntimeChangedEffectH\x00R\x15accountRuntimeChanged\x12h\n" +
-	"\x16dismiss_upgrade_notice\x18\x96\x01 \x01(\v2/.remoteagent.core.v1.DismissUpgradeNoticeEffectH\x00R\x14dismissUpgradeNotice\x12_\n" +
-	"\x13persist_last_server\x18\x97\x01 \x01(\v2,.remoteagent.core.v1.PersistLastServerEffectH\x00R\x11persistLastServerB\b\n" +
-	"\x06effectJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\f\x10\rJ\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b)\x10*J\x04\bZ\x10[J\x04\bo\x10pJ\x04\bv\x10wJ\x04\bw\x10xJ\x04\bx\x10yJ\x06\b\x88\x01\x10\x89\x01J\x06\b\x8d\x01\x10\x8e\x01R\fensure_tokenR\rdiscard_tokenR\x03rpcR\x13attachments_settledR\x1arun_machine_command_resultR\x1asession_resend_attachmentsR\x13ping_machine_resultR\x11direct_bulk_routeR\x17terminal_direct_deliverR\x1cterminal_direct_attach_relayR\x15terminal_direct_stateR\x12security_op_resultR\fsecurity_rpc\"D\n" +
+	"\fcache_delete\x18\x03 \x01(\v2&.remoteagent.core.v1.CacheDeleteEffectH\x00R\vcacheDelete\x12R\n" +
+	"\x0fsave_home_scope\x18\x04 \x01(\v2(.remoteagent.core.v1.SaveHomeScopeEffectH\x00R\rsaveHomeScope\x12N\n" +
+	"\rrename_client\x18\x05 \x01(\v2'.remoteagent.core.v1.RenameClientEffectH\x00R\frenameClient\x12N\n" +
+	"\rcheck_updates\x18\x06 \x01(\v2'.remoteagent.core.v1.CheckUpdatesEffectH\x00R\fcheckUpdates\x12a\n" +
+	"\x14persist_client_prefs\x18\a \x01(\v2-.remoteagent.core.v1.PersistClientPrefsEffectH\x00R\x12persistClientPrefs\x12X\n" +
+	"\x11usage_cache_write\x18\b \x01(\v2*.remoteagent.core.v1.UsageCacheWriteEffectH\x00R\x0fusageCacheWrite\x12^\n" +
+	"\x13usage_cache_request\x18\t \x01(\v2,.remoteagent.core.v1.UsageCacheRequestEffectH\x00R\x11usageCacheRequest\x12g\n" +
+	"\x16sync_push_subscription\x18\n" +
+	" \x01(\v2/.remoteagent.core.v1.SyncPushSubscriptionEffectH\x00R\x14syncPushSubscription\x12^\n" +
+	"\x13schedule_read_cache\x18\v \x01(\v2,.remoteagent.core.v1.ScheduleReadCacheEffectH\x00R\x11scheduleReadCache\x12a\n" +
+	"\x14schedule_write_cache\x18\f \x01(\v2-.remoteagent.core.v1.ScheduleWriteCacheEffectH\x00R\x12scheduleWriteCache\x12d\n" +
+	"\x15schedule_delete_cache\x18\r \x01(\v2..remoteagent.core.v1.ScheduleDeleteCacheEffectH\x00R\x13scheduleDeleteCache\x12[\n" +
+	"\x12schedule_load_seen\x18\x0e \x01(\v2+.remoteagent.core.v1.ScheduleLoadSeenEffectH\x00R\x10scheduleLoadSeen\x12[\n" +
+	"\x12schedule_save_seen\x18\x0f \x01(\v2+.remoteagent.core.v1.ScheduleSaveSeenEffectH\x00R\x10scheduleSaveSeen\x12\x7f\n" +
+	"\x1eschedule_dismiss_notifications\x18\x10 \x01(\v27.remoteagent.core.v1.ScheduleDismissNotificationsEffectH\x00R\x1cscheduleDismissNotifications\x12Z\n" +
+	"\x11schedule_navigate\x18\x11 \x01(\v2+.remoteagent.core.v1.ScheduleNavigateEffectH\x00R\x10scheduleNavigateB\b\n" +
+	"\x06effect\"\xcc\x10\n" +
+	"\vMediaEffect\x12a\n" +
+	"\x14session_image_loaded\x18\x01 \x01(\v2-.remoteagent.core.v1.SessionImageLoadedEffectH\x00R\x12sessionImageLoaded\x12m\n" +
+	"\x18session_restore_composer\x18\x02 \x01(\v21.remoteagent.core.v1.SessionRestoreComposerEffectH\x00R\x16sessionRestoreComposer\x12e\n" +
+	"\x16shared_file_scan_local\x18\x03 \x01(\v2..remoteagent.core.v1.SharedFileScanLocalEffectH\x00R\x13sharedFileScanLocal\x12k\n" +
+	"\x18shared_file_inspect_disk\x18\x04 \x01(\v20.remoteagent.core.v1.SharedFileInspectDiskEffectH\x00R\x15sharedFileInspectDisk\x12h\n" +
+	"\x17shared_file_write_chunk\x18\x05 \x01(\v2/.remoteagent.core.v1.SharedFileWriteChunkEffectH\x00R\x14sharedFileWriteChunk\x12x\n" +
+	"\x1dshared_file_verify_and_commit\x18\x06 \x01(\v24.remoteagent.core.v1.SharedFileVerifyAndCommitEffectH\x00R\x19sharedFileVerifyAndCommit\x12q\n" +
+	"\x1ashared_file_delete_partial\x18\a \x01(\v22.remoteagent.core.v1.SharedFileDeletePartialEffectH\x00R\x17sharedFileDeletePartial\x12k\n" +
+	"\x18shared_file_delete_local\x18\b \x01(\v20.remoteagent.core.v1.SharedFileDeleteLocalEffectH\x00R\x15sharedFileDeleteLocal\x12q\n" +
+	"\x1ashared_file_delete_session\x18\t \x01(\v22.remoteagent.core.v1.SharedFileDeleteSessionEffectH\x00R\x17sharedFileDeleteSession\x12b\n" +
+	"\x15shared_file_clear_all\x18\n" +
+	" \x01(\v2-.remoteagent.core.v1.SharedFileClearAllEffectH\x00R\x12sharedFileClearAll\x12d\n" +
+	"\x15shared_file_completed\x18\v \x01(\v2..remoteagent.core.v1.SharedFileCompletedEffectH\x00R\x13sharedFileCompleted\x12[\n" +
+	"\x12draft_storage_list\x18\f \x01(\v2+.remoteagent.core.v1.DraftStorageListEffectH\x00R\x10draftStorageList\x12[\n" +
+	"\x12draft_storage_read\x18\r \x01(\v2+.remoteagent.core.v1.DraftStorageReadEffectH\x00R\x10draftStorageRead\x12^\n" +
+	"\x13draft_storage_write\x18\x0e \x01(\v2,.remoteagent.core.v1.DraftStorageWriteEffectH\x00R\x11draftStorageWrite\x12a\n" +
+	"\x14draft_storage_delete\x18\x0f \x01(\v2-.remoteagent.core.v1.DraftStorageDeleteEffectH\x00R\x12draftStorageDelete\x12h\n" +
+	"\x17draft_storage_clear_all\x18\x10 \x01(\v2/.remoteagent.core.v1.DraftStorageClearAllEffectH\x00R\x14draftStorageClearAll\x12m\n" +
+	"\x18attachment_prepare_image\x18\x11 \x01(\v21.remoteagent.core.v1.AttachmentPrepareImageEffectH\x00R\x16attachmentPrepareImage\x12a\n" +
+	"\x14attachment_hash_file\x18\x12 \x01(\v2-.remoteagent.core.v1.AttachmentHashFileEffectH\x00R\x12attachmentHashFile\x12d\n" +
+	"\x15attachment_read_chunk\x18\x13 \x01(\v2..remoteagent.core.v1.AttachmentReadChunkEffectH\x00R\x13attachmentReadChunk\x12m\n" +
+	"\x18attachment_release_local\x18\x14 \x01(\v21.remoteagent.core.v1.AttachmentReleaseLocalEffectH\x00R\x16attachmentReleaseLocalB\b\n" +
+	"\x06effect\"\xd2\x15\n" +
+	"\x0fTransportEffect\x12H\n" +
+	"\vopen_stream\x18\x01 \x01(\v2%.remoteagent.core.v1.OpenStreamEffectH\x00R\n" +
+	"openStream\x12K\n" +
+	"\fclose_stream\x18\x02 \x01(\v2&.remoteagent.core.v1.CloseStreamEffectH\x00R\vcloseStream\x12W\n" +
+	"\x10dispatch_command\x18\x03 \x01(\v2*.remoteagent.core.v1.DispatchCommandEffectH\x00R\x0fdispatchCommand\x12T\n" +
+	"\x0fcancel_dispatch\x18\x04 \x01(\v2).remoteagent.core.v1.CancelDispatchEffectH\x00R\x0ecancelDispatch\x12B\n" +
+	"\trelay_rpc\x18\x05 \x01(\v2#.remoteagent.core.v1.RelayRpcEffectH\x00R\brelayRpc\x12U\n" +
+	"\x10relay_rpc_cancel\x18\x06 \x01(\v2).remoteagent.core.v1.RelayRpcCancelEffectH\x00R\x0erelayRpcCancel\x12R\n" +
+	"\x0fpush_rpc_result\x18\a \x01(\v2(.remoteagent.core.v1.PushRpcResultEffectH\x00R\rpushRpcResult\x12W\n" +
+	"\x10watched_sessions\x18\b \x01(\v2*.remoteagent.core.v1.WatchedSessionsEffectH\x00R\x0fwatchedSessions\x12d\n" +
+	"\x15schedule_machine_poll\x18\t \x01(\v2..remoteagent.core.v1.ScheduleMachinePollEffectH\x00R\x13scheduleMachinePoll\x12j\n" +
+	"\x17prepare_cleanup_session\x18\n" +
+	" \x01(\v20.remoteagent.core.v1.PrepareCleanupSessionEffectH\x00R\x15prepareCleanupSession\x12Z\n" +
+	"\x11direct_preference\x18\v \x01(\v2+.remoteagent.core.v1.DirectPreferenceEffectH\x00R\x10directPreference\x12[\n" +
+	"\x12direct_signal_send\x18\f \x01(\v2+.remoteagent.core.v1.DirectSignalSendEffectH\x00R\x10directSignalSend\x12U\n" +
+	"\x10direct_pc_create\x18\r \x01(\v2).remoteagent.core.v1.DirectPcCreateEffectH\x00R\x0edirectPcCreate\x12[\n" +
+	"\x12direct_pc_describe\x18\x0e \x01(\v2+.remoteagent.core.v1.DirectPcDescribeEffectH\x00R\x10directPcDescribe\x12_\n" +
+	"\x14direct_pc_set_remote\x18\x0f \x01(\v2,.remoteagent.core.v1.DirectPcSetRemoteEffectH\x00R\x11directPcSetRemote\x12k\n" +
+	"\x18direct_pc_add_candidates\x18\x10 \x01(\v20.remoteagent.core.v1.DirectPcAddCandidatesEffectH\x00R\x15directPcAddCandidates\x12X\n" +
+	"\x11direct_pc_confirm\x18\x11 \x01(\v2*.remoteagent.core.v1.DirectPcConfirmEffectH\x00R\x0fdirectPcConfirm\x12R\n" +
+	"\x0fdirect_pc_close\x18\x12 \x01(\v2(.remoteagent.core.v1.DirectPcCloseEffectH\x00R\rdirectPcClose\x12_\n" +
+	"\x14direct_pc_send_probe\x18\x13 \x01(\v2,.remoteagent.core.v1.DirectPcSendProbeEffectH\x00R\x11directPcSendProbe\x12_\n" +
+	"\x14direct_dc_read_stats\x18\x14 \x01(\v2,.remoteagent.core.v1.DirectDcReadStatsEffectH\x00R\x11directDcReadStats\x12h\n" +
+	"\x17direct_retry_now_result\x18\x15 \x01(\v2/.remoteagent.core.v1.DirectRetryNowResultEffectH\x00R\x14directRetryNowResult\x12T\n" +
+	"\x0fterminal_reopen\x18\x16 \x01(\v2).remoteagent.core.v1.TerminalReopenEffectH\x00R\x0eterminalReopen\x12z\n" +
+	"\x1dterminal_history_send_request\x18\x17 \x01(\v25.remoteagent.core.v1.TerminalHistorySendRequestEffectH\x00R\x1aterminalHistorySendRequest\x12m\n" +
+	"\x18terminal_history_updated\x18\x18 \x01(\v21.remoteagent.core.v1.TerminalHistoryUpdatedEffectH\x00R\x16terminalHistoryUpdated\x12a\n" +
+	"\x14terminal_direct_send\x18\x19 \x01(\v2-.remoteagent.core.v1.TerminalDirectSendEffectH\x00R\x12terminalDirectSend\x12a\n" +
+	"\x14terminal_open_socket\x18\x1a \x01(\v2-.remoteagent.core.v1.TerminalOpenSocketEffectH\x00R\x12terminalOpenSocket\x12d\n" +
+	"\x15terminal_close_socket\x18\x1b \x01(\v2..remoteagent.core.v1.TerminalCloseSocketEffectH\x00R\x13terminalCloseSocket\x12j\n" +
+	"\x17terminal_deliver_output\x18\x1c \x01(\v20.remoteagent.core.v1.TerminalDeliverOutputEffectH\x00R\x15terminalDeliverOutput\x12g\n" +
+	"\x16terminal_state_changed\x18\x1d \x01(\v2/.remoteagent.core.v1.TerminalStateChangedEffectH\x00R\x14terminalStateChangedB\b\n" +
+	"\x06effect\"\xe3\r\n" +
+	"\x0eSecurityEffect\x12X\n" +
+	"\x11security_key_sign\x18\x01 \x01(\v2*.remoteagent.core.v1.SecurityKeySignEffectH\x00R\x0fsecurityKeySign\x12[\n" +
+	"\x12security_key_agree\x18\x02 \x01(\v2+.remoteagent.core.v1.SecurityKeyAgreeEffectH\x00R\x10securityKeyAgree\x12d\n" +
+	"\x15security_crypto_batch\x18\x03 \x01(\v2..remoteagent.core.v1.SecurityCryptoBatchEffectH\x00R\x13securityCryptoBatch\x12d\n" +
+	"\x15security_key_generate\x18\x04 \x01(\v2..remoteagent.core.v1.SecurityKeyGenerateEffectH\x00R\x13securityKeyGenerate\x12m\n" +
+	"\x18security_key_encapsulate\x18\x05 \x01(\v21.remoteagent.core.v1.SecurityKeyEncapsulateEffectH\x00R\x16securityKeyEncapsulate\x12a\n" +
+	"\x14security_key_discard\x18\x06 \x01(\v2-.remoteagent.core.v1.SecurityKeyDiscardEffectH\x00R\x12securityKeyDiscard\x12W\n" +
+	"\x10security_storage\x18\a \x01(\v2*.remoteagent.core.v1.SecurityStorageEffectH\x00R\x0fsecurityStorage\x12m\n" +
+	"\x18security_workflow_result\x18\b \x01(\v21.remoteagent.core.v1.SecurityWorkflowResultEffectH\x00R\x16securityWorkflowResult\x12j\n" +
+	"\x17security_status_changed\x18\t \x01(\v20.remoteagent.core.v1.SecurityStatusChangedEffectH\x00R\x15securityStatusChanged\x12g\n" +
+	"\x16security_notify_opened\x18\n" +
+	" \x01(\v2/.remoteagent.core.v1.SecurityNotifyOpenedEffectH\x00R\x14securityNotifyOpened\x12g\n" +
+	"\x16security_token_updated\x18\v \x01(\v2/.remoteagent.core.v1.SecurityTokenUpdatedEffectH\x00R\x14securityTokenUpdated\x12j\n" +
+	"\x17request_storage_persist\x18\f \x01(\v20.remoteagent.core.v1.RequestStoragePersistEffectH\x00R\x15requestStoragePersist\x12h\n" +
+	"\x17unregister_push_on_exit\x18\r \x01(\v2/.remoteagent.core.v1.UnregisterPushOnExitEffectH\x00R\x14unregisterPushOnExit\x12a\n" +
+	"\x14clear_account_caches\x18\x0e \x01(\v2-.remoteagent.core.v1.ClearAccountCachesEffectH\x00R\x12clearAccountCaches\x12j\n" +
+	"\x17account_runtime_changed\x18\x0f \x01(\v20.remoteagent.core.v1.AccountRuntimeChangedEffectH\x00R\x15accountRuntimeChanged\x12g\n" +
+	"\x16dismiss_upgrade_notice\x18\x10 \x01(\v2/.remoteagent.core.v1.DismissUpgradeNoticeEffectH\x00R\x14dismissUpgradeNotice\x12^\n" +
+	"\x13persist_last_server\x18\x11 \x01(\v2,.remoteagent.core.v1.PersistLastServerEffectH\x00R\x11persistLastServerB\b\n" +
+	"\x06effect\"\xdb\x02\n" +
+	"\x06Effect\x12D\n" +
+	"\tlifecycle\x18\x01 \x01(\v2$.remoteagent.core.v1.LifecycleEffectH\x00R\tlifecycle\x12>\n" +
+	"\astorage\x18\x02 \x01(\v2\".remoteagent.core.v1.StorageEffectH\x00R\astorage\x128\n" +
+	"\x05media\x18\x03 \x01(\v2 .remoteagent.core.v1.MediaEffectH\x00R\x05media\x12D\n" +
+	"\ttransport\x18\x04 \x01(\v2$.remoteagent.core.v1.TransportEffectH\x00R\ttransport\x12A\n" +
+	"\bsecurity\x18\x05 \x01(\v2#.remoteagent.core.v1.SecurityEffectH\x00R\bsecurityB\b\n" +
+	"\x06domain\"D\n" +
 	"\vEffectBatch\x125\n" +
 	"\aeffects\x18\x01 \x03(\v2\x1b.remoteagent.core.v1.EffectR\aeffects*\x89\x02\n" +
 	"\x11SyncLifecycleKind\x12#\n" +
@@ -10984,7 +11887,7 @@ func file_remoteagent_core_v1_app_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_remoteagent_core_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_remoteagent_core_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
 var file_remoteagent_core_v1_app_proto_goTypes = []any{
 	(SyncLifecycleKind)(0),                       // 0: remoteagent.core.v1.SyncLifecycleKind
 	(TimerKind)(0),                               // 1: remoteagent.core.v1.TimerKind
@@ -11031,737 +11934,763 @@ var file_remoteagent_core_v1_app_proto_goTypes = []any{
 	(*NewSessionSelectModelAction)(nil),          // 42: remoteagent.core.v1.NewSessionSelectModelAction
 	(*NewSessionProjectAction)(nil),              // 43: remoteagent.core.v1.NewSessionProjectAction
 	(*NewSessionSubmitAction)(nil),               // 44: remoteagent.core.v1.NewSessionSubmitAction
-	(*Event)(nil),                                // 45: remoteagent.core.v1.Event
-	(*RenderEffect)(nil),                         // 46: remoteagent.core.v1.RenderEffect
-	(*OpenStreamEffect)(nil),                     // 47: remoteagent.core.v1.OpenStreamEffect
-	(*CloseStreamEffect)(nil),                    // 48: remoteagent.core.v1.CloseStreamEffect
-	(*ScheduleTimerEffect)(nil),                  // 49: remoteagent.core.v1.ScheduleTimerEffect
-	(*CancelTimerEffect)(nil),                    // 50: remoteagent.core.v1.CancelTimerEffect
-	(*CacheReadBootstrap)(nil),                   // 51: remoteagent.core.v1.CacheReadBootstrap
-	(*CacheReadEvents)(nil),                      // 52: remoteagent.core.v1.CacheReadEvents
-	(*CacheReadEffect)(nil),                      // 53: remoteagent.core.v1.CacheReadEffect
-	(*CacheSessionOpen)(nil),                     // 54: remoteagent.core.v1.CacheSessionOpen
-	(*CacheWriteEffect)(nil),                     // 55: remoteagent.core.v1.CacheWriteEffect
-	(*CacheDeleteEffect)(nil),                    // 56: remoteagent.core.v1.CacheDeleteEffect
-	(*DispatchCommandEffect)(nil),                // 57: remoteagent.core.v1.DispatchCommandEffect
-	(*CancelDispatchEffect)(nil),                 // 58: remoteagent.core.v1.CancelDispatchEffect
-	(*SaveHomeScopeEffect)(nil),                  // 59: remoteagent.core.v1.SaveHomeScopeEffect
-	(*NavigateEffect)(nil),                       // 60: remoteagent.core.v1.NavigateEffect
-	(*RequestEntropyEffect)(nil),                 // 61: remoteagent.core.v1.RequestEntropyEffect
-	(*Effect)(nil),                               // 62: remoteagent.core.v1.Effect
-	(*EffectBatch)(nil),                          // 63: remoteagent.core.v1.EffectBatch
-	(*SettingsScreenRequest)(nil),                // 64: remoteagent.core.v1.SettingsScreenRequest
-	(*MachineStatusScreenRequest)(nil),           // 65: remoteagent.core.v1.MachineStatusScreenRequest
-	(*MachineSettingsScreenRequest)(nil),         // 66: remoteagent.core.v1.MachineSettingsScreenRequest
-	(*QuotaScreenRequest)(nil),                   // 67: remoteagent.core.v1.QuotaScreenRequest
-	(*DevicesScreenRequest)(nil),                 // 68: remoteagent.core.v1.DevicesScreenRequest
-	(*ClientDetailScreenRequest)(nil),            // 69: remoteagent.core.v1.ClientDetailScreenRequest
-	(*UsageScreenRequest)(nil),                   // 70: remoteagent.core.v1.UsageScreenRequest
-	(*DirectDiagnosticsScreenRequest)(nil),       // 71: remoteagent.core.v1.DirectDiagnosticsScreenRequest
-	(*AttachmentEvalScreenRequest)(nil),          // 72: remoteagent.core.v1.AttachmentEvalScreenRequest
-	(*AttachmentDraftScreenRequest)(nil),         // 73: remoteagent.core.v1.AttachmentDraftScreenRequest
-	(*ConnectionScreenRequest)(nil),              // 74: remoteagent.core.v1.ConnectionScreenRequest
-	(*SessionScreenRequest)(nil),                 // 75: remoteagent.core.v1.SessionScreenRequest
-	(*SchedulesScreenRequest)(nil),               // 76: remoteagent.core.v1.SchedulesScreenRequest
-	(*ScheduleDetailScreenRequest)(nil),          // 77: remoteagent.core.v1.ScheduleDetailScreenRequest
-	(*ScheduleFormScreenRequest)(nil),            // 78: remoteagent.core.v1.ScheduleFormScreenRequest
-	(*ScheduleSessionStripScreenRequest)(nil),    // 79: remoteagent.core.v1.ScheduleSessionStripScreenRequest
-	(*AppRootScreenRequest)(nil),                 // 80: remoteagent.core.v1.AppRootScreenRequest
-	(*OnboardingScreenRequest)(nil),              // 81: remoteagent.core.v1.OnboardingScreenRequest
-	(*AddDeviceScreenRequest)(nil),               // 82: remoteagent.core.v1.AddDeviceScreenRequest
-	(*AccountSecurityScreenRequest)(nil),         // 83: remoteagent.core.v1.AccountSecurityScreenRequest
-	(*HandoffScreenRequest)(nil),                 // 84: remoteagent.core.v1.HandoffScreenRequest
-	(*ExitConfirmScreenRequest)(nil),             // 85: remoteagent.core.v1.ExitConfirmScreenRequest
-	(*HomeViewModel)(nil),                        // 86: remoteagent.core.v1.HomeViewModel
-	(*ProjectViewModel)(nil),                     // 87: remoteagent.core.v1.ProjectViewModel
-	(*NewSessionViewModel)(nil),                  // 88: remoteagent.core.v1.NewSessionViewModel
-	(*SettingsViewModel)(nil),                    // 89: remoteagent.core.v1.SettingsViewModel
-	(*MachineStatusViewModel)(nil),               // 90: remoteagent.core.v1.MachineStatusViewModel
-	(*MachineSettingsViewModel)(nil),             // 91: remoteagent.core.v1.MachineSettingsViewModel
-	(*QuotaViewModel)(nil),                       // 92: remoteagent.core.v1.QuotaViewModel
-	(*DevicesViewModel)(nil),                     // 93: remoteagent.core.v1.DevicesViewModel
-	(*ClientDetailViewModel)(nil),                // 94: remoteagent.core.v1.ClientDetailViewModel
-	(*UsageViewModel)(nil),                       // 95: remoteagent.core.v1.UsageViewModel
-	(*DirectDiagnosticsViewModel)(nil),           // 96: remoteagent.core.v1.DirectDiagnosticsViewModel
-	(*AttachmentEvalViewModel)(nil),              // 97: remoteagent.core.v1.AttachmentEvalViewModel
-	(*AttachmentDraftViewModel)(nil),             // 98: remoteagent.core.v1.AttachmentDraftViewModel
-	(*ConnectionViewModel)(nil),                  // 99: remoteagent.core.v1.ConnectionViewModel
-	(*SessionViewModel)(nil),                     // 100: remoteagent.core.v1.SessionViewModel
-	(*SchedulesViewModel)(nil),                   // 101: remoteagent.core.v1.SchedulesViewModel
-	(*ScheduleDetailViewModel)(nil),              // 102: remoteagent.core.v1.ScheduleDetailViewModel
-	(*ScheduleFormViewModel)(nil),                // 103: remoteagent.core.v1.ScheduleFormViewModel
-	(*ScheduleSessionStripViewModel)(nil),        // 104: remoteagent.core.v1.ScheduleSessionStripViewModel
-	(*AppRootViewModel)(nil),                     // 105: remoteagent.core.v1.AppRootViewModel
-	(*OnboardingViewModel)(nil),                  // 106: remoteagent.core.v1.OnboardingViewModel
-	(*AddDeviceViewModel)(nil),                   // 107: remoteagent.core.v1.AddDeviceViewModel
-	(*AccountSecurityViewModel)(nil),             // 108: remoteagent.core.v1.AccountSecurityViewModel
-	(*HandoffViewModel)(nil),                     // 109: remoteagent.core.v1.HandoffViewModel
-	(*ExitConfirmView)(nil),                      // 110: remoteagent.core.v1.ExitConfirmView
-	(v1.Agent)(0),                                // 111: remoteagent.v1.Agent
-	(v1.ApprovalMode)(0),                         // 112: remoteagent.v1.ApprovalMode
-	(*HomeResolveApprovalAction)(nil),            // 113: remoteagent.core.v1.HomeResolveApprovalAction
-	(*HomeEditApprovalDenyAction)(nil),           // 114: remoteagent.core.v1.HomeEditApprovalDenyAction
-	(*HomeAnswerQuestionAction)(nil),             // 115: remoteagent.core.v1.HomeAnswerQuestionAction
-	(*HomeRetryAttentionAction)(nil),             // 116: remoteagent.core.v1.HomeRetryAttentionAction
-	(*HomeAbandonAttentionAction)(nil),           // 117: remoteagent.core.v1.HomeAbandonAttentionAction
-	(*MachineStatusWatchEvent)(nil),              // 118: remoteagent.core.v1.MachineStatusWatchEvent
-	(*MachineStatusRetryEvent)(nil),              // 119: remoteagent.core.v1.MachineStatusRetryEvent
-	(*MachineStatusTabEvent)(nil),                // 120: remoteagent.core.v1.MachineStatusTabEvent
-	(*MachineStatusScrubEvent)(nil),              // 121: remoteagent.core.v1.MachineStatusScrubEvent
-	(*MachineStatusCleanupEvent)(nil),            // 122: remoteagent.core.v1.MachineStatusCleanupEvent
-	(*MachineStatusPollTickEvent)(nil),           // 123: remoteagent.core.v1.MachineStatusPollTickEvent
-	(*MachineSettingsOpenEvent)(nil),             // 124: remoteagent.core.v1.MachineSettingsOpenEvent
-	(*MachineSettingsSelectAgentEvent)(nil),      // 125: remoteagent.core.v1.MachineSettingsSelectAgentEvent
-	(*UpdateMachineAgentDefaultsEvent)(nil),      // 126: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
-	(*UpdateMachineDaemonSettingsEvent)(nil),     // 127: remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
-	(*UpdateDirectPreferenceEvent)(nil),          // 128: remoteagent.core.v1.UpdateDirectPreferenceEvent
-	(*ToggleMachineAgentEvent)(nil),              // 129: remoteagent.core.v1.ToggleMachineAgentEvent
-	(*UsageScreenOpenEvent)(nil),                 // 130: remoteagent.core.v1.UsageScreenOpenEvent
-	(*UsageScreenRetryEvent)(nil),                // 131: remoteagent.core.v1.UsageScreenRetryEvent
-	(*UsageCacheLoadedEvent)(nil),                // 132: remoteagent.core.v1.UsageCacheLoadedEvent
-	(*UsageScreenSelectSortEvent)(nil),           // 133: remoteagent.core.v1.UsageScreenSelectSortEvent
-	(*UsageScreenSelectSeriesEvent)(nil),         // 134: remoteagent.core.v1.UsageScreenSelectSeriesEvent
-	(*UsageScreenScrubEvent)(nil),                // 135: remoteagent.core.v1.UsageScreenScrubEvent
-	(*ResolveNotificationTapAction)(nil),         // 136: remoteagent.core.v1.ResolveNotificationTapAction
-	(*ScheduleCacheWrittenEvent)(nil),            // 137: remoteagent.core.v1.ScheduleCacheWrittenEvent
-	(*UsageCacheWrittenEvent)(nil),               // 138: remoteagent.core.v1.UsageCacheWrittenEvent
-	(*ConnCheckStartEvent)(nil),                  // 139: remoteagent.core.v1.ConnCheckStartEvent
-	(*ConnCheckStopEvent)(nil),                   // 140: remoteagent.core.v1.ConnCheckStopEvent
-	(*UpdateClientNameEvent)(nil),                // 141: remoteagent.core.v1.UpdateClientNameEvent
-	(*SetNotificationPrefEvent)(nil),             // 142: remoteagent.core.v1.SetNotificationPrefEvent
-	(*SetAppearancePrefEvent)(nil),               // 143: remoteagent.core.v1.SetAppearancePrefEvent
-	(*ConnCheckStatusEvent)(nil),                 // 144: remoteagent.core.v1.ConnCheckStatusEvent
-	(*ClientUpdateStateEvent)(nil),               // 145: remoteagent.core.v1.ClientUpdateStateEvent
-	(*CheckForUpdatesEvent)(nil),                 // 146: remoteagent.core.v1.CheckForUpdatesEvent
-	(*SessionSlotAction)(nil),                    // 147: remoteagent.core.v1.SessionSlotAction
-	(*SessionOpenAction)(nil),                    // 148: remoteagent.core.v1.SessionOpenAction
-	(*SessionQuestionStepAction)(nil),            // 149: remoteagent.core.v1.SessionQuestionStepAction
-	(*SessionRefreshHistoryAction)(nil),          // 150: remoteagent.core.v1.SessionRefreshHistoryAction
-	(*SessionTrayItemAction)(nil),                // 151: remoteagent.core.v1.SessionTrayItemAction
-	(*SessionTraySessionAction)(nil),             // 152: remoteagent.core.v1.SessionTraySessionAction
-	(*SessionRetryLoadAction)(nil),               // 153: remoteagent.core.v1.SessionRetryLoadAction
-	(*SessionImageViewerOpenAction)(nil),         // 154: remoteagent.core.v1.SessionImageViewerOpenAction
-	(*SessionImageViewerNavigateAction)(nil),     // 155: remoteagent.core.v1.SessionImageViewerNavigateAction
-	(*SessionImageViewerCloseAction)(nil),        // 156: remoteagent.core.v1.SessionImageViewerCloseAction
-	(*SharedFileConfigEvent)(nil),                // 157: remoteagent.core.v1.SharedFileConfigEvent
-	(*SharedFileLocalScannedEvent)(nil),          // 158: remoteagent.core.v1.SharedFileLocalScannedEvent
-	(*SharedFileStartDownloadAction)(nil),        // 159: remoteagent.core.v1.SharedFileStartDownloadAction
-	(*SharedFilePauseDownloadAction)(nil),        // 160: remoteagent.core.v1.SharedFilePauseDownloadAction
-	(*SharedFileCancelDownloadAction)(nil),       // 161: remoteagent.core.v1.SharedFileCancelDownloadAction
-	(*SharedFileDeleteLocalAction)(nil),          // 162: remoteagent.core.v1.SharedFileDeleteLocalAction
-	(*SharedFileSetVisibleSessionAction)(nil),    // 163: remoteagent.core.v1.SharedFileSetVisibleSessionAction
-	(*SharedFileForgetSessionAction)(nil),        // 164: remoteagent.core.v1.SharedFileForgetSessionAction
-	(*SharedFileDurationProbedEvent)(nil),        // 165: remoteagent.core.v1.SharedFileDurationProbedEvent
-	(*SharedFileLocalMissingEvent)(nil),          // 166: remoteagent.core.v1.SharedFileLocalMissingEvent
-	(*SharedFileClearAllAction)(nil),             // 167: remoteagent.core.v1.SharedFileClearAllAction
-	(*SharedFileDiskInspectedEvent)(nil),         // 168: remoteagent.core.v1.SharedFileDiskInspectedEvent
-	(*SharedFileWriteChunkResultEvent)(nil),      // 169: remoteagent.core.v1.SharedFileWriteChunkResultEvent
-	(*SharedFileVerifyAndCommitResultEvent)(nil), // 170: remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
-	(*AttachmentConfigEvent)(nil),                // 171: remoteagent.core.v1.AttachmentConfigEvent
-	(*DraftStorageListedEvent)(nil),              // 172: remoteagent.core.v1.DraftStorageListedEvent
-	(*DraftStorageReadResultEvent)(nil),          // 173: remoteagent.core.v1.DraftStorageReadResultEvent
-	(*DraftStorageWriteResultEvent)(nil),         // 174: remoteagent.core.v1.DraftStorageWriteResultEvent
-	(*DraftOpenAction)(nil),                      // 175: remoteagent.core.v1.DraftOpenAction
-	(*DraftSetTextAction)(nil),                   // 176: remoteagent.core.v1.DraftSetTextAction
-	(*DraftSetTargetMachineAction)(nil),          // 177: remoteagent.core.v1.DraftSetTargetMachineAction
-	(*DraftReserveSlotsAction)(nil),              // 178: remoteagent.core.v1.DraftReserveSlotsAction
-	(*DraftReleaseSlotsAction)(nil),              // 179: remoteagent.core.v1.DraftReleaseSlotsAction
-	(*DraftAddItemsAction)(nil),                  // 180: remoteagent.core.v1.DraftAddItemsAction
-	(*DraftRemoveItemAction)(nil),                // 181: remoteagent.core.v1.DraftRemoveItemAction
-	(*DraftRetryItemAction)(nil),                 // 182: remoteagent.core.v1.DraftRetryItemAction
-	(*DraftSetOriginalAction)(nil),               // 183: remoteagent.core.v1.DraftSetOriginalAction
-	(*DraftClearAction)(nil),                     // 184: remoteagent.core.v1.DraftClearAction
-	(*DraftForgetSessionAction)(nil),             // 185: remoteagent.core.v1.DraftForgetSessionAction
-	(*DraftClearAllAction)(nil),                  // 186: remoteagent.core.v1.DraftClearAllAction
-	(*DraftDismissNoticeAction)(nil),             // 187: remoteagent.core.v1.DraftDismissNoticeAction
-	(*AttachmentPauseUploadAction)(nil),          // 188: remoteagent.core.v1.AttachmentPauseUploadAction
-	(*AttachmentResumeUploadAction)(nil),         // 189: remoteagent.core.v1.AttachmentResumeUploadAction
-	(*AttachmentPrepareImageResultEvent)(nil),    // 190: remoteagent.core.v1.AttachmentPrepareImageResultEvent
-	(*AttachmentHashFileResultEvent)(nil),        // 191: remoteagent.core.v1.AttachmentHashFileResultEvent
-	(*AttachmentReadChunkResultEvent)(nil),       // 192: remoteagent.core.v1.AttachmentReadChunkResultEvent
-	(*DraftSendSessionAction)(nil),               // 193: remoteagent.core.v1.DraftSendSessionAction
-	(*DraftPutBackInputAction)(nil),              // 194: remoteagent.core.v1.DraftPutBackInputAction
-	(*DraftImageViewerOpenAction)(nil),           // 195: remoteagent.core.v1.DraftImageViewerOpenAction
-	(*DraftImageViewerNavigateAction)(nil),       // 196: remoteagent.core.v1.DraftImageViewerNavigateAction
-	(*DraftImageViewerCloseAction)(nil),          // 197: remoteagent.core.v1.DraftImageViewerCloseAction
-	(*DraftAppendTextAction)(nil),                // 198: remoteagent.core.v1.DraftAppendTextAction
-	(*SessionEditApprovalDenyAction)(nil),        // 199: remoteagent.core.v1.SessionEditApprovalDenyAction
-	(*SessionResolveApprovalAction)(nil),         // 200: remoteagent.core.v1.SessionResolveApprovalAction
-	(*SessionToggleQuestionOptionAction)(nil),    // 201: remoteagent.core.v1.SessionToggleQuestionOptionAction
-	(*SessionAnswerQuestionAction)(nil),          // 202: remoteagent.core.v1.SessionAnswerQuestionAction
-	(*SessionAnswerPlanAction)(nil),              // 203: remoteagent.core.v1.SessionAnswerPlanAction
-	(*SessionSimpleCommandAction)(nil),           // 204: remoteagent.core.v1.SessionSimpleCommandAction
-	(*SessionRenameAction)(nil),                  // 205: remoteagent.core.v1.SessionRenameAction
-	(*SessionSetApprovalModeAction)(nil),         // 206: remoteagent.core.v1.SessionSetApprovalModeAction
-	(*SessionSetModelAction)(nil),                // 207: remoteagent.core.v1.SessionSetModelAction
-	(*SessionRetryCommandAction)(nil),            // 208: remoteagent.core.v1.SessionRetryCommandAction
-	(*ScheduleCacheLoadedEvent)(nil),             // 209: remoteagent.core.v1.ScheduleCacheLoadedEvent
-	(*ScheduleSeenLoadedEvent)(nil),              // 210: remoteagent.core.v1.ScheduleSeenLoadedEvent
-	(*ScheduleLocalContextEvent)(nil),            // 211: remoteagent.core.v1.ScheduleLocalContextEvent
-	(*ScheduleStringAction)(nil),                 // 212: remoteagent.core.v1.ScheduleStringAction
-	(*ScheduleBoolAction)(nil),                   // 213: remoteagent.core.v1.ScheduleBoolAction
-	(*ScheduleTaskRef)(nil),                      // 214: remoteagent.core.v1.ScheduleTaskRef
-	(*ScheduleMarkReadAction)(nil),               // 215: remoteagent.core.v1.ScheduleMarkReadAction
-	(*ScheduleTaskBoolAction)(nil),               // 216: remoteagent.core.v1.ScheduleTaskBoolAction
-	(*ScheduleTaskStringAction)(nil),             // 217: remoteagent.core.v1.ScheduleTaskStringAction
-	(*ScheduleOperateAction)(nil),                // 218: remoteagent.core.v1.ScheduleOperateAction
-	(*ScheduleMutationRef)(nil),                  // 219: remoteagent.core.v1.ScheduleMutationRef
-	(*ScheduleFormOpenAction)(nil),               // 220: remoteagent.core.v1.ScheduleFormOpenAction
-	(*ScheduleFormBoolAction)(nil),               // 221: remoteagent.core.v1.ScheduleFormBoolAction
-	(*ScheduleFormStringAction)(nil),             // 222: remoteagent.core.v1.ScheduleFormStringAction
-	(*ScheduleFormSelectProjectAction)(nil),      // 223: remoteagent.core.v1.ScheduleFormSelectProjectAction
-	(*ScheduleFormSelectAgentAction)(nil),        // 224: remoteagent.core.v1.ScheduleFormSelectAgentAction
-	(*ScheduleFormSelectModelAction)(nil),        // 225: remoteagent.core.v1.ScheduleFormSelectModelAction
-	(*ScheduleFormUpdateTimingAction)(nil),       // 226: remoteagent.core.v1.ScheduleFormUpdateTimingAction
-	(*TransportConfigEvent)(nil),                 // 227: remoteagent.core.v1.TransportConfigEvent
-	(*DirectSignalReceivedEvent)(nil),            // 228: remoteagent.core.v1.DirectSignalReceivedEvent
-	(*DirectSignalDeliveryEvent)(nil),            // 229: remoteagent.core.v1.DirectSignalDeliveryEvent
-	(*DirectPcCreatedEvent)(nil),                 // 230: remoteagent.core.v1.DirectPcCreatedEvent
-	(*DirectPcDescriptionEvent)(nil),             // 231: remoteagent.core.v1.DirectPcDescriptionEvent
-	(*DirectPcRemoteSetEvent)(nil),               // 232: remoteagent.core.v1.DirectPcRemoteSetEvent
-	(*DirectPcCandidatesAddedEvent)(nil),         // 233: remoteagent.core.v1.DirectPcCandidatesAddedEvent
-	(*DirectPcLocalCandidateEvent)(nil),          // 234: remoteagent.core.v1.DirectPcLocalCandidateEvent
-	(*DirectPcStateEvent)(nil),                   // 235: remoteagent.core.v1.DirectPcStateEvent
-	(*DirectPcStunErrorEvent)(nil),               // 236: remoteagent.core.v1.DirectPcStunErrorEvent
-	(*DirectPcClosedEvent)(nil),                  // 237: remoteagent.core.v1.DirectPcClosedEvent
-	(*DirectDcStateEvent)(nil),                   // 238: remoteagent.core.v1.DirectDcStateEvent
-	(*DirectDcStatsEvent)(nil),                   // 239: remoteagent.core.v1.DirectDcStatsEvent
-	(*DirectRetryNowAction)(nil),                 // 240: remoteagent.core.v1.DirectRetryNowAction
-	(*DirectRefreshDiagnosticsAction)(nil),       // 241: remoteagent.core.v1.DirectRefreshDiagnosticsAction
-	(*TerminalStreamEvent)(nil),                  // 242: remoteagent.core.v1.TerminalStreamEvent
-	(*DirectPreferencesLoadedEvent)(nil),         // 243: remoteagent.core.v1.DirectPreferencesLoadedEvent
-	(*TerminalHistoryEvent)(nil),                 // 244: remoteagent.core.v1.TerminalHistoryEvent
-	(*DirectPcProbeReceivedEvent)(nil),           // 245: remoteagent.core.v1.DirectPcProbeReceivedEvent
-	(*RelayRpcResultEvent)(nil),                  // 246: remoteagent.core.v1.RelayRpcResultEvent
-	(*StreamRawFrameEvent)(nil),                  // 247: remoteagent.core.v1.StreamRawFrameEvent
-	(*RefreshDevicesAction)(nil),                 // 248: remoteagent.core.v1.RefreshDevicesAction
-	(*PushRpcAction)(nil),                        // 249: remoteagent.core.v1.PushRpcAction
-	(*SessionFetchImageAction)(nil),              // 250: remoteagent.core.v1.SessionFetchImageAction
-	(*TerminalOpenAction)(nil),                   // 251: remoteagent.core.v1.TerminalOpenAction
-	(*TerminalCloseAction)(nil),                  // 252: remoteagent.core.v1.TerminalCloseAction
-	(*TerminalSocketEvent)(nil),                  // 253: remoteagent.core.v1.TerminalSocketEvent
-	(*TerminalInboundBytesEvent)(nil),            // 254: remoteagent.core.v1.TerminalInboundBytesEvent
-	(*TerminalInputAction)(nil),                  // 255: remoteagent.core.v1.TerminalInputAction
-	(*TerminalConfirmRebuildAction)(nil),         // 256: remoteagent.core.v1.TerminalConfirmRebuildAction
-	(*SecurityConfigEvent)(nil),                  // 257: remoteagent.core.v1.SecurityConfigEvent
-	(*SecurityKeySignedEvent)(nil),               // 258: remoteagent.core.v1.SecurityKeySignedEvent
-	(*SecurityKeyAgreedEvent)(nil),               // 259: remoteagent.core.v1.SecurityKeyAgreedEvent
-	(*SecurityCryptoBatchDoneEvent)(nil),         // 260: remoteagent.core.v1.SecurityCryptoBatchDoneEvent
-	(*SeedDemoWorldEvent)(nil),                   // 261: remoteagent.core.v1.SeedDemoWorldEvent
-	(*SecurityKeyGeneratedEvent)(nil),            // 262: remoteagent.core.v1.SecurityKeyGeneratedEvent
-	(*SecurityKeyEncapsulatedEvent)(nil),         // 263: remoteagent.core.v1.SecurityKeyEncapsulatedEvent
-	(*SecurityStorageResultEvent)(nil),           // 264: remoteagent.core.v1.SecurityStorageResultEvent
-	(*SecurityForegroundEvent)(nil),              // 265: remoteagent.core.v1.SecurityForegroundEvent
-	(*SecurityWorkflowActionEvent)(nil),          // 266: remoteagent.core.v1.SecurityWorkflowActionEvent
-	(*SecurityOpenNotifyEvent)(nil),              // 267: remoteagent.core.v1.SecurityOpenNotifyEvent
-	(*ClientInitEvent)(nil),                      // 268: remoteagent.core.v1.ClientInitEvent
-	(*StoragePersistResultEvent)(nil),            // 269: remoteagent.core.v1.StoragePersistResultEvent
-	(*PushUnregisteredEvent)(nil),                // 270: remoteagent.core.v1.PushUnregisteredEvent
-	(*AccountCachesClearedEvent)(nil),            // 271: remoteagent.core.v1.AccountCachesClearedEvent
-	(*AppRootRetryBootstrapAction)(nil),          // 272: remoteagent.core.v1.AppRootRetryBootstrapAction
-	(*AppRootVerifyPendingOpAction)(nil),         // 273: remoteagent.core.v1.AppRootVerifyPendingOpAction
-	(*AppRootDismissUpgradeNoticeAction)(nil),    // 274: remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
-	(*OnboardingSetModeAction)(nil),              // 275: remoteagent.core.v1.OnboardingSetModeAction
-	(*OnboardingCreateEditAction)(nil),           // 276: remoteagent.core.v1.OnboardingCreateEditAction
-	(*OnboardingCreateSubmitAction)(nil),         // 277: remoteagent.core.v1.OnboardingCreateSubmitAction
-	(*OnboardingJoinEditAction)(nil),             // 278: remoteagent.core.v1.OnboardingJoinEditAction
-	(*OnboardingJoinSubmitAction)(nil),           // 279: remoteagent.core.v1.OnboardingJoinSubmitAction
-	(*OnboardingJoinConfirmSasAction)(nil),       // 280: remoteagent.core.v1.OnboardingJoinConfirmSasAction
-	(*OnboardingJoinCancelAction)(nil),           // 281: remoteagent.core.v1.OnboardingJoinCancelAction
-	(*OnboardingJoinBannerAction)(nil),           // 282: remoteagent.core.v1.OnboardingJoinBannerAction
-	(*OnboardingRecoveryEditAction)(nil),         // 283: remoteagent.core.v1.OnboardingRecoveryEditAction
-	(*OnboardingRecoveryAction)(nil),             // 284: remoteagent.core.v1.OnboardingRecoveryAction
-	(*AddDeviceOpenAction)(nil),                  // 285: remoteagent.core.v1.AddDeviceOpenAction
-	(*AddDeviceCloseAction)(nil),                 // 286: remoteagent.core.v1.AddDeviceCloseAction
-	(*AddDeviceAction)(nil),                      // 287: remoteagent.core.v1.AddDeviceAction
-	(*AccountSecurityOpenAction)(nil),            // 288: remoteagent.core.v1.AccountSecurityOpenAction
-	(*AccountSecurityAction)(nil),                // 289: remoteagent.core.v1.AccountSecurityAction
-	(*AccountSecurityCloseAction)(nil),           // 290: remoteagent.core.v1.AccountSecurityCloseAction
-	(*HandoffAction)(nil),                        // 291: remoteagent.core.v1.HandoffAction
-	(*ExternalLogoutEvent)(nil),                  // 292: remoteagent.core.v1.ExternalLogoutEvent
-	(*ExitRequestAction)(nil),                    // 293: remoteagent.core.v1.ExitRequestAction
-	(*ExitConfirmAction)(nil),                    // 294: remoteagent.core.v1.ExitConfirmAction
-	(*CacheWriteStoredEvents)(nil),               // 295: remoteagent.core.v1.CacheWriteStoredEvents
-	(CommandRouteLeg)(0),                         // 296: remoteagent.core.v1.CommandRouteLeg
-	(*RelayRpcEffect)(nil),                       // 297: remoteagent.core.v1.RelayRpcEffect
-	(*RelayRpcCancelEffect)(nil),                 // 298: remoteagent.core.v1.RelayRpcCancelEffect
-	(*PushRpcResultEffect)(nil),                  // 299: remoteagent.core.v1.PushRpcResultEffect
-	(*SessionImageLoadedEffect)(nil),             // 300: remoteagent.core.v1.SessionImageLoadedEffect
-	(*TerminalOpenSocketEffect)(nil),             // 301: remoteagent.core.v1.TerminalOpenSocketEffect
-	(*TerminalCloseSocketEffect)(nil),            // 302: remoteagent.core.v1.TerminalCloseSocketEffect
-	(*TerminalDeliverOutputEffect)(nil),          // 303: remoteagent.core.v1.TerminalDeliverOutputEffect
-	(*TerminalStateChangedEffect)(nil),           // 304: remoteagent.core.v1.TerminalStateChangedEffect
-	(*ScheduleMachinePollEffect)(nil),            // 305: remoteagent.core.v1.ScheduleMachinePollEffect
-	(*DirectPreferenceEffect)(nil),               // 306: remoteagent.core.v1.DirectPreferenceEffect
-	(*RenameClientEffect)(nil),                   // 307: remoteagent.core.v1.RenameClientEffect
-	(*CheckUpdatesEffect)(nil),                   // 308: remoteagent.core.v1.CheckUpdatesEffect
-	(*PersistClientPrefsEffect)(nil),             // 309: remoteagent.core.v1.PersistClientPrefsEffect
-	(*PrepareCleanupSessionEffect)(nil),          // 310: remoteagent.core.v1.PrepareCleanupSessionEffect
-	(*UsageCacheWriteEffect)(nil),                // 311: remoteagent.core.v1.UsageCacheWriteEffect
-	(*WatchedSessionsEffect)(nil),                // 312: remoteagent.core.v1.WatchedSessionsEffect
-	(*UsageCacheRequestEffect)(nil),              // 313: remoteagent.core.v1.UsageCacheRequestEffect
-	(*SyncPushSubscriptionEffect)(nil),           // 314: remoteagent.core.v1.SyncPushSubscriptionEffect
-	(*DraftStorageListEffect)(nil),               // 315: remoteagent.core.v1.DraftStorageListEffect
-	(*DraftStorageReadEffect)(nil),               // 316: remoteagent.core.v1.DraftStorageReadEffect
-	(*DraftStorageWriteEffect)(nil),              // 317: remoteagent.core.v1.DraftStorageWriteEffect
-	(*DraftStorageDeleteEffect)(nil),             // 318: remoteagent.core.v1.DraftStorageDeleteEffect
-	(*DraftStorageClearAllEffect)(nil),           // 319: remoteagent.core.v1.DraftStorageClearAllEffect
-	(*AttachmentPrepareImageEffect)(nil),         // 320: remoteagent.core.v1.AttachmentPrepareImageEffect
-	(*AttachmentHashFileEffect)(nil),             // 321: remoteagent.core.v1.AttachmentHashFileEffect
-	(*AttachmentReadChunkEffect)(nil),            // 322: remoteagent.core.v1.AttachmentReadChunkEffect
-	(*AttachmentReleaseLocalEffect)(nil),         // 323: remoteagent.core.v1.AttachmentReleaseLocalEffect
-	(*ScheduleWriteCacheEffect)(nil),             // 324: remoteagent.core.v1.ScheduleWriteCacheEffect
-	(*SessionRestoreComposerEffect)(nil),         // 325: remoteagent.core.v1.SessionRestoreComposerEffect
-	(*SharedFileScanLocalEffect)(nil),            // 326: remoteagent.core.v1.SharedFileScanLocalEffect
-	(*SharedFileInspectDiskEffect)(nil),          // 327: remoteagent.core.v1.SharedFileInspectDiskEffect
-	(*SharedFileWriteChunkEffect)(nil),           // 328: remoteagent.core.v1.SharedFileWriteChunkEffect
-	(*SharedFileVerifyAndCommitEffect)(nil),      // 329: remoteagent.core.v1.SharedFileVerifyAndCommitEffect
-	(*SharedFileDeletePartialEffect)(nil),        // 330: remoteagent.core.v1.SharedFileDeletePartialEffect
-	(*SharedFileDeleteLocalEffect)(nil),          // 331: remoteagent.core.v1.SharedFileDeleteLocalEffect
-	(*SharedFileDeleteSessionEffect)(nil),        // 332: remoteagent.core.v1.SharedFileDeleteSessionEffect
-	(*SharedFileClearAllEffect)(nil),             // 333: remoteagent.core.v1.SharedFileClearAllEffect
-	(*SharedFileCompletedEffect)(nil),            // 334: remoteagent.core.v1.SharedFileCompletedEffect
-	(*ScheduleReadCacheEffect)(nil),              // 335: remoteagent.core.v1.ScheduleReadCacheEffect
-	(*ScheduleDeleteCacheEffect)(nil),            // 336: remoteagent.core.v1.ScheduleDeleteCacheEffect
-	(*ScheduleLoadSeenEffect)(nil),               // 337: remoteagent.core.v1.ScheduleLoadSeenEffect
-	(*ScheduleSaveSeenEffect)(nil),               // 338: remoteagent.core.v1.ScheduleSaveSeenEffect
-	(*ScheduleDismissNotificationsEffect)(nil),   // 339: remoteagent.core.v1.ScheduleDismissNotificationsEffect
-	(*ScheduleNavigateEffect)(nil),               // 340: remoteagent.core.v1.ScheduleNavigateEffect
-	(*DirectSignalSendEffect)(nil),               // 341: remoteagent.core.v1.DirectSignalSendEffect
-	(*DirectPcCreateEffect)(nil),                 // 342: remoteagent.core.v1.DirectPcCreateEffect
-	(*DirectPcDescribeEffect)(nil),               // 343: remoteagent.core.v1.DirectPcDescribeEffect
-	(*DirectPcSetRemoteEffect)(nil),              // 344: remoteagent.core.v1.DirectPcSetRemoteEffect
-	(*DirectPcAddCandidatesEffect)(nil),          // 345: remoteagent.core.v1.DirectPcAddCandidatesEffect
-	(*DirectPcConfirmEffect)(nil),                // 346: remoteagent.core.v1.DirectPcConfirmEffect
-	(*DirectPcCloseEffect)(nil),                  // 347: remoteagent.core.v1.DirectPcCloseEffect
-	(*DirectDcReadStatsEffect)(nil),              // 348: remoteagent.core.v1.DirectDcReadStatsEffect
-	(*TerminalReopenEffect)(nil),                 // 349: remoteagent.core.v1.TerminalReopenEffect
-	(*DirectRetryNowResultEffect)(nil),           // 350: remoteagent.core.v1.DirectRetryNowResultEffect
-	(*TerminalHistorySendRequestEffect)(nil),     // 351: remoteagent.core.v1.TerminalHistorySendRequestEffect
-	(*TerminalHistoryUpdatedEffect)(nil),         // 352: remoteagent.core.v1.TerminalHistoryUpdatedEffect
-	(*DirectPcSendProbeEffect)(nil),              // 353: remoteagent.core.v1.DirectPcSendProbeEffect
-	(*TerminalDirectSendEffect)(nil),             // 354: remoteagent.core.v1.TerminalDirectSendEffect
-	(*SecurityKeySignEffect)(nil),                // 355: remoteagent.core.v1.SecurityKeySignEffect
-	(*SecurityKeyAgreeEffect)(nil),               // 356: remoteagent.core.v1.SecurityKeyAgreeEffect
-	(*SecurityCryptoBatchEffect)(nil),            // 357: remoteagent.core.v1.SecurityCryptoBatchEffect
-	(*SecurityKeyGenerateEffect)(nil),            // 358: remoteagent.core.v1.SecurityKeyGenerateEffect
-	(*SecurityKeyEncapsulateEffect)(nil),         // 359: remoteagent.core.v1.SecurityKeyEncapsulateEffect
-	(*SecurityKeyDiscardEffect)(nil),             // 360: remoteagent.core.v1.SecurityKeyDiscardEffect
-	(*SecurityStorageEffect)(nil),                // 361: remoteagent.core.v1.SecurityStorageEffect
-	(*SecurityWorkflowResultEffect)(nil),         // 362: remoteagent.core.v1.SecurityWorkflowResultEffect
-	(*SecurityStatusChangedEffect)(nil),          // 363: remoteagent.core.v1.SecurityStatusChangedEffect
-	(*SecurityNotifyOpenedEffect)(nil),           // 364: remoteagent.core.v1.SecurityNotifyOpenedEffect
-	(*SecurityTokenUpdatedEffect)(nil),           // 365: remoteagent.core.v1.SecurityTokenUpdatedEffect
-	(*RequestStoragePersistEffect)(nil),          // 366: remoteagent.core.v1.RequestStoragePersistEffect
-	(*UnregisterPushOnExitEffect)(nil),           // 367: remoteagent.core.v1.UnregisterPushOnExitEffect
-	(*ClearAccountCachesEffect)(nil),             // 368: remoteagent.core.v1.ClearAccountCachesEffect
-	(*AccountRuntimeChangedEffect)(nil),          // 369: remoteagent.core.v1.AccountRuntimeChangedEffect
-	(*DismissUpgradeNoticeEffect)(nil),           // 370: remoteagent.core.v1.DismissUpgradeNoticeEffect
-	(*PersistLastServerEffect)(nil),              // 371: remoteagent.core.v1.PersistLastServerEffect
+	(*LifecycleEvent)(nil),                       // 45: remoteagent.core.v1.LifecycleEvent
+	(*NavigationEvent)(nil),                      // 46: remoteagent.core.v1.NavigationEvent
+	(*SessionEvent)(nil),                         // 47: remoteagent.core.v1.SessionEvent
+	(*MediaEvent)(nil),                           // 48: remoteagent.core.v1.MediaEvent
+	(*ScheduleEvent)(nil),                        // 49: remoteagent.core.v1.ScheduleEvent
+	(*SettingsEvent)(nil),                        // 50: remoteagent.core.v1.SettingsEvent
+	(*TransportEvent)(nil),                       // 51: remoteagent.core.v1.TransportEvent
+	(*SecurityEvent)(nil),                        // 52: remoteagent.core.v1.SecurityEvent
+	(*Event)(nil),                                // 53: remoteagent.core.v1.Event
+	(*RenderEffect)(nil),                         // 54: remoteagent.core.v1.RenderEffect
+	(*OpenStreamEffect)(nil),                     // 55: remoteagent.core.v1.OpenStreamEffect
+	(*CloseStreamEffect)(nil),                    // 56: remoteagent.core.v1.CloseStreamEffect
+	(*ScheduleTimerEffect)(nil),                  // 57: remoteagent.core.v1.ScheduleTimerEffect
+	(*CancelTimerEffect)(nil),                    // 58: remoteagent.core.v1.CancelTimerEffect
+	(*CacheReadBootstrap)(nil),                   // 59: remoteagent.core.v1.CacheReadBootstrap
+	(*CacheReadEvents)(nil),                      // 60: remoteagent.core.v1.CacheReadEvents
+	(*CacheReadEffect)(nil),                      // 61: remoteagent.core.v1.CacheReadEffect
+	(*CacheSessionOpen)(nil),                     // 62: remoteagent.core.v1.CacheSessionOpen
+	(*CacheWriteEffect)(nil),                     // 63: remoteagent.core.v1.CacheWriteEffect
+	(*CacheDeleteEffect)(nil),                    // 64: remoteagent.core.v1.CacheDeleteEffect
+	(*DispatchCommandEffect)(nil),                // 65: remoteagent.core.v1.DispatchCommandEffect
+	(*CancelDispatchEffect)(nil),                 // 66: remoteagent.core.v1.CancelDispatchEffect
+	(*SaveHomeScopeEffect)(nil),                  // 67: remoteagent.core.v1.SaveHomeScopeEffect
+	(*NavigateEffect)(nil),                       // 68: remoteagent.core.v1.NavigateEffect
+	(*RequestEntropyEffect)(nil),                 // 69: remoteagent.core.v1.RequestEntropyEffect
+	(*LifecycleEffect)(nil),                      // 70: remoteagent.core.v1.LifecycleEffect
+	(*StorageEffect)(nil),                        // 71: remoteagent.core.v1.StorageEffect
+	(*MediaEffect)(nil),                          // 72: remoteagent.core.v1.MediaEffect
+	(*TransportEffect)(nil),                      // 73: remoteagent.core.v1.TransportEffect
+	(*SecurityEffect)(nil),                       // 74: remoteagent.core.v1.SecurityEffect
+	(*Effect)(nil),                               // 75: remoteagent.core.v1.Effect
+	(*EffectBatch)(nil),                          // 76: remoteagent.core.v1.EffectBatch
+	(*SettingsScreenRequest)(nil),                // 77: remoteagent.core.v1.SettingsScreenRequest
+	(*MachineStatusScreenRequest)(nil),           // 78: remoteagent.core.v1.MachineStatusScreenRequest
+	(*MachineSettingsScreenRequest)(nil),         // 79: remoteagent.core.v1.MachineSettingsScreenRequest
+	(*QuotaScreenRequest)(nil),                   // 80: remoteagent.core.v1.QuotaScreenRequest
+	(*DevicesScreenRequest)(nil),                 // 81: remoteagent.core.v1.DevicesScreenRequest
+	(*ClientDetailScreenRequest)(nil),            // 82: remoteagent.core.v1.ClientDetailScreenRequest
+	(*UsageScreenRequest)(nil),                   // 83: remoteagent.core.v1.UsageScreenRequest
+	(*DirectDiagnosticsScreenRequest)(nil),       // 84: remoteagent.core.v1.DirectDiagnosticsScreenRequest
+	(*AttachmentEvalScreenRequest)(nil),          // 85: remoteagent.core.v1.AttachmentEvalScreenRequest
+	(*AttachmentDraftScreenRequest)(nil),         // 86: remoteagent.core.v1.AttachmentDraftScreenRequest
+	(*ConnectionScreenRequest)(nil),              // 87: remoteagent.core.v1.ConnectionScreenRequest
+	(*SessionScreenRequest)(nil),                 // 88: remoteagent.core.v1.SessionScreenRequest
+	(*SchedulesScreenRequest)(nil),               // 89: remoteagent.core.v1.SchedulesScreenRequest
+	(*ScheduleDetailScreenRequest)(nil),          // 90: remoteagent.core.v1.ScheduleDetailScreenRequest
+	(*ScheduleFormScreenRequest)(nil),            // 91: remoteagent.core.v1.ScheduleFormScreenRequest
+	(*ScheduleSessionStripScreenRequest)(nil),    // 92: remoteagent.core.v1.ScheduleSessionStripScreenRequest
+	(*AppRootScreenRequest)(nil),                 // 93: remoteagent.core.v1.AppRootScreenRequest
+	(*OnboardingScreenRequest)(nil),              // 94: remoteagent.core.v1.OnboardingScreenRequest
+	(*AddDeviceScreenRequest)(nil),               // 95: remoteagent.core.v1.AddDeviceScreenRequest
+	(*AccountSecurityScreenRequest)(nil),         // 96: remoteagent.core.v1.AccountSecurityScreenRequest
+	(*HandoffScreenRequest)(nil),                 // 97: remoteagent.core.v1.HandoffScreenRequest
+	(*ExitConfirmScreenRequest)(nil),             // 98: remoteagent.core.v1.ExitConfirmScreenRequest
+	(*HomeViewModel)(nil),                        // 99: remoteagent.core.v1.HomeViewModel
+	(*ProjectViewModel)(nil),                     // 100: remoteagent.core.v1.ProjectViewModel
+	(*NewSessionViewModel)(nil),                  // 101: remoteagent.core.v1.NewSessionViewModel
+	(*SettingsViewModel)(nil),                    // 102: remoteagent.core.v1.SettingsViewModel
+	(*MachineStatusViewModel)(nil),               // 103: remoteagent.core.v1.MachineStatusViewModel
+	(*MachineSettingsViewModel)(nil),             // 104: remoteagent.core.v1.MachineSettingsViewModel
+	(*QuotaViewModel)(nil),                       // 105: remoteagent.core.v1.QuotaViewModel
+	(*DevicesViewModel)(nil),                     // 106: remoteagent.core.v1.DevicesViewModel
+	(*ClientDetailViewModel)(nil),                // 107: remoteagent.core.v1.ClientDetailViewModel
+	(*UsageViewModel)(nil),                       // 108: remoteagent.core.v1.UsageViewModel
+	(*DirectDiagnosticsViewModel)(nil),           // 109: remoteagent.core.v1.DirectDiagnosticsViewModel
+	(*AttachmentEvalViewModel)(nil),              // 110: remoteagent.core.v1.AttachmentEvalViewModel
+	(*AttachmentDraftViewModel)(nil),             // 111: remoteagent.core.v1.AttachmentDraftViewModel
+	(*ConnectionViewModel)(nil),                  // 112: remoteagent.core.v1.ConnectionViewModel
+	(*SessionViewModel)(nil),                     // 113: remoteagent.core.v1.SessionViewModel
+	(*SchedulesViewModel)(nil),                   // 114: remoteagent.core.v1.SchedulesViewModel
+	(*ScheduleDetailViewModel)(nil),              // 115: remoteagent.core.v1.ScheduleDetailViewModel
+	(*ScheduleFormViewModel)(nil),                // 116: remoteagent.core.v1.ScheduleFormViewModel
+	(*ScheduleSessionStripViewModel)(nil),        // 117: remoteagent.core.v1.ScheduleSessionStripViewModel
+	(*AppRootViewModel)(nil),                     // 118: remoteagent.core.v1.AppRootViewModel
+	(*OnboardingViewModel)(nil),                  // 119: remoteagent.core.v1.OnboardingViewModel
+	(*AddDeviceViewModel)(nil),                   // 120: remoteagent.core.v1.AddDeviceViewModel
+	(*AccountSecurityViewModel)(nil),             // 121: remoteagent.core.v1.AccountSecurityViewModel
+	(*HandoffViewModel)(nil),                     // 122: remoteagent.core.v1.HandoffViewModel
+	(*ExitConfirmView)(nil),                      // 123: remoteagent.core.v1.ExitConfirmView
+	(v1.Agent)(0),                                // 124: remoteagent.v1.Agent
+	(v1.ApprovalMode)(0),                         // 125: remoteagent.v1.ApprovalMode
+	(*ResolveNotificationTapAction)(nil),         // 126: remoteagent.core.v1.ResolveNotificationTapAction
+	(*HomeResolveApprovalAction)(nil),            // 127: remoteagent.core.v1.HomeResolveApprovalAction
+	(*HomeEditApprovalDenyAction)(nil),           // 128: remoteagent.core.v1.HomeEditApprovalDenyAction
+	(*HomeAnswerQuestionAction)(nil),             // 129: remoteagent.core.v1.HomeAnswerQuestionAction
+	(*HomeRetryAttentionAction)(nil),             // 130: remoteagent.core.v1.HomeRetryAttentionAction
+	(*HomeAbandonAttentionAction)(nil),           // 131: remoteagent.core.v1.HomeAbandonAttentionAction
+	(*SessionSlotAction)(nil),                    // 132: remoteagent.core.v1.SessionSlotAction
+	(*SessionOpenAction)(nil),                    // 133: remoteagent.core.v1.SessionOpenAction
+	(*SessionQuestionStepAction)(nil),            // 134: remoteagent.core.v1.SessionQuestionStepAction
+	(*SessionRefreshHistoryAction)(nil),          // 135: remoteagent.core.v1.SessionRefreshHistoryAction
+	(*SessionTrayItemAction)(nil),                // 136: remoteagent.core.v1.SessionTrayItemAction
+	(*SessionTraySessionAction)(nil),             // 137: remoteagent.core.v1.SessionTraySessionAction
+	(*SessionRetryLoadAction)(nil),               // 138: remoteagent.core.v1.SessionRetryLoadAction
+	(*SessionImageViewerOpenAction)(nil),         // 139: remoteagent.core.v1.SessionImageViewerOpenAction
+	(*SessionImageViewerNavigateAction)(nil),     // 140: remoteagent.core.v1.SessionImageViewerNavigateAction
+	(*SessionImageViewerCloseAction)(nil),        // 141: remoteagent.core.v1.SessionImageViewerCloseAction
+	(*SessionEditApprovalDenyAction)(nil),        // 142: remoteagent.core.v1.SessionEditApprovalDenyAction
+	(*SessionResolveApprovalAction)(nil),         // 143: remoteagent.core.v1.SessionResolveApprovalAction
+	(*SessionToggleQuestionOptionAction)(nil),    // 144: remoteagent.core.v1.SessionToggleQuestionOptionAction
+	(*SessionAnswerQuestionAction)(nil),          // 145: remoteagent.core.v1.SessionAnswerQuestionAction
+	(*SessionAnswerPlanAction)(nil),              // 146: remoteagent.core.v1.SessionAnswerPlanAction
+	(*SessionSimpleCommandAction)(nil),           // 147: remoteagent.core.v1.SessionSimpleCommandAction
+	(*SessionRenameAction)(nil),                  // 148: remoteagent.core.v1.SessionRenameAction
+	(*SessionSetApprovalModeAction)(nil),         // 149: remoteagent.core.v1.SessionSetApprovalModeAction
+	(*SessionSetModelAction)(nil),                // 150: remoteagent.core.v1.SessionSetModelAction
+	(*SessionRetryCommandAction)(nil),            // 151: remoteagent.core.v1.SessionRetryCommandAction
+	(*SessionFetchImageAction)(nil),              // 152: remoteagent.core.v1.SessionFetchImageAction
+	(*SharedFileConfigEvent)(nil),                // 153: remoteagent.core.v1.SharedFileConfigEvent
+	(*SharedFileLocalScannedEvent)(nil),          // 154: remoteagent.core.v1.SharedFileLocalScannedEvent
+	(*SharedFileStartDownloadAction)(nil),        // 155: remoteagent.core.v1.SharedFileStartDownloadAction
+	(*SharedFilePauseDownloadAction)(nil),        // 156: remoteagent.core.v1.SharedFilePauseDownloadAction
+	(*SharedFileCancelDownloadAction)(nil),       // 157: remoteagent.core.v1.SharedFileCancelDownloadAction
+	(*SharedFileDeleteLocalAction)(nil),          // 158: remoteagent.core.v1.SharedFileDeleteLocalAction
+	(*SharedFileSetVisibleSessionAction)(nil),    // 159: remoteagent.core.v1.SharedFileSetVisibleSessionAction
+	(*SharedFileForgetSessionAction)(nil),        // 160: remoteagent.core.v1.SharedFileForgetSessionAction
+	(*SharedFileDurationProbedEvent)(nil),        // 161: remoteagent.core.v1.SharedFileDurationProbedEvent
+	(*SharedFileLocalMissingEvent)(nil),          // 162: remoteagent.core.v1.SharedFileLocalMissingEvent
+	(*SharedFileClearAllAction)(nil),             // 163: remoteagent.core.v1.SharedFileClearAllAction
+	(*SharedFileDiskInspectedEvent)(nil),         // 164: remoteagent.core.v1.SharedFileDiskInspectedEvent
+	(*SharedFileWriteChunkResultEvent)(nil),      // 165: remoteagent.core.v1.SharedFileWriteChunkResultEvent
+	(*SharedFileVerifyAndCommitResultEvent)(nil), // 166: remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
+	(*AttachmentConfigEvent)(nil),                // 167: remoteagent.core.v1.AttachmentConfigEvent
+	(*DraftStorageListedEvent)(nil),              // 168: remoteagent.core.v1.DraftStorageListedEvent
+	(*DraftStorageReadResultEvent)(nil),          // 169: remoteagent.core.v1.DraftStorageReadResultEvent
+	(*DraftStorageWriteResultEvent)(nil),         // 170: remoteagent.core.v1.DraftStorageWriteResultEvent
+	(*DraftOpenAction)(nil),                      // 171: remoteagent.core.v1.DraftOpenAction
+	(*DraftSetTextAction)(nil),                   // 172: remoteagent.core.v1.DraftSetTextAction
+	(*DraftSetTargetMachineAction)(nil),          // 173: remoteagent.core.v1.DraftSetTargetMachineAction
+	(*DraftReserveSlotsAction)(nil),              // 174: remoteagent.core.v1.DraftReserveSlotsAction
+	(*DraftReleaseSlotsAction)(nil),              // 175: remoteagent.core.v1.DraftReleaseSlotsAction
+	(*DraftAddItemsAction)(nil),                  // 176: remoteagent.core.v1.DraftAddItemsAction
+	(*DraftRemoveItemAction)(nil),                // 177: remoteagent.core.v1.DraftRemoveItemAction
+	(*DraftRetryItemAction)(nil),                 // 178: remoteagent.core.v1.DraftRetryItemAction
+	(*DraftSetOriginalAction)(nil),               // 179: remoteagent.core.v1.DraftSetOriginalAction
+	(*DraftClearAction)(nil),                     // 180: remoteagent.core.v1.DraftClearAction
+	(*DraftForgetSessionAction)(nil),             // 181: remoteagent.core.v1.DraftForgetSessionAction
+	(*DraftClearAllAction)(nil),                  // 182: remoteagent.core.v1.DraftClearAllAction
+	(*DraftDismissNoticeAction)(nil),             // 183: remoteagent.core.v1.DraftDismissNoticeAction
+	(*AttachmentPauseUploadAction)(nil),          // 184: remoteagent.core.v1.AttachmentPauseUploadAction
+	(*AttachmentResumeUploadAction)(nil),         // 185: remoteagent.core.v1.AttachmentResumeUploadAction
+	(*AttachmentPrepareImageResultEvent)(nil),    // 186: remoteagent.core.v1.AttachmentPrepareImageResultEvent
+	(*AttachmentHashFileResultEvent)(nil),        // 187: remoteagent.core.v1.AttachmentHashFileResultEvent
+	(*AttachmentReadChunkResultEvent)(nil),       // 188: remoteagent.core.v1.AttachmentReadChunkResultEvent
+	(*DraftSendSessionAction)(nil),               // 189: remoteagent.core.v1.DraftSendSessionAction
+	(*DraftPutBackInputAction)(nil),              // 190: remoteagent.core.v1.DraftPutBackInputAction
+	(*DraftImageViewerOpenAction)(nil),           // 191: remoteagent.core.v1.DraftImageViewerOpenAction
+	(*DraftImageViewerNavigateAction)(nil),       // 192: remoteagent.core.v1.DraftImageViewerNavigateAction
+	(*DraftImageViewerCloseAction)(nil),          // 193: remoteagent.core.v1.DraftImageViewerCloseAction
+	(*DraftAppendTextAction)(nil),                // 194: remoteagent.core.v1.DraftAppendTextAction
+	(*ScheduleCacheLoadedEvent)(nil),             // 195: remoteagent.core.v1.ScheduleCacheLoadedEvent
+	(*ScheduleCacheWrittenEvent)(nil),            // 196: remoteagent.core.v1.ScheduleCacheWrittenEvent
+	(*ScheduleSeenLoadedEvent)(nil),              // 197: remoteagent.core.v1.ScheduleSeenLoadedEvent
+	(*ScheduleLocalContextEvent)(nil),            // 198: remoteagent.core.v1.ScheduleLocalContextEvent
+	(*ScheduleStringAction)(nil),                 // 199: remoteagent.core.v1.ScheduleStringAction
+	(*ScheduleBoolAction)(nil),                   // 200: remoteagent.core.v1.ScheduleBoolAction
+	(*ScheduleTaskRef)(nil),                      // 201: remoteagent.core.v1.ScheduleTaskRef
+	(*ScheduleMarkReadAction)(nil),               // 202: remoteagent.core.v1.ScheduleMarkReadAction
+	(*ScheduleTaskBoolAction)(nil),               // 203: remoteagent.core.v1.ScheduleTaskBoolAction
+	(*ScheduleTaskStringAction)(nil),             // 204: remoteagent.core.v1.ScheduleTaskStringAction
+	(*ScheduleOperateAction)(nil),                // 205: remoteagent.core.v1.ScheduleOperateAction
+	(*ScheduleMutationRef)(nil),                  // 206: remoteagent.core.v1.ScheduleMutationRef
+	(*ScheduleFormOpenAction)(nil),               // 207: remoteagent.core.v1.ScheduleFormOpenAction
+	(*ScheduleFormBoolAction)(nil),               // 208: remoteagent.core.v1.ScheduleFormBoolAction
+	(*ScheduleFormStringAction)(nil),             // 209: remoteagent.core.v1.ScheduleFormStringAction
+	(*ScheduleFormSelectProjectAction)(nil),      // 210: remoteagent.core.v1.ScheduleFormSelectProjectAction
+	(*ScheduleFormSelectAgentAction)(nil),        // 211: remoteagent.core.v1.ScheduleFormSelectAgentAction
+	(*ScheduleFormSelectModelAction)(nil),        // 212: remoteagent.core.v1.ScheduleFormSelectModelAction
+	(*ScheduleFormUpdateTimingAction)(nil),       // 213: remoteagent.core.v1.ScheduleFormUpdateTimingAction
+	(*MachineStatusWatchEvent)(nil),              // 214: remoteagent.core.v1.MachineStatusWatchEvent
+	(*MachineStatusRetryEvent)(nil),              // 215: remoteagent.core.v1.MachineStatusRetryEvent
+	(*MachineStatusTabEvent)(nil),                // 216: remoteagent.core.v1.MachineStatusTabEvent
+	(*MachineStatusScrubEvent)(nil),              // 217: remoteagent.core.v1.MachineStatusScrubEvent
+	(*MachineStatusCleanupEvent)(nil),            // 218: remoteagent.core.v1.MachineStatusCleanupEvent
+	(*MachineStatusPollTickEvent)(nil),           // 219: remoteagent.core.v1.MachineStatusPollTickEvent
+	(*MachineSettingsOpenEvent)(nil),             // 220: remoteagent.core.v1.MachineSettingsOpenEvent
+	(*MachineSettingsSelectAgentEvent)(nil),      // 221: remoteagent.core.v1.MachineSettingsSelectAgentEvent
+	(*UpdateMachineAgentDefaultsEvent)(nil),      // 222: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
+	(*UpdateMachineDaemonSettingsEvent)(nil),     // 223: remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
+	(*UpdateDirectPreferenceEvent)(nil),          // 224: remoteagent.core.v1.UpdateDirectPreferenceEvent
+	(*ToggleMachineAgentEvent)(nil),              // 225: remoteagent.core.v1.ToggleMachineAgentEvent
+	(*UsageScreenOpenEvent)(nil),                 // 226: remoteagent.core.v1.UsageScreenOpenEvent
+	(*UsageScreenRetryEvent)(nil),                // 227: remoteagent.core.v1.UsageScreenRetryEvent
+	(*UsageCacheLoadedEvent)(nil),                // 228: remoteagent.core.v1.UsageCacheLoadedEvent
+	(*UsageScreenSelectSortEvent)(nil),           // 229: remoteagent.core.v1.UsageScreenSelectSortEvent
+	(*UsageScreenSelectSeriesEvent)(nil),         // 230: remoteagent.core.v1.UsageScreenSelectSeriesEvent
+	(*UsageScreenScrubEvent)(nil),                // 231: remoteagent.core.v1.UsageScreenScrubEvent
+	(*UsageCacheWrittenEvent)(nil),               // 232: remoteagent.core.v1.UsageCacheWrittenEvent
+	(*ConnCheckStartEvent)(nil),                  // 233: remoteagent.core.v1.ConnCheckStartEvent
+	(*ConnCheckStopEvent)(nil),                   // 234: remoteagent.core.v1.ConnCheckStopEvent
+	(*ConnCheckStatusEvent)(nil),                 // 235: remoteagent.core.v1.ConnCheckStatusEvent
+	(*UpdateClientNameEvent)(nil),                // 236: remoteagent.core.v1.UpdateClientNameEvent
+	(*SetNotificationPrefEvent)(nil),             // 237: remoteagent.core.v1.SetNotificationPrefEvent
+	(*SetAppearancePrefEvent)(nil),               // 238: remoteagent.core.v1.SetAppearancePrefEvent
+	(*ClientUpdateStateEvent)(nil),               // 239: remoteagent.core.v1.ClientUpdateStateEvent
+	(*CheckForUpdatesEvent)(nil),                 // 240: remoteagent.core.v1.CheckForUpdatesEvent
+	(*StreamRawFrameEvent)(nil),                  // 241: remoteagent.core.v1.StreamRawFrameEvent
+	(*RelayRpcResultEvent)(nil),                  // 242: remoteagent.core.v1.RelayRpcResultEvent
+	(*RefreshDevicesAction)(nil),                 // 243: remoteagent.core.v1.RefreshDevicesAction
+	(*PushRpcAction)(nil),                        // 244: remoteagent.core.v1.PushRpcAction
+	(*TransportConfigEvent)(nil),                 // 245: remoteagent.core.v1.TransportConfigEvent
+	(*DirectPreferencesLoadedEvent)(nil),         // 246: remoteagent.core.v1.DirectPreferencesLoadedEvent
+	(*DirectSignalReceivedEvent)(nil),            // 247: remoteagent.core.v1.DirectSignalReceivedEvent
+	(*DirectSignalDeliveryEvent)(nil),            // 248: remoteagent.core.v1.DirectSignalDeliveryEvent
+	(*DirectPcCreatedEvent)(nil),                 // 249: remoteagent.core.v1.DirectPcCreatedEvent
+	(*DirectPcDescriptionEvent)(nil),             // 250: remoteagent.core.v1.DirectPcDescriptionEvent
+	(*DirectPcRemoteSetEvent)(nil),               // 251: remoteagent.core.v1.DirectPcRemoteSetEvent
+	(*DirectPcCandidatesAddedEvent)(nil),         // 252: remoteagent.core.v1.DirectPcCandidatesAddedEvent
+	(*DirectPcLocalCandidateEvent)(nil),          // 253: remoteagent.core.v1.DirectPcLocalCandidateEvent
+	(*DirectPcStateEvent)(nil),                   // 254: remoteagent.core.v1.DirectPcStateEvent
+	(*DirectPcStunErrorEvent)(nil),               // 255: remoteagent.core.v1.DirectPcStunErrorEvent
+	(*DirectPcClosedEvent)(nil),                  // 256: remoteagent.core.v1.DirectPcClosedEvent
+	(*DirectPcProbeReceivedEvent)(nil),           // 257: remoteagent.core.v1.DirectPcProbeReceivedEvent
+	(*DirectDcStateEvent)(nil),                   // 258: remoteagent.core.v1.DirectDcStateEvent
+	(*DirectDcStatsEvent)(nil),                   // 259: remoteagent.core.v1.DirectDcStatsEvent
+	(*DirectRetryNowAction)(nil),                 // 260: remoteagent.core.v1.DirectRetryNowAction
+	(*DirectRefreshDiagnosticsAction)(nil),       // 261: remoteagent.core.v1.DirectRefreshDiagnosticsAction
+	(*TerminalStreamEvent)(nil),                  // 262: remoteagent.core.v1.TerminalStreamEvent
+	(*TerminalHistoryEvent)(nil),                 // 263: remoteagent.core.v1.TerminalHistoryEvent
+	(*TerminalOpenAction)(nil),                   // 264: remoteagent.core.v1.TerminalOpenAction
+	(*TerminalCloseAction)(nil),                  // 265: remoteagent.core.v1.TerminalCloseAction
+	(*TerminalSocketEvent)(nil),                  // 266: remoteagent.core.v1.TerminalSocketEvent
+	(*TerminalInboundBytesEvent)(nil),            // 267: remoteagent.core.v1.TerminalInboundBytesEvent
+	(*TerminalInputAction)(nil),                  // 268: remoteagent.core.v1.TerminalInputAction
+	(*TerminalConfirmRebuildAction)(nil),         // 269: remoteagent.core.v1.TerminalConfirmRebuildAction
+	(*SecurityConfigEvent)(nil),                  // 270: remoteagent.core.v1.SecurityConfigEvent
+	(*SecurityKeySignedEvent)(nil),               // 271: remoteagent.core.v1.SecurityKeySignedEvent
+	(*SecurityKeyAgreedEvent)(nil),               // 272: remoteagent.core.v1.SecurityKeyAgreedEvent
+	(*SecurityCryptoBatchDoneEvent)(nil),         // 273: remoteagent.core.v1.SecurityCryptoBatchDoneEvent
+	(*SeedDemoWorldEvent)(nil),                   // 274: remoteagent.core.v1.SeedDemoWorldEvent
+	(*SecurityKeyGeneratedEvent)(nil),            // 275: remoteagent.core.v1.SecurityKeyGeneratedEvent
+	(*SecurityKeyEncapsulatedEvent)(nil),         // 276: remoteagent.core.v1.SecurityKeyEncapsulatedEvent
+	(*SecurityStorageResultEvent)(nil),           // 277: remoteagent.core.v1.SecurityStorageResultEvent
+	(*SecurityForegroundEvent)(nil),              // 278: remoteagent.core.v1.SecurityForegroundEvent
+	(*SecurityWorkflowActionEvent)(nil),          // 279: remoteagent.core.v1.SecurityWorkflowActionEvent
+	(*SecurityOpenNotifyEvent)(nil),              // 280: remoteagent.core.v1.SecurityOpenNotifyEvent
+	(*ClientInitEvent)(nil),                      // 281: remoteagent.core.v1.ClientInitEvent
+	(*StoragePersistResultEvent)(nil),            // 282: remoteagent.core.v1.StoragePersistResultEvent
+	(*PushUnregisteredEvent)(nil),                // 283: remoteagent.core.v1.PushUnregisteredEvent
+	(*AccountCachesClearedEvent)(nil),            // 284: remoteagent.core.v1.AccountCachesClearedEvent
+	(*AppRootRetryBootstrapAction)(nil),          // 285: remoteagent.core.v1.AppRootRetryBootstrapAction
+	(*AppRootVerifyPendingOpAction)(nil),         // 286: remoteagent.core.v1.AppRootVerifyPendingOpAction
+	(*AppRootDismissUpgradeNoticeAction)(nil),    // 287: remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
+	(*OnboardingSetModeAction)(nil),              // 288: remoteagent.core.v1.OnboardingSetModeAction
+	(*OnboardingCreateEditAction)(nil),           // 289: remoteagent.core.v1.OnboardingCreateEditAction
+	(*OnboardingCreateSubmitAction)(nil),         // 290: remoteagent.core.v1.OnboardingCreateSubmitAction
+	(*OnboardingJoinEditAction)(nil),             // 291: remoteagent.core.v1.OnboardingJoinEditAction
+	(*OnboardingJoinSubmitAction)(nil),           // 292: remoteagent.core.v1.OnboardingJoinSubmitAction
+	(*OnboardingJoinConfirmSasAction)(nil),       // 293: remoteagent.core.v1.OnboardingJoinConfirmSasAction
+	(*OnboardingJoinCancelAction)(nil),           // 294: remoteagent.core.v1.OnboardingJoinCancelAction
+	(*OnboardingJoinBannerAction)(nil),           // 295: remoteagent.core.v1.OnboardingJoinBannerAction
+	(*OnboardingRecoveryEditAction)(nil),         // 296: remoteagent.core.v1.OnboardingRecoveryEditAction
+	(*OnboardingRecoveryAction)(nil),             // 297: remoteagent.core.v1.OnboardingRecoveryAction
+	(*AddDeviceOpenAction)(nil),                  // 298: remoteagent.core.v1.AddDeviceOpenAction
+	(*AddDeviceCloseAction)(nil),                 // 299: remoteagent.core.v1.AddDeviceCloseAction
+	(*AddDeviceAction)(nil),                      // 300: remoteagent.core.v1.AddDeviceAction
+	(*AccountSecurityOpenAction)(nil),            // 301: remoteagent.core.v1.AccountSecurityOpenAction
+	(*AccountSecurityAction)(nil),                // 302: remoteagent.core.v1.AccountSecurityAction
+	(*AccountSecurityCloseAction)(nil),           // 303: remoteagent.core.v1.AccountSecurityCloseAction
+	(*HandoffAction)(nil),                        // 304: remoteagent.core.v1.HandoffAction
+	(*ExternalLogoutEvent)(nil),                  // 305: remoteagent.core.v1.ExternalLogoutEvent
+	(*ExitRequestAction)(nil),                    // 306: remoteagent.core.v1.ExitRequestAction
+	(*ExitConfirmAction)(nil),                    // 307: remoteagent.core.v1.ExitConfirmAction
+	(*CacheWriteStoredEvents)(nil),               // 308: remoteagent.core.v1.CacheWriteStoredEvents
+	(CommandRouteLeg)(0),                         // 309: remoteagent.core.v1.CommandRouteLeg
+	(*RenameClientEffect)(nil),                   // 310: remoteagent.core.v1.RenameClientEffect
+	(*CheckUpdatesEffect)(nil),                   // 311: remoteagent.core.v1.CheckUpdatesEffect
+	(*PersistClientPrefsEffect)(nil),             // 312: remoteagent.core.v1.PersistClientPrefsEffect
+	(*UsageCacheWriteEffect)(nil),                // 313: remoteagent.core.v1.UsageCacheWriteEffect
+	(*UsageCacheRequestEffect)(nil),              // 314: remoteagent.core.v1.UsageCacheRequestEffect
+	(*SyncPushSubscriptionEffect)(nil),           // 315: remoteagent.core.v1.SyncPushSubscriptionEffect
+	(*ScheduleReadCacheEffect)(nil),              // 316: remoteagent.core.v1.ScheduleReadCacheEffect
+	(*ScheduleWriteCacheEffect)(nil),             // 317: remoteagent.core.v1.ScheduleWriteCacheEffect
+	(*ScheduleDeleteCacheEffect)(nil),            // 318: remoteagent.core.v1.ScheduleDeleteCacheEffect
+	(*ScheduleLoadSeenEffect)(nil),               // 319: remoteagent.core.v1.ScheduleLoadSeenEffect
+	(*ScheduleSaveSeenEffect)(nil),               // 320: remoteagent.core.v1.ScheduleSaveSeenEffect
+	(*ScheduleDismissNotificationsEffect)(nil),   // 321: remoteagent.core.v1.ScheduleDismissNotificationsEffect
+	(*ScheduleNavigateEffect)(nil),               // 322: remoteagent.core.v1.ScheduleNavigateEffect
+	(*SessionImageLoadedEffect)(nil),             // 323: remoteagent.core.v1.SessionImageLoadedEffect
+	(*SessionRestoreComposerEffect)(nil),         // 324: remoteagent.core.v1.SessionRestoreComposerEffect
+	(*SharedFileScanLocalEffect)(nil),            // 325: remoteagent.core.v1.SharedFileScanLocalEffect
+	(*SharedFileInspectDiskEffect)(nil),          // 326: remoteagent.core.v1.SharedFileInspectDiskEffect
+	(*SharedFileWriteChunkEffect)(nil),           // 327: remoteagent.core.v1.SharedFileWriteChunkEffect
+	(*SharedFileVerifyAndCommitEffect)(nil),      // 328: remoteagent.core.v1.SharedFileVerifyAndCommitEffect
+	(*SharedFileDeletePartialEffect)(nil),        // 329: remoteagent.core.v1.SharedFileDeletePartialEffect
+	(*SharedFileDeleteLocalEffect)(nil),          // 330: remoteagent.core.v1.SharedFileDeleteLocalEffect
+	(*SharedFileDeleteSessionEffect)(nil),        // 331: remoteagent.core.v1.SharedFileDeleteSessionEffect
+	(*SharedFileClearAllEffect)(nil),             // 332: remoteagent.core.v1.SharedFileClearAllEffect
+	(*SharedFileCompletedEffect)(nil),            // 333: remoteagent.core.v1.SharedFileCompletedEffect
+	(*DraftStorageListEffect)(nil),               // 334: remoteagent.core.v1.DraftStorageListEffect
+	(*DraftStorageReadEffect)(nil),               // 335: remoteagent.core.v1.DraftStorageReadEffect
+	(*DraftStorageWriteEffect)(nil),              // 336: remoteagent.core.v1.DraftStorageWriteEffect
+	(*DraftStorageDeleteEffect)(nil),             // 337: remoteagent.core.v1.DraftStorageDeleteEffect
+	(*DraftStorageClearAllEffect)(nil),           // 338: remoteagent.core.v1.DraftStorageClearAllEffect
+	(*AttachmentPrepareImageEffect)(nil),         // 339: remoteagent.core.v1.AttachmentPrepareImageEffect
+	(*AttachmentHashFileEffect)(nil),             // 340: remoteagent.core.v1.AttachmentHashFileEffect
+	(*AttachmentReadChunkEffect)(nil),            // 341: remoteagent.core.v1.AttachmentReadChunkEffect
+	(*AttachmentReleaseLocalEffect)(nil),         // 342: remoteagent.core.v1.AttachmentReleaseLocalEffect
+	(*RelayRpcEffect)(nil),                       // 343: remoteagent.core.v1.RelayRpcEffect
+	(*RelayRpcCancelEffect)(nil),                 // 344: remoteagent.core.v1.RelayRpcCancelEffect
+	(*PushRpcResultEffect)(nil),                  // 345: remoteagent.core.v1.PushRpcResultEffect
+	(*WatchedSessionsEffect)(nil),                // 346: remoteagent.core.v1.WatchedSessionsEffect
+	(*ScheduleMachinePollEffect)(nil),            // 347: remoteagent.core.v1.ScheduleMachinePollEffect
+	(*PrepareCleanupSessionEffect)(nil),          // 348: remoteagent.core.v1.PrepareCleanupSessionEffect
+	(*DirectPreferenceEffect)(nil),               // 349: remoteagent.core.v1.DirectPreferenceEffect
+	(*DirectSignalSendEffect)(nil),               // 350: remoteagent.core.v1.DirectSignalSendEffect
+	(*DirectPcCreateEffect)(nil),                 // 351: remoteagent.core.v1.DirectPcCreateEffect
+	(*DirectPcDescribeEffect)(nil),               // 352: remoteagent.core.v1.DirectPcDescribeEffect
+	(*DirectPcSetRemoteEffect)(nil),              // 353: remoteagent.core.v1.DirectPcSetRemoteEffect
+	(*DirectPcAddCandidatesEffect)(nil),          // 354: remoteagent.core.v1.DirectPcAddCandidatesEffect
+	(*DirectPcConfirmEffect)(nil),                // 355: remoteagent.core.v1.DirectPcConfirmEffect
+	(*DirectPcCloseEffect)(nil),                  // 356: remoteagent.core.v1.DirectPcCloseEffect
+	(*DirectPcSendProbeEffect)(nil),              // 357: remoteagent.core.v1.DirectPcSendProbeEffect
+	(*DirectDcReadStatsEffect)(nil),              // 358: remoteagent.core.v1.DirectDcReadStatsEffect
+	(*DirectRetryNowResultEffect)(nil),           // 359: remoteagent.core.v1.DirectRetryNowResultEffect
+	(*TerminalReopenEffect)(nil),                 // 360: remoteagent.core.v1.TerminalReopenEffect
+	(*TerminalHistorySendRequestEffect)(nil),     // 361: remoteagent.core.v1.TerminalHistorySendRequestEffect
+	(*TerminalHistoryUpdatedEffect)(nil),         // 362: remoteagent.core.v1.TerminalHistoryUpdatedEffect
+	(*TerminalDirectSendEffect)(nil),             // 363: remoteagent.core.v1.TerminalDirectSendEffect
+	(*TerminalOpenSocketEffect)(nil),             // 364: remoteagent.core.v1.TerminalOpenSocketEffect
+	(*TerminalCloseSocketEffect)(nil),            // 365: remoteagent.core.v1.TerminalCloseSocketEffect
+	(*TerminalDeliverOutputEffect)(nil),          // 366: remoteagent.core.v1.TerminalDeliverOutputEffect
+	(*TerminalStateChangedEffect)(nil),           // 367: remoteagent.core.v1.TerminalStateChangedEffect
+	(*SecurityKeySignEffect)(nil),                // 368: remoteagent.core.v1.SecurityKeySignEffect
+	(*SecurityKeyAgreeEffect)(nil),               // 369: remoteagent.core.v1.SecurityKeyAgreeEffect
+	(*SecurityCryptoBatchEffect)(nil),            // 370: remoteagent.core.v1.SecurityCryptoBatchEffect
+	(*SecurityKeyGenerateEffect)(nil),            // 371: remoteagent.core.v1.SecurityKeyGenerateEffect
+	(*SecurityKeyEncapsulateEffect)(nil),         // 372: remoteagent.core.v1.SecurityKeyEncapsulateEffect
+	(*SecurityKeyDiscardEffect)(nil),             // 373: remoteagent.core.v1.SecurityKeyDiscardEffect
+	(*SecurityStorageEffect)(nil),                // 374: remoteagent.core.v1.SecurityStorageEffect
+	(*SecurityWorkflowResultEffect)(nil),         // 375: remoteagent.core.v1.SecurityWorkflowResultEffect
+	(*SecurityStatusChangedEffect)(nil),          // 376: remoteagent.core.v1.SecurityStatusChangedEffect
+	(*SecurityNotifyOpenedEffect)(nil),           // 377: remoteagent.core.v1.SecurityNotifyOpenedEffect
+	(*SecurityTokenUpdatedEffect)(nil),           // 378: remoteagent.core.v1.SecurityTokenUpdatedEffect
+	(*RequestStoragePersistEffect)(nil),          // 379: remoteagent.core.v1.RequestStoragePersistEffect
+	(*UnregisterPushOnExitEffect)(nil),           // 380: remoteagent.core.v1.UnregisterPushOnExitEffect
+	(*ClearAccountCachesEffect)(nil),             // 381: remoteagent.core.v1.ClearAccountCachesEffect
+	(*AccountRuntimeChangedEffect)(nil),          // 382: remoteagent.core.v1.AccountRuntimeChangedEffect
+	(*DismissUpgradeNoticeEffect)(nil),           // 383: remoteagent.core.v1.DismissUpgradeNoticeEffect
+	(*PersistLastServerEffect)(nil),              // 384: remoteagent.core.v1.PersistLastServerEffect
 }
 var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	6,   // 0: remoteagent.core.v1.Screen.home:type_name -> remoteagent.core.v1.HomeScreenRequest
 	7,   // 1: remoteagent.core.v1.Screen.project:type_name -> remoteagent.core.v1.ProjectScreenRequest
 	8,   // 2: remoteagent.core.v1.Screen.new_session:type_name -> remoteagent.core.v1.NewSessionScreenRequest
-	64,  // 3: remoteagent.core.v1.Screen.settings:type_name -> remoteagent.core.v1.SettingsScreenRequest
-	65,  // 4: remoteagent.core.v1.Screen.machine_status:type_name -> remoteagent.core.v1.MachineStatusScreenRequest
-	66,  // 5: remoteagent.core.v1.Screen.machine_settings:type_name -> remoteagent.core.v1.MachineSettingsScreenRequest
-	67,  // 6: remoteagent.core.v1.Screen.quota:type_name -> remoteagent.core.v1.QuotaScreenRequest
-	68,  // 7: remoteagent.core.v1.Screen.devices:type_name -> remoteagent.core.v1.DevicesScreenRequest
-	69,  // 8: remoteagent.core.v1.Screen.client_detail:type_name -> remoteagent.core.v1.ClientDetailScreenRequest
-	70,  // 9: remoteagent.core.v1.Screen.usage:type_name -> remoteagent.core.v1.UsageScreenRequest
-	71,  // 10: remoteagent.core.v1.Screen.direct_diagnostics:type_name -> remoteagent.core.v1.DirectDiagnosticsScreenRequest
-	72,  // 11: remoteagent.core.v1.Screen.attachment_eval:type_name -> remoteagent.core.v1.AttachmentEvalScreenRequest
-	73,  // 12: remoteagent.core.v1.Screen.attachment_draft:type_name -> remoteagent.core.v1.AttachmentDraftScreenRequest
-	74,  // 13: remoteagent.core.v1.Screen.connection:type_name -> remoteagent.core.v1.ConnectionScreenRequest
-	75,  // 14: remoteagent.core.v1.Screen.session:type_name -> remoteagent.core.v1.SessionScreenRequest
-	76,  // 15: remoteagent.core.v1.Screen.schedules:type_name -> remoteagent.core.v1.SchedulesScreenRequest
-	77,  // 16: remoteagent.core.v1.Screen.schedule_detail:type_name -> remoteagent.core.v1.ScheduleDetailScreenRequest
-	78,  // 17: remoteagent.core.v1.Screen.schedule_form:type_name -> remoteagent.core.v1.ScheduleFormScreenRequest
-	79,  // 18: remoteagent.core.v1.Screen.schedule_session_strip:type_name -> remoteagent.core.v1.ScheduleSessionStripScreenRequest
-	80,  // 19: remoteagent.core.v1.Screen.app_root:type_name -> remoteagent.core.v1.AppRootScreenRequest
-	81,  // 20: remoteagent.core.v1.Screen.onboarding:type_name -> remoteagent.core.v1.OnboardingScreenRequest
-	82,  // 21: remoteagent.core.v1.Screen.add_device:type_name -> remoteagent.core.v1.AddDeviceScreenRequest
-	83,  // 22: remoteagent.core.v1.Screen.account_security:type_name -> remoteagent.core.v1.AccountSecurityScreenRequest
-	84,  // 23: remoteagent.core.v1.Screen.handoff:type_name -> remoteagent.core.v1.HandoffScreenRequest
-	85,  // 24: remoteagent.core.v1.Screen.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmScreenRequest
-	86,  // 25: remoteagent.core.v1.ViewModel.home:type_name -> remoteagent.core.v1.HomeViewModel
-	87,  // 26: remoteagent.core.v1.ViewModel.project:type_name -> remoteagent.core.v1.ProjectViewModel
-	88,  // 27: remoteagent.core.v1.ViewModel.new_session:type_name -> remoteagent.core.v1.NewSessionViewModel
-	89,  // 28: remoteagent.core.v1.ViewModel.settings:type_name -> remoteagent.core.v1.SettingsViewModel
-	90,  // 29: remoteagent.core.v1.ViewModel.machine_status:type_name -> remoteagent.core.v1.MachineStatusViewModel
-	91,  // 30: remoteagent.core.v1.ViewModel.machine_settings:type_name -> remoteagent.core.v1.MachineSettingsViewModel
-	92,  // 31: remoteagent.core.v1.ViewModel.quota:type_name -> remoteagent.core.v1.QuotaViewModel
-	93,  // 32: remoteagent.core.v1.ViewModel.devices:type_name -> remoteagent.core.v1.DevicesViewModel
-	94,  // 33: remoteagent.core.v1.ViewModel.client_detail:type_name -> remoteagent.core.v1.ClientDetailViewModel
-	95,  // 34: remoteagent.core.v1.ViewModel.usage:type_name -> remoteagent.core.v1.UsageViewModel
-	96,  // 35: remoteagent.core.v1.ViewModel.direct_diagnostics:type_name -> remoteagent.core.v1.DirectDiagnosticsViewModel
-	97,  // 36: remoteagent.core.v1.ViewModel.attachment_eval:type_name -> remoteagent.core.v1.AttachmentEvalViewModel
-	98,  // 37: remoteagent.core.v1.ViewModel.attachment_draft:type_name -> remoteagent.core.v1.AttachmentDraftViewModel
-	99,  // 38: remoteagent.core.v1.ViewModel.connection:type_name -> remoteagent.core.v1.ConnectionViewModel
-	100, // 39: remoteagent.core.v1.ViewModel.session:type_name -> remoteagent.core.v1.SessionViewModel
-	101, // 40: remoteagent.core.v1.ViewModel.schedules:type_name -> remoteagent.core.v1.SchedulesViewModel
-	102, // 41: remoteagent.core.v1.ViewModel.schedule_detail:type_name -> remoteagent.core.v1.ScheduleDetailViewModel
-	103, // 42: remoteagent.core.v1.ViewModel.schedule_form:type_name -> remoteagent.core.v1.ScheduleFormViewModel
-	104, // 43: remoteagent.core.v1.ViewModel.schedule_session_strip:type_name -> remoteagent.core.v1.ScheduleSessionStripViewModel
-	105, // 44: remoteagent.core.v1.ViewModel.app_root:type_name -> remoteagent.core.v1.AppRootViewModel
-	106, // 45: remoteagent.core.v1.ViewModel.onboarding:type_name -> remoteagent.core.v1.OnboardingViewModel
-	107, // 46: remoteagent.core.v1.ViewModel.add_device:type_name -> remoteagent.core.v1.AddDeviceViewModel
-	108, // 47: remoteagent.core.v1.ViewModel.account_security:type_name -> remoteagent.core.v1.AccountSecurityViewModel
-	109, // 48: remoteagent.core.v1.ViewModel.handoff:type_name -> remoteagent.core.v1.HandoffViewModel
-	110, // 49: remoteagent.core.v1.ViewModel.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmView
+	77,  // 3: remoteagent.core.v1.Screen.settings:type_name -> remoteagent.core.v1.SettingsScreenRequest
+	78,  // 4: remoteagent.core.v1.Screen.machine_status:type_name -> remoteagent.core.v1.MachineStatusScreenRequest
+	79,  // 5: remoteagent.core.v1.Screen.machine_settings:type_name -> remoteagent.core.v1.MachineSettingsScreenRequest
+	80,  // 6: remoteagent.core.v1.Screen.quota:type_name -> remoteagent.core.v1.QuotaScreenRequest
+	81,  // 7: remoteagent.core.v1.Screen.devices:type_name -> remoteagent.core.v1.DevicesScreenRequest
+	82,  // 8: remoteagent.core.v1.Screen.client_detail:type_name -> remoteagent.core.v1.ClientDetailScreenRequest
+	83,  // 9: remoteagent.core.v1.Screen.usage:type_name -> remoteagent.core.v1.UsageScreenRequest
+	84,  // 10: remoteagent.core.v1.Screen.direct_diagnostics:type_name -> remoteagent.core.v1.DirectDiagnosticsScreenRequest
+	85,  // 11: remoteagent.core.v1.Screen.attachment_eval:type_name -> remoteagent.core.v1.AttachmentEvalScreenRequest
+	86,  // 12: remoteagent.core.v1.Screen.attachment_draft:type_name -> remoteagent.core.v1.AttachmentDraftScreenRequest
+	87,  // 13: remoteagent.core.v1.Screen.connection:type_name -> remoteagent.core.v1.ConnectionScreenRequest
+	88,  // 14: remoteagent.core.v1.Screen.session:type_name -> remoteagent.core.v1.SessionScreenRequest
+	89,  // 15: remoteagent.core.v1.Screen.schedules:type_name -> remoteagent.core.v1.SchedulesScreenRequest
+	90,  // 16: remoteagent.core.v1.Screen.schedule_detail:type_name -> remoteagent.core.v1.ScheduleDetailScreenRequest
+	91,  // 17: remoteagent.core.v1.Screen.schedule_form:type_name -> remoteagent.core.v1.ScheduleFormScreenRequest
+	92,  // 18: remoteagent.core.v1.Screen.schedule_session_strip:type_name -> remoteagent.core.v1.ScheduleSessionStripScreenRequest
+	93,  // 19: remoteagent.core.v1.Screen.app_root:type_name -> remoteagent.core.v1.AppRootScreenRequest
+	94,  // 20: remoteagent.core.v1.Screen.onboarding:type_name -> remoteagent.core.v1.OnboardingScreenRequest
+	95,  // 21: remoteagent.core.v1.Screen.add_device:type_name -> remoteagent.core.v1.AddDeviceScreenRequest
+	96,  // 22: remoteagent.core.v1.Screen.account_security:type_name -> remoteagent.core.v1.AccountSecurityScreenRequest
+	97,  // 23: remoteagent.core.v1.Screen.handoff:type_name -> remoteagent.core.v1.HandoffScreenRequest
+	98,  // 24: remoteagent.core.v1.Screen.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmScreenRequest
+	99,  // 25: remoteagent.core.v1.ViewModel.home:type_name -> remoteagent.core.v1.HomeViewModel
+	100, // 26: remoteagent.core.v1.ViewModel.project:type_name -> remoteagent.core.v1.ProjectViewModel
+	101, // 27: remoteagent.core.v1.ViewModel.new_session:type_name -> remoteagent.core.v1.NewSessionViewModel
+	102, // 28: remoteagent.core.v1.ViewModel.settings:type_name -> remoteagent.core.v1.SettingsViewModel
+	103, // 29: remoteagent.core.v1.ViewModel.machine_status:type_name -> remoteagent.core.v1.MachineStatusViewModel
+	104, // 30: remoteagent.core.v1.ViewModel.machine_settings:type_name -> remoteagent.core.v1.MachineSettingsViewModel
+	105, // 31: remoteagent.core.v1.ViewModel.quota:type_name -> remoteagent.core.v1.QuotaViewModel
+	106, // 32: remoteagent.core.v1.ViewModel.devices:type_name -> remoteagent.core.v1.DevicesViewModel
+	107, // 33: remoteagent.core.v1.ViewModel.client_detail:type_name -> remoteagent.core.v1.ClientDetailViewModel
+	108, // 34: remoteagent.core.v1.ViewModel.usage:type_name -> remoteagent.core.v1.UsageViewModel
+	109, // 35: remoteagent.core.v1.ViewModel.direct_diagnostics:type_name -> remoteagent.core.v1.DirectDiagnosticsViewModel
+	110, // 36: remoteagent.core.v1.ViewModel.attachment_eval:type_name -> remoteagent.core.v1.AttachmentEvalViewModel
+	111, // 37: remoteagent.core.v1.ViewModel.attachment_draft:type_name -> remoteagent.core.v1.AttachmentDraftViewModel
+	112, // 38: remoteagent.core.v1.ViewModel.connection:type_name -> remoteagent.core.v1.ConnectionViewModel
+	113, // 39: remoteagent.core.v1.ViewModel.session:type_name -> remoteagent.core.v1.SessionViewModel
+	114, // 40: remoteagent.core.v1.ViewModel.schedules:type_name -> remoteagent.core.v1.SchedulesViewModel
+	115, // 41: remoteagent.core.v1.ViewModel.schedule_detail:type_name -> remoteagent.core.v1.ScheduleDetailViewModel
+	116, // 42: remoteagent.core.v1.ViewModel.schedule_form:type_name -> remoteagent.core.v1.ScheduleFormViewModel
+	117, // 43: remoteagent.core.v1.ViewModel.schedule_session_strip:type_name -> remoteagent.core.v1.ScheduleSessionStripViewModel
+	118, // 44: remoteagent.core.v1.ViewModel.app_root:type_name -> remoteagent.core.v1.AppRootViewModel
+	119, // 45: remoteagent.core.v1.ViewModel.onboarding:type_name -> remoteagent.core.v1.OnboardingViewModel
+	120, // 46: remoteagent.core.v1.ViewModel.add_device:type_name -> remoteagent.core.v1.AddDeviceViewModel
+	121, // 47: remoteagent.core.v1.ViewModel.account_security:type_name -> remoteagent.core.v1.AccountSecurityViewModel
+	122, // 48: remoteagent.core.v1.ViewModel.handoff:type_name -> remoteagent.core.v1.HandoffViewModel
+	123, // 49: remoteagent.core.v1.ViewModel.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmView
 	11,  // 50: remoteagent.core.v1.LocalCalendar.months:type_name -> remoteagent.core.v1.MonthStart
 	0,   // 51: remoteagent.core.v1.SyncLifecycleAction.kind:type_name -> remoteagent.core.v1.SyncLifecycleKind
 	1,   // 52: remoteagent.core.v1.TimerFiredEvent.kind:type_name -> remoteagent.core.v1.TimerKind
 	2,   // 53: remoteagent.core.v1.CommandOutcomeEvent.source:type_name -> remoteagent.core.v1.OutcomeSource
-	111, // 54: remoteagent.core.v1.NewSessionSelectAgentAction.agent:type_name -> remoteagent.v1.Agent
-	112, // 55: remoteagent.core.v1.NewSessionSelectModelAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	12,  // 56: remoteagent.core.v1.Event.clock_updated:type_name -> remoteagent.core.v1.LocalCalendar
-	13,  // 57: remoteagent.core.v1.Event.entropy_provided:type_name -> remoteagent.core.v1.EntropyProvided
-	14,  // 58: remoteagent.core.v1.Event.sync_lifecycle:type_name -> remoteagent.core.v1.SyncLifecycleAction
-	15,  // 59: remoteagent.core.v1.Event.network_changed:type_name -> remoteagent.core.v1.NetworkChangedEvent
-	17,  // 60: remoteagent.core.v1.Event.timer_fired:type_name -> remoteagent.core.v1.TimerFiredEvent
-	18,  // 61: remoteagent.core.v1.Event.cache_bootstrap_loaded:type_name -> remoteagent.core.v1.CacheBootstrapLoadedEvent
-	19,  // 62: remoteagent.core.v1.Event.cache_events_loaded:type_name -> remoteagent.core.v1.CacheEventsLoadedEvent
-	16,  // 63: remoteagent.core.v1.Event.locale_changed:type_name -> remoteagent.core.v1.LocaleChangedEvent
-	20,  // 64: remoteagent.core.v1.Event.stream_ready:type_name -> remoteagent.core.v1.StreamReadyEvent
-	21,  // 65: remoteagent.core.v1.Event.stream_closed:type_name -> remoteagent.core.v1.StreamClosedEvent
-	22,  // 66: remoteagent.core.v1.Event.command_outcome:type_name -> remoteagent.core.v1.CommandOutcomeEvent
-	23,  // 67: remoteagent.core.v1.Event.session_watch:type_name -> remoteagent.core.v1.SessionWatchEvent
-	24,  // 68: remoteagent.core.v1.Event.fetch_session:type_name -> remoteagent.core.v1.FetchSessionAction
-	25,  // 69: remoteagent.core.v1.Event.direct_events_received:type_name -> remoteagent.core.v1.DirectEventsReceivedEvent
-	26,  // 70: remoteagent.core.v1.Event.home_set_scope:type_name -> remoteagent.core.v1.HomeSetScopeAction
-	27,  // 71: remoteagent.core.v1.Event.home_set_filter:type_name -> remoteagent.core.v1.HomeSetFilterAction
-	28,  // 72: remoteagent.core.v1.Event.home_load_more_ended:type_name -> remoteagent.core.v1.HomeLoadMoreEndedAction
-	29,  // 73: remoteagent.core.v1.Event.home_retry_load:type_name -> remoteagent.core.v1.HomeRetryLoadAction
-	30,  // 74: remoteagent.core.v1.Event.home_select_session:type_name -> remoteagent.core.v1.HomeSelectSessionAction
-	113, // 75: remoteagent.core.v1.Event.home_resolve_approval:type_name -> remoteagent.core.v1.HomeResolveApprovalAction
-	114, // 76: remoteagent.core.v1.Event.home_edit_approval_deny:type_name -> remoteagent.core.v1.HomeEditApprovalDenyAction
-	115, // 77: remoteagent.core.v1.Event.home_answer_question:type_name -> remoteagent.core.v1.HomeAnswerQuestionAction
-	116, // 78: remoteagent.core.v1.Event.home_retry_attention:type_name -> remoteagent.core.v1.HomeRetryAttentionAction
-	117, // 79: remoteagent.core.v1.Event.home_abandon_attention:type_name -> remoteagent.core.v1.HomeAbandonAttentionAction
-	31,  // 80: remoteagent.core.v1.Event.project_set_search:type_name -> remoteagent.core.v1.ProjectSetSearchAction
-	32,  // 81: remoteagent.core.v1.Event.project_toggle_pin:type_name -> remoteagent.core.v1.ProjectKeyAction
-	32,  // 82: remoteagent.core.v1.Event.project_toggle_hide:type_name -> remoteagent.core.v1.ProjectKeyAction
-	33,  // 83: remoteagent.core.v1.Event.project_add:type_name -> remoteagent.core.v1.ProjectAddAction
-	32,  // 84: remoteagent.core.v1.Event.project_load_more_ended:type_name -> remoteagent.core.v1.ProjectKeyAction
-	34,  // 85: remoteagent.core.v1.Event.project_open_dir_picker:type_name -> remoteagent.core.v1.DirPickerOpenAction
-	35,  // 86: remoteagent.core.v1.Event.project_dir_navigate:type_name -> remoteagent.core.v1.DirNavigateAction
-	36,  // 87: remoteagent.core.v1.Event.project_close_dir_picker:type_name -> remoteagent.core.v1.DirPickerCloseAction
-	37,  // 88: remoteagent.core.v1.Event.new_session_open:type_name -> remoteagent.core.v1.NewSessionOpenAction
-	39,  // 89: remoteagent.core.v1.Event.new_session_select_project:type_name -> remoteagent.core.v1.NewSessionSelectProjectAction
-	40,  // 90: remoteagent.core.v1.Event.new_session_select_machine:type_name -> remoteagent.core.v1.NewSessionSelectMachineAction
-	41,  // 91: remoteagent.core.v1.Event.new_session_select_agent:type_name -> remoteagent.core.v1.NewSessionSelectAgentAction
-	42,  // 92: remoteagent.core.v1.Event.new_session_select_model:type_name -> remoteagent.core.v1.NewSessionSelectModelAction
-	43,  // 93: remoteagent.core.v1.Event.new_session_retry_models:type_name -> remoteagent.core.v1.NewSessionProjectAction
-	43,  // 94: remoteagent.core.v1.Event.new_session_retry_save_config:type_name -> remoteagent.core.v1.NewSessionProjectAction
-	44,  // 95: remoteagent.core.v1.Event.new_session_submit:type_name -> remoteagent.core.v1.NewSessionSubmitAction
-	43,  // 96: remoteagent.core.v1.Event.new_session_abandon_start:type_name -> remoteagent.core.v1.NewSessionProjectAction
-	118, // 97: remoteagent.core.v1.Event.machine_status_watch:type_name -> remoteagent.core.v1.MachineStatusWatchEvent
-	119, // 98: remoteagent.core.v1.Event.machine_status_retry:type_name -> remoteagent.core.v1.MachineStatusRetryEvent
-	120, // 99: remoteagent.core.v1.Event.machine_status_tab:type_name -> remoteagent.core.v1.MachineStatusTabEvent
-	121, // 100: remoteagent.core.v1.Event.machine_status_scrub:type_name -> remoteagent.core.v1.MachineStatusScrubEvent
-	122, // 101: remoteagent.core.v1.Event.machine_status_cleanup:type_name -> remoteagent.core.v1.MachineStatusCleanupEvent
-	123, // 102: remoteagent.core.v1.Event.machine_status_poll_tick:type_name -> remoteagent.core.v1.MachineStatusPollTickEvent
-	124, // 103: remoteagent.core.v1.Event.machine_settings_open:type_name -> remoteagent.core.v1.MachineSettingsOpenEvent
-	125, // 104: remoteagent.core.v1.Event.machine_settings_select_agent:type_name -> remoteagent.core.v1.MachineSettingsSelectAgentEvent
-	126, // 105: remoteagent.core.v1.Event.update_machine_agent_defaults:type_name -> remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
-	127, // 106: remoteagent.core.v1.Event.update_machine_daemon_settings:type_name -> remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
-	128, // 107: remoteagent.core.v1.Event.update_direct_preference:type_name -> remoteagent.core.v1.UpdateDirectPreferenceEvent
-	129, // 108: remoteagent.core.v1.Event.toggle_machine_agent:type_name -> remoteagent.core.v1.ToggleMachineAgentEvent
-	130, // 109: remoteagent.core.v1.Event.usage_screen_open:type_name -> remoteagent.core.v1.UsageScreenOpenEvent
-	131, // 110: remoteagent.core.v1.Event.usage_screen_retry:type_name -> remoteagent.core.v1.UsageScreenRetryEvent
-	132, // 111: remoteagent.core.v1.Event.usage_cache_loaded:type_name -> remoteagent.core.v1.UsageCacheLoadedEvent
-	133, // 112: remoteagent.core.v1.Event.usage_screen_select_sort:type_name -> remoteagent.core.v1.UsageScreenSelectSortEvent
-	134, // 113: remoteagent.core.v1.Event.usage_screen_select_series:type_name -> remoteagent.core.v1.UsageScreenSelectSeriesEvent
-	135, // 114: remoteagent.core.v1.Event.usage_screen_scrub:type_name -> remoteagent.core.v1.UsageScreenScrubEvent
-	136, // 115: remoteagent.core.v1.Event.resolve_notification_tap:type_name -> remoteagent.core.v1.ResolveNotificationTapAction
-	38,  // 116: remoteagent.core.v1.Event.new_session_close:type_name -> remoteagent.core.v1.NewSessionCloseAction
-	137, // 117: remoteagent.core.v1.Event.schedule_cache_written:type_name -> remoteagent.core.v1.ScheduleCacheWrittenEvent
-	138, // 118: remoteagent.core.v1.Event.usage_cache_written:type_name -> remoteagent.core.v1.UsageCacheWrittenEvent
-	139, // 119: remoteagent.core.v1.Event.conn_check_start:type_name -> remoteagent.core.v1.ConnCheckStartEvent
-	140, // 120: remoteagent.core.v1.Event.conn_check_stop:type_name -> remoteagent.core.v1.ConnCheckStopEvent
-	141, // 121: remoteagent.core.v1.Event.update_client_name:type_name -> remoteagent.core.v1.UpdateClientNameEvent
-	142, // 122: remoteagent.core.v1.Event.set_notification_pref:type_name -> remoteagent.core.v1.SetNotificationPrefEvent
-	143, // 123: remoteagent.core.v1.Event.set_appearance_pref:type_name -> remoteagent.core.v1.SetAppearancePrefEvent
-	144, // 124: remoteagent.core.v1.Event.conn_check_status:type_name -> remoteagent.core.v1.ConnCheckStatusEvent
-	145, // 125: remoteagent.core.v1.Event.client_update_state:type_name -> remoteagent.core.v1.ClientUpdateStateEvent
-	146, // 126: remoteagent.core.v1.Event.check_for_updates:type_name -> remoteagent.core.v1.CheckForUpdatesEvent
-	147, // 127: remoteagent.core.v1.Event.session_abandon_command:type_name -> remoteagent.core.v1.SessionSlotAction
-	148, // 128: remoteagent.core.v1.Event.session_open:type_name -> remoteagent.core.v1.SessionOpenAction
-	149, // 129: remoteagent.core.v1.Event.session_set_question_index:type_name -> remoteagent.core.v1.SessionQuestionStepAction
-	150, // 130: remoteagent.core.v1.Event.session_load_earlier:type_name -> remoteagent.core.v1.SessionRefreshHistoryAction
-	151, // 131: remoteagent.core.v1.Event.session_cancel_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	151, // 132: remoteagent.core.v1.Event.session_ignore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	151, // 133: remoteagent.core.v1.Event.session_promote_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	151, // 134: remoteagent.core.v1.Event.session_restore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	151, // 135: remoteagent.core.v1.Event.session_retry_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	151, // 136: remoteagent.core.v1.Event.session_resume_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	152, // 137: remoteagent.core.v1.Event.session_cancel_all_paused:type_name -> remoteagent.core.v1.SessionTraySessionAction
-	152, // 138: remoteagent.core.v1.Event.session_undo_cancel:type_name -> remoteagent.core.v1.SessionTraySessionAction
-	153, // 139: remoteagent.core.v1.Event.session_retry_load:type_name -> remoteagent.core.v1.SessionRetryLoadAction
-	154, // 140: remoteagent.core.v1.Event.session_image_viewer_open:type_name -> remoteagent.core.v1.SessionImageViewerOpenAction
-	155, // 141: remoteagent.core.v1.Event.session_image_viewer_navigate:type_name -> remoteagent.core.v1.SessionImageViewerNavigateAction
-	156, // 142: remoteagent.core.v1.Event.session_image_viewer_close:type_name -> remoteagent.core.v1.SessionImageViewerCloseAction
-	157, // 143: remoteagent.core.v1.Event.shared_file_config:type_name -> remoteagent.core.v1.SharedFileConfigEvent
-	158, // 144: remoteagent.core.v1.Event.shared_file_local_scanned:type_name -> remoteagent.core.v1.SharedFileLocalScannedEvent
-	159, // 145: remoteagent.core.v1.Event.shared_file_start_download:type_name -> remoteagent.core.v1.SharedFileStartDownloadAction
-	160, // 146: remoteagent.core.v1.Event.shared_file_pause_download:type_name -> remoteagent.core.v1.SharedFilePauseDownloadAction
-	161, // 147: remoteagent.core.v1.Event.shared_file_cancel_download:type_name -> remoteagent.core.v1.SharedFileCancelDownloadAction
-	162, // 148: remoteagent.core.v1.Event.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalAction
-	163, // 149: remoteagent.core.v1.Event.shared_file_set_visible_session:type_name -> remoteagent.core.v1.SharedFileSetVisibleSessionAction
-	164, // 150: remoteagent.core.v1.Event.shared_file_forget_session:type_name -> remoteagent.core.v1.SharedFileForgetSessionAction
-	165, // 151: remoteagent.core.v1.Event.shared_file_duration_probed:type_name -> remoteagent.core.v1.SharedFileDurationProbedEvent
-	166, // 152: remoteagent.core.v1.Event.shared_file_local_missing:type_name -> remoteagent.core.v1.SharedFileLocalMissingEvent
-	167, // 153: remoteagent.core.v1.Event.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllAction
-	168, // 154: remoteagent.core.v1.Event.shared_file_disk_inspected:type_name -> remoteagent.core.v1.SharedFileDiskInspectedEvent
-	169, // 155: remoteagent.core.v1.Event.shared_file_write_chunk_result:type_name -> remoteagent.core.v1.SharedFileWriteChunkResultEvent
-	170, // 156: remoteagent.core.v1.Event.shared_file_verify_and_commit_result:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
-	171, // 157: remoteagent.core.v1.Event.attachment_config:type_name -> remoteagent.core.v1.AttachmentConfigEvent
-	172, // 158: remoteagent.core.v1.Event.draft_storage_listed:type_name -> remoteagent.core.v1.DraftStorageListedEvent
-	173, // 159: remoteagent.core.v1.Event.draft_storage_read_result:type_name -> remoteagent.core.v1.DraftStorageReadResultEvent
-	174, // 160: remoteagent.core.v1.Event.draft_storage_write_result:type_name -> remoteagent.core.v1.DraftStorageWriteResultEvent
-	175, // 161: remoteagent.core.v1.Event.draft_open:type_name -> remoteagent.core.v1.DraftOpenAction
-	176, // 162: remoteagent.core.v1.Event.draft_set_text:type_name -> remoteagent.core.v1.DraftSetTextAction
-	177, // 163: remoteagent.core.v1.Event.draft_set_target_machine:type_name -> remoteagent.core.v1.DraftSetTargetMachineAction
-	178, // 164: remoteagent.core.v1.Event.draft_reserve_slots:type_name -> remoteagent.core.v1.DraftReserveSlotsAction
-	179, // 165: remoteagent.core.v1.Event.draft_release_slots:type_name -> remoteagent.core.v1.DraftReleaseSlotsAction
-	180, // 166: remoteagent.core.v1.Event.draft_add_items:type_name -> remoteagent.core.v1.DraftAddItemsAction
-	181, // 167: remoteagent.core.v1.Event.draft_remove_item:type_name -> remoteagent.core.v1.DraftRemoveItemAction
-	182, // 168: remoteagent.core.v1.Event.draft_retry_item:type_name -> remoteagent.core.v1.DraftRetryItemAction
-	183, // 169: remoteagent.core.v1.Event.draft_set_original:type_name -> remoteagent.core.v1.DraftSetOriginalAction
-	184, // 170: remoteagent.core.v1.Event.draft_clear:type_name -> remoteagent.core.v1.DraftClearAction
-	185, // 171: remoteagent.core.v1.Event.draft_forget_session:type_name -> remoteagent.core.v1.DraftForgetSessionAction
-	186, // 172: remoteagent.core.v1.Event.draft_clear_all:type_name -> remoteagent.core.v1.DraftClearAllAction
-	187, // 173: remoteagent.core.v1.Event.draft_dismiss_notice:type_name -> remoteagent.core.v1.DraftDismissNoticeAction
-	188, // 174: remoteagent.core.v1.Event.attachment_pause_upload:type_name -> remoteagent.core.v1.AttachmentPauseUploadAction
-	189, // 175: remoteagent.core.v1.Event.attachment_resume_upload:type_name -> remoteagent.core.v1.AttachmentResumeUploadAction
-	190, // 176: remoteagent.core.v1.Event.attachment_prepare_image_result:type_name -> remoteagent.core.v1.AttachmentPrepareImageResultEvent
-	191, // 177: remoteagent.core.v1.Event.attachment_hash_file_result:type_name -> remoteagent.core.v1.AttachmentHashFileResultEvent
-	192, // 178: remoteagent.core.v1.Event.attachment_read_chunk_result:type_name -> remoteagent.core.v1.AttachmentReadChunkResultEvent
-	193, // 179: remoteagent.core.v1.Event.draft_send_session:type_name -> remoteagent.core.v1.DraftSendSessionAction
-	194, // 180: remoteagent.core.v1.Event.draft_put_back_input:type_name -> remoteagent.core.v1.DraftPutBackInputAction
-	195, // 181: remoteagent.core.v1.Event.draft_image_viewer_open:type_name -> remoteagent.core.v1.DraftImageViewerOpenAction
-	196, // 182: remoteagent.core.v1.Event.draft_image_viewer_navigate:type_name -> remoteagent.core.v1.DraftImageViewerNavigateAction
-	197, // 183: remoteagent.core.v1.Event.draft_image_viewer_close:type_name -> remoteagent.core.v1.DraftImageViewerCloseAction
-	198, // 184: remoteagent.core.v1.Event.draft_append_text:type_name -> remoteagent.core.v1.DraftAppendTextAction
-	199, // 185: remoteagent.core.v1.Event.session_edit_approval_deny:type_name -> remoteagent.core.v1.SessionEditApprovalDenyAction
-	200, // 186: remoteagent.core.v1.Event.session_resolve_approval:type_name -> remoteagent.core.v1.SessionResolveApprovalAction
-	201, // 187: remoteagent.core.v1.Event.session_toggle_question_option:type_name -> remoteagent.core.v1.SessionToggleQuestionOptionAction
-	202, // 188: remoteagent.core.v1.Event.session_answer_question:type_name -> remoteagent.core.v1.SessionAnswerQuestionAction
-	203, // 189: remoteagent.core.v1.Event.session_answer_plan:type_name -> remoteagent.core.v1.SessionAnswerPlanAction
-	204, // 190: remoteagent.core.v1.Event.session_simple_command:type_name -> remoteagent.core.v1.SessionSimpleCommandAction
-	205, // 191: remoteagent.core.v1.Event.session_rename:type_name -> remoteagent.core.v1.SessionRenameAction
-	206, // 192: remoteagent.core.v1.Event.session_set_approval_mode:type_name -> remoteagent.core.v1.SessionSetApprovalModeAction
-	207, // 193: remoteagent.core.v1.Event.session_set_model:type_name -> remoteagent.core.v1.SessionSetModelAction
-	208, // 194: remoteagent.core.v1.Event.session_retry_command:type_name -> remoteagent.core.v1.SessionRetryCommandAction
-	209, // 195: remoteagent.core.v1.Event.schedule_cache_loaded:type_name -> remoteagent.core.v1.ScheduleCacheLoadedEvent
-	210, // 196: remoteagent.core.v1.Event.schedule_seen_loaded:type_name -> remoteagent.core.v1.ScheduleSeenLoadedEvent
-	211, // 197: remoteagent.core.v1.Event.schedule_local_context:type_name -> remoteagent.core.v1.ScheduleLocalContextEvent
-	212, // 198: remoteagent.core.v1.Event.schedule_refresh:type_name -> remoteagent.core.v1.ScheduleStringAction
-	212, // 199: remoteagent.core.v1.Event.schedule_set_visible_session:type_name -> remoteagent.core.v1.ScheduleStringAction
-	213, // 200: remoteagent.core.v1.Event.schedule_list_open:type_name -> remoteagent.core.v1.ScheduleBoolAction
-	214, // 201: remoteagent.core.v1.Event.schedule_select_task:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	213, // 202: remoteagent.core.v1.Event.schedule_toggle_ended:type_name -> remoteagent.core.v1.ScheduleBoolAction
-	215, // 203: remoteagent.core.v1.Event.schedule_mark_read:type_name -> remoteagent.core.v1.ScheduleMarkReadAction
-	216, // 204: remoteagent.core.v1.Event.schedule_mark_unread:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
-	214, // 205: remoteagent.core.v1.Event.schedule_detail_open:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	214, // 206: remoteagent.core.v1.Event.schedule_detail_hide:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	214, // 207: remoteagent.core.v1.Event.schedule_detail_close:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	214, // 208: remoteagent.core.v1.Event.schedule_detail_show_latest_result:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	217, // 209: remoteagent.core.v1.Event.schedule_detail_toggle_quiet_group:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
-	216, // 210: remoteagent.core.v1.Event.schedule_detail_show_all_runs:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
-	217, // 211: remoteagent.core.v1.Event.schedule_detail_open_run:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
-	218, // 212: remoteagent.core.v1.Event.schedule_operate:type_name -> remoteagent.core.v1.ScheduleOperateAction
-	217, // 213: remoteagent.core.v1.Event.schedule_rename:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
-	216, // 214: remoteagent.core.v1.Event.schedule_set_notify:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
-	217, // 215: remoteagent.core.v1.Event.schedule_update_message:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
-	219, // 216: remoteagent.core.v1.Event.schedule_abandon_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
-	219, // 217: remoteagent.core.v1.Event.schedule_retry_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
-	220, // 218: remoteagent.core.v1.Event.schedule_form_open:type_name -> remoteagent.core.v1.ScheduleFormOpenAction
-	221, // 219: remoteagent.core.v1.Event.schedule_form_close:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
-	222, // 220: remoteagent.core.v1.Event.schedule_form_set_message:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	222, // 221: remoteagent.core.v1.Event.schedule_form_set_title:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	221, // 222: remoteagent.core.v1.Event.schedule_form_set_notify:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
-	223, // 223: remoteagent.core.v1.Event.schedule_form_select_project:type_name -> remoteagent.core.v1.ScheduleFormSelectProjectAction
-	222, // 224: remoteagent.core.v1.Event.schedule_form_select_machine:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	224, // 225: remoteagent.core.v1.Event.schedule_form_select_agent:type_name -> remoteagent.core.v1.ScheduleFormSelectAgentAction
-	225, // 226: remoteagent.core.v1.Event.schedule_form_select_model:type_name -> remoteagent.core.v1.ScheduleFormSelectModelAction
-	226, // 227: remoteagent.core.v1.Event.schedule_form_update_timing:type_name -> remoteagent.core.v1.ScheduleFormUpdateTimingAction
-	221, // 228: remoteagent.core.v1.Event.schedule_form_submit:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
-	222, // 229: remoteagent.core.v1.Event.schedule_form_retry_models:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	227, // 230: remoteagent.core.v1.Event.transport_config:type_name -> remoteagent.core.v1.TransportConfigEvent
-	228, // 231: remoteagent.core.v1.Event.direct_signal_received:type_name -> remoteagent.core.v1.DirectSignalReceivedEvent
-	229, // 232: remoteagent.core.v1.Event.direct_signal_delivery:type_name -> remoteagent.core.v1.DirectSignalDeliveryEvent
-	230, // 233: remoteagent.core.v1.Event.direct_pc_created:type_name -> remoteagent.core.v1.DirectPcCreatedEvent
-	231, // 234: remoteagent.core.v1.Event.direct_pc_description:type_name -> remoteagent.core.v1.DirectPcDescriptionEvent
-	232, // 235: remoteagent.core.v1.Event.direct_pc_remote_set:type_name -> remoteagent.core.v1.DirectPcRemoteSetEvent
-	233, // 236: remoteagent.core.v1.Event.direct_pc_candidates_added:type_name -> remoteagent.core.v1.DirectPcCandidatesAddedEvent
-	234, // 237: remoteagent.core.v1.Event.direct_pc_local_candidate:type_name -> remoteagent.core.v1.DirectPcLocalCandidateEvent
-	235, // 238: remoteagent.core.v1.Event.direct_pc_state:type_name -> remoteagent.core.v1.DirectPcStateEvent
-	236, // 239: remoteagent.core.v1.Event.direct_pc_stun_error:type_name -> remoteagent.core.v1.DirectPcStunErrorEvent
-	237, // 240: remoteagent.core.v1.Event.direct_pc_closed:type_name -> remoteagent.core.v1.DirectPcClosedEvent
-	238, // 241: remoteagent.core.v1.Event.direct_dc_state:type_name -> remoteagent.core.v1.DirectDcStateEvent
-	239, // 242: remoteagent.core.v1.Event.direct_dc_stats:type_name -> remoteagent.core.v1.DirectDcStatsEvent
-	240, // 243: remoteagent.core.v1.Event.direct_retry_now:type_name -> remoteagent.core.v1.DirectRetryNowAction
-	241, // 244: remoteagent.core.v1.Event.direct_refresh_diagnostics:type_name -> remoteagent.core.v1.DirectRefreshDiagnosticsAction
-	242, // 245: remoteagent.core.v1.Event.terminal_stream:type_name -> remoteagent.core.v1.TerminalStreamEvent
-	243, // 246: remoteagent.core.v1.Event.direct_preferences_loaded:type_name -> remoteagent.core.v1.DirectPreferencesLoadedEvent
-	244, // 247: remoteagent.core.v1.Event.terminal_history:type_name -> remoteagent.core.v1.TerminalHistoryEvent
-	245, // 248: remoteagent.core.v1.Event.direct_pc_probe_received:type_name -> remoteagent.core.v1.DirectPcProbeReceivedEvent
-	246, // 249: remoteagent.core.v1.Event.relay_rpc_result:type_name -> remoteagent.core.v1.RelayRpcResultEvent
-	247, // 250: remoteagent.core.v1.Event.stream_raw_frame:type_name -> remoteagent.core.v1.StreamRawFrameEvent
-	248, // 251: remoteagent.core.v1.Event.refresh_devices:type_name -> remoteagent.core.v1.RefreshDevicesAction
-	249, // 252: remoteagent.core.v1.Event.push_rpc:type_name -> remoteagent.core.v1.PushRpcAction
-	250, // 253: remoteagent.core.v1.Event.session_fetch_image:type_name -> remoteagent.core.v1.SessionFetchImageAction
-	251, // 254: remoteagent.core.v1.Event.terminal_open:type_name -> remoteagent.core.v1.TerminalOpenAction
-	252, // 255: remoteagent.core.v1.Event.terminal_close:type_name -> remoteagent.core.v1.TerminalCloseAction
-	253, // 256: remoteagent.core.v1.Event.terminal_socket:type_name -> remoteagent.core.v1.TerminalSocketEvent
-	254, // 257: remoteagent.core.v1.Event.terminal_inbound_bytes:type_name -> remoteagent.core.v1.TerminalInboundBytesEvent
-	255, // 258: remoteagent.core.v1.Event.terminal_input:type_name -> remoteagent.core.v1.TerminalInputAction
-	256, // 259: remoteagent.core.v1.Event.terminal_confirm_rebuild:type_name -> remoteagent.core.v1.TerminalConfirmRebuildAction
-	257, // 260: remoteagent.core.v1.Event.security_config:type_name -> remoteagent.core.v1.SecurityConfigEvent
-	258, // 261: remoteagent.core.v1.Event.security_key_signed:type_name -> remoteagent.core.v1.SecurityKeySignedEvent
-	259, // 262: remoteagent.core.v1.Event.security_key_agreed:type_name -> remoteagent.core.v1.SecurityKeyAgreedEvent
-	260, // 263: remoteagent.core.v1.Event.security_crypto_batch_done:type_name -> remoteagent.core.v1.SecurityCryptoBatchDoneEvent
-	261, // 264: remoteagent.core.v1.Event.seed_demo_world:type_name -> remoteagent.core.v1.SeedDemoWorldEvent
-	262, // 265: remoteagent.core.v1.Event.security_key_generated:type_name -> remoteagent.core.v1.SecurityKeyGeneratedEvent
-	263, // 266: remoteagent.core.v1.Event.security_key_encapsulated:type_name -> remoteagent.core.v1.SecurityKeyEncapsulatedEvent
-	264, // 267: remoteagent.core.v1.Event.security_storage_result:type_name -> remoteagent.core.v1.SecurityStorageResultEvent
-	265, // 268: remoteagent.core.v1.Event.security_foreground:type_name -> remoteagent.core.v1.SecurityForegroundEvent
-	266, // 269: remoteagent.core.v1.Event.security_action:type_name -> remoteagent.core.v1.SecurityWorkflowActionEvent
-	267, // 270: remoteagent.core.v1.Event.security_open_notify:type_name -> remoteagent.core.v1.SecurityOpenNotifyEvent
-	268, // 271: remoteagent.core.v1.Event.client_init:type_name -> remoteagent.core.v1.ClientInitEvent
-	269, // 272: remoteagent.core.v1.Event.storage_persist_result:type_name -> remoteagent.core.v1.StoragePersistResultEvent
-	270, // 273: remoteagent.core.v1.Event.push_unregistered:type_name -> remoteagent.core.v1.PushUnregisteredEvent
-	271, // 274: remoteagent.core.v1.Event.account_caches_cleared:type_name -> remoteagent.core.v1.AccountCachesClearedEvent
-	272, // 275: remoteagent.core.v1.Event.app_root_retry_bootstrap:type_name -> remoteagent.core.v1.AppRootRetryBootstrapAction
-	273, // 276: remoteagent.core.v1.Event.app_root_verify_pending_op:type_name -> remoteagent.core.v1.AppRootVerifyPendingOpAction
-	274, // 277: remoteagent.core.v1.Event.app_root_dismiss_upgrade_notice:type_name -> remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
-	275, // 278: remoteagent.core.v1.Event.onboarding_set_mode:type_name -> remoteagent.core.v1.OnboardingSetModeAction
-	276, // 279: remoteagent.core.v1.Event.onboarding_create_edit:type_name -> remoteagent.core.v1.OnboardingCreateEditAction
-	277, // 280: remoteagent.core.v1.Event.onboarding_create_submit:type_name -> remoteagent.core.v1.OnboardingCreateSubmitAction
-	278, // 281: remoteagent.core.v1.Event.onboarding_join_edit:type_name -> remoteagent.core.v1.OnboardingJoinEditAction
-	279, // 282: remoteagent.core.v1.Event.onboarding_join_submit:type_name -> remoteagent.core.v1.OnboardingJoinSubmitAction
-	280, // 283: remoteagent.core.v1.Event.onboarding_join_confirm_sas:type_name -> remoteagent.core.v1.OnboardingJoinConfirmSasAction
-	281, // 284: remoteagent.core.v1.Event.onboarding_join_cancel:type_name -> remoteagent.core.v1.OnboardingJoinCancelAction
-	282, // 285: remoteagent.core.v1.Event.onboarding_join_banner_action:type_name -> remoteagent.core.v1.OnboardingJoinBannerAction
-	283, // 286: remoteagent.core.v1.Event.onboarding_recovery_edit:type_name -> remoteagent.core.v1.OnboardingRecoveryEditAction
-	284, // 287: remoteagent.core.v1.Event.onboarding_recovery_action:type_name -> remoteagent.core.v1.OnboardingRecoveryAction
-	285, // 288: remoteagent.core.v1.Event.add_device_open:type_name -> remoteagent.core.v1.AddDeviceOpenAction
-	286, // 289: remoteagent.core.v1.Event.add_device_close:type_name -> remoteagent.core.v1.AddDeviceCloseAction
-	287, // 290: remoteagent.core.v1.Event.add_device_action:type_name -> remoteagent.core.v1.AddDeviceAction
-	288, // 291: remoteagent.core.v1.Event.account_security_open:type_name -> remoteagent.core.v1.AccountSecurityOpenAction
-	289, // 292: remoteagent.core.v1.Event.account_security_action:type_name -> remoteagent.core.v1.AccountSecurityAction
-	290, // 293: remoteagent.core.v1.Event.account_security_close:type_name -> remoteagent.core.v1.AccountSecurityCloseAction
-	291, // 294: remoteagent.core.v1.Event.handoff_action:type_name -> remoteagent.core.v1.HandoffAction
-	292, // 295: remoteagent.core.v1.Event.external_logout:type_name -> remoteagent.core.v1.ExternalLogoutEvent
-	293, // 296: remoteagent.core.v1.Event.exit_request:type_name -> remoteagent.core.v1.ExitRequestAction
-	294, // 297: remoteagent.core.v1.Event.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmAction
-	3,   // 298: remoteagent.core.v1.RenderEffect.screens:type_name -> remoteagent.core.v1.ScreenTarget
-	1,   // 299: remoteagent.core.v1.ScheduleTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
-	1,   // 300: remoteagent.core.v1.CancelTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
-	51,  // 301: remoteagent.core.v1.CacheReadEffect.bootstrap:type_name -> remoteagent.core.v1.CacheReadBootstrap
-	52,  // 302: remoteagent.core.v1.CacheReadEffect.events:type_name -> remoteagent.core.v1.CacheReadEvents
-	54,  // 303: remoteagent.core.v1.CacheWriteEffect.set_session_open:type_name -> remoteagent.core.v1.CacheSessionOpen
-	295, // 304: remoteagent.core.v1.CacheWriteEffect.write_stored_events:type_name -> remoteagent.core.v1.CacheWriteStoredEvents
-	4,   // 305: remoteagent.core.v1.DispatchCommandEffect.route_hint:type_name -> remoteagent.core.v1.CommandRouteHint
-	296, // 306: remoteagent.core.v1.DispatchCommandEffect.route_leg:type_name -> remoteagent.core.v1.CommandRouteLeg
-	5,   // 307: remoteagent.core.v1.NavigateEffect.route:type_name -> remoteagent.core.v1.NavigateRoute
-	46,  // 308: remoteagent.core.v1.Effect.render:type_name -> remoteagent.core.v1.RenderEffect
-	47,  // 309: remoteagent.core.v1.Effect.open_stream:type_name -> remoteagent.core.v1.OpenStreamEffect
-	48,  // 310: remoteagent.core.v1.Effect.close_stream:type_name -> remoteagent.core.v1.CloseStreamEffect
-	49,  // 311: remoteagent.core.v1.Effect.schedule_timer:type_name -> remoteagent.core.v1.ScheduleTimerEffect
-	50,  // 312: remoteagent.core.v1.Effect.cancel_timer:type_name -> remoteagent.core.v1.CancelTimerEffect
-	53,  // 313: remoteagent.core.v1.Effect.cache_read:type_name -> remoteagent.core.v1.CacheReadEffect
-	55,  // 314: remoteagent.core.v1.Effect.cache_write:type_name -> remoteagent.core.v1.CacheWriteEffect
-	56,  // 315: remoteagent.core.v1.Effect.cache_delete:type_name -> remoteagent.core.v1.CacheDeleteEffect
-	57,  // 316: remoteagent.core.v1.Effect.dispatch_command:type_name -> remoteagent.core.v1.DispatchCommandEffect
-	59,  // 317: remoteagent.core.v1.Effect.save_home_scope:type_name -> remoteagent.core.v1.SaveHomeScopeEffect
-	60,  // 318: remoteagent.core.v1.Effect.navigate:type_name -> remoteagent.core.v1.NavigateEffect
-	61,  // 319: remoteagent.core.v1.Effect.request_entropy:type_name -> remoteagent.core.v1.RequestEntropyEffect
-	58,  // 320: remoteagent.core.v1.Effect.cancel_dispatch:type_name -> remoteagent.core.v1.CancelDispatchEffect
-	297, // 321: remoteagent.core.v1.Effect.relay_rpc:type_name -> remoteagent.core.v1.RelayRpcEffect
-	298, // 322: remoteagent.core.v1.Effect.relay_rpc_cancel:type_name -> remoteagent.core.v1.RelayRpcCancelEffect
-	299, // 323: remoteagent.core.v1.Effect.push_rpc_result:type_name -> remoteagent.core.v1.PushRpcResultEffect
-	300, // 324: remoteagent.core.v1.Effect.session_image_loaded:type_name -> remoteagent.core.v1.SessionImageLoadedEffect
-	301, // 325: remoteagent.core.v1.Effect.terminal_open_socket:type_name -> remoteagent.core.v1.TerminalOpenSocketEffect
-	302, // 326: remoteagent.core.v1.Effect.terminal_close_socket:type_name -> remoteagent.core.v1.TerminalCloseSocketEffect
-	303, // 327: remoteagent.core.v1.Effect.terminal_deliver_output:type_name -> remoteagent.core.v1.TerminalDeliverOutputEffect
-	304, // 328: remoteagent.core.v1.Effect.terminal_state_changed:type_name -> remoteagent.core.v1.TerminalStateChangedEffect
-	305, // 329: remoteagent.core.v1.Effect.schedule_machine_poll:type_name -> remoteagent.core.v1.ScheduleMachinePollEffect
-	306, // 330: remoteagent.core.v1.Effect.direct_preference:type_name -> remoteagent.core.v1.DirectPreferenceEffect
-	307, // 331: remoteagent.core.v1.Effect.rename_client:type_name -> remoteagent.core.v1.RenameClientEffect
-	308, // 332: remoteagent.core.v1.Effect.check_updates:type_name -> remoteagent.core.v1.CheckUpdatesEffect
-	309, // 333: remoteagent.core.v1.Effect.persist_client_prefs:type_name -> remoteagent.core.v1.PersistClientPrefsEffect
-	310, // 334: remoteagent.core.v1.Effect.prepare_cleanup_session:type_name -> remoteagent.core.v1.PrepareCleanupSessionEffect
-	311, // 335: remoteagent.core.v1.Effect.usage_cache_write:type_name -> remoteagent.core.v1.UsageCacheWriteEffect
-	312, // 336: remoteagent.core.v1.Effect.watched_sessions:type_name -> remoteagent.core.v1.WatchedSessionsEffect
-	313, // 337: remoteagent.core.v1.Effect.usage_cache_request:type_name -> remoteagent.core.v1.UsageCacheRequestEffect
-	314, // 338: remoteagent.core.v1.Effect.sync_push_subscription:type_name -> remoteagent.core.v1.SyncPushSubscriptionEffect
-	315, // 339: remoteagent.core.v1.Effect.draft_storage_list:type_name -> remoteagent.core.v1.DraftStorageListEffect
-	316, // 340: remoteagent.core.v1.Effect.draft_storage_read:type_name -> remoteagent.core.v1.DraftStorageReadEffect
-	317, // 341: remoteagent.core.v1.Effect.draft_storage_write:type_name -> remoteagent.core.v1.DraftStorageWriteEffect
-	318, // 342: remoteagent.core.v1.Effect.draft_storage_delete:type_name -> remoteagent.core.v1.DraftStorageDeleteEffect
-	319, // 343: remoteagent.core.v1.Effect.draft_storage_clear_all:type_name -> remoteagent.core.v1.DraftStorageClearAllEffect
-	320, // 344: remoteagent.core.v1.Effect.attachment_prepare_image:type_name -> remoteagent.core.v1.AttachmentPrepareImageEffect
-	321, // 345: remoteagent.core.v1.Effect.attachment_hash_file:type_name -> remoteagent.core.v1.AttachmentHashFileEffect
-	322, // 346: remoteagent.core.v1.Effect.attachment_read_chunk:type_name -> remoteagent.core.v1.AttachmentReadChunkEffect
-	323, // 347: remoteagent.core.v1.Effect.attachment_release_local:type_name -> remoteagent.core.v1.AttachmentReleaseLocalEffect
-	324, // 348: remoteagent.core.v1.Effect.schedule_write_cache:type_name -> remoteagent.core.v1.ScheduleWriteCacheEffect
-	325, // 349: remoteagent.core.v1.Effect.session_restore_composer:type_name -> remoteagent.core.v1.SessionRestoreComposerEffect
-	326, // 350: remoteagent.core.v1.Effect.shared_file_scan_local:type_name -> remoteagent.core.v1.SharedFileScanLocalEffect
-	327, // 351: remoteagent.core.v1.Effect.shared_file_inspect_disk:type_name -> remoteagent.core.v1.SharedFileInspectDiskEffect
-	328, // 352: remoteagent.core.v1.Effect.shared_file_write_chunk:type_name -> remoteagent.core.v1.SharedFileWriteChunkEffect
-	329, // 353: remoteagent.core.v1.Effect.shared_file_verify_and_commit:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitEffect
-	330, // 354: remoteagent.core.v1.Effect.shared_file_delete_partial:type_name -> remoteagent.core.v1.SharedFileDeletePartialEffect
-	331, // 355: remoteagent.core.v1.Effect.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalEffect
-	332, // 356: remoteagent.core.v1.Effect.shared_file_delete_session:type_name -> remoteagent.core.v1.SharedFileDeleteSessionEffect
-	333, // 357: remoteagent.core.v1.Effect.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllEffect
-	334, // 358: remoteagent.core.v1.Effect.shared_file_completed:type_name -> remoteagent.core.v1.SharedFileCompletedEffect
-	335, // 359: remoteagent.core.v1.Effect.schedule_read_cache:type_name -> remoteagent.core.v1.ScheduleReadCacheEffect
-	336, // 360: remoteagent.core.v1.Effect.schedule_delete_cache:type_name -> remoteagent.core.v1.ScheduleDeleteCacheEffect
-	337, // 361: remoteagent.core.v1.Effect.schedule_load_seen:type_name -> remoteagent.core.v1.ScheduleLoadSeenEffect
-	338, // 362: remoteagent.core.v1.Effect.schedule_save_seen:type_name -> remoteagent.core.v1.ScheduleSaveSeenEffect
-	339, // 363: remoteagent.core.v1.Effect.schedule_dismiss_notifications:type_name -> remoteagent.core.v1.ScheduleDismissNotificationsEffect
-	340, // 364: remoteagent.core.v1.Effect.schedule_navigate:type_name -> remoteagent.core.v1.ScheduleNavigateEffect
-	341, // 365: remoteagent.core.v1.Effect.direct_signal_send:type_name -> remoteagent.core.v1.DirectSignalSendEffect
-	342, // 366: remoteagent.core.v1.Effect.direct_pc_create:type_name -> remoteagent.core.v1.DirectPcCreateEffect
-	343, // 367: remoteagent.core.v1.Effect.direct_pc_describe:type_name -> remoteagent.core.v1.DirectPcDescribeEffect
-	344, // 368: remoteagent.core.v1.Effect.direct_pc_set_remote:type_name -> remoteagent.core.v1.DirectPcSetRemoteEffect
-	345, // 369: remoteagent.core.v1.Effect.direct_pc_add_candidates:type_name -> remoteagent.core.v1.DirectPcAddCandidatesEffect
-	346, // 370: remoteagent.core.v1.Effect.direct_pc_confirm:type_name -> remoteagent.core.v1.DirectPcConfirmEffect
-	347, // 371: remoteagent.core.v1.Effect.direct_pc_close:type_name -> remoteagent.core.v1.DirectPcCloseEffect
-	348, // 372: remoteagent.core.v1.Effect.direct_dc_read_stats:type_name -> remoteagent.core.v1.DirectDcReadStatsEffect
-	349, // 373: remoteagent.core.v1.Effect.terminal_reopen:type_name -> remoteagent.core.v1.TerminalReopenEffect
-	350, // 374: remoteagent.core.v1.Effect.direct_retry_now_result:type_name -> remoteagent.core.v1.DirectRetryNowResultEffect
-	351, // 375: remoteagent.core.v1.Effect.terminal_history_send_request:type_name -> remoteagent.core.v1.TerminalHistorySendRequestEffect
-	352, // 376: remoteagent.core.v1.Effect.terminal_history_updated:type_name -> remoteagent.core.v1.TerminalHistoryUpdatedEffect
-	353, // 377: remoteagent.core.v1.Effect.direct_pc_send_probe:type_name -> remoteagent.core.v1.DirectPcSendProbeEffect
-	354, // 378: remoteagent.core.v1.Effect.terminal_direct_send:type_name -> remoteagent.core.v1.TerminalDirectSendEffect
-	355, // 379: remoteagent.core.v1.Effect.security_key_sign:type_name -> remoteagent.core.v1.SecurityKeySignEffect
-	356, // 380: remoteagent.core.v1.Effect.security_key_agree:type_name -> remoteagent.core.v1.SecurityKeyAgreeEffect
-	357, // 381: remoteagent.core.v1.Effect.security_crypto_batch:type_name -> remoteagent.core.v1.SecurityCryptoBatchEffect
-	358, // 382: remoteagent.core.v1.Effect.security_key_generate:type_name -> remoteagent.core.v1.SecurityKeyGenerateEffect
-	359, // 383: remoteagent.core.v1.Effect.security_key_encapsulate:type_name -> remoteagent.core.v1.SecurityKeyEncapsulateEffect
-	360, // 384: remoteagent.core.v1.Effect.security_key_discard:type_name -> remoteagent.core.v1.SecurityKeyDiscardEffect
-	361, // 385: remoteagent.core.v1.Effect.security_storage:type_name -> remoteagent.core.v1.SecurityStorageEffect
-	362, // 386: remoteagent.core.v1.Effect.security_workflow_result:type_name -> remoteagent.core.v1.SecurityWorkflowResultEffect
-	363, // 387: remoteagent.core.v1.Effect.security_status_changed:type_name -> remoteagent.core.v1.SecurityStatusChangedEffect
-	364, // 388: remoteagent.core.v1.Effect.security_notify_opened:type_name -> remoteagent.core.v1.SecurityNotifyOpenedEffect
-	365, // 389: remoteagent.core.v1.Effect.security_token_updated:type_name -> remoteagent.core.v1.SecurityTokenUpdatedEffect
-	366, // 390: remoteagent.core.v1.Effect.request_storage_persist:type_name -> remoteagent.core.v1.RequestStoragePersistEffect
-	367, // 391: remoteagent.core.v1.Effect.unregister_push_on_exit:type_name -> remoteagent.core.v1.UnregisterPushOnExitEffect
-	368, // 392: remoteagent.core.v1.Effect.clear_account_caches:type_name -> remoteagent.core.v1.ClearAccountCachesEffect
-	369, // 393: remoteagent.core.v1.Effect.account_runtime_changed:type_name -> remoteagent.core.v1.AccountRuntimeChangedEffect
-	370, // 394: remoteagent.core.v1.Effect.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.DismissUpgradeNoticeEffect
-	371, // 395: remoteagent.core.v1.Effect.persist_last_server:type_name -> remoteagent.core.v1.PersistLastServerEffect
-	62,  // 396: remoteagent.core.v1.EffectBatch.effects:type_name -> remoteagent.core.v1.Effect
-	397, // [397:397] is the sub-list for method output_type
-	397, // [397:397] is the sub-list for method input_type
-	397, // [397:397] is the sub-list for extension type_name
-	397, // [397:397] is the sub-list for extension extendee
-	0,   // [0:397] is the sub-list for field type_name
+	124, // 54: remoteagent.core.v1.NewSessionSelectAgentAction.agent:type_name -> remoteagent.v1.Agent
+	125, // 55: remoteagent.core.v1.NewSessionSelectModelAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	12,  // 56: remoteagent.core.v1.LifecycleEvent.clock_updated:type_name -> remoteagent.core.v1.LocalCalendar
+	13,  // 57: remoteagent.core.v1.LifecycleEvent.entropy_provided:type_name -> remoteagent.core.v1.EntropyProvided
+	14,  // 58: remoteagent.core.v1.LifecycleEvent.sync_lifecycle:type_name -> remoteagent.core.v1.SyncLifecycleAction
+	15,  // 59: remoteagent.core.v1.LifecycleEvent.network_changed:type_name -> remoteagent.core.v1.NetworkChangedEvent
+	17,  // 60: remoteagent.core.v1.LifecycleEvent.timer_fired:type_name -> remoteagent.core.v1.TimerFiredEvent
+	18,  // 61: remoteagent.core.v1.LifecycleEvent.cache_bootstrap_loaded:type_name -> remoteagent.core.v1.CacheBootstrapLoadedEvent
+	19,  // 62: remoteagent.core.v1.LifecycleEvent.cache_events_loaded:type_name -> remoteagent.core.v1.CacheEventsLoadedEvent
+	16,  // 63: remoteagent.core.v1.LifecycleEvent.locale_changed:type_name -> remoteagent.core.v1.LocaleChangedEvent
+	126, // 64: remoteagent.core.v1.LifecycleEvent.resolve_notification_tap:type_name -> remoteagent.core.v1.ResolveNotificationTapAction
+	26,  // 65: remoteagent.core.v1.NavigationEvent.home_set_scope:type_name -> remoteagent.core.v1.HomeSetScopeAction
+	27,  // 66: remoteagent.core.v1.NavigationEvent.home_set_filter:type_name -> remoteagent.core.v1.HomeSetFilterAction
+	28,  // 67: remoteagent.core.v1.NavigationEvent.home_load_more_ended:type_name -> remoteagent.core.v1.HomeLoadMoreEndedAction
+	29,  // 68: remoteagent.core.v1.NavigationEvent.home_retry_load:type_name -> remoteagent.core.v1.HomeRetryLoadAction
+	30,  // 69: remoteagent.core.v1.NavigationEvent.home_select_session:type_name -> remoteagent.core.v1.HomeSelectSessionAction
+	127, // 70: remoteagent.core.v1.NavigationEvent.home_resolve_approval:type_name -> remoteagent.core.v1.HomeResolveApprovalAction
+	128, // 71: remoteagent.core.v1.NavigationEvent.home_edit_approval_deny:type_name -> remoteagent.core.v1.HomeEditApprovalDenyAction
+	129, // 72: remoteagent.core.v1.NavigationEvent.home_answer_question:type_name -> remoteagent.core.v1.HomeAnswerQuestionAction
+	130, // 73: remoteagent.core.v1.NavigationEvent.home_retry_attention:type_name -> remoteagent.core.v1.HomeRetryAttentionAction
+	131, // 74: remoteagent.core.v1.NavigationEvent.home_abandon_attention:type_name -> remoteagent.core.v1.HomeAbandonAttentionAction
+	31,  // 75: remoteagent.core.v1.NavigationEvent.project_set_search:type_name -> remoteagent.core.v1.ProjectSetSearchAction
+	32,  // 76: remoteagent.core.v1.NavigationEvent.project_toggle_pin:type_name -> remoteagent.core.v1.ProjectKeyAction
+	32,  // 77: remoteagent.core.v1.NavigationEvent.project_toggle_hide:type_name -> remoteagent.core.v1.ProjectKeyAction
+	33,  // 78: remoteagent.core.v1.NavigationEvent.project_add:type_name -> remoteagent.core.v1.ProjectAddAction
+	32,  // 79: remoteagent.core.v1.NavigationEvent.project_load_more_ended:type_name -> remoteagent.core.v1.ProjectKeyAction
+	34,  // 80: remoteagent.core.v1.NavigationEvent.project_open_dir_picker:type_name -> remoteagent.core.v1.DirPickerOpenAction
+	35,  // 81: remoteagent.core.v1.NavigationEvent.project_dir_navigate:type_name -> remoteagent.core.v1.DirNavigateAction
+	36,  // 82: remoteagent.core.v1.NavigationEvent.project_close_dir_picker:type_name -> remoteagent.core.v1.DirPickerCloseAction
+	37,  // 83: remoteagent.core.v1.NavigationEvent.new_session_open:type_name -> remoteagent.core.v1.NewSessionOpenAction
+	38,  // 84: remoteagent.core.v1.NavigationEvent.new_session_close:type_name -> remoteagent.core.v1.NewSessionCloseAction
+	39,  // 85: remoteagent.core.v1.NavigationEvent.new_session_select_project:type_name -> remoteagent.core.v1.NewSessionSelectProjectAction
+	40,  // 86: remoteagent.core.v1.NavigationEvent.new_session_select_machine:type_name -> remoteagent.core.v1.NewSessionSelectMachineAction
+	41,  // 87: remoteagent.core.v1.NavigationEvent.new_session_select_agent:type_name -> remoteagent.core.v1.NewSessionSelectAgentAction
+	42,  // 88: remoteagent.core.v1.NavigationEvent.new_session_select_model:type_name -> remoteagent.core.v1.NewSessionSelectModelAction
+	43,  // 89: remoteagent.core.v1.NavigationEvent.new_session_retry_models:type_name -> remoteagent.core.v1.NewSessionProjectAction
+	43,  // 90: remoteagent.core.v1.NavigationEvent.new_session_retry_save_config:type_name -> remoteagent.core.v1.NewSessionProjectAction
+	44,  // 91: remoteagent.core.v1.NavigationEvent.new_session_submit:type_name -> remoteagent.core.v1.NewSessionSubmitAction
+	43,  // 92: remoteagent.core.v1.NavigationEvent.new_session_abandon_start:type_name -> remoteagent.core.v1.NewSessionProjectAction
+	23,  // 93: remoteagent.core.v1.SessionEvent.session_watch:type_name -> remoteagent.core.v1.SessionWatchEvent
+	24,  // 94: remoteagent.core.v1.SessionEvent.fetch_session:type_name -> remoteagent.core.v1.FetchSessionAction
+	132, // 95: remoteagent.core.v1.SessionEvent.session_abandon_command:type_name -> remoteagent.core.v1.SessionSlotAction
+	133, // 96: remoteagent.core.v1.SessionEvent.session_open:type_name -> remoteagent.core.v1.SessionOpenAction
+	134, // 97: remoteagent.core.v1.SessionEvent.session_set_question_index:type_name -> remoteagent.core.v1.SessionQuestionStepAction
+	135, // 98: remoteagent.core.v1.SessionEvent.session_load_earlier:type_name -> remoteagent.core.v1.SessionRefreshHistoryAction
+	136, // 99: remoteagent.core.v1.SessionEvent.session_cancel_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	136, // 100: remoteagent.core.v1.SessionEvent.session_ignore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	136, // 101: remoteagent.core.v1.SessionEvent.session_promote_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	136, // 102: remoteagent.core.v1.SessionEvent.session_restore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	136, // 103: remoteagent.core.v1.SessionEvent.session_retry_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	136, // 104: remoteagent.core.v1.SessionEvent.session_resume_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	137, // 105: remoteagent.core.v1.SessionEvent.session_cancel_all_paused:type_name -> remoteagent.core.v1.SessionTraySessionAction
+	137, // 106: remoteagent.core.v1.SessionEvent.session_undo_cancel:type_name -> remoteagent.core.v1.SessionTraySessionAction
+	138, // 107: remoteagent.core.v1.SessionEvent.session_retry_load:type_name -> remoteagent.core.v1.SessionRetryLoadAction
+	139, // 108: remoteagent.core.v1.SessionEvent.session_image_viewer_open:type_name -> remoteagent.core.v1.SessionImageViewerOpenAction
+	140, // 109: remoteagent.core.v1.SessionEvent.session_image_viewer_navigate:type_name -> remoteagent.core.v1.SessionImageViewerNavigateAction
+	141, // 110: remoteagent.core.v1.SessionEvent.session_image_viewer_close:type_name -> remoteagent.core.v1.SessionImageViewerCloseAction
+	142, // 111: remoteagent.core.v1.SessionEvent.session_edit_approval_deny:type_name -> remoteagent.core.v1.SessionEditApprovalDenyAction
+	143, // 112: remoteagent.core.v1.SessionEvent.session_resolve_approval:type_name -> remoteagent.core.v1.SessionResolveApprovalAction
+	144, // 113: remoteagent.core.v1.SessionEvent.session_toggle_question_option:type_name -> remoteagent.core.v1.SessionToggleQuestionOptionAction
+	145, // 114: remoteagent.core.v1.SessionEvent.session_answer_question:type_name -> remoteagent.core.v1.SessionAnswerQuestionAction
+	146, // 115: remoteagent.core.v1.SessionEvent.session_answer_plan:type_name -> remoteagent.core.v1.SessionAnswerPlanAction
+	147, // 116: remoteagent.core.v1.SessionEvent.session_simple_command:type_name -> remoteagent.core.v1.SessionSimpleCommandAction
+	148, // 117: remoteagent.core.v1.SessionEvent.session_rename:type_name -> remoteagent.core.v1.SessionRenameAction
+	149, // 118: remoteagent.core.v1.SessionEvent.session_set_approval_mode:type_name -> remoteagent.core.v1.SessionSetApprovalModeAction
+	150, // 119: remoteagent.core.v1.SessionEvent.session_set_model:type_name -> remoteagent.core.v1.SessionSetModelAction
+	151, // 120: remoteagent.core.v1.SessionEvent.session_retry_command:type_name -> remoteagent.core.v1.SessionRetryCommandAction
+	152, // 121: remoteagent.core.v1.MediaEvent.session_fetch_image:type_name -> remoteagent.core.v1.SessionFetchImageAction
+	153, // 122: remoteagent.core.v1.MediaEvent.shared_file_config:type_name -> remoteagent.core.v1.SharedFileConfigEvent
+	154, // 123: remoteagent.core.v1.MediaEvent.shared_file_local_scanned:type_name -> remoteagent.core.v1.SharedFileLocalScannedEvent
+	155, // 124: remoteagent.core.v1.MediaEvent.shared_file_start_download:type_name -> remoteagent.core.v1.SharedFileStartDownloadAction
+	156, // 125: remoteagent.core.v1.MediaEvent.shared_file_pause_download:type_name -> remoteagent.core.v1.SharedFilePauseDownloadAction
+	157, // 126: remoteagent.core.v1.MediaEvent.shared_file_cancel_download:type_name -> remoteagent.core.v1.SharedFileCancelDownloadAction
+	158, // 127: remoteagent.core.v1.MediaEvent.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalAction
+	159, // 128: remoteagent.core.v1.MediaEvent.shared_file_set_visible_session:type_name -> remoteagent.core.v1.SharedFileSetVisibleSessionAction
+	160, // 129: remoteagent.core.v1.MediaEvent.shared_file_forget_session:type_name -> remoteagent.core.v1.SharedFileForgetSessionAction
+	161, // 130: remoteagent.core.v1.MediaEvent.shared_file_duration_probed:type_name -> remoteagent.core.v1.SharedFileDurationProbedEvent
+	162, // 131: remoteagent.core.v1.MediaEvent.shared_file_local_missing:type_name -> remoteagent.core.v1.SharedFileLocalMissingEvent
+	163, // 132: remoteagent.core.v1.MediaEvent.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllAction
+	164, // 133: remoteagent.core.v1.MediaEvent.shared_file_disk_inspected:type_name -> remoteagent.core.v1.SharedFileDiskInspectedEvent
+	165, // 134: remoteagent.core.v1.MediaEvent.shared_file_write_chunk_result:type_name -> remoteagent.core.v1.SharedFileWriteChunkResultEvent
+	166, // 135: remoteagent.core.v1.MediaEvent.shared_file_verify_and_commit_result:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
+	167, // 136: remoteagent.core.v1.MediaEvent.attachment_config:type_name -> remoteagent.core.v1.AttachmentConfigEvent
+	168, // 137: remoteagent.core.v1.MediaEvent.draft_storage_listed:type_name -> remoteagent.core.v1.DraftStorageListedEvent
+	169, // 138: remoteagent.core.v1.MediaEvent.draft_storage_read_result:type_name -> remoteagent.core.v1.DraftStorageReadResultEvent
+	170, // 139: remoteagent.core.v1.MediaEvent.draft_storage_write_result:type_name -> remoteagent.core.v1.DraftStorageWriteResultEvent
+	171, // 140: remoteagent.core.v1.MediaEvent.draft_open:type_name -> remoteagent.core.v1.DraftOpenAction
+	172, // 141: remoteagent.core.v1.MediaEvent.draft_set_text:type_name -> remoteagent.core.v1.DraftSetTextAction
+	173, // 142: remoteagent.core.v1.MediaEvent.draft_set_target_machine:type_name -> remoteagent.core.v1.DraftSetTargetMachineAction
+	174, // 143: remoteagent.core.v1.MediaEvent.draft_reserve_slots:type_name -> remoteagent.core.v1.DraftReserveSlotsAction
+	175, // 144: remoteagent.core.v1.MediaEvent.draft_release_slots:type_name -> remoteagent.core.v1.DraftReleaseSlotsAction
+	176, // 145: remoteagent.core.v1.MediaEvent.draft_add_items:type_name -> remoteagent.core.v1.DraftAddItemsAction
+	177, // 146: remoteagent.core.v1.MediaEvent.draft_remove_item:type_name -> remoteagent.core.v1.DraftRemoveItemAction
+	178, // 147: remoteagent.core.v1.MediaEvent.draft_retry_item:type_name -> remoteagent.core.v1.DraftRetryItemAction
+	179, // 148: remoteagent.core.v1.MediaEvent.draft_set_original:type_name -> remoteagent.core.v1.DraftSetOriginalAction
+	180, // 149: remoteagent.core.v1.MediaEvent.draft_clear:type_name -> remoteagent.core.v1.DraftClearAction
+	181, // 150: remoteagent.core.v1.MediaEvent.draft_forget_session:type_name -> remoteagent.core.v1.DraftForgetSessionAction
+	182, // 151: remoteagent.core.v1.MediaEvent.draft_clear_all:type_name -> remoteagent.core.v1.DraftClearAllAction
+	183, // 152: remoteagent.core.v1.MediaEvent.draft_dismiss_notice:type_name -> remoteagent.core.v1.DraftDismissNoticeAction
+	184, // 153: remoteagent.core.v1.MediaEvent.attachment_pause_upload:type_name -> remoteagent.core.v1.AttachmentPauseUploadAction
+	185, // 154: remoteagent.core.v1.MediaEvent.attachment_resume_upload:type_name -> remoteagent.core.v1.AttachmentResumeUploadAction
+	186, // 155: remoteagent.core.v1.MediaEvent.attachment_prepare_image_result:type_name -> remoteagent.core.v1.AttachmentPrepareImageResultEvent
+	187, // 156: remoteagent.core.v1.MediaEvent.attachment_hash_file_result:type_name -> remoteagent.core.v1.AttachmentHashFileResultEvent
+	188, // 157: remoteagent.core.v1.MediaEvent.attachment_read_chunk_result:type_name -> remoteagent.core.v1.AttachmentReadChunkResultEvent
+	189, // 158: remoteagent.core.v1.MediaEvent.draft_send_session:type_name -> remoteagent.core.v1.DraftSendSessionAction
+	190, // 159: remoteagent.core.v1.MediaEvent.draft_put_back_input:type_name -> remoteagent.core.v1.DraftPutBackInputAction
+	191, // 160: remoteagent.core.v1.MediaEvent.draft_image_viewer_open:type_name -> remoteagent.core.v1.DraftImageViewerOpenAction
+	192, // 161: remoteagent.core.v1.MediaEvent.draft_image_viewer_navigate:type_name -> remoteagent.core.v1.DraftImageViewerNavigateAction
+	193, // 162: remoteagent.core.v1.MediaEvent.draft_image_viewer_close:type_name -> remoteagent.core.v1.DraftImageViewerCloseAction
+	194, // 163: remoteagent.core.v1.MediaEvent.draft_append_text:type_name -> remoteagent.core.v1.DraftAppendTextAction
+	195, // 164: remoteagent.core.v1.ScheduleEvent.schedule_cache_loaded:type_name -> remoteagent.core.v1.ScheduleCacheLoadedEvent
+	196, // 165: remoteagent.core.v1.ScheduleEvent.schedule_cache_written:type_name -> remoteagent.core.v1.ScheduleCacheWrittenEvent
+	197, // 166: remoteagent.core.v1.ScheduleEvent.schedule_seen_loaded:type_name -> remoteagent.core.v1.ScheduleSeenLoadedEvent
+	198, // 167: remoteagent.core.v1.ScheduleEvent.schedule_local_context:type_name -> remoteagent.core.v1.ScheduleLocalContextEvent
+	199, // 168: remoteagent.core.v1.ScheduleEvent.schedule_refresh:type_name -> remoteagent.core.v1.ScheduleStringAction
+	199, // 169: remoteagent.core.v1.ScheduleEvent.schedule_set_visible_session:type_name -> remoteagent.core.v1.ScheduleStringAction
+	200, // 170: remoteagent.core.v1.ScheduleEvent.schedule_list_open:type_name -> remoteagent.core.v1.ScheduleBoolAction
+	201, // 171: remoteagent.core.v1.ScheduleEvent.schedule_select_task:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	200, // 172: remoteagent.core.v1.ScheduleEvent.schedule_toggle_ended:type_name -> remoteagent.core.v1.ScheduleBoolAction
+	202, // 173: remoteagent.core.v1.ScheduleEvent.schedule_mark_read:type_name -> remoteagent.core.v1.ScheduleMarkReadAction
+	203, // 174: remoteagent.core.v1.ScheduleEvent.schedule_mark_unread:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
+	201, // 175: remoteagent.core.v1.ScheduleEvent.schedule_detail_open:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	201, // 176: remoteagent.core.v1.ScheduleEvent.schedule_detail_hide:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	201, // 177: remoteagent.core.v1.ScheduleEvent.schedule_detail_close:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	201, // 178: remoteagent.core.v1.ScheduleEvent.schedule_detail_show_latest_result:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	204, // 179: remoteagent.core.v1.ScheduleEvent.schedule_detail_toggle_quiet_group:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
+	203, // 180: remoteagent.core.v1.ScheduleEvent.schedule_detail_show_all_runs:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
+	204, // 181: remoteagent.core.v1.ScheduleEvent.schedule_detail_open_run:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
+	205, // 182: remoteagent.core.v1.ScheduleEvent.schedule_operate:type_name -> remoteagent.core.v1.ScheduleOperateAction
+	204, // 183: remoteagent.core.v1.ScheduleEvent.schedule_rename:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
+	203, // 184: remoteagent.core.v1.ScheduleEvent.schedule_set_notify:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
+	204, // 185: remoteagent.core.v1.ScheduleEvent.schedule_update_message:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
+	206, // 186: remoteagent.core.v1.ScheduleEvent.schedule_abandon_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
+	206, // 187: remoteagent.core.v1.ScheduleEvent.schedule_retry_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
+	207, // 188: remoteagent.core.v1.ScheduleEvent.schedule_form_open:type_name -> remoteagent.core.v1.ScheduleFormOpenAction
+	208, // 189: remoteagent.core.v1.ScheduleEvent.schedule_form_close:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
+	209, // 190: remoteagent.core.v1.ScheduleEvent.schedule_form_set_message:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	209, // 191: remoteagent.core.v1.ScheduleEvent.schedule_form_set_title:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	208, // 192: remoteagent.core.v1.ScheduleEvent.schedule_form_set_notify:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
+	210, // 193: remoteagent.core.v1.ScheduleEvent.schedule_form_select_project:type_name -> remoteagent.core.v1.ScheduleFormSelectProjectAction
+	209, // 194: remoteagent.core.v1.ScheduleEvent.schedule_form_select_machine:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	211, // 195: remoteagent.core.v1.ScheduleEvent.schedule_form_select_agent:type_name -> remoteagent.core.v1.ScheduleFormSelectAgentAction
+	212, // 196: remoteagent.core.v1.ScheduleEvent.schedule_form_select_model:type_name -> remoteagent.core.v1.ScheduleFormSelectModelAction
+	213, // 197: remoteagent.core.v1.ScheduleEvent.schedule_form_update_timing:type_name -> remoteagent.core.v1.ScheduleFormUpdateTimingAction
+	208, // 198: remoteagent.core.v1.ScheduleEvent.schedule_form_submit:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
+	209, // 199: remoteagent.core.v1.ScheduleEvent.schedule_form_retry_models:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	214, // 200: remoteagent.core.v1.SettingsEvent.machine_status_watch:type_name -> remoteagent.core.v1.MachineStatusWatchEvent
+	215, // 201: remoteagent.core.v1.SettingsEvent.machine_status_retry:type_name -> remoteagent.core.v1.MachineStatusRetryEvent
+	216, // 202: remoteagent.core.v1.SettingsEvent.machine_status_tab:type_name -> remoteagent.core.v1.MachineStatusTabEvent
+	217, // 203: remoteagent.core.v1.SettingsEvent.machine_status_scrub:type_name -> remoteagent.core.v1.MachineStatusScrubEvent
+	218, // 204: remoteagent.core.v1.SettingsEvent.machine_status_cleanup:type_name -> remoteagent.core.v1.MachineStatusCleanupEvent
+	219, // 205: remoteagent.core.v1.SettingsEvent.machine_status_poll_tick:type_name -> remoteagent.core.v1.MachineStatusPollTickEvent
+	220, // 206: remoteagent.core.v1.SettingsEvent.machine_settings_open:type_name -> remoteagent.core.v1.MachineSettingsOpenEvent
+	221, // 207: remoteagent.core.v1.SettingsEvent.machine_settings_select_agent:type_name -> remoteagent.core.v1.MachineSettingsSelectAgentEvent
+	222, // 208: remoteagent.core.v1.SettingsEvent.update_machine_agent_defaults:type_name -> remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
+	223, // 209: remoteagent.core.v1.SettingsEvent.update_machine_daemon_settings:type_name -> remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
+	224, // 210: remoteagent.core.v1.SettingsEvent.update_direct_preference:type_name -> remoteagent.core.v1.UpdateDirectPreferenceEvent
+	225, // 211: remoteagent.core.v1.SettingsEvent.toggle_machine_agent:type_name -> remoteagent.core.v1.ToggleMachineAgentEvent
+	226, // 212: remoteagent.core.v1.SettingsEvent.usage_screen_open:type_name -> remoteagent.core.v1.UsageScreenOpenEvent
+	227, // 213: remoteagent.core.v1.SettingsEvent.usage_screen_retry:type_name -> remoteagent.core.v1.UsageScreenRetryEvent
+	228, // 214: remoteagent.core.v1.SettingsEvent.usage_cache_loaded:type_name -> remoteagent.core.v1.UsageCacheLoadedEvent
+	229, // 215: remoteagent.core.v1.SettingsEvent.usage_screen_select_sort:type_name -> remoteagent.core.v1.UsageScreenSelectSortEvent
+	230, // 216: remoteagent.core.v1.SettingsEvent.usage_screen_select_series:type_name -> remoteagent.core.v1.UsageScreenSelectSeriesEvent
+	231, // 217: remoteagent.core.v1.SettingsEvent.usage_screen_scrub:type_name -> remoteagent.core.v1.UsageScreenScrubEvent
+	232, // 218: remoteagent.core.v1.SettingsEvent.usage_cache_written:type_name -> remoteagent.core.v1.UsageCacheWrittenEvent
+	233, // 219: remoteagent.core.v1.SettingsEvent.conn_check_start:type_name -> remoteagent.core.v1.ConnCheckStartEvent
+	234, // 220: remoteagent.core.v1.SettingsEvent.conn_check_stop:type_name -> remoteagent.core.v1.ConnCheckStopEvent
+	235, // 221: remoteagent.core.v1.SettingsEvent.conn_check_status:type_name -> remoteagent.core.v1.ConnCheckStatusEvent
+	236, // 222: remoteagent.core.v1.SettingsEvent.update_client_name:type_name -> remoteagent.core.v1.UpdateClientNameEvent
+	237, // 223: remoteagent.core.v1.SettingsEvent.set_notification_pref:type_name -> remoteagent.core.v1.SetNotificationPrefEvent
+	238, // 224: remoteagent.core.v1.SettingsEvent.set_appearance_pref:type_name -> remoteagent.core.v1.SetAppearancePrefEvent
+	239, // 225: remoteagent.core.v1.SettingsEvent.client_update_state:type_name -> remoteagent.core.v1.ClientUpdateStateEvent
+	240, // 226: remoteagent.core.v1.SettingsEvent.check_for_updates:type_name -> remoteagent.core.v1.CheckForUpdatesEvent
+	20,  // 227: remoteagent.core.v1.TransportEvent.stream_ready:type_name -> remoteagent.core.v1.StreamReadyEvent
+	21,  // 228: remoteagent.core.v1.TransportEvent.stream_closed:type_name -> remoteagent.core.v1.StreamClosedEvent
+	241, // 229: remoteagent.core.v1.TransportEvent.stream_raw_frame:type_name -> remoteagent.core.v1.StreamRawFrameEvent
+	22,  // 230: remoteagent.core.v1.TransportEvent.command_outcome:type_name -> remoteagent.core.v1.CommandOutcomeEvent
+	242, // 231: remoteagent.core.v1.TransportEvent.relay_rpc_result:type_name -> remoteagent.core.v1.RelayRpcResultEvent
+	243, // 232: remoteagent.core.v1.TransportEvent.refresh_devices:type_name -> remoteagent.core.v1.RefreshDevicesAction
+	244, // 233: remoteagent.core.v1.TransportEvent.push_rpc:type_name -> remoteagent.core.v1.PushRpcAction
+	245, // 234: remoteagent.core.v1.TransportEvent.transport_config:type_name -> remoteagent.core.v1.TransportConfigEvent
+	246, // 235: remoteagent.core.v1.TransportEvent.direct_preferences_loaded:type_name -> remoteagent.core.v1.DirectPreferencesLoadedEvent
+	25,  // 236: remoteagent.core.v1.TransportEvent.direct_events_received:type_name -> remoteagent.core.v1.DirectEventsReceivedEvent
+	247, // 237: remoteagent.core.v1.TransportEvent.direct_signal_received:type_name -> remoteagent.core.v1.DirectSignalReceivedEvent
+	248, // 238: remoteagent.core.v1.TransportEvent.direct_signal_delivery:type_name -> remoteagent.core.v1.DirectSignalDeliveryEvent
+	249, // 239: remoteagent.core.v1.TransportEvent.direct_pc_created:type_name -> remoteagent.core.v1.DirectPcCreatedEvent
+	250, // 240: remoteagent.core.v1.TransportEvent.direct_pc_description:type_name -> remoteagent.core.v1.DirectPcDescriptionEvent
+	251, // 241: remoteagent.core.v1.TransportEvent.direct_pc_remote_set:type_name -> remoteagent.core.v1.DirectPcRemoteSetEvent
+	252, // 242: remoteagent.core.v1.TransportEvent.direct_pc_candidates_added:type_name -> remoteagent.core.v1.DirectPcCandidatesAddedEvent
+	253, // 243: remoteagent.core.v1.TransportEvent.direct_pc_local_candidate:type_name -> remoteagent.core.v1.DirectPcLocalCandidateEvent
+	254, // 244: remoteagent.core.v1.TransportEvent.direct_pc_state:type_name -> remoteagent.core.v1.DirectPcStateEvent
+	255, // 245: remoteagent.core.v1.TransportEvent.direct_pc_stun_error:type_name -> remoteagent.core.v1.DirectPcStunErrorEvent
+	256, // 246: remoteagent.core.v1.TransportEvent.direct_pc_closed:type_name -> remoteagent.core.v1.DirectPcClosedEvent
+	257, // 247: remoteagent.core.v1.TransportEvent.direct_pc_probe_received:type_name -> remoteagent.core.v1.DirectPcProbeReceivedEvent
+	258, // 248: remoteagent.core.v1.TransportEvent.direct_dc_state:type_name -> remoteagent.core.v1.DirectDcStateEvent
+	259, // 249: remoteagent.core.v1.TransportEvent.direct_dc_stats:type_name -> remoteagent.core.v1.DirectDcStatsEvent
+	260, // 250: remoteagent.core.v1.TransportEvent.direct_retry_now:type_name -> remoteagent.core.v1.DirectRetryNowAction
+	261, // 251: remoteagent.core.v1.TransportEvent.direct_refresh_diagnostics:type_name -> remoteagent.core.v1.DirectRefreshDiagnosticsAction
+	262, // 252: remoteagent.core.v1.TransportEvent.terminal_stream:type_name -> remoteagent.core.v1.TerminalStreamEvent
+	263, // 253: remoteagent.core.v1.TransportEvent.terminal_history:type_name -> remoteagent.core.v1.TerminalHistoryEvent
+	264, // 254: remoteagent.core.v1.TransportEvent.terminal_open:type_name -> remoteagent.core.v1.TerminalOpenAction
+	265, // 255: remoteagent.core.v1.TransportEvent.terminal_close:type_name -> remoteagent.core.v1.TerminalCloseAction
+	266, // 256: remoteagent.core.v1.TransportEvent.terminal_socket:type_name -> remoteagent.core.v1.TerminalSocketEvent
+	267, // 257: remoteagent.core.v1.TransportEvent.terminal_inbound_bytes:type_name -> remoteagent.core.v1.TerminalInboundBytesEvent
+	268, // 258: remoteagent.core.v1.TransportEvent.terminal_input:type_name -> remoteagent.core.v1.TerminalInputAction
+	269, // 259: remoteagent.core.v1.TransportEvent.terminal_confirm_rebuild:type_name -> remoteagent.core.v1.TerminalConfirmRebuildAction
+	270, // 260: remoteagent.core.v1.SecurityEvent.security_config:type_name -> remoteagent.core.v1.SecurityConfigEvent
+	271, // 261: remoteagent.core.v1.SecurityEvent.security_key_signed:type_name -> remoteagent.core.v1.SecurityKeySignedEvent
+	272, // 262: remoteagent.core.v1.SecurityEvent.security_key_agreed:type_name -> remoteagent.core.v1.SecurityKeyAgreedEvent
+	273, // 263: remoteagent.core.v1.SecurityEvent.security_crypto_batch_done:type_name -> remoteagent.core.v1.SecurityCryptoBatchDoneEvent
+	274, // 264: remoteagent.core.v1.SecurityEvent.seed_demo_world:type_name -> remoteagent.core.v1.SeedDemoWorldEvent
+	275, // 265: remoteagent.core.v1.SecurityEvent.security_key_generated:type_name -> remoteagent.core.v1.SecurityKeyGeneratedEvent
+	276, // 266: remoteagent.core.v1.SecurityEvent.security_key_encapsulated:type_name -> remoteagent.core.v1.SecurityKeyEncapsulatedEvent
+	277, // 267: remoteagent.core.v1.SecurityEvent.security_storage_result:type_name -> remoteagent.core.v1.SecurityStorageResultEvent
+	278, // 268: remoteagent.core.v1.SecurityEvent.security_foreground:type_name -> remoteagent.core.v1.SecurityForegroundEvent
+	279, // 269: remoteagent.core.v1.SecurityEvent.security_action:type_name -> remoteagent.core.v1.SecurityWorkflowActionEvent
+	280, // 270: remoteagent.core.v1.SecurityEvent.security_open_notify:type_name -> remoteagent.core.v1.SecurityOpenNotifyEvent
+	281, // 271: remoteagent.core.v1.SecurityEvent.client_init:type_name -> remoteagent.core.v1.ClientInitEvent
+	282, // 272: remoteagent.core.v1.SecurityEvent.storage_persist_result:type_name -> remoteagent.core.v1.StoragePersistResultEvent
+	283, // 273: remoteagent.core.v1.SecurityEvent.push_unregistered:type_name -> remoteagent.core.v1.PushUnregisteredEvent
+	284, // 274: remoteagent.core.v1.SecurityEvent.account_caches_cleared:type_name -> remoteagent.core.v1.AccountCachesClearedEvent
+	285, // 275: remoteagent.core.v1.SecurityEvent.app_root_retry_bootstrap:type_name -> remoteagent.core.v1.AppRootRetryBootstrapAction
+	286, // 276: remoteagent.core.v1.SecurityEvent.app_root_verify_pending_op:type_name -> remoteagent.core.v1.AppRootVerifyPendingOpAction
+	287, // 277: remoteagent.core.v1.SecurityEvent.app_root_dismiss_upgrade_notice:type_name -> remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
+	288, // 278: remoteagent.core.v1.SecurityEvent.onboarding_set_mode:type_name -> remoteagent.core.v1.OnboardingSetModeAction
+	289, // 279: remoteagent.core.v1.SecurityEvent.onboarding_create_edit:type_name -> remoteagent.core.v1.OnboardingCreateEditAction
+	290, // 280: remoteagent.core.v1.SecurityEvent.onboarding_create_submit:type_name -> remoteagent.core.v1.OnboardingCreateSubmitAction
+	291, // 281: remoteagent.core.v1.SecurityEvent.onboarding_join_edit:type_name -> remoteagent.core.v1.OnboardingJoinEditAction
+	292, // 282: remoteagent.core.v1.SecurityEvent.onboarding_join_submit:type_name -> remoteagent.core.v1.OnboardingJoinSubmitAction
+	293, // 283: remoteagent.core.v1.SecurityEvent.onboarding_join_confirm_sas:type_name -> remoteagent.core.v1.OnboardingJoinConfirmSasAction
+	294, // 284: remoteagent.core.v1.SecurityEvent.onboarding_join_cancel:type_name -> remoteagent.core.v1.OnboardingJoinCancelAction
+	295, // 285: remoteagent.core.v1.SecurityEvent.onboarding_join_banner_action:type_name -> remoteagent.core.v1.OnboardingJoinBannerAction
+	296, // 286: remoteagent.core.v1.SecurityEvent.onboarding_recovery_edit:type_name -> remoteagent.core.v1.OnboardingRecoveryEditAction
+	297, // 287: remoteagent.core.v1.SecurityEvent.onboarding_recovery_action:type_name -> remoteagent.core.v1.OnboardingRecoveryAction
+	298, // 288: remoteagent.core.v1.SecurityEvent.add_device_open:type_name -> remoteagent.core.v1.AddDeviceOpenAction
+	299, // 289: remoteagent.core.v1.SecurityEvent.add_device_close:type_name -> remoteagent.core.v1.AddDeviceCloseAction
+	300, // 290: remoteagent.core.v1.SecurityEvent.add_device_action:type_name -> remoteagent.core.v1.AddDeviceAction
+	301, // 291: remoteagent.core.v1.SecurityEvent.account_security_open:type_name -> remoteagent.core.v1.AccountSecurityOpenAction
+	302, // 292: remoteagent.core.v1.SecurityEvent.account_security_action:type_name -> remoteagent.core.v1.AccountSecurityAction
+	303, // 293: remoteagent.core.v1.SecurityEvent.account_security_close:type_name -> remoteagent.core.v1.AccountSecurityCloseAction
+	304, // 294: remoteagent.core.v1.SecurityEvent.handoff_action:type_name -> remoteagent.core.v1.HandoffAction
+	305, // 295: remoteagent.core.v1.SecurityEvent.external_logout:type_name -> remoteagent.core.v1.ExternalLogoutEvent
+	306, // 296: remoteagent.core.v1.SecurityEvent.exit_request:type_name -> remoteagent.core.v1.ExitRequestAction
+	307, // 297: remoteagent.core.v1.SecurityEvent.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmAction
+	45,  // 298: remoteagent.core.v1.Event.lifecycle:type_name -> remoteagent.core.v1.LifecycleEvent
+	46,  // 299: remoteagent.core.v1.Event.navigation:type_name -> remoteagent.core.v1.NavigationEvent
+	47,  // 300: remoteagent.core.v1.Event.session:type_name -> remoteagent.core.v1.SessionEvent
+	48,  // 301: remoteagent.core.v1.Event.media:type_name -> remoteagent.core.v1.MediaEvent
+	49,  // 302: remoteagent.core.v1.Event.schedules:type_name -> remoteagent.core.v1.ScheduleEvent
+	50,  // 303: remoteagent.core.v1.Event.settings:type_name -> remoteagent.core.v1.SettingsEvent
+	51,  // 304: remoteagent.core.v1.Event.transport:type_name -> remoteagent.core.v1.TransportEvent
+	52,  // 305: remoteagent.core.v1.Event.security:type_name -> remoteagent.core.v1.SecurityEvent
+	3,   // 306: remoteagent.core.v1.RenderEffect.screens:type_name -> remoteagent.core.v1.ScreenTarget
+	1,   // 307: remoteagent.core.v1.ScheduleTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
+	1,   // 308: remoteagent.core.v1.CancelTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
+	59,  // 309: remoteagent.core.v1.CacheReadEffect.bootstrap:type_name -> remoteagent.core.v1.CacheReadBootstrap
+	60,  // 310: remoteagent.core.v1.CacheReadEffect.events:type_name -> remoteagent.core.v1.CacheReadEvents
+	62,  // 311: remoteagent.core.v1.CacheWriteEffect.set_session_open:type_name -> remoteagent.core.v1.CacheSessionOpen
+	308, // 312: remoteagent.core.v1.CacheWriteEffect.write_stored_events:type_name -> remoteagent.core.v1.CacheWriteStoredEvents
+	4,   // 313: remoteagent.core.v1.DispatchCommandEffect.route_hint:type_name -> remoteagent.core.v1.CommandRouteHint
+	309, // 314: remoteagent.core.v1.DispatchCommandEffect.route_leg:type_name -> remoteagent.core.v1.CommandRouteLeg
+	5,   // 315: remoteagent.core.v1.NavigateEffect.route:type_name -> remoteagent.core.v1.NavigateRoute
+	54,  // 316: remoteagent.core.v1.LifecycleEffect.render:type_name -> remoteagent.core.v1.RenderEffect
+	57,  // 317: remoteagent.core.v1.LifecycleEffect.schedule_timer:type_name -> remoteagent.core.v1.ScheduleTimerEffect
+	58,  // 318: remoteagent.core.v1.LifecycleEffect.cancel_timer:type_name -> remoteagent.core.v1.CancelTimerEffect
+	68,  // 319: remoteagent.core.v1.LifecycleEffect.navigate:type_name -> remoteagent.core.v1.NavigateEffect
+	69,  // 320: remoteagent.core.v1.LifecycleEffect.request_entropy:type_name -> remoteagent.core.v1.RequestEntropyEffect
+	61,  // 321: remoteagent.core.v1.StorageEffect.cache_read:type_name -> remoteagent.core.v1.CacheReadEffect
+	63,  // 322: remoteagent.core.v1.StorageEffect.cache_write:type_name -> remoteagent.core.v1.CacheWriteEffect
+	64,  // 323: remoteagent.core.v1.StorageEffect.cache_delete:type_name -> remoteagent.core.v1.CacheDeleteEffect
+	67,  // 324: remoteagent.core.v1.StorageEffect.save_home_scope:type_name -> remoteagent.core.v1.SaveHomeScopeEffect
+	310, // 325: remoteagent.core.v1.StorageEffect.rename_client:type_name -> remoteagent.core.v1.RenameClientEffect
+	311, // 326: remoteagent.core.v1.StorageEffect.check_updates:type_name -> remoteagent.core.v1.CheckUpdatesEffect
+	312, // 327: remoteagent.core.v1.StorageEffect.persist_client_prefs:type_name -> remoteagent.core.v1.PersistClientPrefsEffect
+	313, // 328: remoteagent.core.v1.StorageEffect.usage_cache_write:type_name -> remoteagent.core.v1.UsageCacheWriteEffect
+	314, // 329: remoteagent.core.v1.StorageEffect.usage_cache_request:type_name -> remoteagent.core.v1.UsageCacheRequestEffect
+	315, // 330: remoteagent.core.v1.StorageEffect.sync_push_subscription:type_name -> remoteagent.core.v1.SyncPushSubscriptionEffect
+	316, // 331: remoteagent.core.v1.StorageEffect.schedule_read_cache:type_name -> remoteagent.core.v1.ScheduleReadCacheEffect
+	317, // 332: remoteagent.core.v1.StorageEffect.schedule_write_cache:type_name -> remoteagent.core.v1.ScheduleWriteCacheEffect
+	318, // 333: remoteagent.core.v1.StorageEffect.schedule_delete_cache:type_name -> remoteagent.core.v1.ScheduleDeleteCacheEffect
+	319, // 334: remoteagent.core.v1.StorageEffect.schedule_load_seen:type_name -> remoteagent.core.v1.ScheduleLoadSeenEffect
+	320, // 335: remoteagent.core.v1.StorageEffect.schedule_save_seen:type_name -> remoteagent.core.v1.ScheduleSaveSeenEffect
+	321, // 336: remoteagent.core.v1.StorageEffect.schedule_dismiss_notifications:type_name -> remoteagent.core.v1.ScheduleDismissNotificationsEffect
+	322, // 337: remoteagent.core.v1.StorageEffect.schedule_navigate:type_name -> remoteagent.core.v1.ScheduleNavigateEffect
+	323, // 338: remoteagent.core.v1.MediaEffect.session_image_loaded:type_name -> remoteagent.core.v1.SessionImageLoadedEffect
+	324, // 339: remoteagent.core.v1.MediaEffect.session_restore_composer:type_name -> remoteagent.core.v1.SessionRestoreComposerEffect
+	325, // 340: remoteagent.core.v1.MediaEffect.shared_file_scan_local:type_name -> remoteagent.core.v1.SharedFileScanLocalEffect
+	326, // 341: remoteagent.core.v1.MediaEffect.shared_file_inspect_disk:type_name -> remoteagent.core.v1.SharedFileInspectDiskEffect
+	327, // 342: remoteagent.core.v1.MediaEffect.shared_file_write_chunk:type_name -> remoteagent.core.v1.SharedFileWriteChunkEffect
+	328, // 343: remoteagent.core.v1.MediaEffect.shared_file_verify_and_commit:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitEffect
+	329, // 344: remoteagent.core.v1.MediaEffect.shared_file_delete_partial:type_name -> remoteagent.core.v1.SharedFileDeletePartialEffect
+	330, // 345: remoteagent.core.v1.MediaEffect.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalEffect
+	331, // 346: remoteagent.core.v1.MediaEffect.shared_file_delete_session:type_name -> remoteagent.core.v1.SharedFileDeleteSessionEffect
+	332, // 347: remoteagent.core.v1.MediaEffect.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllEffect
+	333, // 348: remoteagent.core.v1.MediaEffect.shared_file_completed:type_name -> remoteagent.core.v1.SharedFileCompletedEffect
+	334, // 349: remoteagent.core.v1.MediaEffect.draft_storage_list:type_name -> remoteagent.core.v1.DraftStorageListEffect
+	335, // 350: remoteagent.core.v1.MediaEffect.draft_storage_read:type_name -> remoteagent.core.v1.DraftStorageReadEffect
+	336, // 351: remoteagent.core.v1.MediaEffect.draft_storage_write:type_name -> remoteagent.core.v1.DraftStorageWriteEffect
+	337, // 352: remoteagent.core.v1.MediaEffect.draft_storage_delete:type_name -> remoteagent.core.v1.DraftStorageDeleteEffect
+	338, // 353: remoteagent.core.v1.MediaEffect.draft_storage_clear_all:type_name -> remoteagent.core.v1.DraftStorageClearAllEffect
+	339, // 354: remoteagent.core.v1.MediaEffect.attachment_prepare_image:type_name -> remoteagent.core.v1.AttachmentPrepareImageEffect
+	340, // 355: remoteagent.core.v1.MediaEffect.attachment_hash_file:type_name -> remoteagent.core.v1.AttachmentHashFileEffect
+	341, // 356: remoteagent.core.v1.MediaEffect.attachment_read_chunk:type_name -> remoteagent.core.v1.AttachmentReadChunkEffect
+	342, // 357: remoteagent.core.v1.MediaEffect.attachment_release_local:type_name -> remoteagent.core.v1.AttachmentReleaseLocalEffect
+	55,  // 358: remoteagent.core.v1.TransportEffect.open_stream:type_name -> remoteagent.core.v1.OpenStreamEffect
+	56,  // 359: remoteagent.core.v1.TransportEffect.close_stream:type_name -> remoteagent.core.v1.CloseStreamEffect
+	65,  // 360: remoteagent.core.v1.TransportEffect.dispatch_command:type_name -> remoteagent.core.v1.DispatchCommandEffect
+	66,  // 361: remoteagent.core.v1.TransportEffect.cancel_dispatch:type_name -> remoteagent.core.v1.CancelDispatchEffect
+	343, // 362: remoteagent.core.v1.TransportEffect.relay_rpc:type_name -> remoteagent.core.v1.RelayRpcEffect
+	344, // 363: remoteagent.core.v1.TransportEffect.relay_rpc_cancel:type_name -> remoteagent.core.v1.RelayRpcCancelEffect
+	345, // 364: remoteagent.core.v1.TransportEffect.push_rpc_result:type_name -> remoteagent.core.v1.PushRpcResultEffect
+	346, // 365: remoteagent.core.v1.TransportEffect.watched_sessions:type_name -> remoteagent.core.v1.WatchedSessionsEffect
+	347, // 366: remoteagent.core.v1.TransportEffect.schedule_machine_poll:type_name -> remoteagent.core.v1.ScheduleMachinePollEffect
+	348, // 367: remoteagent.core.v1.TransportEffect.prepare_cleanup_session:type_name -> remoteagent.core.v1.PrepareCleanupSessionEffect
+	349, // 368: remoteagent.core.v1.TransportEffect.direct_preference:type_name -> remoteagent.core.v1.DirectPreferenceEffect
+	350, // 369: remoteagent.core.v1.TransportEffect.direct_signal_send:type_name -> remoteagent.core.v1.DirectSignalSendEffect
+	351, // 370: remoteagent.core.v1.TransportEffect.direct_pc_create:type_name -> remoteagent.core.v1.DirectPcCreateEffect
+	352, // 371: remoteagent.core.v1.TransportEffect.direct_pc_describe:type_name -> remoteagent.core.v1.DirectPcDescribeEffect
+	353, // 372: remoteagent.core.v1.TransportEffect.direct_pc_set_remote:type_name -> remoteagent.core.v1.DirectPcSetRemoteEffect
+	354, // 373: remoteagent.core.v1.TransportEffect.direct_pc_add_candidates:type_name -> remoteagent.core.v1.DirectPcAddCandidatesEffect
+	355, // 374: remoteagent.core.v1.TransportEffect.direct_pc_confirm:type_name -> remoteagent.core.v1.DirectPcConfirmEffect
+	356, // 375: remoteagent.core.v1.TransportEffect.direct_pc_close:type_name -> remoteagent.core.v1.DirectPcCloseEffect
+	357, // 376: remoteagent.core.v1.TransportEffect.direct_pc_send_probe:type_name -> remoteagent.core.v1.DirectPcSendProbeEffect
+	358, // 377: remoteagent.core.v1.TransportEffect.direct_dc_read_stats:type_name -> remoteagent.core.v1.DirectDcReadStatsEffect
+	359, // 378: remoteagent.core.v1.TransportEffect.direct_retry_now_result:type_name -> remoteagent.core.v1.DirectRetryNowResultEffect
+	360, // 379: remoteagent.core.v1.TransportEffect.terminal_reopen:type_name -> remoteagent.core.v1.TerminalReopenEffect
+	361, // 380: remoteagent.core.v1.TransportEffect.terminal_history_send_request:type_name -> remoteagent.core.v1.TerminalHistorySendRequestEffect
+	362, // 381: remoteagent.core.v1.TransportEffect.terminal_history_updated:type_name -> remoteagent.core.v1.TerminalHistoryUpdatedEffect
+	363, // 382: remoteagent.core.v1.TransportEffect.terminal_direct_send:type_name -> remoteagent.core.v1.TerminalDirectSendEffect
+	364, // 383: remoteagent.core.v1.TransportEffect.terminal_open_socket:type_name -> remoteagent.core.v1.TerminalOpenSocketEffect
+	365, // 384: remoteagent.core.v1.TransportEffect.terminal_close_socket:type_name -> remoteagent.core.v1.TerminalCloseSocketEffect
+	366, // 385: remoteagent.core.v1.TransportEffect.terminal_deliver_output:type_name -> remoteagent.core.v1.TerminalDeliverOutputEffect
+	367, // 386: remoteagent.core.v1.TransportEffect.terminal_state_changed:type_name -> remoteagent.core.v1.TerminalStateChangedEffect
+	368, // 387: remoteagent.core.v1.SecurityEffect.security_key_sign:type_name -> remoteagent.core.v1.SecurityKeySignEffect
+	369, // 388: remoteagent.core.v1.SecurityEffect.security_key_agree:type_name -> remoteagent.core.v1.SecurityKeyAgreeEffect
+	370, // 389: remoteagent.core.v1.SecurityEffect.security_crypto_batch:type_name -> remoteagent.core.v1.SecurityCryptoBatchEffect
+	371, // 390: remoteagent.core.v1.SecurityEffect.security_key_generate:type_name -> remoteagent.core.v1.SecurityKeyGenerateEffect
+	372, // 391: remoteagent.core.v1.SecurityEffect.security_key_encapsulate:type_name -> remoteagent.core.v1.SecurityKeyEncapsulateEffect
+	373, // 392: remoteagent.core.v1.SecurityEffect.security_key_discard:type_name -> remoteagent.core.v1.SecurityKeyDiscardEffect
+	374, // 393: remoteagent.core.v1.SecurityEffect.security_storage:type_name -> remoteagent.core.v1.SecurityStorageEffect
+	375, // 394: remoteagent.core.v1.SecurityEffect.security_workflow_result:type_name -> remoteagent.core.v1.SecurityWorkflowResultEffect
+	376, // 395: remoteagent.core.v1.SecurityEffect.security_status_changed:type_name -> remoteagent.core.v1.SecurityStatusChangedEffect
+	377, // 396: remoteagent.core.v1.SecurityEffect.security_notify_opened:type_name -> remoteagent.core.v1.SecurityNotifyOpenedEffect
+	378, // 397: remoteagent.core.v1.SecurityEffect.security_token_updated:type_name -> remoteagent.core.v1.SecurityTokenUpdatedEffect
+	379, // 398: remoteagent.core.v1.SecurityEffect.request_storage_persist:type_name -> remoteagent.core.v1.RequestStoragePersistEffect
+	380, // 399: remoteagent.core.v1.SecurityEffect.unregister_push_on_exit:type_name -> remoteagent.core.v1.UnregisterPushOnExitEffect
+	381, // 400: remoteagent.core.v1.SecurityEffect.clear_account_caches:type_name -> remoteagent.core.v1.ClearAccountCachesEffect
+	382, // 401: remoteagent.core.v1.SecurityEffect.account_runtime_changed:type_name -> remoteagent.core.v1.AccountRuntimeChangedEffect
+	383, // 402: remoteagent.core.v1.SecurityEffect.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.DismissUpgradeNoticeEffect
+	384, // 403: remoteagent.core.v1.SecurityEffect.persist_last_server:type_name -> remoteagent.core.v1.PersistLastServerEffect
+	70,  // 404: remoteagent.core.v1.Effect.lifecycle:type_name -> remoteagent.core.v1.LifecycleEffect
+	71,  // 405: remoteagent.core.v1.Effect.storage:type_name -> remoteagent.core.v1.StorageEffect
+	72,  // 406: remoteagent.core.v1.Effect.media:type_name -> remoteagent.core.v1.MediaEffect
+	73,  // 407: remoteagent.core.v1.Effect.transport:type_name -> remoteagent.core.v1.TransportEffect
+	74,  // 408: remoteagent.core.v1.Effect.security:type_name -> remoteagent.core.v1.SecurityEffect
+	75,  // 409: remoteagent.core.v1.EffectBatch.effects:type_name -> remoteagent.core.v1.Effect
+	410, // [410:410] is the sub-list for method output_type
+	410, // [410:410] is the sub-list for method input_type
+	410, // [410:410] is the sub-list for extension type_name
+	410, // [410:410] is the sub-list for extension extendee
+	0,   // [0:410] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_app_proto_init() }
@@ -11843,254 +12772,278 @@ func file_remoteagent_core_v1_app_proto_init() {
 	}
 	file_remoteagent_core_v1_app_proto_msgTypes[36].OneofWrappers = []any{}
 	file_remoteagent_core_v1_app_proto_msgTypes[39].OneofWrappers = []any{
-		(*Event_ClockUpdated)(nil),
-		(*Event_EntropyProvided)(nil),
-		(*Event_SyncLifecycle)(nil),
-		(*Event_NetworkChanged)(nil),
-		(*Event_TimerFired)(nil),
-		(*Event_CacheBootstrapLoaded)(nil),
-		(*Event_CacheEventsLoaded)(nil),
-		(*Event_LocaleChanged)(nil),
-		(*Event_StreamReady)(nil),
-		(*Event_StreamClosed)(nil),
-		(*Event_CommandOutcome)(nil),
-		(*Event_SessionWatch)(nil),
-		(*Event_FetchSession)(nil),
-		(*Event_DirectEventsReceived)(nil),
-		(*Event_HomeSetScope)(nil),
-		(*Event_HomeSetFilter)(nil),
-		(*Event_HomeLoadMoreEnded)(nil),
-		(*Event_HomeRetryLoad)(nil),
-		(*Event_HomeSelectSession)(nil),
-		(*Event_HomeResolveApproval)(nil),
-		(*Event_HomeEditApprovalDeny)(nil),
-		(*Event_HomeAnswerQuestion)(nil),
-		(*Event_HomeRetryAttention)(nil),
-		(*Event_HomeAbandonAttention)(nil),
-		(*Event_ProjectSetSearch)(nil),
-		(*Event_ProjectTogglePin)(nil),
-		(*Event_ProjectToggleHide)(nil),
-		(*Event_ProjectAdd)(nil),
-		(*Event_ProjectLoadMoreEnded)(nil),
-		(*Event_ProjectOpenDirPicker)(nil),
-		(*Event_ProjectDirNavigate)(nil),
-		(*Event_ProjectCloseDirPicker)(nil),
-		(*Event_NewSessionOpen)(nil),
-		(*Event_NewSessionSelectProject)(nil),
-		(*Event_NewSessionSelectMachine)(nil),
-		(*Event_NewSessionSelectAgent)(nil),
-		(*Event_NewSessionSelectModel)(nil),
-		(*Event_NewSessionRetryModels)(nil),
-		(*Event_NewSessionRetrySaveConfig)(nil),
-		(*Event_NewSessionSubmit)(nil),
-		(*Event_NewSessionAbandonStart)(nil),
-		(*Event_MachineStatusWatch)(nil),
-		(*Event_MachineStatusRetry)(nil),
-		(*Event_MachineStatusTab)(nil),
-		(*Event_MachineStatusScrub)(nil),
-		(*Event_MachineStatusCleanup)(nil),
-		(*Event_MachineStatusPollTick)(nil),
-		(*Event_MachineSettingsOpen)(nil),
-		(*Event_MachineSettingsSelectAgent)(nil),
-		(*Event_UpdateMachineAgentDefaults)(nil),
-		(*Event_UpdateMachineDaemonSettings)(nil),
-		(*Event_UpdateDirectPreference)(nil),
-		(*Event_ToggleMachineAgent)(nil),
-		(*Event_UsageScreenOpen)(nil),
-		(*Event_UsageScreenRetry)(nil),
-		(*Event_UsageCacheLoaded)(nil),
-		(*Event_UsageScreenSelectSort)(nil),
-		(*Event_UsageScreenSelectSeries)(nil),
-		(*Event_UsageScreenScrub)(nil),
-		(*Event_ResolveNotificationTap)(nil),
-		(*Event_NewSessionClose)(nil),
-		(*Event_ScheduleCacheWritten)(nil),
-		(*Event_UsageCacheWritten)(nil),
-		(*Event_ConnCheckStart)(nil),
-		(*Event_ConnCheckStop)(nil),
-		(*Event_UpdateClientName)(nil),
-		(*Event_SetNotificationPref)(nil),
-		(*Event_SetAppearancePref)(nil),
-		(*Event_ConnCheckStatus)(nil),
-		(*Event_ClientUpdateState)(nil),
-		(*Event_CheckForUpdates)(nil),
-		(*Event_SessionAbandonCommand)(nil),
-		(*Event_SessionOpen)(nil),
-		(*Event_SessionSetQuestionIndex)(nil),
-		(*Event_SessionLoadEarlier)(nil),
-		(*Event_SessionCancelTrayItem)(nil),
-		(*Event_SessionIgnoreTrayItem)(nil),
-		(*Event_SessionPromoteTrayItem)(nil),
-		(*Event_SessionRestoreTrayItem)(nil),
-		(*Event_SessionRetryTrayItem)(nil),
-		(*Event_SessionResumeTrayItem)(nil),
-		(*Event_SessionCancelAllPaused)(nil),
-		(*Event_SessionUndoCancel)(nil),
-		(*Event_SessionRetryLoad)(nil),
-		(*Event_SessionImageViewerOpen)(nil),
-		(*Event_SessionImageViewerNavigate)(nil),
-		(*Event_SessionImageViewerClose)(nil),
-		(*Event_SharedFileConfig)(nil),
-		(*Event_SharedFileLocalScanned)(nil),
-		(*Event_SharedFileStartDownload)(nil),
-		(*Event_SharedFilePauseDownload)(nil),
-		(*Event_SharedFileCancelDownload)(nil),
-		(*Event_SharedFileDeleteLocal)(nil),
-		(*Event_SharedFileSetVisibleSession)(nil),
-		(*Event_SharedFileForgetSession)(nil),
-		(*Event_SharedFileDurationProbed)(nil),
-		(*Event_SharedFileLocalMissing)(nil),
-		(*Event_SharedFileClearAll)(nil),
-		(*Event_SharedFileDiskInspected)(nil),
-		(*Event_SharedFileWriteChunkResult)(nil),
-		(*Event_SharedFileVerifyAndCommitResult)(nil),
-		(*Event_AttachmentConfig)(nil),
-		(*Event_DraftStorageListed)(nil),
-		(*Event_DraftStorageReadResult)(nil),
-		(*Event_DraftStorageWriteResult)(nil),
-		(*Event_DraftOpen)(nil),
-		(*Event_DraftSetText)(nil),
-		(*Event_DraftSetTargetMachine)(nil),
-		(*Event_DraftReserveSlots)(nil),
-		(*Event_DraftReleaseSlots)(nil),
-		(*Event_DraftAddItems)(nil),
-		(*Event_DraftRemoveItem)(nil),
-		(*Event_DraftRetryItem)(nil),
-		(*Event_DraftSetOriginal)(nil),
-		(*Event_DraftClear)(nil),
-		(*Event_DraftForgetSession)(nil),
-		(*Event_DraftClearAll)(nil),
-		(*Event_DraftDismissNotice)(nil),
-		(*Event_AttachmentPauseUpload)(nil),
-		(*Event_AttachmentResumeUpload)(nil),
-		(*Event_AttachmentPrepareImageResult)(nil),
-		(*Event_AttachmentHashFileResult)(nil),
-		(*Event_AttachmentReadChunkResult)(nil),
-		(*Event_DraftSendSession)(nil),
-		(*Event_DraftPutBackInput)(nil),
-		(*Event_DraftImageViewerOpen)(nil),
-		(*Event_DraftImageViewerNavigate)(nil),
-		(*Event_DraftImageViewerClose)(nil),
-		(*Event_DraftAppendText)(nil),
-		(*Event_SessionEditApprovalDeny)(nil),
-		(*Event_SessionResolveApproval)(nil),
-		(*Event_SessionToggleQuestionOption)(nil),
-		(*Event_SessionAnswerQuestion)(nil),
-		(*Event_SessionAnswerPlan)(nil),
-		(*Event_SessionSimpleCommand)(nil),
-		(*Event_SessionRename)(nil),
-		(*Event_SessionSetApprovalMode)(nil),
-		(*Event_SessionSetModel)(nil),
-		(*Event_SessionRetryCommand)(nil),
-		(*Event_ScheduleCacheLoaded)(nil),
-		(*Event_ScheduleSeenLoaded)(nil),
-		(*Event_ScheduleLocalContext)(nil),
-		(*Event_ScheduleRefresh)(nil),
-		(*Event_ScheduleSetVisibleSession)(nil),
-		(*Event_ScheduleListOpen)(nil),
-		(*Event_ScheduleSelectTask)(nil),
-		(*Event_ScheduleToggleEnded)(nil),
-		(*Event_ScheduleMarkRead)(nil),
-		(*Event_ScheduleMarkUnread)(nil),
-		(*Event_ScheduleDetailOpen)(nil),
-		(*Event_ScheduleDetailHide)(nil),
-		(*Event_ScheduleDetailClose)(nil),
-		(*Event_ScheduleDetailShowLatestResult)(nil),
-		(*Event_ScheduleDetailToggleQuietGroup)(nil),
-		(*Event_ScheduleDetailShowAllRuns)(nil),
-		(*Event_ScheduleDetailOpenRun)(nil),
-		(*Event_ScheduleOperate)(nil),
-		(*Event_ScheduleRename)(nil),
-		(*Event_ScheduleSetNotify)(nil),
-		(*Event_ScheduleUpdateMessage)(nil),
-		(*Event_ScheduleAbandonMutation)(nil),
-		(*Event_ScheduleRetryMutation)(nil),
-		(*Event_ScheduleFormOpen)(nil),
-		(*Event_ScheduleFormClose)(nil),
-		(*Event_ScheduleFormSetMessage)(nil),
-		(*Event_ScheduleFormSetTitle)(nil),
-		(*Event_ScheduleFormSetNotify)(nil),
-		(*Event_ScheduleFormSelectProject)(nil),
-		(*Event_ScheduleFormSelectMachine)(nil),
-		(*Event_ScheduleFormSelectAgent)(nil),
-		(*Event_ScheduleFormSelectModel)(nil),
-		(*Event_ScheduleFormUpdateTiming)(nil),
-		(*Event_ScheduleFormSubmit)(nil),
-		(*Event_ScheduleFormRetryModels)(nil),
-		(*Event_TransportConfig)(nil),
-		(*Event_DirectSignalReceived)(nil),
-		(*Event_DirectSignalDelivery)(nil),
-		(*Event_DirectPcCreated)(nil),
-		(*Event_DirectPcDescription)(nil),
-		(*Event_DirectPcRemoteSet)(nil),
-		(*Event_DirectPcCandidatesAdded)(nil),
-		(*Event_DirectPcLocalCandidate)(nil),
-		(*Event_DirectPcState)(nil),
-		(*Event_DirectPcStunError)(nil),
-		(*Event_DirectPcClosed)(nil),
-		(*Event_DirectDcState)(nil),
-		(*Event_DirectDcStats)(nil),
-		(*Event_DirectRetryNow)(nil),
-		(*Event_DirectRefreshDiagnostics)(nil),
-		(*Event_TerminalStream)(nil),
-		(*Event_DirectPreferencesLoaded)(nil),
-		(*Event_TerminalHistory)(nil),
-		(*Event_DirectPcProbeReceived)(nil),
-		(*Event_RelayRpcResult)(nil),
-		(*Event_StreamRawFrame)(nil),
-		(*Event_RefreshDevices)(nil),
-		(*Event_PushRpc)(nil),
-		(*Event_SessionFetchImage)(nil),
-		(*Event_TerminalOpen)(nil),
-		(*Event_TerminalClose)(nil),
-		(*Event_TerminalSocket)(nil),
-		(*Event_TerminalInboundBytes)(nil),
-		(*Event_TerminalInput)(nil),
-		(*Event_TerminalConfirmRebuild)(nil),
-		(*Event_SecurityConfig)(nil),
-		(*Event_SecurityKeySigned)(nil),
-		(*Event_SecurityKeyAgreed)(nil),
-		(*Event_SecurityCryptoBatchDone)(nil),
-		(*Event_SeedDemoWorld)(nil),
-		(*Event_SecurityKeyGenerated)(nil),
-		(*Event_SecurityKeyEncapsulated)(nil),
-		(*Event_SecurityStorageResult)(nil),
-		(*Event_SecurityForeground)(nil),
-		(*Event_SecurityAction)(nil),
-		(*Event_SecurityOpenNotify)(nil),
-		(*Event_ClientInit)(nil),
-		(*Event_StoragePersistResult)(nil),
-		(*Event_PushUnregistered)(nil),
-		(*Event_AccountCachesCleared)(nil),
-		(*Event_AppRootRetryBootstrap)(nil),
-		(*Event_AppRootVerifyPendingOp)(nil),
-		(*Event_AppRootDismissUpgradeNotice)(nil),
-		(*Event_OnboardingSetMode)(nil),
-		(*Event_OnboardingCreateEdit)(nil),
-		(*Event_OnboardingCreateSubmit)(nil),
-		(*Event_OnboardingJoinEdit)(nil),
-		(*Event_OnboardingJoinSubmit)(nil),
-		(*Event_OnboardingJoinConfirmSas)(nil),
-		(*Event_OnboardingJoinCancel)(nil),
-		(*Event_OnboardingJoinBannerAction)(nil),
-		(*Event_OnboardingRecoveryEdit)(nil),
-		(*Event_OnboardingRecoveryAction)(nil),
-		(*Event_AddDeviceOpen)(nil),
-		(*Event_AddDeviceClose)(nil),
-		(*Event_AddDeviceAction)(nil),
-		(*Event_AccountSecurityOpen)(nil),
-		(*Event_AccountSecurityAction)(nil),
-		(*Event_AccountSecurityClose)(nil),
-		(*Event_HandoffAction)(nil),
-		(*Event_ExternalLogout)(nil),
-		(*Event_ExitRequest)(nil),
-		(*Event_ExitConfirm)(nil),
+		(*LifecycleEvent_ClockUpdated)(nil),
+		(*LifecycleEvent_EntropyProvided)(nil),
+		(*LifecycleEvent_SyncLifecycle)(nil),
+		(*LifecycleEvent_NetworkChanged)(nil),
+		(*LifecycleEvent_TimerFired)(nil),
+		(*LifecycleEvent_CacheBootstrapLoaded)(nil),
+		(*LifecycleEvent_CacheEventsLoaded)(nil),
+		(*LifecycleEvent_LocaleChanged)(nil),
+		(*LifecycleEvent_ResolveNotificationTap)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[40].OneofWrappers = []any{
+		(*NavigationEvent_HomeSetScope)(nil),
+		(*NavigationEvent_HomeSetFilter)(nil),
+		(*NavigationEvent_HomeLoadMoreEnded)(nil),
+		(*NavigationEvent_HomeRetryLoad)(nil),
+		(*NavigationEvent_HomeSelectSession)(nil),
+		(*NavigationEvent_HomeResolveApproval)(nil),
+		(*NavigationEvent_HomeEditApprovalDeny)(nil),
+		(*NavigationEvent_HomeAnswerQuestion)(nil),
+		(*NavigationEvent_HomeRetryAttention)(nil),
+		(*NavigationEvent_HomeAbandonAttention)(nil),
+		(*NavigationEvent_ProjectSetSearch)(nil),
+		(*NavigationEvent_ProjectTogglePin)(nil),
+		(*NavigationEvent_ProjectToggleHide)(nil),
+		(*NavigationEvent_ProjectAdd)(nil),
+		(*NavigationEvent_ProjectLoadMoreEnded)(nil),
+		(*NavigationEvent_ProjectOpenDirPicker)(nil),
+		(*NavigationEvent_ProjectDirNavigate)(nil),
+		(*NavigationEvent_ProjectCloseDirPicker)(nil),
+		(*NavigationEvent_NewSessionOpen)(nil),
+		(*NavigationEvent_NewSessionClose)(nil),
+		(*NavigationEvent_NewSessionSelectProject)(nil),
+		(*NavigationEvent_NewSessionSelectMachine)(nil),
+		(*NavigationEvent_NewSessionSelectAgent)(nil),
+		(*NavigationEvent_NewSessionSelectModel)(nil),
+		(*NavigationEvent_NewSessionRetryModels)(nil),
+		(*NavigationEvent_NewSessionRetrySaveConfig)(nil),
+		(*NavigationEvent_NewSessionSubmit)(nil),
+		(*NavigationEvent_NewSessionAbandonStart)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[41].OneofWrappers = []any{
+		(*SessionEvent_SessionWatch)(nil),
+		(*SessionEvent_FetchSession)(nil),
+		(*SessionEvent_SessionAbandonCommand)(nil),
+		(*SessionEvent_SessionOpen)(nil),
+		(*SessionEvent_SessionSetQuestionIndex)(nil),
+		(*SessionEvent_SessionLoadEarlier)(nil),
+		(*SessionEvent_SessionCancelTrayItem)(nil),
+		(*SessionEvent_SessionIgnoreTrayItem)(nil),
+		(*SessionEvent_SessionPromoteTrayItem)(nil),
+		(*SessionEvent_SessionRestoreTrayItem)(nil),
+		(*SessionEvent_SessionRetryTrayItem)(nil),
+		(*SessionEvent_SessionResumeTrayItem)(nil),
+		(*SessionEvent_SessionCancelAllPaused)(nil),
+		(*SessionEvent_SessionUndoCancel)(nil),
+		(*SessionEvent_SessionRetryLoad)(nil),
+		(*SessionEvent_SessionImageViewerOpen)(nil),
+		(*SessionEvent_SessionImageViewerNavigate)(nil),
+		(*SessionEvent_SessionImageViewerClose)(nil),
+		(*SessionEvent_SessionEditApprovalDeny)(nil),
+		(*SessionEvent_SessionResolveApproval)(nil),
+		(*SessionEvent_SessionToggleQuestionOption)(nil),
+		(*SessionEvent_SessionAnswerQuestion)(nil),
+		(*SessionEvent_SessionAnswerPlan)(nil),
+		(*SessionEvent_SessionSimpleCommand)(nil),
+		(*SessionEvent_SessionRename)(nil),
+		(*SessionEvent_SessionSetApprovalMode)(nil),
+		(*SessionEvent_SessionSetModel)(nil),
+		(*SessionEvent_SessionRetryCommand)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[42].OneofWrappers = []any{
+		(*MediaEvent_SessionFetchImage)(nil),
+		(*MediaEvent_SharedFileConfig)(nil),
+		(*MediaEvent_SharedFileLocalScanned)(nil),
+		(*MediaEvent_SharedFileStartDownload)(nil),
+		(*MediaEvent_SharedFilePauseDownload)(nil),
+		(*MediaEvent_SharedFileCancelDownload)(nil),
+		(*MediaEvent_SharedFileDeleteLocal)(nil),
+		(*MediaEvent_SharedFileSetVisibleSession)(nil),
+		(*MediaEvent_SharedFileForgetSession)(nil),
+		(*MediaEvent_SharedFileDurationProbed)(nil),
+		(*MediaEvent_SharedFileLocalMissing)(nil),
+		(*MediaEvent_SharedFileClearAll)(nil),
+		(*MediaEvent_SharedFileDiskInspected)(nil),
+		(*MediaEvent_SharedFileWriteChunkResult)(nil),
+		(*MediaEvent_SharedFileVerifyAndCommitResult)(nil),
+		(*MediaEvent_AttachmentConfig)(nil),
+		(*MediaEvent_DraftStorageListed)(nil),
+		(*MediaEvent_DraftStorageReadResult)(nil),
+		(*MediaEvent_DraftStorageWriteResult)(nil),
+		(*MediaEvent_DraftOpen)(nil),
+		(*MediaEvent_DraftSetText)(nil),
+		(*MediaEvent_DraftSetTargetMachine)(nil),
+		(*MediaEvent_DraftReserveSlots)(nil),
+		(*MediaEvent_DraftReleaseSlots)(nil),
+		(*MediaEvent_DraftAddItems)(nil),
+		(*MediaEvent_DraftRemoveItem)(nil),
+		(*MediaEvent_DraftRetryItem)(nil),
+		(*MediaEvent_DraftSetOriginal)(nil),
+		(*MediaEvent_DraftClear)(nil),
+		(*MediaEvent_DraftForgetSession)(nil),
+		(*MediaEvent_DraftClearAll)(nil),
+		(*MediaEvent_DraftDismissNotice)(nil),
+		(*MediaEvent_AttachmentPauseUpload)(nil),
+		(*MediaEvent_AttachmentResumeUpload)(nil),
+		(*MediaEvent_AttachmentPrepareImageResult)(nil),
+		(*MediaEvent_AttachmentHashFileResult)(nil),
+		(*MediaEvent_AttachmentReadChunkResult)(nil),
+		(*MediaEvent_DraftSendSession)(nil),
+		(*MediaEvent_DraftPutBackInput)(nil),
+		(*MediaEvent_DraftImageViewerOpen)(nil),
+		(*MediaEvent_DraftImageViewerNavigate)(nil),
+		(*MediaEvent_DraftImageViewerClose)(nil),
+		(*MediaEvent_DraftAppendText)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[43].OneofWrappers = []any{
+		(*ScheduleEvent_ScheduleCacheLoaded)(nil),
+		(*ScheduleEvent_ScheduleCacheWritten)(nil),
+		(*ScheduleEvent_ScheduleSeenLoaded)(nil),
+		(*ScheduleEvent_ScheduleLocalContext)(nil),
+		(*ScheduleEvent_ScheduleRefresh)(nil),
+		(*ScheduleEvent_ScheduleSetVisibleSession)(nil),
+		(*ScheduleEvent_ScheduleListOpen)(nil),
+		(*ScheduleEvent_ScheduleSelectTask)(nil),
+		(*ScheduleEvent_ScheduleToggleEnded)(nil),
+		(*ScheduleEvent_ScheduleMarkRead)(nil),
+		(*ScheduleEvent_ScheduleMarkUnread)(nil),
+		(*ScheduleEvent_ScheduleDetailOpen)(nil),
+		(*ScheduleEvent_ScheduleDetailHide)(nil),
+		(*ScheduleEvent_ScheduleDetailClose)(nil),
+		(*ScheduleEvent_ScheduleDetailShowLatestResult)(nil),
+		(*ScheduleEvent_ScheduleDetailToggleQuietGroup)(nil),
+		(*ScheduleEvent_ScheduleDetailShowAllRuns)(nil),
+		(*ScheduleEvent_ScheduleDetailOpenRun)(nil),
+		(*ScheduleEvent_ScheduleOperate)(nil),
+		(*ScheduleEvent_ScheduleRename)(nil),
+		(*ScheduleEvent_ScheduleSetNotify)(nil),
+		(*ScheduleEvent_ScheduleUpdateMessage)(nil),
+		(*ScheduleEvent_ScheduleAbandonMutation)(nil),
+		(*ScheduleEvent_ScheduleRetryMutation)(nil),
+		(*ScheduleEvent_ScheduleFormOpen)(nil),
+		(*ScheduleEvent_ScheduleFormClose)(nil),
+		(*ScheduleEvent_ScheduleFormSetMessage)(nil),
+		(*ScheduleEvent_ScheduleFormSetTitle)(nil),
+		(*ScheduleEvent_ScheduleFormSetNotify)(nil),
+		(*ScheduleEvent_ScheduleFormSelectProject)(nil),
+		(*ScheduleEvent_ScheduleFormSelectMachine)(nil),
+		(*ScheduleEvent_ScheduleFormSelectAgent)(nil),
+		(*ScheduleEvent_ScheduleFormSelectModel)(nil),
+		(*ScheduleEvent_ScheduleFormUpdateTiming)(nil),
+		(*ScheduleEvent_ScheduleFormSubmit)(nil),
+		(*ScheduleEvent_ScheduleFormRetryModels)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[44].OneofWrappers = []any{
+		(*SettingsEvent_MachineStatusWatch)(nil),
+		(*SettingsEvent_MachineStatusRetry)(nil),
+		(*SettingsEvent_MachineStatusTab)(nil),
+		(*SettingsEvent_MachineStatusScrub)(nil),
+		(*SettingsEvent_MachineStatusCleanup)(nil),
+		(*SettingsEvent_MachineStatusPollTick)(nil),
+		(*SettingsEvent_MachineSettingsOpen)(nil),
+		(*SettingsEvent_MachineSettingsSelectAgent)(nil),
+		(*SettingsEvent_UpdateMachineAgentDefaults)(nil),
+		(*SettingsEvent_UpdateMachineDaemonSettings)(nil),
+		(*SettingsEvent_UpdateDirectPreference)(nil),
+		(*SettingsEvent_ToggleMachineAgent)(nil),
+		(*SettingsEvent_UsageScreenOpen)(nil),
+		(*SettingsEvent_UsageScreenRetry)(nil),
+		(*SettingsEvent_UsageCacheLoaded)(nil),
+		(*SettingsEvent_UsageScreenSelectSort)(nil),
+		(*SettingsEvent_UsageScreenSelectSeries)(nil),
+		(*SettingsEvent_UsageScreenScrub)(nil),
+		(*SettingsEvent_UsageCacheWritten)(nil),
+		(*SettingsEvent_ConnCheckStart)(nil),
+		(*SettingsEvent_ConnCheckStop)(nil),
+		(*SettingsEvent_ConnCheckStatus)(nil),
+		(*SettingsEvent_UpdateClientName)(nil),
+		(*SettingsEvent_SetNotificationPref)(nil),
+		(*SettingsEvent_SetAppearancePref)(nil),
+		(*SettingsEvent_ClientUpdateState)(nil),
+		(*SettingsEvent_CheckForUpdates)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[45].OneofWrappers = []any{
+		(*TransportEvent_StreamReady)(nil),
+		(*TransportEvent_StreamClosed)(nil),
+		(*TransportEvent_StreamRawFrame)(nil),
+		(*TransportEvent_CommandOutcome)(nil),
+		(*TransportEvent_RelayRpcResult)(nil),
+		(*TransportEvent_RefreshDevices)(nil),
+		(*TransportEvent_PushRpc)(nil),
+		(*TransportEvent_TransportConfig)(nil),
+		(*TransportEvent_DirectPreferencesLoaded)(nil),
+		(*TransportEvent_DirectEventsReceived)(nil),
+		(*TransportEvent_DirectSignalReceived)(nil),
+		(*TransportEvent_DirectSignalDelivery)(nil),
+		(*TransportEvent_DirectPcCreated)(nil),
+		(*TransportEvent_DirectPcDescription)(nil),
+		(*TransportEvent_DirectPcRemoteSet)(nil),
+		(*TransportEvent_DirectPcCandidatesAdded)(nil),
+		(*TransportEvent_DirectPcLocalCandidate)(nil),
+		(*TransportEvent_DirectPcState)(nil),
+		(*TransportEvent_DirectPcStunError)(nil),
+		(*TransportEvent_DirectPcClosed)(nil),
+		(*TransportEvent_DirectPcProbeReceived)(nil),
+		(*TransportEvent_DirectDcState)(nil),
+		(*TransportEvent_DirectDcStats)(nil),
+		(*TransportEvent_DirectRetryNow)(nil),
+		(*TransportEvent_DirectRefreshDiagnostics)(nil),
+		(*TransportEvent_TerminalStream)(nil),
+		(*TransportEvent_TerminalHistory)(nil),
+		(*TransportEvent_TerminalOpen)(nil),
+		(*TransportEvent_TerminalClose)(nil),
+		(*TransportEvent_TerminalSocket)(nil),
+		(*TransportEvent_TerminalInboundBytes)(nil),
+		(*TransportEvent_TerminalInput)(nil),
+		(*TransportEvent_TerminalConfirmRebuild)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[46].OneofWrappers = []any{
+		(*SecurityEvent_SecurityConfig)(nil),
+		(*SecurityEvent_SecurityKeySigned)(nil),
+		(*SecurityEvent_SecurityKeyAgreed)(nil),
+		(*SecurityEvent_SecurityCryptoBatchDone)(nil),
+		(*SecurityEvent_SeedDemoWorld)(nil),
+		(*SecurityEvent_SecurityKeyGenerated)(nil),
+		(*SecurityEvent_SecurityKeyEncapsulated)(nil),
+		(*SecurityEvent_SecurityStorageResult)(nil),
+		(*SecurityEvent_SecurityForeground)(nil),
+		(*SecurityEvent_SecurityAction)(nil),
+		(*SecurityEvent_SecurityOpenNotify)(nil),
+		(*SecurityEvent_ClientInit)(nil),
+		(*SecurityEvent_StoragePersistResult)(nil),
+		(*SecurityEvent_PushUnregistered)(nil),
+		(*SecurityEvent_AccountCachesCleared)(nil),
+		(*SecurityEvent_AppRootRetryBootstrap)(nil),
+		(*SecurityEvent_AppRootVerifyPendingOp)(nil),
+		(*SecurityEvent_AppRootDismissUpgradeNotice)(nil),
+		(*SecurityEvent_OnboardingSetMode)(nil),
+		(*SecurityEvent_OnboardingCreateEdit)(nil),
+		(*SecurityEvent_OnboardingCreateSubmit)(nil),
+		(*SecurityEvent_OnboardingJoinEdit)(nil),
+		(*SecurityEvent_OnboardingJoinSubmit)(nil),
+		(*SecurityEvent_OnboardingJoinConfirmSas)(nil),
+		(*SecurityEvent_OnboardingJoinCancel)(nil),
+		(*SecurityEvent_OnboardingJoinBannerAction)(nil),
+		(*SecurityEvent_OnboardingRecoveryEdit)(nil),
+		(*SecurityEvent_OnboardingRecoveryAction)(nil),
+		(*SecurityEvent_AddDeviceOpen)(nil),
+		(*SecurityEvent_AddDeviceClose)(nil),
+		(*SecurityEvent_AddDeviceAction)(nil),
+		(*SecurityEvent_AccountSecurityOpen)(nil),
+		(*SecurityEvent_AccountSecurityAction)(nil),
+		(*SecurityEvent_AccountSecurityClose)(nil),
+		(*SecurityEvent_HandoffAction)(nil),
+		(*SecurityEvent_ExternalLogout)(nil),
+		(*SecurityEvent_ExitRequest)(nil),
+		(*SecurityEvent_ExitConfirm)(nil),
 	}
 	file_remoteagent_core_v1_app_proto_msgTypes[47].OneofWrappers = []any{
+		(*Event_Lifecycle)(nil),
+		(*Event_Navigation)(nil),
+		(*Event_Session)(nil),
+		(*Event_Media)(nil),
+		(*Event_Schedules)(nil),
+		(*Event_Settings)(nil),
+		(*Event_Transport)(nil),
+		(*Event_Security)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[55].OneofWrappers = []any{
 		(*CacheReadEffect_Bootstrap)(nil),
 		(*CacheReadEffect_Events)(nil),
 	}
-	file_remoteagent_core_v1_app_proto_msgTypes[49].OneofWrappers = []any{
+	file_remoteagent_core_v1_app_proto_msgTypes[57].OneofWrappers = []any{
 		(*CacheWriteEffect_SetSessionOpen)(nil),
 		(*CacheWriteEffect_WriteStoredEvents)(nil),
 		(*CacheWriteEffect_RawWriteMachine)(nil),
@@ -12098,101 +13051,116 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*CacheWriteEffect_RawKeepSessionOwner)(nil),
 		(*CacheWriteEffect_RawWritePrefs)(nil),
 	}
-	file_remoteagent_core_v1_app_proto_msgTypes[50].OneofWrappers = []any{
+	file_remoteagent_core_v1_app_proto_msgTypes[58].OneofWrappers = []any{
 		(*CacheDeleteEffect_DropEventsSessionId)(nil),
 		(*CacheDeleteEffect_RemoveSessionId)(nil),
 		(*CacheDeleteEffect_UnlistSessionId)(nil),
 		(*CacheDeleteEffect_RemoveMachineId)(nil),
 	}
-	file_remoteagent_core_v1_app_proto_msgTypes[56].OneofWrappers = []any{
-		(*Effect_Render)(nil),
-		(*Effect_OpenStream)(nil),
-		(*Effect_CloseStream)(nil),
-		(*Effect_ScheduleTimer)(nil),
-		(*Effect_CancelTimer)(nil),
-		(*Effect_CacheRead)(nil),
-		(*Effect_CacheWrite)(nil),
-		(*Effect_CacheDelete)(nil),
-		(*Effect_DispatchCommand)(nil),
-		(*Effect_SaveHomeScope)(nil),
-		(*Effect_Navigate)(nil),
-		(*Effect_RequestEntropy)(nil),
-		(*Effect_CancelDispatch)(nil),
-		(*Effect_RelayRpc)(nil),
-		(*Effect_RelayRpcCancel)(nil),
-		(*Effect_PushRpcResult)(nil),
-		(*Effect_SessionImageLoaded)(nil),
-		(*Effect_TerminalOpenSocket)(nil),
-		(*Effect_TerminalCloseSocket)(nil),
-		(*Effect_TerminalDeliverOutput)(nil),
-		(*Effect_TerminalStateChanged)(nil),
-		(*Effect_ScheduleMachinePoll)(nil),
-		(*Effect_DirectPreference)(nil),
-		(*Effect_RenameClient)(nil),
-		(*Effect_CheckUpdates)(nil),
-		(*Effect_PersistClientPrefs)(nil),
-		(*Effect_PrepareCleanupSession)(nil),
-		(*Effect_UsageCacheWrite)(nil),
-		(*Effect_WatchedSessions)(nil),
-		(*Effect_UsageCacheRequest)(nil),
-		(*Effect_SyncPushSubscription)(nil),
-		(*Effect_DraftStorageList)(nil),
-		(*Effect_DraftStorageRead)(nil),
-		(*Effect_DraftStorageWrite)(nil),
-		(*Effect_DraftStorageDelete)(nil),
-		(*Effect_DraftStorageClearAll)(nil),
-		(*Effect_AttachmentPrepareImage)(nil),
-		(*Effect_AttachmentHashFile)(nil),
-		(*Effect_AttachmentReadChunk)(nil),
-		(*Effect_AttachmentReleaseLocal)(nil),
-		(*Effect_ScheduleWriteCache)(nil),
-		(*Effect_SessionRestoreComposer)(nil),
-		(*Effect_SharedFileScanLocal)(nil),
-		(*Effect_SharedFileInspectDisk)(nil),
-		(*Effect_SharedFileWriteChunk)(nil),
-		(*Effect_SharedFileVerifyAndCommit)(nil),
-		(*Effect_SharedFileDeletePartial)(nil),
-		(*Effect_SharedFileDeleteLocal)(nil),
-		(*Effect_SharedFileDeleteSession)(nil),
-		(*Effect_SharedFileClearAll)(nil),
-		(*Effect_SharedFileCompleted)(nil),
-		(*Effect_ScheduleReadCache)(nil),
-		(*Effect_ScheduleDeleteCache)(nil),
-		(*Effect_ScheduleLoadSeen)(nil),
-		(*Effect_ScheduleSaveSeen)(nil),
-		(*Effect_ScheduleDismissNotifications)(nil),
-		(*Effect_ScheduleNavigate)(nil),
-		(*Effect_DirectSignalSend)(nil),
-		(*Effect_DirectPcCreate)(nil),
-		(*Effect_DirectPcDescribe)(nil),
-		(*Effect_DirectPcSetRemote)(nil),
-		(*Effect_DirectPcAddCandidates)(nil),
-		(*Effect_DirectPcConfirm)(nil),
-		(*Effect_DirectPcClose)(nil),
-		(*Effect_DirectDcReadStats)(nil),
-		(*Effect_TerminalReopen)(nil),
-		(*Effect_DirectRetryNowResult)(nil),
-		(*Effect_TerminalHistorySendRequest)(nil),
-		(*Effect_TerminalHistoryUpdated)(nil),
-		(*Effect_DirectPcSendProbe)(nil),
-		(*Effect_TerminalDirectSend)(nil),
-		(*Effect_SecurityKeySign)(nil),
-		(*Effect_SecurityKeyAgree)(nil),
-		(*Effect_SecurityCryptoBatch)(nil),
-		(*Effect_SecurityKeyGenerate)(nil),
-		(*Effect_SecurityKeyEncapsulate)(nil),
-		(*Effect_SecurityKeyDiscard)(nil),
-		(*Effect_SecurityStorage)(nil),
-		(*Effect_SecurityWorkflowResult)(nil),
-		(*Effect_SecurityStatusChanged)(nil),
-		(*Effect_SecurityNotifyOpened)(nil),
-		(*Effect_SecurityTokenUpdated)(nil),
-		(*Effect_RequestStoragePersist)(nil),
-		(*Effect_UnregisterPushOnExit)(nil),
-		(*Effect_ClearAccountCaches)(nil),
-		(*Effect_AccountRuntimeChanged)(nil),
-		(*Effect_DismissUpgradeNotice)(nil),
-		(*Effect_PersistLastServer)(nil),
+	file_remoteagent_core_v1_app_proto_msgTypes[64].OneofWrappers = []any{
+		(*LifecycleEffect_Render)(nil),
+		(*LifecycleEffect_ScheduleTimer)(nil),
+		(*LifecycleEffect_CancelTimer)(nil),
+		(*LifecycleEffect_Navigate)(nil),
+		(*LifecycleEffect_RequestEntropy)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[65].OneofWrappers = []any{
+		(*StorageEffect_CacheRead)(nil),
+		(*StorageEffect_CacheWrite)(nil),
+		(*StorageEffect_CacheDelete)(nil),
+		(*StorageEffect_SaveHomeScope)(nil),
+		(*StorageEffect_RenameClient)(nil),
+		(*StorageEffect_CheckUpdates)(nil),
+		(*StorageEffect_PersistClientPrefs)(nil),
+		(*StorageEffect_UsageCacheWrite)(nil),
+		(*StorageEffect_UsageCacheRequest)(nil),
+		(*StorageEffect_SyncPushSubscription)(nil),
+		(*StorageEffect_ScheduleReadCache)(nil),
+		(*StorageEffect_ScheduleWriteCache)(nil),
+		(*StorageEffect_ScheduleDeleteCache)(nil),
+		(*StorageEffect_ScheduleLoadSeen)(nil),
+		(*StorageEffect_ScheduleSaveSeen)(nil),
+		(*StorageEffect_ScheduleDismissNotifications)(nil),
+		(*StorageEffect_ScheduleNavigate)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[66].OneofWrappers = []any{
+		(*MediaEffect_SessionImageLoaded)(nil),
+		(*MediaEffect_SessionRestoreComposer)(nil),
+		(*MediaEffect_SharedFileScanLocal)(nil),
+		(*MediaEffect_SharedFileInspectDisk)(nil),
+		(*MediaEffect_SharedFileWriteChunk)(nil),
+		(*MediaEffect_SharedFileVerifyAndCommit)(nil),
+		(*MediaEffect_SharedFileDeletePartial)(nil),
+		(*MediaEffect_SharedFileDeleteLocal)(nil),
+		(*MediaEffect_SharedFileDeleteSession)(nil),
+		(*MediaEffect_SharedFileClearAll)(nil),
+		(*MediaEffect_SharedFileCompleted)(nil),
+		(*MediaEffect_DraftStorageList)(nil),
+		(*MediaEffect_DraftStorageRead)(nil),
+		(*MediaEffect_DraftStorageWrite)(nil),
+		(*MediaEffect_DraftStorageDelete)(nil),
+		(*MediaEffect_DraftStorageClearAll)(nil),
+		(*MediaEffect_AttachmentPrepareImage)(nil),
+		(*MediaEffect_AttachmentHashFile)(nil),
+		(*MediaEffect_AttachmentReadChunk)(nil),
+		(*MediaEffect_AttachmentReleaseLocal)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[67].OneofWrappers = []any{
+		(*TransportEffect_OpenStream)(nil),
+		(*TransportEffect_CloseStream)(nil),
+		(*TransportEffect_DispatchCommand)(nil),
+		(*TransportEffect_CancelDispatch)(nil),
+		(*TransportEffect_RelayRpc)(nil),
+		(*TransportEffect_RelayRpcCancel)(nil),
+		(*TransportEffect_PushRpcResult)(nil),
+		(*TransportEffect_WatchedSessions)(nil),
+		(*TransportEffect_ScheduleMachinePoll)(nil),
+		(*TransportEffect_PrepareCleanupSession)(nil),
+		(*TransportEffect_DirectPreference)(nil),
+		(*TransportEffect_DirectSignalSend)(nil),
+		(*TransportEffect_DirectPcCreate)(nil),
+		(*TransportEffect_DirectPcDescribe)(nil),
+		(*TransportEffect_DirectPcSetRemote)(nil),
+		(*TransportEffect_DirectPcAddCandidates)(nil),
+		(*TransportEffect_DirectPcConfirm)(nil),
+		(*TransportEffect_DirectPcClose)(nil),
+		(*TransportEffect_DirectPcSendProbe)(nil),
+		(*TransportEffect_DirectDcReadStats)(nil),
+		(*TransportEffect_DirectRetryNowResult)(nil),
+		(*TransportEffect_TerminalReopen)(nil),
+		(*TransportEffect_TerminalHistorySendRequest)(nil),
+		(*TransportEffect_TerminalHistoryUpdated)(nil),
+		(*TransportEffect_TerminalDirectSend)(nil),
+		(*TransportEffect_TerminalOpenSocket)(nil),
+		(*TransportEffect_TerminalCloseSocket)(nil),
+		(*TransportEffect_TerminalDeliverOutput)(nil),
+		(*TransportEffect_TerminalStateChanged)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[68].OneofWrappers = []any{
+		(*SecurityEffect_SecurityKeySign)(nil),
+		(*SecurityEffect_SecurityKeyAgree)(nil),
+		(*SecurityEffect_SecurityCryptoBatch)(nil),
+		(*SecurityEffect_SecurityKeyGenerate)(nil),
+		(*SecurityEffect_SecurityKeyEncapsulate)(nil),
+		(*SecurityEffect_SecurityKeyDiscard)(nil),
+		(*SecurityEffect_SecurityStorage)(nil),
+		(*SecurityEffect_SecurityWorkflowResult)(nil),
+		(*SecurityEffect_SecurityStatusChanged)(nil),
+		(*SecurityEffect_SecurityNotifyOpened)(nil),
+		(*SecurityEffect_SecurityTokenUpdated)(nil),
+		(*SecurityEffect_RequestStoragePersist)(nil),
+		(*SecurityEffect_UnregisterPushOnExit)(nil),
+		(*SecurityEffect_ClearAccountCaches)(nil),
+		(*SecurityEffect_AccountRuntimeChanged)(nil),
+		(*SecurityEffect_DismissUpgradeNotice)(nil),
+		(*SecurityEffect_PersistLastServer)(nil),
+	}
+	file_remoteagent_core_v1_app_proto_msgTypes[69].OneofWrappers = []any{
+		(*Effect_Lifecycle)(nil),
+		(*Effect_Storage)(nil),
+		(*Effect_Media)(nil),
+		(*Effect_Transport)(nil),
+		(*Effect_Security)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -12200,7 +13168,7 @@ func file_remoteagent_core_v1_app_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_app_proto_rawDesc), len(file_remoteagent_core_v1_app_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   58,
+			NumMessages:   71,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -268,7 +268,7 @@ extension Remote {
             settleOpen(.failure(UserError(L10nMessage.errorsIosTerminalClosed())))
             Task { [weak self] in
                 await self?.emitCoreEvent(PBCoreEvent.with {
-                    $0.terminalClose = .with {
+                    $0.transport.terminalClose = .with {
                         $0.streamID = sidStr
                         $0.opID = opId
                     }
@@ -286,7 +286,7 @@ extension Remote {
             }
             inboundChain.run { [weak self] in
                 await self?.emitCoreEvent(PBCoreEvent.with {
-                    $0.terminalInboundBytes = .with {
+                    $0.transport.terminalInboundBytes = .with {
                         $0.streamID = sidStr
                         $0.rawEnvelope = raw
                         $0.fromDirect = fromDirect
@@ -334,7 +334,7 @@ extension Remote {
                     }
                     let end = await nextSock.ended()
                     await self.emitCoreEvent(PBCoreEvent.with {
-                        $0.terminalSocket = .with {
+                        $0.transport.terminalSocket = .with {
                             $0.streamID = sidStr
                             $0.legID = legBytes
                             $0.closed = true
@@ -357,7 +357,7 @@ extension Remote {
                 prev?.close()
 
                 await self.emitCoreEvent(PBCoreEvent.with {
-                    $0.terminalSocket = .with {
+                    $0.transport.terminalSocket = .with {
                         $0.streamID = sidStr
                         $0.legID = legBytes
                         $0.opened = true
@@ -375,7 +375,7 @@ extension Remote {
                 guard isCurrent, !closed.withLock({ $0 }) else { return }
                 let end = await nextSock.ended()
                 await self.emitCoreEvent(PBCoreEvent.with {
-                    $0.terminalSocket = .with {
+                    $0.transport.terminalSocket = .with {
                         $0.streamID = sidStr
                         $0.legID = legBytes
                         $0.closed = true
@@ -483,7 +483,7 @@ extension Remote {
 
         do {
             await emitCoreEvent(PBCoreEvent.with {
-                $0.terminalOpen = .with {
+                $0.transport.terminalOpen = .with {
                     $0.opID = opId
                     $0.sessionID = sid
                     $0.machineID = sessionMachineId
@@ -541,7 +541,7 @@ extension Remote {
                 }
                 let finalAction = action
                 outboundChain.run { [weak self] in
-                    await self?.emitCoreEvent(PBCoreEvent.with { $0.terminalInput = finalAction })
+                    await self?.emitCoreEvent(PBCoreEvent.with { $0.transport.terminalInput = finalAction })
                 }
             },
             closeLocal: { stream.end(cancelPath: false) },
@@ -549,7 +549,7 @@ extension Remote {
                 guard let self, !closed.withLock({ $0 }), !sidStr.isEmpty else { return }
                 Task { [weak self] in
                     await self?.emitCoreEvent(PBCoreEvent.with {
-                        $0.terminalConfirmRebuild = .with { $0.streamID = sidStr }
+                        $0.transport.terminalConfirmRebuild = .with { $0.streamID = sidStr }
                     })
                 }
             }

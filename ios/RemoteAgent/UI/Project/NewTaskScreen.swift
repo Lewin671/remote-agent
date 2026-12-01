@@ -45,7 +45,7 @@ struct NewTaskScreen: View {
             await context.coreHost.showNewSession(projectKey: key)
             if let machine, !machine.isEmpty {
                 await context.coreHost.dispatch(PBCoreEvent.with {
-                    $0.newSessionSelectMachine.machineID = machine
+                    $0.navigation.newSessionSelectMachine.machineID = machine
                 })
             }
             if let cleanupPrompt, !cleanupPrompt.isEmpty {
@@ -73,7 +73,7 @@ struct NewTaskScreen: View {
                     SheetHead(L10n.newSessionIosWhere(), action: L10n.commonCancel(), onAction: { picking = false })
                     CoreProjectPickList(
                         listing: context.core.manageProjects.listing,
-                        onSearch: { q in context.dispatch { $0.projectSetSearch.query = q } },
+                        onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
                         onPick: { choose($0, on: nil) },
                         onNew: { browsing = true }
                     )
@@ -101,11 +101,11 @@ struct NewTaskScreen: View {
         machine = nextMachine
         Task {
             await context.coreHost.dispatch(PBCoreEvent.with {
-                $0.newSessionSelectProject.projectKey = next
+                $0.navigation.newSessionSelectProject.projectKey = next
             })
             if let nextMachine, !nextMachine.isEmpty {
                 await context.coreHost.dispatch(PBCoreEvent.with {
-                    $0.newSessionSelectMachine.machineID = nextMachine
+                    $0.navigation.newSessionSelectMachine.machineID = nextMachine
                 })
             }
         }

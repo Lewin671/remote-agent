@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -62,9 +71,6 @@
           "r-28",
           "r-29"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -84,18 +90,20 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedClientIds": [
-              "dev-1"
-            ],
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedClientIds": [
+                "dev-1"
+              ],
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -103,54 +111,60 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "devices": [
-            {
-              "createdMs": "1791000000000",
-              "deviceId": "dev-1",
-              "kind": "DEVICE_KIND_CLIENT",
-              "rawMeta": "CgVQaG9uZRIDaU9T"
-            }
-          ],
-          "machines": [
-            {
-              "lastSeenMs": "1791078060000",
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CglNYWNTdHVkaW8yCS9Vc2Vycy9tZUoECAEgAUoECAIgAVINEAEYBlABYAFoAYABAWAR"
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "120",
-              "machineId": "m1",
-              "rawMeta": "CgZzLWxvbmcSEi9Vc2Vycy9tZS9Db2RlL2FwcCACQgYIkMqG1gZSDWdwdC01LjMtY29kZXh6DExvbmcgc2Vzc2lvbsgBAdABAQ==",
-              "sessionId": "s-long",
-              "updatedMs": "1791078060000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "devices": [
+              {
+                "createdMs": "1791000000000",
+                "deviceId": "dev-1",
+                "kind": "DEVICE_KIND_CLIENT",
+                "rawMeta": "CgVQaG9uZRIDaU9T"
+              }
+            ],
+            "machines": [
+              {
+                "lastSeenMs": "1791078060000",
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CglNYWNTdHVkaW8yCS9Vc2Vycy9tZUoECAEgAUoECAIgAVINEAEYBlABYAFoAYABAWAR"
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "120",
+                "machineId": "m1",
+                "rawMeta": "CgZzLWxvbmcSEi9Vc2Vycy9tZS9Db2RlL2FwcCACQgYIkMqG1gZSDWdwdC01LjMtY29kZXh6DExvbmcgc2Vzc2lvbsgBAdABAQ==",
+                "sessionId": "s-long",
+                "updatedMs": "1791078060000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "prefsRevision": "1",
-          "rawPrefs": "CAE="
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "1",
+            "rawPrefs": "CAE="
+          }
         }
       }
     },
@@ -158,8 +172,10 @@
       "event": {
         "monoMs": "1100",
         "nowMs": "1791078060060",
-        "sessionOpen": {
-          "sessionId": "s-long"
+        "session": {
+          "sessionOpen": {
+            "sessionId": "s-long"
+          }
         }
       }
     },
@@ -167,9 +183,11 @@
       "event": {
         "monoMs": "1150",
         "nowMs": "1791078060070",
-        "sessionWatch": {
-          "sessionId": "s-long",
-          "watched": true
+        "session": {
+          "sessionWatch": {
+            "sessionId": "s-long",
+            "watched": true
+          }
         }
       }
     },
@@ -177,134 +195,136 @@
       "event": {
         "monoMs": "1200",
         "nowMs": "1791078060080",
-        "seedDemoWorld": {
-          "sessionEvents": [
-            {
-              "rawEvents": [
-                "CAESBnMtbG9uZxoGCOnOhtYGUggKBlR1cm4gMQ==",
-                "CAISBnMtbG9uZxoGCOrOhtYGahoKA2MxYRABGgZjbWQgMWE6CWNvbXBsZXRlZA==",
-                "CAMSBnMtbG9uZxoGCOvOhtYGahoKA2MxYhABGgZjbWQgMWI6CWNvbXBsZXRlZA==",
-                "CAQSBnMtbG9uZxoGCOzOhtYGWgoKCEFuc3dlciAx",
-                "CAUSBnMtbG9uZxoGCO3OhtYGUggKBlR1cm4gMg==",
-                "CAYSBnMtbG9uZxoGCO7OhtYGahoKA2MyYRABGgZjbWQgMmE6CWNvbXBsZXRlZA==",
-                "CAcSBnMtbG9uZxoGCO/OhtYGahoKA2MyYhABGgZjbWQgMmI6CWNvbXBsZXRlZA==",
-                "CAgSBnMtbG9uZxoGCPDOhtYGWgoKCEFuc3dlciAy",
-                "CAkSBnMtbG9uZxoGCPHOhtYGUggKBlR1cm4gMw==",
-                "CAoSBnMtbG9uZxoGCPLOhtYGahoKA2MzYRABGgZjbWQgM2E6CWNvbXBsZXRlZA==",
-                "CAsSBnMtbG9uZxoGCPPOhtYGahoKA2MzYhABGgZjbWQgM2I6CWNvbXBsZXRlZA==",
-                "CAwSBnMtbG9uZxoGCPTOhtYGWgoKCEFuc3dlciAz",
-                "CA0SBnMtbG9uZxoGCPXOhtYGUggKBlR1cm4gNA==",
-                "CA4SBnMtbG9uZxoGCPbOhtYGahoKA2M0YRABGgZjbWQgNGE6CWNvbXBsZXRlZA==",
-                "CA8SBnMtbG9uZxoGCPfOhtYGahoKA2M0YhABGgZjbWQgNGI6CWNvbXBsZXRlZA==",
-                "CBASBnMtbG9uZxoGCPjOhtYGWgoKCEFuc3dlciA0",
-                "CBESBnMtbG9uZxoGCPnOhtYGUggKBlR1cm4gNQ==",
-                "CBISBnMtbG9uZxoGCPrOhtYGahoKA2M1YRABGgZjbWQgNWE6CWNvbXBsZXRlZA==",
-                "CBMSBnMtbG9uZxoGCPvOhtYGahoKA2M1YhABGgZjbWQgNWI6CWNvbXBsZXRlZA==",
-                "CBQSBnMtbG9uZxoGCPzOhtYGWgoKCEFuc3dlciA1",
-                "CBUSBnMtbG9uZxoGCP3OhtYGUggKBlR1cm4gNg==",
-                "CBYSBnMtbG9uZxoGCP7OhtYGahoKA2M2YRABGgZjbWQgNmE6CWNvbXBsZXRlZA==",
-                "CBcSBnMtbG9uZxoGCP/OhtYGahoKA2M2YhABGgZjbWQgNmI6CWNvbXBsZXRlZA==",
-                "CBgSBnMtbG9uZxoGCIDPhtYGWgoKCEFuc3dlciA2",
-                "CBkSBnMtbG9uZxoGCIHPhtYGUggKBlR1cm4gNw==",
-                "CBoSBnMtbG9uZxoGCILPhtYGahoKA2M3YRABGgZjbWQgN2E6CWNvbXBsZXRlZA==",
-                "CBsSBnMtbG9uZxoGCIPPhtYGahoKA2M3YhABGgZjbWQgN2I6CWNvbXBsZXRlZA==",
-                "CBwSBnMtbG9uZxoGCITPhtYGWgoKCEFuc3dlciA3",
-                "CB0SBnMtbG9uZxoGCIXPhtYGUggKBlR1cm4gOA==",
-                "CB4SBnMtbG9uZxoGCIbPhtYGahoKA2M4YRABGgZjbWQgOGE6CWNvbXBsZXRlZA==",
-                "CB8SBnMtbG9uZxoGCIfPhtYGahoKA2M4YhABGgZjbWQgOGI6CWNvbXBsZXRlZA==",
-                "CCASBnMtbG9uZxoGCIjPhtYGWgoKCEFuc3dlciA4",
-                "CCESBnMtbG9uZxoGCInPhtYGUggKBlR1cm4gOQ==",
-                "CCISBnMtbG9uZxoGCIrPhtYGahoKA2M5YRABGgZjbWQgOWE6CWNvbXBsZXRlZA==",
-                "CCMSBnMtbG9uZxoGCIvPhtYGahoKA2M5YhABGgZjbWQgOWI6CWNvbXBsZXRlZA==",
-                "CCQSBnMtbG9uZxoGCIzPhtYGWgoKCEFuc3dlciA5",
-                "CCUSBnMtbG9uZxoGCI3PhtYGUgkKB1R1cm4gMTA=",
-                "CCYSBnMtbG9uZxoGCI7PhtYGahwKBGMxMGEQARoHY21kIDEwYToJY29tcGxldGVk",
-                "CCcSBnMtbG9uZxoGCI/PhtYGahwKBGMxMGIQARoHY21kIDEwYjoJY29tcGxldGVk",
-                "CCgSBnMtbG9uZxoGCJDPhtYGWgsKCUFuc3dlciAxMA==",
-                "CCkSBnMtbG9uZxoGCJHPhtYGUgkKB1R1cm4gMTE=",
-                "CCoSBnMtbG9uZxoGCJLPhtYGahwKBGMxMWEQARoHY21kIDExYToJY29tcGxldGVk",
-                "CCsSBnMtbG9uZxoGCJPPhtYGahwKBGMxMWIQARoHY21kIDExYjoJY29tcGxldGVk",
-                "CCwSBnMtbG9uZxoGCJTPhtYGWgsKCUFuc3dlciAxMQ==",
-                "CC0SBnMtbG9uZxoGCJXPhtYGUgkKB1R1cm4gMTI=",
-                "CC4SBnMtbG9uZxoGCJbPhtYGahwKBGMxMmEQARoHY21kIDEyYToJY29tcGxldGVk",
-                "CC8SBnMtbG9uZxoGCJfPhtYGahwKBGMxMmIQARoHY21kIDEyYjoJY29tcGxldGVk",
-                "CDASBnMtbG9uZxoGCJjPhtYGWgsKCUFuc3dlciAxMg==",
-                "CDESBnMtbG9uZxoGCJnPhtYGUgkKB1R1cm4gMTM=",
-                "CDISBnMtbG9uZxoGCJrPhtYGahwKBGMxM2EQARoHY21kIDEzYToJY29tcGxldGVk",
-                "CDMSBnMtbG9uZxoGCJvPhtYGahwKBGMxM2IQARoHY21kIDEzYjoJY29tcGxldGVk",
-                "CDQSBnMtbG9uZxoGCJzPhtYGWgsKCUFuc3dlciAxMw==",
-                "CDUSBnMtbG9uZxoGCJ3PhtYGUgkKB1R1cm4gMTQ=",
-                "CDYSBnMtbG9uZxoGCJ7PhtYGahwKBGMxNGEQARoHY21kIDE0YToJY29tcGxldGVk",
-                "CDcSBnMtbG9uZxoGCJ/PhtYGahwKBGMxNGIQARoHY21kIDE0YjoJY29tcGxldGVk",
-                "CDgSBnMtbG9uZxoGCKDPhtYGWgsKCUFuc3dlciAxNA==",
-                "CDkSBnMtbG9uZxoGCKHPhtYGUgkKB1R1cm4gMTU=",
-                "CDoSBnMtbG9uZxoGCKLPhtYGahwKBGMxNWEQARoHY21kIDE1YToJY29tcGxldGVk",
-                "CDsSBnMtbG9uZxoGCKPPhtYGahwKBGMxNWIQARoHY21kIDE1YjoJY29tcGxldGVk",
-                "CDwSBnMtbG9uZxoGCOjOhtYGWgsKCUFuc3dlciAxNQ==",
-                "CD0SBnMtbG9uZxoGCOnOhtYGUgkKB1R1cm4gMTY=",
-                "CD4SBnMtbG9uZxoGCOrOhtYGahwKBGMxNmEQARoHY21kIDE2YToJY29tcGxldGVk",
-                "CD8SBnMtbG9uZxoGCOvOhtYGahwKBGMxNmIQARoHY21kIDE2YjoJY29tcGxldGVk",
-                "CEASBnMtbG9uZxoGCOzOhtYGWgsKCUFuc3dlciAxNg==",
-                "CEESBnMtbG9uZxoGCO3OhtYGUgkKB1R1cm4gMTc=",
-                "CEISBnMtbG9uZxoGCO7OhtYGahwKBGMxN2EQARoHY21kIDE3YToJY29tcGxldGVk",
-                "CEMSBnMtbG9uZxoGCO/OhtYGahwKBGMxN2IQARoHY21kIDE3YjoJY29tcGxldGVk",
-                "CEQSBnMtbG9uZxoGCPDOhtYGWgsKCUFuc3dlciAxNw==",
-                "CEUSBnMtbG9uZxoGCPHOhtYGUgkKB1R1cm4gMTg=",
-                "CEYSBnMtbG9uZxoGCPLOhtYGahwKBGMxOGEQARoHY21kIDE4YToJY29tcGxldGVk",
-                "CEcSBnMtbG9uZxoGCPPOhtYGahwKBGMxOGIQARoHY21kIDE4YjoJY29tcGxldGVk",
-                "CEgSBnMtbG9uZxoGCPTOhtYGWgsKCUFuc3dlciAxOA==",
-                "CEkSBnMtbG9uZxoGCPXOhtYGUgkKB1R1cm4gMTk=",
-                "CEoSBnMtbG9uZxoGCPbOhtYGahwKBGMxOWEQARoHY21kIDE5YToJY29tcGxldGVk",
-                "CEsSBnMtbG9uZxoGCPfOhtYGahwKBGMxOWIQARoHY21kIDE5YjoJY29tcGxldGVk",
-                "CEwSBnMtbG9uZxoGCPjOhtYGWgsKCUFuc3dlciAxOQ==",
-                "CE0SBnMtbG9uZxoGCPnOhtYGUgkKB1R1cm4gMjA=",
-                "CE4SBnMtbG9uZxoGCPrOhtYGahwKBGMyMGEQARoHY21kIDIwYToJY29tcGxldGVk",
-                "CE8SBnMtbG9uZxoGCPvOhtYGahwKBGMyMGIQARoHY21kIDIwYjoJY29tcGxldGVk",
-                "CFASBnMtbG9uZxoGCPzOhtYGWgsKCUFuc3dlciAyMA==",
-                "CFESBnMtbG9uZxoGCP3OhtYGUgkKB1R1cm4gMjE=",
-                "CFISBnMtbG9uZxoGCP7OhtYGahwKBGMyMWEQARoHY21kIDIxYToJY29tcGxldGVk",
-                "CFMSBnMtbG9uZxoGCP/OhtYGahwKBGMyMWIQARoHY21kIDIxYjoJY29tcGxldGVk",
-                "CFQSBnMtbG9uZxoGCIDPhtYGWgsKCUFuc3dlciAyMQ==",
-                "CFUSBnMtbG9uZxoGCIHPhtYGUgkKB1R1cm4gMjI=",
-                "CFYSBnMtbG9uZxoGCILPhtYGahwKBGMyMmEQARoHY21kIDIyYToJY29tcGxldGVk",
-                "CFcSBnMtbG9uZxoGCIPPhtYGahwKBGMyMmIQARoHY21kIDIyYjoJY29tcGxldGVk",
-                "CFgSBnMtbG9uZxoGCITPhtYGWgsKCUFuc3dlciAyMg==",
-                "CFkSBnMtbG9uZxoGCIXPhtYGUgkKB1R1cm4gMjM=",
-                "CFoSBnMtbG9uZxoGCIbPhtYGahwKBGMyM2EQARoHY21kIDIzYToJY29tcGxldGVk",
-                "CFsSBnMtbG9uZxoGCIfPhtYGahwKBGMyM2IQARoHY21kIDIzYjoJY29tcGxldGVk",
-                "CFwSBnMtbG9uZxoGCIjPhtYGWgsKCUFuc3dlciAyMw==",
-                "CF0SBnMtbG9uZxoGCInPhtYGUgkKB1R1cm4gMjQ=",
-                "CF4SBnMtbG9uZxoGCIrPhtYGahwKBGMyNGEQARoHY21kIDI0YToJY29tcGxldGVk",
-                "CF8SBnMtbG9uZxoGCIvPhtYGahwKBGMyNGIQARoHY21kIDI0YjoJY29tcGxldGVk",
-                "CGASBnMtbG9uZxoGCIzPhtYGWgsKCUFuc3dlciAyNA==",
-                "CGESBnMtbG9uZxoGCI3PhtYGUgkKB1R1cm4gMjU=",
-                "CGISBnMtbG9uZxoGCI7PhtYGahwKBGMyNWEQARoHY21kIDI1YToJY29tcGxldGVk",
-                "CGMSBnMtbG9uZxoGCI/PhtYGahwKBGMyNWIQARoHY21kIDI1YjoJY29tcGxldGVk",
-                "CGQSBnMtbG9uZxoGCJDPhtYGWgsKCUFuc3dlciAyNQ==",
-                "CGUSBnMtbG9uZxoGCJHPhtYGUgkKB1R1cm4gMjY=",
-                "CGYSBnMtbG9uZxoGCJLPhtYGahwKBGMyNmEQARoHY21kIDI2YToJY29tcGxldGVk",
-                "CGcSBnMtbG9uZxoGCJPPhtYGahwKBGMyNmIQARoHY21kIDI2YjoJY29tcGxldGVk",
-                "CGgSBnMtbG9uZxoGCJTPhtYGWgsKCUFuc3dlciAyNg==",
-                "CGkSBnMtbG9uZxoGCJXPhtYGUgkKB1R1cm4gMjc=",
-                "CGoSBnMtbG9uZxoGCJbPhtYGahwKBGMyN2EQARoHY21kIDI3YToJY29tcGxldGVk",
-                "CGsSBnMtbG9uZxoGCJfPhtYGahwKBGMyN2IQARoHY21kIDI3YjoJY29tcGxldGVk",
-                "CGwSBnMtbG9uZxoGCJjPhtYGWgsKCUFuc3dlciAyNw==",
-                "CG0SBnMtbG9uZxoGCJnPhtYGUgkKB1R1cm4gMjg=",
-                "CG4SBnMtbG9uZxoGCJrPhtYGahwKBGMyOGEQARoHY21kIDI4YToJY29tcGxldGVk",
-                "CG8SBnMtbG9uZxoGCJvPhtYGahwKBGMyOGIQARoHY21kIDI4YjoJY29tcGxldGVk",
-                "CHASBnMtbG9uZxoGCJzPhtYGWgsKCUFuc3dlciAyOA==",
-                "CHESBnMtbG9uZxoGCJ3PhtYGUgkKB1R1cm4gMjk=",
-                "CHISBnMtbG9uZxoGCJ7PhtYGahwKBGMyOWEQARoHY21kIDI5YToJY29tcGxldGVk",
-                "CHMSBnMtbG9uZxoGCJ/PhtYGahwKBGMyOWIQARoHY21kIDI5YjoJY29tcGxldGVk",
-                "CHQSBnMtbG9uZxoGCKDPhtYGWgsKCUFuc3dlciAyOQ==",
-                "CHUSBnMtbG9uZxoGCKHPhtYGUgkKB1R1cm4gMzA=",
-                "CHYSBnMtbG9uZxoGCKLPhtYGahwKBGMzMGEQARoHY21kIDMwYToJY29tcGxldGVk",
-                "CHcSBnMtbG9uZxoGCKPPhtYGahwKBGMzMGIQARoHY21kIDMwYjoJY29tcGxldGVk",
-                "CHgSBnMtbG9uZxoGCOjOhtYGWgsKCUFuc3dlciAzMA=="
-              ],
-              "sessionId": "s-long"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "sessionEvents": [
+              {
+                "rawEvents": [
+                  "CAESBnMtbG9uZxoGCOnOhtYGUggKBlR1cm4gMQ==",
+                  "CAISBnMtbG9uZxoGCOrOhtYGahoKA2MxYRABGgZjbWQgMWE6CWNvbXBsZXRlZA==",
+                  "CAMSBnMtbG9uZxoGCOvOhtYGahoKA2MxYhABGgZjbWQgMWI6CWNvbXBsZXRlZA==",
+                  "CAQSBnMtbG9uZxoGCOzOhtYGWgoKCEFuc3dlciAx",
+                  "CAUSBnMtbG9uZxoGCO3OhtYGUggKBlR1cm4gMg==",
+                  "CAYSBnMtbG9uZxoGCO7OhtYGahoKA2MyYRABGgZjbWQgMmE6CWNvbXBsZXRlZA==",
+                  "CAcSBnMtbG9uZxoGCO/OhtYGahoKA2MyYhABGgZjbWQgMmI6CWNvbXBsZXRlZA==",
+                  "CAgSBnMtbG9uZxoGCPDOhtYGWgoKCEFuc3dlciAy",
+                  "CAkSBnMtbG9uZxoGCPHOhtYGUggKBlR1cm4gMw==",
+                  "CAoSBnMtbG9uZxoGCPLOhtYGahoKA2MzYRABGgZjbWQgM2E6CWNvbXBsZXRlZA==",
+                  "CAsSBnMtbG9uZxoGCPPOhtYGahoKA2MzYhABGgZjbWQgM2I6CWNvbXBsZXRlZA==",
+                  "CAwSBnMtbG9uZxoGCPTOhtYGWgoKCEFuc3dlciAz",
+                  "CA0SBnMtbG9uZxoGCPXOhtYGUggKBlR1cm4gNA==",
+                  "CA4SBnMtbG9uZxoGCPbOhtYGahoKA2M0YRABGgZjbWQgNGE6CWNvbXBsZXRlZA==",
+                  "CA8SBnMtbG9uZxoGCPfOhtYGahoKA2M0YhABGgZjbWQgNGI6CWNvbXBsZXRlZA==",
+                  "CBASBnMtbG9uZxoGCPjOhtYGWgoKCEFuc3dlciA0",
+                  "CBESBnMtbG9uZxoGCPnOhtYGUggKBlR1cm4gNQ==",
+                  "CBISBnMtbG9uZxoGCPrOhtYGahoKA2M1YRABGgZjbWQgNWE6CWNvbXBsZXRlZA==",
+                  "CBMSBnMtbG9uZxoGCPvOhtYGahoKA2M1YhABGgZjbWQgNWI6CWNvbXBsZXRlZA==",
+                  "CBQSBnMtbG9uZxoGCPzOhtYGWgoKCEFuc3dlciA1",
+                  "CBUSBnMtbG9uZxoGCP3OhtYGUggKBlR1cm4gNg==",
+                  "CBYSBnMtbG9uZxoGCP7OhtYGahoKA2M2YRABGgZjbWQgNmE6CWNvbXBsZXRlZA==",
+                  "CBcSBnMtbG9uZxoGCP/OhtYGahoKA2M2YhABGgZjbWQgNmI6CWNvbXBsZXRlZA==",
+                  "CBgSBnMtbG9uZxoGCIDPhtYGWgoKCEFuc3dlciA2",
+                  "CBkSBnMtbG9uZxoGCIHPhtYGUggKBlR1cm4gNw==",
+                  "CBoSBnMtbG9uZxoGCILPhtYGahoKA2M3YRABGgZjbWQgN2E6CWNvbXBsZXRlZA==",
+                  "CBsSBnMtbG9uZxoGCIPPhtYGahoKA2M3YhABGgZjbWQgN2I6CWNvbXBsZXRlZA==",
+                  "CBwSBnMtbG9uZxoGCITPhtYGWgoKCEFuc3dlciA3",
+                  "CB0SBnMtbG9uZxoGCIXPhtYGUggKBlR1cm4gOA==",
+                  "CB4SBnMtbG9uZxoGCIbPhtYGahoKA2M4YRABGgZjbWQgOGE6CWNvbXBsZXRlZA==",
+                  "CB8SBnMtbG9uZxoGCIfPhtYGahoKA2M4YhABGgZjbWQgOGI6CWNvbXBsZXRlZA==",
+                  "CCASBnMtbG9uZxoGCIjPhtYGWgoKCEFuc3dlciA4",
+                  "CCESBnMtbG9uZxoGCInPhtYGUggKBlR1cm4gOQ==",
+                  "CCISBnMtbG9uZxoGCIrPhtYGahoKA2M5YRABGgZjbWQgOWE6CWNvbXBsZXRlZA==",
+                  "CCMSBnMtbG9uZxoGCIvPhtYGahoKA2M5YhABGgZjbWQgOWI6CWNvbXBsZXRlZA==",
+                  "CCQSBnMtbG9uZxoGCIzPhtYGWgoKCEFuc3dlciA5",
+                  "CCUSBnMtbG9uZxoGCI3PhtYGUgkKB1R1cm4gMTA=",
+                  "CCYSBnMtbG9uZxoGCI7PhtYGahwKBGMxMGEQARoHY21kIDEwYToJY29tcGxldGVk",
+                  "CCcSBnMtbG9uZxoGCI/PhtYGahwKBGMxMGIQARoHY21kIDEwYjoJY29tcGxldGVk",
+                  "CCgSBnMtbG9uZxoGCJDPhtYGWgsKCUFuc3dlciAxMA==",
+                  "CCkSBnMtbG9uZxoGCJHPhtYGUgkKB1R1cm4gMTE=",
+                  "CCoSBnMtbG9uZxoGCJLPhtYGahwKBGMxMWEQARoHY21kIDExYToJY29tcGxldGVk",
+                  "CCsSBnMtbG9uZxoGCJPPhtYGahwKBGMxMWIQARoHY21kIDExYjoJY29tcGxldGVk",
+                  "CCwSBnMtbG9uZxoGCJTPhtYGWgsKCUFuc3dlciAxMQ==",
+                  "CC0SBnMtbG9uZxoGCJXPhtYGUgkKB1R1cm4gMTI=",
+                  "CC4SBnMtbG9uZxoGCJbPhtYGahwKBGMxMmEQARoHY21kIDEyYToJY29tcGxldGVk",
+                  "CC8SBnMtbG9uZxoGCJfPhtYGahwKBGMxMmIQARoHY21kIDEyYjoJY29tcGxldGVk",
+                  "CDASBnMtbG9uZxoGCJjPhtYGWgsKCUFuc3dlciAxMg==",
+                  "CDESBnMtbG9uZxoGCJnPhtYGUgkKB1R1cm4gMTM=",
+                  "CDISBnMtbG9uZxoGCJrPhtYGahwKBGMxM2EQARoHY21kIDEzYToJY29tcGxldGVk",
+                  "CDMSBnMtbG9uZxoGCJvPhtYGahwKBGMxM2IQARoHY21kIDEzYjoJY29tcGxldGVk",
+                  "CDQSBnMtbG9uZxoGCJzPhtYGWgsKCUFuc3dlciAxMw==",
+                  "CDUSBnMtbG9uZxoGCJ3PhtYGUgkKB1R1cm4gMTQ=",
+                  "CDYSBnMtbG9uZxoGCJ7PhtYGahwKBGMxNGEQARoHY21kIDE0YToJY29tcGxldGVk",
+                  "CDcSBnMtbG9uZxoGCJ/PhtYGahwKBGMxNGIQARoHY21kIDE0YjoJY29tcGxldGVk",
+                  "CDgSBnMtbG9uZxoGCKDPhtYGWgsKCUFuc3dlciAxNA==",
+                  "CDkSBnMtbG9uZxoGCKHPhtYGUgkKB1R1cm4gMTU=",
+                  "CDoSBnMtbG9uZxoGCKLPhtYGahwKBGMxNWEQARoHY21kIDE1YToJY29tcGxldGVk",
+                  "CDsSBnMtbG9uZxoGCKPPhtYGahwKBGMxNWIQARoHY21kIDE1YjoJY29tcGxldGVk",
+                  "CDwSBnMtbG9uZxoGCOjOhtYGWgsKCUFuc3dlciAxNQ==",
+                  "CD0SBnMtbG9uZxoGCOnOhtYGUgkKB1R1cm4gMTY=",
+                  "CD4SBnMtbG9uZxoGCOrOhtYGahwKBGMxNmEQARoHY21kIDE2YToJY29tcGxldGVk",
+                  "CD8SBnMtbG9uZxoGCOvOhtYGahwKBGMxNmIQARoHY21kIDE2YjoJY29tcGxldGVk",
+                  "CEASBnMtbG9uZxoGCOzOhtYGWgsKCUFuc3dlciAxNg==",
+                  "CEESBnMtbG9uZxoGCO3OhtYGUgkKB1R1cm4gMTc=",
+                  "CEISBnMtbG9uZxoGCO7OhtYGahwKBGMxN2EQARoHY21kIDE3YToJY29tcGxldGVk",
+                  "CEMSBnMtbG9uZxoGCO/OhtYGahwKBGMxN2IQARoHY21kIDE3YjoJY29tcGxldGVk",
+                  "CEQSBnMtbG9uZxoGCPDOhtYGWgsKCUFuc3dlciAxNw==",
+                  "CEUSBnMtbG9uZxoGCPHOhtYGUgkKB1R1cm4gMTg=",
+                  "CEYSBnMtbG9uZxoGCPLOhtYGahwKBGMxOGEQARoHY21kIDE4YToJY29tcGxldGVk",
+                  "CEcSBnMtbG9uZxoGCPPOhtYGahwKBGMxOGIQARoHY21kIDE4YjoJY29tcGxldGVk",
+                  "CEgSBnMtbG9uZxoGCPTOhtYGWgsKCUFuc3dlciAxOA==",
+                  "CEkSBnMtbG9uZxoGCPXOhtYGUgkKB1R1cm4gMTk=",
+                  "CEoSBnMtbG9uZxoGCPbOhtYGahwKBGMxOWEQARoHY21kIDE5YToJY29tcGxldGVk",
+                  "CEsSBnMtbG9uZxoGCPfOhtYGahwKBGMxOWIQARoHY21kIDE5YjoJY29tcGxldGVk",
+                  "CEwSBnMtbG9uZxoGCPjOhtYGWgsKCUFuc3dlciAxOQ==",
+                  "CE0SBnMtbG9uZxoGCPnOhtYGUgkKB1R1cm4gMjA=",
+                  "CE4SBnMtbG9uZxoGCPrOhtYGahwKBGMyMGEQARoHY21kIDIwYToJY29tcGxldGVk",
+                  "CE8SBnMtbG9uZxoGCPvOhtYGahwKBGMyMGIQARoHY21kIDIwYjoJY29tcGxldGVk",
+                  "CFASBnMtbG9uZxoGCPzOhtYGWgsKCUFuc3dlciAyMA==",
+                  "CFESBnMtbG9uZxoGCP3OhtYGUgkKB1R1cm4gMjE=",
+                  "CFISBnMtbG9uZxoGCP7OhtYGahwKBGMyMWEQARoHY21kIDIxYToJY29tcGxldGVk",
+                  "CFMSBnMtbG9uZxoGCP/OhtYGahwKBGMyMWIQARoHY21kIDIxYjoJY29tcGxldGVk",
+                  "CFQSBnMtbG9uZxoGCIDPhtYGWgsKCUFuc3dlciAyMQ==",
+                  "CFUSBnMtbG9uZxoGCIHPhtYGUgkKB1R1cm4gMjI=",
+                  "CFYSBnMtbG9uZxoGCILPhtYGahwKBGMyMmEQARoHY21kIDIyYToJY29tcGxldGVk",
+                  "CFcSBnMtbG9uZxoGCIPPhtYGahwKBGMyMmIQARoHY21kIDIyYjoJY29tcGxldGVk",
+                  "CFgSBnMtbG9uZxoGCITPhtYGWgsKCUFuc3dlciAyMg==",
+                  "CFkSBnMtbG9uZxoGCIXPhtYGUgkKB1R1cm4gMjM=",
+                  "CFoSBnMtbG9uZxoGCIbPhtYGahwKBGMyM2EQARoHY21kIDIzYToJY29tcGxldGVk",
+                  "CFsSBnMtbG9uZxoGCIfPhtYGahwKBGMyM2IQARoHY21kIDIzYjoJY29tcGxldGVk",
+                  "CFwSBnMtbG9uZxoGCIjPhtYGWgsKCUFuc3dlciAyMw==",
+                  "CF0SBnMtbG9uZxoGCInPhtYGUgkKB1R1cm4gMjQ=",
+                  "CF4SBnMtbG9uZxoGCIrPhtYGahwKBGMyNGEQARoHY21kIDI0YToJY29tcGxldGVk",
+                  "CF8SBnMtbG9uZxoGCIvPhtYGahwKBGMyNGIQARoHY21kIDI0YjoJY29tcGxldGVk",
+                  "CGASBnMtbG9uZxoGCIzPhtYGWgsKCUFuc3dlciAyNA==",
+                  "CGESBnMtbG9uZxoGCI3PhtYGUgkKB1R1cm4gMjU=",
+                  "CGISBnMtbG9uZxoGCI7PhtYGahwKBGMyNWEQARoHY21kIDI1YToJY29tcGxldGVk",
+                  "CGMSBnMtbG9uZxoGCI/PhtYGahwKBGMyNWIQARoHY21kIDI1YjoJY29tcGxldGVk",
+                  "CGQSBnMtbG9uZxoGCJDPhtYGWgsKCUFuc3dlciAyNQ==",
+                  "CGUSBnMtbG9uZxoGCJHPhtYGUgkKB1R1cm4gMjY=",
+                  "CGYSBnMtbG9uZxoGCJLPhtYGahwKBGMyNmEQARoHY21kIDI2YToJY29tcGxldGVk",
+                  "CGcSBnMtbG9uZxoGCJPPhtYGahwKBGMyNmIQARoHY21kIDI2YjoJY29tcGxldGVk",
+                  "CGgSBnMtbG9uZxoGCJTPhtYGWgsKCUFuc3dlciAyNg==",
+                  "CGkSBnMtbG9uZxoGCJXPhtYGUgkKB1R1cm4gMjc=",
+                  "CGoSBnMtbG9uZxoGCJbPhtYGahwKBGMyN2EQARoHY21kIDI3YToJY29tcGxldGVk",
+                  "CGsSBnMtbG9uZxoGCJfPhtYGahwKBGMyN2IQARoHY21kIDI3YjoJY29tcGxldGVk",
+                  "CGwSBnMtbG9uZxoGCJjPhtYGWgsKCUFuc3dlciAyNw==",
+                  "CG0SBnMtbG9uZxoGCJnPhtYGUgkKB1R1cm4gMjg=",
+                  "CG4SBnMtbG9uZxoGCJrPhtYGahwKBGMyOGEQARoHY21kIDI4YToJY29tcGxldGVk",
+                  "CG8SBnMtbG9uZxoGCJvPhtYGahwKBGMyOGIQARoHY21kIDI4YjoJY29tcGxldGVk",
+                  "CHASBnMtbG9uZxoGCJzPhtYGWgsKCUFuc3dlciAyOA==",
+                  "CHESBnMtbG9uZxoGCJ3PhtYGUgkKB1R1cm4gMjk=",
+                  "CHISBnMtbG9uZxoGCJ7PhtYGahwKBGMyOWEQARoHY21kIDI5YToJY29tcGxldGVk",
+                  "CHMSBnMtbG9uZxoGCJ/PhtYGahwKBGMyOWIQARoHY21kIDI5YjoJY29tcGxldGVk",
+                  "CHQSBnMtbG9uZxoGCKDPhtYGWgsKCUFuc3dlciAyOQ==",
+                  "CHUSBnMtbG9uZxoGCKHPhtYGUgkKB1R1cm4gMzA=",
+                  "CHYSBnMtbG9uZxoGCKLPhtYGahwKBGMzMGEQARoHY21kIDMwYToJY29tcGxldGVk",
+                  "CHcSBnMtbG9uZxoGCKPPhtYGahwKBGMzMGIQARoHY21kIDMwYjoJY29tcGxldGVk",
+                  "CHgSBnMtbG9uZxoGCOjOhtYGWgsKCUFuc3dlciAzMA=="
+                ],
+                "sessionId": "s-long"
+              }
+            ]
+          }
         }
       },
       "views": [

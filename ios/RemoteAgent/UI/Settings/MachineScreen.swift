@@ -53,7 +53,7 @@ struct MachineScreen: View {
             onOpenProjects: { nav.open(.machineProjects(id: id)) },
             onToggleDirect: { enabled in
                 context.dispatch {
-                    $0.updateDirectPreference = .with {
+                    $0.settings.updateDirectPreference = .with {
                         $0.machineID = id
                         $0.enabled = enabled
                     }
@@ -67,7 +67,7 @@ struct MachineScreen: View {
             onRefresh: refreshAction,
             onSelectAgent: { agent in
                 context.dispatch {
-                    $0.machineSettingsSelectAgent = .with {
+                    $0.settings.machineSettingsSelectAgent = .with {
                         $0.machineID = id
                         $0.agent = agent
                     }
@@ -75,7 +75,7 @@ struct MachineScreen: View {
             },
             onToggleAgent: { agent, enabled in
                 context.dispatch {
-                    $0.toggleMachineAgent = .with {
+                    $0.settings.toggleMachineAgent = .with {
                         $0.machineID = id
                         $0.agent = agent
                         $0.enabled = enabled
@@ -84,7 +84,7 @@ struct MachineScreen: View {
             },
             onUpdateAgentDefaults: { agent, modelID, effort, mode in
                 context.dispatch {
-                    $0.updateMachineAgentDefaults = .with {
+                    $0.settings.updateMachineAgentDefaults = .with {
                         $0.machineID = id
                         $0.agent = agent
                         if let modelID { $0.model = modelID }
@@ -95,7 +95,7 @@ struct MachineScreen: View {
             },
             onUpdateDaemonSettings: { timeoutSeconds, idleCloseMinutes, imageQuotaBytes, cleanImages in
                 context.dispatch {
-                    $0.updateMachineDaemonSettings = .with {
+                    $0.settings.updateMachineDaemonSettings = .with {
                         $0.machineID = id
                         if let timeoutSeconds { $0.approvalTimeoutSeconds = timeoutSeconds }
                         if let idleCloseMinutes { $0.idleCloseMinutes = idleCloseMinutes }

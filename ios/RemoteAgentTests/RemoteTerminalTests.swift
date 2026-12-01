@@ -117,14 +117,14 @@ import Testing
             let batch = try! core.dispatch(
                 .with {
                     $0.randomIds = ["req-\(seq)", "req-\(seq)-b"]
-                    $0.terminalHistory = .with {
+                    $0.transport.terminalHistory = .with {
                         $0.terminalID = terminalID
                         $0.kind = kind
                         if let rawPage, !rawPage.isEmpty { $0.rawPage = rawPage }
                     }
                 })
             for eff in batch.effects {
-                switch eff.effect {
+                switch eff.transport.effect {
                 case .terminalHistorySendRequest(let req)?:
                     reqHandler?(req)
                 case .terminalHistoryUpdated(let upd)?:

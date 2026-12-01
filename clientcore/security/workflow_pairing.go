@@ -14,9 +14,7 @@ func (e *Engine) scheduleSecurityPollTimerDelay(delayMs int64) {
 	if delayMs < 0 {
 		delayMs = 0
 	}
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_ScheduleTimer{ScheduleTimer: &corev1.ScheduleTimerEffect{Kind: corev1.TimerKind_TIMER_KIND_SECURITY_POLL, Key: "security-poll", DelayMs: delayMs}},
-	})
+	e.out = append(e.out, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_ScheduleTimer{ScheduleTimer: &corev1.ScheduleTimerEffect{Kind: corev1.TimerKind_TIMER_KIND_SECURITY_POLL, Key: "security-poll", DelayMs: delayMs}}}))
 }
 
 func (e *Engine) scheduleSecurityPollTimer() {
@@ -29,9 +27,7 @@ func (e *Engine) scheduleSecurityPollTimer() {
 }
 
 func (e *Engine) cancelSecurityPollTimer() {
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_CancelTimer{CancelTimer: &corev1.CancelTimerEffect{Kind: corev1.TimerKind_TIMER_KIND_SECURITY_POLL, Key: "security-poll"}},
-	})
+	e.out = append(e.out, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_CancelTimer{CancelTimer: &corev1.CancelTimerEffect{Kind: corev1.TimerKind_TIMER_KIND_SECURITY_POLL, Key: "security-poll"}}}))
 }
 
 func (e *Engine) clearActivePollWithError(err error) {

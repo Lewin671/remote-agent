@@ -43,7 +43,8 @@ import {
   type CacheWriteEffect,
   type CommandOutcomeEvent,
   type DispatchCommandEffect,
-  type Effect,
+  type SecurityEffect,
+  type TransportEffect,
 } from "./gen/remoteagent/core/v1/app_pb";
 import {
   SessionImageLoadStatus,
@@ -383,15 +384,20 @@ export class Remote implements CoreExecutor {
     if (!sid || header.seq <= 0n || !this.watchedSessions.has(sid)) return;
     this.hostBridge?.dispatchEvent(
       create(CoreEventSchema, {
-        event: {
-          case: "directEventsReceived",
-          value: create(DirectEventsReceivedEventSchema, {
-            sessionId: sid,
-            machineId,
-            pcId,
-            sender: machineId,
-            rawEnvelopes: [toBinary(EnvelopeSchema, env)],
-          }),
+        domain: {
+          case: "transport",
+          value: {
+            event: {
+              case: "directEventsReceived",
+              value: create(DirectEventsReceivedEventSchema, {
+                sessionId: sid,
+                machineId,
+                pcId,
+                sender: machineId,
+                rawEnvelopes: [toBinary(EnvelopeSchema, env)],
+              }),
+            },
+          },
         },
       }),
     );
@@ -485,7 +491,7 @@ export class Remote implements CoreExecutor {
     };
   }
 
-  securityEffect(eff: Effect["effect"]) {
+  securityEffect(eff: SecurityEffect["effect"] | TransportEffect["effect"]) {
     dispatchSecurityEffect(this.secExec, eff);
   }
 

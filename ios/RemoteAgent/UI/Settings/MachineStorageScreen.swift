@@ -27,7 +27,7 @@ struct MachineStorageScreen: View {
             onRetry: { Task { await host.openMachineSettings(machineID: id) } },
             onSelectQuota: { bytes in
                 context.dispatch {
-                    $0.updateMachineDaemonSettings = .with {
+                    $0.settings.updateMachineDaemonSettings = .with {
                         $0.machineID = id
                         $0.imageUploadQuotaBytes = bytes
                     }
@@ -35,7 +35,7 @@ struct MachineStorageScreen: View {
             },
             onClear: {
                 context.dispatch {
-                    $0.updateMachineDaemonSettings = .with {
+                    $0.settings.updateMachineDaemonSettings = .with {
                         $0.machineID = id
                         $0.cleanImages = true
                     }

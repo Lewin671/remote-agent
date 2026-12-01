@@ -23,14 +23,13 @@ func (e *Engine) emitNotifyError(opID uint64, err error) {
 	if err != nil {
 		msg = err.Error()
 	}
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityNotifyOpened{
-			SecurityNotifyOpened: &corev1.SecurityNotifyOpenedEffect{
-				OpId:  opID,
-				Error: msg,
-			},
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityNotifyOpened{
+		SecurityNotifyOpened: &corev1.SecurityNotifyOpenedEffect{
+			OpId:  opID,
+			Error: msg,
 		},
-	})
+	}}),
+	)
 }
 
 func (e *Engine) finishNotifyPlain(ev *corev1.SecurityOpenNotifyEvent, h devicesec.Header, plain []byte, verifyUnchanged bool) {
@@ -55,11 +54,10 @@ func (e *Engine) finishNotifyPlain(ev *corev1.SecurityOpenNotifyEvent, h devices
 		OpId:                  ev.OpId,
 		VerifyRecordUnchanged: verifyUnchanged,
 	}
-	e.out = append(e.out, &corev1.Effect{
-		Effect: &corev1.Effect_SecurityNotifyOpened{
-			SecurityNotifyOpened: eff,
-		},
-	})
+	e.out = append(e.out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityNotifyOpened{
+		SecurityNotifyOpened: eff,
+	}}),
+	)
 }
 
 func invalidNotifyOutcome(kind v1.NotifyKind) NotifyOutcome {

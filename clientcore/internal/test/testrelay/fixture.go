@@ -251,17 +251,17 @@ func (f *Fixture) Bootstrap(dispatch func(*corev1.Event) []*corev1.Effect, nowMs
 	}
 	dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:   ids,
 				UnitFloats:  floats,
 				RandomBytes: DetEntropy(8192),
 			},
-		},
+		}}},
 	})
 	dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      f.Account,
 				DeviceId:     f.Client.ID,
@@ -269,20 +269,20 @@ func (f *Fixture) Bootstrap(dispatch func(*corev1.Event) []*corev1.Effect, nowMs
 				InlineCrypto: true,
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 	bootEffs := dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	var storOp uint64
 	for _, eff := range bootEffs {
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			storOp = st.OpId
 		}
 	}
@@ -291,7 +291,7 @@ func (f *Fixture) Bootstrap(dispatch func(*corev1.Event) []*corev1.Effect, nowMs
 	}
 	storEffs := dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        storOp,
 				HasDeviceEd: true,
@@ -303,7 +303,7 @@ func (f *Fixture) Bootstrap(dispatch func(*corev1.Event) []*corev1.Effect, nowMs
 					Data:     raw,
 				}},
 			},
-		},
+		}}},
 	})
 	f.Pump(dispatch, nowMs, storEffs)
 }
@@ -315,110 +315,117 @@ func (f *Fixture) Pump(dispatch func(*corev1.Event) []*corev1.Effect, nowMs int6
 	all := append([]*corev1.Effect(nil), initEffs...)
 	for i := 0; i < len(all); i++ {
 		eff := all[i]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityKeySign:
-			sig := ed25519.Sign(f.Client.Ed, k.SecurityKeySign.Message)
-			all = append(all, dispatch(&corev1.Event{
-				NowMs: nowMs,
-				Event: &corev1.Event_SecurityKeySigned{
-					SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig},
-				},
-			})...)
-		case *corev1.Effect_SecurityKeyAgree:
-			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
-			if err != nil {
-				f.t.Fatal(err)
-			}
-			shared, err := f.Client.X.ECDH(peer)
-			if err != nil {
-				f.t.Fatal(err)
-			}
-			all = append(all, dispatch(&corev1.Event{
-				NowMs: nowMs,
-				Event: &corev1.Event_SecurityKeyAgreed{
-					SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared},
-				},
-			})...)
-		case *corev1.Effect_SecurityCryptoBatch:
-			results := make([]*corev1.SecurityCryptoBatchResult, len(k.SecurityCryptoBatch.Items))
-			for j, it := range k.SecurityCryptoBatch.Items {
-				switch v := it.Kind.(type) {
-				case *corev1.SecurityCryptoBatchItem_Verify:
-					ok := len(v.Verify.PublicKey) == ed25519.PublicKeySize && ed25519.Verify(v.Verify.PublicKey, v.Verify.Message, v.Verify.Signature)
-					results[j] = &corev1.SecurityCryptoBatchResult{Ok: ok}
-				case *corev1.SecurityCryptoBatchItem_AeadOpen:
-					blk, _ := aes.NewCipher(v.AeadOpen.Key)
-					aead, _ := cipher.NewGCM(blk)
-					pt, err := aead.Open(nil, v.AeadOpen.Nonce, v.AeadOpen.Ciphertext, v.AeadOpen.Aad)
-					if err != nil {
-						results[j] = &corev1.SecurityCryptoBatchResult{Ok: false, Error: err.Error()}
-					} else {
-						results[j] = &corev1.SecurityCryptoBatchResult{Ok: true, Data: pt}
+		switch _dom := eff.GetDomain().(type) {
+		case *corev1.Effect_Security:
+			switch k := _dom.Security.GetEffect().(type) {
+			case *corev1.SecurityEffect_SecurityKeySign:
+				sig := ed25519.Sign(f.Client.Ed, k.SecurityKeySign.Message)
+				all = append(all, dispatch(&corev1.Event{
+					NowMs: nowMs,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+						SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig},
+					}}},
+				})...)
+			case *corev1.SecurityEffect_SecurityKeyAgree:
+				peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
+				if err != nil {
+					f.t.Fatal(err)
+				}
+				shared, err := f.Client.X.ECDH(peer)
+				if err != nil {
+					f.t.Fatal(err)
+				}
+				all = append(all, dispatch(&corev1.Event{
+					NowMs: nowMs,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
+						SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared},
+					}}},
+				})...)
+			case *corev1.SecurityEffect_SecurityCryptoBatch:
+				results := make([]*corev1.SecurityCryptoBatchResult, len(k.SecurityCryptoBatch.Items))
+				for j, it := range k.SecurityCryptoBatch.Items {
+					switch v := it.Kind.(type) {
+					case *corev1.SecurityCryptoBatchItem_Verify:
+						ok := len(v.Verify.PublicKey) == ed25519.PublicKeySize && ed25519.Verify(v.Verify.PublicKey, v.Verify.Message, v.Verify.Signature)
+						results[j] = &corev1.SecurityCryptoBatchResult{Ok: ok}
+					case *corev1.SecurityCryptoBatchItem_AeadOpen:
+						blk, _ := aes.NewCipher(v.AeadOpen.Key)
+						aead, _ := cipher.NewGCM(blk)
+						pt, err := aead.Open(nil, v.AeadOpen.Nonce, v.AeadOpen.Ciphertext, v.AeadOpen.Aad)
+						if err != nil {
+							results[j] = &corev1.SecurityCryptoBatchResult{Ok: false, Error: err.Error()}
+						} else {
+							results[j] = &corev1.SecurityCryptoBatchResult{Ok: true, Data: pt}
+						}
+					case *corev1.SecurityCryptoBatchItem_AeadSeal:
+						blk, _ := aes.NewCipher(v.AeadSeal.Key)
+						aead, _ := cipher.NewGCM(blk)
+						ct := aead.Seal(nil, v.AeadSeal.Nonce, v.AeadSeal.Plaintext, v.AeadSeal.Aad)
+						results[j] = &corev1.SecurityCryptoBatchResult{Ok: true, Data: ct}
 					}
-				case *corev1.SecurityCryptoBatchItem_AeadSeal:
-					blk, _ := aes.NewCipher(v.AeadSeal.Key)
-					aead, _ := cipher.NewGCM(blk)
-					ct := aead.Seal(nil, v.AeadSeal.Nonce, v.AeadSeal.Plaintext, v.AeadSeal.Aad)
-					results[j] = &corev1.SecurityCryptoBatchResult{Ok: true, Data: ct}
 				}
+				all = append(all, dispatch(&corev1.Event{
+					NowMs: nowMs,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
+						SecurityCryptoBatchDone: &corev1.SecurityCryptoBatchDoneEvent{OpId: k.SecurityCryptoBatch.OpId, Results: results},
+					}}},
+				})...)
 			}
-			all = append(all, dispatch(&corev1.Event{
-				NowMs: nowMs,
-				Event: &corev1.Event_SecurityCryptoBatchDone{
-					SecurityCryptoBatchDone: &corev1.SecurityCryptoBatchDoneEvent{OpId: k.SecurityCryptoBatch.OpId, Results: results},
-				},
-			})...)
-		case *corev1.Effect_RelayRpc:
-			switch k.RelayRpc.Method {
-			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ:
-				all = append(all, dispatch(&corev1.Event{
-					NowMs: nowMs,
-					Event: &corev1.Event_RelayRpcResult{
-						RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, RelayEpoch: "test-epoch"},
-					},
-				})...)
-			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
-				resp := MarshalStd(&v1.GetChallengeResponse{
-					Challenge: bytes.Repeat([]byte{0x42}, 32),
-				})
-				all = append(all, dispatch(&corev1.Event{
-					NowMs: nowMs,
-					Event: &corev1.Event_RelayRpcResult{
-						RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: resp},
-					},
-				})...)
-			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
-				resp := MarshalStd(&v1.LoginResponse{
-					Token:     "test-token",
-					ExpiresMs: nowMs + 86_400_000,
-				})
-				all = append(all, dispatch(&corev1.Event{
-					NowMs: nowMs,
-					Event: &corev1.Event_RelayRpcResult{
-						RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: resp},
-					},
-				})...)
-			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
-				respStates := []*v1.SecurityState{
-					{State: f.S0Raw},
-					{State: f.S1Raw},
+		case *corev1.Effect_Transport:
+			switch k := _dom.Transport.GetEffect().(type) {
+			case *corev1.TransportEffect_RelayRpc:
+				switch k.RelayRpc.Method {
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ:
+					all = append(all, dispatch(&corev1.Event{
+						NowMs: nowMs,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, RelayEpoch: "test-epoch"},
+						}}},
+					})...)
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+					resp := MarshalStd(&v1.GetChallengeResponse{
+						Challenge: bytes.Repeat([]byte{0x42}, 32),
+					})
+					all = append(all, dispatch(&corev1.Event{
+						NowMs: nowMs,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: resp},
+						}}},
+					})...)
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
+					resp := MarshalStd(&v1.LoginResponse{
+						Token:     "test-token",
+						ExpiresMs: nowMs + 86_400_000,
+					})
+					all = append(all, dispatch(&corev1.Event{
+						NowMs: nowMs,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: resp},
+						}}},
+					})...)
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+					respStates := []*v1.SecurityState{
+						{State: f.S0Raw},
+						{State: f.S1Raw},
+					}
+					for _, extra := range f.ExtraStates {
+						respStates = append(respStates, &v1.SecurityState{State: extra})
+					}
+					resp := MarshalStd(&v1.GetSecurityStatesResponse{
+						States:    respStates,
+						HeadEpoch: f.State.Core.Epoch,
+						Lease:     f.LeaseRaw,
+					})
+					all = append(all, dispatch(&corev1.Event{
+						NowMs: nowMs,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: resp},
+						}}},
+					})...)
 				}
-				for _, extra := range f.ExtraStates {
-					respStates = append(respStates, &v1.SecurityState{State: extra})
-				}
-				resp := MarshalStd(&v1.GetSecurityStatesResponse{
-					States:    respStates,
-					HeadEpoch: f.State.Core.Epoch,
-					Lease:     f.LeaseRaw,
-				})
-				all = append(all, dispatch(&corev1.Event{
-					NowMs: nowMs,
-					Event: &corev1.Event_RelayRpcResult{
-						RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: k.RelayRpc.OpId, ResponseBytes: resp},
-					},
-				})...)
 			}
 		}
+
 	}
 	return all
 }
@@ -859,37 +866,45 @@ func MarshalServerFrame(sf *v1.ServerFrame) []byte {
 	return MarshalStd(sf)
 }
 
-func RawFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_StreamRawFrame {
-	return &corev1.Event_StreamRawFrame{
-		StreamRawFrame: &corev1.StreamRawFrameEvent{
-			LegId:          legID,
-			RawServerFrame: MarshalServerFrame(sf),
+func RawFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_Transport {
+	return &corev1.Event_Transport{
+		Transport: &corev1.TransportEvent{
+			Event: &corev1.TransportEvent_StreamRawFrame{
+				StreamRawFrame: &corev1.StreamRawFrameEvent{
+					LegId:          legID,
+					RawServerFrame: MarshalServerFrame(sf),
+				},
+			},
 		},
 	}
 }
 
-func RawStdFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_StreamRawFrame {
-	return &corev1.Event_StreamRawFrame{
-		StreamRawFrame: &corev1.StreamRawFrameEvent{
-			LegId:          legID,
-			RawServerFrame: MarshalStd(sf),
+func RawStdFrame(legID uint64, sf *v1.ServerFrame) *corev1.Event_Transport {
+	return &corev1.Event_Transport{
+		Transport: &corev1.TransportEvent{
+			Event: &corev1.TransportEvent_StreamRawFrame{
+				StreamRawFrame: &corev1.StreamRawFrameEvent{
+					LegId:          legID,
+					RawServerFrame: MarshalStd(sf),
+				},
+			},
 		},
 	}
 }
 
-func MachineUpdatedFrame(legID uint64, m *v1.Machine) *corev1.Event_StreamRawFrame {
+func MachineUpdatedFrame(legID uint64, m *v1.Machine) *corev1.Event_Transport {
 	return RawStdFrame(legID, &v1.ServerFrame{
 		Kind: &v1.ServerFrame_MachineUpdated{MachineUpdated: &v1.MachineUpdated{Machine: m}},
 	})
 }
 
-func SessionUpdatedFrame(legID uint64, s *v1.RemoteSession) *corev1.Event_StreamRawFrame {
+func SessionUpdatedFrame(legID uint64, s *v1.RemoteSession) *corev1.Event_Transport {
 	return RawStdFrame(legID, &v1.ServerFrame{
 		Kind: &v1.ServerFrame_SessionUpdated{SessionUpdated: &v1.SessionUpdated{Session: s}},
 	})
 }
 
-func EventsAppendedFrame(legID uint64, sid string, evs ...*v1.StoredEvent) *corev1.Event_StreamRawFrame {
+func EventsAppendedFrame(legID uint64, sid string, evs ...*v1.StoredEvent) *corev1.Event_Transport {
 	return RawStdFrame(legID, &v1.ServerFrame{
 		Kind: &v1.ServerFrame_EventsAppended{EventsAppended: &v1.EventsAppended{SessionId: sid, Events: evs}},
 	})
@@ -906,7 +921,7 @@ type RefreshOps struct {
 func FindRefreshOps(effs []*corev1.Effect) RefreshOps {
 	var ops RefreshOps
 	for _, eff := range effs {
-		if r := eff.GetRelayRpc(); r != nil {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 				ops.Machines = r.OpId
@@ -933,7 +948,7 @@ func MustFindRefreshOps(t testing.TB, effs []*corev1.Effect) RefreshOps {
 
 func FindRelayRpc(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.RelayRpcEffect {
 	for _, eff := range effs {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == method {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == method {
 			return r
 		}
 	}
@@ -942,7 +957,7 @@ func FindRelayRpc(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.R
 
 func FindGetEventsOp(effs []*corev1.Effect, sid string) (uint64, uint64) {
 	for _, eff := range effs {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_EVENTS {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_EVENTS {
 			var req v1.GetEventsRequest
 			if proto.Unmarshal(r.RequestBytes, &req) == nil && (sid == "" || req.SessionId == sid) {
 				return r.OpId, req.AfterSeq
@@ -954,7 +969,7 @@ func FindGetEventsOp(effs []*corev1.Effect, sid string) (uint64, uint64) {
 
 func FindOpenStreamLeg(effs []*corev1.Effect) uint64 {
 	for _, eff := range effs {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			return os.LegId
 		}
 	}
@@ -1034,27 +1049,35 @@ func DemoSessionEventsSeq(sid string, seq uint64, ev *v1.Event) *corev1.DemoSess
 	return &corev1.DemoSessionEvents{SessionId: sid, RawEvents: [][]byte{MarshalStd(ev)}}
 }
 
-func DemoMachineEvent(ms ...*corev1.DemoMachine) *corev1.Event_SeedDemoWorld {
-	return &corev1.Event_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{Machines: ms}}
+func seedDemoEvent(ev *corev1.SeedDemoWorldEvent) *corev1.Event_Security {
+	return &corev1.Event_Security{
+		Security: &corev1.SecurityEvent{
+			Event: &corev1.SecurityEvent_SeedDemoWorld{SeedDemoWorld: ev},
+		},
+	}
 }
 
-func DemoSessionEvent(ss ...*corev1.DemoSession) *corev1.Event_SeedDemoWorld {
-	return &corev1.Event_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{Sessions: ss}}
+func DemoMachineEvent(ms ...*corev1.DemoMachine) *corev1.Event_Security {
+	return seedDemoEvent(&corev1.SeedDemoWorldEvent{Machines: ms})
 }
 
-func DemoEventsEvent(sid string, evs ...*v1.Event) *corev1.Event_SeedDemoWorld {
-	return &corev1.Event_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+func DemoSessionEvent(ss ...*corev1.DemoSession) *corev1.Event_Security {
+	return seedDemoEvent(&corev1.SeedDemoWorldEvent{Sessions: ss})
+}
+
+func DemoEventsEvent(sid string, evs ...*v1.Event) *corev1.Event_Security {
+	return seedDemoEvent(&corev1.SeedDemoWorldEvent{
 		SessionEvents: []*corev1.DemoSessionEvents{DemoSessionEvents(sid, evs...)},
-	}}
+	})
 }
 
-func DemoPrefsEvent(rev uint64, prefs *v1.ProjectPrefs) *corev1.Event_SeedDemoWorld {
+func DemoPrefsEvent(rev uint64, prefs *v1.ProjectPrefs) *corev1.Event_Security {
 	var raw []byte
 	if prefs != nil {
 		raw = MarshalStd(prefs)
 	}
-	return &corev1.Event_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+	return seedDemoEvent(&corev1.SeedDemoWorldEvent{
 		RawPrefs:      raw,
 		PrefsRevision: rev,
-	}}
+	})
 }

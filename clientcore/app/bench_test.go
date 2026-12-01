@@ -20,7 +20,7 @@ func seedBenchmarkCore(tb testing.TB, numMachines, numProjects, numSessions int)
 
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_ClockUpdated{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
 			ClockUpdated: &corev1.LocalCalendar{
 				NowMs:            nowMs,
 				TodayStartMs:     nowMs - 4*3_600_000,
@@ -31,7 +31,7 @@ func seedBenchmarkCore(tb testing.TB, numMachines, numProjects, numSessions int)
 					{Year: 2026, Month: 4, StartMs: nowMs - 14*24*3_600_000},
 				},
 			},
-		},
+		}}},
 	})
 
 	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
@@ -40,18 +40,18 @@ func seedBenchmarkCore(tb testing.TB, numMachines, numProjects, numSessions int)
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: 1_000,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{
 				Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
 			},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
 	readyBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 20,
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20},
-		},
+		}}},
 	})
 	ops := testrelay.MustFindRefreshOps(tb, readyBatch.Effects)
 
@@ -119,21 +119,21 @@ func seedBenchmarkCore(tb testing.TB, numMachines, numProjects, numSessions int)
 
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Machines, ResponseBytes: testrelay.MarshalListMachinesResp(machines),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Sessions, ResponseBytes: testrelay.MarshalListSessionsResp(sessions, nil),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Devices, ResponseBytes: testrelay.MarshalListDevicesResp(nil),
-		}},
+		}}}},
 	})
 
 	return c, fx, legID
@@ -178,8 +178,8 @@ func BenchmarkDispatchSessionPush1000Sessions(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		ev := &corev1.Event{
-			NowMs: baseNow + int64(i),
-			Event: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0001", fx.M2, uint64(500+i), baseNow+int64(i), 0, sessMeta, nil)),
+			NowMs:  baseNow + int64(i),
+			Domain: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0001", fx.M2, uint64(500+i), baseNow+int64(i), 0, sessMeta, nil)),
 		}
 		batch := c.Dispatch(ev)
 		if len(batch.Effects) == 0 {
@@ -238,12 +238,12 @@ func BenchmarkMarshalDispatchSessionPush1000Sessions(b *testing.B) {
 		})
 		ev := &corev1.Event{
 			NowMs: baseNow + int64(i),
-			Event: &corev1.Event_StreamRawFrame{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
 				StreamRawFrame: &corev1.StreamRawFrameEvent{
 					LegId:          legID,
 					RawServerFrame: sfBytes,
 				},
-			},
+			}}},
 		}
 		evBytes, err := proto.Marshal(ev)
 		if err != nil {
@@ -273,16 +273,16 @@ func TestSessionStreamingDoesNotTriggerHomeAggregation(t *testing.T) {
 	// Watch s-0001 and stream 100 text deltas + 100 SessionUpdated pushes with no pending approvals/questions.
 	c.Dispatch(&corev1.Event{
 		NowMs: baseNow + 100,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-0001", Watched: true},
-		},
+		}}},
 	})
 	beforeCount := c.m.homeFocusReconcileCount
 	for i := 0; i < 100; i++ {
 		seq := uint64(100 + i)
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 200 + int64(i),
-			Event: testrelay.EventsAppendedFrame(legID, "s-0001", fx.StoredEventWire("s-0001", seq, &v1.Event{
+			Domain: testrelay.EventsAppendedFrame(legID, "s-0001", fx.StoredEventWire("s-0001", seq, &v1.Event{
 				Seq: seq,
 				Kind: &v1.Event_AgentMessage{
 					AgentMessage: &v1.AgentMessage{Text: "chunk "},
@@ -291,7 +291,7 @@ func TestSessionStreamingDoesNotTriggerHomeAggregation(t *testing.T) {
 		})
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 300 + int64(i),
-			Event: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0001", fx.M2, seq, baseNow+300+int64(i), 0, &v1.Session{
+			Domain: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0001", fx.M2, seq, baseNow+300+int64(i), 0, &v1.Session{
 				Id:      "s-0001",
 				Cwd:     "/Users/dev/work/proj-01",
 				Agent:   v1.Agent_AGENT_CODEX,
@@ -309,7 +309,7 @@ func TestSessionStreamingDoesNotTriggerHomeAggregation(t *testing.T) {
 	// Now introduce an approval on s-0002 -> MUST trigger Home aggregation once!
 	c.Dispatch(&corev1.Event{
 		NowMs: baseNow + 1000,
-		Event: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0002", fx.M3, 200, baseNow+1000, 0, &v1.Session{
+		Domain: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0002", fx.M3, 200, baseNow+1000, 0, &v1.Session{
 			Id:     "s-0002",
 			Cwd:    "/Users/dev/work/proj-02",
 			Agent:  v1.Agent_AGENT_CODEX,
@@ -337,7 +337,7 @@ func TestSessionStreamingDoesNotTriggerHomeAggregation(t *testing.T) {
 		seq := uint64(300 + i)
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 2000 + int64(i),
-			Event: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0001", fx.M2, seq, baseNow+2000+int64(i), 0, &v1.Session{
+			Domain: testrelay.SessionUpdatedFrame(legID, fx.SessionWire("s-0001", fx.M2, seq, baseNow+2000+int64(i), 0, &v1.Session{
 				Id:      "s-0001",
 				Cwd:     "/Users/dev/work/proj-01",
 				Agent:   v1.Agent_AGENT_CODEX,
@@ -360,9 +360,9 @@ func BenchmarkDispatchSessionStreaming1000Sessions(b *testing.B) {
 	baseNow := int64(1_776_100_000_000)
 	c.Dispatch(&corev1.Event{
 		NowMs: baseNow + 50,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-0001", Watched: true},
-		},
+		}}},
 	})
 
 	b.ResetTimer()
@@ -370,7 +370,7 @@ func BenchmarkDispatchSessionStreaming1000Sessions(b *testing.B) {
 		seq := uint64(500 + i)
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 100 + int64(i),
-			Event: testrelay.EventsAppendedFrame(legID, "s-0001", fx.StoredEventWire("s-0001", seq, &v1.Event{
+			Domain: testrelay.EventsAppendedFrame(legID, "s-0001", fx.StoredEventWire("s-0001", seq, &v1.Event{
 				Seq:  seq,
 				Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "token "}},
 			})),

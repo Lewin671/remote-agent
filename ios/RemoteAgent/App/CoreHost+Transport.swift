@@ -73,7 +73,7 @@ extension CoreHost {
         guard !closed, !machineID.isEmpty else { return }
         activeDirectDiagnosticsID = machineID
         if !demoMode {
-            await dispatch { $0.directRefreshDiagnostics = .with { $0.machineID = machineID } }
+            await dispatch { $0.transport.directRefreshDiagnostics = .with { $0.machineID = machineID } }
         }
         await renderTargets([.directDiagnostics])
     }
@@ -92,7 +92,7 @@ extension CoreHost {
         guard !closed, !activeDirectDiagnosticsID.isEmpty else { return }
         let machineID = activeDirectDiagnosticsID
         if !demoMode {
-            await dispatch { $0.directRefreshDiagnostics = .with { $0.machineID = machineID } }
+            await dispatch { $0.transport.directRefreshDiagnostics = .with { $0.machineID = machineID } }
         }
         await renderTargets([.directDiagnostics])
     }
@@ -111,7 +111,7 @@ extension CoreHost {
             resumeRetryNowWaiters(machineID: machineID, started: false)
             return
         }
-        await dispatch { $0.directRetryNow = .with { $0.machineID = machineID } }
+        await dispatch { $0.transport.directRetryNow = .with { $0.machineID = machineID } }
     }
 
     func resumeRetryNowWaiters(machineID: String, started: Bool) {
@@ -124,7 +124,7 @@ extension CoreHost {
     func sendTerminalStream(terminalID: String, kind: PBCoreTerminalStreamEventKind, opened: Bool) async {
         guard !closed, !demoMode, !terminalID.isEmpty else { return }
         await dispatch {
-            $0.terminalStream = .with {
+            $0.transport.terminalStream = .with {
                 $0.terminalID = terminalID
                 $0.kind = kind
                 $0.opened = opened
@@ -156,7 +156,7 @@ extension CoreHost {
     ) async {
         guard !closed, !terminalID.isEmpty else { return }
         await dispatch {
-            $0.terminalHistory = .with {
+            $0.transport.terminalHistory = .with {
                 $0.terminalID = terminalID
                 $0.kind = kind
                 if let rawPage, !rawPage.isEmpty { $0.rawPage = rawPage }
@@ -215,7 +215,7 @@ extension CoreHost {
         let visible = !active.isEmpty
         let mode: PBMachinePollMode = active.contains(where: { $0.mode == .live }) ? .live : .overview
         await dispatch {
-            $0.machineStatusWatch = .with {
+            $0.settings.machineStatusWatch = .with {
                 $0.machineID = machineID
                 $0.visible = visible
                 $0.mode = mode
@@ -248,7 +248,7 @@ extension CoreHost {
         machinePollTimers.removeValue(forKey: machineID)
         guard !closed else { return }
         await dispatch {
-            $0.machineStatusPollTick = .with {
+            $0.settings.machineStatusPollTick = .with {
                 $0.machineID = machineID
                 $0.generation = generation
             }
@@ -264,8 +264,16 @@ extension CoreHost {
 
     // MARK: - Transport, Stream, Command, Direct & Terminal Effect Handler
 
-    func handleTransportEffect(_ eff: PBCoreEffect) async -> Bool {
-        switch eff.effect {
+    func handleTransportEffect(_ outer: PBCoreEffect) async -> Bool {
+        switch outer.transport.effect {
+        case .relayRpc, .relayRpcCancel:
+            guard !demoMode else { return true }
+            _ = sharedSecurityExecutor?.handleEffect(outer)
+            return true
+
+        case .pushRpcResult:
+            return true
+
         case .openStream(let s):
             guard !demoMode, let executor else { return true }
             let legId = s.legID
@@ -276,14 +284,14 @@ extension CoreHost {
                 callbacks: Remote.StreamCallbacks(
                     onRawFrame: { [weak self] id, raw in
                         await self?.dispatch {
-                            $0.streamRawFrame = .with {
+                            $0.transport.streamRawFrame = .with {
                                 $0.legID = id
                                 $0.rawServerFrame = raw
                             }
                         }
                     },
                     onClosed: { [weak self] closedEvent in
-                        await self?.dispatch { $0.streamClosed = closedEvent }
+                        await self?.dispatch { $0.transport.streamClosed = closedEvent }
                     }
                 )
             )
@@ -422,12 +430,12 @@ extension CoreHost {
                 case .hold:
                     return
                 case .respond(let outcome):
-                    await dispatch { $0.commandOutcome = outcome }
+                    await dispatch { $0.transport.commandOutcome = outcome }
                     return
                 case .asyncRespond(let make):
                     spawnIO { host in
                         let outcome = await make()
-                        await host.dispatch { $0.commandOutcome = outcome }
+                        await host.dispatch { $0.transport.commandOutcome = outcome }
                     }
                     return
                 }
@@ -437,7 +445,7 @@ extension CoreHost {
                 let key = "\(c.machineID)/\(req.agent.rawValue)"
                 let models = demoModels[key] ?? demoModels.first(where: { $0.key.hasSuffix("/\(req.agent.rawValue)") })?.value ?? PBListModelsResponse()
                 let outcome = Self.demoExecutedOutcome(for: c) { $0.listModels = models }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             if let demoDirectories, case .listDirectories(let req)? = cmd.kind {
@@ -445,10 +453,10 @@ extension CoreHost {
                     do {
                         let list = try await demoDirectories.list(c.machineID, req.path)
                         let outcome = Self.demoExecutedOutcome(for: c) { $0.listDirectories = list }
-                        await host.dispatch { $0.commandOutcome = outcome }
+                        await host.dispatch { $0.transport.commandOutcome = outcome }
                     } catch {
                         await host.dispatch {
-                            $0.commandOutcome = .with {
+                            $0.transport.commandOutcome = .with {
                                 $0.requestID = c.requestID; $0.attemptID = c.attemptID
                                 $0.source = .local; $0.notForwarded = true
                                 $0.transportCode = "unavailable"; $0.transportDetail = errorText(error)
@@ -461,14 +469,14 @@ extension CoreHost {
             if demoMode, case .schedule(let req)? = cmd.kind, req.operation == "list" {
                 let json = demoSchedules[c.machineID] ?? Data("{\"tasks\":[]}".utf8)
                 let outcome = Self.demoExecutedOutcome(for: c) { $0.schedule.resultJson = json }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             #if DEBUG
             if demoMode, case .probeLatency(let req)? = cmd.kind {
                 if SettingsDemo.state == "machineDown", c.machineID == "vps" {
                     await dispatch {
-                        $0.commandOutcome = .with {
+                        $0.transport.commandOutcome = .with {
                             $0.requestID = c.requestID; $0.attemptID = c.attemptID
                             $0.source = .local; $0.notForwarded = true
                             $0.transportCode = CommandError.unavailable
@@ -483,7 +491,7 @@ extension CoreHost {
                         ? .with { $0.processUs = slow ? 1_790_000 : 21_000; $0.queueUs = slow ? 20_000 : 2_000; $0.executeUs = slow ? 1_770_000 : 19_000 }
                         : .with { $0.processUs = 1_000 }
                 }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             if demoMode, case .getMachineStatus? = cmd.kind {
@@ -492,7 +500,7 @@ extension CoreHost {
                 demoMachineStatusCalls += 1
                 if mode == "failed" || (mode == "stale" && demoMachineStatusCalls > 2) {
                     await dispatch {
-                        $0.commandOutcome = .with {
+                        $0.transport.commandOutcome = .with {
                             $0.requestID = c.requestID; $0.attemptID = c.attemptID
                             $0.source = .local; $0.notForwarded = true
                             $0.transportCode = CommandError.unavailable
@@ -503,7 +511,7 @@ extension CoreHost {
                 }
                 let status = MachineStatusDemo.status(mode: mode, now: self.clock())
                 let outcome = Self.demoExecutedOutcome(for: c) { $0.machineStatus = status }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             if demoMode, case .getSettings? = cmd.kind {
@@ -511,7 +519,7 @@ extension CoreHost {
                 if demoState == "loading" { return }
                 if demoState == "failed" {
                     await dispatch {
-                        $0.commandOutcome = .with {
+                        $0.transport.commandOutcome = .with {
                             $0.requestID = c.requestID; $0.attemptID = c.attemptID
                             $0.source = .local; $0.notForwarded = true
                             $0.transportCode = CommandError.unavailable
@@ -525,14 +533,14 @@ extension CoreHost {
                 let outcome = Self.demoExecutedOutcome(for: c) {
                     $0.getSettings = .with { $0.settings = settings; $0.imageStorage = storage }
                 }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             if demoMode, case .updateSettings(let req)? = cmd.kind {
                 let demoState = SettingsDemo.state
                 if demoState == "saveFailed" {
                     await dispatch {
-                        $0.commandOutcome = .with {
+                        $0.transport.commandOutcome = .with {
                             $0.requestID = c.requestID; $0.attemptID = c.attemptID
                             $0.source = .local; $0.notForwarded = true
                             $0.transportCode = CommandError.unavailable
@@ -543,7 +551,7 @@ extension CoreHost {
                 }
                 if demoState == "saveUnknown" {
                     await dispatch {
-                        $0.commandOutcome = .with {
+                        $0.transport.commandOutcome = .with {
                             $0.requestID = c.requestID; $0.attemptID = c.attemptID
                             $0.source = .daemon; $0.attemptBound = true
                             $0.outerOutcome = "unknown"; $0.outerReason = "timeout"
@@ -556,7 +564,7 @@ extension CoreHost {
                 let outcome = Self.demoExecutedOutcome(for: c) {
                     $0.updateSettings = .with { $0.settings = req.settings; $0.imageStorage = storage }
                 }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             if demoMode, case .getUsageStats(let req)? = cmd.kind {
@@ -564,7 +572,7 @@ extension CoreHost {
                 if demoState == "usageLoading" { return }
                 if demoState == "usageFailed" {
                     await dispatch {
-                        $0.commandOutcome = .with {
+                        $0.transport.commandOutcome = .with {
                             $0.requestID = c.requestID; $0.attemptID = c.attemptID
                             $0.source = .local; $0.notForwarded = true
                             $0.transportCode = CommandError.unavailable
@@ -575,12 +583,12 @@ extension CoreHost {
                 }
                 let stats = SettingsDemo.usageStats(request: req, machineID: c.machineID, now: self.clock())
                 let outcome = Self.demoExecutedOutcome(for: c) { $0.usageStats = stats }
-                await dispatch { $0.commandOutcome = outcome }
+                await dispatch { $0.transport.commandOutcome = outcome }
                 return
             }
             #endif
             if demoMode {
-                await dispatch { $0.commandOutcome = Self.demoExecutedOutcome(for: c) }
+                await dispatch { $0.transport.commandOutcome = Self.demoExecutedOutcome(for: c) }
                 return
             }
         }
@@ -593,7 +601,7 @@ extension CoreHost {
             let outcome = await exec.dispatchCommandAttempt(c)
             let shouldEmit = await self.finishInFlightDispatch(requestID: requestID, attemptID: attemptID)
             if shouldEmit && !Task.isCancelled {
-                await self.dispatch { $0.commandOutcome = outcome }
+                await self.dispatch { $0.transport.commandOutcome = outcome }
             }
         }
         inFlightDispatches[requestID, default: [:]][attemptID] = task
@@ -811,14 +819,14 @@ extension CoreHost {
         for (mid, data) in schedules { demoSchedules[mid] = data }
         for (mid, tokens) in scheduleSeen { demoScheduleSeen[mid] = tokens }
         _ = await stepDemo {
-            $0.entropyProvided = .with {
+            $0.lifecycle.entropyProvided = .with {
                 $0.randomIds = (0..<16).map { _ in newRequestId() }
                 $0.unitFloats = (0..<16).map { _ in Double.random(in: 0..<1) }
                 $0.randomBytes = Self.randomBytes(4096)
             }
         }
         _ = await stepDemo {
-            $0.transportConfig = .with {
+            $0.transport.transportConfig = .with {
                 $0.supported = false
                 $0.account = account.accountId
                 $0.protocolVersion = UInt32(peerProtocolVersion)
@@ -850,7 +858,7 @@ extension CoreHost {
         let demoPrefsRev = demoWorld.prefs.revision
         let demoSessionEvents = demoEvents.map { Self.demoSessionEventsProto($0.key, $0.value, replace: true) }
         _ = await stepDemo {
-            $0.seedDemoWorld = .with {
+            $0.security.seedDemoWorld = .with {
                 $0.security = secSeed
                 $0.clearDirectReports_p = true
                 $0.directReports = directReports
@@ -865,11 +873,11 @@ extension CoreHost {
                 $0.sessionEvents = demoSessionEvents
             }
         }
-        _ = await stepDemo { $0.syncLifecycle = .with { $0.kind = .start; $0.scopeHmacKey = self.scopeHmacKey } }
+        _ = await stepDemo { $0.lifecycle.syncLifecycle = .with { $0.kind = .start; $0.scopeHmacKey = self.scopeHmacKey } }
         if !attachmentConfigured {
             attachmentConfigured = true
             _ = await stepDemo {
-                $0.attachmentConfig = .with {
+                $0.media.attachmentConfig = .with {
                     $0.persistDrafts = false
                     $0.persistOutbox = false
                     $0.scanStorage = false
@@ -879,31 +887,31 @@ extension CoreHost {
             }
         }
         _ = await stepDemo {
-            $0.sharedFileConfig = .with {
+            $0.media.sharedFileConfig = .with {
                 $0.localCacheMaxBytes = 0
                 $0.storageFullKind = .phoneStorageFull
                 $0.scanLocal = SharedFileDebug.fake
             }
         }
-        _ = await stepDemo { $0.clockUpdated = Self.makeLocalCalendar(nowMs: clock()) }
-        _ = await stepDemo { $0.scheduleLocalContext = Self.makeScheduleLocalContext(nowMs: clock()) }
-        _ = await stepDemo { $0.localeChanged = .with { $0.uiLocale = MessageLocale.current } }
-        _ = await stepDemo { $0.networkChanged = .with { $0.signature = "demo-wifi"; $0.available = true } }
+        _ = await stepDemo { $0.lifecycle.clockUpdated = Self.makeLocalCalendar(nowMs: clock()) }
+        _ = await stepDemo { $0.schedules.scheduleLocalContext = Self.makeScheduleLocalContext(nowMs: clock()) }
+        _ = await stepDemo { $0.lifecycle.localeChanged = .with { $0.uiLocale = MessageLocale.current } }
+        _ = await stepDemo { $0.lifecycle.networkChanged = .with { $0.signature = "demo-wifi"; $0.available = true } }
         demoSeeded = true
         switch demoWorld.connection {
         case .noNetwork:
-            _ = await stepDemo { $0.networkChanged = .with { $0.signature = "none"; $0.available = false } }
+            _ = await stepDemo { $0.lifecycle.networkChanged = .with { $0.signature = "none"; $0.available = false } }
         case .offline:
-            _ = await stepDemo { $0.seedDemoWorld = .with { $0.holdConnecting = true } }
-            let dropEffs = await stepDemo { $0.streamClosed = .with { $0.unresolvedHost = true; $0.error = self.demoWorld.error } }
+            _ = await stepDemo { $0.security.seedDemoWorld = .with { $0.holdConnecting = true } }
+            let dropEffs = await stepDemo { $0.transport.streamClosed = .with { $0.unresolvedHost = true; $0.error = self.demoWorld.error } }
             for eff in dropEffs {
-                if case .scheduleTimer(let t)? = eff.effect, t.kind == .linkGrace {
-                    _ = await stepDemo { $0.timerFired = .with { $0.timerID = t.timerID; $0.kind = t.kind; $0.key = t.key } }
+                if case .scheduleTimer(let t)? = eff.lifecycle.effect, t.kind == .linkGrace {
+                    _ = await stepDemo { $0.lifecycle.timerFired = .with { $0.timerID = t.timerID; $0.kind = t.kind; $0.key = t.key } }
                 }
             }
         case .connecting, .reconnecting:
-            _ = await stepDemo { $0.seedDemoWorld = .with { $0.holdConnecting = true } }
-            _ = await stepDemo { $0.streamClosed = PBCoreStreamClosedEvent() }
+            _ = await stepDemo { $0.security.seedDemoWorld = .with { $0.holdConnecting = true } }
+            _ = await stepDemo { $0.transport.streamClosed = PBCoreStreamClosedEvent() }
         case .connected, .unspecified, .UNRECOGNIZED:
             break
         }
@@ -982,7 +990,7 @@ extension CoreHost {
             }
         }
         _ = await stepDemo {
-            $0.seedDemoWorld = .with {
+            $0.security.seedDemoWorld = .with {
                 $0.security = secSeed
                 $0.clearDirectReports_p = true
                 $0.directReports = directReports

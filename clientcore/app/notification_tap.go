@@ -61,11 +61,11 @@ func (c *Core) handleNotifTapTimeout() []*corev1.Effect {
 	c.m.pendingNotifTap = nil
 	return []*corev1.Effect{
 		{
-			Effect: &corev1.Effect_ScheduleNavigate{
+			Domain: &corev1.Effect_Storage{Storage: &corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleNavigate{
 				ScheduleNavigate: &corev1.ScheduleNavigateEffect{
 					Route: corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_LIST,
 				},
-			},
+			}}},
 		},
 	}
 }
@@ -77,27 +77,25 @@ func (c *Core) tryResolveScheduledNotifTap(
 ) bool {
 	if sess := c.m.sync.SessionEntry(act.SessionId); sess != nil && sess.Info != nil {
 		if sess.Info.TaskOwned && sess.Info.ScheduledTaskId != "" && sess.MachineID != "" {
-			*effects = append(*effects, &corev1.Effect{
-				Effect: &corev1.Effect_ScheduleNavigate{
-					ScheduleNavigate: &corev1.ScheduleNavigateEffect{
-						Route:     corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL,
-						MachineId: sess.MachineID,
-						TaskId:    sess.Info.ScheduledTaskId,
-					},
+			*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleNavigate{
+				ScheduleNavigate: &corev1.ScheduleNavigateEffect{
+					Route:     corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL,
+					MachineId: sess.MachineID,
+					TaskId:    sess.Info.ScheduledTaskId,
 				},
-			})
+			}}),
+			)
 			c.triggerScheduleRefreshForMachine(ctx, sess.MachineID, effects)
 			return true
 		}
-		*effects = append(*effects, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleNavigate{
-				ScheduleNavigate: &corev1.ScheduleNavigateEffect{
-					Route:     corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_SESSION,
-					SessionId: act.SessionId,
-					FirstSeq:  act.ScheduleSeq,
-				},
+		*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleNavigate{
+			ScheduleNavigate: &corev1.ScheduleNavigateEffect{
+				Route:     corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_SESSION,
+				SessionId: act.SessionId,
+				FirstSeq:  act.ScheduleSeq,
 			},
-		})
+		}}),
+		)
 		if sess.MachineID != "" {
 			c.triggerScheduleRefreshForMachine(ctx, sess.MachineID, effects)
 		}
@@ -111,15 +109,14 @@ func (c *Core) tryResolveScheduledNotifTap(
 			}
 			for _, task := range snap.Tasks {
 				if task != nil && task.Takeover != nil && task.Takeover.Session == act.SessionId {
-					*effects = append(*effects, &corev1.Effect{
-						Effect: &corev1.Effect_ScheduleNavigate{
-							ScheduleNavigate: &corev1.ScheduleNavigateEffect{
-								Route:     corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL,
-								MachineId: mid,
-								TaskId:    task.ID,
-							},
+					*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleNavigate{
+						ScheduleNavigate: &corev1.ScheduleNavigateEffect{
+							Route:     corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL,
+							MachineId: mid,
+							TaskId:    task.ID,
 						},
-					})
+					}}),
+					)
 					c.triggerScheduleRefreshForMachine(ctx, mid, effects)
 					return true
 				}

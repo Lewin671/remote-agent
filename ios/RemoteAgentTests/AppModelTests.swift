@@ -153,9 +153,9 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
     func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent {
         switch effect.kind {
         case .bootstrap(let b):
-            return .with { $0.cacheBootstrapLoaded = .with { $0.opID = b.opID } }
+            return .with { $0.lifecycle.cacheBootstrapLoaded = .with { $0.opID = b.opID } }
         case .events(let e):
-            return .with { $0.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID } }
+            return .with { $0.lifecycle.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID } }
         case nil:
             return PBCoreEvent()
         }
@@ -264,13 +264,13 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let started = OSAllocatedUnfairLock(initialState: false)
         await host.setDebugEventObserver { ev in
-            if case .syncLifecycle(let lc)? = ev.event, lc.kind == .start {
+            if case .syncLifecycle(let lc)? = ev.lifecycle.event, lc.kind == .start {
                 started.withLock { $0 = true }
             }
         }
         await host.processEffectBatchForTesting([
             PBCoreEffect.with {
-                $0.accountRuntimeChanged = .with {
+                $0.security.accountRuntimeChanged = .with {
                     $0.active = true
                     $0.removed = false
                     $0.server = account.server
@@ -369,7 +369,7 @@ final class Harness {
         #expect(!h.model.foreground)
         await host.lifecycleIdleForTesting()
         #expect(events.withLock { list in
-            list.contains { if case .syncLifecycle(let lc)? = $0.event { return lc.kind == .stop } else { return false } }
+            list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .stop } else { return false } }
         })
         // Inactive stays in the foreground: the app switcher does not drop the stream.
         events.withLock { $0.removeAll() }
@@ -378,7 +378,7 @@ final class Harness {
         #expect(h.model.foreground)
         await host.lifecycleIdleForTesting()
         #expect(events.withLock { list in
-            list.contains { if case .syncLifecycle(let lc)? = $0.event { return lc.kind == .start } else { return false } }
+            list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .start } else { return false } }
         })
         #expect(h.executors.count == 1)
     }
@@ -390,7 +390,7 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
         await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.event {
+            if case .networkChanged(let n)? = ev.lifecycle.event {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
@@ -421,7 +421,7 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
         await host.setDebugEventObserver { ev in
-            switch ev.event {
+            switch ev.lifecycle.event {
             case .networkChanged(let n)?:
                 trace.withLock { $0.append("net:\(n.available):\(n.signature)") }
             case .syncLifecycle(let lc)? where lc.kind == .start:
@@ -434,7 +434,7 @@ final class Harness {
 
         await host.processEffectBatchForTesting([
             PBCoreEffect.with {
-                $0.accountRuntimeChanged = .with {
+                $0.security.accountRuntimeChanged = .with {
                     $0.active = true
                     $0.server = h.account.server
                     $0.deviceID = h.account.deviceId
@@ -462,7 +462,7 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
         await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.event {
+            if case .networkChanged(let n)? = ev.lifecycle.event {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
@@ -495,7 +495,7 @@ final class Harness {
         h.model.retryLogin()
         await host.lifecycleIdleForTesting()
         #expect(events.withLock { list in
-            list.contains { if case .syncLifecycle(let lc)? = $0.event { return lc.kind == .retryLogin } else { return false } }
+            list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .retryLogin } else { return false } }
         })
     }
 
@@ -694,7 +694,7 @@ final class Harness {
             let host = h.model.coreHost
             await host.processEffectBatchForTesting([
                 PBCoreEffect.with {
-                    $0.accountRuntimeChanged = .with {
+                    $0.security.accountRuntimeChanged = .with {
                         $0.active = true
                         $0.server = h.account.server
                         $0.deviceID = h.account.deviceId
@@ -782,7 +782,7 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
         await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.event {
+            if case .networkChanged(let n)? = ev.lifecycle.event {
                 netEvents.withLock { $0.append((n.available, n.signature)) }
             }
         }
@@ -815,7 +815,7 @@ final class Harness {
         await host.lifecycleIdleForTesting()
         let log = OSAllocatedUnfairLock<[String]>(initialState: [])
         await host.setDebugEventObserver { ev in
-            switch ev.event {
+            switch ev.security.event {
             case .clientInit?:
                 log.withLock { $0.append("clientInit") }
             case .securityForeground(let fg)?:

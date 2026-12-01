@@ -39,24 +39,24 @@ func deliverAppRefresh(
 ) *corev1.EffectBatch {
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          ops.Machines,
 			ResponseBytes: testrelay.MarshalListMachinesResp(machines),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          ops.Sessions,
 			ResponseBytes: testrelay.MarshalListSessionsResp(sessions, next),
-		}},
+		}}}},
 	})
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          ops.Devices,
 			ResponseBytes: testrelay.MarshalListDevicesResp(devices),
-		}},
+		}}}},
 	})
 }
 
@@ -75,15 +75,15 @@ func bootConnectedCore(
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  baseMs,
 		MonoMs: baseMs,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(b.Effects)
 	streamBatch := c.Dispatch(&corev1.Event{
 		NowMs:  baseMs + 20,
 		MonoMs: baseMs + 20,
-		Event:  &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: baseMs + 20}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: baseMs + 20}}}},
 	})
 	ops := testrelay.FindRefreshOps(streamBatch.Effects)
 	var listsBatch *corev1.EffectBatch
@@ -108,7 +108,7 @@ func countRenderTargets(b *corev1.EffectBatch, target corev1.ScreenTarget) int {
 		return 0
 	}
 	for _, eff := range b.Effects {
-		if r := eff.GetRender(); r != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			for _, st := range r.Screens {
 				if st == target {
 					n++
@@ -127,7 +127,7 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 	// Connecting emits SyncPushSubscriptionEffect once.
 	sawPush := false
 	for _, eff := range fx.streamBatch.Effects {
-		if eff.GetSyncPushSubscription() != nil {
+		if eff.GetStorage().GetSyncPushSubscription() != nil {
 			sawPush = true
 		}
 	}
@@ -140,13 +140,13 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  1_030,
 		MonoMs: 1_030,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true},
-		},
+		}}},
 	})
 	var watched *corev1.WatchedSessionsEffect
 	for _, eff := range b.Effects {
-		if ws := eff.GetWatchedSessions(); ws != nil {
+		if ws := eff.GetTransport().GetWatchedSessions(); ws != nil {
 			watched = ws
 		}
 	}
@@ -172,7 +172,7 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 	)
 	watched = nil
 	for _, eff := range b.Effects {
-		if ws := eff.GetWatchedSessions(); ws != nil {
+		if ws := eff.GetTransport().GetWatchedSessions(); ws != nil {
 			watched = ws
 		}
 	}
@@ -184,11 +184,11 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  1_050,
 		MonoMs: 1_050,
-		Event:  &corev1.Event_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}}}},
 	})
 	hydrateCount := 0
 	for _, eff := range b.Effects {
-		if u := eff.GetUsageCacheRequest(); u != nil && !u.DeleteCache && u.MachineId == r.M1 {
+		if u := eff.GetStorage().GetUsageCacheRequest(); u != nil && !u.DeleteCache && u.MachineId == r.M1 {
 			hydrateCount++
 		}
 	}
@@ -200,10 +200,10 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  1_060,
 		MonoMs: 1_060,
-		Event:  &corev1.Event_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}}}},
 	})
 	for _, eff := range b.Effects {
-		if u := eff.GetUsageCacheRequest(); u != nil && !u.DeleteCache {
+		if u := eff.GetStorage().GetUsageCacheRequest(); u != nil && !u.DeleteCache {
 			t.Fatalf("unexpected duplicate UsageCacheRequestEffect: %+v", u)
 		}
 	}
@@ -238,7 +238,7 @@ func TestNewSessionAutoPaginatesWhenUnsettled(t *testing.T) {
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  2_040,
 		MonoMs: 2_040,
-		Event:  &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/repo/a"}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/repo/a"}}}},
 	})
 	var pageOp1 uint64
 	if rpc := testrelay.FindRelayRpc(b.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
@@ -252,19 +252,19 @@ func TestNewSessionAutoPaginatesWhenUnsettled(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  2_042,
 		MonoMs: 2_042,
-		Event:  &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/repo/b"}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/repo/b"}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs:  2_044,
 		MonoMs: 2_044,
-		Event:  &corev1.Event_NewSessionClose{NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: "/repo/a"}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionClose{NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: "/repo/a"}}}},
 	})
 
 	// Receiving page 1 (still unsettled for B, HasMoreSessions=true) continuously requests page 2.
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  2_050,
 		MonoMs: 2_050,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: pageOp1,
 				ResponseBytes: testrelay.MarshalListSessionsResp(
@@ -272,7 +272,7 @@ func TestNewSessionAutoPaginatesWhenUnsettled(t *testing.T) {
 					&v1.SessionCursor{EndedMs: 50, SessionId: "s-other"},
 				),
 			},
-		},
+		}}},
 	})
 	var pageOp2 uint64
 	if rpc := testrelay.FindRelayRpc(b.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
@@ -286,12 +286,12 @@ func TestNewSessionAutoPaginatesWhenUnsettled(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  2_060,
 		MonoMs: 2_060,
-		Event:  &corev1.Event_NewSessionClose{NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: "/repo/b"}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionClose{NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: "/repo/b"}}}},
 	})
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  2_070,
 		MonoMs: 2_070,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: pageOp2,
 				ResponseBytes: testrelay.MarshalListSessionsResp(
@@ -299,7 +299,7 @@ func TestNewSessionAutoPaginatesWhenUnsettled(t *testing.T) {
 					&v1.SessionCursor{EndedMs: 20, SessionId: "s-other-2"},
 				),
 			},
-		},
+		}}},
 	})
 	if rpc := testrelay.FindRelayRpc(b.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
 		t.Fatalf("expected no LIST_REMOTE_SESSIONS after matching NewSessionClose(/repo/b), got op %d", rpc.OpId)
@@ -328,18 +328,18 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  3_040,
 		MonoMs: 3_040,
-		Event: &corev1.Event_ResolveNotificationTap{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ResolveNotificationTap{
 			ResolveNotificationTap: &corev1.ResolveNotificationTapAction{SessionId: "s-chat", ScheduleSeq: 42},
-		},
+		}}},
 	})
 	pumped := r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 3_042, b.Effects)
 	var nav *corev1.ScheduleNavigateEffect
 	sawRefreshCmd := false
 	for _, eff := range pumped {
-		if sn := eff.GetScheduleNavigate(); sn != nil {
+		if sn := eff.GetStorage().GetScheduleNavigate(); sn != nil {
 			nav = sn
 		}
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			var fwd v1.ForwardRequest
 			if proto.Unmarshal(rpc.RequestBytes, &fwd) == nil && fwd.MachineId == r.M1 {
 				var cmd v1.Command
@@ -360,13 +360,13 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  3_050,
 		MonoMs: 3_050,
-		Event: &corev1.Event_ResolveNotificationTap{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ResolveNotificationTap{
 			ResolveNotificationTap: &corev1.ResolveNotificationTapAction{SessionId: "s-task"},
-		},
+		}}},
 	})
 	nav = nil
 	for _, eff := range b.Effects {
-		if sn := eff.GetScheduleNavigate(); sn != nil {
+		if sn := eff.GetStorage().GetScheduleNavigate(); sn != nil {
 			nav = sn
 		}
 	}
@@ -379,9 +379,9 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  3_055,
 		MonoMs: 3_055,
-		Event: &corev1.Event_ResolveNotificationTap{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ResolveNotificationTap{
 			ResolveNotificationTap: &corev1.ResolveNotificationTapAction{SessionId: "s-lookup"},
-		},
+		}}},
 	})
 	var lookupOp uint64
 	if rpc := testrelay.FindRelayRpc(b.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
@@ -397,12 +397,12 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  3_056,
 		MonoMs: 3_056,
-		Event:  &corev1.Event_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}},
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}}}},
 	})
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  3_058,
 		MonoMs: 3_058,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: lookupOp,
 				ResponseBytes: testrelay.MarshalListSessionsResp(
@@ -410,11 +410,11 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 					nil,
 				),
 			},
-		},
+		}}},
 	})
 	nav = nil
 	for _, eff := range b.Effects {
-		if sn := eff.GetScheduleNavigate(); sn != nil {
+		if sn := eff.GetStorage().GetScheduleNavigate(); sn != nil {
 			nav = sn
 		}
 	}
@@ -426,17 +426,17 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  7_000,
 		MonoMs: 7_000,
-		Event: &corev1.Event_ResolveNotificationTap{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ResolveNotificationTap{
 			ResolveNotificationTap: &corev1.ResolveNotificationTapAction{SessionId: "s-missing"},
-		},
+		}}},
 	})
 	var timerID uint64
 	sawLookup := false
 	for _, eff := range b.Effects {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == notifTapTimerKey {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == notifTapTimerKey {
 			timerID = st.TimerId
 		}
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
 			var req v1.ListRemoteSessionsRequest
 			if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) == 1 && req.SessionIds[0] == "s-missing" {
 				sawLookup = true
@@ -449,23 +449,23 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  7_005,
 		MonoMs: 7_005,
-		Event:  &corev1.Event_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}},
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs:  7_006,
 		MonoMs: 7_006,
-		Event:  &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-chat", Watched: true}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-chat", Watched: true}}}},
 	})
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  10_000,
 		MonoMs: 10_000,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{TimerId: timerID, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: notifTapTimerKey},
-		},
+		}}},
 	})
 	nav = nil
 	for _, eff := range b.Effects {
-		if sn := eff.GetScheduleNavigate(); sn != nil {
+		if sn := eff.GetStorage().GetScheduleNavigate(); sn != nil {
 			nav = sn
 		}
 	}
@@ -477,32 +477,32 @@ func TestResolveNotificationTapRoutesAndTimeout(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  11_000,
 		MonoMs: 11_000,
-		Event: &corev1.Event_ResolveNotificationTap{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ResolveNotificationTap{
 			ResolveNotificationTap: &corev1.ResolveNotificationTapAction{SessionId: "s-stop"},
-		},
+		}}},
 	})
 	var stopTimer uint64
 	for _, eff := range b.Effects {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == notifTapTimerKey {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == notifTapTimerKey {
 			stopTimer = st.TimerId
 		}
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs:  11_010,
 		MonoMs: 11_010,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
-		},
+		}}},
 	})
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  14_010,
 		MonoMs: 14_010,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{TimerId: stopTimer, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: notifTapTimerKey},
-		},
+		}}},
 	})
 	for _, eff := range b.Effects {
-		if sn := eff.GetScheduleNavigate(); sn != nil {
+		if sn := eff.GetStorage().GetScheduleNavigate(); sn != nil {
 			t.Fatalf("expected no fallback navigation after STOP, got %+v", sn)
 		}
 	}
@@ -515,36 +515,36 @@ func TestCacheEventsNewestExceedingKnownLastSeqDropsCache(t *testing.T) {
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  4_000,
 		MonoMs: 4_000,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	var bootOp uint64
 	for _, eff := range b.Effects {
-		if cr := eff.GetCacheRead(); cr != nil && cr.GetBootstrap() != nil {
+		if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetBootstrap() != nil {
 			bootOp = cr.GetBootstrap().OpId
 		}
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs:  4_010,
 		MonoMs: 4_010,
-		Event: &corev1.Event_CacheBootstrapLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
 			CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
 				OpId: bootOp,
 				RawSessions: testrelay.MustRawSlice([]*v1.RemoteSession{
 					{SessionId: "s1", MachineId: "m1", LastSeq: 2},
 				}),
 			},
-		},
+		}}},
 	})
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  4_020,
 		MonoMs: 4_020,
-		Event:  &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true}}}},
 	})
 	var evOp uint64
 	for _, eff := range b.Effects {
-		if cr := eff.GetCacheRead(); cr != nil && cr.GetEvents() != nil {
+		if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetEvents() != nil {
 			evOp = cr.GetEvents().OpId
 		}
 	}
@@ -554,7 +554,7 @@ func TestCacheEventsNewestExceedingKnownLastSeqDropsCache(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  4_030,
 		MonoMs: 4_030,
-		Event: &corev1.Event_CacheEventsLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
 				OpId:      evOp,
 				SessionId: "s1",
@@ -562,11 +562,11 @@ func TestCacheEventsNewestExceedingKnownLastSeqDropsCache(t *testing.T) {
 					{Seq: 5},
 				}),
 			},
-		},
+		}}},
 	})
 	dropped := false
 	for _, eff := range b.Effects {
-		if cd := eff.GetCacheDelete(); cd != nil && cd.GetDropEventsSessionId() == "s1" {
+		if cd := eff.GetStorage().GetCacheDelete(); cd != nil && cd.GetDropEventsSessionId() == "s1" {
 			dropped = true
 		}
 	}
@@ -582,43 +582,43 @@ func TestCacheEventsNewestExceedingZeroLastSeqDropsCache(t *testing.T) {
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  4_500,
 		MonoMs: 4_500,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	var bootOp uint64
 	for _, eff := range b.Effects {
-		if cr := eff.GetCacheRead(); cr != nil && cr.GetBootstrap() != nil {
+		if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetBootstrap() != nil {
 			bootOp = cr.GetBootstrap().OpId
 		}
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs:  4_510,
 		MonoMs: 4_510,
-		Event: &corev1.Event_CacheBootstrapLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
 			CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
 				OpId: bootOp,
 				RawSessions: testrelay.MustRawSlice([]*v1.RemoteSession{
 					{SessionId: "s0", MachineId: "m1", LastSeq: 0},
 				}),
 			},
-		},
+		}}},
 	})
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  4_520,
 		MonoMs: 4_520,
-		Event:  &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s0", Watched: true}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s0", Watched: true}}}},
 	})
 	var evOp uint64
 	for _, eff := range b.Effects {
-		if cr := eff.GetCacheRead(); cr != nil && cr.GetEvents() != nil {
+		if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetEvents() != nil {
 			evOp = cr.GetEvents().OpId
 		}
 	}
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  4_530,
 		MonoMs: 4_530,
-		Event: &corev1.Event_CacheEventsLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
 				OpId:      evOp,
 				SessionId: "s0",
@@ -626,11 +626,11 @@ func TestCacheEventsNewestExceedingZeroLastSeqDropsCache(t *testing.T) {
 					{Seq: 1},
 				}),
 			},
-		},
+		}}},
 	})
 	dropped := false
 	for _, eff := range b.Effects {
-		if cd := eff.GetCacheDelete(); cd != nil && cd.GetDropEventsSessionId() == "s0" {
+		if cd := eff.GetStorage().GetCacheDelete(); cd != nil && cd.GetDropEventsSessionId() == "s0" {
 			dropped = true
 		}
 	}
@@ -654,19 +654,19 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 	c.Dispatch(&corev1.Event{
 		NowMs:  5_040,
 		MonoMs: 5_040,
-		Event:  &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs:  5_045,
 		MonoMs: 5_045,
-		Event:  &corev1.Event_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}}}},
 	})
 
 	// 1. Single streaming session event -> emits SESSION exactly once, and does NOT emit CONNECTION.
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  5_050,
 		MonoMs: 5_050,
-		Event: testrelay.EventsAppendedFrame(fx.legID, "s1",
+		Domain: testrelay.EventsAppendedFrame(fx.legID, "s1",
 			r.StoredEventWire("s1", 1, &v1.Event{Seq: 1, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "hi"}}}),
 		),
 	})
@@ -682,7 +682,7 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 	//    Removing dirty.Connection from wantSession in session.go breaks this assertion.
 	var livenessTimer uint64
 	for _, eff := range fx.streamBatch.Effects {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_LIVENESS {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_LIVENESS {
 			livenessTimer = st.TimerId
 		}
 	}
@@ -693,9 +693,9 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  expiredNow,
 		MonoMs: 5_500,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{TimerId: livenessTimer, Kind: corev1.TimerKind_TIMER_KIND_LIVENESS},
-		},
+		}}},
 	})
 	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_HOME); got != 0 {
 		t.Fatalf("expected non-MarkAll ClockTick not to dirty HOME, got %d", got)
@@ -712,9 +712,9 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  6_200,
 		MonoMs: 6_200,
-		Event: &corev1.Event_NetworkChanged{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
 			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
-		},
+		}}},
 	})
 	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_CONNECTION); got != 1 {
 		t.Fatalf("expected SCREEN_TARGET_CONNECTION=1 on NetworkChanged(false), got %d", got)
@@ -836,8 +836,8 @@ func pumpCoreSecurityEffects(t *testing.T, c *Core, actor appTestActor, store *a
 	}
 	for i := 0; i < len(all); i++ {
 		eff := all[i]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityStorage:
+		switch k := eff.GetSecurity().GetEffect().(type) {
+		case *corev1.SecurityEffect_SecurityStorage:
 			if store == nil {
 				continue
 			}
@@ -868,21 +868,21 @@ func pumpCoreSecurityEffects(t *testing.T, c *Core, actor appTestActor, store *a
 			}
 			if rep != nil {
 				b := c.Dispatch(&corev1.Event{
-					NowMs: nowMs,
-					Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: rep},
+					NowMs:  nowMs,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: rep}}},
 				})
 				all = append(all, b.Effects...)
 			}
-		case *corev1.Effect_SecurityKeySign:
+		case *corev1.SecurityEffect_SecurityKeySign:
 			sig := ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs,
-				Event: &corev1.Event_SecurityKeySigned{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
 					SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig},
-				},
+				}}},
 			})
 			all = append(all, b.Effects...)
-		case *corev1.Effect_SecurityKeyAgree:
+		case *corev1.SecurityEffect_SecurityKeyAgree:
 			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
 			if err != nil {
 				t.Fatal(err)
@@ -893,12 +893,12 @@ func pumpCoreSecurityEffects(t *testing.T, c *Core, actor appTestActor, store *a
 			}
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs,
-				Event: &corev1.Event_SecurityKeyAgreed{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
 					SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared},
-				},
+				}}},
 			})
 			all = append(all, b.Effects...)
-		case *corev1.Effect_SecurityCryptoBatch:
+		case *corev1.SecurityEffect_SecurityCryptoBatch:
 			results := make([]*corev1.SecurityCryptoBatchResult, len(k.SecurityCryptoBatch.Items))
 			for j, it := range k.SecurityCryptoBatch.Items {
 				switch v := it.Kind.(type) {
@@ -923,9 +923,9 @@ func pumpCoreSecurityEffects(t *testing.T, c *Core, actor appTestActor, store *a
 			}
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs,
-				Event: &corev1.Event_SecurityCryptoBatchDone{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
 					SecurityCryptoBatchDone: &corev1.SecurityCryptoBatchDoneEvent{OpId: k.SecurityCryptoBatch.OpId, Results: results},
-				},
+				}}},
 			})
 			all = append(all, b.Effects...)
 		}
@@ -992,13 +992,13 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:   []string{"r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"},
 				UnitFloats:  []float64{0.5, 0.5, 0.5, 0.5},
 				RandomBytes: detEntropy,
 			},
-		},
+		}}},
 	})
 	rec := &security.PersistedRecord{
 		Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
@@ -1014,7 +1014,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      phone.id,
 				DeviceId:     phone.id,
@@ -1022,27 +1022,27 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 				InlineCrypto: true,
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 	bootBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	var storOp uint64
 	for _, eff := range bootBatch.Effects {
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			storOp = st.OpId
 		}
 	}
 	secStore := &appTestSecStore{blob: recRaw, rev: "rev-1"}
 	storBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        storOp,
 				HasDeviceEd: true,
@@ -1054,7 +1054,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 					Data:     secStore.blob,
 				}},
 			},
-		},
+		}}},
 	})
 	pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+50, storBatch)
 
@@ -1063,30 +1063,30 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bStart := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 60,
 		MonoMs: nowMs + 60,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	startEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+65, bStart)
 	var legID uint64
 	for _, eff := range startEffs {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			emptyResp, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 1})
 			pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+66, c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 66,
-				Event: &corev1.Event_RelayRpcResult{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 					RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: emptyResp},
-				},
+				}}},
 			}))
 		}
 	}
 	bReady := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 70,
 		MonoMs: nowMs + 70,
-		Event:  &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 70}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 70}}}},
 	})
 	ops := testrelay.MustFindRefreshOps(t, bReady.Effects)
 	mmRaw, _ := proto.Marshal((&v1.MachineMeta{
@@ -1117,16 +1117,16 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bOpen := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 90,
 		MonoMs: nowMs + 90,
-		Event:  &corev1.Event_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}},
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}}}},
 	})
 	openEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+90, bOpen)
 	var readMachines []string
 	var hzOpID uint64
 	for _, eff := range openEffs {
-		if rc := eff.GetScheduleReadCache(); rc != nil {
+		if rc := eff.GetStorage().GetScheduleReadCache(); rc != nil {
 			readMachines = append(readMachines, rc.MachineId)
 		}
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
 			hzOpID = rpc.OpId
 		}
 	}
@@ -1139,9 +1139,9 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bFwd1 := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 91,
 		MonoMs: nowMs + 91,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: hzOpID, RelayEpoch: "ep-1"},
-		},
+		}}},
 	})
 	fwd1 := testrelay.FindRelayRpc(bFwd1.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD)
 	if fwd1 == nil {
@@ -1188,7 +1188,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bTampered := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 95,
 		MonoMs: nowMs + 95,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: fwd1.OpId,
 				ResponseBytes: testrelay.MarshalStd(&v1.ForwardResponse{
@@ -1198,11 +1198,11 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 					Result:    testrelay.ToStdEnv(tamperedRes),
 				}),
 			},
-		},
+		}}},
 	})
 	tamperedEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+95, bTampered)
 	for _, eff := range tamperedEffs {
-		if eff.GetScheduleWriteCache() != nil {
+		if eff.GetStorage().GetScheduleWriteCache() != nil {
 			t.Fatal("tampered SealedResult must NEVER emit ScheduleWriteCacheEffect")
 		}
 	}
@@ -1212,12 +1212,12 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bRefresh := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 98,
 		MonoMs: nowMs + 98,
-		Event:  &corev1.Event_ScheduleRefresh{ScheduleRefresh: &corev1.ScheduleStringAction{Value: trusted.id}},
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleRefresh{ScheduleRefresh: &corev1.ScheduleStringAction{Value: trusted.id}}}},
 	})
 	refreshEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+98, bRefresh)
 	var fwd2 *corev1.RelayRpcEffect
 	for _, eff := range refreshEffs {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fwd2 = rpc
 		}
 	}
@@ -1255,7 +1255,7 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bOut := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 100,
 		MonoMs: nowMs + 100,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: fwd2.OpId,
 				ResponseBytes: testrelay.MarshalStd(&v1.ForwardResponse{
@@ -1265,12 +1265,12 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 					Result:    testrelay.ToStdEnv(sealedRes2),
 				}),
 			},
-		},
+		}}},
 	})
 	outEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+100, bOut)
 	wroteCache := false
 	for _, eff := range outEffs {
-		if wc := eff.GetScheduleWriteCache(); wc != nil && wc.MachineId == trusted.id && len(wc.Blob) > 0 {
+		if wc := eff.GetStorage().GetScheduleWriteCache(); wc != nil && wc.MachineId == trusted.id && len(wc.Blob) > 0 {
 			wroteCache = true
 		}
 	}
@@ -1282,17 +1282,17 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bSync := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 110,
 		MonoMs: nowMs + 110,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 2,
 				Action:   &corev1.SecurityWorkflowActionEvent_SyncNow{SyncNow: &corev1.SecuritySyncNowAction{Touch: false, AuthToken: "tok-1"}},
 			},
-		},
+		}}},
 	})
 	syncEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+110, bSync)
 	var rpcOp uint64
 	for _, eff := range syncEffs {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			rpcOp = rpc.OpId
 		}
 	}
@@ -1310,17 +1310,17 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bRevoke := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 120,
 		MonoMs: nowMs + 120,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          rpcOp,
 				ResponseBytes: respBytes,
 			},
-		},
+		}}},
 	})
 	revokeEffs := pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+120, bRevoke)
 	pruneDeleted := false
 	for _, eff := range revokeEffs {
-		if dc := eff.GetScheduleDeleteCache(); dc != nil && dc.MachineId == trusted.id {
+		if dc := eff.GetStorage().GetScheduleDeleteCache(); dc != nil && dc.MachineId == trusted.id {
 			pruneDeleted = true
 		}
 	}
@@ -1332,15 +1332,15 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	bWritten := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 130,
 		MonoMs: nowMs + 130,
-		Event: &corev1.Event_ScheduleCacheWritten{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheWritten{
 			ScheduleCacheWritten: &corev1.ScheduleCacheWrittenEvent{
 				MachineId: trusted.id,
 			},
-		},
+		}}},
 	})
 	postWriteDeleted := false
 	for _, eff := range bWritten.Effects {
-		if dc := eff.GetScheduleDeleteCache(); dc != nil && dc.MachineId == trusted.id {
+		if dc := eff.GetStorage().GetScheduleDeleteCache(); dc != nil && dc.MachineId == trusted.id {
 			postWriteDeleted = true
 		}
 	}
@@ -1354,17 +1354,17 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 	t.Cleanup(c.Close)
 	c.Dispatch(&corev1.Event{
 		NowMs: 8_035,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  []string{"u1", "u2", "u3", "u4"},
 				UnitFloats: []float64{0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs:  8_040,
 		MonoMs: 8_040,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					SelfDeviceId:      "self-1",
@@ -1383,35 +1383,35 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	startB := c.Dispatch(&corev1.Event{
 		NowMs:  8_042,
 		MonoMs: 8_042,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startB.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs:  8_045,
 		MonoMs: 8_045,
-		Event:  &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 8_045}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 8_045}}}},
 	})
 
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  8_050,
 		MonoMs: 8_050,
-		Event: &corev1.Event_UsageScreenOpen{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
 			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
 				MachineId: "m-usage",
 				Preset:    v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 			},
-		},
+		}}},
 	})
 	var dc *corev1.DispatchCommandEffect
 	for _, eff := range b.Effects {
-		if got := eff.GetDispatchCommand(); got != nil && got.MachineId == "m-usage" {
+		if got := eff.GetTransport().GetDispatchCommand(); got != nil && got.MachineId == "m-usage" {
 			dc = got
 		}
 	}
@@ -1422,7 +1422,7 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  8_060,
 		MonoMs: 8_060,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.RequestId,
 				AttemptId:         dc.AttemptId,
@@ -1445,11 +1445,11 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	wroteCache := false
 	for _, eff := range b.Effects {
-		if wc := eff.GetUsageCacheWrite(); wc != nil && wc.MachineId == "m-usage" {
+		if wc := eff.GetStorage().GetUsageCacheWrite(); wc != nil && wc.MachineId == "m-usage" {
 			wroteCache = true
 		}
 	}
@@ -1461,7 +1461,7 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  8_070,
 		MonoMs: 8_070,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					SelfDeviceId:      "self-1",
@@ -1470,11 +1470,11 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 				},
 				Machines: []*corev1.DemoMachine{{MachineId: "m-usage", Online: true}},
 			},
-		},
+		}}},
 	})
 	pruneDeleted := false
 	for _, eff := range b.Effects {
-		if u := eff.GetUsageCacheRequest(); u != nil && u.DeleteCache && u.MachineId == "m-usage" {
+		if u := eff.GetStorage().GetUsageCacheRequest(); u != nil && u.DeleteCache && u.MachineId == "m-usage" {
 			pruneDeleted = true
 		}
 	}
@@ -1486,15 +1486,15 @@ func TestUsageCacheRevocationDuringWrite(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  8_080,
 		MonoMs: 8_080,
-		Event: &corev1.Event_UsageCacheWritten{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheWritten{
 			UsageCacheWritten: &corev1.UsageCacheWrittenEvent{
 				MachineId: "m-usage",
 			},
-		},
+		}}},
 	})
 	postWriteDeleted := false
 	for _, eff := range b.Effects {
-		if u := eff.GetUsageCacheRequest(); u != nil && u.DeleteCache && u.MachineId == "m-usage" {
+		if u := eff.GetStorage().GetUsageCacheRequest(); u != nil && u.DeleteCache && u.MachineId == "m-usage" {
 			postWriteDeleted = true
 		}
 	}
@@ -1511,7 +1511,7 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  8_990,
 		MonoMs: 8_990,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
 					testrelay.DemoMachine("m-cold", false, 0, &v1.MachineMeta{
@@ -1521,24 +1521,24 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 					}),
 				},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs:  9_000,
 		MonoMs: 9_000,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	openTrue := true
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  9_020,
 		MonoMs: 9_020,
-		Event:  &corev1.Event_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}},
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleListOpen{ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue}}}},
 	})
 	var readOp uint64
 	for _, eff := range b.Effects {
-		if rc := eff.GetScheduleReadCache(); rc != nil && rc.MachineId == "m-cold" {
+		if rc := eff.GetStorage().GetScheduleReadCache(); rc != nil && rc.MachineId == "m-cold" {
 			readOp = rc.OpId
 		}
 	}
@@ -1548,13 +1548,13 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  9_030,
 		MonoMs: 9_030,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{
 				OpId:       readOp,
 				MachineId:  "m-cold",
 				ResultJson: []byte(`{"tasks":[{"id":"t-secret","spec":{"title":"Secret cached task"}}]}`),
 			},
-		},
+		}}},
 	})
 	vmBefore, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Schedules{Schedules: &corev1.SchedulesScreenRequest{EndedLimit: 10}}})
 	if err != nil {
@@ -1574,7 +1574,7 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 	b = c.Dispatch(&corev1.Event{
 		NowMs:  9_040,
 		MonoMs: 9_040,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					SelfDeviceId:      "self-1",
@@ -1582,17 +1582,17 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 					TrustedMachineIds: []string{},
 				},
 			},
-		},
+		}}},
 	})
 	sawDelete := false
 	for _, eff := range b.Effects {
-		if dc := eff.GetScheduleDeleteCache(); dc != nil && dc.MachineId == "m-cold" {
+		if dc := eff.GetStorage().GetScheduleDeleteCache(); dc != nil && dc.MachineId == "m-cold" {
 			sawDelete = true
 		}
-		if ls := eff.GetScheduleLoadSeen(); ls != nil && ls.MachineId == "m-cold" {
+		if ls := eff.GetStorage().GetScheduleLoadSeen(); ls != nil && ls.MachineId == "m-cold" {
 			t.Fatal("reconcileSchedules must not re-load seen state for untrusted m-cold")
 		}
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.MachineId == "m-cold" {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.MachineId == "m-cold" {
 			t.Fatal("reconcileSchedules must not dispatch schedule.list for untrusted m-cold")
 		}
 	}
@@ -1651,10 +1651,10 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	if prefsOp := testrelay.FindRefreshOps(fx.streamBatch.GetEffects()).Prefs; prefsOp != 0 {
 		b := c.Dispatch(&corev1.Event{
 			NowMs: baseMs + 35,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          prefsOp,
 				ResponseBytes: testrelay.MarshalGetPrefsResp(r.PrefsWire(1, &v1.ProjectPrefs{Schema: 1})),
-			}},
+			}}}},
 		})
 		pump(baseMs+35, b.GetEffects())
 	}
@@ -1698,10 +1698,10 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 		sealedRes := r.Seal(r.Machines[0], nil, testrelay.MarshalStd(resCopy), devicesec.Result, hdr.Machine, hdr.Session, hdr.Request, 0)
 		b := c.Dispatch(&corev1.Event{
 			NowMs: nowMs,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          fwd.OpId,
 				ResponseBytes: testrelay.MarshalForwardResp(req.AttemptId, "executed", "ok", sealedRes),
-			}},
+			}}}},
 		})
 		return pump(nowMs, b.GetEffects())
 	}
@@ -1717,12 +1717,12 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 
 	// 1. HomeSetScope emits SaveHomeScopeEffect and updates HomeViewModel.ScopeKey.
 	scopeBatch := c.Dispatch(&corev1.Event{
-		NowMs: baseMs + 40,
-		Event: &corev1.Event_HomeSetScope{HomeSetScope: &corev1.HomeSetScopeAction{ScopeKey: "/Users/me/Code/foo"}},
+		NowMs:  baseMs + 40,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetScope{HomeSetScope: &corev1.HomeSetScopeAction{ScopeKey: "/Users/me/Code/foo"}}}},
 	})
 	var savedScope *corev1.SaveHomeScopeEffect
 	for _, eff := range scopeBatch.GetEffects() {
-		if s := eff.GetSaveHomeScope(); s != nil {
+		if s := eff.GetStorage().GetSaveHomeScope(); s != nil {
 			savedScope = s
 		}
 	}
@@ -1736,17 +1736,17 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 
 	// 2. ProjectTogglePin seals and sends PutAccountPrefsRequest over the v4 wire.
 	pinBatch := c.Dispatch(&corev1.Event{
-		NowMs: baseMs + 50,
-		Event: &corev1.Event_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/Users/me/Code/foo"}},
+		NowMs:  baseMs + 50,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/Users/me/Code/foo"}}}},
 	})
 	pinAll := pump(baseMs+50, pinBatch.GetEffects())
 	if getPrefs := testrelay.FindRelayRpc(pinAll, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS); getPrefs != nil {
 		b := c.Dispatch(&corev1.Event{
 			NowMs: baseMs + 51,
-			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          getPrefs.OpId,
 				ResponseBytes: testrelay.MarshalGetPrefsResp(r.PrefsWire(1, &v1.ProjectPrefs{Schema: 1})),
-			}},
+			}}}},
 		})
 		pinAll = append(pinAll, pump(baseMs+51, b.GetEffects())...)
 	}
@@ -1779,24 +1779,24 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: baseMs + 55,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: putPrefs.OpId,
 			ResponseBytes: testrelay.MarshalPutPrefsResp(true, &v1.AccountPrefsObject{
 				ObjectId: testrelay.ProjectPrefsObjectID,
 				Revision: putReq.ExpectedRevision + 1,
 				Envelope: putReq.Envelope,
 			}),
-		}},
+		}}}},
 	})
 
 	// 3. NewSession loads models, enables draft send, forwards CreateSession, and emits NavigateEffect.
 	nsOpen := c.Dispatch(&corev1.Event{
-		NowMs: baseMs + 60,
-		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/Code/foo"}},
+		NowMs:  baseMs + 60,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/Code/foo"}}}},
 	})
 	var listModelsFwd *corev1.RelayRpcEffect
 	for _, eff := range pump(baseMs+60, nsOpen.GetEffects()) {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			_, _, cmd, _ := openSealedCmd(rpc)
 			if cmd.GetListModels() != nil {
 				listModelsFwd = rpc
@@ -1814,18 +1814,18 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: baseMs + 70,
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
 			Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/Code/foo"},
 			Text:  "Run checks",
-		}},
+		}}}},
 	})
 	submitBatch := c.Dispatch(&corev1.Event{
-		NowMs: baseMs + 75,
-		Event: &corev1.Event_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: "/Users/me/Code/foo"}},
+		NowMs:  baseMs + 75,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: "/Users/me/Code/foo"}}}},
 	})
 	var createFwd *corev1.RelayRpcEffect
 	for _, eff := range pump(baseMs+75, submitBatch.GetEffects()) {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			_, _, cmd, _ := openSealedCmd(rpc)
 			if cs := cmd.GetCreateSession(); cs != nil {
 				if cs.GetPrompt() != "Run checks" || cs.GetCwd() != "/Users/me/Code/foo" {
@@ -1845,7 +1845,7 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	})
 	sawNav := false
 	for _, eff := range navEffs {
-		if nav := eff.GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION && nav.SessionId == "sess-created" {
+		if nav := eff.GetLifecycle().GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION && nav.SessionId == "sess-created" {
 			sawNav = true
 		}
 	}
@@ -1854,27 +1854,27 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	}
 
 	// 4. ConnCheckStart + ConnCheckStop emits RelayRpcCancelEffect for the in-flight FORWARD opId.
-	c.Dispatch(&corev1.Event{NowMs: baseMs + 85, Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}})
+	c.Dispatch(&corev1.Event{NowMs: baseMs + 85, Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}}})
 	probeBatch := c.Dispatch(&corev1.Event{
 		NowMs: baseMs + 86,
-		Event: &corev1.Event_ConnCheckStatus{ConnCheckStatus: &corev1.ConnCheckStatusEvent{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 			ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
 			LatencyMs:   10,
-		}},
+		}}}},
 	})
 	var probeOpID uint64
 	for _, eff := range pump(baseMs+86, probeBatch.GetEffects()) {
-		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			probeOpID = rpc.OpId
 		}
 	}
 	if probeOpID == 0 {
 		t.Fatal("expected in-flight probe_latency FORWARD RelayRpcEffect")
 	}
-	stopBatch := c.Dispatch(&corev1.Event{NowMs: baseMs + 87, Event: &corev1.Event_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}})
+	stopBatch := c.Dispatch(&corev1.Event{NowMs: baseMs + 87, Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}}})
 	sawCancel := false
 	for _, eff := range stopBatch.GetEffects() {
-		if rc := eff.GetRelayRpcCancel(); rc != nil && rc.OpId == probeOpID {
+		if rc := eff.GetTransport().GetRelayRpcCancel(); rc != nil && rc.OpId == probeOpID {
 			sawCancel = true
 		}
 	}
@@ -1886,11 +1886,11 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	dropBatch := c.Dispatch(&corev1.Event{
 		NowMs:  baseMs + 90,
 		MonoMs: baseMs + 90,
-		Event: &corev1.Event_StreamClosed{StreamClosed: &corev1.StreamClosedEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{StreamClosed: &corev1.StreamClosedEvent{
 			LegId:     fx.legID,
 			ErrorCode: "unavailable",
 			Error:     "server restarting",
-		}},
+		}}}},
 	})
 	connVM, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Connection{Connection: &corev1.ConnectionScreenRequest{}}})
 	if connVM.GetConnection().GetConnected() {
@@ -1901,9 +1901,9 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 		reconnBatch := c.Dispatch(&corev1.Event{
 			NowMs:  baseMs + 2_000,
 			MonoMs: baseMs + 2_000,
-			Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{
 				Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW,
-			}},
+			}}}},
 		})
 		leg2 = testrelay.FindOpenStreamLeg(pump(baseMs+2_000, reconnBatch.GetEffects()))
 	}
@@ -1913,7 +1913,7 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	ready2 := c.Dispatch(&corev1.Event{
 		NowMs:  baseMs + 2_020,
 		MonoMs: baseMs + 2_020,
-		Event:  &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: leg2, ServerTimeMs: baseMs + 2_020}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: leg2, ServerTimeMs: baseMs + 2_020}}}},
 	})
 	ops2 := testrelay.MustFindRefreshOps(t, ready2.GetEffects())
 	m := r.MachineWire(r.M1, true, baseMs+2_020, &v1.MachineMeta{

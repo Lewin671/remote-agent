@@ -100,18 +100,28 @@ public final class SecurityExecutor: @unchecked Sendable {
     }
 
     public func handleEffect(_ eff: PBCoreEffect) -> Bool {
-        switch eff.effect {
-        case .securityKeyGenerate(let k): keyGenerate(k)
-        case .securityKeySign(let s): keySign(s)
-        case .securityKeyAgree(let a): keyAgree(a)
-        case .securityKeyEncapsulate(let e): keyEncapsulate(e)
-        case .securityKeyDiscard(let d): keyDiscard(d)
-        case .securityStorage(let s): storage(s)
-        case .relayRpc(let r): relayRpc(r)
-        case .relayRpcCancel(let c): cancelRelayRpc(c)
-        default: return false
+        switch eff.domain {
+        case .security(let sec):
+            switch sec.effect {
+            case .securityKeyGenerate(let k): keyGenerate(k)
+            case .securityKeySign(let s): keySign(s)
+            case .securityKeyAgree(let a): keyAgree(a)
+            case .securityKeyEncapsulate(let e): keyEncapsulate(e)
+            case .securityKeyDiscard(let d): keyDiscard(d)
+            case .securityStorage(let s): storage(s)
+            default: return false
+            }
+            return true
+        case .transport(let tr):
+            switch tr.effect {
+            case .relayRpc(let r): relayRpc(r)
+            case .relayRpcCancel(let c): cancelRelayRpc(c)
+            default: return false
+            }
+            return true
+        default:
+            return false
         }
-        return true
     }
 
     private func enqueueOp(_ work: @escaping @Sendable () async -> PBCoreEvent) {
@@ -123,7 +133,7 @@ public final class SecurityExecutor: @unchecked Sendable {
             var ev = PBSecurityKeyGeneratedEvent(); ev.opID = eff.opID
             do { ev.publicKey = try store.generateKey(kind: eff.keyKind, slot: eff.slot, persist: eff.persist) }
             catch { ev.error = error.localizedDescription }
-            return PBCoreEvent.with { $0.securityKeyGenerated = ev }
+            return PBCoreEvent.with { $0.security.securityKeyGenerated = ev }
         }
     }
 
@@ -135,7 +145,7 @@ public final class SecurityExecutor: @unchecked Sendable {
                 do { ev.signature = try store.signKey(kind: eff.keyKind == .unspecified ? .deviceEd : eff.keyKind, slot: eff.slot, message: eff.message) }
                 catch { ev.error = error.localizedDescription }
             }
-            return PBCoreEvent.with { $0.securityKeySigned = ev }
+            return PBCoreEvent.with { $0.security.securityKeySigned = ev }
         }
     }
 
@@ -144,7 +154,7 @@ public final class SecurityExecutor: @unchecked Sendable {
             var ev = PBSecurityKeyAgreedEvent(); ev.opID = eff.opID
             do { ev.shared = try store.agreeKey(kind: eff.keyKind == .unspecified ? .deviceX : eff.keyKind, slot: eff.slot, peerPublic: eff.peerPublic) }
             catch { ev.error = error.localizedDescription }
-            return PBCoreEvent.with { $0.securityKeyAgreed = ev }
+            return PBCoreEvent.with { $0.security.securityKeyAgreed = ev }
         }
     }
 
@@ -153,7 +163,7 @@ public final class SecurityExecutor: @unchecked Sendable {
             var ev = PBSecurityKeyEncapsulatedEvent(); ev.opID = eff.opID
             do { ev.pairs = try store.encapsulate(recipients: eff.recipients) }
             catch { ev.error = error.localizedDescription }
-            return PBCoreEvent.with { $0.securityKeyEncapsulated = ev }
+            return PBCoreEvent.with { $0.security.securityKeyEncapsulated = ev }
         }
     }
 
@@ -174,7 +184,7 @@ public final class SecurityExecutor: @unchecked Sendable {
                     res.loginTokenExpiresMs = saved.expiresMs
                 }
             }
-            return PBCoreEvent.with { $0.securityStorageResult = res }
+            return PBCoreEvent.with { $0.security.securityStorageResult = res }
         }
     }
 
@@ -195,7 +205,7 @@ public final class SecurityExecutor: @unchecked Sendable {
                 }
                 let result = await self.executeRelayUnary(eff)
                 guard let result, !Task.isCancelled else { return }
-                await self.sendEvent(PBCoreEvent.with { $0.relayRpcResult = result })
+                await self.sendEvent(PBCoreEvent.with { $0.transport.relayRpcResult = result })
             }
             activeRelayTasks[opID] = (token, task)
             return prev
@@ -479,8 +489,8 @@ public func openNotifyDisplayViaCore(
     let batch = try core.dispatch(PBCoreEvent.with {
         $0.nowMs = nowMs
         $0.monoMs = nowMs
-        $0.securityConfig = .with { $0.inlineCrypto = true }
-        $0.securityOpenNotify = .with {
+        $0.security.securityConfig = .with { $0.inlineCrypto = true }
+        $0.security.securityOpenNotify = .with {
             $0.opID = 1
             $0.notifyBlob = notifyBlob
             $0.rawEnvelope = rawEnvelope
@@ -496,7 +506,10 @@ public func openNotifyDisplayViaCore(
         }
     })
     for eff in batch.effects {
-        if case .securityNotifyOpened(let res)? = eff.effect, res.opID == 1 {
+        if case .security(let sec)? = eff.domain,
+           case .securityNotifyOpened(let res)? = sec.effect,
+           res.opID == 1
+        {
             if !res.error.isEmpty {
                 throw SecurityWorkflowError(message: res.error, code: .invalid, retryable: false, uncertain: false, errorAction: "")
             }

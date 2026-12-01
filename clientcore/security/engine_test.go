@@ -89,8 +89,8 @@ func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64
 		eff := queue[0]
 		queue = queue[1:]
 		out = append(out, eff)
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityKeySign:
+		switch k := eff.GetSecurity().GetEffect().(type) {
+		case *corev1.SecurityEffect_SecurityKeySign:
 			sig := ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
 			next := e.HandleKeySigned(nowMs, &corev1.SecurityKeySignedEvent{
 				OpId:      k.SecurityKeySign.OpId,
@@ -98,7 +98,7 @@ func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64
 			})
 			queue = append(queue, next...)
 
-		case *corev1.Effect_SecurityKeyAgree:
+		case *corev1.SecurityEffect_SecurityKeyAgree:
 			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
 			if err != nil {
 				t.Fatalf("invalid peer key in KeyAgree: %v", err)
@@ -113,7 +113,7 @@ func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64
 			})
 			queue = append(queue, next...)
 
-		case *corev1.Effect_SecurityCryptoBatch:
+		case *corev1.SecurityEffect_SecurityCryptoBatch:
 			results := make([]*corev1.SecurityCryptoBatchResult, len(k.SecurityCryptoBatch.Items))
 			for i, item := range k.SecurityCryptoBatch.Items {
 				switch it := item.Kind.(type) {
@@ -375,7 +375,7 @@ func TestEngineUnlockSealOpenAndBatchThresholds(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, ef := range effs {
-			if ka := ef.GetSecurityKeyAgree(); ka != nil {
+			if ka := ef.GetSecurity().GetSecurityKeyAgree(); ka != nil {
 				sawAgree = true
 				if !bytes.Equal(ka.PeerPublic, expectedEnc[:]) {
 					t.Fatalf("KeyAgree PeerPublic mismatch")
@@ -418,7 +418,7 @@ func TestEngineUnlockSealOpenAndBatchThresholds(t *testing.T) {
 		})
 		var verifyBatches int
 		for _, ef := range batchEffs {
-			if cb := ef.GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 9 {
+			if cb := ef.GetSecurity().GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 9 {
 				verifyBatches++
 			}
 		}
@@ -461,7 +461,7 @@ func TestEngineUnlockSealOpenAndBatchThresholds(t *testing.T) {
 		})
 		var sawAeadSealBatch bool
 		for _, ef := range sealEffs {
-			if cb := ef.GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 1 && cb.Items[0].GetAeadSeal() != nil {
+			if cb := ef.GetSecurity().GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 1 && cb.Items[0].GetAeadSeal() != nil {
 				sawAeadSealBatch = true
 			}
 		}
@@ -489,7 +489,7 @@ func TestEngineUnlockSealOpenAndBatchThresholds(t *testing.T) {
 		})
 		var sawAeadOpenBatch bool
 		for _, ef := range openBigEffs {
-			if cb := ef.GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 1 && cb.Items[0].GetAeadOpen() != nil {
+			if cb := ef.GetSecurity().GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 1 && cb.Items[0].GetAeadOpen() != nil {
 				sawAeadOpenBatch = true
 			}
 		}
@@ -787,7 +787,7 @@ func TestEngineRecoveryContentKeysAndNonEventUnavailable(t *testing.T) {
 	})
 	var sawKeyAgree bool
 	for _, ef := range effs {
-		if ef.GetSecurityKeyAgree() != nil {
+		if ef.GetSecurity().GetSecurityKeyAgree() != nil {
 			sawKeyAgree = true
 		}
 	}
@@ -1024,7 +1024,7 @@ func TestEngineOverrideSessionSeedAndNotifyOpening(t *testing.T) {
 	})
 	var openedNotify *corev1.SecurityNotifyOpenedEffect
 	for _, ef := range openEffs {
-		if no := ef.GetSecurityNotifyOpened(); no != nil {
+		if no := ef.GetSecurity().GetSecurityNotifyOpened(); no != nil {
 			openedNotify = no
 		}
 	}

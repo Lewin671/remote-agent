@@ -474,16 +474,15 @@ func (c *Core) processSessionSettled(
 					c.m.sync.SeedSession(seedCtx, meta.machineID, ns)
 					seedRes := c.m.sync.EndStep(seedPrev, seedCtx)
 					*effects = append(*effects, seedRes.Effects...)
-					*effects = append(*effects, &corev1.Effect{
-						Effect: &corev1.Effect_Navigate{
-							Navigate: &corev1.NavigateEffect{
-								Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
-								SessionId:  ns.Id,
-								MachineId:  meta.machineID,
-								ProjectKey: ns.Cwd,
-							},
+					*effects = append(*effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
+						Navigate: &corev1.NavigateEffect{
+							Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
+							SessionId:  ns.Id,
+							MachineId:  meta.machineID,
+							ProjectKey: ns.Cwd,
 						},
-					})
+					}}),
+					)
 					dirty.Add(true, true, false)
 				}
 			}
@@ -766,10 +765,13 @@ func (s *sessionStore) settleOutgoing(ui *screens.SessionUIState, reqID string, 
 	}
 }
 
-func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Effect {
+func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent) []*corev1.Effect {
+	if ev == nil {
+		return nil
+	}
 	store := c.m.ensureSessionStore()
-	switch k := ev.Event.(type) {
-	case *corev1.Event_SessionOpen:
+	switch k := ev.GetEvent().(type) {
+	case *corev1.SessionEvent_SessionOpen:
 		if k.SessionOpen == nil || k.SessionOpen.SessionId == "" {
 			return nil
 		}
@@ -792,7 +794,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return effects
 
-	case *corev1.Event_SessionRetryLoad:
+	case *corev1.SessionEvent_SessionRetryLoad:
 		if k.SessionRetryLoad == nil || k.SessionRetryLoad.SessionId == "" {
 			return nil
 		}
@@ -814,7 +816,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return nil
 
-	case *corev1.Event_SessionImageViewerOpen:
+	case *corev1.SessionEvent_SessionImageViewerOpen:
 		if k.SessionImageViewerOpen == nil || k.SessionImageViewerOpen.SessionId == "" {
 			return nil
 		}
@@ -835,7 +837,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return nil
 
-	case *corev1.Event_SessionImageViewerNavigate:
+	case *corev1.SessionEvent_SessionImageViewerNavigate:
 		if k.SessionImageViewerNavigate == nil || k.SessionImageViewerNavigate.SessionId == "" {
 			return nil
 		}
@@ -873,7 +875,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return nil
 
-	case *corev1.Event_SessionImageViewerClose:
+	case *corev1.SessionEvent_SessionImageViewerClose:
 		if k.SessionImageViewerClose == nil || k.SessionImageViewerClose.SessionId == "" {
 			return nil
 		}
@@ -888,7 +890,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		}
 		return nil
 
-	case *corev1.Event_SessionAbandonCommand:
+	case *corev1.SessionEvent_SessionAbandonCommand:
 		if k.SessionAbandonCommand == nil || k.SessionAbandonCommand.SlotKey == "" {
 			return nil
 		}
@@ -925,58 +927,55 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return nil
 
-	case *corev1.Event_SessionCancelTrayItem:
+	case *corev1.SessionEvent_SessionCancelTrayItem:
 		if k.SessionCancelTrayItem == nil || k.SessionCancelTrayItem.SessionId == "" || k.SessionCancelTrayItem.RequestId == "" {
 			return nil
 		}
 		return c.handleCancelTrayItem(ctx, store, k.SessionCancelTrayItem.SessionId, k.SessionCancelTrayItem.RequestId)
 
-	case *corev1.Event_SessionIgnoreTrayItem:
+	case *corev1.SessionEvent_SessionIgnoreTrayItem:
 		if k.SessionIgnoreTrayItem == nil || k.SessionIgnoreTrayItem.SessionId == "" || k.SessionIgnoreTrayItem.RequestId == "" {
 			return nil
 		}
 		return c.handleIgnoreTrayItem(ctx, store, k.SessionIgnoreTrayItem.SessionId, k.SessionIgnoreTrayItem.RequestId)
 
-	case *corev1.Event_SessionPromoteTrayItem:
+	case *corev1.SessionEvent_SessionPromoteTrayItem:
 		if k.SessionPromoteTrayItem == nil || k.SessionPromoteTrayItem.SessionId == "" || k.SessionPromoteTrayItem.RequestId == "" {
 			return nil
 		}
 		return c.handlePromoteTrayItem(ctx, store, k.SessionPromoteTrayItem.SessionId, k.SessionPromoteTrayItem.RequestId)
 
-	case *corev1.Event_SessionRestoreTrayItem:
+	case *corev1.SessionEvent_SessionRestoreTrayItem:
 		if k.SessionRestoreTrayItem == nil || k.SessionRestoreTrayItem.SessionId == "" || k.SessionRestoreTrayItem.RequestId == "" {
 			return nil
 		}
 		return c.handleRestoreTrayItem(ctx, store, k.SessionRestoreTrayItem.SessionId, k.SessionRestoreTrayItem.RequestId)
 
-	case *corev1.Event_SessionRetryTrayItem:
+	case *corev1.SessionEvent_SessionRetryTrayItem:
 		if k.SessionRetryTrayItem == nil || k.SessionRetryTrayItem.SessionId == "" || k.SessionRetryTrayItem.RequestId == "" {
 			return nil
 		}
 		return c.handleRetryTrayItem(ctx, store, k.SessionRetryTrayItem.SessionId, k.SessionRetryTrayItem.RequestId)
 
-	case *corev1.Event_SessionResumeTrayItem:
+	case *corev1.SessionEvent_SessionResumeTrayItem:
 		if k.SessionResumeTrayItem == nil || k.SessionResumeTrayItem.SessionId == "" || k.SessionResumeTrayItem.RequestId == "" {
 			return nil
 		}
 		return c.handleResumeTrayItem(ctx, store, k.SessionResumeTrayItem.SessionId, k.SessionResumeTrayItem.RequestId)
 
-	case *corev1.Event_SessionCancelAllPaused:
+	case *corev1.SessionEvent_SessionCancelAllPaused:
 		if k.SessionCancelAllPaused == nil || k.SessionCancelAllPaused.SessionId == "" {
 			return nil
 		}
 		return c.handleCancelAllPaused(ctx, store, k.SessionCancelAllPaused.SessionId)
 
-	case *corev1.Event_SessionUndoCancel:
+	case *corev1.SessionEvent_SessionUndoCancel:
 		if k.SessionUndoCancel == nil || k.SessionUndoCancel.SessionId == "" {
 			return nil
 		}
 		return c.handleUndoCancel(ctx, store, k.SessionUndoCancel.SessionId)
 
-	case *corev1.Event_TimerFired:
-		return c.handleSessionTimerFired(ctx, store, k.TimerFired)
-
-	case *corev1.Event_SessionSetQuestionIndex:
+	case *corev1.SessionEvent_SessionSetQuestionIndex:
 		if k.SessionSetQuestionIndex == nil || k.SessionSetQuestionIndex.SessionId == "" {
 			return nil
 		}
@@ -986,7 +985,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return nil
 
-	case *corev1.Event_SessionLoadEarlier:
+	case *corev1.SessionEvent_SessionLoadEarlier:
 		if k.SessionLoadEarlier == nil || k.SessionLoadEarlier.SessionId == "" {
 			return nil
 		}
@@ -994,47 +993,43 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.Event) []*cor
 		store.pendingDirty = true
 		return nil
 
-	case *corev1.Event_SessionEditApprovalDeny:
+	case *corev1.SessionEvent_SessionEditApprovalDeny:
 		c.handleSessionEditApprovalDeny(ctx, store, k.SessionEditApprovalDeny)
 		return nil
 
-	case *corev1.Event_SessionResolveApproval:
+	case *corev1.SessionEvent_SessionResolveApproval:
 		eff, _ := c.handleSessionResolveApproval(ctx, store, k.SessionResolveApproval)
 		return eff
 
-	case *corev1.Event_SessionToggleQuestionOption:
+	case *corev1.SessionEvent_SessionToggleQuestionOption:
 		c.handleSessionToggleQuestionOption(store, k.SessionToggleQuestionOption)
 		return nil
 
-	case *corev1.Event_SessionAnswerQuestion:
+	case *corev1.SessionEvent_SessionAnswerQuestion:
 		eff, _ := c.handleSessionAnswerQuestion(ctx, store, k.SessionAnswerQuestion, 0)
 		return eff
 
-	case *corev1.Event_SessionAnswerPlan:
+	case *corev1.SessionEvent_SessionAnswerPlan:
 		return c.handleSessionAnswerPlan(ctx, store, k.SessionAnswerPlan)
 
-	case *corev1.Event_SessionSimpleCommand:
+	case *corev1.SessionEvent_SessionSimpleCommand:
 		return c.handleSessionSimpleCommand(ctx, store, k.SessionSimpleCommand)
 
-	case *corev1.Event_SessionRename:
+	case *corev1.SessionEvent_SessionRename:
 		return c.handleSessionRename(ctx, store, k.SessionRename)
 
-	case *corev1.Event_SessionSetApprovalMode:
+	case *corev1.SessionEvent_SessionSetApprovalMode:
 		return c.handleSessionSetApprovalMode(ctx, store, k.SessionSetApprovalMode)
 
-	case *corev1.Event_SessionSetModel:
+	case *corev1.SessionEvent_SessionSetModel:
 		return c.handleSessionSetModel(ctx, store, k.SessionSetModel)
 
-	case *corev1.Event_SessionRetryCommand:
+	case *corev1.SessionEvent_SessionRetryCommand:
 		eff, _ := c.handleSessionRetryCommand(ctx, store, k.SessionRetryCommand)
 		return eff
 
-	default:
-		if eff, ok := c.dispatchAttachmentEvent(ctx, ev); ok {
-			return eff
-		}
-		return c.dispatchSharedFileEvent(ctx, ev)
 	}
+	return nil
 }
 
 func (c *Core) appendSessionRenderTarget(dirty sync.DirtyFlags, effects []*corev1.Effect) []*corev1.Effect {
@@ -1046,21 +1041,20 @@ func (c *Core) appendSessionRenderTarget(dirty sync.DirtyFlags, effects []*corev
 		return effects
 	}
 	for _, eff := range effects {
-		if eff != nil && eff.GetRender() != nil {
-			r := eff.GetRender()
+		if eff != nil && eff.GetLifecycle().GetRender() != nil {
+			r := eff.GetLifecycle().GetRender()
 			if !slices.Contains(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
 				r.Screens = append(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_SESSION)
 			}
 			return effects
 		}
 	}
-	return append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_Render{
-			Render: &corev1.RenderEffect{
-				Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_SESSION},
-			},
+	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
+		Render: &corev1.RenderEffect{
+			Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_SESSION},
 		},
-	})
+	}}),
+	)
 }
 
 func classifySessionCommand(cmd *v1.Command, sid string) (kind sessionSlotKind, qID string, qIdx int32, outReqID string) {
@@ -1442,14 +1436,13 @@ func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore,
 		c.applyPutBackToDraft(ctx, sid, reqID, item.Text, item.ImageIds, item.FileIds, false, &effects)
 		pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 		store.pendingDirty = true
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_SessionRestoreComposer{
-				SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
-					SessionId: sid,
-					RequestId: reqID,
-				},
+		effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
+			SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
+				SessionId: sid,
+				RequestId: reqID,
 			},
-		})
+		}}),
+		)
 		return effects
 	}
 	if item.NetworkActionsDisabled {
@@ -1647,14 +1640,13 @@ func (c *Core) settleCancelInput(
 		}
 	case screens.CancelIntentRestore:
 		c.applyPutBackToDraft(ctx, meta.sessionID, intent.SourceReqID, intent.Text, intent.ImageIDs, intent.FileIDs, true, effects)
-		*effects = append(*effects, &corev1.Effect{
-			Effect: &corev1.Effect_SessionRestoreComposer{
-				SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
-					SessionId: meta.sessionID,
-					RequestId: intent.SourceReqID,
-				},
+		*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionRestoreComposer{
+			SessionRestoreComposer: &corev1.SessionRestoreComposerEffect{
+				SessionId: meta.sessionID,
+				RequestId: intent.SourceReqID,
 			},
-		})
+		}}),
+		)
 	case screens.CancelIntentCancel, screens.CancelIntentCancelAll:
 		if intent.HasLocalContent {
 			c.scheduleUndoBatch(ctx, ui, meta.sessionID, intent.BatchID, &screens.SessionUndoItem{

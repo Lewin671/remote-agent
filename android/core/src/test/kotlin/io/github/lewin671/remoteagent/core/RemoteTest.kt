@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.core
 
+import io.github.lewin671.remoteagent.core.proto.TransportEvent
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import io.github.lewin671.remoteagent.core.assertMessageEquals as assertEquals
@@ -845,10 +846,10 @@ class RemoteTest {
         // Dispatching an untracked op_id=0 RelayRpcResultEvent must be ignored by core.
         r.coreHost.dispatchAndWait(
             io.github.lewin671.remoteagent.core.proto.Event.newBuilder()
-                .setRelayRpcResult(
+                .setTransport(TransportEvent.newBuilder().setRelayRpcResult(
                     io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent.newBuilder()
                         .setOpId(0L),
-                )
+                ))
                 .build(),
         )
         assertTrue(r.clientRow(r.account.deviceId) != null)

@@ -270,7 +270,7 @@ func applyParsedPairLink(ui *screens.SecurityUIState, p *parsedPairLink) {
 func (c *Core) requestPersistEffect(kind secPersistKind, server, oldCode string) []*corev1.Effect {
 	opID := c.allocSecEffectOpID()
 	c.m.ensureSec().pendingPersist = &secPendingPersist{opID: opID, kind: kind, server: server, oldCode: oldCode}
-	return []*corev1.Effect{{Effect: &corev1.Effect_RequestStoragePersist{RequestStoragePersist: &corev1.RequestStoragePersistEffect{OpId: opID}}}}
+	return []*corev1.Effect{{Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_RequestStoragePersist{RequestStoragePersist: &corev1.RequestStoragePersistEffect{OpId: opID}}}}}}
 }
 
 // OnSecurityPollUpdate implements security.PollObserver.
@@ -404,75 +404,65 @@ func (c *Core) applyInitiatorPairingInfo(info *corev1.SecurityPairingInfo) {
 	}
 }
 
-func (c *Core) dispatchSecurityUI(ctx *sync.StepContext, ev *corev1.Event) ([]*corev1.Effect, bool) {
+func (c *Core) dispatchSecurityUI(ctx *sync.StepContext, ev *corev1.SecurityEvent) ([]*corev1.Effect, bool) {
 	if ev == nil {
 		return nil, false
 	}
-	switch k := ev.Event.(type) {
-	case *corev1.Event_ClientInit:
+	switch k := ev.GetEvent().(type) {
+	case *corev1.SecurityEvent_ClientInit:
 		return c.handleClientInit(ctx, k.ClientInit), true
-	case *corev1.Event_StoragePersistResult:
+	case *corev1.SecurityEvent_StoragePersistResult:
 		return c.handleStoragePersistResult(ctx, k.StoragePersistResult), true
-	case *corev1.Event_PushUnregistered:
+	case *corev1.SecurityEvent_PushUnregistered:
 		return c.handlePushUnregistered(ctx, k.PushUnregistered), true
-	case *corev1.Event_AccountCachesCleared:
+	case *corev1.SecurityEvent_AccountCachesCleared:
 		return c.handleAccountCachesCleared(ctx, k.AccountCachesCleared), true
-	case *corev1.Event_ExternalLogout:
+	case *corev1.SecurityEvent_ExternalLogout:
 		return c.handleExternalLogout(ctx), true
-	case *corev1.Event_AppRootRetryBootstrap:
+	case *corev1.SecurityEvent_AppRootRetryBootstrap:
 		return c.handleAppRootRetryBootstrap(ctx), true
-	case *corev1.Event_AppRootVerifyPendingOp:
+	case *corev1.SecurityEvent_AppRootVerifyPendingOp:
 		return c.handleAppRootVerifyPendingOp(ctx), true
-	case *corev1.Event_AppRootDismissUpgradeNotice:
+	case *corev1.SecurityEvent_AppRootDismissUpgradeNotice:
 		return c.handleAppRootDismissUpgradeNotice(ctx), true
-	case *corev1.Event_OnboardingSetMode:
+	case *corev1.SecurityEvent_OnboardingSetMode:
 		return c.handleOnboardingSetMode(ctx, k.OnboardingSetMode), true
-	case *corev1.Event_OnboardingCreateEdit:
+	case *corev1.SecurityEvent_OnboardingCreateEdit:
 		return c.handleOnboardingCreateEdit(k.OnboardingCreateEdit), true
-	case *corev1.Event_OnboardingCreateSubmit:
+	case *corev1.SecurityEvent_OnboardingCreateSubmit:
 		return c.handleOnboardingCreateSubmit(ctx, k.OnboardingCreateSubmit), true
-	case *corev1.Event_OnboardingJoinEdit:
+	case *corev1.SecurityEvent_OnboardingJoinEdit:
 		return c.handleOnboardingJoinEdit(k.OnboardingJoinEdit), true
-	case *corev1.Event_OnboardingJoinSubmit:
+	case *corev1.SecurityEvent_OnboardingJoinSubmit:
 		return c.handleOnboardingJoinSubmit(ctx, k.OnboardingJoinSubmit), true
-	case *corev1.Event_OnboardingJoinConfirmSas:
+	case *corev1.SecurityEvent_OnboardingJoinConfirmSas:
 		return c.handleOnboardingJoinConfirmSAS(ctx), true
-	case *corev1.Event_OnboardingJoinCancel:
+	case *corev1.SecurityEvent_OnboardingJoinCancel:
 		return c.handleOnboardingJoinCancel(ctx), true
-	case *corev1.Event_OnboardingJoinBannerAction:
+	case *corev1.SecurityEvent_OnboardingJoinBannerAction:
 		return c.handleOnboardingJoinBannerAction(ctx), true
-	case *corev1.Event_OnboardingRecoveryEdit:
+	case *corev1.SecurityEvent_OnboardingRecoveryEdit:
 		return c.handleOnboardingRecoveryEdit(k.OnboardingRecoveryEdit), true
-	case *corev1.Event_OnboardingRecoveryAction:
+	case *corev1.SecurityEvent_OnboardingRecoveryAction:
 		return c.handleOnboardingRecoveryAction(ctx, k.OnboardingRecoveryAction), true
-	case *corev1.Event_AddDeviceOpen:
+	case *corev1.SecurityEvent_AddDeviceOpen:
 		return c.handleAddDeviceOpen(ctx, k.AddDeviceOpen), true
-	case *corev1.Event_AddDeviceClose:
+	case *corev1.SecurityEvent_AddDeviceClose:
 		return c.handleAddDeviceClose(ctx, k.AddDeviceClose), true
-	case *corev1.Event_AddDeviceAction:
+	case *corev1.SecurityEvent_AddDeviceAction:
 		return c.handleAddDeviceAction(ctx, k.AddDeviceAction), true
-	case *corev1.Event_AccountSecurityOpen:
+	case *corev1.SecurityEvent_AccountSecurityOpen:
 		return c.handleAccountSecurityOpen(ctx, k.AccountSecurityOpen), true
-	case *corev1.Event_AccountSecurityClose:
+	case *corev1.SecurityEvent_AccountSecurityClose:
 		return c.handleAccountSecurityClose(), true
-	case *corev1.Event_AccountSecurityAction:
+	case *corev1.SecurityEvent_AccountSecurityAction:
 		return c.handleAccountSecurityAction(ctx, k.AccountSecurityAction), true
-	case *corev1.Event_HandoffAction:
+	case *corev1.SecurityEvent_HandoffAction:
 		return c.handleHandoffAction(ctx, k.HandoffAction), true
-	case *corev1.Event_ExitRequest:
+	case *corev1.SecurityEvent_ExitRequest:
 		return c.handleExitRequest(ctx, k.ExitRequest), true
-	case *corev1.Event_ExitConfirm:
+	case *corev1.SecurityEvent_ExitConfirm:
 		return c.handleExitConfirm(ctx, k.ExitConfirm), true
-	case *corev1.Event_TimerFired:
-		if k.TimerFired != nil &&
-			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
-			k.TimerFired.Key == exitPushUnregisterTimerKey {
-			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
-				return c.handleExitPushUnregisterTimeout(ctx), true
-			}
-			return nil, true
-		}
-		return nil, false
 	default:
 		return nil, false
 	}
@@ -682,7 +672,7 @@ func (c *Core) handleAppRootDismissUpgradeNotice(ctx *sync.StepContext) []*corev
 		sc.dirty.AppRoot, sc.dirty.Onboarding = true, true
 		return nil
 	})
-	return []*corev1.Effect{{Effect: &corev1.Effect_DismissUpgradeNotice{DismissUpgradeNotice: &corev1.DismissUpgradeNoticeEffect{}}}}
+	return []*corev1.Effect{{Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_DismissUpgradeNotice{DismissUpgradeNotice: &corev1.DismissUpgradeNoticeEffect{}}}}}}
 }
 
 func (c *Core) handleStoragePersistResult(ctx *sync.StepContext, ev *corev1.StoragePersistResultEvent) []*corev1.Effect {
@@ -1661,9 +1651,9 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 
 func unregisterPushEffect(opID uint64, server, token string) []*corev1.Effect {
 	return []*corev1.Effect{{
-		Effect: &corev1.Effect_UnregisterPushOnExit{
+		Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_UnregisterPushOnExit{
 			UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{OpId: opID, Server: server, AuthToken: token},
-		},
+		}}},
 	}}
 }
 
@@ -1734,9 +1724,9 @@ func (c *Core) proceedExitClearSecurity(ctx *sync.StepContext) {
 			ui.Exit.CacheOpID = cacheOpID
 			var out []*corev1.Effect
 			if ui.Exit.PreserveServer != "" {
-				out = append(out, &corev1.Effect{Effect: &corev1.Effect_PersistLastServer{PersistLastServer: &corev1.PersistLastServerEffect{Server: ui.Exit.PreserveServer}}})
+				out = append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_PersistLastServer{PersistLastServer: &corev1.PersistLastServerEffect{Server: ui.Exit.PreserveServer}}}))
 			}
-			return append(out, &corev1.Effect{Effect: &corev1.Effect_ClearAccountCaches{ClearAccountCaches: &corev1.ClearAccountCachesEffect{OpId: cacheOpID, PreserveServer: ui.Exit.PreserveServer}}})
+			return append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_ClearAccountCaches{ClearAccountCaches: &corev1.ClearAccountCachesEffect{OpId: cacheOpID, PreserveServer: ui.Exit.PreserveServer}}}))
 		})
 }
 
@@ -1784,7 +1774,7 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 		c.m.sync.HandleEvent(&corev1.Event{
 			NowMs:  nowMs,
 			MonoMs: monoMs,
-			Event: &corev1.Event_ClockUpdated{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
 				ClockUpdated: &corev1.LocalCalendar{
 					NowMs:            nowMs,
 					TodayStartMs:     cal.TodayStartMs,
@@ -1792,7 +1782,7 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 					WeekStartMs:      cal.WeekStartMs,
 					NowYear:          int32(cal.NowYear),
 				},
-			},
+			}}},
 		})
 	}
 	c.applyRuntimeConfigToModel(uiLocale, fg, netAvail, netSig)
@@ -1816,11 +1806,10 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 
 	out := make([]*corev1.Effect, 0, len(stopEffects)+2)
 	out = append(out, stopEffects...)
-	out = append(out, &corev1.Effect{
-		Effect: &corev1.Effect_AccountRuntimeChanged{
-			AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{Server: defaultSrv},
-		},
-	})
+	out = append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_AccountRuntimeChanged{
+		AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{Server: defaultSrv},
+	}}),
+	)
 	return out
 }
 
@@ -1881,12 +1870,12 @@ func (c *Core) processSecurityEffects(
 			if eff == nil {
 				continue
 			}
-			switch k := eff.Effect.(type) {
-			case *corev1.Effect_SecurityStatusChanged:
+			switch k := eff.GetSecurity().GetEffect().(type) {
+			case *corev1.SecurityEffect_SecurityStatusChanged:
 				if k.SecurityStatusChanged != nil && k.SecurityStatusChanged.Status != nil {
 					c.onSecurityStatusUpdated(k.SecurityStatusChanged.Status, &nextQueue)
 				}
-			case *corev1.Effect_SecurityWorkflowResult:
+			case *corev1.SecurityEffect_SecurityWorkflowResult:
 				if res := k.SecurityWorkflowResult; res != nil && res.Status != nil {
 					c.onSecurityStatusUpdated(res.Status, &nextQueue)
 				}
@@ -1986,18 +1975,17 @@ func (c *Core) emitRuntimeChangedIfNeeded(emit *[]*corev1.Effect, active, remove
 	}
 	sc.lastRuntimeEmitted, sc.lastRuntimeActive, sc.lastRuntimeRemoved = true, active, removed
 	sc.lastRuntimeDeviceID, sc.lastRuntimeServer = deviceID, server
-	*emit = append(*emit, &corev1.Effect{
-		Effect: &corev1.Effect_AccountRuntimeChanged{
-			AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{
-				Active:                active,
-				Removed:               removed,
-				Server:                server,
-				DeviceId:              deviceID,
-				AccountId:             accountID,
-				NeedsRecoveryRotation: needsRotation,
-			},
+	*emit = append(*emit, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_AccountRuntimeChanged{
+		AccountRuntimeChanged: &corev1.AccountRuntimeChangedEffect{
+			Active:                active,
+			Removed:               removed,
+			Server:                server,
+			DeviceId:              deviceID,
+			AccountId:             accountID,
+			NeedsRecoveryRotation: needsRotation,
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) enterReadyAccount(ctx *sync.StepContext, st *corev1.SecurityWorkflowStatus, adopted *corev1.SecurityAccountAdopted) []*corev1.Effect {
@@ -2043,10 +2031,10 @@ func (c *Core) enterReadyAccount(ctx *sync.StepContext, st *corev1.SecurityWorkf
 	}
 	var out []*corev1.Effect
 	if st != nil {
-		out = append(out, &corev1.Effect{Effect: &corev1.Effect_SecurityStatusChanged{SecurityStatusChanged: &corev1.SecurityStatusChangedEffect{Status: st}}})
+		out = append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityStatusChanged{SecurityStatusChanged: &corev1.SecurityStatusChangedEffect{Status: st}}}))
 	}
 	if srv != "" {
-		out = append(out, &corev1.Effect{Effect: &corev1.Effect_PersistLastServer{PersistLastServer: &corev1.PersistLastServerEffect{Server: srv}}})
+		out = append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_PersistLastServer{PersistLastServer: &corev1.PersistLastServerEffect{Server: srv}}}))
 	}
 	c.emitRuntimeChangedIfNeeded(&out, true, false, srv, devID, accID, needsRot)
 	return out
@@ -2128,7 +2116,7 @@ func (c *Core) appendSecurityRender(effects []*corev1.Effect, syncDirty sync.Dir
 		return effects
 	}
 	for _, eff := range effects {
-		if r := eff.GetRender(); r != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			for _, t := range targets {
 				if !slices.Contains(r.Screens, t) {
 					r.Screens = append(r.Screens, t)
@@ -2137,5 +2125,5 @@ func (c *Core) appendSecurityRender(effects []*corev1.Effect, syncDirty sync.Dir
 			return effects
 		}
 	}
-	return append(effects, &corev1.Effect{Effect: &corev1.Effect_Render{Render: &corev1.RenderEffect{Screens: targets}}})
+	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{Render: &corev1.RenderEffect{Screens: targets}}}))
 }

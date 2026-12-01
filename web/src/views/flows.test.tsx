@@ -47,7 +47,7 @@ const saveScope = (scopeKey: string, r?: DemoRemote) => {
   }
   if (r) {
     getCoreHost(r).dispatch(create(CoreEventSchema, {
-      event: { case: "homeSetScope", value: create(HomeSetScopeActionSchema, { scopeKey: scopeKey === ALL ? "" : scopeKey }) },
+      domain: { case: "navigation", value: { event: { case: "homeSetScope", value: create(HomeSetScopeActionSchema, { scopeKey: scopeKey === ALL ? "" : scopeKey }) } } },
     }));
   }
 };
@@ -102,13 +102,13 @@ const pushDemoEvent = (
   if (rs) rs.lastSeq = seq;
   const host = getCoreHost(r);
   host.dispatch(create(CoreEventSchema, {
-    event: {
+    domain: { case: "security", value: { event: {
       case: "seedDemoWorld",
       value: create(SeedDemoWorldEventSchema, {
         sessions: ds ? [demo.demoSessionProto(ds)] : [],
         sessionEvents: [demo.demoSessionEventsProto(sid, [ev], false)],
       }),
-    },
+    } } },
   }));
   demo.changed();
 };
@@ -132,13 +132,13 @@ const pushStoredPrefs = (r: DemoRemote) => {
   const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
   host.dispatch(
     create(CoreEventSchema, {
-      event: {
+      domain: { case: "security", value: { event: {
         case: "seedDemoWorld",
         value: create(SeedDemoWorldEventSchema, {
           rawPrefs: toBinary(ProjectPrefsSchema, stored.prefs),
           prefsRevision: stored.revision,
         }),
-      },
+      } } },
     }),
   );
 };
@@ -1498,12 +1498,12 @@ it("keeps project settings by path, and never stores or reads an approval mode t
   const foo = "/Users/me/Code/foo";
   const shop = "/Users/me/Code/shop";
   const core = getCoreHost(r);
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: foo }) } }));
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, { model: "gpt-6-luna", effort: "max" }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: foo }) } } } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, { model: "gpt-6-luna", effort: "max" }) } } } }));
   expect(core.viewNewSession(foo).config).toMatchObject({ model: "gpt-6-luna", effort: "max" });
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: shop }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: shop }) } } } }));
   expect(core.viewNewSession(shop).config?.model).not.toBe("gpt-6-luna");
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: foo }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: foo }) } } } }));
   expect(core.viewNewSession(foo).config).toMatchObject({ model: "gpt-6-luna", effort: "max" });
   // A mode stored by an earlier version is ignored.
   savedSet(r, foo)!.mode = ApprovalMode.FULL_ACCESS;
@@ -1579,7 +1579,7 @@ it("uses the machine selected for an existing path and excludes its missing Clau
   updateDemoMachine(r, "vps", (m) => { m.meta = meta; });
   act(() => addProject(r, "vps", path));
   const core = getCoreHost(r);
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: path }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: path }) } } } }));
   await vi.waitFor(() => expect(core.viewNewSession(path).config?.machineId).toBe("vps"));
   const vm = core.viewNewSession(path);
   expect(vm.config?.machineId).toBe("vps");
@@ -4016,10 +4016,10 @@ it("holds saved launch settings while a draft is written", async () => {
   const path = "/Users/me/Code/foo";
   await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
   const core = getCoreHost(r);
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: path }) } }));
-  core.dispatch(create(CoreEventSchema, { event: { case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId: "mac" }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: path }) } } } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId: "mac" }) } } } }));
   const before = core.viewNewSession(path).config;
-  core.dispatch(create(CoreEventSchema, { event: { case: "draftSetText", value: create(DraftSetTextActionSchema, { scope: create(DraftScopeSchema, { kind: DraftScopeKind.NEW_SESSION, id: path }), text: "drafting" }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "media", value: { event: { case: "draftSetText", value: create(DraftSetTextActionSchema, { scope: create(DraftScopeSchema, { kind: DraftScopeKind.NEW_SESSION, id: path }), text: "drafting" }) } } } }));
   const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
   stored.revision += 1n;
   const saved = stored.prefs.settings.find(s => s.path === path)!;
@@ -4615,9 +4615,9 @@ it("hands a new session to its chat with the first prompt before its listing arr
   const command = r.machineCommand.bind(r);
   vi.spyOn(r, "machineCommand").mockImplementation((m, cmd, ...rest) => cmd?.case === "createSession"
     ? Promise.resolve(create(CommandResultSchema, { kind: { case: "createSession", value: { session: info } } })) : command(m, cmd, ...rest));
-  core.dispatch(create(CoreEventSchema, { event: { case: "draftSetText", value: create(DraftSetTextActionSchema, { scope: create(DraftScopeSchema, { kind: DraftScopeKind.NEW_SESSION, id: project }), text: "第一句话" }) } }));
+  core.dispatch(create(CoreEventSchema, { domain: { case: "media", value: { event: { case: "draftSetText", value: create(DraftSetTextActionSchema, { scope: create(DraftScopeSchema, { kind: DraftScopeKind.NEW_SESSION, id: project }), text: "第一句话" }) } } } }));
   await act(async () => {
-    core.dispatch(create(CoreEventSchema, { event: { case: "newSessionSubmit", value: create(NewSessionSubmitActionSchema, { projectKey: project, autoModeSupported: true }) } }));
+    core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionSubmit", value: create(NewSessionSubmitActionSchema, { projectKey: project, autoModeSupported: true }) } } } }));
   });
   await vi.waitFor(() => expect(go).toHaveBeenCalledWith("s/new-handoff", true));
   expect(core.viewSession(info.id).header?.found).toBe(true);
@@ -4629,7 +4629,7 @@ it("hands a new session to its chat with the first prompt before its listing arr
   // When session listing arrives later, it merges cleanly without losing the chat or duplicating the first prompt.
   await act(async () => {
     core.dispatch(create(CoreEventSchema, {
-      event: {
+      domain: { case: "security", value: { event: {
         case: "seedDemoWorld",
         value: create(SeedDemoWorldEventSchema, {
           sessions: [
@@ -4640,7 +4640,7 @@ it("hands a new session to its chat with the first prompt before its listing arr
             }),
           ],
         }),
-      },
+      } } },
     }));
   });
   expect(host.querySelectorAll(".ptray-row").length).toBe(1);

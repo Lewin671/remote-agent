@@ -82,28 +82,26 @@ func (e *Engine) maybeRequestEntropy(ctx *StepContext) {
 			return
 		}
 		e.entropyNeedRequested = true
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_RequestEntropy{
-				RequestEntropy: &corev1.RequestEntropyEffect{
-					MinIds:         EntropyRefillCount,
-					MinFloats:      EntropyRefillCount,
-					MinRandomBytes: entropy.RefillBytes,
-				},
+		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
+			RequestEntropy: &corev1.RequestEntropyEffect{
+				MinIds:         EntropyRefillCount,
+				MinFloats:      EntropyRefillCount,
+				MinRandomBytes: entropy.RefillBytes,
 			},
-		})
+		}}),
+		)
 		return
 	}
 	if e.entropy.Avail() > 0 && e.entropy.NeedsRefill() {
 		e.entropyNeedRequested = true
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_RequestEntropy{
-				RequestEntropy: &corev1.RequestEntropyEffect{
-					MinIds:         EntropyRefillCount,
-					MinFloats:      EntropyRefillCount,
-					MinRandomBytes: entropy.RefillBytes,
-				},
+		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
+			RequestEntropy: &corev1.RequestEntropyEffect{
+				MinIds:         EntropyRefillCount,
+				MinFloats:      EntropyRefillCount,
+				MinRandomBytes: entropy.RefillBytes,
 			},
-		})
+		}}),
+		)
 		return
 	}
 	ids, floats := e.entropy.LegacyCounts()
@@ -116,14 +114,13 @@ func (e *Engine) maybeRequestEntropy(ctx *StepContext) {
 	}
 	if needIDs > 0 || needFloats > 0 {
 		e.entropyNeedRequested = true
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_RequestEntropy{
-				RequestEntropy: &corev1.RequestEntropyEffect{
-					MinIds:    needIDs,
-					MinFloats: needFloats,
-				},
+		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
+			RequestEntropy: &corev1.RequestEntropyEffect{
+				MinIds:    needIDs,
+				MinFloats: needFloats,
 			},
-		})
+		}}),
+		)
 	}
 }
 
@@ -180,15 +177,15 @@ func (e *Engine) emitSecurityEffects(ctx *StepContext, effs []*corev1.Effect) {
 		if eff == nil {
 			continue
 		}
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
 			e.scheduleTimer(ctx, st.Kind, st.Key, st.DelayMs)
 			continue
 		}
-		if ct := eff.GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
 			e.cancelTimer(ctx, ct.Kind, ct.Key)
 			continue
 		}
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil {
 			if tu.Cleared {
 				e.cachedToken = ""
 				e.tokenExpiresMs = 0
@@ -1290,11 +1287,10 @@ func (e *Engine) openWireDirectoryBatchTag(
 func (e *Engine) writePrefsCache(stepCtx *StepContext, wire *v1.AccountPrefsObject) {
 	if wire != nil && wire.Revision > 0 {
 		if raw, err := proto.Marshal(wire); err == nil && len(raw) > 0 {
-			stepCtx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_CacheWrite{
-					CacheWrite: &corev1.CacheWriteEffect{Kind: &corev1.CacheWriteEffect_RawWritePrefs{RawWritePrefs: raw}},
-				},
-			})
+			stepCtx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{Kind: &corev1.CacheWriteEffect_RawWritePrefs{RawWritePrefs: raw}},
+			}}),
+			)
 		}
 	}
 }
@@ -1718,24 +1714,22 @@ func (e *Engine) applyListsDecoded(
 	}
 	for _, id := range unlistIDs {
 		delete(e.listed, id)
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_CacheDelete{
-				CacheDelete: &corev1.CacheDeleteEffect{
-					Kind: &corev1.CacheDeleteEffect_UnlistSessionId{UnlistSessionId: id},
-				},
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+			CacheDelete: &corev1.CacheDeleteEffect{
+				Kind: &corev1.CacheDeleteEffect_UnlistSessionId{UnlistSessionId: id},
 			},
-		})
+		}}),
+		)
 	}
 	for id := range e.listed {
 		if !sidSet[id] && !pushedSince(e.sessionPushes, sp, id) {
 			delete(e.listed, id)
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_CacheDelete{
-					CacheDelete: &corev1.CacheDeleteEffect{
-						Kind: &corev1.CacheDeleteEffect_UnlistSessionId{UnlistSessionId: id},
-					},
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+				CacheDelete: &corev1.CacheDeleteEffect{
+					Kind: &corev1.CacheDeleteEffect_UnlistSessionId{UnlistSessionId: id},
 				},
-			})
+			}}),
+			)
 		}
 	}
 

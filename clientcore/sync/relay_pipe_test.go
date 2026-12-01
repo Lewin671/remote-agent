@@ -6,10 +6,10 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
-	"google.golang.org/protobuf/encoding/protowire"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -25,7 +25,7 @@ func mustMarshalStd(t *testing.T, m proto.Message) []byte {
 func findRelayRpcs(effs []*corev1.Effect) []*corev1.RelayRpcEffect {
 	var out []*corev1.RelayRpcEffect
 	for _, eff := range effs {
-		if r := eff.GetRelayRpc(); r != nil {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil {
 			out = append(out, r)
 		}
 	}
@@ -35,7 +35,7 @@ func findRelayRpcs(effs []*corev1.Effect) []*corev1.RelayRpcEffect {
 func findRelayCancels(effs []*corev1.Effect) []uint64 {
 	var out []uint64
 	for _, eff := range effs {
-		if c := eff.GetRelayRpcCancel(); c != nil {
+		if c := eff.GetTransport().GetRelayRpcCancel(); c != nil {
 			out = append(out, c.OpId)
 		}
 	}
@@ -47,18 +47,18 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_000,
 		MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: "acct-1", DeviceId: "dev-1", Server: "https://relay.example.com"},
-		},
+		}}},
 	})
 	_, startRes := e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_000,
 		MonoMs: 1_000,
-		Event:  &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var bootOp uint64
 	for _, eff := range startRes.Effects {
-		if st := eff.GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
 			bootOp = st.OpId
 		}
 	}
@@ -69,17 +69,17 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	_, tokRes := e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_100,
 		MonoMs: 1_100,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:                bootOp,
 				LoginToken:          "tok-1",
 				LoginTokenExpiresMs: 1_000_100 + 3*24*3600_000,
 			},
-		},
+		}}},
 	})
 	var openStream *corev1.OpenStreamEffect
 	for _, eff := range tokRes.Effects {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			openStream = os
 		}
 	}
@@ -101,7 +101,7 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	_, readyRes := e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_100,
 		MonoMs: 1_100,
-		Event:  &corev1.Event_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: openStream.LegId, RawServerFrame: readyRaw}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: openStream.LegId, RawServerFrame: readyRaw}}}},
 	})
 	if !e.serverAhead {
 		t.Fatal("expected serverAhead=true when client clock is >5m ahead of Ready.server_time_ms")
@@ -134,11 +134,11 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_200,
 		MonoMs: 1_200,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES].OpId,
 			RelayEpoch:    "epoch-abc",
 			ResponseBytes: mustMarshalStd(t, &v1.ListMachinesResponse{Machines: []*v1.Machine{{Id: "m1", Online: true}}}),
-		}},
+		}}}},
 	})
 	if e.relayEpoch != "epoch-abc" {
 		t.Fatalf("relayEpoch = %q, want epoch-abc", e.relayEpoch)
@@ -147,11 +147,11 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	_, errRes := e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_250,
 		MonoMs: 1_250,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:              byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES].OpId,
 			ConnectCode:       security.ConnectCodeUnavailable,
 			DiagnosticMessage: "backend down",
-		}},
+		}}}},
 	})
 	cancels := findRelayCancels(errRes.Effects)
 	sessOpID := byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS].OpId
@@ -214,10 +214,10 @@ func TestRelayPipe_ForwardHealthzNotForwardedAndCancel(t *testing.T) {
 	_, fwdStep := e.HandleEvent(&corev1.Event{
 		NowMs:  2_000_050,
 		MonoMs: 2_050,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:       rpcs[0].OpId,
 			RelayEpoch: "ep-42",
-		}},
+		}}}},
 	})
 	fwdRpcs := findRelayRpcs(fwdStep.Effects)
 	if len(fwdRpcs) != 1 || fwdRpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
@@ -246,13 +246,13 @@ func TestRelayPipe_ForwardHealthzNotForwardedAndCancel(t *testing.T) {
 	_, resStep := e.HandleEvent(&corev1.Event{
 		NowMs:  2_000_200,
 		MonoMs: 2_200,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:        fwdRpcs[0].OpId,
 			ConnectCode: security.ConnectCodeUnavailable,
 			ErrorDetails: []*corev1.RpcErrorDetailBytes{
 				{TypeName: "type.googleapis.com/remoteagent.v1.NotForwarded", Value: nfBytes},
 			},
-		}},
+		}}}},
 	})
 	if len(resStep.Settled) != 1 || resStep.Settled[0].Category != outcome.NotSent {
 		t.Fatalf("expected NotSent settled command, got %+v", resStep.Settled)
@@ -294,13 +294,13 @@ func TestRelayPipe_PushRpcAction(t *testing.T) {
 
 	_, step1 := e.HandleEvent(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_PushRpc{PushRpc: &corev1.PushRpcAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_PushRpc{PushRpc: &corev1.PushRpcAction{
 			OpId:      77,
 			SetTarget: true,
 			PushType:  int32(v1.PushType_PUSH_TYPE_FCM),
 			Target:    "fcm-token-123",
 			Kinds:     []v1.NotifyKind{v1.NotifyKind_NOTIFY_KIND_ATTENTION},
-		}},
+		}}}},
 	})
 	rpcs1 := findRelayRpcs(step1.Effects)
 	if len(rpcs1) != 1 || rpcs1[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY {
@@ -309,10 +309,10 @@ func TestRelayPipe_PushRpcAction(t *testing.T) {
 
 	_, step2 := e.HandleEvent(&corev1.Event{
 		NowMs: 1010,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          rpcs1[0].OpId,
 			ResponseBytes: mustMarshalStd(t, &v1.GetPushKeyResponse{PublicKey: "vapid", MachineDiskNotifications: true}),
-		}},
+		}}}},
 	})
 	rpcs2 := findRelayRpcs(step2.Effects)
 	if len(rpcs2) != 1 || rpcs2[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET {
@@ -328,14 +328,14 @@ func TestRelayPipe_PushRpcAction(t *testing.T) {
 
 	_, step3 := e.HandleEvent(&corev1.Event{
 		NowMs: 1020,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          rpcs2[0].OpId,
 			ResponseBytes: mustMarshalStd(t, &v1.SetPushTargetResponse{Enabled: true}),
-		}},
+		}}}},
 	})
 	var pushRes *corev1.PushRpcResultEffect
 	for _, eff := range step3.Effects {
-		if pr := eff.GetPushRpcResult(); pr != nil {
+		if pr := eff.GetTransport().GetPushRpcResult(); pr != nil {
 			pushRes = pr
 		}
 	}
@@ -349,9 +349,9 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	now := int64(2_000_000)
 	e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: "acct-1", DeviceId: "dev-1", Server: "https://relay.example.com"},
-		},
+		}}},
 	})
 	e.secEngine.SetAuthToken("old-tok", now+3*24*3600_000)
 	e.cachedToken = "old-tok"
@@ -361,7 +361,7 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	// Trigger ListDevices via RefreshDevicesAction.
 	_, devRes := e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_100,
-		Event: &corev1.Event_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}}}},
 	})
 	rpcs := findRelayRpcs(devRes.Effects)
 	if len(rpcs) != 1 || rpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES || rpcs[0].AuthToken != "old-tok" {
@@ -371,21 +371,21 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	// Server returns 401 UNAUTHENTICATED: Core clears old-tok and triggers GET_CHALLENGE automatically.
 	_, unauthRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10, MonoMs: 1_110,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:              rpcs[0].OpId,
 				ConnectCode:       security.ConnectCodeUnauthenticated,
 				DiagnosticMessage: "token expired",
 			},
-		},
+		}}},
 	})
 	var chalRpc *corev1.RelayRpcEffect
 	var clearedToken bool
 	for _, eff := range unauthRes.Effects {
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
 			clearedToken = true
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
 			chalRpc = r
 		}
 	}
@@ -396,16 +396,16 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	// Complete GetChallenge -> Sign -> Login -> Core automatically retries LIST_DEVICES with fresh-tok.
 	_, chalRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 20, MonoMs: 1_120,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          chalRpc.OpId,
 				ResponseBytes: mustMarshalStd(t, &v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{9}, 32)}),
 			},
-		},
+		}}},
 	})
 	var signOp uint64
 	for _, eff := range chalRes.Effects {
-		if ks := eff.GetSecurityKeySign(); ks != nil {
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			signOp = ks.OpId
 		}
 	}
@@ -414,13 +414,13 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	}
 	_, signRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 30, MonoMs: 1_130,
-		Event: &corev1.Event_SecurityKeySigned{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
 			SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: signOp, Signature: bytes.Repeat([]byte{7}, 64)},
-		},
+		}}},
 	})
 	var loginRpc *corev1.RelayRpcEffect
 	for _, eff := range signRes.Effects {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
 			loginRpc = r
 		}
 	}
@@ -429,12 +429,12 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	}
 	_, loginRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 40, MonoMs: 1_140,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          loginRpc.OpId,
 				ResponseBytes: mustMarshalStd(t, &v1.LoginResponse{Token: "fresh-tok", ExpiresMs: now + 7*24*3600_000}),
 			},
-		},
+		}}},
 	})
 	retryRpcs := findRelayRpcs(loginRes.Effects)
 	if len(retryRpcs) != 1 || retryRpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES || retryRpcs[0].AuthToken != "fresh-tok" {
@@ -447,9 +447,9 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	now := int64(3_000_000)
 	e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: "acct-1", DeviceId: "dev-1", Server: "https://relay.example.com"},
-		},
+		}}},
 	})
 	e.running = true
 	e.networkAvailable = true
@@ -490,12 +490,12 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	}
 	_, putStep := e.HandleEvent(&corev1.Event{
 		NowMs: now + 5, MonoMs: 1_005,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: getPrefsRpcs[0].OpId,
 			ResponseBytes: mustMarshalStd(t, &v1.GetAccountPrefsResponse{
 				Object: &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 0},
 			}),
-		}},
+		}}}},
 	})
 	// Advance directly into PUT_ACCOUNT_PREFS (if security seal isn't configured, inject active PUT op directly).
 	putRpcs := findRelayRpcs(putStep.Effects)
@@ -526,9 +526,9 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 
 	_, pushStep := e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_010,
-		Event: &corev1.Event_PushRpc{PushRpc: &corev1.PushRpcAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_PushRpc{PushRpc: &corev1.PushRpcAction{
 			OpId: 601, SetTarget: true, PushType: int32(v1.PushType_PUSH_TYPE_FCM), Target: "fcm-stop",
-		}},
+		}}}},
 	})
 	pushOpID := findRelayRpcs(pushStep.Effects)[0].OpId
 
@@ -549,7 +549,7 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	// Dispatch STOP: Forward + PutAccountPrefs must NOT be canceled; Image, Push, and authRetryQueue must synthesize acks!
 	_, stopRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 50, MonoMs: 1_050,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}}}},
 	})
 	canceled := make(map[uint64]bool)
 	for _, cid := range findRelayCancels(stopRes.Effects) {
@@ -567,10 +567,10 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	var gotImgAck bool
 	var gotPush601, gotPush602 *corev1.PushRpcResultEffect
 	for _, eff := range stopRes.Effects {
-		if img := eff.GetSessionImageLoaded(); img != nil && img.OpId == 501 && img.Status == corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR && img.ErrorCode == "canceled" {
+		if img := eff.GetMedia().GetSessionImageLoaded(); img != nil && img.OpId == 501 && img.Status == corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR && img.ErrorCode == "canceled" {
 			gotImgAck = true
 		}
-		if pr := eff.GetPushRpcResult(); pr != nil {
+		if pr := eff.GetTransport().GetPushRpcResult(); pr != nil {
 			if pr.OpId == 601 {
 				gotPush601 = pr
 			} else if pr.OpId == 602 {
@@ -591,12 +591,12 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	// Complete the preserved PutAccountPrefs while stopped: succeeds cleanly without stranding queue.
 	_, putDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 60, MonoMs: 1_060,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: putOpID,
 			ResponseBytes: mustMarshalStd(t, &v1.PutAccountPrefsResponse{
 				Object: &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 2},
 			}),
-		}},
+		}}}},
 	})
 	if len(e.prefsQueue) != 1 || e.prefsQueue[0].Path != "/p2" || e.prefsQueue[0].ActiveOpID != 0 {
 		t.Fatalf("expected /p2 queued and idle while stopped, got %+v", e.prefsQueue)
@@ -607,13 +607,13 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	nfBytes := mustMarshalStd(t, &v1.NotForwarded{AttemptId: findRelayRpcs(ctx.Raw)[0].AttemptHeader, Reason: "machine_offline", RelayEpoch: "ep-1"})
 	_, fwdDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 70, MonoMs: 1_070,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:        fwdOpID,
 			ConnectCode: security.ConnectCodeUnavailable,
 			ErrorDetails: []*corev1.RpcErrorDetailBytes{
 				{TypeName: "type.googleapis.com/remoteagent.v1.NotForwarded", Value: nfBytes},
 			},
-		}},
+		}}}},
 	})
 	if len(fwdDone.Settled) != 1 || fwdDone.Settled[0].Category != outcome.NotSent {
 		t.Fatalf("preserved Forward failed to settle while stopped: %+v", fwdDone.Settled)
@@ -622,7 +622,7 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	// START again: queued /p2 prefs mutation must resume automatically!
 	_, resumeStep := e.HandleEvent(&corev1.Event{
 		NowMs: now + 100, MonoMs: 1_100,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var resumedGet bool
 	for _, r := range findRelayRpcs(resumeStep.Effects) {
@@ -676,7 +676,7 @@ func TestRelayPipe_StopDuringPrefsGetClearsActiveOpAndPreservesHealthzForForward
 	// STOP: must preserve healthz (Forward waiter) and cancel prefsPhaseGet while clearing ActiveOpID.
 	_, stopRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 20, MonoMs: 1_020,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}}}},
 	})
 	canceled := make(map[uint64]bool)
 	for _, cid := range findRelayCancels(stopRes.Effects) {
@@ -695,9 +695,9 @@ func TestRelayPipe_StopDuringPrefsGetClearsActiveOpAndPreservesHealthzForForward
 	// Completing healthz while stopped proceeds to emit Forward!
 	_, hzDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 30, MonoMs: 1_030,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: hzOpID, RelayEpoch: "ep-live",
-		}},
+		}}}},
 	})
 	fwdRpcs := findRelayRpcs(hzDone.Effects)
 	if len(fwdRpcs) != 1 || fwdRpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
@@ -707,7 +707,7 @@ func TestRelayPipe_StopDuringPrefsGetClearsActiveOpAndPreservesHealthzForForward
 	// START resumes prefsQueue[0] GetAccountPrefs!
 	_, startRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 40, MonoMs: 1_040,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var gotPrefsGet bool
 	for _, r := range findRelayRpcs(startRes.Effects) {
@@ -725,9 +725,9 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 	now := int64(4_000_000)
 	e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: "acct-1", DeviceId: "dev-1", Server: "https://relay.example.com"},
-		},
+		}}},
 	})
 	// Engine is explicitly STOPPED (e.running == false) and has no cached token yet.
 	if e.running {
@@ -736,20 +736,20 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 
 	_, step1 := e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_010,
-		Event: &corev1.Event_PushRpc{PushRpc: &corev1.PushRpcAction{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_PushRpc{PushRpc: &corev1.PushRpcAction{
 			OpId:      88,
 			SetTarget: true,
 			PushType:  int32(v1.PushType_PUSH_TYPE_FCM),
 			Target:    "fcm-bg-token",
 			Kinds:     []v1.NotifyKind{v1.NotifyKind_NOTIFY_KIND_ATTENTION},
-		}},
+		}}}},
 	})
 	var bootOp uint64
 	for _, eff := range step1.Effects {
-		if st := eff.GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
 			bootOp = st.OpId
 		}
-		if eff.GetPushRpcResult() != nil {
+		if eff.GetTransport().GetPushRpcResult() != nil {
 			t.Fatalf("background PushRpc must NOT immediately fail while stopped: %+v", eff)
 		}
 	}
@@ -760,9 +760,9 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 	// Hydrate persisted login token -> Core proceeds to GET_PUSH_KEY -> SET_PUSH_TARGET -> PushRpcResult(Ok=true).
 	_, step2 := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10, MonoMs: 1_020,
-		Event: &corev1.Event_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 			OpId: bootOp, Found: true, LoginToken: "bg-tok", LoginTokenExpiresMs: now + 3*24*3600_000,
-		}},
+		}}}},
 	})
 	keyRpcs := findRelayRpcs(step2.Effects)
 	if len(keyRpcs) != 1 || keyRpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY || keyRpcs[0].AuthToken != "bg-tok" {
@@ -770,10 +770,10 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 	}
 	_, step3 := e.HandleEvent(&corev1.Event{
 		NowMs: now + 20, MonoMs: 1_030,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          keyRpcs[0].OpId,
 			ResponseBytes: mustMarshalStd(t, &v1.GetPushKeyResponse{PublicKey: "vapid"}),
-		}},
+		}}}},
 	})
 	setRpcs := findRelayRpcs(step3.Effects)
 	if len(setRpcs) != 1 || setRpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET {
@@ -781,14 +781,14 @@ func TestRelayPipe_BackgroundPushWorksWhileStopped(t *testing.T) {
 	}
 	_, step4 := e.HandleEvent(&corev1.Event{
 		NowMs: now + 30, MonoMs: 1_040,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          setRpcs[0].OpId,
 			ResponseBytes: mustMarshalStd(t, &v1.SetPushTargetResponse{Enabled: true}),
-		}},
+		}}}},
 	})
 	var pushRes *corev1.PushRpcResultEffect
 	for _, eff := range step4.Effects {
-		if pr := eff.GetPushRpcResult(); pr != nil {
+		if pr := eff.GetTransport().GetPushRpcResult(); pr != nil {
 			pushRes = pr
 		}
 	}
@@ -802,9 +802,9 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	now := int64(5_000_000)
 	e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: "acct-1", DeviceId: "dev-1", Server: "https://relay.example.com"},
-		},
+		}}},
 	})
 	e.secEngine.SetAuthToken("tok-old", now+3*24*3600_000)
 	e.cachedToken = "tok-old"
@@ -814,7 +814,7 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	// Emit two concurrent RPCs A (ListDevices) and B (GetImage) using tok-old.
 	_, stepA := e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_100,
-		Event: &corev1.Event_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}}}},
 	})
 	opA := findRelayRpcs(stepA.Effects)[0].OpId
 
@@ -829,35 +829,35 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	// RPC A hits 401 -> refreshes token to tok-new and retries A.
 	_, r401A := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10, MonoMs: 1_110,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: opA, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "expired",
-		}},
+		}}}},
 	})
 	chalRpc := findRelayRpcs(r401A.Effects)[0]
 	_, chalDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 20, MonoMs: 1_120,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: chalRpc.OpId, ResponseBytes: mustMarshalStd(t, &v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{3}, 32)}),
-		}},
+		}}}},
 	})
 	var signOp uint64
 	for _, eff := range chalDone.Effects {
-		if ks := eff.GetSecurityKeySign(); ks != nil {
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			signOp = ks.OpId
 		}
 	}
 	_, signDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 30, MonoMs: 1_130,
-		Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{
 			OpId: signOp, Signature: bytes.Repeat([]byte{4}, 64),
-		}},
+		}}}},
 	})
 	loginRpc := findRelayRpcs(signDone.Effects)[0]
 	_, loginDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 40, MonoMs: 1_140,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: loginRpc.OpId, ResponseBytes: mustMarshalStd(t, &v1.LoginResponse{Token: "tok-new", ExpiresMs: now + 7*24*3600_000}),
-		}},
+		}}}},
 	})
 	if rA := findRelayRpcs(loginDone.Effects); len(rA) != 1 || rA[0].AuthToken != "tok-new" {
 		t.Fatalf("expected RPC A retried with tok-new, got %+v", rA)
@@ -867,12 +867,12 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	// Must IMMEDIATELY retry B with tok-new, with ZERO GetChallenge and ZERO token clears!
 	_, r401B := e.HandleEvent(&corev1.Event{
 		NowMs: now + 50, MonoMs: 1_150,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: opB, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "stale tok-old",
-		}},
+		}}}},
 	})
 	for _, eff := range r401B.Effects {
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
 			t.Fatal("staggered 401 with old token must NOT clear fresh tok-new")
 		}
 	}
@@ -890,9 +890,9 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	now := int64(6_000_000)
 	e.HandleEvent(&corev1.Event{
 		NowMs: now, MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: "acct-1", DeviceId: "dev-1", Server: "https://relay.example.com"},
-		},
+		}}},
 	})
 	e.running = true
 	e.networkAvailable = true
@@ -943,7 +943,7 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	// 4. Start in-flight RefreshDevices (relayRpcDevices).
 	_, devStep := e.HandleEvent(&corev1.Event{
 		NowMs: now + 3, MonoMs: 1_003,
-		Event: &corev1.Event_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}}}},
 	})
 	devRpcs := findRelayRpcs(devStep.Effects)
 	if len(devRpcs) != 1 || devRpcs[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES || e.devicesOpID == 0 {
@@ -962,7 +962,7 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	// STOP: all 5 in-flight sync RPC families must be canceled AND their in-flight flags cleanly cleared!
 	_, stopRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 20, MonoMs: 1_020,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}}}},
 	})
 	if len(findRelayCancels(stopRes.Effects)) < 7 {
 		t.Fatalf("expected cancels for all 7 sync RPCs, got %v", findRelayCancels(stopRes.Effects))
@@ -989,11 +989,11 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	// START again and bring stream Ready -> every single RPC family must be able to re-issue cleanly!
 	_, startRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 50, MonoMs: 1_050,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var legID uint64
 	for _, eff := range startRes.Effects {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
 	}
@@ -1003,7 +1003,7 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	readyRaw := mustMarshalStd(t, &v1.ServerFrame{Kind: &v1.ServerFrame_Ready{Ready: &v1.Ready{ServerTimeMs: now + 55}}})
 	_, readyRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 55, MonoMs: 1_055,
-		Event: &corev1.Event_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: readyRaw}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: readyRaw}}}},
 	})
 	// RefreshBundle AND GetEvents for s1 re-issue cleanly after START+Ready!
 	if e.refreshBundle == nil {
@@ -1053,7 +1053,7 @@ func TestRelayPipe_StopClearsInFlightSyncRpcsSoStartCanRefetch(t *testing.T) {
 	// RefreshDevices works after STOP -> START!
 	_, devStep2 := e.HandleEvent(&corev1.Event{
 		NowMs: now + 62, MonoMs: 1_062,
-		Event: &corev1.Event_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{RefreshDevices: &corev1.RefreshDevicesAction{}}}},
 	})
 	if r := findRelayRpcs(devStep2.Effects); len(r) != 1 || r[0].Method != corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES {
 		t.Fatalf("RefreshDevices failed to re-issue after STOP->START: %+v", r)

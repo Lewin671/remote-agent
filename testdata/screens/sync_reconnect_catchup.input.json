@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -41,9 +50,6 @@
           "r7",
           "r8"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -55,15 +61,17 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -71,36 +79,40 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgdNYWNCb29rSgQIASABYBE="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "2",
-              "machineId": "m1",
-              "rawMeta": "CgJzMRIUL1VzZXJzL21lL0NvZGUvYWxwaGEgA3oMQnVpbGQgd29ya2VyyAEB",
-              "sessionId": "s1",
-              "updatedMs": "1791078000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgdNYWNCb29rSgQIASABYBE="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "2",
+                "machineId": "m1",
+                "rawMeta": "CgJzMRIUL1VzZXJzL21lL0NvZGUvYWxwaGEgA3oMQnVpbGQgd29ya2VyyAEB",
+                "sessionId": "s1",
+                "updatedMs": "1791078000000"
+              }
+            ]
+          }
         }
       }
     },
@@ -108,9 +120,11 @@
       "event": {
         "monoMs": "1100",
         "nowMs": "1791078060050",
-        "sessionWatch": {
-          "sessionId": "s1",
-          "watched": true
+        "session": {
+          "sessionWatch": {
+            "sessionId": "s1",
+            "watched": true
+          }
         }
       }
     },
@@ -118,10 +132,12 @@
       "event": {
         "monoMs": "1300",
         "nowMs": "1791078060100",
-        "streamClosed": {
-          "error": "drop",
-          "errorCode": "unavailable",
-          "legId": "1"
+        "transport": {
+          "streamClosed": {
+            "error": "drop",
+            "errorCode": "unavailable",
+            "legId": "1"
+          }
         }
       },
       "views": [
@@ -137,12 +153,14 @@
     },
     {
       "event": {
+        "lifecycle": {
+          "timerFired": {
+            "kind": "TIMER_KIND_LINK_GRACE",
+            "timerId": "2"
+          }
+        },
         "monoMs": "11500",
-        "nowMs": "1791078070200",
-        "timerFired": {
-          "kind": "TIMER_KIND_LINK_GRACE",
-          "timerId": "2"
-        }
+        "nowMs": "1791078070200"
       },
       "views": [
         {
@@ -157,21 +175,25 @@
     },
     {
       "event": {
+        "lifecycle": {
+          "timerFired": {
+            "kind": "TIMER_KIND_RECONNECT",
+            "timerId": "3"
+          }
+        },
         "monoMs": "12300",
-        "nowMs": "1791078071000",
-        "timerFired": {
-          "kind": "TIMER_KIND_RECONNECT",
-          "timerId": "3"
-        }
+        "nowMs": "1791078071000"
       }
     },
     {
       "event": {
         "monoMs": "12320",
         "nowMs": "1791078071020",
-        "streamReady": {
-          "legId": "2",
-          "serverTimeMs": "1791078071020"
+        "transport": {
+          "streamReady": {
+            "legId": "2",
+            "serverTimeMs": "1791078071020"
+          }
         }
       }
     },
@@ -179,27 +201,29 @@
       "event": {
         "monoMs": "12330",
         "nowMs": "1791078071030",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgdNYWNCb29rSgQIASABYBE="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "3",
-              "machineId": "m1",
-              "rawMeta": "CgJzMRIUL1VzZXJzL21lL0NvZGUvYWxwaGEgA3oMQnVpbGQgd29ya2VyyAEB",
-              "sessionId": "s1",
-              "updatedMs": "1791078071000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgdNYWNCb29rSgQIASABYBE="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "3",
+                "machineId": "m1",
+                "rawMeta": "CgJzMRIUL1VzZXJzL21lL0NvZGUvYWxwaGEgA3oMQnVpbGQgd29ya2VyyAEB",
+                "sessionId": "s1",
+                "updatedMs": "1791078071000"
+              }
+            ]
+          }
         }
       },
       "views": [

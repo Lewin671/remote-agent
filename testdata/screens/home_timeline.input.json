@@ -2,24 +2,26 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            },
-            {
-              "month": 9,
-              "startMs": "1788220800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              },
+              {
+                "month": 9,
+                "startMs": "1788220800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -27,13 +29,21 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START",
+            "scopeHmacKey": "c2NvcGUtbWFjLWtleS10ZXN0"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -46,10 +56,6 @@
           "r7",
           "r8"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START",
-          "scopeHmacKey": "c2NvcGUtbWFjLWtleS10ZXN0"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -61,15 +67,17 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -77,82 +85,88 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgdNYWNCb29rSgQIASABYBFqGAoUL1VzZXJzL21lL0NvZGUvYWxwaGEQAmoXChMvVXNlcnMvbWUvQ29kZS9iZXRhEAE="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "5",
-              "machineId": "m1",
-              "rawCheckpoint": "EigIBZIBIwoEYXAtMRIEQmFzaCINZ28gdGVzdCAuLy4uLjIGCKTehtYGMAE=",
-              "rawMeta": "CgZzLWFwcHISFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAN6CVJ1biB0ZXN0c4IBFVJ1bm5pbmcgZ28gdGVzdCAuLy4uLsgBAQ==",
-              "sessionId": "s-appr",
-              "updatedMs": "1791078000000"
-            },
-            {
-              "lastSeq": "3",
-              "machineId": "m1",
-              "rawCheckpoint": "EhsIA8IBFgoUUmVmYWN0b3Igc3luYyBlbmdpbmUYAzAB",
-              "rawMeta": "CgZzLXBsYW4SEy9Vc2Vycy9tZS9Db2RlL2JldGEgA3oOUmVmYWN0b3IgY2FjaGWCARZEcmFmdGluZyByZWZhY3RvciBwbGFuyAEC",
-              "sessionId": "s-plan",
-              "updatedMs": "1791077900000"
-            },
-            {
-              "lastSeq": "2",
-              "machineId": "m1",
-              "rawMeta": "CgVzLXJ1bhIUL1VzZXJzL21lL0NvZGUvYWxwaGEgA3oKQ2hlY2sgbGludIIBEUxpbnRpbmcgd29ya3NwYWNlyAEB",
-              "sessionId": "s-run",
-              "updatedMs": "1791077800000"
-            },
-            {
-              "listedEndedMs": "1791060000000",
-              "machineId": "m1",
-              "rawMeta": "CgdzLXRvZGF5EhQvVXNlcnMvbWUvQ29kZS9hbHBoYSAFeg5GaXggdGVzdCB0b2RhecgBAfIBBgig0IXWBg==",
-              "sessionId": "s-today",
-              "updatedMs": "1791060000000"
-            },
-            {
-              "listedEndedMs": "1790970000000",
-              "machineId": "m1",
-              "rawMeta": "CgZzLXllc3QSEy9Vc2Vycy9tZS9Db2RlL2JldGEgBXoRWWVzdGVyZGF5IGNsZWFudXDIAQLyAQYIkJGA1gY=",
-              "sessionId": "s-yest",
-              "updatedMs": "1790970000000"
-            },
-            {
-              "listedEndedMs": "1789000000000",
-              "machineId": "m1",
-              "rawMeta": "CgZzLXNlcHQSFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAV6DlNlcHRlbWJlciB0ZXN0yAEB8gEGCMDyh9UG",
-              "sessionId": "s-sept",
-              "updatedMs": "1789000000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgdNYWNCb29rSgQIASABYBFqGAoUL1VzZXJzL21lL0NvZGUvYWxwaGEQAmoXChMvVXNlcnMvbWUvQ29kZS9iZXRhEAE="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "5",
+                "machineId": "m1",
+                "rawCheckpoint": "EigIBZIBIwoEYXAtMRIEQmFzaCINZ28gdGVzdCAuLy4uLjIGCKTehtYGMAE=",
+                "rawMeta": "CgZzLWFwcHISFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAN6CVJ1biB0ZXN0c4IBFVJ1bm5pbmcgZ28gdGVzdCAuLy4uLsgBAQ==",
+                "sessionId": "s-appr",
+                "updatedMs": "1791078000000"
+              },
+              {
+                "lastSeq": "3",
+                "machineId": "m1",
+                "rawCheckpoint": "EhsIA8IBFgoUUmVmYWN0b3Igc3luYyBlbmdpbmUYAzAB",
+                "rawMeta": "CgZzLXBsYW4SEy9Vc2Vycy9tZS9Db2RlL2JldGEgA3oOUmVmYWN0b3IgY2FjaGWCARZEcmFmdGluZyByZWZhY3RvciBwbGFuyAEC",
+                "sessionId": "s-plan",
+                "updatedMs": "1791077900000"
+              },
+              {
+                "lastSeq": "2",
+                "machineId": "m1",
+                "rawMeta": "CgVzLXJ1bhIUL1VzZXJzL21lL0NvZGUvYWxwaGEgA3oKQ2hlY2sgbGludIIBEUxpbnRpbmcgd29ya3NwYWNlyAEB",
+                "sessionId": "s-run",
+                "updatedMs": "1791077800000"
+              },
+              {
+                "listedEndedMs": "1791060000000",
+                "machineId": "m1",
+                "rawMeta": "CgdzLXRvZGF5EhQvVXNlcnMvbWUvQ29kZS9hbHBoYSAFeg5GaXggdGVzdCB0b2RhecgBAfIBBgig0IXWBg==",
+                "sessionId": "s-today",
+                "updatedMs": "1791060000000"
+              },
+              {
+                "listedEndedMs": "1790970000000",
+                "machineId": "m1",
+                "rawMeta": "CgZzLXllc3QSEy9Vc2Vycy9tZS9Db2RlL2JldGEgBXoRWWVzdGVyZGF5IGNsZWFudXDIAQLyAQYIkJGA1gY=",
+                "sessionId": "s-yest",
+                "updatedMs": "1790970000000"
+              },
+              {
+                "listedEndedMs": "1789000000000",
+                "machineId": "m1",
+                "rawMeta": "CgZzLXNlcHQSFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAV6DlNlcHRlbWJlciB0ZXN0yAEB8gEGCMDyh9UG",
+                "sessionId": "s-sept",
+                "updatedMs": "1789000000000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "prefsRevision": "1",
-          "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480"
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "1",
+            "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480"
+          }
         }
       },
       "views": [
@@ -168,8 +182,10 @@
     },
     {
       "event": {
-        "homeSetScope": {
-          "scopeKey": "/Users/me/Code/alpha"
+        "navigation": {
+          "homeSetScope": {
+            "scopeKey": "/Users/me/Code/alpha"
+          }
         },
         "nowMs": "1791078060060"
       },
@@ -186,8 +202,10 @@
     },
     {
       "event": {
-        "homeSetFilter": {
-          "query": "test"
+        "navigation": {
+          "homeSetFilter": {
+            "query": "test"
+          }
         },
         "nowMs": "1791078060070"
       },

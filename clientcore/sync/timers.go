@@ -12,29 +12,27 @@ func (e *Engine) scheduleTimer(ctx *StepContext, kind corev1.TimerKind, key stri
 	tk := timerKey{kind: kind, key: key}
 	if prev, ok := e.timers[tk]; ok {
 		delete(e.timers, tk)
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_CancelTimer{
-				CancelTimer: &corev1.CancelTimerEffect{
-					TimerId: prev.id,
-					Kind:    prev.kind,
-					Key:     prev.key,
-				},
+		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_CancelTimer{
+			CancelTimer: &corev1.CancelTimerEffect{
+				TimerId: prev.id,
+				Kind:    prev.kind,
+				Key:     prev.key,
 			},
-		})
+		}}),
+		)
 	}
 	e.nextTimerSeq++
 	id := e.nextTimerSeq
 	e.timers[tk] = timerEntry{id: id, kind: kind, key: key}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_ScheduleTimer{
-			ScheduleTimer: &corev1.ScheduleTimerEffect{
-				TimerId: id,
-				Kind:    kind,
-				Key:     key,
-				DelayMs: delayMs,
-			},
+	ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_ScheduleTimer{
+		ScheduleTimer: &corev1.ScheduleTimerEffect{
+			TimerId: id,
+			Kind:    kind,
+			Key:     key,
+			DelayMs: delayMs,
 		},
-	})
+	}}),
+	)
 	return id
 }
 
@@ -45,30 +43,28 @@ func (e *Engine) cancelTimer(ctx *StepContext, kind corev1.TimerKind, key string
 		return
 	}
 	delete(e.timers, tk)
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CancelTimer{
-			CancelTimer: &corev1.CancelTimerEffect{
-				TimerId: prev.id,
-				Kind:    prev.kind,
-				Key:     prev.key,
-			},
+	ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_CancelTimer{
+		CancelTimer: &corev1.CancelTimerEffect{
+			TimerId: prev.id,
+			Kind:    prev.kind,
+			Key:     prev.key,
 		},
-	})
+	}}),
+	)
 }
 
 func (e *Engine) cancelAllTimers(ctx *StepContext) {
 	e.clearDirectTimerTracking()
 	for tk, entry := range e.timers {
 		delete(e.timers, tk)
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_CancelTimer{
-				CancelTimer: &corev1.CancelTimerEffect{
-					TimerId: entry.id,
-					Kind:    entry.kind,
-					Key:     entry.key,
-				},
+		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_CancelTimer{
+			CancelTimer: &corev1.CancelTimerEffect{
+				TimerId: entry.id,
+				Kind:    entry.kind,
+				Key:     entry.key,
 			},
-		})
+		}}),
+		)
 	}
 }
 

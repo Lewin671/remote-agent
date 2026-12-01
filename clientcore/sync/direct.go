@@ -369,13 +369,12 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 	for _, raw := range effs {
 		switch eff := raw.(type) {
 		case transport.CoordNeedEntropy:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_RequestEntropy{
-					RequestEntropy: &corev1.RequestEntropyEffect{
-						MinRandomBytes: int32(eff.MinRandomBytes),
-					},
+			ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
+				RequestEntropy: &corev1.RequestEntropyEffect{
+					MinRandomBytes: int32(eff.MinRandomBytes),
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordChanged:
 			changedReady := false
@@ -400,14 +399,13 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 
 		case transport.CoordPersistEnabled:
 			e.directPrefs[eff.MachineID] = eff.Enabled
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPreference{
-					DirectPreference: &corev1.DirectPreferenceEffect{
-						MachineId: eff.MachineID,
-						Enabled:   eff.Enabled,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPreference{
+				DirectPreference: &corev1.DirectPreferenceEffect{
+					MachineId: eff.MachineID,
+					Enabled:   eff.Enabled,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordAuthorize:
 			e.requestSyncSecurity(ctx, true)
@@ -429,130 +427,119 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			}
 
 		case transport.CoordSignalSend:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectSignalSend{
-					DirectSignalSend: &corev1.DirectSignalSendEffect{
-						ToDevice:   eff.ToDevice,
-						FrameClass: eff.FrameClass,
-						FrameId:    eff.FrameID,
-						Sealed:     eff.Sealed,
-						DeadlineMs: eff.DeadlineMs,
-						Critical:   eff.Critical,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectSignalSend{
+				DirectSignalSend: &corev1.DirectSignalSendEffect{
+					ToDevice:   eff.ToDevice,
+					FrameClass: eff.FrameClass,
+					FrameId:    eff.FrameID,
+					Sealed:     eff.Sealed,
+					DeadlineMs: eff.DeadlineMs,
+					Critical:   eff.Critical,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcCreate:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcCreate{
-					DirectPcCreate: &corev1.DirectPcCreateEffect{
-						RoundId:     uint64(eff.RoundID),
-						MachineId:   eff.MachineID,
-						PcId:        eff.PCID,
-						Use:         uint32(eff.Use),
-						Generation:  eff.Generation,
-						StunServers: eff.STUN,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcCreate{
+				DirectPcCreate: &corev1.DirectPcCreateEffect{
+					RoundId:     uint64(eff.RoundID),
+					MachineId:   eff.MachineID,
+					PcId:        eff.PCID,
+					Use:         uint32(eff.Use),
+					Generation:  eff.Generation,
+					StunServers: eff.STUN,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcDescribe:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcDescribe{
-					DirectPcDescribe: &corev1.DirectPcDescribeEffect{
-						PcId:       eff.PCID,
-						Offer:      eff.Offer,
-						IceRestart: eff.ICERestart,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcDescribe{
+				DirectPcDescribe: &corev1.DirectPcDescribeEffect{
+					PcId:       eff.PCID,
+					Offer:      eff.Offer,
+					IceRestart: eff.ICERestart,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcSetRemote:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcSetRemote{
-					DirectPcSetRemote: &corev1.DirectPcSetRemoteEffect{
-						PcId:  eff.PCID,
-						Sdp:   eff.SDP,
-						Offer: eff.Offer,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcSetRemote{
+				DirectPcSetRemote: &corev1.DirectPcSetRemoteEffect{
+					PcId:  eff.PCID,
+					Sdp:   eff.SDP,
+					Offer: eff.Offer,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcAddCandidates:
 			cands := make([]*corev1.DirectIceCandidate, 0, len(eff.Candidates))
 			for _, cand := range eff.Candidates {
 				cands = append(cands, toProtoCandidate(cand))
 			}
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcAddCandidates{
-					DirectPcAddCandidates: &corev1.DirectPcAddCandidatesEffect{
-						PcId:            eff.PCID,
-						Candidates:      cands,
-						EndOfCandidates: eff.End,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcAddCandidates{
+				DirectPcAddCandidates: &corev1.DirectPcAddCandidatesEffect{
+					PcId:            eff.PCID,
+					Candidates:      cands,
+					EndOfCandidates: eff.End,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcConfirm:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcConfirm{
-					DirectPcConfirm: &corev1.DirectPcConfirmEffect{
-						PcId:      eff.PCID,
-						MachineId: eff.MachineID,
-						Use:       uint32(eff.Use),
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcConfirm{
+				DirectPcConfirm: &corev1.DirectPcConfirmEffect{
+					PcId:      eff.PCID,
+					MachineId: eff.MachineID,
+					Use:       uint32(eff.Use),
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcClose:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcClose{
-					DirectPcClose: &corev1.DirectPcCloseEffect{
-						PcId:   eff.PCID,
-						Reason: eff.Reason,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcClose{
+				DirectPcClose: &corev1.DirectPcCloseEffect{
+					PcId:   eff.PCID,
+					Reason: eff.Reason,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordDcReadStats:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectDcReadStats{
-					DirectDcReadStats: &corev1.DirectDcReadStatsEffect{
-						PcId: eff.PCID,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectDcReadStats{
+				DirectDcReadStats: &corev1.DirectDcReadStatsEffect{
+					PcId: eff.PCID,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordPcSendProbe:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectPcSendProbe{
-					DirectPcSendProbe: &corev1.DirectPcSendProbeEffect{
-						PcId: eff.PCID,
-						Raw:  eff.Raw,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcSendProbe{
+				DirectPcSendProbe: &corev1.DirectPcSendProbeEffect{
+					PcId: eff.PCID,
+					Raw:  eff.Raw,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordTerminalOpen:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_TerminalReopen{
-					TerminalReopen: &corev1.TerminalReopenEffect{
-						TerminalId: eff.TerminalID,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalReopen{
+				TerminalReopen: &corev1.TerminalReopenEffect{
+					TerminalId: eff.TerminalID,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordTerminalSend:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_TerminalDirectSend{
-					TerminalDirectSend: &corev1.TerminalDirectSendEffect{
-						StreamId:       eff.StreamID,
-						SendRelay:      eff.SendRelay,
-						DirectPcId:     eff.DirectPCID,
-						SealedEnvelope: eff.SealedEnvelope,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalDirectSend{
+				TerminalDirectSend: &corev1.TerminalDirectSendEffect{
+					StreamId:       eff.StreamID,
+					SendRelay:      eff.SendRelay,
+					DirectPcId:     eff.DirectPCID,
+					SealedEnvelope: eff.SealedEnvelope,
 				},
-			})
+			}}),
+			)
 
 		case transport.CoordTerminalDeliver:
 			e.handleTerminalCoordDeliver(ctx, eff)
@@ -564,14 +551,13 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			e.handleTerminalCoordState(ctx, eff)
 
 		case transport.CoordRetryNowResult:
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_DirectRetryNowResult{
-					DirectRetryNowResult: &corev1.DirectRetryNowResultEffect{
-						MachineId: eff.MachineID,
-						Started:   eff.Started,
-					},
+			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectRetryNowResult{
+				DirectRetryNowResult: &corev1.DirectRetryNowResultEffect{
+					MachineId: eff.MachineID,
+					Started:   eff.Started,
 				},
-			})
+			}}),
+			)
 		}
 	}
 	e.syncDirectTimers(ctx)

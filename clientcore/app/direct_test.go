@@ -26,21 +26,21 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 		NowMs:     now,
 		MonoMs:    now,
 		RandomIds: []string{"r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"},
-		Event: &corev1.Event_TransportConfig{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
 			TransportConfig: &corev1.TransportConfigEvent{
 				Supported:       true,
 				Account:         acct,
 				ProtocolVersion: 17,
 				PlatformAgent:   "TestBrowser/1.0",
 			},
-		},
+		}}},
 	})
 
 	// Seed machine & session so MachineSettings and Session views build cleanly.
 	_, _ = c.m.sync.HandleEvent(&corev1.Event{
 		NowMs:  now,
 		MonoMs: now,
-		Event:  &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	// Seed world machine and session directly via ListsFetched isn't needed for DirectDiagnostics screen;
 	// verify DirectDiagnosticsScreen builds localized checks and report lines via View().
@@ -67,16 +67,16 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 	batch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 100,
 		MonoMs: now + 100,
-		Event: &corev1.Event_UpdateDirectPreference{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
 			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: "m-1", Enabled: false},
-		},
+		}}},
 	})
 	var sawPrefEff, sawDiagRender bool
 	for _, eff := range batch.GetEffects() {
-		if dp := eff.GetDirectPreference(); dp != nil && dp.MachineId == "m-1" && !dp.Enabled {
+		if dp := eff.GetTransport().GetDirectPreference(); dp != nil && dp.MachineId == "m-1" && !dp.Enabled {
 			sawPrefEff = true
 		}
-		if r := eff.GetRender(); r != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			for _, tgt := range r.Screens {
 				if tgt == corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS {
 					sawDiagRender = true

@@ -47,35 +47,35 @@ sealed interface CoreHostTransportOps {
         val act = SyncLifecycleAction.newBuilder().setKind(kind)
         if (homeScopeToken.isNotEmpty()) act.setHomeScopeToken(homeScopeToken)
         if (scopeHmacKey != null && scopeHmacKey.isNotEmpty()) act.setScopeHmacKey(ByteString.copyFrom(scopeHmacKey))
-        setSyncLifecycle(act)
+        setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(act))
     }
 
     fun networkChanged(available: Boolean, signature: String) =
-        host.send { setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(available).setSignature(signature)) }
+        host.send { setLifecycle(LifecycleEvent.newBuilder().setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(available).setSignature(signature))) }
 
     fun setUiLocale(uiLocale: String) =
-        host.send { setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(uiLocale)) }
+        host.send { setLifecycle(LifecycleEvent.newBuilder().setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(uiLocale))) }
 
     fun dispatchStreamRawFrame(legId: Long, raw: ByteArray) = host.send {
-        setStreamRawFrame(
+        setTransport(TransportEvent.newBuilder().setStreamRawFrame(
             StreamRawFrameEvent.newBuilder()
                 .setLegId(legId)
                 .setRawServerFrame(ByteString.copyFrom(raw)),
-        )
+        ))
     }
 
     fun terminalOpen(opId: Long, sessionId: String, machineId: String = "", terminalId: String = "") = host.send {
-        setTerminalOpen(
+        setTransport(TransportEvent.newBuilder().setTerminalOpen(
             TerminalOpenAction.newBuilder()
                 .setOpId(opId)
                 .setSessionId(sessionId)
                 .setMachineId(machineId)
                 .setTerminalId(terminalId),
-        )
+        ))
     }
 
     fun terminalClose(streamId: String, opId: Long = 0L) = host.send {
-        setTerminalClose(TerminalCloseAction.newBuilder().setStreamId(streamId).setOpId(opId))
+        setTransport(TransportEvent.newBuilder().setTerminalClose(TerminalCloseAction.newBuilder().setStreamId(streamId).setOpId(opId)))
     }
 
     fun terminalSocket(
@@ -86,7 +86,7 @@ sealed interface CoreHostTransportOps {
         policyViolation: Boolean = false,
         error: String = "",
     ) = host.send {
-        setTerminalSocket(
+        setTransport(TransportEvent.newBuilder().setTerminalSocket(
             TerminalSocketEvent.newBuilder()
                 .setStreamId(streamId)
                 .setLegId(ByteString.copyFrom(legId))
@@ -94,36 +94,36 @@ sealed interface CoreHostTransportOps {
                 .setClosed(closed)
                 .setPolicyViolation(policyViolation)
                 .setError(error),
-        )
+        ))
     }
 
     fun terminalInboundBytes(streamId: String, rawEnvelope: ByteArray, fromDirect: Boolean = false, pcId: Long = 0L) = host.send {
-        setTerminalInboundBytes(
+        setTransport(TransportEvent.newBuilder().setTerminalInboundBytes(
             TerminalInboundBytesEvent.newBuilder()
                 .setStreamId(streamId)
                 .setRawEnvelope(ByteString.copyFrom(rawEnvelope))
                 .setFromDirect(fromDirect)
                 .setPcId(pcId),
-        )
+        ))
     }
 
     fun terminalInput(block: TerminalInputAction.Builder.() -> Unit) = host.send {
-        setTerminalInput(TerminalInputAction.newBuilder().apply(block))
+        setTransport(TransportEvent.newBuilder().setTerminalInput(TerminalInputAction.newBuilder().apply(block)))
     }
 
     fun terminalConfirmRebuild(streamId: String) = host.send {
-        setTerminalConfirmRebuild(TerminalConfirmRebuildAction.newBuilder().setStreamId(streamId))
+        setTransport(TransportEvent.newBuilder().setTerminalConfirmRebuild(TerminalConfirmRebuildAction.newBuilder().setStreamId(streamId)))
     }
 
     fun sendTerminalStream(terminalId: String, kind: TerminalStreamEventKind, opened: Boolean) {
         if (terminalId.isEmpty() || host.closed.get()) return
         host.send {
-            setTerminalStream(
+            setTransport(TransportEvent.newBuilder().setTerminalStream(
                 TerminalStreamEvent.newBuilder()
                     .setTerminalId(terminalId)
                     .setKind(kind)
                     .setOpened(opened),
-            )
+            ))
         }
     }
 
@@ -146,7 +146,7 @@ sealed interface CoreHostTransportOps {
             .setTerminalId(terminalId)
             .setKind(kind)
         if (rawPage != null && rawPage.isNotEmpty()) b.setRawPage(ByteString.copyFrom(rawPage))
-        host.dispatch(CoreEvent.newBuilder().setTerminalHistory(b).build(), onProcessed)
+        host.dispatch(CoreEvent.newBuilder().setTransport(TransportEvent.newBuilder().setTerminalHistory(b)).build(), onProcessed)
     }
 
     fun onTerminalHistorySendRequest(
@@ -172,12 +172,12 @@ sealed interface CoreHostTransportOps {
             host.machineStatusId = machineId
         }
         host.sendOnWorker {
-            setMachineStatusWatch(
+            setSettings(SettingsEvent.newBuilder().setMachineStatusWatch(
                 MachineStatusWatchEvent.newBuilder()
                     .setMachineId(machineId)
                     .setVisible(visible)
                     .setMode(mode),
-            )
+            ))
         }
         if (visible && mode == MachinePollMode.MACHINE_POLL_MODE_LIVE && machineId.isNotEmpty()) {
             host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_MACHINE_STATUS)
@@ -185,45 +185,45 @@ sealed interface CoreHostTransportOps {
     }
 
     fun retryMachineStatus(machineId: String) =
-        host.send { setMachineStatusRetry(MachineStatusRetryEvent.newBuilder().setMachineId(machineId)) }
+        host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusRetry(MachineStatusRetryEvent.newBuilder().setMachineId(machineId))) }
 
     fun selectMachineStatusTab(machineId: String, tab: MachineUsageTab) =
-        host.send { setMachineStatusTab(MachineStatusTabEvent.newBuilder().setMachineId(machineId).setTab(tab)) }
+        host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusTab(MachineStatusTabEvent.newBuilder().setMachineId(machineId).setTab(tab))) }
 
     fun scrubMachineStatus(machineId: String, kind: MachineChartKind, pointIndex: Int = 0, clear: Boolean = false) = host.send {
-        setMachineStatusScrub(
+        setSettings(SettingsEvent.newBuilder().setMachineStatusScrub(
             MachineStatusScrubEvent.newBuilder()
                 .setMachineId(machineId)
                 .setKind(kind)
                 .setPointIndex(pointIndex)
                 .setClear(clear),
-        )
+        ))
     }
 
     fun prepareCleanupSession(machineId: String) =
-        host.send { setMachineStatusCleanup(MachineStatusCleanupEvent.newBuilder().setMachineId(machineId)) }
+        host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusCleanup(MachineStatusCleanupEvent.newBuilder().setMachineId(machineId))) }
 
     fun openMachineSettings(machineId: String) = host.dispatchAction {
         host.machineSettingsId = machineId
-        host.sendOnWorker { setMachineSettingsOpen(MachineSettingsOpenEvent.newBuilder().setMachineId(machineId)) }
+        host.sendOnWorker { setSettings(SettingsEvent.newBuilder().setMachineSettingsOpen(MachineSettingsOpenEvent.newBuilder().setMachineId(machineId))) }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_MACHINE_SETTINGS)
     }
 
     fun toggleMachineAgent(machineId: String, agent: Agent, enabled: Boolean) = host.send {
-        setToggleMachineAgent(
+        setSettings(SettingsEvent.newBuilder().setToggleMachineAgent(
             ToggleMachineAgentEvent.newBuilder()
                 .setMachineId(machineId)
                 .setAgent(agent)
                 .setEnabled(enabled),
-        )
+        ))
     }
 
     fun selectMachineSettingsAgent(machineId: String, agent: Agent) = host.send {
-        setMachineSettingsSelectAgent(
+        setSettings(SettingsEvent.newBuilder().setMachineSettingsSelectAgent(
             MachineSettingsSelectAgentEvent.newBuilder()
                 .setMachineId(machineId)
                 .setAgent(agent),
-        )
+        ))
     }
 
     fun updateMachineAgentDefaults(
@@ -239,7 +239,7 @@ sealed interface CoreHostTransportOps {
         model?.let { b.setModel(it) }
         effort?.let { b.setEffort(it) }
         mode?.let { b.setMode(it) }
-        setUpdateMachineAgentDefaults(b)
+        setSettings(SettingsEvent.newBuilder().setUpdateMachineAgentDefaults(b))
     }
 
     fun updateMachineDaemonSettings(
@@ -254,41 +254,41 @@ sealed interface CoreHostTransportOps {
         idleCloseMinutes?.let { b.setIdleCloseMinutes(it) }
         imageUploadQuotaBytes?.let { b.setImageUploadQuotaBytes(it) }
         if (cleanImages) b.setCleanImages(true)
-        setUpdateMachineDaemonSettings(b)
+        setSettings(SettingsEvent.newBuilder().setUpdateMachineDaemonSettings(b))
     }
 
     fun reportConnCheckStatus(serverState: ConnProbeState, latencyMs: Int = 0, lastFailure: String = "") = host.send {
-        setConnCheckStatus(
+        setSettings(SettingsEvent.newBuilder().setConnCheckStatus(
             ConnCheckStatusEvent.newBuilder()
                 .setServerState(serverState)
                 .setLatencyMs(latencyMs)
                 .setLastFailure(lastFailure),
-        )
+        ))
     }
 
     fun startConnCheck() = host.send {
-        setConnCheckStart(ConnCheckStartEvent.getDefaultInstance())
+        setSettings(SettingsEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance()))
     }
 
     fun stopConnCheck() = host.send {
-        setConnCheckStop(ConnCheckStopEvent.getDefaultInstance())
+        setSettings(SettingsEvent.newBuilder().setConnCheckStop(ConnCheckStopEvent.getDefaultInstance()))
     }
 
     // --- WebRTC Direct Transport Actions ---
 
     fun updateDirectPreference(machineId: String, enabled: Boolean) = host.send {
-        setUpdateDirectPreference(
+        setSettings(SettingsEvent.newBuilder().setUpdateDirectPreference(
             UpdateDirectPreferenceEvent.newBuilder()
                 .setMachineId(machineId)
                 .setEnabled(enabled),
-        )
+        ))
     }
 
     fun openDirectDiagnostics(machineId: String) = host.dispatchAction {
         host.directDiagnosticsId = machineId
         if (machineId.isNotEmpty()) {
             host.sendOnWorker {
-                setDirectRefreshDiagnostics(DirectRefreshDiagnosticsAction.newBuilder().setMachineId(machineId))
+                setTransport(TransportEvent.newBuilder().setDirectRefreshDiagnostics(DirectRefreshDiagnosticsAction.newBuilder().setMachineId(machineId)))
             }
             host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_DIRECT_DIAGNOSTICS)
         }
@@ -303,7 +303,7 @@ sealed interface CoreHostTransportOps {
         host.dispatchAction {
             host.directDiagnosticsId = machineId
             host.sendOnWorker {
-                setDirectRefreshDiagnostics(DirectRefreshDiagnosticsAction.newBuilder().setMachineId(machineId))
+                setTransport(TransportEvent.newBuilder().setDirectRefreshDiagnostics(DirectRefreshDiagnosticsAction.newBuilder().setMachineId(machineId)))
             }
             host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_DIRECT_DIAGNOSTICS)
         }
@@ -315,7 +315,7 @@ sealed interface CoreHostTransportOps {
         synchronized(host.retryNowWaiters) {
             host.retryNowWaiters.getOrPut(machineId) { ArrayList() }.add(waiter)
         }
-        host.send { setDirectRetryNow(DirectRetryNowAction.newBuilder().setMachineId(machineId)) }
+        host.send { setTransport(TransportEvent.newBuilder().setDirectRetryNow(DirectRetryNowAction.newBuilder().setMachineId(machineId))) }
         return try {
             waiter.await()
         } catch (e: CancellationException) {
@@ -335,7 +335,7 @@ sealed interface CoreHostTransportOps {
         configuredStun: String,
         platformAgent: String = "android",
     ) = host.send {
-        setTransportConfig(
+        setTransport(TransportEvent.newBuilder().setTransportConfig(
             TransportConfigEvent.newBuilder()
                 .setSupported(supported)
                 .setAccount(account)
@@ -343,7 +343,7 @@ sealed interface CoreHostTransportOps {
                 .setServerHost(serverHost)
                 .setConfiguredStun(configuredStun)
                 .setPlatformAgent(platformAgent),
-        )
+        ))
     }
 
     fun sendDirectPreferencesLoaded(entries: Map<String, Boolean>) = host.send {
@@ -351,23 +351,23 @@ sealed interface CoreHostTransportOps {
         for ((id, enabled) in entries) {
             b.addEntries(DirectPreferenceEntry.newBuilder().setMachineId(id).setEnabled(enabled))
         }
-        setDirectPreferencesLoaded(b)
+        setTransport(TransportEvent.newBuilder().setDirectPreferencesLoaded(b))
     }
 
     fun dispatchDirectSignal(raw: ByteArray) {
         if (raw.isEmpty() || host.closed.get()) return
-        host.send { setDirectSignalReceived(DirectSignalReceivedEvent.newBuilder().setRaw(ByteString.copyFrom(raw))) }
+        host.send { setTransport(TransportEvent.newBuilder().setDirectSignalReceived(DirectSignalReceivedEvent.newBuilder().setRaw(ByteString.copyFrom(raw)))) }
     }
 
     fun dispatchDirectSignalDelivery(frameId: ByteArray, status: Int, retryAfterMs: Long) {
         if (frameId.isEmpty() || host.closed.get()) return
         host.send {
-            setDirectSignalDelivery(
+            setTransport(TransportEvent.newBuilder().setDirectSignalDelivery(
                 DirectSignalDeliveryEvent.newBuilder()
                     .setFrameId(ByteString.copyFrom(frameId))
                     .setStatus(status)
                     .setRetryAfterMs(maxOf(0L, retryAfterMs)),
-            )
+            ))
         }
     }
 }
@@ -392,11 +392,11 @@ internal fun CoreHost.scheduleMachinePoll(eff: ScheduleMachinePollEffect) {
             }
             if (active) {
                 sendOnWorker {
-                    setMachineStatusPollTick(
+                    setSettings(SettingsEvent.newBuilder().setMachineStatusPollTick(
                         MachineStatusPollTickEvent.newBuilder()
                             .setMachineId(id)
                             .setGeneration(gen),
-                    )
+                    ))
                 }
             }
         }
@@ -407,51 +407,60 @@ internal fun CoreHost.scheduleMachinePoll(eff: ScheduleMachinePollEffect) {
     }
 }
 
-internal fun CoreHost.handleTransportEffect(effect: Effect): Boolean {
+internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
+    val effect = outer.transport
     when (effect.effectCase) {
-        Effect.EffectCase.OPEN_STREAM -> onOpenStream(effect.openStream)
-        Effect.EffectCase.CLOSE_STREAM -> onCloseStream(effect.closeStream)
-        Effect.EffectCase.DISPATCH_COMMAND -> onDispatchCommand(effect.dispatchCommand)
-        Effect.EffectCase.CANCEL_DISPATCH -> onCancelDispatch(effect.cancelDispatch)
-        Effect.EffectCase.WATCHED_SESSIONS -> onWatchedSessions(effect.watchedSessions)
-        Effect.EffectCase.SCHEDULE_MACHINE_POLL -> scheduleMachinePoll(effect.scheduleMachinePoll)
-        Effect.EffectCase.PREPARE_CLEANUP_SESSION -> {
+        TransportEffect.EffectCase.OPEN_STREAM -> onOpenStream(effect.openStream)
+        TransportEffect.EffectCase.CLOSE_STREAM -> onCloseStream(effect.closeStream)
+        TransportEffect.EffectCase.DISPATCH_COMMAND -> onDispatchCommand(effect.dispatchCommand)
+        TransportEffect.EffectCase.CANCEL_DISPATCH -> onCancelDispatch(effect.cancelDispatch)
+        TransportEffect.EffectCase.RELAY_RPC,
+        TransportEffect.EffectCase.RELAY_RPC_CANCEL -> {
+            onSecurityEffect(outer)
+        }
+        TransportEffect.EffectCase.PUSH_RPC_RESULT -> {
+            val res = effect.pushRpcResult
+            pendingPushRpcs.remove(res.opId)?.complete(res)
+        }
+        TransportEffect.EffectCase.WATCHED_SESSIONS -> onWatchedSessions(effect.watchedSessions)
+        TransportEffect.EffectCase.SCHEDULE_MACHINE_POLL -> scheduleMachinePoll(effect.scheduleMachinePoll)
+        TransportEffect.EffectCase.PREPARE_CLEANUP_SESSION -> {
             _prepareCleanupEvents.tryEmit(effect.prepareCleanupSession)
             onPrepareCleanupSession(effect.prepareCleanupSession)
         }
-        Effect.EffectCase.DIRECT_PREFERENCE -> onDirectPreference(effect.directPreference)
-        Effect.EffectCase.DIRECT_SIGNAL_SEND -> onDirectSignalSend(effect.directSignalSend)
-        Effect.EffectCase.DIRECT_PC_CREATE -> onDirectPcCreate(effect.directPcCreate)
-        Effect.EffectCase.DIRECT_PC_DESCRIBE -> onDirectPcDescribe(effect.directPcDescribe)
-        Effect.EffectCase.DIRECT_PC_SET_REMOTE -> onDirectPcSetRemote(effect.directPcSetRemote)
-        Effect.EffectCase.DIRECT_PC_ADD_CANDIDATES -> onDirectPcAddCandidates(effect.directPcAddCandidates)
-        Effect.EffectCase.DIRECT_PC_CONFIRM -> onDirectPcConfirm(effect.directPcConfirm)
-        Effect.EffectCase.DIRECT_PC_CLOSE -> onDirectPcClose(effect.directPcClose)
-        Effect.EffectCase.DIRECT_PC_SEND_PROBE -> onDirectPcSendProbe(effect.directPcSendProbe)
-        Effect.EffectCase.DIRECT_DC_READ_STATS -> onDirectDcReadStats(effect.directDcReadStats)
-        Effect.EffectCase.DIRECT_RETRY_NOW_RESULT -> {
+        TransportEffect.EffectCase.DIRECT_PREFERENCE -> onDirectPreference(effect.directPreference)
+        TransportEffect.EffectCase.DIRECT_SIGNAL_SEND -> onDirectSignalSend(effect.directSignalSend)
+        TransportEffect.EffectCase.DIRECT_PC_CREATE -> onDirectPcCreate(effect.directPcCreate)
+        TransportEffect.EffectCase.DIRECT_PC_DESCRIBE -> onDirectPcDescribe(effect.directPcDescribe)
+        TransportEffect.EffectCase.DIRECT_PC_SET_REMOTE -> onDirectPcSetRemote(effect.directPcSetRemote)
+        TransportEffect.EffectCase.DIRECT_PC_ADD_CANDIDATES -> onDirectPcAddCandidates(effect.directPcAddCandidates)
+        TransportEffect.EffectCase.DIRECT_PC_CONFIRM -> onDirectPcConfirm(effect.directPcConfirm)
+        TransportEffect.EffectCase.DIRECT_PC_CLOSE -> onDirectPcClose(effect.directPcClose)
+        TransportEffect.EffectCase.DIRECT_PC_SEND_PROBE -> onDirectPcSendProbe(effect.directPcSendProbe)
+        TransportEffect.EffectCase.DIRECT_DC_READ_STATS -> onDirectDcReadStats(effect.directDcReadStats)
+        TransportEffect.EffectCase.DIRECT_RETRY_NOW_RESULT -> {
             val res = effect.directRetryNowResult
             val list = synchronized(retryNowWaiters) { retryNowWaiters.remove(res.machineId) }
             list?.forEach { it.complete(res.started) }
         }
-        Effect.EffectCase.TERMINAL_REOPEN -> {
+        TransportEffect.EffectCase.TERMINAL_REOPEN -> {
             val tid = effect.terminalReopen.terminalId
             terminalReopenListeners[tid]?.invoke()
         }
-        Effect.EffectCase.TERMINAL_HISTORY_SEND_REQUEST -> {
+        TransportEffect.EffectCase.TERMINAL_HISTORY_SEND_REQUEST -> {
             val eff = effect.terminalHistorySendRequest
             terminalHistoryRequestListeners[eff.terminalId]?.invoke(eff)
         }
-        Effect.EffectCase.TERMINAL_HISTORY_UPDATED -> {
+        TransportEffect.EffectCase.TERMINAL_HISTORY_UPDATED -> {
             val eff = effect.terminalHistoryUpdated
             terminalHistoryUpdatedListeners[eff.terminalId]?.invoke(eff)
         }
-        Effect.EffectCase.TERMINAL_DIRECT_SEND -> onTerminalDirectSend(effect.terminalDirectSend)
-        Effect.EffectCase.TERMINAL_OPEN_SOCKET -> onTerminalOpenSocket(effect.terminalOpenSocket)
-        Effect.EffectCase.TERMINAL_CLOSE_SOCKET -> onTerminalCloseSocket(effect.terminalCloseSocket)
-        Effect.EffectCase.TERMINAL_DELIVER_OUTPUT -> onTerminalDeliverOutput(effect.terminalDeliverOutput)
-        Effect.EffectCase.TERMINAL_STATE_CHANGED -> onTerminalStateChanged(effect.terminalStateChanged)
-        else -> return false
+        TransportEffect.EffectCase.TERMINAL_DIRECT_SEND -> onTerminalDirectSend(effect.terminalDirectSend)
+        TransportEffect.EffectCase.TERMINAL_OPEN_SOCKET -> onTerminalOpenSocket(effect.terminalOpenSocket)
+        TransportEffect.EffectCase.TERMINAL_CLOSE_SOCKET -> onTerminalCloseSocket(effect.terminalCloseSocket)
+        TransportEffect.EffectCase.TERMINAL_DELIVER_OUTPUT -> onTerminalDeliverOutput(effect.terminalDeliverOutput)
+        TransportEffect.EffectCase.TERMINAL_STATE_CHANGED -> onTerminalStateChanged(effect.terminalStateChanged)
+        TransportEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true
 }

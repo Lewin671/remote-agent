@@ -215,14 +215,14 @@ func (h *directSyncHarness) drainCryptoEffects(effs []*corev1.Effect) []*corev1.
 		eff := queue[0]
 		queue = queue[1:]
 		out = append(out, eff)
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityKeySign:
+		switch k := eff.GetSecurity().GetEffect().(type) {
+		case *corev1.SecurityEffect_SecurityKeySign:
 			sig := ed25519.Sign(h.client.signPriv, k.SecurityKeySign.Message)
 			res := h.step(&corev1.Event{
-				Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}},
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}}}},
 			})
 			queue = append(queue, res.Effects...)
-		case *corev1.Effect_SecurityKeyAgree:
+		case *corev1.SecurityEffect_SecurityKeyAgree:
 			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
 			if err != nil {
 				h.t.Fatal(err)
@@ -232,7 +232,7 @@ func (h *directSyncHarness) drainCryptoEffects(effs []*corev1.Effect) []*corev1.
 				h.t.Fatal(err)
 			}
 			res := h.step(&corev1.Event{
-				Event: &corev1.Event_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared}},
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared}}}},
 			})
 			queue = append(queue, res.Effects...)
 		}
@@ -296,26 +296,26 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 	}
 	bootstrapTestSecurityRecord(h.t, h.eng, clientActor, h.now, rec, "tok-1")
 	res := h.step(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var legID uint64
 	for _, eff := range res.Effects {
-		if os := eff.GetOpenStream(); os != nil {
+		if os := eff.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
-		if sr := eff.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		if sr := eff.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			emptyStatesRaw, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: s1.Core.Epoch})
 			h.step(&corev1.Event{
-				Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: sr.OpId, ResponseBytes: emptyStatesRaw}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: sr.OpId, ResponseBytes: emptyStatesRaw}}}},
 			})
 		}
 	}
 	res = h.step(&corev1.Event{
-		Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.now}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.now}}}},
 	})
 	var machinesOp, sessionsOp, devicesOp uint64
 	for _, eff := range res.Effects {
-		if r := eff.GetRelayRpc(); r != nil {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 				machinesOp = r.OpId
@@ -334,17 +334,17 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 	sMeta := mustMarshal((&v1.Session{Id: sessionID, Cwd: "/tmp/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}))
 	seed := bytes.Repeat([]byte{0x42}, 32)
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: machinesOp,
 			ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{{
 				Id:     h.daemon.id,
 				Online: true,
 				Meta:   sealWireObj(h.t, daemonActor, h.domain, s1, sec2[:], nil, mMeta, devicesec.MachineMeta, h.daemon.id, "", "", 1),
 			}}),
-		}},
+		}}}},
 	})
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: sessionsOp,
 			ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{{
 				SessionId: sessionID,
@@ -353,16 +353,16 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 				Key:       sealWireObj(h.t, daemonActor, h.domain, s1, sec2[:], nil, seed, devicesec.SessionKey, h.daemon.id, sessionID, "", 1),
 				Meta:      sealWireObj(h.t, daemonActor, h.domain, s1, sec2[:], nil, sMeta, devicesec.SessionMeta, h.daemon.id, sessionID, "", 1),
 			}}, nil),
-		}},
+		}}}},
 	})
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          devicesOp,
 			ResponseBytes: testrelay.MarshalListDevicesResp(nil),
-		}},
+		}}}},
 	})
 	h.step(&corev1.Event{
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: sessionID, Watched: true}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: sessionID, Watched: true}}}},
 	})
 }
 
@@ -510,7 +510,7 @@ func connectDirectForExistingEngine(
 func (h *directSyncHarness) driveDirectHandshake() {
 	h.t.Helper()
 	res := h.step(&corev1.Event{
-		Event: &corev1.Event_TransportConfig{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
 			TransportConfig: &corev1.TransportConfigEvent{
 				Supported:       true,
 				Account:         h.account,
@@ -518,16 +518,16 @@ func (h *directSyncHarness) driveDirectHandshake() {
 				ServerHost:      "127.0.0.1",
 				PlatformAgent:   "TestBrowser/1.0",
 			},
-		},
+		}}},
 	})
 	for _, eff := range res.Effects {
-		if re := eff.GetRequestEntropy(); re != nil && re.MinRandomBytes > 0 {
+		if re := eff.GetLifecycle().GetRequestEntropy(); re != nil && re.MinRandomBytes > 0 {
 			h.wantSeed = true
 		}
 	}
 	if h.wantSeed {
 		h.step(&corev1.Event{
-			Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: testSyncRandomBytes(transport.CoordEntropyRefillBytes)}},
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: testSyncRandomBytes(transport.CoordEntropyRefillBytes)}}}},
 		})
 	}
 	h.eng.relayEpoch = "direct-test-epoch"
@@ -535,13 +535,13 @@ func (h *directSyncHarness) driveDirectHandshake() {
 		h.eng.cachedToken = "tok-direct"
 	}
 	h.step(&corev1.Event{
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      h.account,
 				DeviceId:     h.client.id,
 				InlineCrypto: true,
 			},
-		},
+		}}},
 	})
 
 	var signalsToDaemon [][]byte
@@ -619,8 +619,8 @@ func (h *directSyncHarness) driveDirectHandshake() {
 	var drainEffects func([]*corev1.Effect)
 	drainEffects = func(effs []*corev1.Effect) {
 		for _, eff := range h.drainCryptoEffects(effs) {
-			switch k := eff.Effect.(type) {
-			case *corev1.Effect_DirectSignalSend:
+			switch k := eff.GetTransport().GetEffect().(type) {
+			case *corev1.TransportEffect_DirectSignalSend:
 				raw := peerwire.PB(
 					peerwire.B(1, []byte(h.client.id)),
 					peerwire.B(2, k.DirectSignalSend.ToDevice),
@@ -629,7 +629,7 @@ func (h *directSyncHarness) driveDirectHandshake() {
 					peerwire.B(5, k.DirectSignalSend.Sealed),
 				)
 				signalsToDaemon = append(signalsToDaemon, raw)
-			case *corev1.Effect_DirectPcCreate:
+			case *corev1.TransportEffect_DirectPcCreate:
 				c := k.DirectPcCreate
 				clientPCs[c.PcId] = &pcRec{}
 				if transport.Use(c.Use) == transport.UseRead {
@@ -638,34 +638,34 @@ func (h *directSyncHarness) driveDirectHandshake() {
 					h.bulkPCID = c.PcId
 				}
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcCreated{DirectPcCreated: &corev1.DirectPcCreatedEvent{PcId: c.PcId, Ok: true}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcCreated{DirectPcCreated: &corev1.DirectPcCreatedEvent{PcId: c.PcId, Ok: true}}}},
 				}).Effects)
-			case *corev1.Effect_DirectPcDescribe:
+			case *corev1.TransportEffect_DirectPcDescribe:
 				d := k.DirectPcDescribe
 				sdp := testDirectSDP(int(d.PcId))
 				clientPCs[d.PcId].sdp = sdp
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcDescription{DirectPcDescription: &corev1.DirectPcDescriptionEvent{PcId: d.PcId, Sdp: sdp, Ok: true}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcDescription{DirectPcDescription: &corev1.DirectPcDescriptionEvent{PcId: d.PcId, Sdp: sdp, Ok: true}}}},
 				}).Effects)
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, Candidate: "candidate:1 1 udp 2130706431 203.0.113.5 50000 typ srflx"}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, Candidate: "candidate:1 1 udp 2130706431 203.0.113.5 50000 typ srflx"}}}},
 				}).Effects)
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, EndOfCandidates: true}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, EndOfCandidates: true}}}},
 				}).Effects)
-			case *corev1.Effect_DirectPcSetRemote:
+			case *corev1.TransportEffect_DirectPcSetRemote:
 				sr := k.DirectPcSetRemote
 				clientPCs[sr.PcId].remote = sr.Sdp
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcRemoteSet{DirectPcRemoteSet: &corev1.DirectPcRemoteSetEvent{PcId: sr.PcId, Ok: true}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcRemoteSet{DirectPcRemoteSet: &corev1.DirectPcRemoteSetEvent{PcId: sr.PcId, Ok: true}}}},
 				}).Effects)
-			case *corev1.Effect_DirectPcAddCandidates:
+			case *corev1.TransportEffect_DirectPcAddCandidates:
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcCandidatesAdded{DirectPcCandidatesAdded: &corev1.DirectPcCandidatesAddedEvent{PcId: k.DirectPcAddCandidates.PcId, Ok: true}},
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcCandidatesAdded{DirectPcCandidatesAdded: &corev1.DirectPcCandidatesAddedEvent{PcId: k.DirectPcAddCandidates.PcId, Ok: true}}}},
 				}).Effects)
-			case *corev1.Effect_DirectDcReadStats:
+			case *corev1.TransportEffect_DirectDcReadStats:
 				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectDcStats{DirectDcStats: &corev1.DirectDcStatsEvent{
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcStats{DirectDcStats: &corev1.DirectDcStatsEvent{
 						PcId: k.DirectDcReadStats.PcId,
 						Report: &corev1.DirectStatsReport{
 							DtlsState: "connected",
@@ -674,7 +674,7 @@ func (h *directSyncHarness) driveDirectHandshake() {
 								{LocalType: corev1.DirectCandType_DIRECT_CAND_TYPE_SRFLX, LocalFamily: corev1.DirectCandFamily_DIRECT_CAND_FAMILY_V4, RemoteType: corev1.DirectCandType_DIRECT_CAND_TYPE_SRFLX, RemoteFamily: corev1.DirectCandFamily_DIRECT_CAND_FAMILY_V4, Nominated: true, State: "succeeded", RequestsSent: 3, ResponsesReceived: 3, CurrentRttSeconds: 0.012, HasCurrentRtt: true},
 							},
 						},
-					}},
+					}}}},
 				}).Effects)
 			}
 		}
@@ -733,7 +733,7 @@ func (h *directSyncHarness) driveDirectHandshake() {
 			raw := daemonToClient[0]
 			daemonToClient = daemonToClient[1:]
 			drainEffects(h.step(&corev1.Event{
-				Event: &corev1.Event_DirectSignalReceived{DirectSignalReceived: &corev1.DirectSignalReceivedEvent{Raw: raw}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectSignalReceived{DirectSignalReceived: &corev1.DirectSignalReceivedEvent{Raw: raw}}}},
 			}).Effects)
 		}
 		for pcID, cpc := range clientPCs {
@@ -741,10 +741,10 @@ func (h *directSyncHarness) driveDirectHandshake() {
 				if !cpc.connected && !dpc.connected && cpc.sdp != nil && string(dpc.remote) == string(cpc.sdp) && dpc.sdp != nil && string(cpc.remote) == string(dpc.sdp) {
 					cpc.connected, dpc.connected = true, true
 					drainEffects(h.step(&corev1.Event{
-						Event: &corev1.Event_DirectPcState{DirectPcState: &corev1.DirectPcStateEvent{PcId: pcID, Kind: corev1.DirectStateKind_DIRECT_STATE_KIND_CONN, Value: "connected"}},
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcState{DirectPcState: &corev1.DirectPcStateEvent{PcId: pcID, Kind: corev1.DirectStateKind_DIRECT_STATE_KIND_CONN, Value: "connected"}}}},
 					}).Effects)
 					drainEffects(h.step(&corev1.Event{
-						Event: &corev1.Event_DirectDcState{DirectDcState: &corev1.DirectDcStateEvent{PcId: pcID, Open: true}},
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcState{DirectDcState: &corev1.DirectDcStateEvent{PcId: pcID, Open: true}}}},
 					}).Effects)
 					handleDaemonEffs(h.daemonSec.Handle(linkcore.PCStateChanged{ID: dID, State: linkcore.PCConnected, Valid: true}, uint64(h.now)))
 				}
@@ -754,18 +754,18 @@ func (h *directSyncHarness) driveDirectHandshake() {
 		engAt, engOK, sessAt, sessOK, _, _ := h.eng.ensureTransportCoord().NextTimers(h.now)
 		if engOK && h.now >= engAt {
 			drainEffects(h.step(&corev1.Event{
-				Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 					TimerId: h.eng.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
 					Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
-				}},
+				}}}},
 			}).Effects)
 		}
 		if sessOK && h.now >= sessAt {
 			drainEffects(h.step(&corev1.Event{
-				Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 					TimerId: h.eng.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_SESSION}].id,
 					Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_SESSION,
-				}},
+				}}}},
 			}).Effects)
 		}
 		if h.daemonSec != nil {
@@ -789,28 +789,28 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	// 1) Pushed DirectEventsReceivedEvent requires valid confirmed PcId and trusted machine signer.
 	badEnv := h.sealDirectEvent(sid, 1, h.client)
 	h.step(&corev1.Event{
-		Event: &corev1.Event_DirectEventsReceived{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
 			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
 				MachineId:    h.daemon.id,
 				SessionId:    sid,
 				PcId:         h.readPCID,
 				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{badEnv}),
 			},
-		},
+		}}},
 	})
 	if buf := h.eng.Buffer(sid); buf != nil && buf.PrefixLen() != 0 {
 		t.Fatalf("expected unauthorized sender to be rejected, got PrefixLen=%d", buf.PrefixLen())
 	}
 	goodEnv := h.sealDirectEvent(sid, 1, h.daemon)
 	h.step(&corev1.Event{
-		Event: &corev1.Event_DirectEventsReceived{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
 			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
 				MachineId:    h.daemon.id,
 				SessionId:    sid,
 				PcId:         h.readPCID,
 				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{goodEnv}),
 			},
-		},
+		}}},
 	})
 	if buf := h.eng.Buffer(sid); buf == nil || buf.PrefixLen() != 1 {
 		t.Fatalf("expected authorized direct push to ingest seq 1, got %v", buf)
@@ -829,10 +829,10 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	var directEff *corev1.DispatchCommandEffect
 	var relayRpc *corev1.RelayRpcEffect
 	for _, eff := range effects2 {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			directEff = dc
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
@@ -840,7 +840,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatalf("expected both DIRECT and RELAY Forward legs, got direct=%v relay=%v", directEff, relayRpc)
 	}
 	outRes := h.step(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         directEff.RequestId,
 				AttemptId:         directEff.AttemptId,
@@ -857,7 +857,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				ObservedBytes:     256,
 				RawResult:         testrelay.MustRaw(&v1.CommandResult{Outcome: "executed", Reason: "executed", ResultAvailable: true}),
 			},
-		},
+		}}},
 	})
 	if len(outRes.Settled) != 1 || outRes.Settled[0].Category != outcome.Executed {
 		t.Fatalf("expected immediate settlement from winning direct leg, got %+v", outRes.Settled)
@@ -870,7 +870,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	var readDC *corev1.DispatchCommandEffect
 	for _, eff := range readEffects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			readDC = dc
 		}
 	}
@@ -878,7 +878,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatalf("expected initial read attempt on DIRECT, got %+v", readDC)
 	}
 	fbRes := h.step(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:      readDC.RequestId,
 				AttemptId:      readDC.AttemptId,
@@ -888,11 +888,11 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				DirectTicketId: readDC.DirectTicketId,
 				TransportCode:  "path_changed",
 			},
-		},
+		}}},
 	})
 	var fbRelay *corev1.RelayRpcEffect
 	for _, eff := range fbRes.Effects {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fbRelay = r
 		}
 	}
@@ -909,15 +909,15 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	directEff, relayRpc = nil, nil
 	for _, eff := range effects4 {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			directEff = dc
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
 	waitRes := h.step(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:       directEff.RequestId,
 				AttemptId:       directEff.AttemptId,
@@ -928,7 +928,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				TransportCode:   "timeout",
 				TransportDetail: "dc timeout",
 			},
-		},
+		}}},
 	})
 	if len(waitRes.Settled) != 0 {
 		t.Fatalf("expected dual-send to wait for relay sibling, got %+v", waitRes.Settled)
@@ -936,12 +936,12 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	var fwdReq4 v1.ForwardRequest
 	_ = proto.Unmarshal(relayRpc.RequestBytes, &fwdReq4)
 	winRes := h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          relayRpc.OpId,
 				ResponseBytes: testrelay.MarshalForwardResp(fwdReq4.AttemptId, "executed", "executed", h.sealCommandResult(reqID4, sid, "executed", "executed")),
 			},
-		},
+		}}},
 	})
 	if len(winRes.Settled) != 1 || winRes.Settled[0].Category != outcome.Executed {
 		t.Fatalf("expected relay sibling to win after direct failure, got %+v", winRes.Settled)
@@ -956,15 +956,15 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	directEff, relayRpc = nil, nil
 	for _, eff := range effects5 {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			directEff = dc
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
 	h.step(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:      directEff.RequestId,
 				AttemptId:      directEff.AttemptId,
@@ -975,16 +975,16 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				DirectTicketId: directEff.DirectTicketId,
 				TransportCode:  "timeout",
 			},
-		},
+		}}},
 	})
 	bothFail := h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:              relayRpc.OpId,
 				ConnectCode:       9,
 				DiagnosticMessage: "failed_precondition",
 			},
-		},
+		}}},
 	})
 	if len(bothFail.Settled) != 1 || bothFail.Settled[0].Category != outcome.Unknown {
 		t.Fatalf("expected Unknown when direct handed off before both failed, got %+v", bothFail.Settled)
@@ -992,17 +992,17 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 
 	// 6) TerminalStreamEvent first close reopens immediately; second close backs off via TIMER_KIND_TERMINAL_REOPEN.
 	termClosed1 := h.step(&corev1.Event{
-		Event: &corev1.Event_TerminalStream{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
 			TerminalStream: &corev1.TerminalStreamEvent{
 				TerminalId: "term-1",
 				Kind:       corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
 				Opened:     true,
 			},
-		},
+		}}},
 	})
 	var immediateReopen bool
 	for _, eff := range termClosed1.Effects {
-		if tr := eff.GetTerminalReopen(); tr != nil && tr.TerminalId == "term-1" {
+		if tr := eff.GetTransport().GetTerminalReopen(); tr != nil && tr.TerminalId == "term-1" {
 			immediateReopen = true
 		}
 	}
@@ -1010,17 +1010,17 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatal("expected immediate TerminalReopenEffect on first terminal close")
 	}
 	termClosed := h.step(&corev1.Event{
-		Event: &corev1.Event_TerminalStream{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalStream{
 			TerminalStream: &corev1.TerminalStreamEvent{
 				TerminalId: "term-1",
 				Kind:       corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
 				Opened:     true,
 			},
-		},
+		}}},
 	})
 	var termTimerID uint64
 	for _, eff := range termClosed.Effects {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_REOPEN {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_REOPEN {
 			termTimerID = st.TimerId
 			h.now += st.DelayMs
 		}
@@ -1029,16 +1029,16 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatal("expected TIMER_KIND_TERMINAL_REOPEN scheduled after repeated terminal close")
 	}
 	termFired := h.step(&corev1.Event{
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: termTimerID,
 				Kind:    corev1.TimerKind_TIMER_KIND_TERMINAL_REOPEN,
 			},
-		},
+		}}},
 	})
 	var reopened bool
 	for _, eff := range termFired.Effects {
-		if tr := eff.GetTerminalReopen(); tr != nil && tr.TerminalId == "term-1" {
+		if tr := eff.GetTransport().GetTerminalReopen(); tr != nil && tr.TerminalId == "term-1" {
 			reopened = true
 		}
 	}
@@ -1049,7 +1049,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	// 7) D.5: PcId == 0 must be rejected even for trusted machine & valid seq.
 	bufBefore := h.eng.Buffer(sid).PrefixLen()
 	h.step(&corev1.Event{
-		Event: &corev1.Event_DirectEventsReceived{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
 			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
 				MachineId:    h.daemon.id,
 				SessionId:    sid,
@@ -1057,7 +1057,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				Sender:       h.daemon.id,
 				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: mustMarshal((&v1.Event{Seq: uint64(bufBefore + 1), SessionId: sid}))}}),
 			},
-		},
+		}}},
 	})
 	if h.eng.Buffer(sid).PrefixLen() != bufBefore {
 		t.Fatalf("expected PcId=0 direct event to be rejected")
@@ -1083,10 +1083,10 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	var dLeg *corev1.DispatchCommandEffect
 	var rLeg *corev1.RelayRpcEffect
 	for _, eff := range dsEffects {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			dLeg = dc
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			rLeg = r
 		}
 	}
@@ -1096,18 +1096,18 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	var fwdReqLate v1.ForwardRequest
 	_ = proto.Unmarshal(rLeg.RequestBytes, &fwdReqLate)
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          rLeg.OpId,
 				ResponseBytes: testrelay.MarshalForwardResp(fwdReqLate.AttemptId, "executed", "executed", h.sealCommandResult(reqIDLate, sid, "executed", "executed")),
 			},
-		},
+		}}},
 	})
 	if len(h.eng.lateDirectTickets) != 1 {
 		t.Fatalf("expected unfinished direct leg deferred to lateDirectTickets after relay win, got %+v", h.eng.lateDirectTickets)
 	}
 	h.step(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:      dLeg.RequestId,
 				AttemptId:      dLeg.AttemptId,
@@ -1117,7 +1117,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				DirectTicketId: dLeg.DirectTicketId,
 				TransportCode:  "timeout",
 			},
-		},
+		}}},
 	})
 	if len(h.eng.lateDirectTickets) != 0 || coord.PendingTicketCount() != basePending {
 		t.Fatalf("expected late direct outcome to consume ticket and clear map, late=%d pending=%d base=%d", len(h.eng.lateDirectTickets), coord.PendingTicketCount(), basePending)
@@ -1137,7 +1137,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	var bulkDirectLeg *corev1.DispatchCommandEffect
 	for _, eff := range bulkEffs {
-		if d := eff.GetDispatchCommand(); d != nil {
+		if d := eff.GetTransport().GetDispatchCommand(); d != nil {
 			bulkDirectLeg = d
 		}
 	}
@@ -1145,7 +1145,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatalf("expected tracked direct bulk ticket, ok=%v req=%q leg=%v pending=%d base=%d", bulkOK, bulkReqID, bulkDirectLeg != nil, coord.PendingTicketCount(), basePending)
 	}
 	bulkFallbackRes := h.step(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:      bulkDirectLeg.RequestId,
 				AttemptId:      bulkDirectLeg.AttemptId,
@@ -1155,11 +1155,11 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 				DirectTicketId: bulkDirectLeg.DirectTicketId,
 				TransportCode:  "timeout",
 			},
-		},
+		}}},
 	})
 	var bulkRelayRpc *corev1.RelayRpcEffect
 	for _, eff := range bulkFallbackRes.Effects {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			bulkRelayRpc = r
 		}
 	}
@@ -1169,19 +1169,19 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	var bulkFwdReq v1.ForwardRequest
 	_ = proto.Unmarshal(bulkRelayRpc.RequestBytes, &bulkFwdReq)
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          bulkRelayRpc.OpId,
 				ResponseBytes: testrelay.MarshalForwardResp(bulkFwdReq.AttemptId, "rejected", "failed", h.sealCommandResult(bulkReqID, sid, "rejected", "failed")),
 			},
-		},
+		}}},
 	})
 	if coord.PendingTicketCount() != basePending {
 		t.Fatalf("expected failed bulk transfer to release all tickets, pending=%d base=%d", coord.PendingTicketCount(), basePending)
 	}
 
 	h.step(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}}}},
 	})
 	if coord.PendingTicketCount() != 0 {
 		t.Fatalf("expected SYNC_LIFECYCLE_KIND_STOP to clear all tickets, pending=%d", coord.PendingTicketCount())
@@ -1210,10 +1210,10 @@ func TestSyncDirectCreateSessionDualSendAndBulkSingleLeg(t *testing.T) {
 	var directEff *corev1.DispatchCommandEffect
 	var relayRpc *corev1.RelayRpcEffect
 	for _, eff := range effs {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			directEff = dc
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
@@ -1250,7 +1250,7 @@ func TestSyncDirectCreateSessionDualSendAndBulkSingleLeg(t *testing.T) {
 	}
 	dispatchCount := 0
 	for _, eff := range bulkEffs {
-		if eff.GetDispatchCommand() != nil || (eff.GetRelayRpc() != nil && eff.GetRelayRpc().Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD) {
+		if eff.GetTransport().GetDispatchCommand() != nil || (eff.GetTransport().GetRelayRpc() != nil && eff.GetTransport().GetRelayRpc().Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD) {
 			dispatchCount++
 		}
 	}
@@ -1281,10 +1281,10 @@ func TestSyncDirectLegacyDaemonCreateSessionStaysRelayOnly(t *testing.T) {
 	}
 	var directCount, relayCount int
 	for _, eff := range effs {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			directCount++
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayCount++
 		}
 	}
@@ -1306,10 +1306,10 @@ func TestSyncDirectLegacyDaemonCreateSessionStaysRelayOnly(t *testing.T) {
 	}
 	directCount, relayCount = 0, 0
 	for _, eff := range sendEffs {
-		if dc := eff.GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
 			directCount++
 		}
-		if r := eff.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayCount++
 		}
 	}
@@ -1362,7 +1362,7 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 	})
 	var gotInputConfirm *corev1.TerminalStateChangedEffect
 	for _, eff := range res1.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			gotInputConfirm = st
 		}
 	}
@@ -1383,7 +1383,7 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 	})
 	var gotRestartConfirm *corev1.TerminalStateChangedEffect
 	for _, eff := range res2.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			gotRestartConfirm = st
 		}
 	}
@@ -1393,13 +1393,13 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 
 	// Dispatch TerminalConfirmRebuildAction -> emits TERMINAL_LIFECYCLE_STATE_REBUILD("rebuild_confirmed").
 	res3 := h.step(&corev1.Event{
-		Event: &corev1.Event_TerminalConfirmRebuild{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalConfirmRebuild{
 			TerminalConfirmRebuild: &corev1.TerminalConfirmRebuildAction{StreamId: streamID},
-		},
+		}}},
 	})
 	var gotRebuild *corev1.TerminalStateChangedEffect
 	for _, eff := range res3.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			gotRebuild = st
 		}
 	}
@@ -1438,25 +1438,25 @@ func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
 
 	// Drop relay leg while DirectPath stays open -> terminal stays live on DirectPath (no reconnecting state).
 	dropRelay := h.step(&corev1.Event{
-		Event: &corev1.Event_TerminalSocket{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
 			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: relayLeg, Closed: true},
-		},
+		}}},
 	})
 	for _, eff := range dropRelay.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			t.Fatalf("expected no TerminalStateChangedEffect while DirectPath leg remains open, got %+v", st)
 		}
 	}
 
 	// Main relay disconnects and DirectPath round closes (e.g. network change / proof expiry) -> emits reconnecting immediately.
 	dropBoth := h.step(&corev1.Event{
-		Event: &corev1.Event_NetworkChanged{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
 			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
-		},
+		}}},
 	})
 	var gotReconnecting *corev1.TerminalStateChangedEffect
 	for _, eff := range dropBoth.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			gotReconnecting = st
 		}
 	}
@@ -1467,13 +1467,13 @@ func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
 	// Replacement relay leg opens -> emits reconciled so the shell restores live state without reopening tmux.
 	replLeg := []byte("relay00000000102")
 	reattach := h.step(&corev1.Event{
-		Event: &corev1.Event_TerminalSocket{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
 			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: replLeg, Opened: true},
-		},
+		}}},
 	})
 	var gotReconciled *corev1.TerminalStateChangedEffect
 	for _, eff := range reattach.Effects {
-		if st := eff.GetTerminalStateChanged(); st != nil {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			gotReconciled = st
 		}
 	}

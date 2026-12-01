@@ -22,7 +22,7 @@ import UIKit
             let batch = try! core.dispatch(
                 .with {
                     $0.randomIds = ["req-\(seq)", "req-\(seq)-b"]
-                    $0.terminalHistory = .with {
+                    $0.transport.terminalHistory = .with {
                         $0.terminalID = terminalID
                         $0.kind = kind
                         if let page, let raw = try? page.serializedData() { $0.rawPage = raw }
@@ -34,7 +34,7 @@ import UIKit
         func fireTimer(_ timer: PBCoreScheduleTimerEffect) {
             let batch = try! core.dispatch(
                 .with {
-                    $0.timerFired = .with {
+                    $0.lifecycle.timerFired = .with {
                         $0.timerID = timer.timerID
                         $0.kind = timer.kind
                         $0.key = timer.key
@@ -45,13 +45,20 @@ import UIKit
 
         private func consume(_ batch: PBCoreEffectBatch) {
             for eff in batch.effects {
-                switch eff.effect {
-                case .terminalHistorySendRequest(let req)?:
-                    sent.append((req.requestID, req.cursor))
-                case .terminalHistoryUpdated(let upd)?:
-                    state.apply(upd)
-                case .scheduleTimer(let timer)?:
-                    scheduledTimers.append(timer)
+                switch eff.domain {
+                case .transport(let tr):
+                    switch tr.effect {
+                    case .terminalHistorySendRequest(let req)?:
+                        sent.append((req.requestID, req.cursor))
+                    case .terminalHistoryUpdated(let upd)?:
+                        state.apply(upd)
+                    default:
+                        break
+                    }
+                case .lifecycle(let lc):
+                    if case .scheduleTimer(let timer)? = lc.effect {
+                        scheduledTimers.append(timer)
+                    }
                 default:
                     break
                 }

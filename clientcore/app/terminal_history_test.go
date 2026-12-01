@@ -19,7 +19,7 @@ func seedTermHistoryCore() *Core {
 
 func findTermHistorySendReq(batch *corev1.EffectBatch) *corev1.TerminalHistorySendRequestEffect {
 	for _, ef := range batch.GetEffects() {
-		if s := ef.GetTerminalHistorySendRequest(); s != nil {
+		if s := ef.GetTransport().GetTerminalHistorySendRequest(); s != nil {
 			return s
 		}
 	}
@@ -28,7 +28,7 @@ func findTermHistorySendReq(batch *corev1.EffectBatch) *corev1.TerminalHistorySe
 
 func findTermHistoryUpdated(batch *corev1.EffectBatch) *corev1.TerminalHistoryUpdatedEffect {
 	for _, ef := range batch.GetEffects() {
-		if u := ef.GetTerminalHistoryUpdated(); u != nil {
+		if u := ef.GetTransport().GetTerminalHistoryUpdated(); u != nil {
 			return u
 		}
 	}
@@ -37,7 +37,7 @@ func findTermHistoryUpdated(batch *corev1.EffectBatch) *corev1.TerminalHistoryUp
 
 func findTermHistoryScheduleTimer(batch *corev1.EffectBatch, kind corev1.TimerKind, key string) *corev1.ScheduleTimerEffect {
 	for _, ef := range batch.GetEffects() {
-		if t := ef.GetScheduleTimer(); t != nil && t.Kind == kind && t.Key == key {
+		if t := ef.GetLifecycle().GetScheduleTimer(); t != nil && t.Kind == kind && t.Key == key {
 			return t
 		}
 	}
@@ -46,7 +46,7 @@ func findTermHistoryScheduleTimer(batch *corev1.EffectBatch, kind corev1.TimerKi
 
 func findTermHistoryCancelTimer(batch *corev1.EffectBatch, kind corev1.TimerKind, key string) *corev1.CancelTimerEffect {
 	for _, ef := range batch.GetEffects() {
-		if t := ef.GetCancelTimer(); t != nil && t.Kind == kind && t.Key == key {
+		if t := ef.GetLifecycle().GetCancelTimer(); t != nil && t.Kind == kind && t.Key == key {
 			return t
 		}
 	}
@@ -59,12 +59,12 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 
 	// 1. Open -> emits send request, 10s timer, and OPENING status text.
 	b := c.Dispatch(&corev1.Event{
-		Event: &corev1.Event_TerminalHistory{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 			TerminalHistory: &corev1.TerminalHistoryEvent{
 				TerminalId: tid,
 				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_OPEN,
 			},
-		},
+		}}},
 	})
 	req := findTermHistorySendReq(b)
 	upd := findTermHistoryUpdated(b)
@@ -90,13 +90,13 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 		t.Fatalf("marshal page: %v", err)
 	}
 	b = c.Dispatch(&corev1.Event{
-		Event: &corev1.Event_TerminalHistory{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 			TerminalHistory: &corev1.TerminalHistoryEvent{
 				TerminalId: tid,
 				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_PAGE_RECEIVED,
 				RawPage:    rawPage,
 			},
-		},
+		}}},
 	})
 	if findTermHistoryCancelTimer(b, corev1.TimerKind_TIMER_KIND_TERMINAL_HISTORY_TIMEOUT, tid) == nil {
 		t.Fatal("expected timeout timer to be cancelled")
@@ -116,12 +116,12 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 
 	// 3. Load earlier -> timer fires -> FAILED + retryable.
 	b = c.Dispatch(&corev1.Event{
-		Event: &corev1.Event_TerminalHistory{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 			TerminalHistory: &corev1.TerminalHistoryEvent{
 				TerminalId: tid,
 				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_LOAD_EARLIER,
 			},
-		},
+		}}},
 	})
 	req = findTermHistorySendReq(b)
 	tm = findTermHistoryScheduleTimer(b, corev1.TimerKind_TIMER_KIND_TERMINAL_HISTORY_TIMEOUT, tid)
@@ -129,13 +129,13 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 		t.Fatalf("expected load earlier request & timer: req=%#v tm=%#v", req, tm)
 	}
 	b = c.Dispatch(&corev1.Event{
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: tm.TimerId,
 				Kind:    corev1.TimerKind_TIMER_KIND_TERMINAL_HISTORY_TIMEOUT,
 				Key:     tid,
 			},
-		},
+		}}},
 	})
 	upd = findTermHistoryUpdated(b)
 	if upd == nil || upd.Status != corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_FAILED ||
@@ -145,12 +145,12 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 
 	// 4. Retry reuses cursor, then disposed cancels pending timer and cleans map entry.
 	b = c.Dispatch(&corev1.Event{
-		Event: &corev1.Event_TerminalHistory{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 			TerminalHistory: &corev1.TerminalHistoryEvent{
 				TerminalId: tid,
 				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_RETRY,
 			},
-		},
+		}}},
 	})
 	req = findTermHistorySendReq(b)
 	if req == nil || req.Cursor != "cap:200" || req.RequestId != "th-3" {
@@ -158,12 +158,12 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 	}
 
 	b = c.Dispatch(&corev1.Event{
-		Event: &corev1.Event_TerminalHistory{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 			TerminalHistory: &corev1.TerminalHistoryEvent{
 				TerminalId: tid,
 				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_DISPOSED,
 			},
-		},
+		}}},
 	})
 	if findTermHistoryCancelTimer(b, corev1.TimerKind_TIMER_KIND_TERMINAL_HISTORY_TIMEOUT, tid) == nil {
 		t.Fatal("expected disposed to cancel active timer")
@@ -185,12 +185,12 @@ func TestCoreTerminalHistoryLifecycleAndTimeout(t *testing.T) {
 		corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_DISPOSED,
 	} {
 		b = c.Dispatch(&corev1.Event{
-			Event: &corev1.Event_TerminalHistory{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
 				TerminalHistory: &corev1.TerminalHistoryEvent{
 					TerminalId: tid,
 					Kind:       kind,
 				},
-			},
+			}}},
 		})
 		if len(b.GetEffects()) != 0 {
 			t.Fatalf("post-dispose %v emitted unexpected effects: %#v", kind, b.GetEffects())

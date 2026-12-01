@@ -62,24 +62,24 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
 
         let msg = Data("sign-this-transcript".utf8)
         exec.keySign(.with { $0.opID = 11; $0.keyKind = .deviceEd; $0.message = msg })
-        let signed = try await mailbox.take().securityKeySigned
+        let signed = try await mailbox.take().security.securityKeySigned
         #expect(signed.opID == 11 && signed.error.isEmpty)
         let edKey = try Curve25519.Signing.PublicKey(rawRepresentation: edPub)
         #expect(edKey.isValidSignature(signed.signature, for: msg))
 
         exec.keyAgree(.with { $0.opID = 22; $0.keyKind = .deviceX; $0.peerPublic = peerXPub })
-        let agreed = try await mailbox.take().securityKeyAgreed
+        let agreed = try await mailbox.take().security.securityKeyAgreed
         #expect(agreed.opID == 22 && agreed.error.isEmpty)
         let ourXKey = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: xPub)
         let expectedShared = try peerXPriv.sharedSecretFromKeyAgreement(with: ourXKey).withUnsafeBytes { Data($0) }
         #expect(agreed.shared == expectedShared)
 
         exec.keySign(.with { $0.opID = 1; $0.keyKind = .deviceEd; $0.message = Data() })
-        let emptySign = try await mailbox.take().securityKeySigned
+        let emptySign = try await mailbox.take().security.securityKeySigned
         #expect(emptySign.opID == 1 && !emptySign.error.isEmpty)
 
         exec.keyAgree(.with { $0.opID = 2; $0.keyKind = .deviceX; $0.peerPublic = Data([1, 2, 3]) })
-        let shortPeer = try await mailbox.take().securityKeyAgreed
+        let shortPeer = try await mailbox.take().security.securityKeyAgreed
         #expect(shortPeer.opID == 2 && !shortPeer.error.isEmpty)
     }
 
@@ -92,11 +92,11 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         defer { exec.close() }
 
         exec.keySign(.with { $0.opID = 4; $0.keyKind = .deviceEd; $0.message = Data("ok".utf8) })
-        let signRes = try await mailbox.take().securityKeySigned
+        let signRes = try await mailbox.take().security.securityKeySigned
         #expect(signRes.opID == 4 && !signRes.error.isEmpty)
 
         exec.keyAgree(.with { $0.opID = 5; $0.keyKind = .deviceX; $0.peerPublic = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation })
-        let agreeRes = try await mailbox.take().securityKeyAgreed
+        let agreeRes = try await mailbox.take().security.securityKeyAgreed
         #expect(agreeRes.opID == 5 && !agreeRes.error.isEmpty)
     }
 
@@ -155,7 +155,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
             $0.method = .getSecurityStates
             $0.server = "https://example.com"
         })
-        let rpcRes = try await mailbox.take().relayRpcResult
+        let rpcRes = try await mailbox.take().transport.relayRpcResult
         #expect(rpcRes.opID == 78)
         #expect(rpcRes.connectCode == Int32(ConnectCode.deadlineExceeded.rawValue))
         #expect(rpcRes.networkError)
@@ -229,7 +229,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
 
         // ReadBootstrap hydrates persisted login token for defaultDeviceId.
         exec.storage(.with { $0.opID = 10; $0.op = .readBootstrap })
-        let bootRes = try await mailbox.take().securityStorageResult
+        let bootRes = try await mailbox.take().security.securityStorageResult
         #expect(bootRes.opID == 10)
         #expect(bootRes.loginToken == "saved-tok")
         #expect(bootRes.loginTokenExpiresMs == 9_876_543)
@@ -242,7 +242,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
             $0.attemptHeader = "att-7"
             $0.requestBytes = reqBody
         })
-        let postRes = try await mailbox.take().relayRpcResult
+        let postRes = try await mailbox.take().transport.relayRpcResult
         #expect(postRes.opID == 11)
         #expect(postRes.connectCode == 0)
         #expect(postRes.responseBytes == respBody)
@@ -257,7 +257,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
             $0.opID = 12
             $0.method = .healthz
         })
-        let healthRes = try await mailbox.take().relayRpcResult
+        let healthRes = try await mailbox.take().transport.relayRpcResult
         #expect(healthRes.opID == 12)
         #expect(healthRes.connectCode == 0)
         #expect(healthRes.relayEpoch == "99")
@@ -269,7 +269,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
             $0.authToken = "tok-abc"
             $0.requestBytes = Data([1, 2])
         })
-        let errRes = try await mailbox.take().relayRpcResult
+        let errRes = try await mailbox.take().transport.relayRpcResult
         #expect(errRes.opID == 13)
         #expect(errRes.connectCode == Int32(ConnectCode.unavailable.rawValue))
         #expect(errRes.diagnosticMessage == "offline")

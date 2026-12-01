@@ -14,6 +14,7 @@ import io.github.lewin671.remoteagent.core.proto.DirectIceCandidate
 import io.github.lewin671.remoteagent.core.proto.DirectStatsPair
 import io.github.lewin671.remoteagent.core.proto.DirectStatsReport
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
+import io.github.lewin671.remoteagent.core.proto.TransportEvent
 import io.github.lewin671.remoteagent.corebind.Corebind
 import io.github.lewin671.remoteagent.proto.Envelope
 import io.github.lewin671.remoteagent.proto.Fragment
@@ -110,7 +111,7 @@ class DirectExecutorTest {
 
     @Test
     fun keyOpsAndPcLifecycleAndRpcAndCloseWorkEndToEnd() = runBlocking {
-        val events = CopyOnWriteArrayList<CoreEvent>()
+        val events = CopyOnWriteArrayList<TransportEvent>()
         val seed = ByteArray(32) { (it + 1).toByte() }
         val xPriv = ByteArray(32) { (it + 41).toByte() }
         val peerXPriv = ByteArray(32) { (it + 81).toByte() }
@@ -130,7 +131,7 @@ class DirectExecutorTest {
         val pushed = CopyOnWriteArrayList<String>()
 
         val executor = DirectExecutor(
-            emit = { events.add(it) },
+            emit = { events.add(it.transport) },
             onPushedEvent = { _, _, _, hdr, _ -> pushed.add(hdr.requestId) },
             factory = RtcFactory { _, l -> StubPeerConnection(l, report, emitSyncOnCreate = true).also { pc = it } },
         )
@@ -222,10 +223,10 @@ class DirectExecutorTest {
 
     @Test
     fun replacedPcLateCallbacksAreIgnored() = runBlocking {
-        val events = CopyOnWriteArrayList<CoreEvent>()
+        val events = CopyOnWriteArrayList<TransportEvent>()
         val createdPcs = ArrayList<Pair<StubPeerConnection, RtcPeerListener>>()
         val executor = DirectExecutor(
-            emit = { events.add(it) },
+            emit = { events.add(it.transport) },
             onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l ->
                 StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { createdPcs.add(it to l) }
@@ -288,9 +289,9 @@ class DirectExecutorTest {
 
     @Test
     fun pcCloseCancelsInFlightDescribeAndReadStatsAndEmitsStatsEvent() = runBlocking {
-        val events = CopyOnWriteArrayList<CoreEvent>()
+        val events = CopyOnWriteArrayList<TransportEvent>()
         val executor = DirectExecutor(
-            emit = { events.add(it) },
+            emit = { events.add(it.transport) },
             onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance(), hangDescribeAndStats = true) },
         )
@@ -316,10 +317,10 @@ class DirectExecutorTest {
 
     @Test
     fun pcAddCandidatesForwardsEndOfCandidates() = runBlocking {
-        val events = CopyOnWriteArrayList<CoreEvent>()
+        val events = CopyOnWriteArrayList<TransportEvent>()
         var pc: StubPeerConnection? = null
         val executor = DirectExecutor(
-            emit = { events.add(it) },
+            emit = { events.add(it.transport) },
             onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
         )
@@ -538,12 +539,12 @@ class DirectExecutorTest {
 
     @Test
     fun directExecutorLogsStateAndCloseReasonsWithoutAddressesAndForwardsReasonToCore() = runBlocking {
-        val events = CopyOnWriteArrayList<CoreEvent>()
+        val events = CopyOnWriteArrayList<TransportEvent>()
         val logs = CopyOnWriteArrayList<String>()
         var nowMs = 1_000L
         val listeners = ArrayList<Pair<StubPeerConnection, RtcPeerListener>>()
         val executor = DirectExecutor(
-            emit = { events.add(it) },
+            emit = { events.add(it.transport) },
             onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l ->
                 StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { listeners.add(it to l) }

@@ -258,15 +258,15 @@ private struct ComposerWrapper: View {
 
         let events = captured.withLock { $0 }
         #expect(events.contains {
-            if case .sessionRename(let r)? = $0.event { return r.sessionID == sid && r.title == "Renamed in test" }
+            if case .sessionRename(let r)? = $0.session.event { return r.sessionID == sid && r.title == "Renamed in test" }
             return false
         })
         #expect(events.contains {
-            if case .sessionSetApprovalMode(let m)? = $0.event { return m.sessionID == sid && m.mode == .auto }
+            if case .sessionSetApprovalMode(let m)? = $0.session.event { return m.sessionID == sid && m.mode == .auto }
             return false
         })
         #expect(events.contains {
-            if case .sessionSimpleCommand(let s)? = $0.event { return s.sessionID == sid && s.kind == .interrupt }
+            if case .sessionSimpleCommand(let s)? = $0.session.event { return s.sessionID == sid && s.kind == .interrupt }
             return false
         })
 
@@ -332,90 +332,90 @@ private struct ComposerWrapper: View {
         let evs = captured.withLock { $0 }
 
         #expect(evs.contains {
-            if case .sessionEditApprovalDeny(let a)? = $0.event { return a.sessionID == "s1" && a.approvalID == "a1" && a.denyingOpen }
+            if case .sessionEditApprovalDeny(let a)? = $0.session.event { return a.sessionID == "s1" && a.approvalID == "a1" && a.denyingOpen }
             return false
         })
         #expect(evs.contains {
-            if case .sessionResolveApproval(let a)? = $0.event {
+            if case .sessionResolveApproval(let a)? = $0.session.event {
                 return a.sessionID == "s1" && a.approvalID == "a1" && !a.allow && !a.always && a.denyReason == "no thanks"
             }
             return false
         })
         #expect(evs.contains {
-            if case .sessionToggleQuestionOption(let q)? = $0.event { return q.sessionID == "s1" && q.questionID == "q1" && q.optionNum == 2 }
+            if case .sessionToggleQuestionOption(let q)? = $0.session.event { return q.sessionID == "s1" && q.questionID == "q1" && q.optionNum == 2 }
             return false
         })
         #expect(evs.contains {
-            if case .sessionAnswerQuestion(let q)? = $0.event { return q.sessionID == "s1" && q.questionID == "q1" && q.optionNum == 1 && q.optionNums.isEmpty }
+            if case .sessionAnswerQuestion(let q)? = $0.session.event { return q.sessionID == "s1" && q.questionID == "q1" && q.optionNum == 1 && q.optionNums.isEmpty }
             return false
         })
         #expect(evs.contains {
-            if case .sessionAnswerQuestion(let q)? = $0.event { return q.sessionID == "s1" && q.questionID == "q2" && q.optionNum == 0 && q.optionNums == [1, 3] }
+            if case .sessionAnswerQuestion(let q)? = $0.session.event { return q.sessionID == "s1" && q.questionID == "q2" && q.optionNum == 0 && q.optionNums == [1, 3] }
             return false
         })
         #expect(evs.contains {
-            if case .sessionAnswerPlan(let p)? = $0.event { return p.sessionID == "s1" && p.choice == .clearAndImplement }
+            if case .sessionAnswerPlan(let p)? = $0.session.event { return p.sessionID == "s1" && p.choice == .clearAndImplement }
             return false
         })
         #expect(evs.contains {
-            if case .sessionSimpleCommand(let s)? = $0.event { return s.sessionID == "s1" && s.kind == .compact }
+            if case .sessionSimpleCommand(let s)? = $0.session.event { return s.sessionID == "s1" && s.kind == .compact }
             return false
         })
         #expect(evs.contains {
-            if case .sessionRename(let r)? = $0.event { return r.sessionID == "s1" && r.title == "New Title" }
+            if case .sessionRename(let r)? = $0.session.event { return r.sessionID == "s1" && r.title == "New Title" }
             return false
         })
         #expect(evs.contains {
-            if case .sessionSetApprovalMode(let m)? = $0.event { return m.sessionID == "s1" && m.mode == .fullAccess }
+            if case .sessionSetApprovalMode(let m)? = $0.session.event { return m.sessionID == "s1" && m.mode == .fullAccess }
             return false
         })
         #expect(evs.contains {
-            if case .sessionSetModel(let m)? = $0.event { return m.sessionID == "s1" && m.model == "claude-sonnet-5-5" && m.effort == "high" }
+            if case .sessionSetModel(let m)? = $0.session.event { return m.sessionID == "s1" && m.model == "claude-sonnet-5-5" && m.effort == "high" }
             return false
         })
         #expect(evs.contains {
-            if case .sessionRetryCommand(let r)? = $0.event { return r.sessionID == "s1" && r.slotKey == "question:s1:q1#0" }
+            if case .sessionRetryCommand(let r)? = $0.session.event { return r.sessionID == "s1" && r.slotKey == "question:s1:q1#0" }
             return false
         })
         #expect(evs.contains {
-            if case .homeEditApprovalDeny(let h)? = $0.event { return h.sessionID == "s2" && h.approvalID == "a2" && h.denyingOpen }
+            if case .homeEditApprovalDeny(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.approvalID == "a2" && h.denyingOpen }
             return false
         })
         #expect(evs.contains {
-            if case .homeResolveApproval(let h)? = $0.event { return h.sessionID == "s2" && h.approvalID == "a2" && h.allow && h.always }
+            if case .homeResolveApproval(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.approvalID == "a2" && h.allow && h.always }
             return false
         })
         #expect(evs.contains {
-            if case .homeAnswerQuestion(let h)? = $0.event { return h.sessionID == "s2" && h.questionID == "q3" && h.optionNum == 2 }
+            if case .homeAnswerQuestion(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.questionID == "q3" && h.optionNum == 2 }
             return false
         })
         #expect(evs.contains {
-            if case .homeRetryAttention(let h)? = $0.event { return h.sessionID == "s2" && h.itemID == "q3" }
+            if case .homeRetryAttention(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.itemID == "q3" }
             return false
         })
         #expect(evs.contains {
-            if case .homeAbandonAttention(let h)? = $0.event { return h.sessionID == "s2" && h.itemID == "a2" }
+            if case .homeAbandonAttention(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.itemID == "a2" }
             return false
         })
         // ApprovalTarget session vs home routing
         #expect(evs.contains {
-            if case .sessionRetryCommand(let r)? = $0.event { return r.sessionID == "s3" && r.slotKey == "approval:s3:a-sess" }
+            if case .sessionRetryCommand(let r)? = $0.session.event { return r.sessionID == "s3" && r.slotKey == "approval:s3:a-sess" }
             return false
         })
         #expect(evs.contains {
-            if case .sessionAbandonCommand(let a)? = $0.event { return a.sessionID == "s3" && a.slotKey == "approval:s3:a-sess" }
+            if case .sessionAbandonCommand(let a)? = $0.session.event { return a.sessionID == "s3" && a.slotKey == "approval:s3:a-sess" }
             return false
         })
         #expect(evs.contains {
-            if case .homeResolveApproval(let h)? = $0.event { return h.sessionID == "s4" && h.approvalID == "a-home" && !h.allow && h.denyReason == "stop" }
+            if case .homeResolveApproval(let h)? = $0.navigation.event { return h.sessionID == "s4" && h.approvalID == "a-home" && !h.allow && h.denyReason == "stop" }
             return false
         })
         #expect(evs.contains {
-            if case .homeRetryAttention(let h)? = $0.event { return h.sessionID == "s4" && h.itemID == "a-home" }
+            if case .homeRetryAttention(let h)? = $0.navigation.event { return h.sessionID == "s4" && h.itemID == "a-home" }
             return false
         })
         #expect(evs.contains {
-            if case .homeAbandonAttention(let h)? = $0.event { return h.sessionID == "s4" && h.itemID == "a-home" }
+            if case .homeAbandonAttention(let h)? = $0.navigation.event { return h.sessionID == "s4" && h.itemID == "a-home" }
             return false
         })
 

@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -62,9 +71,6 @@
           "r-28",
           "r-29"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -84,18 +90,20 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedClientIds": [
-              "dev-1"
-            ],
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedClientIds": [
+                "dev-1"
+              ],
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -103,55 +111,61 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "devices": [
-            {
-              "createdMs": "1791000000000",
-              "deviceId": "dev-1",
-              "kind": "DEVICE_KIND_CLIENT",
-              "rawMeta": "CgVQaG9uZRIDaU9T"
-            }
-          ],
-          "machines": [
-            {
-              "lastSeenMs": "1791078060000",
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CglNYWNTdHVkaW8yCS9Vc2Vycy9tZUoECAEgAUoECAIgAVINEAEYBlABYAFoAYABAWAR"
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "1",
-              "machineId": "m1",
-              "rawCheckpoint": "MAE=",
-              "rawMeta": "CgRzLXFyEhIvVXNlcnMvbWUvQ29kZS9hcHAgA0IGCJDKhtYGeg1RdWV1ZSAmIFJldHJ5yAEB",
-              "sessionId": "s-qr",
-              "updatedMs": "1791078060000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "devices": [
+              {
+                "createdMs": "1791000000000",
+                "deviceId": "dev-1",
+                "kind": "DEVICE_KIND_CLIENT",
+                "rawMeta": "CgVQaG9uZRIDaU9T"
+              }
+            ],
+            "machines": [
+              {
+                "lastSeenMs": "1791078060000",
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CglNYWNTdHVkaW8yCS9Vc2Vycy9tZUoECAEgAUoECAIgAVINEAEYBlABYAFoAYABAWAR"
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "1",
+                "machineId": "m1",
+                "rawCheckpoint": "MAE=",
+                "rawMeta": "CgRzLXFyEhIvVXNlcnMvbWUvQ29kZS9hcHAgA0IGCJDKhtYGeg1RdWV1ZSAmIFJldHJ5yAEB",
+                "sessionId": "s-qr",
+                "updatedMs": "1791078060000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "prefsRevision": "1",
-          "rawPrefs": "CAE="
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "1",
+            "rawPrefs": "CAE="
+          }
         }
       }
     },
@@ -159,8 +173,10 @@
       "event": {
         "monoMs": "1100",
         "nowMs": "1791078060060",
-        "sessionOpen": {
-          "sessionId": "s-qr"
+        "session": {
+          "sessionOpen": {
+            "sessionId": "s-qr"
+          }
         }
       }
     },
@@ -168,18 +184,22 @@
       "event": {
         "monoMs": "1150",
         "nowMs": "1791078060070",
-        "sessionWatch": {
-          "sessionId": "s-qr",
-          "watched": true
+        "session": {
+          "sessionWatch": {
+            "sessionId": "s-qr",
+            "watched": true
+          }
         }
       }
     },
     {
       "event": {
-        "draftOpen": {
-          "scope": {
-            "id": "s-qr",
-            "kind": "DRAFT_SCOPE_KIND_SESSION"
+        "media": {
+          "draftOpen": {
+            "scope": {
+              "id": "s-qr",
+              "kind": "DRAFT_SCOPE_KIND_SESSION"
+            }
           }
         },
         "monoMs": "1198",
@@ -188,12 +208,14 @@
     },
     {
       "event": {
-        "draftSetText": {
-          "scope": {
-            "id": "s-qr",
-            "kind": "DRAFT_SCOPE_KIND_SESSION"
-          },
-          "text": "steer failed msg"
+        "media": {
+          "draftSetText": {
+            "scope": {
+              "id": "s-qr",
+              "kind": "DRAFT_SCOPE_KIND_SESSION"
+            },
+            "text": "steer failed msg"
+          }
         },
         "monoMs": "1199",
         "nowMs": "1791078060079"
@@ -201,9 +223,11 @@
     },
     {
       "event": {
-        "draftSendSession": {
-          "mode": "SEND_MODE_STEER",
-          "sessionId": "s-qr"
+        "media": {
+          "draftSendSession": {
+            "mode": "SEND_MODE_STEER",
+            "sessionId": "s-qr"
+          }
         },
         "monoMs": "1200",
         "nowMs": "1791078060080"
@@ -211,27 +235,31 @@
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r-9",
-          "notForwarded": true,
-          "outerOutcome": "not_sent",
-          "outerReason": "computer_offline",
-          "requestId": "r-8",
-          "source": "OUTCOME_SOURCE_SERVER"
-        },
         "monoMs": "1250",
-        "nowMs": "1791078060090"
+        "nowMs": "1791078060090",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r-9",
+            "notForwarded": true,
+            "outerOutcome": "not_sent",
+            "outerReason": "computer_offline",
+            "requestId": "r-8",
+            "source": "OUTCOME_SOURCE_SERVER"
+          }
+        }
       }
     },
     {
       "event": {
-        "draftSetText": {
-          "scope": {
-            "id": "s-qr",
-            "kind": "DRAFT_SCOPE_KIND_SESSION"
-          },
-          "text": "queued second"
+        "media": {
+          "draftSetText": {
+            "scope": {
+              "id": "s-qr",
+              "kind": "DRAFT_SCOPE_KIND_SESSION"
+            },
+            "text": "queued second"
+          }
         },
         "monoMs": "1299",
         "nowMs": "1791078060099"
@@ -239,9 +267,11 @@
     },
     {
       "event": {
-        "draftSendSession": {
-          "mode": "SEND_MODE_QUEUE",
-          "sessionId": "s-qr"
+        "media": {
+          "draftSendSession": {
+            "mode": "SEND_MODE_QUEUE",
+            "sessionId": "s-qr"
+          }
         },
         "monoMs": "1300",
         "nowMs": "1791078060100"
@@ -249,16 +279,18 @@
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r-12",
-          "hashesMatch": true,
-          "requestId": "r-11",
-          "signed": false,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "1350",
-        "nowMs": "1791078060110"
+        "nowMs": "1791078060110",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r-12",
+            "hashesMatch": true,
+            "requestId": "r-11",
+            "signed": false,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -275,44 +307,50 @@
       "event": {
         "monoMs": "1400",
         "nowMs": "1791078060120",
-        "sessionRetryTrayItem": {
-          "requestId": "msg-q",
-          "sessionId": "s-qr"
+        "session": {
+          "sessionRetryTrayItem": {
+            "requestId": "msg-q",
+            "sessionId": "s-qr"
+          }
         }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r-13",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAVIA",
-          "requestId": "r-11",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "1450",
-        "nowMs": "1791078060130"
+        "nowMs": "1791078060130",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r-13",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAVIA",
+            "requestId": "r-11",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
         "monoMs": "1500",
         "nowMs": "1791078060140",
-        "seedDemoWorld": {
-          "sessionEvents": [
-            {
-              "rawEvents": [
-                "CAESBHMtcXIaBgjpzobWBlIOCgxpbml0aWFsIHRhc2s=",
-                "CAISBHMtcXIaBgjqzobWBroBGgoFbXNnLXEQASoNcXVldWVkIHNlY29uZDgC"
-              ],
-              "sessionId": "s-qr"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "sessionEvents": [
+              {
+                "rawEvents": [
+                  "CAESBHMtcXIaBgjpzobWBlIOCgxpbml0aWFsIHRhc2s=",
+                  "CAISBHMtcXIaBgjqzobWBroBGgoFbXNnLXEQASoNcXVldWVkIHNlY29uZDgC"
+                ],
+                "sessionId": "s-qr"
+              }
+            ]
+          }
         }
       },
       "views": [
@@ -330,9 +368,11 @@
       "event": {
         "monoMs": "1550",
         "nowMs": "1791078060150",
-        "sessionRestoreTrayItem": {
-          "requestId": "msg-fail",
-          "sessionId": "s-qr"
+        "session": {
+          "sessionRestoreTrayItem": {
+            "requestId": "msg-fail",
+            "sessionId": "s-qr"
+          }
         }
       }
     }

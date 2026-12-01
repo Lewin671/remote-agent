@@ -27,7 +27,11 @@ import {
   NewSessionSelectModelActionSchema, NewSessionSubmitActionSchema, ProjectAddActionSchema,
   ProjectKeyActionSchema, ProjectScreenRequestSchema, ProjectSetSearchActionSchema,
   ScreenSchema, ScreenTarget, SyncLifecycleActionSchema, SyncLifecycleKind,
-  TimerFiredEventSchema, TimerKind, ViewModelSchema, type Effect, type Event, type ViewModel,
+  TimerFiredEventSchema, TimerKind, ViewModelSchema,
+  type Effect, type Event, type LifecycleEffect, type LifecycleEvent,
+  type MediaEvent, type NavigationEvent, type ScheduleEvent,
+  type SecurityEvent, type SessionEvent, type SettingsEvent,
+  type TransportEvent, type ViewModel,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
   AttachmentDraftScreenRequestSchema, DraftScopeSchema, type AttachmentDraftViewModel, type DraftScope,
@@ -188,7 +192,10 @@ export class CoreHost {
         getRemote: () => this._remote,
         getExecutor: () => this._executor,
         getGo: () => this.go,
-        emit: (ev, onProcessed) => this.emit(ev, onProcessed),
+        dispatchLifecycle: (ev, onProcessed) => this.dispatchLifecycle(ev, onProcessed),
+        dispatchSchedules: (ev, onProcessed) => this.dispatchSchedules(ev, onProcessed),
+        dispatchSettings: (ev, onProcessed) => this.dispatchSettings(ev, onProcessed),
+        dispatchSecurity: (ev, onProcessed) => this.dispatchSecurity(ev, onProcessed),
         enqueueEvent: (ev) => this.pendingEvents.push({ ev }),
         dispatch: (ev, onProcessed) => this.dispatch(ev, onProcessed),
         setForeground: (active) => this.setForeground(active),
@@ -213,7 +220,8 @@ export class CoreHost {
     this.media = new HostMediaBridge(
       {
         isClosed: () => this.closed,
-        emit: (ev, onProcessed) => this.emit(ev, onProcessed),
+        dispatchMedia: (ev, onProcessed) => this.dispatchMedia(ev, onProcessed),
+        dispatchSession: (ev, onProcessed) => this.dispatchSession(ev, onProcessed),
         ensureSecurityBootstrapped: () => this.storage.ensureSecurityBootstrapped(),
         viewAttachmentDraft: (scope) => this.viewAttachmentDraft(scope),
         clearSessionCacheFor: (sid) => this.clearSessionCacheFor(sid),
@@ -235,7 +243,9 @@ export class CoreHost {
       getOwnSecExec: () => this.storage.ownSecExec,
       getSecurityClient: () => this.storage.securityClient,
       getGo: () => this.go,
-      emit: (ev, onProcessed) => this.emit(ev, onProcessed),
+      dispatchTransport: (ev, onProcessed) => this.dispatchTransport(ev, onProcessed),
+      dispatchSettings: (ev, onProcessed) => this.dispatchSettings(ev, onProcessed),
+      dispatchNavigation: (ev, onProcessed) => this.dispatchNavigation(ev, onProcessed),
       dispatch: (ev, onProcessed) => this.dispatch(ev, onProcessed),
       subscribe: (target, fn) => this.subscribe(target, fn),
       ensureSecurityConfigured: () => this.storage.ensureSecurityConfigured(),
@@ -265,29 +275,57 @@ export class CoreHost {
     if (this._remote) this.transport.bindRemoteBridge(this._remote);
 
     this.dispatch(create(EventSchema, {
-      event: { case: "clockUpdated", value: localCalendar() },
+      domain: { case: "lifecycle", value: { event: { case: "clockUpdated", value: localCalendar() } } },
       randomIds: randomIds(INITIAL_ENTROPY_COUNT),
       unitFloats: randomFloats(INITIAL_ENTROPY_COUNT),
     }));
-    this.emit({ case: "entropyProvided", value: create(EntropyProvidedSchema, { randomBytes: crypto.getRandomValues(new Uint8Array(4096)) }) });
-    this.emit({ case: "scheduleLocalContext", value: scheduleLocalContext() });
-    this.emit({ case: "localeChanged", value: create(LocaleChangedEventSchema, { uiLocale: l10n.localeStore.snapshot() }) });
+    this.dispatchLifecycle({ case: "entropyProvided", value: create(EntropyProvidedSchema, { randomBytes: crypto.getRandomValues(new Uint8Array(4096)) }) });
+    this.dispatchSchedules({ case: "scheduleLocalContext", value: scheduleLocalContext() });
+    this.dispatchLifecycle({ case: "localeChanged", value: create(LocaleChangedEventSchema, { uiLocale: l10n.localeStore.snapshot() }) });
     this.storage.ensureSecurityConfigured();
     this.unsubscribeLocale = l10n.localeStore.subscribe(() => {
-      if (!this.closed) this.emit({ case: "localeChanged", value: create(LocaleChangedEventSchema, { uiLocale: l10n.localeStore.snapshot() }) });
+      if (!this.closed) this.dispatchLifecycle({ case: "localeChanged", value: create(LocaleChangedEventSchema, { uiLocale: l10n.localeStore.snapshot() }) });
     });
   }
 
   get remote(): Remote | undefined { return this._remote; }
 
-  private emit(event: Event["event"], onProcessed?: () => void): void {
-    this.dispatch(create(EventSchema, { event }), onProcessed);
+  dispatchLifecycle(event: LifecycleEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "lifecycle", value: { event } } }), onProcessed);
+  }
+
+  dispatchNavigation(event: NavigationEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "navigation", value: { event } } }), onProcessed);
+  }
+
+  dispatchSession(event: SessionEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "session", value: { event } } }), onProcessed);
+  }
+
+  dispatchMedia(event: MediaEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "media", value: { event } } }), onProcessed);
+  }
+
+  dispatchSchedules(event: ScheduleEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "schedules", value: { event } } }), onProcessed);
+  }
+
+  dispatchSettings(event: SettingsEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "settings", value: { event } } }), onProcessed);
+  }
+
+  dispatchTransport(event: TransportEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "transport", value: { event } } }), onProcessed);
+  }
+
+  dispatchSecurity(event: SecurityEvent["event"], onProcessed?: () => void): void {
+    this.dispatch(create(EventSchema, { domain: { case: "security", value: { event } } }), onProcessed);
   }
 
   private emitClock(): void {
     const now = Date.now();
-    this.emit({ case: "clockUpdated", value: localCalendar(now) });
-    this.emit({ case: "scheduleLocalContext", value: scheduleLocalContext(now) });
+    this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar(now) });
+    this.dispatchSchedules({ case: "scheduleLocalContext", value: scheduleLocalContext(now) });
   }
 
   setNavigator(go?: Go): void { this.go = go; }
@@ -348,7 +386,7 @@ export class CoreHost {
       this.transport.emitStartupTransportConfig();
       this.media.ensureAttachmentConfigured();
       this.media.emitSharedFileConfig();
-      this.emit({
+      this.dispatchLifecycle({
         case: "syncLifecycle",
         value: create(SyncLifecycleActionSchema, {
           kind: SyncLifecycleKind.START,
@@ -356,7 +394,7 @@ export class CoreHost {
           scopeHmacKey: this.explicitScopeHmacKey ?? new Uint8Array(),
         }),
       });
-      this.emit({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: "" }) });
+      this.dispatchLifecycle({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: "" }) });
       this.storage.restoreScheduleEndedPref();
     };
     if (this._executor?.securityEffect && this._executor?.securityConfig?.() && !this.storage.isSecurityBootstrapped) {
@@ -375,7 +413,7 @@ export class CoreHost {
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     this.securityClient.rejectAll();
-    if (!this.closed) this.emit({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.STOP }) });
+    if (!this.closed) this.dispatchLifecycle({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.STOP }) });
     this.media.rejectImageWaiters();
     this.transport.rejectPushWaiters();
   }
@@ -383,85 +421,85 @@ export class CoreHost {
   setForeground(active: boolean): void {
     if (this.closed) return;
     if (active) this.emitClock();
-    this.emit({ case: "securityForeground", value: create(SecurityForegroundEventSchema, { foreground: active }) });
-    this.emit({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: active ? SyncLifecycleKind.FOREGROUND : SyncLifecycleKind.BACKGROUND }) });
+    this.dispatchSecurity({ case: "securityForeground", value: create(SecurityForegroundEventSchema, { foreground: active }) });
+    this.dispatchLifecycle({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: active ? SyncLifecycleKind.FOREGROUND : SyncLifecycleKind.BACKGROUND }) });
   }
 
   setNetwork(available: boolean, signature?: string): void {
-    if (!this.closed) this.emit({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: signature ?? "" }) });
+    if (!this.closed) this.dispatchLifecycle({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: signature ?? "" }) });
   }
 
   reconnectNow(): void {
-    if (!this.closed) this.emit({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.RECONNECT_NOW }) });
+    if (!this.closed) this.dispatchLifecycle({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.RECONNECT_NOW }) });
   }
 
   retryLogin(): void {
-    if (!this.closed) this.emit({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.RETRY_LOGIN }) });
+    if (!this.closed) this.dispatchLifecycle({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.RETRY_LOGIN }) });
   }
 
   loadMoreSessions(): Promise<boolean> {
-    this.emit({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step: 50 }) });
+    this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step: 50 }) });
     return Promise.resolve(true);
   }
 
-  retryList(): void { this.emit({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) }); }
+  retryList(): void { this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) }); }
 
   retryPrefs(): void {
     if (this.lastProjectPrefEvent && this.viewProject("", true).manage?.saveError) {
       this.dispatch(this.lastProjectPrefEvent);
       return;
     }
-    this.emit({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
+    this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
   }
 
   retrySession(sessionId: string): void { this.media.retrySession(sessionId); }
   retryEvents(sessionId: string): void { this.media.retrySession(sessionId); }
-  tickClock(): void { if (!this.closed) this.emit({ case: "clockUpdated", value: localCalendar() }); }
+  tickClock(): void { if (!this.closed) this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar() }); }
 
   // --- Home, Project & NewSession Intents ---
 
-  homeSetScope = (scopeKey: string) => this.emit({ case: "homeSetScope", value: create(HomeSetScopeActionSchema, { scopeKey }) });
-  homeSetFilter = (query: string) => this.emit({ case: "homeSetFilter", value: create(HomeSetFilterActionSchema, { query }) });
-  homeLoadMoreEnded = (step = 30) => this.emit({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step }) });
-  homeRetryLoad = () => this.emit({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
-  homeSelectSession = (sessionId: string) => this.emit({ case: "homeSelectSession", value: create(HomeSelectSessionActionSchema, { sessionId }) });
+  homeSetScope = (scopeKey: string) => this.dispatchNavigation({ case: "homeSetScope", value: create(HomeSetScopeActionSchema, { scopeKey }) });
+  homeSetFilter = (query: string) => this.dispatchNavigation({ case: "homeSetFilter", value: create(HomeSetFilterActionSchema, { query }) });
+  homeLoadMoreEnded = (step = 30) => this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step }) });
+  homeRetryLoad = () => this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
+  homeSelectSession = (sessionId: string) => this.dispatchNavigation({ case: "homeSelectSession", value: create(HomeSelectSessionActionSchema, { sessionId }) });
   homeResolveApproval = (sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "") =>
-    this.emit({ case: "homeResolveApproval", value: create(HomeResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
+    this.dispatchNavigation({ case: "homeResolveApproval", value: create(HomeResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
   homeEditApprovalDeny = (sessionId: string, approvalId: string, denyingOpen: boolean) =>
-    this.emit({ case: "homeEditApprovalDeny", value: create(HomeEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }) });
+    this.dispatchNavigation({ case: "homeEditApprovalDeny", value: create(HomeEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }) });
   homeAnswerQuestion = (sessionId: string, questionId: string, optionNum: number) =>
-    this.emit({ case: "homeAnswerQuestion", value: create(HomeAnswerQuestionActionSchema, { sessionId, questionId, optionNum }) });
+    this.dispatchNavigation({ case: "homeAnswerQuestion", value: create(HomeAnswerQuestionActionSchema, { sessionId, questionId, optionNum }) });
   homeRetryAttention = (sessionId: string, itemId: string) =>
-    this.emit({ case: "homeRetryAttention", value: create(HomeRetryAttentionActionSchema, { sessionId, itemId }) });
+    this.dispatchNavigation({ case: "homeRetryAttention", value: create(HomeRetryAttentionActionSchema, { sessionId, itemId }) });
   homeAbandonAttention = (sessionId: string, itemId: string) =>
-    this.emit({ case: "homeAbandonAttention", value: create(HomeAbandonAttentionActionSchema, { sessionId, itemId }) });
+    this.dispatchNavigation({ case: "homeAbandonAttention", value: create(HomeAbandonAttentionActionSchema, { sessionId, itemId }) });
 
-  projectSetSearch = (query: string) => this.emit({ case: "projectSetSearch", value: create(ProjectSetSearchActionSchema, { query }) });
-  projectTogglePin = (projectKey: string) => this.emit({ case: "projectTogglePin", value: create(ProjectKeyActionSchema, { projectKey }) });
-  projectToggleHide = (projectKey: string) => this.emit({ case: "projectToggleHide", value: create(ProjectKeyActionSchema, { projectKey }) });
+  projectSetSearch = (query: string) => this.dispatchNavigation({ case: "projectSetSearch", value: create(ProjectSetSearchActionSchema, { query }) });
+  projectTogglePin = (projectKey: string) => this.dispatchNavigation({ case: "projectTogglePin", value: create(ProjectKeyActionSchema, { projectKey }) });
+  projectToggleHide = (projectKey: string) => this.dispatchNavigation({ case: "projectToggleHide", value: create(ProjectKeyActionSchema, { projectKey }) });
   projectOpenDirPicker = (forNewTask: boolean, machineId: string, path: string, pickerKey: string) =>
-    this.emit({ case: "projectOpenDirPicker", value: create(DirPickerOpenActionSchema, { forNewTask, machineId, path, pickerKey }) });
+    this.dispatchNavigation({ case: "projectOpenDirPicker", value: create(DirPickerOpenActionSchema, { forNewTask, machineId, path, pickerKey }) });
   projectDirNavigate = (machineId: string, path: string, pickerKey: string) =>
-    this.emit({ case: "projectDirNavigate", value: create(DirNavigateActionSchema, { machineId, path, pickerKey }) });
+    this.dispatchNavigation({ case: "projectDirNavigate", value: create(DirNavigateActionSchema, { machineId, path, pickerKey }) });
   projectCloseDirPicker = (pickerKey: string) =>
-    this.emit({ case: "projectCloseDirPicker", value: create(DirPickerCloseActionSchema, { pickerKey }) });
+    this.dispatchNavigation({ case: "projectCloseDirPicker", value: create(DirPickerCloseActionSchema, { pickerKey }) });
   projectAdd = (path: string, pickerKey = "") =>
-    this.emit({ case: "projectAdd", value: create(ProjectAddActionSchema, { path, pickerKey }) });
+    this.dispatchNavigation({ case: "projectAdd", value: create(ProjectAddActionSchema, { path, pickerKey }) });
 
-  newSessionOpen = (projectKey: string) => this.emit({ case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey }) });
-  newSessionClose = (projectKey: string) => this.emit({ case: "newSessionClose", value: create(NewSessionCloseActionSchema, { projectKey }) });
-  newSessionSelectMachine = (machineId: string) => this.emit({ case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId }) });
-  newSessionSelectAgent = (agent: Agent) => this.emit({ case: "newSessionSelectAgent", value: create(NewSessionSelectAgentActionSchema, { agent }) });
+  newSessionOpen = (projectKey: string) => this.dispatchNavigation({ case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey }) });
+  newSessionClose = (projectKey: string) => this.dispatchNavigation({ case: "newSessionClose", value: create(NewSessionCloseActionSchema, { projectKey }) });
+  newSessionSelectMachine = (machineId: string) => this.dispatchNavigation({ case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId }) });
+  newSessionSelectAgent = (agent: Agent) => this.dispatchNavigation({ case: "newSessionSelectAgent", value: create(NewSessionSelectAgentActionSchema, { agent }) });
   newSessionSelectModel = (model: string, effort: string, standardContext?: boolean) =>
-    this.emit({ case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, { model, effort, ...(standardContext !== undefined ? { standardContext } : {}) }) });
-  newSessionRetryModels = (projectKey: string) => this.emit({ case: "newSessionRetryModels", value: create(NewSessionProjectActionSchema, { projectKey }) });
-  newSessionRetrySaveConfig = (projectKey: string) => this.emit({ case: "newSessionRetrySaveConfig", value: create(NewSessionProjectActionSchema, { projectKey }) });
+    this.dispatchNavigation({ case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, { model, effort, ...(standardContext !== undefined ? { standardContext } : {}) }) });
+  newSessionRetryModels = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetryModels", value: create(NewSessionProjectActionSchema, { projectKey }) });
+  newSessionRetrySaveConfig = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetrySaveConfig", value: create(NewSessionProjectActionSchema, { projectKey }) });
   newSessionSubmit = (projectKey: string) => {
     this.media.ensureAttachmentConfigured();
-    this.emit({ case: "newSessionSubmit", value: create(NewSessionSubmitActionSchema, { projectKey }) });
+    this.dispatchNavigation({ case: "newSessionSubmit", value: create(NewSessionSubmitActionSchema, { projectKey }) });
   };
   newSessionAbandonStart = (projectKey: string) =>
-    this.emit({ case: "newSessionAbandonStart", value: create(NewSessionProjectActionSchema, { projectKey }) });
+    this.dispatchNavigation({ case: "newSessionAbandonStart", value: create(NewSessionProjectActionSchema, { projectKey }) });
 
   // --- Subdomain Action Forwarding ---
 
@@ -798,10 +836,14 @@ export class CoreHost {
     if (ev.nowMs === 0n) ev.nowMs = BigInt(Date.now());
     if (ev.monoMs === 0n) ev.monoMs = BigInt(Math.max(0, Math.floor(performance.now())));
 
-    if (ev.event.case === "cacheBootstrapLoaded") this.storage.markBootstrapped();
-    if (ev.event.case === "newSessionSubmit") this.pendingStart = true;
-    if (ev.event.case === "projectTogglePin" || ev.event.case === "projectToggleHide" || ev.event.case === "projectAdd") {
-      this.lastProjectPrefEvent = ev;
+    if (ev.domain.case === "lifecycle" && ev.domain.value.event.case === "cacheBootstrapLoaded") {
+      this.storage.markBootstrapped();
+    } else if (ev.domain.case === "navigation") {
+      const navCase = ev.domain.value.event.case;
+      if (navCase === "newSessionSubmit") this.pendingStart = true;
+      else if (navCase === "projectTogglePin" || navCase === "projectToggleHide" || navCase === "projectAdd") {
+        this.lastProjectPrefEvent = ev;
+      }
     }
 
     this.pendingEvents.push({ ev, onProcessed });
@@ -814,7 +856,7 @@ export class CoreHost {
           const next = this.pendingEvents.shift()!;
           try {
             const batch = fromBinary(EffectBatchSchema, this.core.dispatch(toBinary(EventSchema, next.ev)));
-            if (next.ev.event.case === "seedDemoWorld") {
+            if (next.ev.domain.case === "security" && next.ev.domain.value.event.case === "seedDemoWorld") {
               this.invalidateTarget(ScreenTarget.APP_ROOT);
               this.dirtyTargets.add(ScreenTarget.APP_ROOT);
             }
@@ -835,7 +877,28 @@ export class CoreHost {
   }
 
   private handleEffect(eff: Effect): void {
-    const val = eff.effect;
+    switch (eff.domain.case) {
+      case "lifecycle":
+        this.handleLifecycleEffect(eff.domain.value);
+        break;
+      case "storage":
+        this.storage.handleStorageEffect(eff.domain.value);
+        break;
+      case "media":
+        this.media.handleEffect(eff.domain.value);
+        break;
+      case "transport":
+        this.transport.handleEffect(eff.domain.value);
+        break;
+      case "security":
+        this.storage.handleSecurityEffect(eff.domain.value);
+        break;
+    }
+    this.onEffect?.(eff);
+  }
+
+  private handleLifecycleEffect(lifecycle: LifecycleEffect): void {
+    const val = lifecycle.effect;
     switch (val.case) {
       case "render":
         for (const target of val.value.screens) {
@@ -855,7 +918,7 @@ export class CoreHost {
           const cur = this.timers.get(tk);
           if (!cur || cur.id !== timerId) return;
           this.timers.delete(tk);
-          if (!this.closed) this.emit({ case: "timerFired", value: create(TimerFiredEventSchema, { timerId, kind, key }) });
+          if (!this.closed) this.dispatchLifecycle({ case: "timerFired", value: create(TimerFiredEventSchema, { timerId, kind, key }) });
         }, Math.max(0, Number(delayMs)));
         this.timers.set(tk, { id: timerId, handle });
         break;
@@ -886,18 +949,11 @@ export class CoreHost {
           ev: create(EventSchema, {
             nowMs: BigInt(Date.now()),
             monoMs: BigInt(Math.max(0, Math.floor(performance.now()))),
-            event: { case: "entropyProvided", value: buildEntropyProvided(val.value.minIds, val.value.minFloats, val.value.minRandomBytes) },
+            domain: { case: "lifecycle", value: { event: { case: "entropyProvided", value: buildEntropyProvided(val.value.minIds, val.value.minFloats, val.value.minRandomBytes) } } },
           }),
         });
         break;
-
-      default:
-        if (!this.transport.handleEffect(val) && !this.media.handleEffect(val)) {
-          this.storage.handleEffect(val);
-        }
-        break;
     }
-    this.onEffect?.(eff);
   }
 
   private invalidateTarget(target: ScreenTarget): void {
@@ -936,7 +992,7 @@ export class CoreHost {
     clearTimeout(cur.handle);
     this.timers.delete(tk);
     if (!this.closed) {
-      this.dispatch(create(EventSchema, { event: { case: "timerFired", value: create(TimerFiredEventSchema, { timerId: cur.id, kind, key }) } }));
+      this.dispatch(create(EventSchema, { domain: { case: "lifecycle", value: { event: { case: "timerFired", value: create(TimerFiredEventSchema, { timerId: cur.id, kind, key }) } } } }));
     }
     return true;
   }

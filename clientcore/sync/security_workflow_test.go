@@ -12,31 +12,31 @@ func TestSyncEngineRoutesS6WorkflowEventsAndPollTimers(t *testing.T) {
 	eng.HandleEvent(&corev1.Event{
 		NowMs:  1_700_000_000_000,
 		MonoMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				InlineCrypto: true,
 				Server:       "https://relay.example.com",
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 
 	// Bootstrap emits Storage effect; replying EMPTY unlocks Demo Mode & marks workflow bootstrapped.
 	consumed, res := eng.HandleEvent(&corev1.Event{
 		NowMs: 1_700_000_000_010,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	if !consumed {
 		t.Fatal("expected sync.Engine to consume Event_SecurityAction")
 	}
 	var storageOpID uint64
 	for _, eff := range res.Effects {
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			storageOpID = st.OpId
 		}
 	}
@@ -46,12 +46,12 @@ func TestSyncEngineRoutesS6WorkflowEventsAndPollTimers(t *testing.T) {
 
 	consumed, res = eng.HandleEvent(&corev1.Event{
 		NowMs: 1_700_000_000_020,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:          storageOpID,
 				LegacyCleared: true,
 			},
-		},
+		}}},
 	})
 	if !consumed || !eng.secEngine.HasWorkflowBootstrapped() {
 		t.Fatal("expected StorageResult to complete workflow bootstrap")
@@ -61,7 +61,7 @@ func TestSyncEngineRoutesS6WorkflowEventsAndPollTimers(t *testing.T) {
 	}
 	var gotNotice bool
 	for _, eff := range res.Effects {
-		if wr := eff.GetSecurityWorkflowResult(); wr != nil && wr.ActionId == 1 {
+		if wr := eff.GetSecurity().GetSecurityWorkflowResult(); wr != nil && wr.ActionId == 1 {
 			gotNotice = wr.Ok && wr.Status.GetLegacyRepairNotice()
 		}
 	}
@@ -75,9 +75,9 @@ func TestSyncEngineRoutesS6WorkflowEventsAndPollTimers(t *testing.T) {
 	// Verify SecurityTokenUpdated updates eng.cachedToken cleanly
 	_, _ = eng.HandleEvent(&corev1.Event{
 		NowMs: 1_700_000_000_030,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	if !eng.foreground {
 		t.Fatal("expected foreground true")
@@ -103,13 +103,13 @@ func TestSyncEngineRoutesS6WorkflowEventsAndPollTimers(t *testing.T) {
 	}
 	consumed, _ = eng.HandleEvent(&corev1.Event{
 		NowMs: 1_700_000_001_030,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: tid,
 				Kind:    corev1.TimerKind_TIMER_KIND_SECURITY_POLL,
 				Key:     "security-poll",
 			},
-		},
+		}}},
 	})
 	if !consumed {
 		t.Fatal("expected TIMER_KIND_SECURITY_POLL to be consumed by sync.Engine")

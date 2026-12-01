@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,42 +24,48 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
-        "nowMs": "1791078060000",
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        }
+        "nowMs": "1791078060000"
       }
     },
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-auth",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "recoveryPending": true,
-            "recoveryReadyMs": "1791250860000",
-            "selfDeviceId": "dev-self",
-            "trustedClientIds": [
-              "dev-self",
-              "dev-auth",
-              "dev-2",
-              "dev-3",
-              "dev-4"
-            ],
-            "trustedMachineIds": [
-              "m1",
-              "m2"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-auth",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "recoveryPending": true,
+              "recoveryReadyMs": "1791250860000",
+              "selfDeviceId": "dev-self",
+              "trustedClientIds": [
+                "dev-self",
+                "dev-auth",
+                "dev-2",
+                "dev-3",
+                "dev-4"
+              ],
+              "trustedMachineIds": [
+                "m1",
+                "m2"
+              ]
+            }
           }
         }
       }
@@ -65,129 +73,141 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "devices": [
-            {
-              "createdMs": "1790000000000",
-              "deviceId": "dev-self",
-              "kind": "DEVICE_KIND_CLIENT",
-              "lastSeenMs": "1791078000000",
-              "rawMeta": "CghNeSBQaG9uZRoHUGl4ZWwgOQ=="
-            },
-            {
-              "createdMs": "1789000000000",
-              "deviceId": "dev-auth",
-              "kind": "DEVICE_KIND_CLIENT",
-              "lastSeenMs": "1791077000000",
-              "rawMeta": "GghpUGFkIFBybw=="
-            },
-            {
-              "createdMs": "1789500000000",
-              "deviceId": "dev-2",
-              "kind": "DEVICE_KIND_CLIENT",
-              "lastSeenMs": "1791076000000",
-              "rawMeta": "Gg9DaHJvbWUgb24gbWFjT1M="
-            },
-            {
-              "createdMs": "1789600000000",
-              "deviceId": "dev-3",
-              "kind": "DEVICE_KIND_CLIENT",
-              "lastSeenMs": "1791075000000",
-              "rawMeta": "GgdGaXJlZm94"
-            },
-            {
-              "createdMs": "1789700000000",
-              "deviceId": "dev-4",
-              "kind": "DEVICE_KIND_CLIENT",
-              "lastSeenMs": "1791074000000",
-              "rawMeta": "GgZTYWZhcmk="
-            },
-            {
-              "createdMs": "1791070000000",
-              "deviceId": "dev-untrusted",
-              "kind": "DEVICE_KIND_CLIENT",
-              "lastSeenMs": "1791070000000",
-              "rawMeta": "GgpOZXcgVGFibGV0"
-            }
-          ],
-          "machines": [
-            {
-              "lastSeenMs": "1791078060000",
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CghCdWlsZEJveFIDmAEBWiYIARACGhkKB3ByaW1hcnkRAAAAAACAVkAY4PykppA0MOC9v6SQNGAReg8QgJDK0sYOGIDeoMsFIAM="
-            },
-            {
-              "lastSeenMs": "1791000000000",
-              "machineId": "m2",
-              "rawMeta": "CglCYWNrdXBNYWNgDw=="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "devices": [
+              {
+                "createdMs": "1790000000000",
+                "deviceId": "dev-self",
+                "kind": "DEVICE_KIND_CLIENT",
+                "lastSeenMs": "1791078000000",
+                "rawMeta": "CghNeSBQaG9uZRoHUGl4ZWwgOQ=="
+              },
+              {
+                "createdMs": "1789000000000",
+                "deviceId": "dev-auth",
+                "kind": "DEVICE_KIND_CLIENT",
+                "lastSeenMs": "1791077000000",
+                "rawMeta": "GghpUGFkIFBybw=="
+              },
+              {
+                "createdMs": "1789500000000",
+                "deviceId": "dev-2",
+                "kind": "DEVICE_KIND_CLIENT",
+                "lastSeenMs": "1791076000000",
+                "rawMeta": "Gg9DaHJvbWUgb24gbWFjT1M="
+              },
+              {
+                "createdMs": "1789600000000",
+                "deviceId": "dev-3",
+                "kind": "DEVICE_KIND_CLIENT",
+                "lastSeenMs": "1791075000000",
+                "rawMeta": "GgdGaXJlZm94"
+              },
+              {
+                "createdMs": "1789700000000",
+                "deviceId": "dev-4",
+                "kind": "DEVICE_KIND_CLIENT",
+                "lastSeenMs": "1791074000000",
+                "rawMeta": "GgZTYWZhcmk="
+              },
+              {
+                "createdMs": "1791070000000",
+                "deviceId": "dev-untrusted",
+                "kind": "DEVICE_KIND_CLIENT",
+                "lastSeenMs": "1791070000000",
+                "rawMeta": "GgpOZXcgVGFibGV0"
+              }
+            ],
+            "machines": [
+              {
+                "lastSeenMs": "1791078060000",
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CghCdWlsZEJveFIDmAEBWiYIARACGhkKB3ByaW1hcnkRAAAAAACAVkAY4PykppA0MOC9v6SQNGAReg8QgJDK0sYOGIDeoMsFIAM="
+              },
+              {
+                "lastSeenMs": "1791000000000",
+                "machineId": "m2",
+                "rawMeta": "CglCYWNrdXBNYWNgDw=="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "setNotificationPref": {
-          "notifyAttention": true,
-          "notifyScheduled": true,
-          "notifyTurnEnded": false,
-          "permission": "NOTIFICATION_PERMISSION_STATE_GRANTED",
-          "pushState": "PUSH_REGISTRATION_STATE_ACTIVE",
-          "showContent": false,
-          "supported": true
+        "settings": {
+          "setNotificationPref": {
+            "notifyAttention": true,
+            "notifyScheduled": true,
+            "notifyTurnEnded": false,
+            "permission": "NOTIFICATION_PERMISSION_STATE_GRANTED",
+            "pushState": "PUSH_REGISTRATION_STATE_ACTIVE",
+            "showContent": false,
+            "supported": true
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060060",
-        "setAppearancePref": {
-          "theme": "THEME_PREFERENCE_DARK"
+        "settings": {
+          "setAppearancePref": {
+            "theme": "THEME_PREFERENCE_DARK"
+          }
         }
       }
     },
     {
       "event": {
-        "connCheckStatus": {
-          "latencyMs": 38,
-          "serverState": "CONN_PROBE_STATE_WORKING"
-        },
-        "nowMs": "1791078060070"
+        "nowMs": "1791078060070",
+        "settings": {
+          "connCheckStatus": {
+            "latencyMs": 38,
+            "serverState": "CONN_PROBE_STATE_WORKING"
+          }
+        }
       }
     },
     {
       "event": {
-        "clientUpdateState": {
-          "channel": "stable",
-          "currentVersion": "0.32.0",
-          "protocolVersion": 17,
-          "releases": [
-            {
-              "prerelease": true,
-              "version": "v0.33.0-rc1"
-            },
-            {
-              "protocolChanged": false,
-              "version": "v0.32.4"
-            }
-          ]
-        },
-        "nowMs": "1791078060080"
+        "nowMs": "1791078060080",
+        "settings": {
+          "clientUpdateState": {
+            "channel": "stable",
+            "currentVersion": "0.32.0",
+            "protocolVersion": 17,
+            "releases": [
+              {
+                "prerelease": true,
+                "version": "v0.33.0-rc1"
+              },
+              {
+                "protocolChanged": false,
+                "version": "v0.32.4"
+              }
+            ]
+          }
+        }
       },
       "views": [
         {
@@ -223,16 +243,20 @@
     {
       "event": {
         "nowMs": "1791078060090",
-        "updateClientName": {
-          "deviceId": "dev-self",
-          "name": "Work Phone 1234567890123456789012345678901234567890"
+        "settings": {
+          "updateClientName": {
+            "deviceId": "dev-self",
+            "name": "Work Phone 1234567890123456789012345678901234567890"
+          }
         }
       }
     },
     {
       "event": {
-        "checkForUpdates": {},
-        "nowMs": "1791078060100"
+        "nowMs": "1791078060100",
+        "settings": {
+          "checkForUpdates": {}
+        }
       },
       "views": [
         {
@@ -245,11 +269,13 @@
     },
     {
       "event": {
-        "connCheckStatus": {
-          "lastFailure": "dial tcp: timeout",
-          "serverState": "CONN_PROBE_STATE_UNAVAILABLE"
-        },
-        "nowMs": "1791078060110"
+        "nowMs": "1791078060110",
+        "settings": {
+          "connCheckStatus": {
+            "lastFailure": "dial tcp: timeout",
+            "serverState": "CONN_PROBE_STATE_UNAVAILABLE"
+          }
+        }
       },
       "views": [
         {
@@ -263,95 +289,96 @@
     {
       "event": {
         "nowMs": "1791078061000",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-auth",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-self",
-            "trustedClientIds": [
-              "dev-self",
-              "dev-auth"
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-auth",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-self",
+              "trustedClientIds": [
+                "dev-self",
+                "dev-auth"
+              ],
+              "trustedMachineIds": [
+                "m-cc-1-ok",
+                "m-cc-2-slow",
+                "m-cc-3-reroute",
+                "m-cc-4-outdated",
+                "m-cc-5-timeout"
+              ]
+            },
+            "machines": [
+              {
+                "lastSeenMs": "1791078061000",
+                "machineId": "m-cc-1-ok",
+                "online": true,
+                "rawMeta": "CgdNYWNCb29rYBE="
+              },
+              {
+                "lastSeenMs": "1791078061000",
+                "machineId": "m-cc-2-slow",
+                "online": true,
+                "rawMeta": "CgZTdHVkaW9gEQ=="
+              },
+              {
+                "lastSeenMs": "1791078061000",
+                "machineId": "m-cc-3-reroute",
+                "online": true,
+                "rawMeta": "CgtXb3Jrc3RhdGlvbmAR"
+              },
+              {
+                "lastSeenMs": "1791078061000",
+                "machineId": "m-cc-4-outdated",
+                "online": true,
+                "rawMeta": "CgNMYWJgEQ=="
+              },
+              {
+                "lastSeenMs": "1791078061000",
+                "machineId": "m-cc-5-timeout",
+                "online": true,
+                "rawMeta": "CgdWUFMtZGV2YBE="
+              }
             ],
-            "trustedMachineIds": [
-              "m-cc-1-ok",
-              "m-cc-2-slow",
-              "m-cc-3-reroute",
-              "m-cc-4-outdated",
-              "m-cc-5-timeout"
+            "replaceMachines": true,
+            "directReports": [
+              {
+                "enabled": true,
+                "machineId": "m-cc-1-ok",
+                "report": {
+                  "capable": true,
+                  "enabled": true,
+                  "readRoute": "DIRECT_PATH_CHOICE_DIRECT",
+                  "state": "DIRECT_ROUTE_STATE_CONNECTED"
+                }
+              },
+              {
+                "enabled": true,
+                "machineId": "m-cc-2-slow",
+                "report": {
+                  "capable": true,
+                  "enabled": true,
+                  "readRoute": "DIRECT_PATH_CHOICE_DIRECT",
+                  "state": "DIRECT_ROUTE_STATE_CONNECTED"
+                }
+              },
+              {
+                "enabled": true,
+                "machineId": "m-cc-3-reroute",
+                "report": {
+                  "capable": true,
+                  "enabled": true,
+                  "readRoute": "DIRECT_PATH_CHOICE_DIRECT",
+                  "state": "DIRECT_ROUTE_STATE_CONNECTED"
+                }
+              }
             ]
-          },
-          "machines": [
-            {
-              "lastSeenMs": "1791078061000",
-              "machineId": "m-cc-1-ok",
-              "online": true,
-              "rawMeta": "CgdNYWNCb29rYBE="
-            },
-            {
-              "lastSeenMs": "1791078061000",
-              "machineId": "m-cc-2-slow",
-              "online": true,
-              "rawMeta": "CgZTdHVkaW9gEQ=="
-            },
-            {
-              "lastSeenMs": "1791078061000",
-              "machineId": "m-cc-3-reroute",
-              "online": true,
-              "rawMeta": "CgtXb3Jrc3RhdGlvbmAR"
-            },
-            {
-              "lastSeenMs": "1791078061000",
-              "machineId": "m-cc-4-outdated",
-              "online": true,
-              "rawMeta": "CgNMYWJgEQ=="
-            },
-            {
-              "lastSeenMs": "1791078061000",
-              "machineId": "m-cc-5-timeout",
-              "online": true,
-              "rawMeta": "CgdWUFMtZGV2YBE="
-            }
-          ],
-          "replaceMachines": true,
-          "directReports": [
-            {
-              "enabled": true,
-              "machineId": "m-cc-1-ok",
-              "report": {
-                "capable": true,
-                "enabled": true,
-                "readRoute": "DIRECT_PATH_CHOICE_DIRECT",
-                "state": "DIRECT_ROUTE_STATE_CONNECTED"
-              }
-            },
-            {
-              "enabled": true,
-              "machineId": "m-cc-2-slow",
-              "report": {
-                "capable": true,
-                "enabled": true,
-                "readRoute": "DIRECT_PATH_CHOICE_DIRECT",
-                "state": "DIRECT_ROUTE_STATE_CONNECTED"
-              }
-            },
-            {
-              "enabled": true,
-              "machineId": "m-cc-3-reroute",
-              "report": {
-                "capable": true,
-                "enabled": true,
-                "readRoute": "DIRECT_PATH_CHOICE_DIRECT",
-                "state": "DIRECT_ROUTE_STATE_CONNECTED"
-              }
-            }
-          ]
+          }
         }
       }
     },
     {
       "event": {
-        "connCheckStart": {},
         "monoMs": "2000",
         "nowMs": "1791078061020",
         "randomIds": [
@@ -388,375 +415,420 @@
           "cc-a2d",
           "cc-r2e",
           "cc-a2e"
-        ]
+        ],
+        "settings": {
+          "connCheckStart": {}
+        }
       }
     },
     {
       "event": {
-        "connCheckStatus": {
-          "latencyMs": 86,
-          "serverState": "CONN_PROBE_STATE_WORKING"
-        },
         "monoMs": "2010",
-        "nowMs": "1791078061030"
+        "nowMs": "1791078061030",
+        "settings": {
+          "connCheckStatus": {
+            "latencyMs": 86,
+            "serverState": "CONN_PROBE_STATE_WORKING"
+          }
+        }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a4",
-          "elapsedMs": 45,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "rejected",
-          "outerReason": "invalid_body",
-          "rawResult": "ChBpbnZhbGlkX2FyZ3VtZW50GghyZWplY3RlZCIMaW52YWxpZF9ib2R5",
-          "requestId": "cc-r4",
-          "routeWasDirect": false,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "2055",
-        "nowMs": "1791078061075"
+        "nowMs": "1791078061075",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a4",
+            "elapsedMs": 45,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "rejected",
+            "outerReason": "invalid_body",
+            "rawResult": "ChBpbnZhbGlkX2FyZ3VtZW50GghyZWplY3RlZCIMaW52YWxpZF9ib2R5",
+            "requestId": "cc-r4",
+            "routeWasDirect": false,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a5e1",
-          "elapsedMs": 310,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgYI0D4Q6Ac=",
-          "requestId": "cc-r5e1",
-          "routeWasDirect": false,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "2320",
-        "nowMs": "1791078061340"
+        "nowMs": "1791078061340",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a5e1",
+            "elapsedMs": 310,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgYI0D4Q6Ac=",
+            "requestId": "cc-r5e1",
+            "routeWasDirect": false,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a5e2",
-          "elapsedMs": 300,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgYI0D4Q6Ac=",
-          "requestId": "cc-r5e2",
-          "routeWasDirect": false,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "2620",
-        "nowMs": "1791078061640"
+        "nowMs": "1791078061640",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a5e2",
+            "elapsedMs": 300,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgYI0D4Q6Ac=",
+            "requestId": "cc-r5e2",
+            "routeWasDirect": false,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a5e3",
-          "elapsedMs": 320,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgYI0D4Q6Ac=",
-          "requestId": "cc-r5e3",
-          "routeWasDirect": false,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "2940",
-        "nowMs": "1791078061960"
-      }
-    },
-    {
-      "event": {
-        "monoMs": "5000",
-        "nowMs": "1791078064020",
-        "timerFired": {
-          "key": "conncheck:sample:1:m-cc-1-ok",
-          "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "2"
+        "nowMs": "1791078061960",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a5e3",
+            "elapsedMs": 320,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgYI0D4Q6Ac=",
+            "requestId": "cc-r5e3",
+            "routeWasDirect": false,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
         }
       }
     },
     {
       "event": {
-        "monoMs": "5000",
-        "nowMs": "1791078064020",
-        "timerFired": {
-          "key": "conncheck:sample:1:m-cc-2-slow",
-          "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "3"
-        }
-      }
-    },
-    {
-      "event": {
-        "monoMs": "5000",
-        "nowMs": "1791078064020",
-        "timerFired": {
-          "key": "conncheck:sample:1:m-cc-3-reroute",
-          "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "4"
-        }
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a1",
-          "elapsedMs": 32,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
-          "requestId": "cc-r1",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
+        "lifecycle": {
+          "timerFired": {
+            "key": "conncheck:sample:1:m-cc-1-ok",
+            "kind": "TIMER_KIND_UI_TRANSIENT",
+            "timerId": "2"
+          }
         },
+        "monoMs": "5000",
+        "nowMs": "1791078064020"
+      }
+    },
+    {
+      "event": {
+        "lifecycle": {
+          "timerFired": {
+            "key": "conncheck:sample:1:m-cc-2-slow",
+            "kind": "TIMER_KIND_UI_TRANSIENT",
+            "timerId": "3"
+          }
+        },
+        "monoMs": "5000",
+        "nowMs": "1791078064020"
+      }
+    },
+    {
+      "event": {
+        "lifecycle": {
+          "timerFired": {
+            "key": "conncheck:sample:1:m-cc-3-reroute",
+            "kind": "TIMER_KIND_UI_TRANSIENT",
+            "timerId": "4"
+          }
+        },
+        "monoMs": "5000",
+        "nowMs": "1791078064020"
+      }
+    },
+    {
+      "event": {
         "monoMs": "5038",
-        "nowMs": "1791078064058"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a1b",
-          "elapsedMs": 32,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
-          "requestId": "cc-r1b",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "5076",
-        "nowMs": "1791078064096"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a1c",
-          "elapsedMs": 32,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
-          "requestId": "cc-r1c",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "5114",
-        "nowMs": "1791078064134"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a1d",
-          "elapsedMs": 32,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
-          "requestId": "cc-r1d",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "5152",
-        "nowMs": "1791078064172"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a1e",
-          "elapsedMs": 32,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
-          "requestId": "cc-r1e",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "5190",
-        "nowMs": "1791078064210"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a2",
-          "elapsedMs": 1210,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
-          "requestId": "cc-r2",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "6250",
-        "nowMs": "1791078065270"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a2b",
-          "elapsedMs": 1210,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
-          "requestId": "cc-r2b",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "7500",
-        "nowMs": "1791078066520"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptId": "cc-a3",
-          "notForwarded": true,
-          "requestId": "cc-r3",
-          "routeWasDirect": true,
-          "source": "OUTCOME_SOURCE_TRANSPORT",
-          "transportCode": "path_changed"
-        },
-        "monoMs": "8000",
-        "nowMs": "1791078067020"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a3b",
-          "elapsedMs": 374,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIgPQDEJBOGNCGAw==",
-          "requestId": "cc-r3",
-          "routeWasDirect": false,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "8420",
-        "nowMs": "1791078067440"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a2c",
-          "elapsedMs": 1210,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
-          "requestId": "cc-r2c",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "8750",
-        "nowMs": "1791078067770"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a2d",
-          "elapsedMs": 1210,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
-          "requestId": "cc-r2d",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "10000",
-        "nowMs": "1791078069020"
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "cc-a2e",
-          "elapsedMs": 1210,
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "completed",
-          "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
-          "requestId": "cc-r2e",
-          "routeWasDirect": true,
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "monoMs": "11250",
-        "nowMs": "1791078070270"
-      }
-    },
-    {
-      "event": {
-        "monoMs": "17940",
-        "nowMs": "1791078076960",
-        "timerFired": {
-          "key": "conncheck:work:1:m-cc-5-timeout",
-          "kind": "TIMER_KIND_UI_TRANSIENT",
-          "timerId": "9"
+        "nowMs": "1791078064058",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a1",
+            "elapsedMs": 32,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
+            "requestId": "cc-r1",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
         }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "5076",
+        "nowMs": "1791078064096",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a1b",
+            "elapsedMs": 32,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
+            "requestId": "cc-r1b",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "5114",
+        "nowMs": "1791078064134",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a1c",
+            "elapsedMs": 32,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
+            "requestId": "cc-r1c",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "5152",
+        "nowMs": "1791078064172",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a1d",
+            "elapsedMs": 32,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
+            "requestId": "cc-r1d",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "5190",
+        "nowMs": "1791078064210",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a1e",
+            "elapsedMs": 32,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIiKQBEOgHGLiUAQ==",
+            "requestId": "cc-r1e",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "6250",
+        "nowMs": "1791078065270",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a2",
+            "elapsedMs": 1210,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
+            "requestId": "cc-r2",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "7500",
+        "nowMs": "1791078066520",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a2b",
+            "elapsedMs": 1210,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
+            "requestId": "cc-r2b",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "8000",
+        "nowMs": "1791078067020",
+        "transport": {
+          "commandOutcome": {
+            "attemptId": "cc-a3",
+            "notForwarded": true,
+            "requestId": "cc-r3",
+            "routeWasDirect": true,
+            "source": "OUTCOME_SOURCE_TRANSPORT",
+            "transportCode": "path_changed"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "8420",
+        "nowMs": "1791078067440",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a3b",
+            "elapsedMs": 374,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgsIgPQDEJBOGNCGAw==",
+            "requestId": "cc-r3",
+            "routeWasDirect": false,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "8750",
+        "nowMs": "1791078067770",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a2c",
+            "elapsedMs": 1210,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
+            "requestId": "cc-r2c",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "10000",
+        "nowMs": "1791078069020",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a2d",
+            "elapsedMs": 1210,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
+            "requestId": "cc-r2d",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "11250",
+        "nowMs": "1791078070270",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "cc-a2e",
+            "elapsedMs": 1210,
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "completed",
+            "rawResult": "GghleGVjdXRlZCIJY29tcGxldGVkQAHqAgwI8NBIELCYRhiowwE=",
+            "requestId": "cc-r2e",
+            "routeWasDirect": true,
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "lifecycle": {
+          "timerFired": {
+            "key": "conncheck:work:1:m-cc-5-timeout",
+            "kind": "TIMER_KIND_UI_TRANSIENT",
+            "timerId": "9"
+          }
+        },
+        "monoMs": "17940",
+        "nowMs": "1791078076960"
       },
       "views": [
         {

@@ -58,13 +58,13 @@ struct ConnectionCheckScreen: View {
             let made = if let check { check } else { ConnectionCheckModel(probes: await probes()) }
             check = made
             // Core resets the server verdict on Start; this round's verdict must come after it.
-            await context.coreHost.dispatch(PBCoreEvent.with { $0.connCheckStart = PBConnCheckStartEvent() })
+            await context.coreHost.dispatch(PBCoreEvent.with { $0.settings.connCheckStart = PBConnCheckStartEvent() })
             await made.measure()
             guard !Task.isCancelled else { return }
             reportProbeStatus(made.server)
         }
         .onDisappear {
-            context.dispatch { $0.connCheckStop = PBConnCheckStopEvent() }
+            context.dispatch { $0.settings.connCheckStop = PBConnCheckStopEvent() }
         }
     }
 
@@ -72,13 +72,13 @@ struct ConnectionCheckScreen: View {
         context.dispatch { ev in
             switch ping {
             case .wait:
-                ev.connCheckStatus.serverState = .checking
+                ev.settings.connCheckStatus.serverState = .checking
             case .ok(let ms):
-                ev.connCheckStatus.serverState = ms >= slowServerMs ? .slow : .working
-                ev.connCheckStatus.latencyMs = Int32(ms)
+                ev.settings.connCheckStatus.serverState = ms >= slowServerMs ? .slow : .working
+                ev.settings.connCheckStatus.latencyMs = Int32(ms)
             case .fail(let err):
-                ev.connCheckStatus.serverState = .unavailable
-                ev.connCheckStatus.lastFailure = err
+                ev.settings.connCheckStatus.serverState = .unavailable
+                ev.settings.connCheckStatus.lastFailure = err
             }
         }
     }

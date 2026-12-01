@@ -23,7 +23,7 @@ extension Remote {
                     loaded.rawPrefs = blob
                 }
             }
-            event.cacheBootstrapLoaded = loaded
+            event.lifecycle.cacheBootstrapLoaded = loaded
         case .events(let req):
             var loaded = PBCoreCacheEventsLoadedEvent()
             loaded.opID = req.opID
@@ -34,7 +34,7 @@ extension Remote {
                     : await cache.eventPage(sessionId: req.sessionID, afterSeq: req.afterSeq)
                 loaded.rawEvents = evs.compactMap { try? $0.serializedData() }
             }
-            event.cacheEventsLoaded = loaded
+            event.lifecycle.cacheEventsLoaded = loaded
         case nil:
             break
         }

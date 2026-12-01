@@ -27,16 +27,16 @@ func bootstrapReadyApp(t *testing.T, machines []*corev1.DemoMachine, sessions []
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  ids,
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_005,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -54,20 +54,20 @@ func bootstrapReadyApp(t *testing.T, machines []*corev1.DemoMachine, sessions []
 				}),
 				PrefsRevision: 1,
 			},
-		},
+		}}},
 	})
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_010,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_030,
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 1_791_078_060_030},
-		},
+		}}},
 	})
 	return c
 }
@@ -77,7 +77,7 @@ func watchCacheReadOpID(batch *corev1.EffectBatch) uint64 {
 		return 0
 	}
 	for _, eff := range batch.Effects {
-		if cr := eff.GetCacheRead(); cr != nil && cr.GetEvents() != nil {
+		if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetEvents() != nil {
 			return cr.GetEvents().OpId
 		}
 	}
@@ -103,46 +103,46 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_043,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "new-task", MachineId: "m-on", Path: "/Users/me/proj", ForNewTask: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_044,
-		Event: &corev1.Event_ProjectAdd{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectAdd{
 			ProjectAdd: &corev1.ProjectAddAction{Path: "/Users/me/proj", PickerKey: "new-task"},
-		},
+		}}},
 	})
 	// Start a new session via NewSession flow and capture PendingStartPrompt.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_045,
-		Event: &corev1.Event_NewSessionOpen{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
 			NewSessionOpen: &corev1.NewSessionOpenAction{
 				ProjectKey: "/Users/me/proj",
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_050,
-		Event: &corev1.Event_DraftSetText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
 			DraftSetText: &corev1.DraftSetTextAction{
 				Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/proj"},
 				Text:  "Build core session tests",
 			},
-		},
+		}}},
 	})
 	submitBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_060,
-		Event: &corev1.Event_NewSessionSubmit{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
 			NewSessionSubmit: &corev1.NewSessionSubmitAction{
 				ProjectKey:        "/Users/me/proj",
 				AutoModeSupported: true,
 			},
-		},
+		}}},
 	})
 	var createReqID, createAttID string
 	for _, eff := range submitBatch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetCreateSession() != nil {
 				createReqID = dc.RequestId
@@ -157,7 +157,7 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_100,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         createReqID,
 				AttemptId:         createAttID,
@@ -184,13 +184,13 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 
 	// Make session visible in list/stream so Buffer can load.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_110,
-		Event: testrelay.DemoSessionEvent(testrelay.DemoSession("s-created", "m-on", 1, 0, 0, &v1.Session{
+		Domain: testrelay.DemoSessionEvent(testrelay.DemoSession("s-created", "m-on", 1, 0, 0, &v1.Session{
 			Id:     "s-created",
 			Cwd:    "/Users/me/proj",
 			Agent:  v1.Agent_AGENT_CODEX,
@@ -216,13 +216,13 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 	// Once real UserMessage arrives in events, synthetic start-prompt deduplicates.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_120,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-created", Watched: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_130,
-		Event: testrelay.DemoEventsEvent("s-created", &v1.Event{
+		Domain: testrelay.DemoEventsEvent("s-created", &v1.Event{
 			Seq: 1,
 			Kind: &v1.Event_UserMessage{
 				UserMessage: &v1.UserMessage{Text: "Build core session tests"},
@@ -243,16 +243,16 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 	// Now test ForkSession command emitting NavigateEffect on Executed.
 	forkBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_140,
-		Event: &corev1.Event_SessionSimpleCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-created",
 				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_FORK,
 			},
-		},
+		}}},
 	})
 	var forkReqID, forkAttID string
 	for _, eff := range forkBatch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetForkSession() != nil {
 				forkReqID = dc.RequestId
@@ -265,7 +265,7 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 	}
 	forkSettle := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_150,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         forkReqID,
 				AttemptId:         forkAttID,
@@ -290,11 +290,11 @@ func TestSessionStartPromptDeduplicationAndForkNavigation(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	var navigated string
 	for _, eff := range forkSettle.Effects {
-		if nav := eff.GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION {
+		if nav := eff.GetLifecycle().GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION {
 			navigated = nav.SessionId
 		}
 	}
@@ -356,19 +356,19 @@ func TestSessionMissingLookupMismatchOfflineAndRichTimeline(t *testing.T) {
 	wireFx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return wireCore.Dispatch(ev).GetEffects() }, wireNow)
 	wireCore.m.sync.SecurityEngine().SetAuthToken("tok-miss", wireNow+7*86_400_000)
 	ws := wireCore.Dispatch(&corev1.Event{
-		NowMs: wireNow + 10,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		NowMs:  wireNow + 10,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	wireLeg := testrelay.FindOpenStreamLeg(ws.Effects)
 	wireCore.Dispatch(&corev1.Event{
-		NowMs: wireNow + 20,
-		Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: wireLeg, ServerTimeMs: wireNow + 20}},
+		NowMs:  wireNow + 20,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: wireLeg, ServerTimeMs: wireNow + 20}}}},
 	})
 	openMissing := wireCore.Dispatch(&corev1.Event{
 		NowMs: wireNow + 50,
-		Event: &corev1.Event_SessionOpen{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
 			SessionOpen: &corev1.SessionOpenAction{SessionId: "s-missing"},
-		},
+		}}},
 	})
 	var fetchedByID string
 	if rpc := testrelay.FindRelayRpc(openMissing.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
@@ -410,13 +410,13 @@ func TestSessionMissingLookupMismatchOfflineAndRichTimeline(t *testing.T) {
 	// 4. Rich session with High Context, SharedFiles, GeneratedImages, AsyncQuestion, TerminalPopup, and TokenUsage.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_060,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-rich", Watched: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_070,
-		Event: testrelay.DemoEventsEvent("s-rich",
+		Domain: testrelay.DemoEventsEvent("s-rich",
 			&v1.Event{Seq: 1, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{
 				Text:  "Look at main.go\n\nFile: /Users/me/proj/main.go",
 				Files: []*v1.SentFile{{FileId: "f1", Name: "main.go", Path: "/Users/me/proj/main.go", SizeBytes: 120}},
@@ -501,24 +501,24 @@ func setupPlanSessionForTest(t *testing.T, hashA []byte) *Core {
 	c := bootstrapReadyApp(t, machines, sessions)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_050,
-		Event: &corev1.Event_SessionOpen{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
 			SessionOpen: &corev1.SessionOpenAction{SessionId: "s-plan"},
-		},
+		}}},
 	})
 	watch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_055,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-plan", Watched: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_060,
-		Event: &corev1.Event_CacheEventsLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
 				OpId:      watchCacheReadOpID(watch),
 				SessionId: "s-plan",
 			},
-		},
+		}}},
 	})
 	return c
 }
@@ -530,7 +530,7 @@ func findDispatchedCommands(batch *corev1.EffectBatch) ([]*corev1.DispatchComman
 	var effs []*corev1.DispatchCommandEffect
 	var cmds []*v1.Command
 	for _, eff := range batch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil {
 				effs = append(effs, dc)
@@ -549,12 +549,12 @@ func TestAnswerPlanPreflightRejectsChangedSnapshot(t *testing.T) {
 	// Submit AnswerPlan: must dispatch GetLiveSnapshot first, NOT AnswerPlan.
 	sub := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_100,
-		Event: &corev1.Event_SessionAnswerPlan{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerPlan{
 			SessionAnswerPlan: &corev1.SessionAnswerPlanAction{
 				SessionId: "s-plan",
 				Choice:    v1.PlanChoice_PLAN_CHOICE_IMPLEMENT,
 			},
-		},
+		}}},
 	})
 	effs, cmds := findDispatchedCommands(sub)
 	if len(effs) != 1 || cmds[0].GetGetLiveSnapshot() == nil {
@@ -577,7 +577,7 @@ func TestAnswerPlanPreflightRejectsChangedSnapshot(t *testing.T) {
 	// Settle GetLiveSnapshot with a changed hash: must NOT send AnswerPlan, must refresh UI and show review error.
 	afterSnap := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_120,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         effs[0].RequestId,
 				AttemptId:         effs[0].AttemptId,
@@ -607,7 +607,7 @@ func TestAnswerPlanPreflightRejectsChangedSnapshot(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	_, afterCmds := findDispatchedCommands(afterSnap)
 	for _, cmd := range afterCmds {
@@ -642,12 +642,12 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 	// Submit AnswerPlan -> dispatches GetLiveSnapshot.
 	sub := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_100,
-		Event: &corev1.Event_SessionAnswerPlan{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerPlan{
 			SessionAnswerPlan: &corev1.SessionAnswerPlanAction{
 				SessionId: "s-plan",
 				Choice:    v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT,
 			},
-		},
+		}}},
 	})
 	effs, cmds := findDispatchedCommands(sub)
 	if len(effs) != 1 || cmds[0].GetGetLiveSnapshot() == nil {
@@ -657,7 +657,7 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 	// Settle GetLiveSnapshot with matching seq/hash -> dispatches AnswerPlan carrying fresh seq/hash.
 	snapMatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_120,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         effs[0].RequestId,
 				AttemptId:         effs[0].AttemptId,
@@ -687,7 +687,7 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	apEffs, apCmds := findDispatchedCommands(snapMatch)
 	if len(apEffs) != 1 || apCmds[0].GetAnswerPlan() == nil {
@@ -704,7 +704,7 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 	// Simulate UNKNOWN outcome -> freezes the AnswerPlan attempt.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_140,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:    apEffs[0].RequestId,
 				AttemptId:    apEffs[0].AttemptId,
@@ -713,7 +713,7 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 				HashesMatch:  true,
 				AttemptBound: true,
 			},
-		},
+		}}},
 	})
 	vmFrozen, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-plan"}}})
 	if !vmFrozen.GetSession().GetDock().GetCommand().GetFrozen() {
@@ -723,12 +723,12 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 	// Retry frozen attempt: must bypass GetLiveSnapshot and resend AnswerPlan directly.
 	retryBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_160,
-		Event: &corev1.Event_SessionAnswerPlan{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerPlan{
 			SessionAnswerPlan: &corev1.SessionAnswerPlanAction{
 				SessionId: "s-plan",
 				Choice:    v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT,
 			},
-		},
+		}}},
 	})
 	retryEffs, retryCmds := findDispatchedCommands(retryBatch)
 	if len(retryEffs) != 1 || retryCmds[0].GetAnswerPlan() == nil {
@@ -741,7 +741,7 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 	// Settle retried AnswerPlan as executed.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_180,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         retryEffs[0].RequestId,
 				AttemptId:         retryEffs[0].AttemptId,
@@ -759,7 +759,7 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 					Kind:            &v1.CommandResult_AnswerPlan{AnswerPlan: &v1.AnswerPlanResponse{}},
 				}),
 			},
-		},
+		}}},
 	})
 	vmDone, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-plan"}}})
 	if vmDone.GetSession().GetDock().GetCommand().GetStatus() != corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_IDLE {
@@ -775,55 +775,55 @@ func TestCoreClearsTimelineCacheOnTrimHistoryEviction(t *testing.T) {
 	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
 	c.m.sync.SecurityEngine().SetAuthToken("tok-trim", nowMs+7*86_400_000)
 	startBatch := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 10,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		NowMs:  nowMs + 10,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
 	readyBatch := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 20,
-		Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20}},
+		NowMs:  nowMs + 20,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20}}}},
 	})
 	ops := testrelay.MustFindRefreshOps(t, readyBatch.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Machines, ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
 				Hostname: "MacBook",
 				Agents:   []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
 			})}),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Sessions, ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{fx.SessionWire("s-trim", fx.M1, 1, 0, 0, &v1.Session{
 				Id:     "s-trim",
 				Agent:  v1.Agent_AGENT_CODEX,
 				Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
 				Title:  "Trim cache",
 			}, nil)}, nil),
-		}},
+		}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: ops.Devices, ResponseBytes: testrelay.MarshalListDevicesResp(nil),
-		}},
+		}}}},
 	})
 
 	watchBatch := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 100,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-trim", Watched: true}},
+		NowMs:  nowMs + 100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-trim", Watched: true}}}},
 	})
 	var sweepTimerID uint64
 	for _, eff := range watchBatch.Effects {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP {
 			sweepTimerID = st.TimerId
 		}
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 120,
-		Event: &corev1.Event_CacheEventsLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
 				OpId:      watchCacheReadOpID(watchBatch),
 				SessionId: "s-trim",
@@ -831,7 +831,7 @@ func TestCoreClearsTimelineCacheOnTrimHistoryEviction(t *testing.T) {
 					fx.StoredEventWire("s-trim", 1, &v1.Event{Seq: 1, SessionId: "s-trim", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hello"}}}),
 				}),
 			},
-		},
+		}}},
 	})
 
 	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-trim"}}})
@@ -844,16 +844,16 @@ func TestCoreClearsTimelineCacheOnTrimHistoryEviction(t *testing.T) {
 	}
 
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_060_200,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-trim", Watched: false}},
+		NowMs:  1_791_078_060_200,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-trim", Watched: false}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs:  1_791_078_060_200 + sync.HistoryIdleMs + 1000,
 		MonoMs: c.m.sync.MonoMs() + sync.HistoryIdleMs + 1000,
-		Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 			TimerId: sweepTimerID,
 			Kind:    corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP,
-		}},
+		}}}},
 	})
 	if c.m.sync.Buffer("s-trim") != nil {
 		t.Fatalf("expected trimHistory to evict EventBuffer")
@@ -949,18 +949,18 @@ func TestSessionTerminalPopupDockLocalizationAndTrustHint(t *testing.T) {
 			)
 			watchBatch := c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_060_060,
-				Event: &corev1.Event_SessionWatch{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 					SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-popup", Watched: true},
-				},
+				}}},
 			})
 			c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_060_070,
-				Event: &corev1.Event_CacheEventsLoaded{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 					CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
 						OpId:      watchCacheReadOpID(watchBatch),
 						SessionId: "s-popup",
 					},
-				},
+				}}},
 			})
 
 			vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-popup"}}})
@@ -1027,51 +1027,51 @@ func startSessionForStartupPromptTest(t *testing.T, sid, prompt string) (*Core, 
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_043,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "new-task", MachineId: "m-on", Path: "/Users/me/proj", ForNewTask: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_044,
-		Event: &corev1.Event_ProjectAdd{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectAdd{
 			ProjectAdd: &corev1.ProjectAddAction{Path: "/Users/me/proj", PickerKey: "new-task"},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_045,
-		Event: &corev1.Event_NewSessionOpen{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
 			NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/proj"},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_048,
-		Event: &corev1.Event_NewSessionSelectAgent{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectAgent{
 			NewSessionSelectAgent: &corev1.NewSessionSelectAgentAction{
 				Agent: v1.Agent_AGENT_ANTIGRAVITY,
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_050,
-		Event: &corev1.Event_DraftSetText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
 			DraftSetText: &corev1.DraftSetTextAction{
 				Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/proj"},
 				Text:  prompt,
 			},
-		},
+		}}},
 	})
 	submitBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_060,
-		Event: &corev1.Event_NewSessionSubmit{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
 			NewSessionSubmit: &corev1.NewSessionSubmitAction{
 				ProjectKey:        "/Users/me/proj",
 				AutoModeSupported: true,
 			},
-		},
+		}}},
 	})
 	var createReqID, createAttID string
 	for _, eff := range submitBatch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetCreateSession() != nil {
 				createReqID = dc.RequestId
@@ -1085,7 +1085,7 @@ func startSessionForStartupPromptTest(t *testing.T, sid, prompt string) (*Core, 
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_100,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         createReqID,
 				AttemptId:         createAttID,
@@ -1112,11 +1112,11 @@ func startSessionForStartupPromptTest(t *testing.T, sid, prompt string) (*Core, 
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_110,
-		Event: testrelay.DemoSessionEvent(testrelay.DemoSession(sid, "m-on", 2, 0, 0, &v1.Session{
+		Domain: testrelay.DemoSessionEvent(testrelay.DemoSession(sid, "m-on", 2, 0, 0, &v1.Session{
 			Id:     sid,
 			Cwd:    "/Users/me/proj",
 			Agent:  v1.Agent_AGENT_ANTIGRAVITY,
@@ -1148,12 +1148,12 @@ func TestStartupPromptLifecycleDeduplicatesAndWaitsForCLI(t *testing.T) {
 
 	// 2. SessionState{STARTING} + InputState{QUEUED} arrives: PendingInputs takes over with "等 Antigravity 就绪", no duplicate start-prompt.
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_060_120,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-start", Watched: true}},
+		NowMs:  1_791_078_060_120,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-start", Watched: true}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_130,
-		Event: testrelay.DemoEventsEvent("s-start",
+		Domain: testrelay.DemoEventsEvent("s-start",
 			&v1.Event{
 				Seq:  1,
 				Kind: &v1.Event_SessionState{SessionState: &v1.SessionState{Status: v1.SessionStatus_SESSION_STATUS_STARTING}},
@@ -1201,7 +1201,7 @@ func TestStartupPromptLifecycleDeduplicatesAndWaitsForCLI(t *testing.T) {
 	// 3. InputState{SUBMITTED} arrives before UserMessage: PendingTray empties (written to terminal).
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_200,
-		Event: testrelay.DemoEventsEvent("s-start", &v1.Event{
+		Domain: testrelay.DemoEventsEvent("s-start", &v1.Event{
 			Seq:  3,
 			Kind: &v1.Event_InputState{InputState: &v1.InputState{RequestId: "in-1", Status: v1.InputStatus_INPUT_STATUS_SUBMITTED}},
 		}),
@@ -1222,7 +1222,7 @@ func TestStartupPromptLifecycleDeduplicatesAndWaitsForCLI(t *testing.T) {
 	// 4. UserMessage arrives: replaces start-prompt with real timeline event e4 and clears PendingStartPrompt.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_250,
-		Event: testrelay.DemoEventsEvent("s-start", &v1.Event{
+		Domain: testrelay.DemoEventsEvent("s-start", &v1.Event{
 			Seq: 4,
 			Kind: &v1.Event_UserMessage{
 				UserMessage: &v1.UserMessage{Text: "hi", RequestId: "in-1"},
@@ -1245,12 +1245,12 @@ func TestStartupPromptLifecycleDeduplicatesAndWaitsForCLI(t *testing.T) {
 func TestCanceledStartupPromptDoesNotResurrectGhostBubble(t *testing.T) {
 	c, createReqID := startSessionForStartupPromptTest(t, "s-cancel", "hi")
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_060_120,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-cancel", Watched: true}},
+		NowMs:  1_791_078_060_120,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-cancel", Watched: true}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_130,
-		Event: testrelay.DemoEventsEvent("s-cancel",
+		Domain: testrelay.DemoEventsEvent("s-cancel",
 			&v1.Event{
 				Seq:    1,
 				Origin: &v1.Origin{Kind: v1.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "dev-1", RequestId: createReqID},
@@ -1365,49 +1365,49 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_043,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "new-task", MachineId: "m-on", Path: "/Users/me/proj", ForNewTask: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_044,
-		Event: &corev1.Event_ProjectAdd{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectAdd{
 			ProjectAdd: &corev1.ProjectAddAction{Path: "/Users/me/proj", PickerKey: "new-task"},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_045,
-		Event: &corev1.Event_NewSessionOpen{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
 			NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/proj"},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_048,
-		Event: &corev1.Event_NewSessionSelectAgent{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectAgent{
 			NewSessionSelectAgent: &corev1.NewSessionSelectAgentAction{Agent: v1.Agent_AGENT_ANTIGRAVITY},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_050,
-		Event: &corev1.Event_DraftSetText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
 			DraftSetText: &corev1.DraftSetTextAction{
 				Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/proj"},
 				Text:  "hi",
 			},
-		},
+		}}},
 	})
 	submitBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_060,
-		Event: &corev1.Event_NewSessionSubmit{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
 			NewSessionSubmit: &corev1.NewSessionSubmitAction{
 				ProjectKey:        "/Users/me/proj",
 				AutoModeSupported: true,
 			},
-		},
+		}}},
 	})
 	var createReqID, createAttID string
 	for _, eff := range submitBatch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetCreateSession() != nil {
 				createReqID = dc.RequestId
@@ -1422,7 +1422,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 	// CommandOutcome(CreateSession) arrives WITHOUT any StreamFrameEvent_SessionUpdated yet.
 	outcomeBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_100,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         createReqID,
 				AttemptId:         createAttID,
@@ -1449,11 +1449,11 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	var navigated bool
 	for _, eff := range outcomeBatch.Effects {
-		if nav := eff.GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION && nav.SessionId == "s-seeded" {
+		if nav := eff.GetLifecycle().GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION && nav.SessionId == "s-seeded" {
 			navigated = true
 		}
 	}
@@ -1621,24 +1621,24 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	// Start sync and connect stream so LIST_REMOTE_SESSIONS(session_id) and GET_EVENTS RPCs can be issued.
 	effStart := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 10,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(effStart.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 20,
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20},
-		},
+		}}},
 	})
 
 	// 1. Open an unknown session -> issues LIST_REMOTE_SESSIONS(session_id) RPC.
 	eff1 := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 100,
-		Event: &corev1.Event_SessionOpen{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
 			SessionOpen: &corev1.SessionOpenAction{SessionId: "s-retry"},
-		},
+		}}},
 	})
 	var op1 uint64
 	if rpc := testrelay.FindRelayRpc(eff1.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS); rpc != nil {
@@ -1654,13 +1654,13 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	// 2. Fail the lookup -> header reports LookupFailed + LookupErrorText.
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:              op1,
 				ConnectCode:       14,
 				DiagnosticMessage: "rpc unavailable",
 			},
-		},
+		}}},
 	})
 	vmFailW, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-retry"}}})
 	if err != nil {
@@ -1674,20 +1674,20 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	// 3. Dispatch unified SessionRetryLoadAction -> clears failure, re-issues LIST_REMOTE_SESSIONS RPC, marks SESSION dirty.
 	effRetry := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 300,
-		Event: &corev1.Event_SessionRetryLoad{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryLoad{
 			SessionRetryLoad: &corev1.SessionRetryLoadAction{SessionId: "s-retry"},
-		},
+		}}},
 	})
 	var op2 uint64
 	var renderedSession bool
 	for _, ef := range effRetry.GetEffects() {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
 			var req v1.ListRemoteSessionsRequest
 			if proto.Unmarshal(rpc.RequestBytes, &req) == nil && len(req.SessionIds) == 1 && req.SessionIds[0] == "s-retry" {
 				op2 = rpc.OpId
 			}
 		}
-		if r := ef.GetRender(); r != nil {
+		if r := ef.GetLifecycle().GetRender(); r != nil {
 			for _, sc := range r.GetScreens() {
 				if sc == corev1.ScreenTarget_SCREEN_TARGET_SESSION {
 					renderedSession = true
@@ -1713,47 +1713,47 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	// 4. Succeed lookup with a session that has lastSeq=5, complete cache read, fail initial GetEvents, then retry via SessionRetryLoadAction.
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 400,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: op2,
 				ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{
 					fx.SessionWire("s-retry", fx.M1, 5, 0, 0, &v1.Session{Id: "s-retry", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
 				}, nil),
 			},
-		},
+		}}},
 	})
 	effWatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 450,
-		Event: &corev1.Event_SessionWatch{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-retry", Watched: true},
-		},
+		}}},
 	})
 	var cacheOp uint64
 	for _, ef := range effWatch.GetEffects() {
-		if cr := ef.GetCacheRead(); cr != nil && cr.GetEvents() != nil {
+		if cr := ef.GetStorage().GetCacheRead(); cr != nil && cr.GetEvents() != nil {
 			cacheOp = cr.GetEvents().GetOpId()
 		}
 	}
 	effCache := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 460,
-		Event: &corev1.Event_CacheEventsLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s-retry"},
-		},
+		}}},
 	})
 	fetchEvOp, _ := testrelay.FindGetEventsOp(effCache.Effects, "s-retry")
 	if fetchEvOp > 0 {
 		c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 470,
-			Event: &corev1.Event_RelayRpcResult{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: fetchEvOp, ConnectCode: 4, DiagnosticMessage: "timeout"},
-			},
+			}}},
 		})
 	}
 	effRetry2 := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 500,
-		Event: &corev1.Event_SessionRetryLoad{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryLoad{
 			SessionRetryLoad: &corev1.SessionRetryLoadAction{SessionId: "s-retry"},
-		},
+		}}},
 	})
 	if op, _ := testrelay.FindGetEventsOp(effRetry2.Effects, "s-retry"); op == 0 {
 		t.Fatalf("expected GET_EVENTS RPC when retrying an already-loaded session with failed event load")
@@ -1772,18 +1772,18 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  890,
 		MonoMs: 890,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  []string{"sf-r1", "sf-r2", "sf-r3", "sf-r4", "sf-r5", "sf-r6"},
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	hash := sfTestHash(0x01)
 	c.Dispatch(&corev1.Event{
 		NowMs:  895,
 		MonoMs: 895,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -1841,22 +1841,22 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	effStart := c.Dispatch(&corev1.Event{
 		NowMs:  900,
 		MonoMs: 900,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(effStart.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs:  920,
 		MonoMs: 920,
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 920},
-		},
+		}}},
 	})
 
 	getCard := func() *corev1.SessionSharedFileItem {
@@ -1877,16 +1877,16 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 		effCfg := c.Dispatch(&corev1.Event{
 			NowMs:  nowMs,
 			MonoMs: nowMs,
-			Event: &corev1.Event_SharedFileConfig{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileConfig{
 				SharedFileConfig: &corev1.SharedFileConfigEvent{
 					StorageFullKind: corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_PHONE_STORAGE_FULL,
 					ScanLocal:       true,
 				},
-			},
+			}}},
 		})
 		var scanOp uint64
 		for _, ef := range effCfg.GetEffects() {
-			if sc := ef.GetSharedFileScanLocal(); sc != nil {
+			if sc := ef.GetMedia().GetSharedFileScanLocal(); sc != nil {
 				scanOp = sc.GetOpId()
 			}
 		}
@@ -1896,12 +1896,12 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs:  nowMs + 10,
 			MonoMs: nowMs + 10,
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 					OpId:    scanOp,
 					Entries: entries,
 				},
-			},
+			}}},
 		})
 	}
 
@@ -1918,12 +1918,12 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effStartDL := c.Dispatch(&corev1.Event{
 		NowMs:  2000,
 		MonoMs: 2000,
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 				SessionId: "s-sf",
 				FileId:    "f1",
 			},
-		},
+		}}},
 	})
 	insp := findInspectDisk(effStartDL)
 	if insp == nil {
@@ -1932,7 +1932,7 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effDisp := c.Dispatch(&corev1.Event{
 		NowMs:  2050,
 		MonoMs: 2050,
-		Event: &corev1.Event_SharedFileDiskInspected{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 			SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{
 				OpId:           insp.GetOpId(),
 				SessionId:      "s-sf",
@@ -1940,7 +1940,7 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 				Known:          true,
 				AvailableBytes: 100 * 1024 * 1024,
 			},
-		},
+		}}},
 	})
 	dc, _ := findDispatchChunk(effDisp)
 	if dc == nil {
@@ -1949,7 +1949,7 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effChunk := c.Dispatch(&corev1.Event{
 		NowMs:  17_900,
 		MonoMs: 17_900,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.GetRequestId(),
 				AttemptId:         dc.GetAttemptId(),
@@ -1972,7 +1972,7 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	wc := findWriteChunk(effChunk)
 	if wc == nil {
@@ -1981,18 +1981,18 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effDL := c.Dispatch(&corev1.Event{
 		NowMs:  18_000,
 		MonoMs: 18_000,
-		Event: &corev1.Event_SharedFileWriteChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{
 				OpId:      wc.GetOpId(),
 				SessionId: "s-sf",
 				FileId:    "f1",
 				Ok:        true,
 			},
-		},
+		}}},
 	})
 	hasSessionRender := false
 	for _, ef := range effDL.GetEffects() {
-		if r := ef.GetRender(); r != nil {
+		if r := ef.GetLifecycle().GetRender(); r != nil {
 			for _, sc := range r.GetScreens() {
 				if sc == corev1.ScreenTarget_SCREEN_TARGET_SESSION {
 					hasSessionRender = true
@@ -2015,9 +2015,9 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  18_100,
 		MonoMs: 18_100,
-		Event: &corev1.Event_SharedFilePauseDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 			SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: "s-sf", FileId: "f1"},
-		},
+		}}},
 	})
 	cPaused := getCard()
 	if cPaused.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_PAUSED ||
@@ -2038,13 +2038,13 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  18_250,
 		MonoMs: 18_250,
-		Event: &corev1.Event_SharedFileDurationProbed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDurationProbed{
 			SharedFileDurationProbed: &corev1.SharedFileDurationProbedEvent{
 				SessionId:  "s-sf",
 				FileId:     "f1",
 				DurationMs: 92_000,
 			},
-		},
+		}}},
 	})
 	c2 := getCard()
 	if c2.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED ||
@@ -2058,9 +2058,9 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effDel := c.Dispatch(&corev1.Event{
 		NowMs:  18_300,
 		MonoMs: 18_300,
-		Event: &corev1.Event_SharedFileDeleteLocal{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDeleteLocal{
 			SharedFileDeleteLocal: &corev1.SharedFileDeleteLocalAction{SessionId: "s-sf", FileId: "f1"},
-		},
+		}}},
 	})
 	if findDeleteLocal(effDel) == nil {
 		t.Fatalf("expected SharedFileDeleteLocalEffect")
@@ -2074,13 +2074,13 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  18_350,
 		MonoMs: 18_350,
-		Event: &corev1.Event_SharedFileDurationProbed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDurationProbed{
 			SharedFileDurationProbed: &corev1.SharedFileDurationProbedEvent{
 				SessionId:  "s-sf",
 				FileId:     "f1",
 				DurationMs: 61_000,
 			},
-		},
+		}}},
 	})
 	if cPre := getCard(); cPre.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_AVAILABLE {
 		t.Fatalf("duration probe alone should leave status AVAILABLE, got %v", cPre.GetStatus())
@@ -2102,13 +2102,13 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effForget := c.Dispatch(&corev1.Event{
 		NowMs:  18_450,
 		MonoMs: 18_450,
-		Event: &corev1.Event_SharedFileForgetSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileForgetSession{
 			SharedFileForgetSession: &corev1.SharedFileForgetSessionAction{SessionId: "s-sf"},
-		},
+		}}},
 	})
 	hasDeleteSession := false
 	for _, ef := range effForget.GetEffects() {
-		if ds := ef.GetSharedFileDeleteSession(); ds != nil && ds.GetSessionId() == "s-sf" {
+		if ds := ef.GetMedia().GetSharedFileDeleteSession(); ds != nil && ds.GetSessionId() == "s-sf" {
 			hasDeleteSession = true
 		}
 	}
@@ -2130,13 +2130,13 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 	effClear := c.Dispatch(&corev1.Event{
 		NowMs:  18_550,
 		MonoMs: 18_550,
-		Event: &corev1.Event_SharedFileClearAll{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileClearAll{
 			SharedFileClearAll: &corev1.SharedFileClearAllAction{},
-		},
+		}}},
 	})
 	hasClearAll := false
 	for _, ef := range effClear.GetEffects() {
-		if ef.GetSharedFileClearAll() != nil {
+		if ef.GetMedia().GetSharedFileClearAll() != nil {
 			hasClearAll = true
 		}
 	}
@@ -2154,7 +2154,7 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
 					{MachineId: "m1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac", Home: "/Users/me", ProtocolVersion: 17})},
@@ -2193,7 +2193,7 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 
 	view := func() *corev1.SessionViewModel {
@@ -2219,9 +2219,9 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 	// Open at seq=1, image_index=1 (2nd image, index 1).
 	c.Dispatch(&corev1.Event{
 		NowMs: 1100,
-		Event: &corev1.Event_SessionImageViewerOpen{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerOpen{
 			SessionImageViewerOpen: &corev1.SessionImageViewerOpenAction{SessionId: "s-img", Seq: 1, ImageIndex: 1},
-		},
+		}}},
 	})
 	v1m := view().GetImageViewer()
 	if !v1m.GetOpen() || v1m.GetCurrentIndex() != 1 || !v1m.GetHasPrev() || !v1m.GetHasNext() ||
@@ -2232,9 +2232,9 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 	// Navigate next (+1) -> index 2 (img3), has_next=false.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1200,
-		Event: &corev1.Event_SessionImageViewerNavigate{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerNavigate{
 			SessionImageViewerNavigate: &corev1.SessionImageViewerNavigateAction{SessionId: "s-img", Delta: 1},
-		},
+		}}},
 	})
 	v2m := view().GetImageViewer()
 	if v2m.GetCurrentIndex() != 2 || !v2m.GetHasPrev() || v2m.GetHasNext() || v2m.GetCurrentImage().GetImageId() != "img3" {
@@ -2244,18 +2244,18 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 	// Navigate prev (-1) -> index 1, then direct jump to index 0.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1300,
-		Event: &corev1.Event_SessionImageViewerNavigate{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerNavigate{
 			SessionImageViewerNavigate: &corev1.SessionImageViewerNavigateAction{SessionId: "s-img", Delta: -1},
-		},
+		}}},
 	})
 	if got := view().GetImageViewer().GetCurrentIndex(); got != 1 {
 		t.Fatalf("expected index 1 after prev, got %d", got)
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1350,
-		Event: &corev1.Event_SessionImageViewerNavigate{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerNavigate{
 			SessionImageViewerNavigate: &corev1.SessionImageViewerNavigateAction{SessionId: "s-img", SetIndex: true, Index: 0},
-		},
+		}}},
 	})
 	v3m := view().GetImageViewer()
 	if v3m.GetCurrentIndex() != 0 || v3m.GetHasPrev() || !v3m.GetHasNext() {
@@ -2265,9 +2265,9 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 	// Close viewer.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1400,
-		Event: &corev1.Event_SessionImageViewerClose{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerClose{
 			SessionImageViewerClose: &corev1.SessionImageViewerCloseAction{SessionId: "s-img"},
-		},
+		}}},
 	})
 	if view().GetImageViewer().GetOpen() {
 		t.Fatalf("expected viewer closed")
@@ -2280,7 +2280,7 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
 					{MachineId: "m1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac", Home: "/Users/me", ProtocolVersion: 17})},
@@ -2335,7 +2335,7 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 
 	viewSmallWindow := func() *corev1.SessionViewModel {
@@ -2356,15 +2356,15 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 	// Open and navigate BEFORE any View() call, starting from out-of-window anchor seq=2.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1100,
-		Event: &corev1.Event_SessionImageViewerOpen{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerOpen{
 			SessionImageViewerOpen: &corev1.SessionImageViewerOpenAction{SessionId: "s-win", Seq: 2, ImageIndex: 0},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1150,
-		Event: &corev1.Event_SessionImageViewerNavigate{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerNavigate{
 			SessionImageViewerNavigate: &corev1.SessionImageViewerNavigateAction{SessionId: "s-win", Delta: 1},
-		},
+		}}},
 	})
 	s1 := viewSmallWindow()
 	if len(s1.GetTimeline().GetItems()) != 2 {
@@ -2385,9 +2385,9 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 	// Now open out-of-window seq=2 directly and verify it resolves to index 1 (NOT fallback 0) and steps backward to index 0.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1200,
-		Event: &corev1.Event_SessionImageViewerOpen{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerOpen{
 			SessionImageViewerOpen: &corev1.SessionImageViewerOpenAction{SessionId: "s-win", Seq: 2, ImageIndex: 0},
-		},
+		}}},
 	})
 	s2 := viewSmallWindow()
 	if iv := s2.GetImageViewer(); iv.GetCurrentIndex() != 1 || iv.GetCurrentImage().GetImageId() != "img2" || !iv.GetHasPrev() || !iv.GetHasNext() {
@@ -2395,9 +2395,9 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1250,
-		Event: &corev1.Event_SessionImageViewerNavigate{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionImageViewerNavigate{
 			SessionImageViewerNavigate: &corev1.SessionImageViewerNavigateAction{SessionId: "s-win", Delta: -1},
-		},
+		}}},
 	})
 	s3 := viewSmallWindow()
 	if iv := s3.GetImageViewer(); iv.GetCurrentIndex() != 0 || iv.GetCurrentImage().GetImageId() != "img1" || iv.GetHasPrev() {
@@ -2411,7 +2411,7 @@ func newAttachmentEvalCore(t *testing.T, online bool) *Core {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 890,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -2444,16 +2444,16 @@ func newAttachmentEvalCore(t *testing.T, online bool) *Core {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	start := c.Dispatch(&corev1.Event{
-		NowMs: 900,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		NowMs:  900,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(start.Effects)
 	c.Dispatch(&corev1.Event{
-		NowMs: 920,
-		Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 920}},
+		NowMs:  920,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 920}}}},
 	})
 
 	return c
@@ -2605,7 +2605,7 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	}, nil)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_040,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -2616,16 +2616,16 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 					TrustedClientIds:  []string{"dev-1"},
 				},
 			},
-		},
+		}}},
 	})
 	now := int64(1_791_078_061_000)
 
 	// Drop the stream so Connection transitions away from ConnConnected (reconnecting).
 	c.Dispatch(&corev1.Event{
 		NowMs: now + 10,
-		Event: &corev1.Event_StreamClosed{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
 			StreamClosed: &corev1.StreamClosedEvent{LegId: 1},
-		},
+		}}},
 	})
 	vm, err := c.View(&corev1.Screen{
 		Screen: &corev1.Screen_Connection{Connection: &corev1.ConnectionScreenRequest{}},
@@ -2640,16 +2640,16 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	// Normal semantic commands fail connectivity preflight while reconnecting with no DispatchCommandEffect.
 	blocked := c.Dispatch(&corev1.Event{
 		NowMs: now + 20,
-		Event: &corev1.Event_ToggleMachineAgent{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ToggleMachineAgent{
 			ToggleMachineAgent: &corev1.ToggleMachineAgentEvent{
 				MachineId: "m-on",
 				Agent:     v1.Agent_AGENT_CODEX,
 				Enabled:   true,
 			},
-		},
+		}}},
 	})
 	for _, ef := range blocked.GetEffects() {
-		if ef.GetDispatchCommand() != nil {
+		if ef.GetTransport().GetDispatchCommand() != nil {
 			t.Fatalf("expected preflight to block dispatch, got %+v", ef)
 		}
 	}
@@ -2659,24 +2659,24 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  now + 30,
 		MonoMs: 2_000,
-		Event: &corev1.Event_ConnCheckStart{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{
 			ConnCheckStart: &corev1.ConnCheckStartEvent{},
-		},
+		}}},
 	})
 	probeBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 35,
 		MonoMs: 2_005,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
 				LatencyMs:   12,
 			},
-		},
+		}}},
 	})
 	var dc1, dc2 *corev1.DispatchCommandEffect
 	var echoTimer1 *corev1.ScheduleTimerEffect
 	for _, ef := range probeBatch.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
+		if d := ef.GetTransport().GetDispatchCommand(); d != nil {
 			switch d.MachineId {
 			case "m-on":
 				dc1 = d
@@ -2684,7 +2684,7 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 				dc2 = d
 			}
 		}
-		if st := ef.GetScheduleTimer(); st != nil && st.Key == "conncheck:echo:1:m-on" {
+		if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Key == "conncheck:echo:1:m-on" {
 			echoTimer1 = st
 		}
 	}
@@ -2699,17 +2699,17 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	timeout1Batch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 38,
 		MonoMs: 2_008,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: echoTimer1.TimerId,
 				Kind:    echoTimer1.Kind,
 				Key:     echoTimer1.Key,
 			},
-		},
+		}}},
 	})
 	var canceledIDs []string
 	for _, ef := range timeout1Batch.GetEffects() {
-		if cd := ef.GetCancelDispatch(); cd != nil {
+		if cd := ef.GetTransport().GetCancelDispatch(); cd != nil {
 			canceledIDs = append(canceledIDs, cd.RequestId)
 		}
 	}
@@ -2720,13 +2720,13 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	stopBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 40,
 		MonoMs: 2_010,
-		Event: &corev1.Event_ConnCheckStop{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{
 			ConnCheckStop: &corev1.ConnCheckStopEvent{},
-		},
+		}}},
 	})
 	var sawCancel2 bool
 	for _, ef := range stopBatch.GetEffects() {
-		if cd := ef.GetCancelDispatch(); cd != nil && cd.RequestId == dc2.RequestId {
+		if cd := ef.GetTransport().GetCancelDispatch(); cd != nil && cd.RequestId == dc2.RequestId {
 			sawCancel2 = true
 		}
 	}

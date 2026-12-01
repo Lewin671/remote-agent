@@ -38,7 +38,7 @@ func findMachineCard(t *testing.T, vm *corev1.SettingsViewModel, id string) *cor
 func collectDispatchedCommands(batch *corev1.EffectBatch) []*corev1.DispatchCommandEffect {
 	var out []*corev1.DispatchCommandEffect
 	for _, ef := range batch.GetEffects() {
-		if d := ef.GetDispatchCommand(); d != nil {
+		if d := ef.GetTransport().GetDispatchCommand(); d != nil {
 			out = append(out, d)
 		}
 	}
@@ -47,7 +47,7 @@ func collectDispatchedCommands(batch *corev1.EffectBatch) []*corev1.DispatchComm
 
 func findConnCheckTimer(batch *corev1.EffectBatch, prefix, machineID string) *corev1.ScheduleTimerEffect {
 	for _, ef := range batch.GetEffects() {
-		st := ef.GetScheduleTimer()
+		st := ef.GetLifecycle().GetScheduleTimer()
 		if st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
 			strings.HasPrefix(st.Key, prefix) && strings.HasSuffix(st.Key, ":"+machineID) {
 			return st
@@ -59,13 +59,13 @@ func findConnCheckTimer(batch *corev1.EffectBatch, prefix, machineID string) *co
 func fireTimer(c *Core, now int64, st *corev1.ScheduleTimerEffect) *corev1.EffectBatch {
 	return c.Dispatch(&corev1.Event{
 		NowMs: now,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: st.TimerId,
 				Kind:    st.Kind,
 				Key:     st.Key,
 			},
-		},
+		}}},
 	})
 }
 
@@ -116,7 +116,7 @@ func answerWorkProbes(t *testing.T, c *Core, dc *corev1.DispatchCommandEffect, f
 		if i > 0 {
 			now += stepMs
 		}
-		b := c.Dispatch(&corev1.Event{NowMs: now, Event: &corev1.Event_CommandOutcome{CommandOutcome: mk(dc)}})
+		b := c.Dispatch(&corev1.Event{NowMs: now, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{CommandOutcome: mk(dc)}}}})
 		var next *corev1.DispatchCommandEffect
 		for _, d := range collectDispatchedCommands(b) {
 			if d.MachineId == dc.MachineId {
@@ -180,19 +180,19 @@ func TestConnCheckStartResetsServerStateAndWaitsForFreshVerdict(t *testing.T) {
 	// Previous round ended with ServerState=WORKING.
 	c.Dispatch(&corev1.Event{
 		NowMs: now,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
 				LatencyMs:   86,
 			},
-		},
+		}}},
 	})
 
 	// New round starts: must reset ServerState to CHECKING and hold relay machines
 	// until THIS round's shell-reported server verdict arrives.
 	startBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
-		Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+		NowMs:  now + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
 	if dcs := collectDispatchedCommands(startBatch); len(dcs) != 0 {
 		t.Fatalf("expected relay machine to wait for fresh server verdict after ConnCheckStart, got %+v", dcs)
@@ -208,11 +208,11 @@ func TestConnCheckStartResetsServerStateAndWaitsForFreshVerdict(t *testing.T) {
 	// Shell reports CHECKING for this round -> still waits, no echo yet.
 	checkingBatch := c.Dispatch(&corev1.Event{
 		NowMs: now + 20,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING,
 			},
-		},
+		}}},
 	})
 	if dcs := collectDispatchedCommands(checkingBatch); len(dcs) != 0 {
 		t.Fatalf("expected relay machine to keep waiting on CHECKING, got %+v", dcs)
@@ -221,12 +221,12 @@ func TestConnCheckStartResetsServerStateAndWaitsForFreshVerdict(t *testing.T) {
 	// Shell reports WORKING for this round -> echo now dispatches.
 	workingBatch := c.Dispatch(&corev1.Event{
 		NowMs: now + 80,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
 				LatencyMs:   62,
 			},
-		},
+		}}},
 	})
 	dcs := collectDispatchedCommands(workingBatch)
 	if len(dcs) != 1 || dcs[0].MachineId != "m-relay" || !dcs[0].ForceRelay {
@@ -245,17 +245,17 @@ func TestConnCheckRelayThreeEchoesMedianAndWork(t *testing.T) {
 	now := int64(1_791_078_061_000)
 
 	c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
-		Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+		NowMs:  now + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
 	statusBatch := c.Dispatch(&corev1.Event{
 		NowMs: now + 20,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
 				LatencyMs:   86,
 			},
-		},
+		}}},
 	})
 	vm := viewSettingsVM(t, c)
 	if !vm.GetConnCheck().GetMachinesBusy() {
@@ -292,9 +292,9 @@ func TestConnCheckRelayThreeEchoesMedianAndWork(t *testing.T) {
 		curNow += int64(ei.elapsedMs)
 		b := c.Dispatch(&corev1.Event{
 			NowMs: curNow,
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: probeResultOutcome(dcs[0], false, ei.elapsedMs, ei.procUs, 1_000, 0),
-			},
+			}}},
 		})
 		dcs = collectDispatchedCommands(b)
 		if i < 2 {
@@ -363,7 +363,7 @@ func TestConnCheckDirectSlowQueueReroutedAndSingleRelayFallback(t *testing.T) {
 	// ICE ActiveRttMs; without direct probe samples it waits for the 3s sample timer).
 	c.Dispatch(&corev1.Event{
 		NowMs: now,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				DirectReports: []*corev1.DemoDirectReport{
 					{
@@ -400,12 +400,12 @@ func TestConnCheckDirectSlowQueueReroutedAndSingleRelayFallback(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 
 	startBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
-		Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+		NowMs:  now + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
 	if dcs := collectDispatchedCommands(startBatch); len(dcs) != 0 {
 		t.Fatalf("expected direct machines with 0 probe samples to wait 3s instead of reading ICE RTT, got %+v", dcs)
@@ -436,9 +436,9 @@ func TestConnCheckDirectSlowQueueReroutedAndSingleRelayFallback(t *testing.T) {
 	//    and stops probing: more probes would each wait for direct again.
 	retryBatch := c.Dispatch(&corev1.Event{
 		NowMs: workStart + 3000,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: directPathChangedOutcome(byMachine["m-reroute"]),
-		},
+		}}},
 	})
 	retryDCs := collectDispatchedCommands(retryBatch)
 	if len(retryDCs) != 1 || !retryDCs[0].ForceRelay || retryDCs[0].RequestId != byMachine["m-reroute"].RequestId {
@@ -446,9 +446,9 @@ func TestConnCheckDirectSlowQueueReroutedAndSingleRelayFallback(t *testing.T) {
 	}
 	rerouteDone := c.Dispatch(&corev1.Event{
 		NowMs: workStart + 3420,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: probeResultOutcome(retryDCs[0], false, 374, 64_000, 10_000, 50_000),
-		},
+		}}},
 	})
 	if dcs := collectDispatchedCommands(rerouteDone); len(dcs) != 0 {
 		t.Fatalf("expected no more probes after a reroute, got %+v", dcs)
@@ -519,7 +519,7 @@ func TestConnCheckUnsupportedOutdatedDirectAndRelay(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: now,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				DirectReports: []*corev1.DemoDirectReport{
 					{
@@ -534,17 +534,17 @@ func TestConnCheckUnsupportedOutdatedDirectAndRelay(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	startBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
-		Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+		NowMs:  now + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
 	statusBatch := c.Dispatch(&corev1.Event{
 		NowMs: now + 20,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 50},
-		},
+		}}},
 	})
 	relayDCs := collectDispatchedCommands(statusBatch)
 	if len(relayDCs) != 1 || relayDCs[0].MachineId != "m-relay" {
@@ -563,9 +563,9 @@ func TestConnCheckUnsupportedOutdatedDirectAndRelay(t *testing.T) {
 	for _, dc := range []*corev1.DispatchCommandEffect{directDCs[0], relayDCs[0]} {
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now + 10 + latency.DirectSampleWaitMs + 40,
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: probeInvalidBodyOutcome(dc, dc.MachineId == "m-direct"),
-			},
+			}}},
 		})
 		if followUps := collectDispatchedCommands(b); len(followUps) != 0 {
 			t.Fatalf("unsupported machine %s must not dispatch follow-up probes, got %+v", dc.MachineId, followUps)
@@ -598,14 +598,14 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		now := int64(1_791_078_061_000)
 
 		c.Dispatch(&corev1.Event{
-			NowMs: now + 10,
-			Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+			NowMs:  now + 10,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
 		statusBatch := c.Dispatch(&corev1.Event{
 			NowMs: now + 20,
-			Event: &corev1.Event_ConnCheckStatus{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 40},
-			},
+			}}},
 		})
 		echoTimer := findConnCheckTimer(statusBatch, connCheckEchoTimerPrefix, "m-echo-to")
 		if echoTimer == nil || echoTimer.DelayMs != latency.EchoTimeoutMs {
@@ -628,9 +628,9 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			curNow += 910
 			b := c.Dispatch(&corev1.Event{
 				NowMs: curNow,
-				Event: &corev1.Event_CommandOutcome{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 					CommandOutcome: probeResultOutcome(workToDC, false, 910, 10_000, 1_000, 0),
-				},
+				}}},
 			})
 			dcs := collectDispatchedCommands(b)
 			if len(dcs) != 1 {
@@ -649,7 +649,7 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		echoFired := fireTimer(c, now+20+latency.EchoTimeoutMs, echoTimer)
 		var canceledEcho bool
 		for _, ef := range echoFired.GetEffects() {
-			if ef.GetCancelDispatch() != nil {
+			if ef.GetTransport().GetCancelDispatch() != nil {
 				canceledEcho = true
 			}
 		}
@@ -661,7 +661,7 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		workFired := fireTimer(c, curNow+latency.WorkTimeoutMs, workTimer)
 		var canceledWork bool
 		for _, ef := range workFired.GetEffects() {
-			if ef.GetCancelDispatch() != nil {
+			if ef.GetTransport().GetCancelDispatch() != nil {
 				canceledWork = true
 			}
 		}
@@ -698,7 +698,7 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 
 		c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: &corev1.Event_SeedDemoWorld{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 				SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 					DirectReports: []*corev1.DemoDirectReport{
 						{
@@ -713,11 +713,11 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 						},
 					},
 				},
-			},
+			}}},
 		})
 		startBatch := c.Dispatch(&corev1.Event{
-			NowMs: now + 10,
-			Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+			NowMs:  now + 10,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
 		if findConnCheckTimer(startBatch, connCheckSampleTimerPrefix, "m-direct") == nil {
 			t.Fatalf("expected direct machine sample timer on ConnCheckStart")
@@ -726,9 +726,9 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		// Server reports UNAVAILABLE -> relay machine transitions to NOT_CHECKED, direct unaffected.
 		c.Dispatch(&corev1.Event{
 			NowMs: now + 100,
-			Event: &corev1.Event_ConnCheckStatus{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE},
-			},
+			}}},
 		})
 		vm := viewSettingsVM(t, c)
 		if got := findMachineCard(t, vm, "m-relay").GetLatency().GetState(); got != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED {
@@ -746,14 +746,14 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		now := int64(1_791_078_061_000)
 
 		c.Dispatch(&corev1.Event{
-			NowMs: now + 10,
-			Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+			NowMs:  now + 10,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
 		statusBatch := c.Dispatch(&corev1.Event{
 			NowMs: now + 15,
-			Event: &corev1.Event_ConnCheckStatus{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 50},
-			},
+			}}},
 		})
 		dcs := collectDispatchedCommands(statusBatch)
 		if len(dcs) != 1 {
@@ -761,12 +761,12 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		}
 
 		stopBatch := c.Dispatch(&corev1.Event{
-			NowMs: now + 20,
-			Event: &corev1.Event_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}},
+			NowMs:  now + 20,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}},
 		})
 		var sawCancel bool
 		for _, ef := range stopBatch.GetEffects() {
-			if ef.GetCancelDispatch() != nil && ef.GetCancelDispatch().RequestId == dcs[0].RequestId {
+			if ef.GetTransport().GetCancelDispatch() != nil && ef.GetTransport().GetCancelDispatch().RequestId == dcs[0].RequestId {
 				sawCancel = true
 			}
 		}
@@ -777,9 +777,9 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		// Late outcome after stop must not dispatch follow-up or flip state to DONE.
 		lateBatch := c.Dispatch(&corev1.Event{
 			NowMs: now + 50,
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: probeResultOutcome(dcs[0], false, 30, 5_000, 1_000, 0),
-			},
+			}}},
 		})
 		if len(collectDispatchedCommands(lateBatch)) != 0 {
 			t.Fatalf("late outcome after ConnCheckStop must not dispatch follow-up")
@@ -794,26 +794,26 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 
 		// Restart -> waits for fresh server status -> WORKING dispatches -> ExternalLogout cancels cleanly.
 		c.Dispatch(&corev1.Event{
-			NowMs: now + 60,
-			Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+			NowMs:  now + 60,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
 		statusBatch2 := c.Dispatch(&corev1.Event{
 			NowMs: now + 65,
-			Event: &corev1.Event_ConnCheckStatus{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 50},
-			},
+			}}},
 		})
 		dcs2 := collectDispatchedCommands(statusBatch2)
 		if len(dcs2) != 1 {
 			t.Fatalf("expected 1 echo command on restart after WORKING, got %d", len(dcs2))
 		}
 		logoutBatch := c.Dispatch(&corev1.Event{
-			NowMs: now + 70,
-			Event: &corev1.Event_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}},
+			NowMs:  now + 70,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
 		})
 		var sawLogoutCancel bool
 		for _, ef := range logoutBatch.GetEffects() {
-			if ef.GetCancelDispatch() != nil && ef.GetCancelDispatch().RequestId == dcs2[0].RequestId {
+			if ef.GetTransport().GetCancelDispatch() != nil && ef.GetTransport().GetCancelDispatch().RequestId == dcs2[0].RequestId {
 				sawLogoutCancel = true
 			}
 		}
@@ -830,7 +830,7 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 
 		c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: &corev1.Event_SeedDemoWorld{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 				SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 					DirectReports: []*corev1.DemoDirectReport{
 						{
@@ -845,11 +845,11 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 						},
 					},
 				},
-			},
+			}}},
 		})
 		startBatch := c.Dispatch(&corev1.Event{
-			NowMs: now + 10,
-			Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+			NowMs:  now + 10,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
 		if len(collectDispatchedCommands(startBatch)) != 0 {
 			t.Fatalf("expected wait for direct probe sample before dispatching work")
@@ -922,7 +922,7 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 
 func batchHasRenderEffect(batch *corev1.EffectBatch) bool {
 	for _, ef := range batch.GetEffects() {
-		if r := ef.GetRender(); r != nil && len(r.Screens) > 0 {
+		if r := ef.GetLifecycle().GetRender(); r != nil && len(r.Screens) > 0 {
 			return true
 		}
 	}
@@ -931,7 +931,7 @@ func batchHasRenderEffect(batch *corev1.EffectBatch) bool {
 
 func batchRendersTarget(batch *corev1.EffectBatch, target corev1.ScreenTarget) bool {
 	for _, ef := range batch.GetEffects() {
-		if r := ef.GetRender(); r != nil {
+		if r := ef.GetLifecycle().GetRender(); r != nil {
 			for _, s := range r.Screens {
 				if s == target {
 					return true
@@ -949,17 +949,17 @@ func TestConnCheckIntermediateSamplesSkipRenderEffects(t *testing.T) {
 	now := int64(1_791_078_061_000)
 
 	c.Dispatch(&corev1.Event{
-		NowMs: now + 10,
-		Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}},
+		NowMs:  now + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
 	workingBatch := c.Dispatch(&corev1.Event{
 		NowMs: now + 50,
-		Event: &corev1.Event_ConnCheckStatus{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
 			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
 				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
 				LatencyMs:   40,
 			},
-		},
+		}}},
 	})
 	dc := collectDispatchedCommands(workingBatch)[0]
 
@@ -968,9 +968,9 @@ func TestConnCheckIntermediateSamplesSkipRenderEffects(t *testing.T) {
 		now += 20
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: probeResultOutcome(dc, false, 30, 1_000, 0, 0),
-			},
+			}}},
 		})
 		if i < latency.RelayEchoSamples-1 {
 			if batchHasRenderEffect(b) {
@@ -987,9 +987,9 @@ func TestConnCheckIntermediateSamplesSkipRenderEffects(t *testing.T) {
 		now += 20
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: probeResultOutcome(dc, false, 10, 3_000, 1_000, 2_000),
-			},
+			}}},
 		})
 		if i < latency.WorkSamples-1 {
 			if batchHasRenderEffect(b) {

@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,23 +24,32 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "scheduleLocalContext": {
-          "dayAfterTomorrowStartMs": "1791216000000",
-          "localTimezone": "UTC",
-          "tomorrowStartMs": "1791129600000"
+        "schedules": {
+          "scheduleLocalContext": {
+            "dayAfterTomorrowStartMs": "1791216000000",
+            "localTimezone": "UTC",
+            "tomorrowStartMs": "1791129600000"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -49,9 +60,6 @@
           "req-list-2",
           "att-list-2"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -62,15 +70,17 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1799999999000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1799999999000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -78,63 +88,71 @@
     {
       "event": {
         "nowMs": "1791078060040",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060040"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060040"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgtXb3Jrc3RhdGlvbkoGCAEgASgBUgJgAWARcAE="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "2",
-              "machineId": "m1",
-              "rawMeta": "CgVzLXJlcxINL1VzZXJzL21lL2FwcCACeglNYWluIHJlcG/IAQE=",
-              "sessionId": "s-res",
-              "updatedMs": "1791078000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgtXb3Jrc3RhdGlvbkoGCAEgASgBUgJgAWARcAE="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "2",
+                "machineId": "m1",
+                "rawMeta": "CgVzLXJlcxINL1VzZXJzL21lL2FwcCACeglNYWluIHJlcG/IAQE=",
+                "sessionId": "s-res",
+                "updatedMs": "1791078000000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060060",
-        "scheduleSeenLoaded": {
-          "found": true,
-          "machineId": "m1"
+        "schedules": {
+          "scheduleSeenLoaded": {
+            "found": true,
+            "machineId": "m1"
+          }
         }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "att-list-1",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAcICpAoKoQp7InRhc2tzIjpbeyJpZCI6InQxIiwicmV2aXNpb24iOjEsInN0YXR1cyI6ImFjdGl2ZSIsInNvdXJjZSI6ImNsaWVudCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEwLTAzVDA4OjAwOjAwWiIsInVwZGF0ZWRfYXQiOiIyMDI2LTEwLTA0VDA4OjAxOjAwWiIsIm5leHRfcnVuX2F0IjoiMjAyNi0xMC0wNVQwODowMDowMFoiLCJzcGVjIjp7InRpdGxlIjoiRGFpbHkgc3VtbWFyeSIsIm1lc3NhZ2UiOiJTdW1tYXJpemUgY2hhbmdlcyIsInRyaWdnZXIiOnsidHlwZSI6ImNhbGVuZGFyIiwidGltZSI6IjA4OjAwIiwidGltZXpvbmUiOiJVVEMifSwidGFyZ2V0Ijp7InR5cGUiOiJyZXN1bWVfc2Vzc2lvbiIsInNlc3Npb24iOiJzLXJlcyJ9fSwicnVucyI6W3siaWQiOiJyLW5vdGlmIiwic2Vzc2lvbl9pZCI6InMtcmVzIiwic3RhcnRfc2VxIjoxLCJhZnRlcl9zZXEiOjEsInN0YXR1cyI6ImNvbXBsZXRlZCIsIm5vdGlmaWVkIjp0cnVlLCJmaW5hbF9zdW1tYXJ5IjoiMiBQUnMgbWVyZ2VkIiwiZW5kZWRfYXQiOiIyMDI2LTEwLTA0VDA4OjAxOjAwWiIsIm5vdGlmaWNhdGlvbl9zZXNzaW9uX2lkIjoicy1yZXMiLCJub3RpZmljYXRpb25fc2VxIjoyLCJub3RpZmljYXRpb25fc291cmNlIjoiZGFlbW9uIn0seyJpZCI6InItcTIiLCJzZXNzaW9uX2lkIjoicy1yZXMiLCJzdGFydF9zZXEiOjEsImFmdGVyX3NlcSI6MSwic3RhdHVzIjoiY29tcGxldGVkIiwibm90aWZpZWQiOmZhbHNlLCJmaW5hbF9zdW1tYXJ5IjoiTm8gaXNzdWVzIiwiZW5kZWRfYXQiOiIyMDI2LTEwLTAzVDA5OjAwOjAwWiJ9LHsiaWQiOiJyLXExIiwic2Vzc2lvbl9pZCI6InMtcmVzIiwic3RhcnRfc2VxIjoxLCJhZnRlcl9zZXEiOjEsInN0YXR1cyI6ImNvbXBsZXRlZCIsIm5vdGlmaWVkIjpmYWxzZSwiZmluYWxfc3VtbWFyeSI6IkFsbCBncmVlbiIsImVuZGVkX2F0IjoiMjAyNi0xMC0wM1QwODowMDowMFoifV19LHsiaWQiOiJ0LWF0dCIsInJldmlzaW9uIjoyLCJzdGF0dXMiOiJmYWlsZWQiLCJyZWFzb24iOiJleGVjdXRpb25fZmFpbGVkIiwic291cmNlIjoiY2xpZW50IiwiY3JlYXRlZF9hdCI6IjIwMjYtMTAtMDNUMDc6MDA6MDBaIiwidXBkYXRlZF9hdCI6IjIwMjYtMTAtMDRUMDc6MDA6MDBaIiwic3BlYyI6eyJ0aXRsZSI6Ik9uZS1zaG90IGRlcGxveSBjaGVjayIsIm1lc3NhZ2UiOiJDaGVjayBkZXBsb3kiLCJ0cmlnZ2VyIjp7InR5cGUiOiJhdCIsImF0IjoiMjAyNi0xMC0wNFQwNzowMDowMFoifSwidGFyZ2V0Ijp7InR5cGUiOiJuZXdfc2Vzc2lvbiIsImN3ZCI6Ii9Vc2Vycy9tZS9hcHAiLCJhZ2VudCI6ImNvZGV4IiwibW9kZSI6ImFzayJ9fX1dfQ==",
-          "requestId": "req-list-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060070"
+        "nowMs": "1791078060070",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "att-list-1",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAcICpAoKoQp7InRhc2tzIjpbeyJpZCI6InQxIiwicmV2aXNpb24iOjEsInN0YXR1cyI6ImFjdGl2ZSIsInNvdXJjZSI6ImNsaWVudCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEwLTAzVDA4OjAwOjAwWiIsInVwZGF0ZWRfYXQiOiIyMDI2LTEwLTA0VDA4OjAxOjAwWiIsIm5leHRfcnVuX2F0IjoiMjAyNi0xMC0wNVQwODowMDowMFoiLCJzcGVjIjp7InRpdGxlIjoiRGFpbHkgc3VtbWFyeSIsIm1lc3NhZ2UiOiJTdW1tYXJpemUgY2hhbmdlcyIsInRyaWdnZXIiOnsidHlwZSI6ImNhbGVuZGFyIiwidGltZSI6IjA4OjAwIiwidGltZXpvbmUiOiJVVEMifSwidGFyZ2V0Ijp7InR5cGUiOiJyZXN1bWVfc2Vzc2lvbiIsInNlc3Npb24iOiJzLXJlcyJ9fSwicnVucyI6W3siaWQiOiJyLW5vdGlmIiwic2Vzc2lvbl9pZCI6InMtcmVzIiwic3RhcnRfc2VxIjoxLCJhZnRlcl9zZXEiOjEsInN0YXR1cyI6ImNvbXBsZXRlZCIsIm5vdGlmaWVkIjp0cnVlLCJmaW5hbF9zdW1tYXJ5IjoiMiBQUnMgbWVyZ2VkIiwiZW5kZWRfYXQiOiIyMDI2LTEwLTA0VDA4OjAxOjAwWiIsIm5vdGlmaWNhdGlvbl9zZXNzaW9uX2lkIjoicy1yZXMiLCJub3RpZmljYXRpb25fc2VxIjoyLCJub3RpZmljYXRpb25fc291cmNlIjoiZGFlbW9uIn0seyJpZCI6InItcTIiLCJzZXNzaW9uX2lkIjoicy1yZXMiLCJzdGFydF9zZXEiOjEsImFmdGVyX3NlcSI6MSwic3RhdHVzIjoiY29tcGxldGVkIiwibm90aWZpZWQiOmZhbHNlLCJmaW5hbF9zdW1tYXJ5IjoiTm8gaXNzdWVzIiwiZW5kZWRfYXQiOiIyMDI2LTEwLTAzVDA5OjAwOjAwWiJ9LHsiaWQiOiJyLXExIiwic2Vzc2lvbl9pZCI6InMtcmVzIiwic3RhcnRfc2VxIjoxLCJhZnRlcl9zZXEiOjEsInN0YXR1cyI6ImNvbXBsZXRlZCIsIm5vdGlmaWVkIjpmYWxzZSwiZmluYWxfc3VtbWFyeSI6IkFsbCBncmVlbiIsImVuZGVkX2F0IjoiMjAyNi0xMC0wM1QwODowMDowMFoifV19LHsiaWQiOiJ0LWF0dCIsInJldmlzaW9uIjoyLCJzdGF0dXMiOiJmYWlsZWQiLCJyZWFzb24iOiJleGVjdXRpb25fZmFpbGVkIiwic291cmNlIjoiY2xpZW50IiwiY3JlYXRlZF9hdCI6IjIwMjYtMTAtMDNUMDc6MDA6MDBaIiwidXBkYXRlZF9hdCI6IjIwMjYtMTAtMDRUMDc6MDA6MDBaIiwic3BlYyI6eyJ0aXRsZSI6Ik9uZS1zaG90IGRlcGxveSBjaGVjayIsIm1lc3NhZ2UiOiJDaGVjayBkZXBsb3kiLCJ0cmlnZ2VyIjp7InR5cGUiOiJhdCIsImF0IjoiMjAyNi0xMC0wNFQwNzowMDowMFoifSwidGFyZ2V0Ijp7InR5cGUiOiJuZXdfc2Vzc2lvbiIsImN3ZCI6Ii9Vc2Vycy9tZS9hcHAiLCJhZ2VudCI6ImNvZGV4IiwibW9kZSI6ImFzayJ9fX1dfQ==",
+            "requestId": "req-list-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -156,9 +174,11 @@
     {
       "event": {
         "nowMs": "1791078060080",
-        "scheduleDetailOpen": {
-          "machineId": "m1",
-          "taskId": "t1"
+        "schedules": {
+          "scheduleDetailOpen": {
+            "machineId": "m1",
+            "taskId": "t1"
+          }
         }
       },
       "views": [
@@ -182,10 +202,12 @@
     {
       "event": {
         "nowMs": "1791078060090",
-        "scheduleDetailToggleQuietGroup": {
-          "machineId": "m1",
-          "taskId": "t1",
-          "value": "quiet-2026-10-03"
+        "schedules": {
+          "scheduleDetailToggleQuietGroup": {
+            "machineId": "m1",
+            "taskId": "t1",
+            "value": "quiet-2026-10-03"
+          }
         }
       },
       "views": [

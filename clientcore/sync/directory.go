@@ -311,13 +311,12 @@ func (e *Engine) putMachineDecoded(ctx *StepContext, dm decodedMachine, staleOnl
 	e.storeMachine(entry)
 	if writeCache && dm.Wire != nil {
 		if raw, err := proto.Marshal(dm.Wire); err == nil && len(raw) > 0 {
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_CacheWrite{
-					CacheWrite: &corev1.CacheWriteEffect{
-						Kind: &corev1.CacheWriteEffect_RawWriteMachine{RawWriteMachine: raw},
-					},
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
+					Kind: &corev1.CacheWriteEffect_RawWriteMachine{RawWriteMachine: raw},
 				},
-			})
+			}}),
+			)
 		}
 	}
 }
@@ -328,13 +327,12 @@ func (e *Engine) dropMachine(ctx *StepContext, machineID string) {
 		e.machineOrderStale = true
 	}
 	delete(e.directReady, machineID)
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CacheDelete{
-			CacheDelete: &corev1.CacheDeleteEffect{
-				Kind: &corev1.CacheDeleteEffect_RemoveMachineId{RemoveMachineId: machineID},
-			},
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+		CacheDelete: &corev1.CacheDeleteEffect{
+			Kind: &corev1.CacheDeleteEffect_RemoveMachineId{RemoveMachineId: machineID},
 		},
-	})
+	}}),
+	)
 	for sid, s := range e.sessions {
 		if s != nil && s.MachineID == machineID {
 			e.removeSession(ctx, sid, true)
@@ -356,39 +354,36 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 	if ds.OpenFailed && ds.MachineID != "" && e.isTrustedMachine(ds.MachineID) {
 		if ds.Wire != nil {
 			if raw, err := proto.Marshal(ds.Wire); err == nil && len(raw) > 0 {
-				ctx.emit(&corev1.Effect{
-					Effect: &corev1.Effect_CacheWrite{
-						CacheWrite: &corev1.CacheWriteEffect{
-							Kind: &corev1.CacheWriteEffect_RawKeepSessionOwner{RawKeepSessionOwner: raw},
-						},
+				ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+					CacheWrite: &corev1.CacheWriteEffect{
+						Kind: &corev1.CacheWriteEffect_RawKeepSessionOwner{RawKeepSessionOwner: raw},
 					},
-				})
+				}}),
+				)
 			}
 		}
 	} else if writeCache && ds.Wire != nil {
 		if raw, err := proto.Marshal(ds.Wire); err == nil && len(raw) > 0 {
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_CacheWrite{
-					CacheWrite: &corev1.CacheWriteEffect{
-						Kind: &corev1.CacheWriteEffect_RawWriteSession{RawWriteSession: raw},
-					},
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
+					Kind: &corev1.CacheWriteEffect_RawWriteSession{RawWriteSession: raw},
 				},
-			})
+			}}),
+			)
 		}
 	}
 	if ds.RetiredHistory {
 		e.markSessionRetired(ds.SessionID)
 	}
 	if ds.OpenFailed {
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_CacheWrite{
-				CacheWrite: &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_SetSessionOpen{
-						SetSessionOpen: &corev1.CacheSessionOpen{SessionId: ds.SessionID, Open: false},
-					},
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+			CacheWrite: &corev1.CacheWriteEffect{
+				Kind: &corev1.CacheWriteEffect_SetSessionOpen{
+					SetSessionOpen: &corev1.CacheSessionOpen{SessionId: ds.SessionID, Open: false},
 				},
 			},
-		})
+		}}),
+		)
 	}
 	if e.watchedSessions[ds.SessionID] && e.buffers[ds.SessionID] == nil {
 		e.startLoadEvents(ctx, ds.SessionID)
@@ -434,13 +429,12 @@ func (e *Engine) removeSession(ctx *StepContext, sid string, dropFromCache bool)
 	delete(e.livePollInFlight, sid)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, sid)
 	if dropFromCache {
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_CacheDelete{
-				CacheDelete: &corev1.CacheDeleteEffect{
-					Kind: &corev1.CacheDeleteEffect_RemoveSessionId{RemoveSessionId: sid},
-				},
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+			CacheDelete: &corev1.CacheDeleteEffect{
+				Kind: &corev1.CacheDeleteEffect_RemoveSessionId{RemoveSessionId: sid},
 			},
-		})
+		}}),
+		)
 	}
 }
 

@@ -556,8 +556,8 @@ func DecorateSecurityEffects(
 		if eff == nil {
 			continue
 		}
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityWorkflowResult:
+		switch k := eff.GetSecurity().GetEffect().(type) {
+		case *corev1.SecurityEffect_SecurityWorkflowResult:
 			res := k.SecurityWorkflowResult
 			if res == nil {
 				continue
@@ -600,12 +600,12 @@ func DecorateSecurityEffects(
 				}
 				res.ExitAdvice.MessageText = SecurityExitAdviceText(exitReason)
 			}
-		case *corev1.Effect_SecurityStatusChanged:
+		case *corev1.SecurityEffect_SecurityStatusChanged:
 			sc := k.SecurityStatusChanged
 			if sc != nil {
 				decorateSecurityStatus(sc.Status, bootErrText)
 			}
-		case *corev1.Effect_SecurityNotifyOpened:
+		case *corev1.SecurityEffect_SecurityNotifyOpened:
 			no := k.SecurityNotifyOpened
 			if no == nil || no.Error != "" || no.Display != nil {
 				continue

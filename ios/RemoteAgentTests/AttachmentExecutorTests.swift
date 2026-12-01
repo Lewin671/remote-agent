@@ -166,7 +166,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
         if persist {
             // Re-configure with persistence enabled so startup scan & disk persistence run.
             await host.dispatch(PBCoreEvent.with {
-                $0.attachmentConfig = .with {
+                $0.media.attachmentConfig = .with {
                     $0.persistDrafts = true
                     $0.persistOutbox = true
                     $0.scanStorage = true
@@ -411,7 +411,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             // Late prepare effect executing on the pre-logout host's stale PendingScope must write nothing to disk.
             await h.host.processEffectBatchForTesting([
                 .with {
-                    $0.attachmentPrepareImage = .with {
+                    $0.media.attachmentPrepareImage = .with {
                         $0.opID = 88
                         $0.scope = .session("s1")
                         $0.itemID = "late-1"
@@ -749,12 +749,12 @@ private final class FakeUploadDaemon: @unchecked Sendable {
 
         // Batch 1 suspends at .navigate BEFORE .draftStorageDelete.
         let batch1: [PBCoreEffect] = [
-            .with { $0.navigate = .with { $0.route = .session; $0.sessionID = "s1" } },
-            .with { $0.draftStorageDelete = .with { $0.bucket = .draft; $0.key = "draft:session:s1" } },
+            .with { $0.lifecycle.navigate = .with { $0.route = .session; $0.sessionID = "s1" } },
+            .with { $0.media.draftStorageDelete = .with { $0.bucket = .draft; $0.key = "draft:session:s1" } },
         ]
         let batch2: [PBCoreEffect] = [
             .with {
-                $0.draftStorageWrite = .with {
+                $0.media.draftStorageWrite = .with {
                     $0.opID = 2
                     $0.bucket = .draft
                     $0.key = "draft:session:s1"
@@ -816,7 +816,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
         }
         _ = await nextSignal(gateStarted.stream)
 
-        await host1.dispatch(PBCoreEvent.with { $0.draftClearAll = PBDraftClearAllAction() })
+        await host1.dispatch(PBCoreEvent.with { $0.media.draftClearAll = PBDraftClearAllAction() })
         await host1.closeAsync()
 
         let listCount = AsyncStream<Int>.makeStream()

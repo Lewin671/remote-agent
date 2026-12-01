@@ -1585,1974 +1585,83 @@ public struct PBCoreNewSessionSubmitAction: Sendable {
   public init() {}
 }
 
-public struct PBCoreEvent: @unchecked Sendable {
+public struct PBCoreLifecycleEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var event: OneOf_Event? {
-    get {return _storage._event}
-    set {_uniqueStorage()._event = newValue}
-  }
+  public var event: PBCoreLifecycleEvent.OneOf_Event? = nil
 
   public var clockUpdated: PBCoreLocalCalendar {
     get {
-      if case .clockUpdated(let v)? = _storage._event {return v}
+      if case .clockUpdated(let v)? = event {return v}
       return PBCoreLocalCalendar()
     }
-    set {_uniqueStorage()._event = .clockUpdated(newValue)}
+    set {event = .clockUpdated(newValue)}
   }
 
   public var entropyProvided: PBCoreEntropyProvided {
     get {
-      if case .entropyProvided(let v)? = _storage._event {return v}
+      if case .entropyProvided(let v)? = event {return v}
       return PBCoreEntropyProvided()
     }
-    set {_uniqueStorage()._event = .entropyProvided(newValue)}
+    set {event = .entropyProvided(newValue)}
   }
 
   public var syncLifecycle: PBCoreSyncLifecycleAction {
     get {
-      if case .syncLifecycle(let v)? = _storage._event {return v}
+      if case .syncLifecycle(let v)? = event {return v}
       return PBCoreSyncLifecycleAction()
     }
-    set {_uniqueStorage()._event = .syncLifecycle(newValue)}
+    set {event = .syncLifecycle(newValue)}
   }
 
   public var networkChanged: PBCoreNetworkChangedEvent {
     get {
-      if case .networkChanged(let v)? = _storage._event {return v}
+      if case .networkChanged(let v)? = event {return v}
       return PBCoreNetworkChangedEvent()
     }
-    set {_uniqueStorage()._event = .networkChanged(newValue)}
+    set {event = .networkChanged(newValue)}
   }
 
   public var timerFired: PBCoreTimerFiredEvent {
     get {
-      if case .timerFired(let v)? = _storage._event {return v}
+      if case .timerFired(let v)? = event {return v}
       return PBCoreTimerFiredEvent()
     }
-    set {_uniqueStorage()._event = .timerFired(newValue)}
+    set {event = .timerFired(newValue)}
   }
 
   public var cacheBootstrapLoaded: PBCoreCacheBootstrapLoadedEvent {
     get {
-      if case .cacheBootstrapLoaded(let v)? = _storage._event {return v}
+      if case .cacheBootstrapLoaded(let v)? = event {return v}
       return PBCoreCacheBootstrapLoadedEvent()
     }
-    set {_uniqueStorage()._event = .cacheBootstrapLoaded(newValue)}
+    set {event = .cacheBootstrapLoaded(newValue)}
   }
 
   public var cacheEventsLoaded: PBCoreCacheEventsLoadedEvent {
     get {
-      if case .cacheEventsLoaded(let v)? = _storage._event {return v}
+      if case .cacheEventsLoaded(let v)? = event {return v}
       return PBCoreCacheEventsLoadedEvent()
     }
-    set {_uniqueStorage()._event = .cacheEventsLoaded(newValue)}
+    set {event = .cacheEventsLoaded(newValue)}
   }
 
   public var localeChanged: PBCoreLocaleChangedEvent {
     get {
-      if case .localeChanged(let v)? = _storage._event {return v}
+      if case .localeChanged(let v)? = event {return v}
       return PBCoreLocaleChangedEvent()
     }
-    set {_uniqueStorage()._event = .localeChanged(newValue)}
+    set {event = .localeChanged(newValue)}
   }
 
-  public var streamReady: PBCoreStreamReadyEvent {
-    get {
-      if case .streamReady(let v)? = _storage._event {return v}
-      return PBCoreStreamReadyEvent()
-    }
-    set {_uniqueStorage()._event = .streamReady(newValue)}
-  }
-
-  public var streamClosed: PBCoreStreamClosedEvent {
-    get {
-      if case .streamClosed(let v)? = _storage._event {return v}
-      return PBCoreStreamClosedEvent()
-    }
-    set {_uniqueStorage()._event = .streamClosed(newValue)}
-  }
-
-  public var commandOutcome: PBCoreCommandOutcomeEvent {
-    get {
-      if case .commandOutcome(let v)? = _storage._event {return v}
-      return PBCoreCommandOutcomeEvent()
-    }
-    set {_uniqueStorage()._event = .commandOutcome(newValue)}
-  }
-
-  public var sessionWatch: PBCoreSessionWatchEvent {
-    get {
-      if case .sessionWatch(let v)? = _storage._event {return v}
-      return PBCoreSessionWatchEvent()
-    }
-    set {_uniqueStorage()._event = .sessionWatch(newValue)}
-  }
-
-  public var fetchSession: PBCoreFetchSessionAction {
-    get {
-      if case .fetchSession(let v)? = _storage._event {return v}
-      return PBCoreFetchSessionAction()
-    }
-    set {_uniqueStorage()._event = .fetchSession(newValue)}
-  }
-
-  public var directEventsReceived: PBCoreDirectEventsReceivedEvent {
-    get {
-      if case .directEventsReceived(let v)? = _storage._event {return v}
-      return PBCoreDirectEventsReceivedEvent()
-    }
-    set {_uniqueStorage()._event = .directEventsReceived(newValue)}
-  }
-
-  public var homeSetScope: PBCoreHomeSetScopeAction {
-    get {
-      if case .homeSetScope(let v)? = _storage._event {return v}
-      return PBCoreHomeSetScopeAction()
-    }
-    set {_uniqueStorage()._event = .homeSetScope(newValue)}
-  }
-
-  public var homeSetFilter: PBCoreHomeSetFilterAction {
-    get {
-      if case .homeSetFilter(let v)? = _storage._event {return v}
-      return PBCoreHomeSetFilterAction()
-    }
-    set {_uniqueStorage()._event = .homeSetFilter(newValue)}
-  }
-
-  public var homeLoadMoreEnded: PBCoreHomeLoadMoreEndedAction {
-    get {
-      if case .homeLoadMoreEnded(let v)? = _storage._event {return v}
-      return PBCoreHomeLoadMoreEndedAction()
-    }
-    set {_uniqueStorage()._event = .homeLoadMoreEnded(newValue)}
-  }
-
-  public var homeRetryLoad: PBCoreHomeRetryLoadAction {
-    get {
-      if case .homeRetryLoad(let v)? = _storage._event {return v}
-      return PBCoreHomeRetryLoadAction()
-    }
-    set {_uniqueStorage()._event = .homeRetryLoad(newValue)}
-  }
-
-  public var homeSelectSession: PBCoreHomeSelectSessionAction {
-    get {
-      if case .homeSelectSession(let v)? = _storage._event {return v}
-      return PBCoreHomeSelectSessionAction()
-    }
-    set {_uniqueStorage()._event = .homeSelectSession(newValue)}
-  }
-
-  public var homeResolveApproval: PBCoreHomeResolveApprovalAction {
-    get {
-      if case .homeResolveApproval(let v)? = _storage._event {return v}
-      return PBCoreHomeResolveApprovalAction()
-    }
-    set {_uniqueStorage()._event = .homeResolveApproval(newValue)}
-  }
-
-  public var homeEditApprovalDeny: PBCoreHomeEditApprovalDenyAction {
-    get {
-      if case .homeEditApprovalDeny(let v)? = _storage._event {return v}
-      return PBCoreHomeEditApprovalDenyAction()
-    }
-    set {_uniqueStorage()._event = .homeEditApprovalDeny(newValue)}
-  }
-
-  public var homeAnswerQuestion: PBCoreHomeAnswerQuestionAction {
-    get {
-      if case .homeAnswerQuestion(let v)? = _storage._event {return v}
-      return PBCoreHomeAnswerQuestionAction()
-    }
-    set {_uniqueStorage()._event = .homeAnswerQuestion(newValue)}
-  }
-
-  public var homeRetryAttention: PBCoreHomeRetryAttentionAction {
-    get {
-      if case .homeRetryAttention(let v)? = _storage._event {return v}
-      return PBCoreHomeRetryAttentionAction()
-    }
-    set {_uniqueStorage()._event = .homeRetryAttention(newValue)}
-  }
-
-  public var homeAbandonAttention: PBCoreHomeAbandonAttentionAction {
-    get {
-      if case .homeAbandonAttention(let v)? = _storage._event {return v}
-      return PBCoreHomeAbandonAttentionAction()
-    }
-    set {_uniqueStorage()._event = .homeAbandonAttention(newValue)}
-  }
-
-  public var projectSetSearch: PBCoreProjectSetSearchAction {
-    get {
-      if case .projectSetSearch(let v)? = _storage._event {return v}
-      return PBCoreProjectSetSearchAction()
-    }
-    set {_uniqueStorage()._event = .projectSetSearch(newValue)}
-  }
-
-  public var projectTogglePin: PBCoreProjectKeyAction {
-    get {
-      if case .projectTogglePin(let v)? = _storage._event {return v}
-      return PBCoreProjectKeyAction()
-    }
-    set {_uniqueStorage()._event = .projectTogglePin(newValue)}
-  }
-
-  public var projectToggleHide: PBCoreProjectKeyAction {
-    get {
-      if case .projectToggleHide(let v)? = _storage._event {return v}
-      return PBCoreProjectKeyAction()
-    }
-    set {_uniqueStorage()._event = .projectToggleHide(newValue)}
-  }
-
-  public var projectAdd: PBCoreProjectAddAction {
-    get {
-      if case .projectAdd(let v)? = _storage._event {return v}
-      return PBCoreProjectAddAction()
-    }
-    set {_uniqueStorage()._event = .projectAdd(newValue)}
-  }
-
-  public var projectLoadMoreEnded: PBCoreProjectKeyAction {
-    get {
-      if case .projectLoadMoreEnded(let v)? = _storage._event {return v}
-      return PBCoreProjectKeyAction()
-    }
-    set {_uniqueStorage()._event = .projectLoadMoreEnded(newValue)}
-  }
-
-  public var projectOpenDirPicker: PBCoreDirPickerOpenAction {
-    get {
-      if case .projectOpenDirPicker(let v)? = _storage._event {return v}
-      return PBCoreDirPickerOpenAction()
-    }
-    set {_uniqueStorage()._event = .projectOpenDirPicker(newValue)}
-  }
-
-  public var projectDirNavigate: PBCoreDirNavigateAction {
-    get {
-      if case .projectDirNavigate(let v)? = _storage._event {return v}
-      return PBCoreDirNavigateAction()
-    }
-    set {_uniqueStorage()._event = .projectDirNavigate(newValue)}
-  }
-
-  public var projectCloseDirPicker: PBCoreDirPickerCloseAction {
-    get {
-      if case .projectCloseDirPicker(let v)? = _storage._event {return v}
-      return PBCoreDirPickerCloseAction()
-    }
-    set {_uniqueStorage()._event = .projectCloseDirPicker(newValue)}
-  }
-
-  public var newSessionOpen: PBCoreNewSessionOpenAction {
-    get {
-      if case .newSessionOpen(let v)? = _storage._event {return v}
-      return PBCoreNewSessionOpenAction()
-    }
-    set {_uniqueStorage()._event = .newSessionOpen(newValue)}
-  }
-
-  public var newSessionSelectProject: PBCoreNewSessionSelectProjectAction {
-    get {
-      if case .newSessionSelectProject(let v)? = _storage._event {return v}
-      return PBCoreNewSessionSelectProjectAction()
-    }
-    set {_uniqueStorage()._event = .newSessionSelectProject(newValue)}
-  }
-
-  public var newSessionSelectMachine: PBCoreNewSessionSelectMachineAction {
-    get {
-      if case .newSessionSelectMachine(let v)? = _storage._event {return v}
-      return PBCoreNewSessionSelectMachineAction()
-    }
-    set {_uniqueStorage()._event = .newSessionSelectMachine(newValue)}
-  }
-
-  public var newSessionSelectAgent: PBCoreNewSessionSelectAgentAction {
-    get {
-      if case .newSessionSelectAgent(let v)? = _storage._event {return v}
-      return PBCoreNewSessionSelectAgentAction()
-    }
-    set {_uniqueStorage()._event = .newSessionSelectAgent(newValue)}
-  }
-
-  public var newSessionSelectModel: PBCoreNewSessionSelectModelAction {
-    get {
-      if case .newSessionSelectModel(let v)? = _storage._event {return v}
-      return PBCoreNewSessionSelectModelAction()
-    }
-    set {_uniqueStorage()._event = .newSessionSelectModel(newValue)}
-  }
-
-  public var newSessionRetryModels: PBCoreNewSessionProjectAction {
-    get {
-      if case .newSessionRetryModels(let v)? = _storage._event {return v}
-      return PBCoreNewSessionProjectAction()
-    }
-    set {_uniqueStorage()._event = .newSessionRetryModels(newValue)}
-  }
-
-  public var newSessionRetrySaveConfig: PBCoreNewSessionProjectAction {
-    get {
-      if case .newSessionRetrySaveConfig(let v)? = _storage._event {return v}
-      return PBCoreNewSessionProjectAction()
-    }
-    set {_uniqueStorage()._event = .newSessionRetrySaveConfig(newValue)}
-  }
-
-  public var newSessionSubmit: PBCoreNewSessionSubmitAction {
-    get {
-      if case .newSessionSubmit(let v)? = _storage._event {return v}
-      return PBCoreNewSessionSubmitAction()
-    }
-    set {_uniqueStorage()._event = .newSessionSubmit(newValue)}
-  }
-
-  public var newSessionAbandonStart: PBCoreNewSessionProjectAction {
-    get {
-      if case .newSessionAbandonStart(let v)? = _storage._event {return v}
-      return PBCoreNewSessionProjectAction()
-    }
-    set {_uniqueStorage()._event = .newSessionAbandonStart(newValue)}
-  }
-
-  public var machineStatusWatch: PBMachineStatusWatchEvent {
-    get {
-      if case .machineStatusWatch(let v)? = _storage._event {return v}
-      return PBMachineStatusWatchEvent()
-    }
-    set {_uniqueStorage()._event = .machineStatusWatch(newValue)}
-  }
-
-  public var machineStatusRetry: PBMachineStatusRetryEvent {
-    get {
-      if case .machineStatusRetry(let v)? = _storage._event {return v}
-      return PBMachineStatusRetryEvent()
-    }
-    set {_uniqueStorage()._event = .machineStatusRetry(newValue)}
-  }
-
-  public var machineStatusTab: PBMachineStatusTabEvent {
-    get {
-      if case .machineStatusTab(let v)? = _storage._event {return v}
-      return PBMachineStatusTabEvent()
-    }
-    set {_uniqueStorage()._event = .machineStatusTab(newValue)}
-  }
-
-  public var machineStatusScrub: PBMachineStatusScrubEvent {
-    get {
-      if case .machineStatusScrub(let v)? = _storage._event {return v}
-      return PBMachineStatusScrubEvent()
-    }
-    set {_uniqueStorage()._event = .machineStatusScrub(newValue)}
-  }
-
-  public var machineStatusCleanup: PBMachineStatusCleanupEvent {
-    get {
-      if case .machineStatusCleanup(let v)? = _storage._event {return v}
-      return PBMachineStatusCleanupEvent()
-    }
-    set {_uniqueStorage()._event = .machineStatusCleanup(newValue)}
-  }
-
-  public var machineStatusPollTick: PBMachineStatusPollTickEvent {
-    get {
-      if case .machineStatusPollTick(let v)? = _storage._event {return v}
-      return PBMachineStatusPollTickEvent()
-    }
-    set {_uniqueStorage()._event = .machineStatusPollTick(newValue)}
-  }
-
-  public var machineSettingsOpen: PBMachineSettingsOpenEvent {
-    get {
-      if case .machineSettingsOpen(let v)? = _storage._event {return v}
-      return PBMachineSettingsOpenEvent()
-    }
-    set {_uniqueStorage()._event = .machineSettingsOpen(newValue)}
-  }
-
-  public var machineSettingsSelectAgent: PBMachineSettingsSelectAgentEvent {
-    get {
-      if case .machineSettingsSelectAgent(let v)? = _storage._event {return v}
-      return PBMachineSettingsSelectAgentEvent()
-    }
-    set {_uniqueStorage()._event = .machineSettingsSelectAgent(newValue)}
-  }
-
-  public var updateMachineAgentDefaults: PBUpdateMachineAgentDefaultsEvent {
-    get {
-      if case .updateMachineAgentDefaults(let v)? = _storage._event {return v}
-      return PBUpdateMachineAgentDefaultsEvent()
-    }
-    set {_uniqueStorage()._event = .updateMachineAgentDefaults(newValue)}
-  }
-
-  public var updateMachineDaemonSettings: PBUpdateMachineDaemonSettingsEvent {
-    get {
-      if case .updateMachineDaemonSettings(let v)? = _storage._event {return v}
-      return PBUpdateMachineDaemonSettingsEvent()
-    }
-    set {_uniqueStorage()._event = .updateMachineDaemonSettings(newValue)}
-  }
-
-  public var updateDirectPreference: PBUpdateDirectPreferenceEvent {
-    get {
-      if case .updateDirectPreference(let v)? = _storage._event {return v}
-      return PBUpdateDirectPreferenceEvent()
-    }
-    set {_uniqueStorage()._event = .updateDirectPreference(newValue)}
-  }
-
-  public var toggleMachineAgent: PBToggleMachineAgentEvent {
-    get {
-      if case .toggleMachineAgent(let v)? = _storage._event {return v}
-      return PBToggleMachineAgentEvent()
-    }
-    set {_uniqueStorage()._event = .toggleMachineAgent(newValue)}
-  }
-
-  public var usageScreenOpen: PBCoreUsageScreenOpenEvent {
-    get {
-      if case .usageScreenOpen(let v)? = _storage._event {return v}
-      return PBCoreUsageScreenOpenEvent()
-    }
-    set {_uniqueStorage()._event = .usageScreenOpen(newValue)}
-  }
-
-  public var usageScreenRetry: PBCoreUsageScreenRetryEvent {
-    get {
-      if case .usageScreenRetry(let v)? = _storage._event {return v}
-      return PBCoreUsageScreenRetryEvent()
-    }
-    set {_uniqueStorage()._event = .usageScreenRetry(newValue)}
-  }
-
-  public var usageCacheLoaded: PBCoreUsageCacheLoadedEvent {
-    get {
-      if case .usageCacheLoaded(let v)? = _storage._event {return v}
-      return PBCoreUsageCacheLoadedEvent()
-    }
-    set {_uniqueStorage()._event = .usageCacheLoaded(newValue)}
-  }
-
-  public var usageScreenSelectSort: PBCoreUsageScreenSelectSortEvent {
-    get {
-      if case .usageScreenSelectSort(let v)? = _storage._event {return v}
-      return PBCoreUsageScreenSelectSortEvent()
-    }
-    set {_uniqueStorage()._event = .usageScreenSelectSort(newValue)}
-  }
-
-  public var usageScreenSelectSeries: PBCoreUsageScreenSelectSeriesEvent {
-    get {
-      if case .usageScreenSelectSeries(let v)? = _storage._event {return v}
-      return PBCoreUsageScreenSelectSeriesEvent()
-    }
-    set {_uniqueStorage()._event = .usageScreenSelectSeries(newValue)}
-  }
-
-  public var usageScreenScrub: PBCoreUsageScreenScrubEvent {
-    get {
-      if case .usageScreenScrub(let v)? = _storage._event {return v}
-      return PBCoreUsageScreenScrubEvent()
-    }
-    set {_uniqueStorage()._event = .usageScreenScrub(newValue)}
-  }
-
-  /// P2-4 housekeeping & cache gate events (390-395).
   public var resolveNotificationTap: PBResolveNotificationTapAction {
     get {
-      if case .resolveNotificationTap(let v)? = _storage._event {return v}
+      if case .resolveNotificationTap(let v)? = event {return v}
       return PBResolveNotificationTapAction()
     }
-    set {_uniqueStorage()._event = .resolveNotificationTap(newValue)}
-  }
-
-  public var newSessionClose: PBCoreNewSessionCloseAction {
-    get {
-      if case .newSessionClose(let v)? = _storage._event {return v}
-      return PBCoreNewSessionCloseAction()
-    }
-    set {_uniqueStorage()._event = .newSessionClose(newValue)}
-  }
-
-  public var scheduleCacheWritten: PBScheduleCacheWrittenEvent {
-    get {
-      if case .scheduleCacheWritten(let v)? = _storage._event {return v}
-      return PBScheduleCacheWrittenEvent()
-    }
-    set {_uniqueStorage()._event = .scheduleCacheWritten(newValue)}
-  }
-
-  public var usageCacheWritten: PBCoreUsageCacheWrittenEvent {
-    get {
-      if case .usageCacheWritten(let v)? = _storage._event {return v}
-      return PBCoreUsageCacheWrittenEvent()
-    }
-    set {_uniqueStorage()._event = .usageCacheWritten(newValue)}
-  }
-
-  public var connCheckStart: PBConnCheckStartEvent {
-    get {
-      if case .connCheckStart(let v)? = _storage._event {return v}
-      return PBConnCheckStartEvent()
-    }
-    set {_uniqueStorage()._event = .connCheckStart(newValue)}
-  }
-
-  public var connCheckStop: PBConnCheckStopEvent {
-    get {
-      if case .connCheckStop(let v)? = _storage._event {return v}
-      return PBConnCheckStopEvent()
-    }
-    set {_uniqueStorage()._event = .connCheckStop(newValue)}
-  }
-
-  public var updateClientName: PBUpdateClientNameEvent {
-    get {
-      if case .updateClientName(let v)? = _storage._event {return v}
-      return PBUpdateClientNameEvent()
-    }
-    set {_uniqueStorage()._event = .updateClientName(newValue)}
-  }
-
-  public var setNotificationPref: PBSetNotificationPrefEvent {
-    get {
-      if case .setNotificationPref(let v)? = _storage._event {return v}
-      return PBSetNotificationPrefEvent()
-    }
-    set {_uniqueStorage()._event = .setNotificationPref(newValue)}
-  }
-
-  public var setAppearancePref: PBSetAppearancePrefEvent {
-    get {
-      if case .setAppearancePref(let v)? = _storage._event {return v}
-      return PBSetAppearancePrefEvent()
-    }
-    set {_uniqueStorage()._event = .setAppearancePref(newValue)}
-  }
-
-  public var connCheckStatus: PBConnCheckStatusEvent {
-    get {
-      if case .connCheckStatus(let v)? = _storage._event {return v}
-      return PBConnCheckStatusEvent()
-    }
-    set {_uniqueStorage()._event = .connCheckStatus(newValue)}
-  }
-
-  public var clientUpdateState: PBClientUpdateStateEvent {
-    get {
-      if case .clientUpdateState(let v)? = _storage._event {return v}
-      return PBClientUpdateStateEvent()
-    }
-    set {_uniqueStorage()._event = .clientUpdateState(newValue)}
-  }
-
-  public var checkForUpdates: PBCheckForUpdatesEvent {
-    get {
-      if case .checkForUpdates(let v)? = _storage._event {return v}
-      return PBCheckForUpdatesEvent()
-    }
-    set {_uniqueStorage()._event = .checkForUpdates(newValue)}
-  }
-
-  public var sessionAbandonCommand: PBSessionSlotAction {
-    get {
-      if case .sessionAbandonCommand(let v)? = _storage._event {return v}
-      return PBSessionSlotAction()
-    }
-    set {_uniqueStorage()._event = .sessionAbandonCommand(newValue)}
-  }
-
-  public var sessionOpen: PBSessionOpenAction {
-    get {
-      if case .sessionOpen(let v)? = _storage._event {return v}
-      return PBSessionOpenAction()
-    }
-    set {_uniqueStorage()._event = .sessionOpen(newValue)}
-  }
-
-  public var sessionSetQuestionIndex: PBSessionQuestionStepAction {
-    get {
-      if case .sessionSetQuestionIndex(let v)? = _storage._event {return v}
-      return PBSessionQuestionStepAction()
-    }
-    set {_uniqueStorage()._event = .sessionSetQuestionIndex(newValue)}
-  }
-
-  public var sessionLoadEarlier: PBSessionRefreshHistoryAction {
-    get {
-      if case .sessionLoadEarlier(let v)? = _storage._event {return v}
-      return PBSessionRefreshHistoryAction()
-    }
-    set {_uniqueStorage()._event = .sessionLoadEarlier(newValue)}
-  }
-
-  public var sessionCancelTrayItem: PBSessionTrayItemAction {
-    get {
-      if case .sessionCancelTrayItem(let v)? = _storage._event {return v}
-      return PBSessionTrayItemAction()
-    }
-    set {_uniqueStorage()._event = .sessionCancelTrayItem(newValue)}
-  }
-
-  public var sessionIgnoreTrayItem: PBSessionTrayItemAction {
-    get {
-      if case .sessionIgnoreTrayItem(let v)? = _storage._event {return v}
-      return PBSessionTrayItemAction()
-    }
-    set {_uniqueStorage()._event = .sessionIgnoreTrayItem(newValue)}
-  }
-
-  public var sessionPromoteTrayItem: PBSessionTrayItemAction {
-    get {
-      if case .sessionPromoteTrayItem(let v)? = _storage._event {return v}
-      return PBSessionTrayItemAction()
-    }
-    set {_uniqueStorage()._event = .sessionPromoteTrayItem(newValue)}
-  }
-
-  public var sessionRestoreTrayItem: PBSessionTrayItemAction {
-    get {
-      if case .sessionRestoreTrayItem(let v)? = _storage._event {return v}
-      return PBSessionTrayItemAction()
-    }
-    set {_uniqueStorage()._event = .sessionRestoreTrayItem(newValue)}
-  }
-
-  public var sessionRetryTrayItem: PBSessionTrayItemAction {
-    get {
-      if case .sessionRetryTrayItem(let v)? = _storage._event {return v}
-      return PBSessionTrayItemAction()
-    }
-    set {_uniqueStorage()._event = .sessionRetryTrayItem(newValue)}
-  }
-
-  public var sessionResumeTrayItem: PBSessionTrayItemAction {
-    get {
-      if case .sessionResumeTrayItem(let v)? = _storage._event {return v}
-      return PBSessionTrayItemAction()
-    }
-    set {_uniqueStorage()._event = .sessionResumeTrayItem(newValue)}
-  }
-
-  public var sessionCancelAllPaused: PBSessionTraySessionAction {
-    get {
-      if case .sessionCancelAllPaused(let v)? = _storage._event {return v}
-      return PBSessionTraySessionAction()
-    }
-    set {_uniqueStorage()._event = .sessionCancelAllPaused(newValue)}
-  }
-
-  public var sessionUndoCancel: PBSessionTraySessionAction {
-    get {
-      if case .sessionUndoCancel(let v)? = _storage._event {return v}
-      return PBSessionTraySessionAction()
-    }
-    set {_uniqueStorage()._event = .sessionUndoCancel(newValue)}
-  }
-
-  public var sessionRetryLoad: PBSessionRetryLoadAction {
-    get {
-      if case .sessionRetryLoad(let v)? = _storage._event {return v}
-      return PBSessionRetryLoadAction()
-    }
-    set {_uniqueStorage()._event = .sessionRetryLoad(newValue)}
-  }
-
-  public var sessionImageViewerOpen: PBSessionImageViewerOpenAction {
-    get {
-      if case .sessionImageViewerOpen(let v)? = _storage._event {return v}
-      return PBSessionImageViewerOpenAction()
-    }
-    set {_uniqueStorage()._event = .sessionImageViewerOpen(newValue)}
-  }
-
-  public var sessionImageViewerNavigate: PBSessionImageViewerNavigateAction {
-    get {
-      if case .sessionImageViewerNavigate(let v)? = _storage._event {return v}
-      return PBSessionImageViewerNavigateAction()
-    }
-    set {_uniqueStorage()._event = .sessionImageViewerNavigate(newValue)}
-  }
-
-  public var sessionImageViewerClose: PBSessionImageViewerCloseAction {
-    get {
-      if case .sessionImageViewerClose(let v)? = _storage._event {return v}
-      return PBSessionImageViewerCloseAction()
-    }
-    set {_uniqueStorage()._event = .sessionImageViewerClose(newValue)}
-  }
-
-  public var sharedFileConfig: PBSharedFileConfigEvent {
-    get {
-      if case .sharedFileConfig(let v)? = _storage._event {return v}
-      return PBSharedFileConfigEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileConfig(newValue)}
-  }
-
-  public var sharedFileLocalScanned: PBSharedFileLocalScannedEvent {
-    get {
-      if case .sharedFileLocalScanned(let v)? = _storage._event {return v}
-      return PBSharedFileLocalScannedEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileLocalScanned(newValue)}
-  }
-
-  public var sharedFileStartDownload: PBSharedFileStartDownloadAction {
-    get {
-      if case .sharedFileStartDownload(let v)? = _storage._event {return v}
-      return PBSharedFileStartDownloadAction()
-    }
-    set {_uniqueStorage()._event = .sharedFileStartDownload(newValue)}
-  }
-
-  public var sharedFilePauseDownload: PBSharedFilePauseDownloadAction {
-    get {
-      if case .sharedFilePauseDownload(let v)? = _storage._event {return v}
-      return PBSharedFilePauseDownloadAction()
-    }
-    set {_uniqueStorage()._event = .sharedFilePauseDownload(newValue)}
-  }
-
-  public var sharedFileCancelDownload: PBSharedFileCancelDownloadAction {
-    get {
-      if case .sharedFileCancelDownload(let v)? = _storage._event {return v}
-      return PBSharedFileCancelDownloadAction()
-    }
-    set {_uniqueStorage()._event = .sharedFileCancelDownload(newValue)}
-  }
-
-  public var sharedFileDeleteLocal: PBSharedFileDeleteLocalAction {
-    get {
-      if case .sharedFileDeleteLocal(let v)? = _storage._event {return v}
-      return PBSharedFileDeleteLocalAction()
-    }
-    set {_uniqueStorage()._event = .sharedFileDeleteLocal(newValue)}
-  }
-
-  public var sharedFileSetVisibleSession: PBSharedFileSetVisibleSessionAction {
-    get {
-      if case .sharedFileSetVisibleSession(let v)? = _storage._event {return v}
-      return PBSharedFileSetVisibleSessionAction()
-    }
-    set {_uniqueStorage()._event = .sharedFileSetVisibleSession(newValue)}
-  }
-
-  public var sharedFileForgetSession: PBSharedFileForgetSessionAction {
-    get {
-      if case .sharedFileForgetSession(let v)? = _storage._event {return v}
-      return PBSharedFileForgetSessionAction()
-    }
-    set {_uniqueStorage()._event = .sharedFileForgetSession(newValue)}
-  }
-
-  public var sharedFileDurationProbed: PBSharedFileDurationProbedEvent {
-    get {
-      if case .sharedFileDurationProbed(let v)? = _storage._event {return v}
-      return PBSharedFileDurationProbedEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileDurationProbed(newValue)}
-  }
-
-  public var sharedFileLocalMissing: PBSharedFileLocalMissingEvent {
-    get {
-      if case .sharedFileLocalMissing(let v)? = _storage._event {return v}
-      return PBSharedFileLocalMissingEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileLocalMissing(newValue)}
-  }
-
-  public var sharedFileClearAll: PBSharedFileClearAllAction {
-    get {
-      if case .sharedFileClearAll(let v)? = _storage._event {return v}
-      return PBSharedFileClearAllAction()
-    }
-    set {_uniqueStorage()._event = .sharedFileClearAll(newValue)}
-  }
-
-  public var sharedFileDiskInspected: PBSharedFileDiskInspectedEvent {
-    get {
-      if case .sharedFileDiskInspected(let v)? = _storage._event {return v}
-      return PBSharedFileDiskInspectedEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileDiskInspected(newValue)}
-  }
-
-  public var sharedFileWriteChunkResult: PBSharedFileWriteChunkResultEvent {
-    get {
-      if case .sharedFileWriteChunkResult(let v)? = _storage._event {return v}
-      return PBSharedFileWriteChunkResultEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileWriteChunkResult(newValue)}
-  }
-
-  public var sharedFileVerifyAndCommitResult: PBSharedFileVerifyAndCommitResultEvent {
-    get {
-      if case .sharedFileVerifyAndCommitResult(let v)? = _storage._event {return v}
-      return PBSharedFileVerifyAndCommitResultEvent()
-    }
-    set {_uniqueStorage()._event = .sharedFileVerifyAndCommitResult(newValue)}
-  }
-
-  public var attachmentConfig: PBAttachmentConfigEvent {
-    get {
-      if case .attachmentConfig(let v)? = _storage._event {return v}
-      return PBAttachmentConfigEvent()
-    }
-    set {_uniqueStorage()._event = .attachmentConfig(newValue)}
-  }
-
-  public var draftStorageListed: PBDraftStorageListedEvent {
-    get {
-      if case .draftStorageListed(let v)? = _storage._event {return v}
-      return PBDraftStorageListedEvent()
-    }
-    set {_uniqueStorage()._event = .draftStorageListed(newValue)}
-  }
-
-  public var draftStorageReadResult: PBDraftStorageReadResultEvent {
-    get {
-      if case .draftStorageReadResult(let v)? = _storage._event {return v}
-      return PBDraftStorageReadResultEvent()
-    }
-    set {_uniqueStorage()._event = .draftStorageReadResult(newValue)}
-  }
-
-  public var draftStorageWriteResult: PBDraftStorageWriteResultEvent {
-    get {
-      if case .draftStorageWriteResult(let v)? = _storage._event {return v}
-      return PBDraftStorageWriteResultEvent()
-    }
-    set {_uniqueStorage()._event = .draftStorageWriteResult(newValue)}
-  }
-
-  public var draftOpen: PBDraftOpenAction {
-    get {
-      if case .draftOpen(let v)? = _storage._event {return v}
-      return PBDraftOpenAction()
-    }
-    set {_uniqueStorage()._event = .draftOpen(newValue)}
-  }
-
-  public var draftSetText: PBDraftSetTextAction {
-    get {
-      if case .draftSetText(let v)? = _storage._event {return v}
-      return PBDraftSetTextAction()
-    }
-    set {_uniqueStorage()._event = .draftSetText(newValue)}
-  }
-
-  public var draftSetTargetMachine: PBDraftSetTargetMachineAction {
-    get {
-      if case .draftSetTargetMachine(let v)? = _storage._event {return v}
-      return PBDraftSetTargetMachineAction()
-    }
-    set {_uniqueStorage()._event = .draftSetTargetMachine(newValue)}
-  }
-
-  public var draftReserveSlots: PBDraftReserveSlotsAction {
-    get {
-      if case .draftReserveSlots(let v)? = _storage._event {return v}
-      return PBDraftReserveSlotsAction()
-    }
-    set {_uniqueStorage()._event = .draftReserveSlots(newValue)}
-  }
-
-  public var draftReleaseSlots: PBDraftReleaseSlotsAction {
-    get {
-      if case .draftReleaseSlots(let v)? = _storage._event {return v}
-      return PBDraftReleaseSlotsAction()
-    }
-    set {_uniqueStorage()._event = .draftReleaseSlots(newValue)}
-  }
-
-  public var draftAddItems: PBDraftAddItemsAction {
-    get {
-      if case .draftAddItems(let v)? = _storage._event {return v}
-      return PBDraftAddItemsAction()
-    }
-    set {_uniqueStorage()._event = .draftAddItems(newValue)}
-  }
-
-  public var draftRemoveItem: PBDraftRemoveItemAction {
-    get {
-      if case .draftRemoveItem(let v)? = _storage._event {return v}
-      return PBDraftRemoveItemAction()
-    }
-    set {_uniqueStorage()._event = .draftRemoveItem(newValue)}
-  }
-
-  public var draftRetryItem: PBDraftRetryItemAction {
-    get {
-      if case .draftRetryItem(let v)? = _storage._event {return v}
-      return PBDraftRetryItemAction()
-    }
-    set {_uniqueStorage()._event = .draftRetryItem(newValue)}
-  }
-
-  public var draftSetOriginal: PBDraftSetOriginalAction {
-    get {
-      if case .draftSetOriginal(let v)? = _storage._event {return v}
-      return PBDraftSetOriginalAction()
-    }
-    set {_uniqueStorage()._event = .draftSetOriginal(newValue)}
-  }
-
-  public var draftClear: PBDraftClearAction {
-    get {
-      if case .draftClear(let v)? = _storage._event {return v}
-      return PBDraftClearAction()
-    }
-    set {_uniqueStorage()._event = .draftClear(newValue)}
-  }
-
-  public var draftForgetSession: PBDraftForgetSessionAction {
-    get {
-      if case .draftForgetSession(let v)? = _storage._event {return v}
-      return PBDraftForgetSessionAction()
-    }
-    set {_uniqueStorage()._event = .draftForgetSession(newValue)}
-  }
-
-  public var draftClearAll: PBDraftClearAllAction {
-    get {
-      if case .draftClearAll(let v)? = _storage._event {return v}
-      return PBDraftClearAllAction()
-    }
-    set {_uniqueStorage()._event = .draftClearAll(newValue)}
-  }
-
-  public var draftDismissNotice: PBDraftDismissNoticeAction {
-    get {
-      if case .draftDismissNotice(let v)? = _storage._event {return v}
-      return PBDraftDismissNoticeAction()
-    }
-    set {_uniqueStorage()._event = .draftDismissNotice(newValue)}
-  }
-
-  public var attachmentPauseUpload: PBAttachmentPauseUploadAction {
-    get {
-      if case .attachmentPauseUpload(let v)? = _storage._event {return v}
-      return PBAttachmentPauseUploadAction()
-    }
-    set {_uniqueStorage()._event = .attachmentPauseUpload(newValue)}
-  }
-
-  public var attachmentResumeUpload: PBAttachmentResumeUploadAction {
-    get {
-      if case .attachmentResumeUpload(let v)? = _storage._event {return v}
-      return PBAttachmentResumeUploadAction()
-    }
-    set {_uniqueStorage()._event = .attachmentResumeUpload(newValue)}
-  }
-
-  public var attachmentPrepareImageResult: PBAttachmentPrepareImageResultEvent {
-    get {
-      if case .attachmentPrepareImageResult(let v)? = _storage._event {return v}
-      return PBAttachmentPrepareImageResultEvent()
-    }
-    set {_uniqueStorage()._event = .attachmentPrepareImageResult(newValue)}
-  }
-
-  public var attachmentHashFileResult: PBAttachmentHashFileResultEvent {
-    get {
-      if case .attachmentHashFileResult(let v)? = _storage._event {return v}
-      return PBAttachmentHashFileResultEvent()
-    }
-    set {_uniqueStorage()._event = .attachmentHashFileResult(newValue)}
-  }
-
-  public var attachmentReadChunkResult: PBAttachmentReadChunkResultEvent {
-    get {
-      if case .attachmentReadChunkResult(let v)? = _storage._event {return v}
-      return PBAttachmentReadChunkResultEvent()
-    }
-    set {_uniqueStorage()._event = .attachmentReadChunkResult(newValue)}
-  }
-
-  public var draftSendSession: PBDraftSendSessionAction {
-    get {
-      if case .draftSendSession(let v)? = _storage._event {return v}
-      return PBDraftSendSessionAction()
-    }
-    set {_uniqueStorage()._event = .draftSendSession(newValue)}
-  }
-
-  public var draftPutBackInput: PBDraftPutBackInputAction {
-    get {
-      if case .draftPutBackInput(let v)? = _storage._event {return v}
-      return PBDraftPutBackInputAction()
-    }
-    set {_uniqueStorage()._event = .draftPutBackInput(newValue)}
-  }
-
-  public var draftImageViewerOpen: PBDraftImageViewerOpenAction {
-    get {
-      if case .draftImageViewerOpen(let v)? = _storage._event {return v}
-      return PBDraftImageViewerOpenAction()
-    }
-    set {_uniqueStorage()._event = .draftImageViewerOpen(newValue)}
-  }
-
-  public var draftImageViewerNavigate: PBDraftImageViewerNavigateAction {
-    get {
-      if case .draftImageViewerNavigate(let v)? = _storage._event {return v}
-      return PBDraftImageViewerNavigateAction()
-    }
-    set {_uniqueStorage()._event = .draftImageViewerNavigate(newValue)}
-  }
-
-  public var draftImageViewerClose: PBDraftImageViewerCloseAction {
-    get {
-      if case .draftImageViewerClose(let v)? = _storage._event {return v}
-      return PBDraftImageViewerCloseAction()
-    }
-    set {_uniqueStorage()._event = .draftImageViewerClose(newValue)}
-  }
-
-  public var draftAppendText: PBDraftAppendTextAction {
-    get {
-      if case .draftAppendText(let v)? = _storage._event {return v}
-      return PBDraftAppendTextAction()
-    }
-    set {_uniqueStorage()._event = .draftAppendText(newValue)}
-  }
-
-  public var sessionEditApprovalDeny: PBSessionEditApprovalDenyAction {
-    get {
-      if case .sessionEditApprovalDeny(let v)? = _storage._event {return v}
-      return PBSessionEditApprovalDenyAction()
-    }
-    set {_uniqueStorage()._event = .sessionEditApprovalDeny(newValue)}
-  }
-
-  public var sessionResolveApproval: PBSessionResolveApprovalAction {
-    get {
-      if case .sessionResolveApproval(let v)? = _storage._event {return v}
-      return PBSessionResolveApprovalAction()
-    }
-    set {_uniqueStorage()._event = .sessionResolveApproval(newValue)}
-  }
-
-  public var sessionToggleQuestionOption: PBSessionToggleQuestionOptionAction {
-    get {
-      if case .sessionToggleQuestionOption(let v)? = _storage._event {return v}
-      return PBSessionToggleQuestionOptionAction()
-    }
-    set {_uniqueStorage()._event = .sessionToggleQuestionOption(newValue)}
-  }
-
-  public var sessionAnswerQuestion: PBSessionAnswerQuestionAction {
-    get {
-      if case .sessionAnswerQuestion(let v)? = _storage._event {return v}
-      return PBSessionAnswerQuestionAction()
-    }
-    set {_uniqueStorage()._event = .sessionAnswerQuestion(newValue)}
-  }
-
-  public var sessionAnswerPlan: PBSessionAnswerPlanAction {
-    get {
-      if case .sessionAnswerPlan(let v)? = _storage._event {return v}
-      return PBSessionAnswerPlanAction()
-    }
-    set {_uniqueStorage()._event = .sessionAnswerPlan(newValue)}
-  }
-
-  public var sessionSimpleCommand: PBSessionSimpleCommandAction {
-    get {
-      if case .sessionSimpleCommand(let v)? = _storage._event {return v}
-      return PBSessionSimpleCommandAction()
-    }
-    set {_uniqueStorage()._event = .sessionSimpleCommand(newValue)}
-  }
-
-  public var sessionRename: PBSessionRenameAction {
-    get {
-      if case .sessionRename(let v)? = _storage._event {return v}
-      return PBSessionRenameAction()
-    }
-    set {_uniqueStorage()._event = .sessionRename(newValue)}
-  }
-
-  public var sessionSetApprovalMode: PBSessionSetApprovalModeAction {
-    get {
-      if case .sessionSetApprovalMode(let v)? = _storage._event {return v}
-      return PBSessionSetApprovalModeAction()
-    }
-    set {_uniqueStorage()._event = .sessionSetApprovalMode(newValue)}
-  }
-
-  public var sessionSetModel: PBSessionSetModelAction {
-    get {
-      if case .sessionSetModel(let v)? = _storage._event {return v}
-      return PBSessionSetModelAction()
-    }
-    set {_uniqueStorage()._event = .sessionSetModel(newValue)}
-  }
-
-  public var sessionRetryCommand: PBSessionRetryCommandAction {
-    get {
-      if case .sessionRetryCommand(let v)? = _storage._event {return v}
-      return PBSessionRetryCommandAction()
-    }
-    set {_uniqueStorage()._event = .sessionRetryCommand(newValue)}
-  }
-
-  public var scheduleCacheLoaded: PBScheduleCacheLoadedEvent {
-    get {
-      if case .scheduleCacheLoaded(let v)? = _storage._event {return v}
-      return PBScheduleCacheLoadedEvent()
-    }
-    set {_uniqueStorage()._event = .scheduleCacheLoaded(newValue)}
-  }
-
-  public var scheduleSeenLoaded: PBScheduleSeenLoadedEvent {
-    get {
-      if case .scheduleSeenLoaded(let v)? = _storage._event {return v}
-      return PBScheduleSeenLoadedEvent()
-    }
-    set {_uniqueStorage()._event = .scheduleSeenLoaded(newValue)}
-  }
-
-  public var scheduleLocalContext: PBScheduleLocalContextEvent {
-    get {
-      if case .scheduleLocalContext(let v)? = _storage._event {return v}
-      return PBScheduleLocalContextEvent()
-    }
-    set {_uniqueStorage()._event = .scheduleLocalContext(newValue)}
-  }
-
-  public var scheduleRefresh: PBScheduleStringAction {
-    get {
-      if case .scheduleRefresh(let v)? = _storage._event {return v}
-      return PBScheduleStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleRefresh(newValue)}
-  }
-
-  public var scheduleSetVisibleSession: PBScheduleStringAction {
-    get {
-      if case .scheduleSetVisibleSession(let v)? = _storage._event {return v}
-      return PBScheduleStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleSetVisibleSession(newValue)}
-  }
-
-  public var scheduleListOpen: PBScheduleBoolAction {
-    get {
-      if case .scheduleListOpen(let v)? = _storage._event {return v}
-      return PBScheduleBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleListOpen(newValue)}
-  }
-
-  public var scheduleSelectTask: PBScheduleTaskRef {
-    get {
-      if case .scheduleSelectTask(let v)? = _storage._event {return v}
-      return PBScheduleTaskRef()
-    }
-    set {_uniqueStorage()._event = .scheduleSelectTask(newValue)}
-  }
-
-  public var scheduleToggleEnded: PBScheduleBoolAction {
-    get {
-      if case .scheduleToggleEnded(let v)? = _storage._event {return v}
-      return PBScheduleBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleToggleEnded(newValue)}
-  }
-
-  public var scheduleMarkRead: PBScheduleMarkReadAction {
-    get {
-      if case .scheduleMarkRead(let v)? = _storage._event {return v}
-      return PBScheduleMarkReadAction()
-    }
-    set {_uniqueStorage()._event = .scheduleMarkRead(newValue)}
-  }
-
-  public var scheduleMarkUnread: PBScheduleTaskBoolAction {
-    get {
-      if case .scheduleMarkUnread(let v)? = _storage._event {return v}
-      return PBScheduleTaskBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleMarkUnread(newValue)}
-  }
-
-  public var scheduleDetailOpen: PBScheduleTaskRef {
-    get {
-      if case .scheduleDetailOpen(let v)? = _storage._event {return v}
-      return PBScheduleTaskRef()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailOpen(newValue)}
-  }
-
-  public var scheduleDetailHide: PBScheduleTaskRef {
-    get {
-      if case .scheduleDetailHide(let v)? = _storage._event {return v}
-      return PBScheduleTaskRef()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailHide(newValue)}
-  }
-
-  public var scheduleDetailClose: PBScheduleTaskRef {
-    get {
-      if case .scheduleDetailClose(let v)? = _storage._event {return v}
-      return PBScheduleTaskRef()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailClose(newValue)}
-  }
-
-  public var scheduleDetailShowLatestResult: PBScheduleTaskRef {
-    get {
-      if case .scheduleDetailShowLatestResult(let v)? = _storage._event {return v}
-      return PBScheduleTaskRef()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailShowLatestResult(newValue)}
-  }
-
-  public var scheduleDetailToggleQuietGroup: PBScheduleTaskStringAction {
-    get {
-      if case .scheduleDetailToggleQuietGroup(let v)? = _storage._event {return v}
-      return PBScheduleTaskStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailToggleQuietGroup(newValue)}
-  }
-
-  public var scheduleDetailShowAllRuns: PBScheduleTaskBoolAction {
-    get {
-      if case .scheduleDetailShowAllRuns(let v)? = _storage._event {return v}
-      return PBScheduleTaskBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailShowAllRuns(newValue)}
-  }
-
-  public var scheduleDetailOpenRun: PBScheduleTaskStringAction {
-    get {
-      if case .scheduleDetailOpenRun(let v)? = _storage._event {return v}
-      return PBScheduleTaskStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleDetailOpenRun(newValue)}
-  }
-
-  public var scheduleOperate: PBScheduleOperateAction {
-    get {
-      if case .scheduleOperate(let v)? = _storage._event {return v}
-      return PBScheduleOperateAction()
-    }
-    set {_uniqueStorage()._event = .scheduleOperate(newValue)}
-  }
-
-  public var scheduleRename: PBScheduleTaskStringAction {
-    get {
-      if case .scheduleRename(let v)? = _storage._event {return v}
-      return PBScheduleTaskStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleRename(newValue)}
-  }
-
-  public var scheduleSetNotify: PBScheduleTaskBoolAction {
-    get {
-      if case .scheduleSetNotify(let v)? = _storage._event {return v}
-      return PBScheduleTaskBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleSetNotify(newValue)}
-  }
-
-  public var scheduleUpdateMessage: PBScheduleTaskStringAction {
-    get {
-      if case .scheduleUpdateMessage(let v)? = _storage._event {return v}
-      return PBScheduleTaskStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleUpdateMessage(newValue)}
-  }
-
-  public var scheduleAbandonMutation: PBScheduleMutationRef {
-    get {
-      if case .scheduleAbandonMutation(let v)? = _storage._event {return v}
-      return PBScheduleMutationRef()
-    }
-    set {_uniqueStorage()._event = .scheduleAbandonMutation(newValue)}
-  }
-
-  public var scheduleRetryMutation: PBScheduleMutationRef {
-    get {
-      if case .scheduleRetryMutation(let v)? = _storage._event {return v}
-      return PBScheduleMutationRef()
-    }
-    set {_uniqueStorage()._event = .scheduleRetryMutation(newValue)}
-  }
-
-  public var scheduleFormOpen: PBScheduleFormOpenAction {
-    get {
-      if case .scheduleFormOpen(let v)? = _storage._event {return v}
-      return PBScheduleFormOpenAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormOpen(newValue)}
-  }
-
-  public var scheduleFormClose: PBScheduleFormBoolAction {
-    get {
-      if case .scheduleFormClose(let v)? = _storage._event {return v}
-      return PBScheduleFormBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormClose(newValue)}
-  }
-
-  public var scheduleFormSetMessage: PBScheduleFormStringAction {
-    get {
-      if case .scheduleFormSetMessage(let v)? = _storage._event {return v}
-      return PBScheduleFormStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSetMessage(newValue)}
-  }
-
-  public var scheduleFormSetTitle: PBScheduleFormStringAction {
-    get {
-      if case .scheduleFormSetTitle(let v)? = _storage._event {return v}
-      return PBScheduleFormStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSetTitle(newValue)}
-  }
-
-  public var scheduleFormSetNotify: PBScheduleFormBoolAction {
-    get {
-      if case .scheduleFormSetNotify(let v)? = _storage._event {return v}
-      return PBScheduleFormBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSetNotify(newValue)}
-  }
-
-  public var scheduleFormSelectProject: PBScheduleFormSelectProjectAction {
-    get {
-      if case .scheduleFormSelectProject(let v)? = _storage._event {return v}
-      return PBScheduleFormSelectProjectAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSelectProject(newValue)}
-  }
-
-  public var scheduleFormSelectMachine: PBScheduleFormStringAction {
-    get {
-      if case .scheduleFormSelectMachine(let v)? = _storage._event {return v}
-      return PBScheduleFormStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSelectMachine(newValue)}
-  }
-
-  public var scheduleFormSelectAgent: PBScheduleFormSelectAgentAction {
-    get {
-      if case .scheduleFormSelectAgent(let v)? = _storage._event {return v}
-      return PBScheduleFormSelectAgentAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSelectAgent(newValue)}
-  }
-
-  public var scheduleFormSelectModel: PBScheduleFormSelectModelAction {
-    get {
-      if case .scheduleFormSelectModel(let v)? = _storage._event {return v}
-      return PBScheduleFormSelectModelAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSelectModel(newValue)}
-  }
-
-  public var scheduleFormUpdateTiming: PBScheduleFormUpdateTimingAction {
-    get {
-      if case .scheduleFormUpdateTiming(let v)? = _storage._event {return v}
-      return PBScheduleFormUpdateTimingAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormUpdateTiming(newValue)}
-  }
-
-  public var scheduleFormSubmit: PBScheduleFormBoolAction {
-    get {
-      if case .scheduleFormSubmit(let v)? = _storage._event {return v}
-      return PBScheduleFormBoolAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormSubmit(newValue)}
-  }
-
-  public var scheduleFormRetryModels: PBScheduleFormStringAction {
-    get {
-      if case .scheduleFormRetryModels(let v)? = _storage._event {return v}
-      return PBScheduleFormStringAction()
-    }
-    set {_uniqueStorage()._event = .scheduleFormRetryModels(newValue)}
-  }
-
-  public var transportConfig: PBCoreTransportConfigEvent {
-    get {
-      if case .transportConfig(let v)? = _storage._event {return v}
-      return PBCoreTransportConfigEvent()
-    }
-    set {_uniqueStorage()._event = .transportConfig(newValue)}
-  }
-
-  public var directSignalReceived: PBCoreDirectSignalReceivedEvent {
-    get {
-      if case .directSignalReceived(let v)? = _storage._event {return v}
-      return PBCoreDirectSignalReceivedEvent()
-    }
-    set {_uniqueStorage()._event = .directSignalReceived(newValue)}
-  }
-
-  public var directSignalDelivery: PBCoreDirectSignalDeliveryEvent {
-    get {
-      if case .directSignalDelivery(let v)? = _storage._event {return v}
-      return PBCoreDirectSignalDeliveryEvent()
-    }
-    set {_uniqueStorage()._event = .directSignalDelivery(newValue)}
-  }
-
-  public var directPcCreated: PBCoreDirectPcCreatedEvent {
-    get {
-      if case .directPcCreated(let v)? = _storage._event {return v}
-      return PBCoreDirectPcCreatedEvent()
-    }
-    set {_uniqueStorage()._event = .directPcCreated(newValue)}
-  }
-
-  public var directPcDescription: PBCoreDirectPcDescriptionEvent {
-    get {
-      if case .directPcDescription(let v)? = _storage._event {return v}
-      return PBCoreDirectPcDescriptionEvent()
-    }
-    set {_uniqueStorage()._event = .directPcDescription(newValue)}
-  }
-
-  public var directPcRemoteSet: PBCoreDirectPcRemoteSetEvent {
-    get {
-      if case .directPcRemoteSet(let v)? = _storage._event {return v}
-      return PBCoreDirectPcRemoteSetEvent()
-    }
-    set {_uniqueStorage()._event = .directPcRemoteSet(newValue)}
-  }
-
-  public var directPcCandidatesAdded: PBCoreDirectPcCandidatesAddedEvent {
-    get {
-      if case .directPcCandidatesAdded(let v)? = _storage._event {return v}
-      return PBCoreDirectPcCandidatesAddedEvent()
-    }
-    set {_uniqueStorage()._event = .directPcCandidatesAdded(newValue)}
-  }
-
-  public var directPcLocalCandidate: PBCoreDirectPcLocalCandidateEvent {
-    get {
-      if case .directPcLocalCandidate(let v)? = _storage._event {return v}
-      return PBCoreDirectPcLocalCandidateEvent()
-    }
-    set {_uniqueStorage()._event = .directPcLocalCandidate(newValue)}
-  }
-
-  public var directPcState: PBCoreDirectPcStateEvent {
-    get {
-      if case .directPcState(let v)? = _storage._event {return v}
-      return PBCoreDirectPcStateEvent()
-    }
-    set {_uniqueStorage()._event = .directPcState(newValue)}
-  }
-
-  public var directPcStunError: PBCoreDirectPcStunErrorEvent {
-    get {
-      if case .directPcStunError(let v)? = _storage._event {return v}
-      return PBCoreDirectPcStunErrorEvent()
-    }
-    set {_uniqueStorage()._event = .directPcStunError(newValue)}
-  }
-
-  public var directPcClosed: PBCoreDirectPcClosedEvent {
-    get {
-      if case .directPcClosed(let v)? = _storage._event {return v}
-      return PBCoreDirectPcClosedEvent()
-    }
-    set {_uniqueStorage()._event = .directPcClosed(newValue)}
-  }
-
-  public var directDcState: PBCoreDirectDcStateEvent {
-    get {
-      if case .directDcState(let v)? = _storage._event {return v}
-      return PBCoreDirectDcStateEvent()
-    }
-    set {_uniqueStorage()._event = .directDcState(newValue)}
-  }
-
-  public var directDcStats: PBCoreDirectDcStatsEvent {
-    get {
-      if case .directDcStats(let v)? = _storage._event {return v}
-      return PBCoreDirectDcStatsEvent()
-    }
-    set {_uniqueStorage()._event = .directDcStats(newValue)}
-  }
-
-  public var directRetryNow: PBCoreDirectRetryNowAction {
-    get {
-      if case .directRetryNow(let v)? = _storage._event {return v}
-      return PBCoreDirectRetryNowAction()
-    }
-    set {_uniqueStorage()._event = .directRetryNow(newValue)}
-  }
-
-  public var directRefreshDiagnostics: PBCoreDirectRefreshDiagnosticsAction {
-    get {
-      if case .directRefreshDiagnostics(let v)? = _storage._event {return v}
-      return PBCoreDirectRefreshDiagnosticsAction()
-    }
-    set {_uniqueStorage()._event = .directRefreshDiagnostics(newValue)}
-  }
-
-  public var terminalStream: PBCoreTerminalStreamEvent {
-    get {
-      if case .terminalStream(let v)? = _storage._event {return v}
-      return PBCoreTerminalStreamEvent()
-    }
-    set {_uniqueStorage()._event = .terminalStream(newValue)}
-  }
-
-  public var directPreferencesLoaded: PBCoreDirectPreferencesLoadedEvent {
-    get {
-      if case .directPreferencesLoaded(let v)? = _storage._event {return v}
-      return PBCoreDirectPreferencesLoadedEvent()
-    }
-    set {_uniqueStorage()._event = .directPreferencesLoaded(newValue)}
-  }
-
-  public var terminalHistory: PBCoreTerminalHistoryEvent {
-    get {
-      if case .terminalHistory(let v)? = _storage._event {return v}
-      return PBCoreTerminalHistoryEvent()
-    }
-    set {_uniqueStorage()._event = .terminalHistory(newValue)}
-  }
-
-  public var directPcProbeReceived: PBCoreDirectPcProbeReceivedEvent {
-    get {
-      if case .directPcProbeReceived(let v)? = _storage._event {return v}
-      return PBCoreDirectPcProbeReceivedEvent()
-    }
-    set {_uniqueStorage()._event = .directPcProbeReceived(newValue)}
-  }
-
-  /// Unified relay byte-pipe events (431-449 reserved for P2-5).
-  public var relayRpcResult: PBRelayRpcResultEvent {
-    get {
-      if case .relayRpcResult(let v)? = _storage._event {return v}
-      return PBRelayRpcResultEvent()
-    }
-    set {_uniqueStorage()._event = .relayRpcResult(newValue)}
-  }
-
-  public var streamRawFrame: PBStreamRawFrameEvent {
-    get {
-      if case .streamRawFrame(let v)? = _storage._event {return v}
-      return PBStreamRawFrameEvent()
-    }
-    set {_uniqueStorage()._event = .streamRawFrame(newValue)}
-  }
-
-  public var refreshDevices: PBRefreshDevicesAction {
-    get {
-      if case .refreshDevices(let v)? = _storage._event {return v}
-      return PBRefreshDevicesAction()
-    }
-    set {_uniqueStorage()._event = .refreshDevices(newValue)}
-  }
-
-  public var pushRpc: PBPushRpcAction {
-    get {
-      if case .pushRpc(let v)? = _storage._event {return v}
-      return PBPushRpcAction()
-    }
-    set {_uniqueStorage()._event = .pushRpc(newValue)}
-  }
-
-  public var sessionFetchImage: PBSessionFetchImageAction {
-    get {
-      if case .sessionFetchImage(let v)? = _storage._event {return v}
-      return PBSessionFetchImageAction()
-    }
-    set {_uniqueStorage()._event = .sessionFetchImage(newValue)}
-  }
-
-  public var terminalOpen: PBTerminalOpenAction {
-    get {
-      if case .terminalOpen(let v)? = _storage._event {return v}
-      return PBTerminalOpenAction()
-    }
-    set {_uniqueStorage()._event = .terminalOpen(newValue)}
-  }
-
-  public var terminalClose: PBTerminalCloseAction {
-    get {
-      if case .terminalClose(let v)? = _storage._event {return v}
-      return PBTerminalCloseAction()
-    }
-    set {_uniqueStorage()._event = .terminalClose(newValue)}
-  }
-
-  public var terminalSocket: PBTerminalSocketEvent {
-    get {
-      if case .terminalSocket(let v)? = _storage._event {return v}
-      return PBTerminalSocketEvent()
-    }
-    set {_uniqueStorage()._event = .terminalSocket(newValue)}
-  }
-
-  public var terminalInboundBytes: PBTerminalInboundBytesEvent {
-    get {
-      if case .terminalInboundBytes(let v)? = _storage._event {return v}
-      return PBTerminalInboundBytesEvent()
-    }
-    set {_uniqueStorage()._event = .terminalInboundBytes(newValue)}
-  }
-
-  public var terminalInput: PBTerminalInputAction {
-    get {
-      if case .terminalInput(let v)? = _storage._event {return v}
-      return PBTerminalInputAction()
-    }
-    set {_uniqueStorage()._event = .terminalInput(newValue)}
-  }
-
-  public var terminalConfirmRebuild: PBTerminalConfirmRebuildAction {
-    get {
-      if case .terminalConfirmRebuild(let v)? = _storage._event {return v}
-      return PBTerminalConfirmRebuildAction()
-    }
-    set {_uniqueStorage()._event = .terminalConfirmRebuild(newValue)}
-  }
-
-  /// Security engine (450-499 reserved for security).
-  public var securityConfig: PBSecurityConfigEvent {
-    get {
-      if case .securityConfig(let v)? = _storage._event {return v}
-      return PBSecurityConfigEvent()
-    }
-    set {_uniqueStorage()._event = .securityConfig(newValue)}
-  }
-
-  public var securityKeySigned: PBSecurityKeySignedEvent {
-    get {
-      if case .securityKeySigned(let v)? = _storage._event {return v}
-      return PBSecurityKeySignedEvent()
-    }
-    set {_uniqueStorage()._event = .securityKeySigned(newValue)}
-  }
-
-  public var securityKeyAgreed: PBSecurityKeyAgreedEvent {
-    get {
-      if case .securityKeyAgreed(let v)? = _storage._event {return v}
-      return PBSecurityKeyAgreedEvent()
-    }
-    set {_uniqueStorage()._event = .securityKeyAgreed(newValue)}
-  }
-
-  public var securityCryptoBatchDone: PBSecurityCryptoBatchDoneEvent {
-    get {
-      if case .securityCryptoBatchDone(let v)? = _storage._event {return v}
-      return PBSecurityCryptoBatchDoneEvent()
-    }
-    set {_uniqueStorage()._event = .securityCryptoBatchDone(newValue)}
-  }
-
-  public var seedDemoWorld: PBSeedDemoWorldEvent {
-    get {
-      if case .seedDemoWorld(let v)? = _storage._event {return v}
-      return PBSeedDemoWorldEvent()
-    }
-    set {_uniqueStorage()._event = .seedDemoWorld(newValue)}
-  }
-
-  public var securityKeyGenerated: PBSecurityKeyGeneratedEvent {
-    get {
-      if case .securityKeyGenerated(let v)? = _storage._event {return v}
-      return PBSecurityKeyGeneratedEvent()
-    }
-    set {_uniqueStorage()._event = .securityKeyGenerated(newValue)}
-  }
-
-  public var securityKeyEncapsulated: PBSecurityKeyEncapsulatedEvent {
-    get {
-      if case .securityKeyEncapsulated(let v)? = _storage._event {return v}
-      return PBSecurityKeyEncapsulatedEvent()
-    }
-    set {_uniqueStorage()._event = .securityKeyEncapsulated(newValue)}
-  }
-
-  public var securityStorageResult: PBSecurityStorageResultEvent {
-    get {
-      if case .securityStorageResult(let v)? = _storage._event {return v}
-      return PBSecurityStorageResultEvent()
-    }
-    set {_uniqueStorage()._event = .securityStorageResult(newValue)}
-  }
-
-  public var securityForeground: PBSecurityForegroundEvent {
-    get {
-      if case .securityForeground(let v)? = _storage._event {return v}
-      return PBSecurityForegroundEvent()
-    }
-    set {_uniqueStorage()._event = .securityForeground(newValue)}
-  }
-
-  public var securityAction: PBSecurityWorkflowActionEvent {
-    get {
-      if case .securityAction(let v)? = _storage._event {return v}
-      return PBSecurityWorkflowActionEvent()
-    }
-    set {_uniqueStorage()._event = .securityAction(newValue)}
-  }
-
-  public var securityOpenNotify: PBSecurityOpenNotifyEvent {
-    get {
-      if case .securityOpenNotify(let v)? = _storage._event {return v}
-      return PBSecurityOpenNotifyEvent()
-    }
-    set {_uniqueStorage()._event = .securityOpenNotify(newValue)}
-  }
-
-  /// Security UI views, single-core startup & exit (470-499).
-  public var clientInit: PBClientInitEvent {
-    get {
-      if case .clientInit(let v)? = _storage._event {return v}
-      return PBClientInitEvent()
-    }
-    set {_uniqueStorage()._event = .clientInit(newValue)}
-  }
-
-  public var storagePersistResult: PBStoragePersistResultEvent {
-    get {
-      if case .storagePersistResult(let v)? = _storage._event {return v}
-      return PBStoragePersistResultEvent()
-    }
-    set {_uniqueStorage()._event = .storagePersistResult(newValue)}
-  }
-
-  public var pushUnregistered: PBPushUnregisteredEvent {
-    get {
-      if case .pushUnregistered(let v)? = _storage._event {return v}
-      return PBPushUnregisteredEvent()
-    }
-    set {_uniqueStorage()._event = .pushUnregistered(newValue)}
-  }
-
-  public var accountCachesCleared: PBAccountCachesClearedEvent {
-    get {
-      if case .accountCachesCleared(let v)? = _storage._event {return v}
-      return PBAccountCachesClearedEvent()
-    }
-    set {_uniqueStorage()._event = .accountCachesCleared(newValue)}
-  }
-
-  public var appRootRetryBootstrap: PBAppRootRetryBootstrapAction {
-    get {
-      if case .appRootRetryBootstrap(let v)? = _storage._event {return v}
-      return PBAppRootRetryBootstrapAction()
-    }
-    set {_uniqueStorage()._event = .appRootRetryBootstrap(newValue)}
-  }
-
-  public var appRootVerifyPendingOp: PBAppRootVerifyPendingOpAction {
-    get {
-      if case .appRootVerifyPendingOp(let v)? = _storage._event {return v}
-      return PBAppRootVerifyPendingOpAction()
-    }
-    set {_uniqueStorage()._event = .appRootVerifyPendingOp(newValue)}
-  }
-
-  public var appRootDismissUpgradeNotice: PBAppRootDismissUpgradeNoticeAction {
-    get {
-      if case .appRootDismissUpgradeNotice(let v)? = _storage._event {return v}
-      return PBAppRootDismissUpgradeNoticeAction()
-    }
-    set {_uniqueStorage()._event = .appRootDismissUpgradeNotice(newValue)}
-  }
-
-  public var onboardingSetMode: PBOnboardingSetModeAction {
-    get {
-      if case .onboardingSetMode(let v)? = _storage._event {return v}
-      return PBOnboardingSetModeAction()
-    }
-    set {_uniqueStorage()._event = .onboardingSetMode(newValue)}
-  }
-
-  public var onboardingCreateEdit: PBOnboardingCreateEditAction {
-    get {
-      if case .onboardingCreateEdit(let v)? = _storage._event {return v}
-      return PBOnboardingCreateEditAction()
-    }
-    set {_uniqueStorage()._event = .onboardingCreateEdit(newValue)}
-  }
-
-  public var onboardingCreateSubmit: PBOnboardingCreateSubmitAction {
-    get {
-      if case .onboardingCreateSubmit(let v)? = _storage._event {return v}
-      return PBOnboardingCreateSubmitAction()
-    }
-    set {_uniqueStorage()._event = .onboardingCreateSubmit(newValue)}
-  }
-
-  public var onboardingJoinEdit: PBOnboardingJoinEditAction {
-    get {
-      if case .onboardingJoinEdit(let v)? = _storage._event {return v}
-      return PBOnboardingJoinEditAction()
-    }
-    set {_uniqueStorage()._event = .onboardingJoinEdit(newValue)}
-  }
-
-  public var onboardingJoinSubmit: PBOnboardingJoinSubmitAction {
-    get {
-      if case .onboardingJoinSubmit(let v)? = _storage._event {return v}
-      return PBOnboardingJoinSubmitAction()
-    }
-    set {_uniqueStorage()._event = .onboardingJoinSubmit(newValue)}
-  }
-
-  public var onboardingJoinConfirmSas: PBOnboardingJoinConfirmSasAction {
-    get {
-      if case .onboardingJoinConfirmSas(let v)? = _storage._event {return v}
-      return PBOnboardingJoinConfirmSasAction()
-    }
-    set {_uniqueStorage()._event = .onboardingJoinConfirmSas(newValue)}
-  }
-
-  public var onboardingJoinCancel: PBOnboardingJoinCancelAction {
-    get {
-      if case .onboardingJoinCancel(let v)? = _storage._event {return v}
-      return PBOnboardingJoinCancelAction()
-    }
-    set {_uniqueStorage()._event = .onboardingJoinCancel(newValue)}
-  }
-
-  public var onboardingJoinBannerAction: PBOnboardingJoinBannerAction {
-    get {
-      if case .onboardingJoinBannerAction(let v)? = _storage._event {return v}
-      return PBOnboardingJoinBannerAction()
-    }
-    set {_uniqueStorage()._event = .onboardingJoinBannerAction(newValue)}
-  }
-
-  public var onboardingRecoveryEdit: PBOnboardingRecoveryEditAction {
-    get {
-      if case .onboardingRecoveryEdit(let v)? = _storage._event {return v}
-      return PBOnboardingRecoveryEditAction()
-    }
-    set {_uniqueStorage()._event = .onboardingRecoveryEdit(newValue)}
-  }
-
-  public var onboardingRecoveryAction: PBOnboardingRecoveryAction {
-    get {
-      if case .onboardingRecoveryAction(let v)? = _storage._event {return v}
-      return PBOnboardingRecoveryAction()
-    }
-    set {_uniqueStorage()._event = .onboardingRecoveryAction(newValue)}
-  }
-
-  public var addDeviceOpen: PBAddDeviceOpenAction {
-    get {
-      if case .addDeviceOpen(let v)? = _storage._event {return v}
-      return PBAddDeviceOpenAction()
-    }
-    set {_uniqueStorage()._event = .addDeviceOpen(newValue)}
-  }
-
-  public var addDeviceClose: PBAddDeviceCloseAction {
-    get {
-      if case .addDeviceClose(let v)? = _storage._event {return v}
-      return PBAddDeviceCloseAction()
-    }
-    set {_uniqueStorage()._event = .addDeviceClose(newValue)}
-  }
-
-  public var addDeviceAction: PBAddDeviceAction {
-    get {
-      if case .addDeviceAction(let v)? = _storage._event {return v}
-      return PBAddDeviceAction()
-    }
-    set {_uniqueStorage()._event = .addDeviceAction(newValue)}
-  }
-
-  public var accountSecurityOpen: PBAccountSecurityOpenAction {
-    get {
-      if case .accountSecurityOpen(let v)? = _storage._event {return v}
-      return PBAccountSecurityOpenAction()
-    }
-    set {_uniqueStorage()._event = .accountSecurityOpen(newValue)}
-  }
-
-  public var accountSecurityAction: PBAccountSecurityAction {
-    get {
-      if case .accountSecurityAction(let v)? = _storage._event {return v}
-      return PBAccountSecurityAction()
-    }
-    set {_uniqueStorage()._event = .accountSecurityAction(newValue)}
-  }
-
-  public var accountSecurityClose: PBAccountSecurityCloseAction {
-    get {
-      if case .accountSecurityClose(let v)? = _storage._event {return v}
-      return PBAccountSecurityCloseAction()
-    }
-    set {_uniqueStorage()._event = .accountSecurityClose(newValue)}
-  }
-
-  public var handoffAction: PBHandoffAction {
-    get {
-      if case .handoffAction(let v)? = _storage._event {return v}
-      return PBHandoffAction()
-    }
-    set {_uniqueStorage()._event = .handoffAction(newValue)}
-  }
-
-  public var externalLogout: PBExternalLogoutEvent {
-    get {
-      if case .externalLogout(let v)? = _storage._event {return v}
-      return PBExternalLogoutEvent()
-    }
-    set {_uniqueStorage()._event = .externalLogout(newValue)}
-  }
-
-  public var exitRequest: PBExitRequestAction {
-    get {
-      if case .exitRequest(let v)? = _storage._event {return v}
-      return PBExitRequestAction()
-    }
-    set {_uniqueStorage()._event = .exitRequest(newValue)}
-  }
-
-  public var exitConfirm: PBExitConfirmAction {
-    get {
-      if case .exitConfirm(let v)? = _storage._event {return v}
-      return PBExitConfirmAction()
-    }
-    set {_uniqueStorage()._event = .exitConfirm(newValue)}
-  }
-
-  public var nowMs: Int64 {
-    get {return _storage._nowMs}
-    set {_uniqueStorage()._nowMs = newValue}
-  }
-
-  public var monoMs: Int64 {
-    get {return _storage._monoMs}
-    set {_uniqueStorage()._monoMs = newValue}
-  }
-
-  public var randomIds: [String] {
-    get {return _storage._randomIds}
-    set {_uniqueStorage()._randomIds = newValue}
-  }
-
-  public var unitFloats: [Double] {
-    get {return _storage._unitFloats}
-    set {_uniqueStorage()._unitFloats = newValue}
+    set {event = .resolveNotificationTap(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3566,12 +1675,247 @@ public struct PBCoreEvent: @unchecked Sendable {
     case cacheBootstrapLoaded(PBCoreCacheBootstrapLoadedEvent)
     case cacheEventsLoaded(PBCoreCacheEventsLoadedEvent)
     case localeChanged(PBCoreLocaleChangedEvent)
-    case streamReady(PBCoreStreamReadyEvent)
-    case streamClosed(PBCoreStreamClosedEvent)
-    case commandOutcome(PBCoreCommandOutcomeEvent)
-    case sessionWatch(PBCoreSessionWatchEvent)
-    case fetchSession(PBCoreFetchSessionAction)
-    case directEventsReceived(PBCoreDirectEventsReceivedEvent)
+    case resolveNotificationTap(PBResolveNotificationTapAction)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreNavigationEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreNavigationEvent.OneOf_Event? = nil
+
+  public var homeSetScope: PBCoreHomeSetScopeAction {
+    get {
+      if case .homeSetScope(let v)? = event {return v}
+      return PBCoreHomeSetScopeAction()
+    }
+    set {event = .homeSetScope(newValue)}
+  }
+
+  public var homeSetFilter: PBCoreHomeSetFilterAction {
+    get {
+      if case .homeSetFilter(let v)? = event {return v}
+      return PBCoreHomeSetFilterAction()
+    }
+    set {event = .homeSetFilter(newValue)}
+  }
+
+  public var homeLoadMoreEnded: PBCoreHomeLoadMoreEndedAction {
+    get {
+      if case .homeLoadMoreEnded(let v)? = event {return v}
+      return PBCoreHomeLoadMoreEndedAction()
+    }
+    set {event = .homeLoadMoreEnded(newValue)}
+  }
+
+  public var homeRetryLoad: PBCoreHomeRetryLoadAction {
+    get {
+      if case .homeRetryLoad(let v)? = event {return v}
+      return PBCoreHomeRetryLoadAction()
+    }
+    set {event = .homeRetryLoad(newValue)}
+  }
+
+  public var homeSelectSession: PBCoreHomeSelectSessionAction {
+    get {
+      if case .homeSelectSession(let v)? = event {return v}
+      return PBCoreHomeSelectSessionAction()
+    }
+    set {event = .homeSelectSession(newValue)}
+  }
+
+  public var homeResolveApproval: PBCoreHomeResolveApprovalAction {
+    get {
+      if case .homeResolveApproval(let v)? = event {return v}
+      return PBCoreHomeResolveApprovalAction()
+    }
+    set {event = .homeResolveApproval(newValue)}
+  }
+
+  public var homeEditApprovalDeny: PBCoreHomeEditApprovalDenyAction {
+    get {
+      if case .homeEditApprovalDeny(let v)? = event {return v}
+      return PBCoreHomeEditApprovalDenyAction()
+    }
+    set {event = .homeEditApprovalDeny(newValue)}
+  }
+
+  public var homeAnswerQuestion: PBCoreHomeAnswerQuestionAction {
+    get {
+      if case .homeAnswerQuestion(let v)? = event {return v}
+      return PBCoreHomeAnswerQuestionAction()
+    }
+    set {event = .homeAnswerQuestion(newValue)}
+  }
+
+  public var homeRetryAttention: PBCoreHomeRetryAttentionAction {
+    get {
+      if case .homeRetryAttention(let v)? = event {return v}
+      return PBCoreHomeRetryAttentionAction()
+    }
+    set {event = .homeRetryAttention(newValue)}
+  }
+
+  public var homeAbandonAttention: PBCoreHomeAbandonAttentionAction {
+    get {
+      if case .homeAbandonAttention(let v)? = event {return v}
+      return PBCoreHomeAbandonAttentionAction()
+    }
+    set {event = .homeAbandonAttention(newValue)}
+  }
+
+  public var projectSetSearch: PBCoreProjectSetSearchAction {
+    get {
+      if case .projectSetSearch(let v)? = event {return v}
+      return PBCoreProjectSetSearchAction()
+    }
+    set {event = .projectSetSearch(newValue)}
+  }
+
+  public var projectTogglePin: PBCoreProjectKeyAction {
+    get {
+      if case .projectTogglePin(let v)? = event {return v}
+      return PBCoreProjectKeyAction()
+    }
+    set {event = .projectTogglePin(newValue)}
+  }
+
+  public var projectToggleHide: PBCoreProjectKeyAction {
+    get {
+      if case .projectToggleHide(let v)? = event {return v}
+      return PBCoreProjectKeyAction()
+    }
+    set {event = .projectToggleHide(newValue)}
+  }
+
+  public var projectAdd: PBCoreProjectAddAction {
+    get {
+      if case .projectAdd(let v)? = event {return v}
+      return PBCoreProjectAddAction()
+    }
+    set {event = .projectAdd(newValue)}
+  }
+
+  public var projectLoadMoreEnded: PBCoreProjectKeyAction {
+    get {
+      if case .projectLoadMoreEnded(let v)? = event {return v}
+      return PBCoreProjectKeyAction()
+    }
+    set {event = .projectLoadMoreEnded(newValue)}
+  }
+
+  public var projectOpenDirPicker: PBCoreDirPickerOpenAction {
+    get {
+      if case .projectOpenDirPicker(let v)? = event {return v}
+      return PBCoreDirPickerOpenAction()
+    }
+    set {event = .projectOpenDirPicker(newValue)}
+  }
+
+  public var projectDirNavigate: PBCoreDirNavigateAction {
+    get {
+      if case .projectDirNavigate(let v)? = event {return v}
+      return PBCoreDirNavigateAction()
+    }
+    set {event = .projectDirNavigate(newValue)}
+  }
+
+  public var projectCloseDirPicker: PBCoreDirPickerCloseAction {
+    get {
+      if case .projectCloseDirPicker(let v)? = event {return v}
+      return PBCoreDirPickerCloseAction()
+    }
+    set {event = .projectCloseDirPicker(newValue)}
+  }
+
+  public var newSessionOpen: PBCoreNewSessionOpenAction {
+    get {
+      if case .newSessionOpen(let v)? = event {return v}
+      return PBCoreNewSessionOpenAction()
+    }
+    set {event = .newSessionOpen(newValue)}
+  }
+
+  public var newSessionClose: PBCoreNewSessionCloseAction {
+    get {
+      if case .newSessionClose(let v)? = event {return v}
+      return PBCoreNewSessionCloseAction()
+    }
+    set {event = .newSessionClose(newValue)}
+  }
+
+  public var newSessionSelectProject: PBCoreNewSessionSelectProjectAction {
+    get {
+      if case .newSessionSelectProject(let v)? = event {return v}
+      return PBCoreNewSessionSelectProjectAction()
+    }
+    set {event = .newSessionSelectProject(newValue)}
+  }
+
+  public var newSessionSelectMachine: PBCoreNewSessionSelectMachineAction {
+    get {
+      if case .newSessionSelectMachine(let v)? = event {return v}
+      return PBCoreNewSessionSelectMachineAction()
+    }
+    set {event = .newSessionSelectMachine(newValue)}
+  }
+
+  public var newSessionSelectAgent: PBCoreNewSessionSelectAgentAction {
+    get {
+      if case .newSessionSelectAgent(let v)? = event {return v}
+      return PBCoreNewSessionSelectAgentAction()
+    }
+    set {event = .newSessionSelectAgent(newValue)}
+  }
+
+  public var newSessionSelectModel: PBCoreNewSessionSelectModelAction {
+    get {
+      if case .newSessionSelectModel(let v)? = event {return v}
+      return PBCoreNewSessionSelectModelAction()
+    }
+    set {event = .newSessionSelectModel(newValue)}
+  }
+
+  public var newSessionRetryModels: PBCoreNewSessionProjectAction {
+    get {
+      if case .newSessionRetryModels(let v)? = event {return v}
+      return PBCoreNewSessionProjectAction()
+    }
+    set {event = .newSessionRetryModels(newValue)}
+  }
+
+  public var newSessionRetrySaveConfig: PBCoreNewSessionProjectAction {
+    get {
+      if case .newSessionRetrySaveConfig(let v)? = event {return v}
+      return PBCoreNewSessionProjectAction()
+    }
+    set {event = .newSessionRetrySaveConfig(newValue)}
+  }
+
+  public var newSessionSubmit: PBCoreNewSessionSubmitAction {
+    get {
+      if case .newSessionSubmit(let v)? = event {return v}
+      return PBCoreNewSessionSubmitAction()
+    }
+    set {event = .newSessionSubmit(newValue)}
+  }
+
+  public var newSessionAbandonStart: PBCoreNewSessionProjectAction {
+    get {
+      if case .newSessionAbandonStart(let v)? = event {return v}
+      return PBCoreNewSessionProjectAction()
+    }
+    set {event = .newSessionAbandonStart(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
     case homeSetScope(PBCoreHomeSetScopeAction)
     case homeSetFilter(PBCoreHomeSetFilterAction)
     case homeLoadMoreEnded(PBCoreHomeLoadMoreEndedAction)
@@ -3591,6 +1935,7 @@ public struct PBCoreEvent: @unchecked Sendable {
     case projectDirNavigate(PBCoreDirNavigateAction)
     case projectCloseDirPicker(PBCoreDirPickerCloseAction)
     case newSessionOpen(PBCoreNewSessionOpenAction)
+    case newSessionClose(PBCoreNewSessionCloseAction)
     case newSessionSelectProject(PBCoreNewSessionSelectProjectAction)
     case newSessionSelectMachine(PBCoreNewSessionSelectMachineAction)
     case newSessionSelectAgent(PBCoreNewSessionSelectAgentAction)
@@ -3599,37 +1944,248 @@ public struct PBCoreEvent: @unchecked Sendable {
     case newSessionRetrySaveConfig(PBCoreNewSessionProjectAction)
     case newSessionSubmit(PBCoreNewSessionSubmitAction)
     case newSessionAbandonStart(PBCoreNewSessionProjectAction)
-    case machineStatusWatch(PBMachineStatusWatchEvent)
-    case machineStatusRetry(PBMachineStatusRetryEvent)
-    case machineStatusTab(PBMachineStatusTabEvent)
-    case machineStatusScrub(PBMachineStatusScrubEvent)
-    case machineStatusCleanup(PBMachineStatusCleanupEvent)
-    case machineStatusPollTick(PBMachineStatusPollTickEvent)
-    case machineSettingsOpen(PBMachineSettingsOpenEvent)
-    case machineSettingsSelectAgent(PBMachineSettingsSelectAgentEvent)
-    case updateMachineAgentDefaults(PBUpdateMachineAgentDefaultsEvent)
-    case updateMachineDaemonSettings(PBUpdateMachineDaemonSettingsEvent)
-    case updateDirectPreference(PBUpdateDirectPreferenceEvent)
-    case toggleMachineAgent(PBToggleMachineAgentEvent)
-    case usageScreenOpen(PBCoreUsageScreenOpenEvent)
-    case usageScreenRetry(PBCoreUsageScreenRetryEvent)
-    case usageCacheLoaded(PBCoreUsageCacheLoadedEvent)
-    case usageScreenSelectSort(PBCoreUsageScreenSelectSortEvent)
-    case usageScreenSelectSeries(PBCoreUsageScreenSelectSeriesEvent)
-    case usageScreenScrub(PBCoreUsageScreenScrubEvent)
-    /// P2-4 housekeeping & cache gate events (390-395).
-    case resolveNotificationTap(PBResolveNotificationTapAction)
-    case newSessionClose(PBCoreNewSessionCloseAction)
-    case scheduleCacheWritten(PBScheduleCacheWrittenEvent)
-    case usageCacheWritten(PBCoreUsageCacheWrittenEvent)
-    case connCheckStart(PBConnCheckStartEvent)
-    case connCheckStop(PBConnCheckStopEvent)
-    case updateClientName(PBUpdateClientNameEvent)
-    case setNotificationPref(PBSetNotificationPrefEvent)
-    case setAppearancePref(PBSetAppearancePrefEvent)
-    case connCheckStatus(PBConnCheckStatusEvent)
-    case clientUpdateState(PBClientUpdateStateEvent)
-    case checkForUpdates(PBCheckForUpdatesEvent)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreSessionEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreSessionEvent.OneOf_Event? = nil
+
+  public var sessionWatch: PBCoreSessionWatchEvent {
+    get {
+      if case .sessionWatch(let v)? = event {return v}
+      return PBCoreSessionWatchEvent()
+    }
+    set {event = .sessionWatch(newValue)}
+  }
+
+  public var fetchSession: PBCoreFetchSessionAction {
+    get {
+      if case .fetchSession(let v)? = event {return v}
+      return PBCoreFetchSessionAction()
+    }
+    set {event = .fetchSession(newValue)}
+  }
+
+  public var sessionAbandonCommand: PBSessionSlotAction {
+    get {
+      if case .sessionAbandonCommand(let v)? = event {return v}
+      return PBSessionSlotAction()
+    }
+    set {event = .sessionAbandonCommand(newValue)}
+  }
+
+  public var sessionOpen: PBSessionOpenAction {
+    get {
+      if case .sessionOpen(let v)? = event {return v}
+      return PBSessionOpenAction()
+    }
+    set {event = .sessionOpen(newValue)}
+  }
+
+  public var sessionSetQuestionIndex: PBSessionQuestionStepAction {
+    get {
+      if case .sessionSetQuestionIndex(let v)? = event {return v}
+      return PBSessionQuestionStepAction()
+    }
+    set {event = .sessionSetQuestionIndex(newValue)}
+  }
+
+  public var sessionLoadEarlier: PBSessionRefreshHistoryAction {
+    get {
+      if case .sessionLoadEarlier(let v)? = event {return v}
+      return PBSessionRefreshHistoryAction()
+    }
+    set {event = .sessionLoadEarlier(newValue)}
+  }
+
+  public var sessionCancelTrayItem: PBSessionTrayItemAction {
+    get {
+      if case .sessionCancelTrayItem(let v)? = event {return v}
+      return PBSessionTrayItemAction()
+    }
+    set {event = .sessionCancelTrayItem(newValue)}
+  }
+
+  public var sessionIgnoreTrayItem: PBSessionTrayItemAction {
+    get {
+      if case .sessionIgnoreTrayItem(let v)? = event {return v}
+      return PBSessionTrayItemAction()
+    }
+    set {event = .sessionIgnoreTrayItem(newValue)}
+  }
+
+  public var sessionPromoteTrayItem: PBSessionTrayItemAction {
+    get {
+      if case .sessionPromoteTrayItem(let v)? = event {return v}
+      return PBSessionTrayItemAction()
+    }
+    set {event = .sessionPromoteTrayItem(newValue)}
+  }
+
+  public var sessionRestoreTrayItem: PBSessionTrayItemAction {
+    get {
+      if case .sessionRestoreTrayItem(let v)? = event {return v}
+      return PBSessionTrayItemAction()
+    }
+    set {event = .sessionRestoreTrayItem(newValue)}
+  }
+
+  public var sessionRetryTrayItem: PBSessionTrayItemAction {
+    get {
+      if case .sessionRetryTrayItem(let v)? = event {return v}
+      return PBSessionTrayItemAction()
+    }
+    set {event = .sessionRetryTrayItem(newValue)}
+  }
+
+  public var sessionResumeTrayItem: PBSessionTrayItemAction {
+    get {
+      if case .sessionResumeTrayItem(let v)? = event {return v}
+      return PBSessionTrayItemAction()
+    }
+    set {event = .sessionResumeTrayItem(newValue)}
+  }
+
+  public var sessionCancelAllPaused: PBSessionTraySessionAction {
+    get {
+      if case .sessionCancelAllPaused(let v)? = event {return v}
+      return PBSessionTraySessionAction()
+    }
+    set {event = .sessionCancelAllPaused(newValue)}
+  }
+
+  public var sessionUndoCancel: PBSessionTraySessionAction {
+    get {
+      if case .sessionUndoCancel(let v)? = event {return v}
+      return PBSessionTraySessionAction()
+    }
+    set {event = .sessionUndoCancel(newValue)}
+  }
+
+  public var sessionRetryLoad: PBSessionRetryLoadAction {
+    get {
+      if case .sessionRetryLoad(let v)? = event {return v}
+      return PBSessionRetryLoadAction()
+    }
+    set {event = .sessionRetryLoad(newValue)}
+  }
+
+  public var sessionImageViewerOpen: PBSessionImageViewerOpenAction {
+    get {
+      if case .sessionImageViewerOpen(let v)? = event {return v}
+      return PBSessionImageViewerOpenAction()
+    }
+    set {event = .sessionImageViewerOpen(newValue)}
+  }
+
+  public var sessionImageViewerNavigate: PBSessionImageViewerNavigateAction {
+    get {
+      if case .sessionImageViewerNavigate(let v)? = event {return v}
+      return PBSessionImageViewerNavigateAction()
+    }
+    set {event = .sessionImageViewerNavigate(newValue)}
+  }
+
+  public var sessionImageViewerClose: PBSessionImageViewerCloseAction {
+    get {
+      if case .sessionImageViewerClose(let v)? = event {return v}
+      return PBSessionImageViewerCloseAction()
+    }
+    set {event = .sessionImageViewerClose(newValue)}
+  }
+
+  public var sessionEditApprovalDeny: PBSessionEditApprovalDenyAction {
+    get {
+      if case .sessionEditApprovalDeny(let v)? = event {return v}
+      return PBSessionEditApprovalDenyAction()
+    }
+    set {event = .sessionEditApprovalDeny(newValue)}
+  }
+
+  public var sessionResolveApproval: PBSessionResolveApprovalAction {
+    get {
+      if case .sessionResolveApproval(let v)? = event {return v}
+      return PBSessionResolveApprovalAction()
+    }
+    set {event = .sessionResolveApproval(newValue)}
+  }
+
+  public var sessionToggleQuestionOption: PBSessionToggleQuestionOptionAction {
+    get {
+      if case .sessionToggleQuestionOption(let v)? = event {return v}
+      return PBSessionToggleQuestionOptionAction()
+    }
+    set {event = .sessionToggleQuestionOption(newValue)}
+  }
+
+  public var sessionAnswerQuestion: PBSessionAnswerQuestionAction {
+    get {
+      if case .sessionAnswerQuestion(let v)? = event {return v}
+      return PBSessionAnswerQuestionAction()
+    }
+    set {event = .sessionAnswerQuestion(newValue)}
+  }
+
+  public var sessionAnswerPlan: PBSessionAnswerPlanAction {
+    get {
+      if case .sessionAnswerPlan(let v)? = event {return v}
+      return PBSessionAnswerPlanAction()
+    }
+    set {event = .sessionAnswerPlan(newValue)}
+  }
+
+  public var sessionSimpleCommand: PBSessionSimpleCommandAction {
+    get {
+      if case .sessionSimpleCommand(let v)? = event {return v}
+      return PBSessionSimpleCommandAction()
+    }
+    set {event = .sessionSimpleCommand(newValue)}
+  }
+
+  public var sessionRename: PBSessionRenameAction {
+    get {
+      if case .sessionRename(let v)? = event {return v}
+      return PBSessionRenameAction()
+    }
+    set {event = .sessionRename(newValue)}
+  }
+
+  public var sessionSetApprovalMode: PBSessionSetApprovalModeAction {
+    get {
+      if case .sessionSetApprovalMode(let v)? = event {return v}
+      return PBSessionSetApprovalModeAction()
+    }
+    set {event = .sessionSetApprovalMode(newValue)}
+  }
+
+  public var sessionSetModel: PBSessionSetModelAction {
+    get {
+      if case .sessionSetModel(let v)? = event {return v}
+      return PBSessionSetModelAction()
+    }
+    set {event = .sessionSetModel(newValue)}
+  }
+
+  public var sessionRetryCommand: PBSessionRetryCommandAction {
+    get {
+      if case .sessionRetryCommand(let v)? = event {return v}
+      return PBSessionRetryCommandAction()
+    }
+    set {event = .sessionRetryCommand(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
+    case sessionWatch(PBCoreSessionWatchEvent)
+    case fetchSession(PBCoreFetchSessionAction)
     case sessionAbandonCommand(PBSessionSlotAction)
     case sessionOpen(PBSessionOpenAction)
     case sessionSetQuestionIndex(PBSessionQuestionStepAction)
@@ -3646,6 +2202,377 @@ public struct PBCoreEvent: @unchecked Sendable {
     case sessionImageViewerOpen(PBSessionImageViewerOpenAction)
     case sessionImageViewerNavigate(PBSessionImageViewerNavigateAction)
     case sessionImageViewerClose(PBSessionImageViewerCloseAction)
+    case sessionEditApprovalDeny(PBSessionEditApprovalDenyAction)
+    case sessionResolveApproval(PBSessionResolveApprovalAction)
+    case sessionToggleQuestionOption(PBSessionToggleQuestionOptionAction)
+    case sessionAnswerQuestion(PBSessionAnswerQuestionAction)
+    case sessionAnswerPlan(PBSessionAnswerPlanAction)
+    case sessionSimpleCommand(PBSessionSimpleCommandAction)
+    case sessionRename(PBSessionRenameAction)
+    case sessionSetApprovalMode(PBSessionSetApprovalModeAction)
+    case sessionSetModel(PBSessionSetModelAction)
+    case sessionRetryCommand(PBSessionRetryCommandAction)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreMediaEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreMediaEvent.OneOf_Event? = nil
+
+  public var sessionFetchImage: PBSessionFetchImageAction {
+    get {
+      if case .sessionFetchImage(let v)? = event {return v}
+      return PBSessionFetchImageAction()
+    }
+    set {event = .sessionFetchImage(newValue)}
+  }
+
+  public var sharedFileConfig: PBSharedFileConfigEvent {
+    get {
+      if case .sharedFileConfig(let v)? = event {return v}
+      return PBSharedFileConfigEvent()
+    }
+    set {event = .sharedFileConfig(newValue)}
+  }
+
+  public var sharedFileLocalScanned: PBSharedFileLocalScannedEvent {
+    get {
+      if case .sharedFileLocalScanned(let v)? = event {return v}
+      return PBSharedFileLocalScannedEvent()
+    }
+    set {event = .sharedFileLocalScanned(newValue)}
+  }
+
+  public var sharedFileStartDownload: PBSharedFileStartDownloadAction {
+    get {
+      if case .sharedFileStartDownload(let v)? = event {return v}
+      return PBSharedFileStartDownloadAction()
+    }
+    set {event = .sharedFileStartDownload(newValue)}
+  }
+
+  public var sharedFilePauseDownload: PBSharedFilePauseDownloadAction {
+    get {
+      if case .sharedFilePauseDownload(let v)? = event {return v}
+      return PBSharedFilePauseDownloadAction()
+    }
+    set {event = .sharedFilePauseDownload(newValue)}
+  }
+
+  public var sharedFileCancelDownload: PBSharedFileCancelDownloadAction {
+    get {
+      if case .sharedFileCancelDownload(let v)? = event {return v}
+      return PBSharedFileCancelDownloadAction()
+    }
+    set {event = .sharedFileCancelDownload(newValue)}
+  }
+
+  public var sharedFileDeleteLocal: PBSharedFileDeleteLocalAction {
+    get {
+      if case .sharedFileDeleteLocal(let v)? = event {return v}
+      return PBSharedFileDeleteLocalAction()
+    }
+    set {event = .sharedFileDeleteLocal(newValue)}
+  }
+
+  public var sharedFileSetVisibleSession: PBSharedFileSetVisibleSessionAction {
+    get {
+      if case .sharedFileSetVisibleSession(let v)? = event {return v}
+      return PBSharedFileSetVisibleSessionAction()
+    }
+    set {event = .sharedFileSetVisibleSession(newValue)}
+  }
+
+  public var sharedFileForgetSession: PBSharedFileForgetSessionAction {
+    get {
+      if case .sharedFileForgetSession(let v)? = event {return v}
+      return PBSharedFileForgetSessionAction()
+    }
+    set {event = .sharedFileForgetSession(newValue)}
+  }
+
+  public var sharedFileDurationProbed: PBSharedFileDurationProbedEvent {
+    get {
+      if case .sharedFileDurationProbed(let v)? = event {return v}
+      return PBSharedFileDurationProbedEvent()
+    }
+    set {event = .sharedFileDurationProbed(newValue)}
+  }
+
+  public var sharedFileLocalMissing: PBSharedFileLocalMissingEvent {
+    get {
+      if case .sharedFileLocalMissing(let v)? = event {return v}
+      return PBSharedFileLocalMissingEvent()
+    }
+    set {event = .sharedFileLocalMissing(newValue)}
+  }
+
+  public var sharedFileClearAll: PBSharedFileClearAllAction {
+    get {
+      if case .sharedFileClearAll(let v)? = event {return v}
+      return PBSharedFileClearAllAction()
+    }
+    set {event = .sharedFileClearAll(newValue)}
+  }
+
+  public var sharedFileDiskInspected: PBSharedFileDiskInspectedEvent {
+    get {
+      if case .sharedFileDiskInspected(let v)? = event {return v}
+      return PBSharedFileDiskInspectedEvent()
+    }
+    set {event = .sharedFileDiskInspected(newValue)}
+  }
+
+  public var sharedFileWriteChunkResult: PBSharedFileWriteChunkResultEvent {
+    get {
+      if case .sharedFileWriteChunkResult(let v)? = event {return v}
+      return PBSharedFileWriteChunkResultEvent()
+    }
+    set {event = .sharedFileWriteChunkResult(newValue)}
+  }
+
+  public var sharedFileVerifyAndCommitResult: PBSharedFileVerifyAndCommitResultEvent {
+    get {
+      if case .sharedFileVerifyAndCommitResult(let v)? = event {return v}
+      return PBSharedFileVerifyAndCommitResultEvent()
+    }
+    set {event = .sharedFileVerifyAndCommitResult(newValue)}
+  }
+
+  public var attachmentConfig: PBAttachmentConfigEvent {
+    get {
+      if case .attachmentConfig(let v)? = event {return v}
+      return PBAttachmentConfigEvent()
+    }
+    set {event = .attachmentConfig(newValue)}
+  }
+
+  public var draftStorageListed: PBDraftStorageListedEvent {
+    get {
+      if case .draftStorageListed(let v)? = event {return v}
+      return PBDraftStorageListedEvent()
+    }
+    set {event = .draftStorageListed(newValue)}
+  }
+
+  public var draftStorageReadResult: PBDraftStorageReadResultEvent {
+    get {
+      if case .draftStorageReadResult(let v)? = event {return v}
+      return PBDraftStorageReadResultEvent()
+    }
+    set {event = .draftStorageReadResult(newValue)}
+  }
+
+  public var draftStorageWriteResult: PBDraftStorageWriteResultEvent {
+    get {
+      if case .draftStorageWriteResult(let v)? = event {return v}
+      return PBDraftStorageWriteResultEvent()
+    }
+    set {event = .draftStorageWriteResult(newValue)}
+  }
+
+  public var draftOpen: PBDraftOpenAction {
+    get {
+      if case .draftOpen(let v)? = event {return v}
+      return PBDraftOpenAction()
+    }
+    set {event = .draftOpen(newValue)}
+  }
+
+  public var draftSetText: PBDraftSetTextAction {
+    get {
+      if case .draftSetText(let v)? = event {return v}
+      return PBDraftSetTextAction()
+    }
+    set {event = .draftSetText(newValue)}
+  }
+
+  public var draftSetTargetMachine: PBDraftSetTargetMachineAction {
+    get {
+      if case .draftSetTargetMachine(let v)? = event {return v}
+      return PBDraftSetTargetMachineAction()
+    }
+    set {event = .draftSetTargetMachine(newValue)}
+  }
+
+  public var draftReserveSlots: PBDraftReserveSlotsAction {
+    get {
+      if case .draftReserveSlots(let v)? = event {return v}
+      return PBDraftReserveSlotsAction()
+    }
+    set {event = .draftReserveSlots(newValue)}
+  }
+
+  public var draftReleaseSlots: PBDraftReleaseSlotsAction {
+    get {
+      if case .draftReleaseSlots(let v)? = event {return v}
+      return PBDraftReleaseSlotsAction()
+    }
+    set {event = .draftReleaseSlots(newValue)}
+  }
+
+  public var draftAddItems: PBDraftAddItemsAction {
+    get {
+      if case .draftAddItems(let v)? = event {return v}
+      return PBDraftAddItemsAction()
+    }
+    set {event = .draftAddItems(newValue)}
+  }
+
+  public var draftRemoveItem: PBDraftRemoveItemAction {
+    get {
+      if case .draftRemoveItem(let v)? = event {return v}
+      return PBDraftRemoveItemAction()
+    }
+    set {event = .draftRemoveItem(newValue)}
+  }
+
+  public var draftRetryItem: PBDraftRetryItemAction {
+    get {
+      if case .draftRetryItem(let v)? = event {return v}
+      return PBDraftRetryItemAction()
+    }
+    set {event = .draftRetryItem(newValue)}
+  }
+
+  public var draftSetOriginal: PBDraftSetOriginalAction {
+    get {
+      if case .draftSetOriginal(let v)? = event {return v}
+      return PBDraftSetOriginalAction()
+    }
+    set {event = .draftSetOriginal(newValue)}
+  }
+
+  public var draftClear: PBDraftClearAction {
+    get {
+      if case .draftClear(let v)? = event {return v}
+      return PBDraftClearAction()
+    }
+    set {event = .draftClear(newValue)}
+  }
+
+  public var draftForgetSession: PBDraftForgetSessionAction {
+    get {
+      if case .draftForgetSession(let v)? = event {return v}
+      return PBDraftForgetSessionAction()
+    }
+    set {event = .draftForgetSession(newValue)}
+  }
+
+  public var draftClearAll: PBDraftClearAllAction {
+    get {
+      if case .draftClearAll(let v)? = event {return v}
+      return PBDraftClearAllAction()
+    }
+    set {event = .draftClearAll(newValue)}
+  }
+
+  public var draftDismissNotice: PBDraftDismissNoticeAction {
+    get {
+      if case .draftDismissNotice(let v)? = event {return v}
+      return PBDraftDismissNoticeAction()
+    }
+    set {event = .draftDismissNotice(newValue)}
+  }
+
+  public var attachmentPauseUpload: PBAttachmentPauseUploadAction {
+    get {
+      if case .attachmentPauseUpload(let v)? = event {return v}
+      return PBAttachmentPauseUploadAction()
+    }
+    set {event = .attachmentPauseUpload(newValue)}
+  }
+
+  public var attachmentResumeUpload: PBAttachmentResumeUploadAction {
+    get {
+      if case .attachmentResumeUpload(let v)? = event {return v}
+      return PBAttachmentResumeUploadAction()
+    }
+    set {event = .attachmentResumeUpload(newValue)}
+  }
+
+  public var attachmentPrepareImageResult: PBAttachmentPrepareImageResultEvent {
+    get {
+      if case .attachmentPrepareImageResult(let v)? = event {return v}
+      return PBAttachmentPrepareImageResultEvent()
+    }
+    set {event = .attachmentPrepareImageResult(newValue)}
+  }
+
+  public var attachmentHashFileResult: PBAttachmentHashFileResultEvent {
+    get {
+      if case .attachmentHashFileResult(let v)? = event {return v}
+      return PBAttachmentHashFileResultEvent()
+    }
+    set {event = .attachmentHashFileResult(newValue)}
+  }
+
+  public var attachmentReadChunkResult: PBAttachmentReadChunkResultEvent {
+    get {
+      if case .attachmentReadChunkResult(let v)? = event {return v}
+      return PBAttachmentReadChunkResultEvent()
+    }
+    set {event = .attachmentReadChunkResult(newValue)}
+  }
+
+  public var draftSendSession: PBDraftSendSessionAction {
+    get {
+      if case .draftSendSession(let v)? = event {return v}
+      return PBDraftSendSessionAction()
+    }
+    set {event = .draftSendSession(newValue)}
+  }
+
+  public var draftPutBackInput: PBDraftPutBackInputAction {
+    get {
+      if case .draftPutBackInput(let v)? = event {return v}
+      return PBDraftPutBackInputAction()
+    }
+    set {event = .draftPutBackInput(newValue)}
+  }
+
+  public var draftImageViewerOpen: PBDraftImageViewerOpenAction {
+    get {
+      if case .draftImageViewerOpen(let v)? = event {return v}
+      return PBDraftImageViewerOpenAction()
+    }
+    set {event = .draftImageViewerOpen(newValue)}
+  }
+
+  public var draftImageViewerNavigate: PBDraftImageViewerNavigateAction {
+    get {
+      if case .draftImageViewerNavigate(let v)? = event {return v}
+      return PBDraftImageViewerNavigateAction()
+    }
+    set {event = .draftImageViewerNavigate(newValue)}
+  }
+
+  public var draftImageViewerClose: PBDraftImageViewerCloseAction {
+    get {
+      if case .draftImageViewerClose(let v)? = event {return v}
+      return PBDraftImageViewerCloseAction()
+    }
+    set {event = .draftImageViewerClose(newValue)}
+  }
+
+  public var draftAppendText: PBDraftAppendTextAction {
+    get {
+      if case .draftAppendText(let v)? = event {return v}
+      return PBDraftAppendTextAction()
+    }
+    set {event = .draftAppendText(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
+    case sessionFetchImage(PBSessionFetchImageAction)
     case sharedFileConfig(PBSharedFileConfigEvent)
     case sharedFileLocalScanned(PBSharedFileLocalScannedEvent)
     case sharedFileStartDownload(PBSharedFileStartDownloadAction)
@@ -3688,17 +2615,312 @@ public struct PBCoreEvent: @unchecked Sendable {
     case draftImageViewerNavigate(PBDraftImageViewerNavigateAction)
     case draftImageViewerClose(PBDraftImageViewerCloseAction)
     case draftAppendText(PBDraftAppendTextAction)
-    case sessionEditApprovalDeny(PBSessionEditApprovalDenyAction)
-    case sessionResolveApproval(PBSessionResolveApprovalAction)
-    case sessionToggleQuestionOption(PBSessionToggleQuestionOptionAction)
-    case sessionAnswerQuestion(PBSessionAnswerQuestionAction)
-    case sessionAnswerPlan(PBSessionAnswerPlanAction)
-    case sessionSimpleCommand(PBSessionSimpleCommandAction)
-    case sessionRename(PBSessionRenameAction)
-    case sessionSetApprovalMode(PBSessionSetApprovalModeAction)
-    case sessionSetModel(PBSessionSetModelAction)
-    case sessionRetryCommand(PBSessionRetryCommandAction)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreScheduleEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreScheduleEvent.OneOf_Event? = nil
+
+  public var scheduleCacheLoaded: PBScheduleCacheLoadedEvent {
+    get {
+      if case .scheduleCacheLoaded(let v)? = event {return v}
+      return PBScheduleCacheLoadedEvent()
+    }
+    set {event = .scheduleCacheLoaded(newValue)}
+  }
+
+  public var scheduleCacheWritten: PBScheduleCacheWrittenEvent {
+    get {
+      if case .scheduleCacheWritten(let v)? = event {return v}
+      return PBScheduleCacheWrittenEvent()
+    }
+    set {event = .scheduleCacheWritten(newValue)}
+  }
+
+  public var scheduleSeenLoaded: PBScheduleSeenLoadedEvent {
+    get {
+      if case .scheduleSeenLoaded(let v)? = event {return v}
+      return PBScheduleSeenLoadedEvent()
+    }
+    set {event = .scheduleSeenLoaded(newValue)}
+  }
+
+  public var scheduleLocalContext: PBScheduleLocalContextEvent {
+    get {
+      if case .scheduleLocalContext(let v)? = event {return v}
+      return PBScheduleLocalContextEvent()
+    }
+    set {event = .scheduleLocalContext(newValue)}
+  }
+
+  public var scheduleRefresh: PBScheduleStringAction {
+    get {
+      if case .scheduleRefresh(let v)? = event {return v}
+      return PBScheduleStringAction()
+    }
+    set {event = .scheduleRefresh(newValue)}
+  }
+
+  public var scheduleSetVisibleSession: PBScheduleStringAction {
+    get {
+      if case .scheduleSetVisibleSession(let v)? = event {return v}
+      return PBScheduleStringAction()
+    }
+    set {event = .scheduleSetVisibleSession(newValue)}
+  }
+
+  public var scheduleListOpen: PBScheduleBoolAction {
+    get {
+      if case .scheduleListOpen(let v)? = event {return v}
+      return PBScheduleBoolAction()
+    }
+    set {event = .scheduleListOpen(newValue)}
+  }
+
+  public var scheduleSelectTask: PBScheduleTaskRef {
+    get {
+      if case .scheduleSelectTask(let v)? = event {return v}
+      return PBScheduleTaskRef()
+    }
+    set {event = .scheduleSelectTask(newValue)}
+  }
+
+  public var scheduleToggleEnded: PBScheduleBoolAction {
+    get {
+      if case .scheduleToggleEnded(let v)? = event {return v}
+      return PBScheduleBoolAction()
+    }
+    set {event = .scheduleToggleEnded(newValue)}
+  }
+
+  public var scheduleMarkRead: PBScheduleMarkReadAction {
+    get {
+      if case .scheduleMarkRead(let v)? = event {return v}
+      return PBScheduleMarkReadAction()
+    }
+    set {event = .scheduleMarkRead(newValue)}
+  }
+
+  public var scheduleMarkUnread: PBScheduleTaskBoolAction {
+    get {
+      if case .scheduleMarkUnread(let v)? = event {return v}
+      return PBScheduleTaskBoolAction()
+    }
+    set {event = .scheduleMarkUnread(newValue)}
+  }
+
+  public var scheduleDetailOpen: PBScheduleTaskRef {
+    get {
+      if case .scheduleDetailOpen(let v)? = event {return v}
+      return PBScheduleTaskRef()
+    }
+    set {event = .scheduleDetailOpen(newValue)}
+  }
+
+  public var scheduleDetailHide: PBScheduleTaskRef {
+    get {
+      if case .scheduleDetailHide(let v)? = event {return v}
+      return PBScheduleTaskRef()
+    }
+    set {event = .scheduleDetailHide(newValue)}
+  }
+
+  public var scheduleDetailClose: PBScheduleTaskRef {
+    get {
+      if case .scheduleDetailClose(let v)? = event {return v}
+      return PBScheduleTaskRef()
+    }
+    set {event = .scheduleDetailClose(newValue)}
+  }
+
+  public var scheduleDetailShowLatestResult: PBScheduleTaskRef {
+    get {
+      if case .scheduleDetailShowLatestResult(let v)? = event {return v}
+      return PBScheduleTaskRef()
+    }
+    set {event = .scheduleDetailShowLatestResult(newValue)}
+  }
+
+  public var scheduleDetailToggleQuietGroup: PBScheduleTaskStringAction {
+    get {
+      if case .scheduleDetailToggleQuietGroup(let v)? = event {return v}
+      return PBScheduleTaskStringAction()
+    }
+    set {event = .scheduleDetailToggleQuietGroup(newValue)}
+  }
+
+  public var scheduleDetailShowAllRuns: PBScheduleTaskBoolAction {
+    get {
+      if case .scheduleDetailShowAllRuns(let v)? = event {return v}
+      return PBScheduleTaskBoolAction()
+    }
+    set {event = .scheduleDetailShowAllRuns(newValue)}
+  }
+
+  public var scheduleDetailOpenRun: PBScheduleTaskStringAction {
+    get {
+      if case .scheduleDetailOpenRun(let v)? = event {return v}
+      return PBScheduleTaskStringAction()
+    }
+    set {event = .scheduleDetailOpenRun(newValue)}
+  }
+
+  public var scheduleOperate: PBScheduleOperateAction {
+    get {
+      if case .scheduleOperate(let v)? = event {return v}
+      return PBScheduleOperateAction()
+    }
+    set {event = .scheduleOperate(newValue)}
+  }
+
+  public var scheduleRename: PBScheduleTaskStringAction {
+    get {
+      if case .scheduleRename(let v)? = event {return v}
+      return PBScheduleTaskStringAction()
+    }
+    set {event = .scheduleRename(newValue)}
+  }
+
+  public var scheduleSetNotify: PBScheduleTaskBoolAction {
+    get {
+      if case .scheduleSetNotify(let v)? = event {return v}
+      return PBScheduleTaskBoolAction()
+    }
+    set {event = .scheduleSetNotify(newValue)}
+  }
+
+  public var scheduleUpdateMessage: PBScheduleTaskStringAction {
+    get {
+      if case .scheduleUpdateMessage(let v)? = event {return v}
+      return PBScheduleTaskStringAction()
+    }
+    set {event = .scheduleUpdateMessage(newValue)}
+  }
+
+  public var scheduleAbandonMutation: PBScheduleMutationRef {
+    get {
+      if case .scheduleAbandonMutation(let v)? = event {return v}
+      return PBScheduleMutationRef()
+    }
+    set {event = .scheduleAbandonMutation(newValue)}
+  }
+
+  public var scheduleRetryMutation: PBScheduleMutationRef {
+    get {
+      if case .scheduleRetryMutation(let v)? = event {return v}
+      return PBScheduleMutationRef()
+    }
+    set {event = .scheduleRetryMutation(newValue)}
+  }
+
+  public var scheduleFormOpen: PBScheduleFormOpenAction {
+    get {
+      if case .scheduleFormOpen(let v)? = event {return v}
+      return PBScheduleFormOpenAction()
+    }
+    set {event = .scheduleFormOpen(newValue)}
+  }
+
+  public var scheduleFormClose: PBScheduleFormBoolAction {
+    get {
+      if case .scheduleFormClose(let v)? = event {return v}
+      return PBScheduleFormBoolAction()
+    }
+    set {event = .scheduleFormClose(newValue)}
+  }
+
+  public var scheduleFormSetMessage: PBScheduleFormStringAction {
+    get {
+      if case .scheduleFormSetMessage(let v)? = event {return v}
+      return PBScheduleFormStringAction()
+    }
+    set {event = .scheduleFormSetMessage(newValue)}
+  }
+
+  public var scheduleFormSetTitle: PBScheduleFormStringAction {
+    get {
+      if case .scheduleFormSetTitle(let v)? = event {return v}
+      return PBScheduleFormStringAction()
+    }
+    set {event = .scheduleFormSetTitle(newValue)}
+  }
+
+  public var scheduleFormSetNotify: PBScheduleFormBoolAction {
+    get {
+      if case .scheduleFormSetNotify(let v)? = event {return v}
+      return PBScheduleFormBoolAction()
+    }
+    set {event = .scheduleFormSetNotify(newValue)}
+  }
+
+  public var scheduleFormSelectProject: PBScheduleFormSelectProjectAction {
+    get {
+      if case .scheduleFormSelectProject(let v)? = event {return v}
+      return PBScheduleFormSelectProjectAction()
+    }
+    set {event = .scheduleFormSelectProject(newValue)}
+  }
+
+  public var scheduleFormSelectMachine: PBScheduleFormStringAction {
+    get {
+      if case .scheduleFormSelectMachine(let v)? = event {return v}
+      return PBScheduleFormStringAction()
+    }
+    set {event = .scheduleFormSelectMachine(newValue)}
+  }
+
+  public var scheduleFormSelectAgent: PBScheduleFormSelectAgentAction {
+    get {
+      if case .scheduleFormSelectAgent(let v)? = event {return v}
+      return PBScheduleFormSelectAgentAction()
+    }
+    set {event = .scheduleFormSelectAgent(newValue)}
+  }
+
+  public var scheduleFormSelectModel: PBScheduleFormSelectModelAction {
+    get {
+      if case .scheduleFormSelectModel(let v)? = event {return v}
+      return PBScheduleFormSelectModelAction()
+    }
+    set {event = .scheduleFormSelectModel(newValue)}
+  }
+
+  public var scheduleFormUpdateTiming: PBScheduleFormUpdateTimingAction {
+    get {
+      if case .scheduleFormUpdateTiming(let v)? = event {return v}
+      return PBScheduleFormUpdateTimingAction()
+    }
+    set {event = .scheduleFormUpdateTiming(newValue)}
+  }
+
+  public var scheduleFormSubmit: PBScheduleFormBoolAction {
+    get {
+      if case .scheduleFormSubmit(let v)? = event {return v}
+      return PBScheduleFormBoolAction()
+    }
+    set {event = .scheduleFormSubmit(newValue)}
+  }
+
+  public var scheduleFormRetryModels: PBScheduleFormStringAction {
+    get {
+      if case .scheduleFormRetryModels(let v)? = event {return v}
+      return PBScheduleFormStringAction()
+    }
+    set {event = .scheduleFormRetryModels(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
     case scheduleCacheLoaded(PBScheduleCacheLoadedEvent)
+    case scheduleCacheWritten(PBScheduleCacheWrittenEvent)
     case scheduleSeenLoaded(PBScheduleSeenLoadedEvent)
     case scheduleLocalContext(PBScheduleLocalContextEvent)
     case scheduleRefresh(PBScheduleStringAction)
@@ -3733,7 +2955,555 @@ public struct PBCoreEvent: @unchecked Sendable {
     case scheduleFormUpdateTiming(PBScheduleFormUpdateTimingAction)
     case scheduleFormSubmit(PBScheduleFormBoolAction)
     case scheduleFormRetryModels(PBScheduleFormStringAction)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreSettingsEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreSettingsEvent.OneOf_Event? = nil
+
+  public var machineStatusWatch: PBMachineStatusWatchEvent {
+    get {
+      if case .machineStatusWatch(let v)? = event {return v}
+      return PBMachineStatusWatchEvent()
+    }
+    set {event = .machineStatusWatch(newValue)}
+  }
+
+  public var machineStatusRetry: PBMachineStatusRetryEvent {
+    get {
+      if case .machineStatusRetry(let v)? = event {return v}
+      return PBMachineStatusRetryEvent()
+    }
+    set {event = .machineStatusRetry(newValue)}
+  }
+
+  public var machineStatusTab: PBMachineStatusTabEvent {
+    get {
+      if case .machineStatusTab(let v)? = event {return v}
+      return PBMachineStatusTabEvent()
+    }
+    set {event = .machineStatusTab(newValue)}
+  }
+
+  public var machineStatusScrub: PBMachineStatusScrubEvent {
+    get {
+      if case .machineStatusScrub(let v)? = event {return v}
+      return PBMachineStatusScrubEvent()
+    }
+    set {event = .machineStatusScrub(newValue)}
+  }
+
+  public var machineStatusCleanup: PBMachineStatusCleanupEvent {
+    get {
+      if case .machineStatusCleanup(let v)? = event {return v}
+      return PBMachineStatusCleanupEvent()
+    }
+    set {event = .machineStatusCleanup(newValue)}
+  }
+
+  public var machineStatusPollTick: PBMachineStatusPollTickEvent {
+    get {
+      if case .machineStatusPollTick(let v)? = event {return v}
+      return PBMachineStatusPollTickEvent()
+    }
+    set {event = .machineStatusPollTick(newValue)}
+  }
+
+  public var machineSettingsOpen: PBMachineSettingsOpenEvent {
+    get {
+      if case .machineSettingsOpen(let v)? = event {return v}
+      return PBMachineSettingsOpenEvent()
+    }
+    set {event = .machineSettingsOpen(newValue)}
+  }
+
+  public var machineSettingsSelectAgent: PBMachineSettingsSelectAgentEvent {
+    get {
+      if case .machineSettingsSelectAgent(let v)? = event {return v}
+      return PBMachineSettingsSelectAgentEvent()
+    }
+    set {event = .machineSettingsSelectAgent(newValue)}
+  }
+
+  public var updateMachineAgentDefaults: PBUpdateMachineAgentDefaultsEvent {
+    get {
+      if case .updateMachineAgentDefaults(let v)? = event {return v}
+      return PBUpdateMachineAgentDefaultsEvent()
+    }
+    set {event = .updateMachineAgentDefaults(newValue)}
+  }
+
+  public var updateMachineDaemonSettings: PBUpdateMachineDaemonSettingsEvent {
+    get {
+      if case .updateMachineDaemonSettings(let v)? = event {return v}
+      return PBUpdateMachineDaemonSettingsEvent()
+    }
+    set {event = .updateMachineDaemonSettings(newValue)}
+  }
+
+  public var updateDirectPreference: PBUpdateDirectPreferenceEvent {
+    get {
+      if case .updateDirectPreference(let v)? = event {return v}
+      return PBUpdateDirectPreferenceEvent()
+    }
+    set {event = .updateDirectPreference(newValue)}
+  }
+
+  public var toggleMachineAgent: PBToggleMachineAgentEvent {
+    get {
+      if case .toggleMachineAgent(let v)? = event {return v}
+      return PBToggleMachineAgentEvent()
+    }
+    set {event = .toggleMachineAgent(newValue)}
+  }
+
+  public var usageScreenOpen: PBCoreUsageScreenOpenEvent {
+    get {
+      if case .usageScreenOpen(let v)? = event {return v}
+      return PBCoreUsageScreenOpenEvent()
+    }
+    set {event = .usageScreenOpen(newValue)}
+  }
+
+  public var usageScreenRetry: PBCoreUsageScreenRetryEvent {
+    get {
+      if case .usageScreenRetry(let v)? = event {return v}
+      return PBCoreUsageScreenRetryEvent()
+    }
+    set {event = .usageScreenRetry(newValue)}
+  }
+
+  public var usageCacheLoaded: PBCoreUsageCacheLoadedEvent {
+    get {
+      if case .usageCacheLoaded(let v)? = event {return v}
+      return PBCoreUsageCacheLoadedEvent()
+    }
+    set {event = .usageCacheLoaded(newValue)}
+  }
+
+  public var usageScreenSelectSort: PBCoreUsageScreenSelectSortEvent {
+    get {
+      if case .usageScreenSelectSort(let v)? = event {return v}
+      return PBCoreUsageScreenSelectSortEvent()
+    }
+    set {event = .usageScreenSelectSort(newValue)}
+  }
+
+  public var usageScreenSelectSeries: PBCoreUsageScreenSelectSeriesEvent {
+    get {
+      if case .usageScreenSelectSeries(let v)? = event {return v}
+      return PBCoreUsageScreenSelectSeriesEvent()
+    }
+    set {event = .usageScreenSelectSeries(newValue)}
+  }
+
+  public var usageScreenScrub: PBCoreUsageScreenScrubEvent {
+    get {
+      if case .usageScreenScrub(let v)? = event {return v}
+      return PBCoreUsageScreenScrubEvent()
+    }
+    set {event = .usageScreenScrub(newValue)}
+  }
+
+  public var usageCacheWritten: PBCoreUsageCacheWrittenEvent {
+    get {
+      if case .usageCacheWritten(let v)? = event {return v}
+      return PBCoreUsageCacheWrittenEvent()
+    }
+    set {event = .usageCacheWritten(newValue)}
+  }
+
+  public var connCheckStart: PBConnCheckStartEvent {
+    get {
+      if case .connCheckStart(let v)? = event {return v}
+      return PBConnCheckStartEvent()
+    }
+    set {event = .connCheckStart(newValue)}
+  }
+
+  public var connCheckStop: PBConnCheckStopEvent {
+    get {
+      if case .connCheckStop(let v)? = event {return v}
+      return PBConnCheckStopEvent()
+    }
+    set {event = .connCheckStop(newValue)}
+  }
+
+  public var connCheckStatus: PBConnCheckStatusEvent {
+    get {
+      if case .connCheckStatus(let v)? = event {return v}
+      return PBConnCheckStatusEvent()
+    }
+    set {event = .connCheckStatus(newValue)}
+  }
+
+  public var updateClientName: PBUpdateClientNameEvent {
+    get {
+      if case .updateClientName(let v)? = event {return v}
+      return PBUpdateClientNameEvent()
+    }
+    set {event = .updateClientName(newValue)}
+  }
+
+  public var setNotificationPref: PBSetNotificationPrefEvent {
+    get {
+      if case .setNotificationPref(let v)? = event {return v}
+      return PBSetNotificationPrefEvent()
+    }
+    set {event = .setNotificationPref(newValue)}
+  }
+
+  public var setAppearancePref: PBSetAppearancePrefEvent {
+    get {
+      if case .setAppearancePref(let v)? = event {return v}
+      return PBSetAppearancePrefEvent()
+    }
+    set {event = .setAppearancePref(newValue)}
+  }
+
+  public var clientUpdateState: PBClientUpdateStateEvent {
+    get {
+      if case .clientUpdateState(let v)? = event {return v}
+      return PBClientUpdateStateEvent()
+    }
+    set {event = .clientUpdateState(newValue)}
+  }
+
+  public var checkForUpdates: PBCheckForUpdatesEvent {
+    get {
+      if case .checkForUpdates(let v)? = event {return v}
+      return PBCheckForUpdatesEvent()
+    }
+    set {event = .checkForUpdates(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
+    case machineStatusWatch(PBMachineStatusWatchEvent)
+    case machineStatusRetry(PBMachineStatusRetryEvent)
+    case machineStatusTab(PBMachineStatusTabEvent)
+    case machineStatusScrub(PBMachineStatusScrubEvent)
+    case machineStatusCleanup(PBMachineStatusCleanupEvent)
+    case machineStatusPollTick(PBMachineStatusPollTickEvent)
+    case machineSettingsOpen(PBMachineSettingsOpenEvent)
+    case machineSettingsSelectAgent(PBMachineSettingsSelectAgentEvent)
+    case updateMachineAgentDefaults(PBUpdateMachineAgentDefaultsEvent)
+    case updateMachineDaemonSettings(PBUpdateMachineDaemonSettingsEvent)
+    case updateDirectPreference(PBUpdateDirectPreferenceEvent)
+    case toggleMachineAgent(PBToggleMachineAgentEvent)
+    case usageScreenOpen(PBCoreUsageScreenOpenEvent)
+    case usageScreenRetry(PBCoreUsageScreenRetryEvent)
+    case usageCacheLoaded(PBCoreUsageCacheLoadedEvent)
+    case usageScreenSelectSort(PBCoreUsageScreenSelectSortEvent)
+    case usageScreenSelectSeries(PBCoreUsageScreenSelectSeriesEvent)
+    case usageScreenScrub(PBCoreUsageScreenScrubEvent)
+    case usageCacheWritten(PBCoreUsageCacheWrittenEvent)
+    case connCheckStart(PBConnCheckStartEvent)
+    case connCheckStop(PBConnCheckStopEvent)
+    case connCheckStatus(PBConnCheckStatusEvent)
+    case updateClientName(PBUpdateClientNameEvent)
+    case setNotificationPref(PBSetNotificationPrefEvent)
+    case setAppearancePref(PBSetAppearancePrefEvent)
+    case clientUpdateState(PBClientUpdateStateEvent)
+    case checkForUpdates(PBCheckForUpdatesEvent)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreTransportEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreTransportEvent.OneOf_Event? = nil
+
+  public var streamReady: PBCoreStreamReadyEvent {
+    get {
+      if case .streamReady(let v)? = event {return v}
+      return PBCoreStreamReadyEvent()
+    }
+    set {event = .streamReady(newValue)}
+  }
+
+  public var streamClosed: PBCoreStreamClosedEvent {
+    get {
+      if case .streamClosed(let v)? = event {return v}
+      return PBCoreStreamClosedEvent()
+    }
+    set {event = .streamClosed(newValue)}
+  }
+
+  public var streamRawFrame: PBStreamRawFrameEvent {
+    get {
+      if case .streamRawFrame(let v)? = event {return v}
+      return PBStreamRawFrameEvent()
+    }
+    set {event = .streamRawFrame(newValue)}
+  }
+
+  public var commandOutcome: PBCoreCommandOutcomeEvent {
+    get {
+      if case .commandOutcome(let v)? = event {return v}
+      return PBCoreCommandOutcomeEvent()
+    }
+    set {event = .commandOutcome(newValue)}
+  }
+
+  public var relayRpcResult: PBRelayRpcResultEvent {
+    get {
+      if case .relayRpcResult(let v)? = event {return v}
+      return PBRelayRpcResultEvent()
+    }
+    set {event = .relayRpcResult(newValue)}
+  }
+
+  public var refreshDevices: PBRefreshDevicesAction {
+    get {
+      if case .refreshDevices(let v)? = event {return v}
+      return PBRefreshDevicesAction()
+    }
+    set {event = .refreshDevices(newValue)}
+  }
+
+  public var pushRpc: PBPushRpcAction {
+    get {
+      if case .pushRpc(let v)? = event {return v}
+      return PBPushRpcAction()
+    }
+    set {event = .pushRpc(newValue)}
+  }
+
+  public var transportConfig: PBCoreTransportConfigEvent {
+    get {
+      if case .transportConfig(let v)? = event {return v}
+      return PBCoreTransportConfigEvent()
+    }
+    set {event = .transportConfig(newValue)}
+  }
+
+  public var directPreferencesLoaded: PBCoreDirectPreferencesLoadedEvent {
+    get {
+      if case .directPreferencesLoaded(let v)? = event {return v}
+      return PBCoreDirectPreferencesLoadedEvent()
+    }
+    set {event = .directPreferencesLoaded(newValue)}
+  }
+
+  public var directEventsReceived: PBCoreDirectEventsReceivedEvent {
+    get {
+      if case .directEventsReceived(let v)? = event {return v}
+      return PBCoreDirectEventsReceivedEvent()
+    }
+    set {event = .directEventsReceived(newValue)}
+  }
+
+  public var directSignalReceived: PBCoreDirectSignalReceivedEvent {
+    get {
+      if case .directSignalReceived(let v)? = event {return v}
+      return PBCoreDirectSignalReceivedEvent()
+    }
+    set {event = .directSignalReceived(newValue)}
+  }
+
+  public var directSignalDelivery: PBCoreDirectSignalDeliveryEvent {
+    get {
+      if case .directSignalDelivery(let v)? = event {return v}
+      return PBCoreDirectSignalDeliveryEvent()
+    }
+    set {event = .directSignalDelivery(newValue)}
+  }
+
+  public var directPcCreated: PBCoreDirectPcCreatedEvent {
+    get {
+      if case .directPcCreated(let v)? = event {return v}
+      return PBCoreDirectPcCreatedEvent()
+    }
+    set {event = .directPcCreated(newValue)}
+  }
+
+  public var directPcDescription: PBCoreDirectPcDescriptionEvent {
+    get {
+      if case .directPcDescription(let v)? = event {return v}
+      return PBCoreDirectPcDescriptionEvent()
+    }
+    set {event = .directPcDescription(newValue)}
+  }
+
+  public var directPcRemoteSet: PBCoreDirectPcRemoteSetEvent {
+    get {
+      if case .directPcRemoteSet(let v)? = event {return v}
+      return PBCoreDirectPcRemoteSetEvent()
+    }
+    set {event = .directPcRemoteSet(newValue)}
+  }
+
+  public var directPcCandidatesAdded: PBCoreDirectPcCandidatesAddedEvent {
+    get {
+      if case .directPcCandidatesAdded(let v)? = event {return v}
+      return PBCoreDirectPcCandidatesAddedEvent()
+    }
+    set {event = .directPcCandidatesAdded(newValue)}
+  }
+
+  public var directPcLocalCandidate: PBCoreDirectPcLocalCandidateEvent {
+    get {
+      if case .directPcLocalCandidate(let v)? = event {return v}
+      return PBCoreDirectPcLocalCandidateEvent()
+    }
+    set {event = .directPcLocalCandidate(newValue)}
+  }
+
+  public var directPcState: PBCoreDirectPcStateEvent {
+    get {
+      if case .directPcState(let v)? = event {return v}
+      return PBCoreDirectPcStateEvent()
+    }
+    set {event = .directPcState(newValue)}
+  }
+
+  public var directPcStunError: PBCoreDirectPcStunErrorEvent {
+    get {
+      if case .directPcStunError(let v)? = event {return v}
+      return PBCoreDirectPcStunErrorEvent()
+    }
+    set {event = .directPcStunError(newValue)}
+  }
+
+  public var directPcClosed: PBCoreDirectPcClosedEvent {
+    get {
+      if case .directPcClosed(let v)? = event {return v}
+      return PBCoreDirectPcClosedEvent()
+    }
+    set {event = .directPcClosed(newValue)}
+  }
+
+  public var directPcProbeReceived: PBCoreDirectPcProbeReceivedEvent {
+    get {
+      if case .directPcProbeReceived(let v)? = event {return v}
+      return PBCoreDirectPcProbeReceivedEvent()
+    }
+    set {event = .directPcProbeReceived(newValue)}
+  }
+
+  public var directDcState: PBCoreDirectDcStateEvent {
+    get {
+      if case .directDcState(let v)? = event {return v}
+      return PBCoreDirectDcStateEvent()
+    }
+    set {event = .directDcState(newValue)}
+  }
+
+  public var directDcStats: PBCoreDirectDcStatsEvent {
+    get {
+      if case .directDcStats(let v)? = event {return v}
+      return PBCoreDirectDcStatsEvent()
+    }
+    set {event = .directDcStats(newValue)}
+  }
+
+  public var directRetryNow: PBCoreDirectRetryNowAction {
+    get {
+      if case .directRetryNow(let v)? = event {return v}
+      return PBCoreDirectRetryNowAction()
+    }
+    set {event = .directRetryNow(newValue)}
+  }
+
+  public var directRefreshDiagnostics: PBCoreDirectRefreshDiagnosticsAction {
+    get {
+      if case .directRefreshDiagnostics(let v)? = event {return v}
+      return PBCoreDirectRefreshDiagnosticsAction()
+    }
+    set {event = .directRefreshDiagnostics(newValue)}
+  }
+
+  public var terminalStream: PBCoreTerminalStreamEvent {
+    get {
+      if case .terminalStream(let v)? = event {return v}
+      return PBCoreTerminalStreamEvent()
+    }
+    set {event = .terminalStream(newValue)}
+  }
+
+  public var terminalHistory: PBCoreTerminalHistoryEvent {
+    get {
+      if case .terminalHistory(let v)? = event {return v}
+      return PBCoreTerminalHistoryEvent()
+    }
+    set {event = .terminalHistory(newValue)}
+  }
+
+  public var terminalOpen: PBTerminalOpenAction {
+    get {
+      if case .terminalOpen(let v)? = event {return v}
+      return PBTerminalOpenAction()
+    }
+    set {event = .terminalOpen(newValue)}
+  }
+
+  public var terminalClose: PBTerminalCloseAction {
+    get {
+      if case .terminalClose(let v)? = event {return v}
+      return PBTerminalCloseAction()
+    }
+    set {event = .terminalClose(newValue)}
+  }
+
+  public var terminalSocket: PBTerminalSocketEvent {
+    get {
+      if case .terminalSocket(let v)? = event {return v}
+      return PBTerminalSocketEvent()
+    }
+    set {event = .terminalSocket(newValue)}
+  }
+
+  public var terminalInboundBytes: PBTerminalInboundBytesEvent {
+    get {
+      if case .terminalInboundBytes(let v)? = event {return v}
+      return PBTerminalInboundBytesEvent()
+    }
+    set {event = .terminalInboundBytes(newValue)}
+  }
+
+  public var terminalInput: PBTerminalInputAction {
+    get {
+      if case .terminalInput(let v)? = event {return v}
+      return PBTerminalInputAction()
+    }
+    set {event = .terminalInput(newValue)}
+  }
+
+  public var terminalConfirmRebuild: PBTerminalConfirmRebuildAction {
+    get {
+      if case .terminalConfirmRebuild(let v)? = event {return v}
+      return PBTerminalConfirmRebuildAction()
+    }
+    set {event = .terminalConfirmRebuild(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
+    case streamReady(PBCoreStreamReadyEvent)
+    case streamClosed(PBCoreStreamClosedEvent)
+    case streamRawFrame(PBStreamRawFrameEvent)
+    case commandOutcome(PBCoreCommandOutcomeEvent)
+    case relayRpcResult(PBRelayRpcResultEvent)
+    case refreshDevices(PBRefreshDevicesAction)
+    case pushRpc(PBPushRpcAction)
     case transportConfig(PBCoreTransportConfigEvent)
+    case directPreferencesLoaded(PBCoreDirectPreferencesLoadedEvent)
+    case directEventsReceived(PBCoreDirectEventsReceivedEvent)
     case directSignalReceived(PBCoreDirectSignalReceivedEvent)
     case directSignalDelivery(PBCoreDirectSignalDeliveryEvent)
     case directPcCreated(PBCoreDirectPcCreatedEvent)
@@ -3744,27 +3514,339 @@ public struct PBCoreEvent: @unchecked Sendable {
     case directPcState(PBCoreDirectPcStateEvent)
     case directPcStunError(PBCoreDirectPcStunErrorEvent)
     case directPcClosed(PBCoreDirectPcClosedEvent)
+    case directPcProbeReceived(PBCoreDirectPcProbeReceivedEvent)
     case directDcState(PBCoreDirectDcStateEvent)
     case directDcStats(PBCoreDirectDcStatsEvent)
     case directRetryNow(PBCoreDirectRetryNowAction)
     case directRefreshDiagnostics(PBCoreDirectRefreshDiagnosticsAction)
     case terminalStream(PBCoreTerminalStreamEvent)
-    case directPreferencesLoaded(PBCoreDirectPreferencesLoadedEvent)
     case terminalHistory(PBCoreTerminalHistoryEvent)
-    case directPcProbeReceived(PBCoreDirectPcProbeReceivedEvent)
-    /// Unified relay byte-pipe events (431-449 reserved for P2-5).
-    case relayRpcResult(PBRelayRpcResultEvent)
-    case streamRawFrame(PBStreamRawFrameEvent)
-    case refreshDevices(PBRefreshDevicesAction)
-    case pushRpc(PBPushRpcAction)
-    case sessionFetchImage(PBSessionFetchImageAction)
     case terminalOpen(PBTerminalOpenAction)
     case terminalClose(PBTerminalCloseAction)
     case terminalSocket(PBTerminalSocketEvent)
     case terminalInboundBytes(PBTerminalInboundBytesEvent)
     case terminalInput(PBTerminalInputAction)
     case terminalConfirmRebuild(PBTerminalConfirmRebuildAction)
-    /// Security engine (450-499 reserved for security).
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreSecurityEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var event: PBCoreSecurityEvent.OneOf_Event? = nil
+
+  public var securityConfig: PBSecurityConfigEvent {
+    get {
+      if case .securityConfig(let v)? = event {return v}
+      return PBSecurityConfigEvent()
+    }
+    set {event = .securityConfig(newValue)}
+  }
+
+  public var securityKeySigned: PBSecurityKeySignedEvent {
+    get {
+      if case .securityKeySigned(let v)? = event {return v}
+      return PBSecurityKeySignedEvent()
+    }
+    set {event = .securityKeySigned(newValue)}
+  }
+
+  public var securityKeyAgreed: PBSecurityKeyAgreedEvent {
+    get {
+      if case .securityKeyAgreed(let v)? = event {return v}
+      return PBSecurityKeyAgreedEvent()
+    }
+    set {event = .securityKeyAgreed(newValue)}
+  }
+
+  public var securityCryptoBatchDone: PBSecurityCryptoBatchDoneEvent {
+    get {
+      if case .securityCryptoBatchDone(let v)? = event {return v}
+      return PBSecurityCryptoBatchDoneEvent()
+    }
+    set {event = .securityCryptoBatchDone(newValue)}
+  }
+
+  public var seedDemoWorld: PBSeedDemoWorldEvent {
+    get {
+      if case .seedDemoWorld(let v)? = event {return v}
+      return PBSeedDemoWorldEvent()
+    }
+    set {event = .seedDemoWorld(newValue)}
+  }
+
+  public var securityKeyGenerated: PBSecurityKeyGeneratedEvent {
+    get {
+      if case .securityKeyGenerated(let v)? = event {return v}
+      return PBSecurityKeyGeneratedEvent()
+    }
+    set {event = .securityKeyGenerated(newValue)}
+  }
+
+  public var securityKeyEncapsulated: PBSecurityKeyEncapsulatedEvent {
+    get {
+      if case .securityKeyEncapsulated(let v)? = event {return v}
+      return PBSecurityKeyEncapsulatedEvent()
+    }
+    set {event = .securityKeyEncapsulated(newValue)}
+  }
+
+  public var securityStorageResult: PBSecurityStorageResultEvent {
+    get {
+      if case .securityStorageResult(let v)? = event {return v}
+      return PBSecurityStorageResultEvent()
+    }
+    set {event = .securityStorageResult(newValue)}
+  }
+
+  public var securityForeground: PBSecurityForegroundEvent {
+    get {
+      if case .securityForeground(let v)? = event {return v}
+      return PBSecurityForegroundEvent()
+    }
+    set {event = .securityForeground(newValue)}
+  }
+
+  public var securityAction: PBSecurityWorkflowActionEvent {
+    get {
+      if case .securityAction(let v)? = event {return v}
+      return PBSecurityWorkflowActionEvent()
+    }
+    set {event = .securityAction(newValue)}
+  }
+
+  public var securityOpenNotify: PBSecurityOpenNotifyEvent {
+    get {
+      if case .securityOpenNotify(let v)? = event {return v}
+      return PBSecurityOpenNotifyEvent()
+    }
+    set {event = .securityOpenNotify(newValue)}
+  }
+
+  public var clientInit: PBClientInitEvent {
+    get {
+      if case .clientInit(let v)? = event {return v}
+      return PBClientInitEvent()
+    }
+    set {event = .clientInit(newValue)}
+  }
+
+  public var storagePersistResult: PBStoragePersistResultEvent {
+    get {
+      if case .storagePersistResult(let v)? = event {return v}
+      return PBStoragePersistResultEvent()
+    }
+    set {event = .storagePersistResult(newValue)}
+  }
+
+  public var pushUnregistered: PBPushUnregisteredEvent {
+    get {
+      if case .pushUnregistered(let v)? = event {return v}
+      return PBPushUnregisteredEvent()
+    }
+    set {event = .pushUnregistered(newValue)}
+  }
+
+  public var accountCachesCleared: PBAccountCachesClearedEvent {
+    get {
+      if case .accountCachesCleared(let v)? = event {return v}
+      return PBAccountCachesClearedEvent()
+    }
+    set {event = .accountCachesCleared(newValue)}
+  }
+
+  public var appRootRetryBootstrap: PBAppRootRetryBootstrapAction {
+    get {
+      if case .appRootRetryBootstrap(let v)? = event {return v}
+      return PBAppRootRetryBootstrapAction()
+    }
+    set {event = .appRootRetryBootstrap(newValue)}
+  }
+
+  public var appRootVerifyPendingOp: PBAppRootVerifyPendingOpAction {
+    get {
+      if case .appRootVerifyPendingOp(let v)? = event {return v}
+      return PBAppRootVerifyPendingOpAction()
+    }
+    set {event = .appRootVerifyPendingOp(newValue)}
+  }
+
+  public var appRootDismissUpgradeNotice: PBAppRootDismissUpgradeNoticeAction {
+    get {
+      if case .appRootDismissUpgradeNotice(let v)? = event {return v}
+      return PBAppRootDismissUpgradeNoticeAction()
+    }
+    set {event = .appRootDismissUpgradeNotice(newValue)}
+  }
+
+  public var onboardingSetMode: PBOnboardingSetModeAction {
+    get {
+      if case .onboardingSetMode(let v)? = event {return v}
+      return PBOnboardingSetModeAction()
+    }
+    set {event = .onboardingSetMode(newValue)}
+  }
+
+  public var onboardingCreateEdit: PBOnboardingCreateEditAction {
+    get {
+      if case .onboardingCreateEdit(let v)? = event {return v}
+      return PBOnboardingCreateEditAction()
+    }
+    set {event = .onboardingCreateEdit(newValue)}
+  }
+
+  public var onboardingCreateSubmit: PBOnboardingCreateSubmitAction {
+    get {
+      if case .onboardingCreateSubmit(let v)? = event {return v}
+      return PBOnboardingCreateSubmitAction()
+    }
+    set {event = .onboardingCreateSubmit(newValue)}
+  }
+
+  public var onboardingJoinEdit: PBOnboardingJoinEditAction {
+    get {
+      if case .onboardingJoinEdit(let v)? = event {return v}
+      return PBOnboardingJoinEditAction()
+    }
+    set {event = .onboardingJoinEdit(newValue)}
+  }
+
+  public var onboardingJoinSubmit: PBOnboardingJoinSubmitAction {
+    get {
+      if case .onboardingJoinSubmit(let v)? = event {return v}
+      return PBOnboardingJoinSubmitAction()
+    }
+    set {event = .onboardingJoinSubmit(newValue)}
+  }
+
+  public var onboardingJoinConfirmSas: PBOnboardingJoinConfirmSasAction {
+    get {
+      if case .onboardingJoinConfirmSas(let v)? = event {return v}
+      return PBOnboardingJoinConfirmSasAction()
+    }
+    set {event = .onboardingJoinConfirmSas(newValue)}
+  }
+
+  public var onboardingJoinCancel: PBOnboardingJoinCancelAction {
+    get {
+      if case .onboardingJoinCancel(let v)? = event {return v}
+      return PBOnboardingJoinCancelAction()
+    }
+    set {event = .onboardingJoinCancel(newValue)}
+  }
+
+  public var onboardingJoinBannerAction: PBOnboardingJoinBannerAction {
+    get {
+      if case .onboardingJoinBannerAction(let v)? = event {return v}
+      return PBOnboardingJoinBannerAction()
+    }
+    set {event = .onboardingJoinBannerAction(newValue)}
+  }
+
+  public var onboardingRecoveryEdit: PBOnboardingRecoveryEditAction {
+    get {
+      if case .onboardingRecoveryEdit(let v)? = event {return v}
+      return PBOnboardingRecoveryEditAction()
+    }
+    set {event = .onboardingRecoveryEdit(newValue)}
+  }
+
+  public var onboardingRecoveryAction: PBOnboardingRecoveryAction {
+    get {
+      if case .onboardingRecoveryAction(let v)? = event {return v}
+      return PBOnboardingRecoveryAction()
+    }
+    set {event = .onboardingRecoveryAction(newValue)}
+  }
+
+  public var addDeviceOpen: PBAddDeviceOpenAction {
+    get {
+      if case .addDeviceOpen(let v)? = event {return v}
+      return PBAddDeviceOpenAction()
+    }
+    set {event = .addDeviceOpen(newValue)}
+  }
+
+  public var addDeviceClose: PBAddDeviceCloseAction {
+    get {
+      if case .addDeviceClose(let v)? = event {return v}
+      return PBAddDeviceCloseAction()
+    }
+    set {event = .addDeviceClose(newValue)}
+  }
+
+  public var addDeviceAction: PBAddDeviceAction {
+    get {
+      if case .addDeviceAction(let v)? = event {return v}
+      return PBAddDeviceAction()
+    }
+    set {event = .addDeviceAction(newValue)}
+  }
+
+  public var accountSecurityOpen: PBAccountSecurityOpenAction {
+    get {
+      if case .accountSecurityOpen(let v)? = event {return v}
+      return PBAccountSecurityOpenAction()
+    }
+    set {event = .accountSecurityOpen(newValue)}
+  }
+
+  public var accountSecurityAction: PBAccountSecurityAction {
+    get {
+      if case .accountSecurityAction(let v)? = event {return v}
+      return PBAccountSecurityAction()
+    }
+    set {event = .accountSecurityAction(newValue)}
+  }
+
+  public var accountSecurityClose: PBAccountSecurityCloseAction {
+    get {
+      if case .accountSecurityClose(let v)? = event {return v}
+      return PBAccountSecurityCloseAction()
+    }
+    set {event = .accountSecurityClose(newValue)}
+  }
+
+  public var handoffAction: PBHandoffAction {
+    get {
+      if case .handoffAction(let v)? = event {return v}
+      return PBHandoffAction()
+    }
+    set {event = .handoffAction(newValue)}
+  }
+
+  public var externalLogout: PBExternalLogoutEvent {
+    get {
+      if case .externalLogout(let v)? = event {return v}
+      return PBExternalLogoutEvent()
+    }
+    set {event = .externalLogout(newValue)}
+  }
+
+  public var exitRequest: PBExitRequestAction {
+    get {
+      if case .exitRequest(let v)? = event {return v}
+      return PBExitRequestAction()
+    }
+    set {event = .exitRequest(newValue)}
+  }
+
+  public var exitConfirm: PBExitConfirmAction {
+    get {
+      if case .exitConfirm(let v)? = event {return v}
+      return PBExitConfirmAction()
+    }
+    set {event = .exitConfirm(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Event: Equatable, Sendable {
     case securityConfig(PBSecurityConfigEvent)
     case securityKeySigned(PBSecurityKeySignedEvent)
     case securityKeyAgreed(PBSecurityKeyAgreedEvent)
@@ -3776,7 +3858,6 @@ public struct PBCoreEvent: @unchecked Sendable {
     case securityForeground(PBSecurityForegroundEvent)
     case securityAction(PBSecurityWorkflowActionEvent)
     case securityOpenNotify(PBSecurityOpenNotifyEvent)
-    /// Security UI views, single-core startup & exit (470-499).
     case clientInit(PBClientInitEvent)
     case storagePersistResult(PBStoragePersistResultEvent)
     case pushUnregistered(PBPushUnregisteredEvent)
@@ -3804,6 +3885,117 @@ public struct PBCoreEvent: @unchecked Sendable {
     case externalLogout(PBExternalLogoutEvent)
     case exitRequest(PBExitRequestAction)
     case exitConfirm(PBExitConfirmAction)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreEvent: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var nowMs: Int64 {
+    get {return _storage._nowMs}
+    set {_uniqueStorage()._nowMs = newValue}
+  }
+
+  public var randomIds: [String] {
+    get {return _storage._randomIds}
+    set {_uniqueStorage()._randomIds = newValue}
+  }
+
+  public var unitFloats: [Double] {
+    get {return _storage._unitFloats}
+    set {_uniqueStorage()._unitFloats = newValue}
+  }
+
+  public var monoMs: Int64 {
+    get {return _storage._monoMs}
+    set {_uniqueStorage()._monoMs = newValue}
+  }
+
+  public var domain: OneOf_Domain? {
+    get {return _storage._domain}
+    set {_uniqueStorage()._domain = newValue}
+  }
+
+  public var lifecycle: PBCoreLifecycleEvent {
+    get {
+      if case .lifecycle(let v)? = _storage._domain {return v}
+      return PBCoreLifecycleEvent()
+    }
+    set {_uniqueStorage()._domain = .lifecycle(newValue)}
+  }
+
+  public var navigation: PBCoreNavigationEvent {
+    get {
+      if case .navigation(let v)? = _storage._domain {return v}
+      return PBCoreNavigationEvent()
+    }
+    set {_uniqueStorage()._domain = .navigation(newValue)}
+  }
+
+  public var session: PBCoreSessionEvent {
+    get {
+      if case .session(let v)? = _storage._domain {return v}
+      return PBCoreSessionEvent()
+    }
+    set {_uniqueStorage()._domain = .session(newValue)}
+  }
+
+  public var media: PBCoreMediaEvent {
+    get {
+      if case .media(let v)? = _storage._domain {return v}
+      return PBCoreMediaEvent()
+    }
+    set {_uniqueStorage()._domain = .media(newValue)}
+  }
+
+  public var schedules: PBCoreScheduleEvent {
+    get {
+      if case .schedules(let v)? = _storage._domain {return v}
+      return PBCoreScheduleEvent()
+    }
+    set {_uniqueStorage()._domain = .schedules(newValue)}
+  }
+
+  public var settings: PBCoreSettingsEvent {
+    get {
+      if case .settings(let v)? = _storage._domain {return v}
+      return PBCoreSettingsEvent()
+    }
+    set {_uniqueStorage()._domain = .settings(newValue)}
+  }
+
+  public var transport: PBCoreTransportEvent {
+    get {
+      if case .transport(let v)? = _storage._domain {return v}
+      return PBCoreTransportEvent()
+    }
+    set {_uniqueStorage()._domain = .transport(newValue)}
+  }
+
+  public var security: PBCoreSecurityEvent {
+    get {
+      if case .security(let v)? = _storage._domain {return v}
+      return PBCoreSecurityEvent()
+    }
+    set {_uniqueStorage()._domain = .security(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Domain: Equatable, Sendable {
+    case lifecycle(PBCoreLifecycleEvent)
+    case navigation(PBCoreNavigationEvent)
+    case session(PBCoreSessionEvent)
+    case media(PBCoreMediaEvent)
+    case schedules(PBCoreScheduleEvent)
+    case settings(PBCoreSettingsEvent)
+    case transport(PBCoreTransportEvent)
+    case security(PBCoreSecurityEvent)
 
   }
 
@@ -4247,12 +4439,12 @@ public struct PBCoreRequestEntropyEffect: Sendable {
   public init() {}
 }
 
-public struct PBCoreEffect: Sendable {
+public struct PBCoreLifecycleEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var effect: PBCoreEffect.OneOf_Effect? = nil
+  public var effect: PBCoreLifecycleEffect.OneOf_Effect? = nil
 
   public var render: PBCoreRenderEffect {
     get {
@@ -4260,22 +4452,6 @@ public struct PBCoreEffect: Sendable {
       return PBCoreRenderEffect()
     }
     set {effect = .render(newValue)}
-  }
-
-  public var openStream: PBCoreOpenStreamEffect {
-    get {
-      if case .openStream(let v)? = effect {return v}
-      return PBCoreOpenStreamEffect()
-    }
-    set {effect = .openStream(newValue)}
-  }
-
-  public var closeStream: PBCoreCloseStreamEffect {
-    get {
-      if case .closeStream(let v)? = effect {return v}
-      return PBCoreCloseStreamEffect()
-    }
-    set {effect = .closeStream(newValue)}
   }
 
   public var scheduleTimer: PBCoreScheduleTimerEffect {
@@ -4293,6 +4469,43 @@ public struct PBCoreEffect: Sendable {
     }
     set {effect = .cancelTimer(newValue)}
   }
+
+  public var navigate: PBCoreNavigateEffect {
+    get {
+      if case .navigate(let v)? = effect {return v}
+      return PBCoreNavigateEffect()
+    }
+    set {effect = .navigate(newValue)}
+  }
+
+  public var requestEntropy: PBCoreRequestEntropyEffect {
+    get {
+      if case .requestEntropy(let v)? = effect {return v}
+      return PBCoreRequestEntropyEffect()
+    }
+    set {effect = .requestEntropy(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Effect: Equatable, Sendable {
+    case render(PBCoreRenderEffect)
+    case scheduleTimer(PBCoreScheduleTimerEffect)
+    case cancelTimer(PBCoreCancelTimerEffect)
+    case navigate(PBCoreNavigateEffect)
+    case requestEntropy(PBCoreRequestEntropyEffect)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreStorageEffect: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var effect: PBCoreStorageEffect.OneOf_Effect? = nil
 
   public var cacheRead: PBCoreCacheReadEffect {
     get {
@@ -4318,125 +4531,12 @@ public struct PBCoreEffect: Sendable {
     set {effect = .cacheDelete(newValue)}
   }
 
-  public var dispatchCommand: PBCoreDispatchCommandEffect {
-    get {
-      if case .dispatchCommand(let v)? = effect {return v}
-      return PBCoreDispatchCommandEffect()
-    }
-    set {effect = .dispatchCommand(newValue)}
-  }
-
   public var saveHomeScope: PBCoreSaveHomeScopeEffect {
     get {
       if case .saveHomeScope(let v)? = effect {return v}
       return PBCoreSaveHomeScopeEffect()
     }
     set {effect = .saveHomeScope(newValue)}
-  }
-
-  public var navigate: PBCoreNavigateEffect {
-    get {
-      if case .navigate(let v)? = effect {return v}
-      return PBCoreNavigateEffect()
-    }
-    set {effect = .navigate(newValue)}
-  }
-
-  public var requestEntropy: PBCoreRequestEntropyEffect {
-    get {
-      if case .requestEntropy(let v)? = effect {return v}
-      return PBCoreRequestEntropyEffect()
-    }
-    set {effect = .requestEntropy(newValue)}
-  }
-
-  public var cancelDispatch: PBCoreCancelDispatchEffect {
-    get {
-      if case .cancelDispatch(let v)? = effect {return v}
-      return PBCoreCancelDispatchEffect()
-    }
-    set {effect = .cancelDispatch(newValue)}
-  }
-
-  /// Unified relay byte-pipe effects (20-29 reserved for P2-5).
-  public var relayRpc: PBRelayRpcEffect {
-    get {
-      if case .relayRpc(let v)? = effect {return v}
-      return PBRelayRpcEffect()
-    }
-    set {effect = .relayRpc(newValue)}
-  }
-
-  public var relayRpcCancel: PBRelayRpcCancelEffect {
-    get {
-      if case .relayRpcCancel(let v)? = effect {return v}
-      return PBRelayRpcCancelEffect()
-    }
-    set {effect = .relayRpcCancel(newValue)}
-  }
-
-  public var pushRpcResult: PBPushRpcResultEffect {
-    get {
-      if case .pushRpcResult(let v)? = effect {return v}
-      return PBPushRpcResultEffect()
-    }
-    set {effect = .pushRpcResult(newValue)}
-  }
-
-  public var sessionImageLoaded: PBSessionImageLoadedEffect {
-    get {
-      if case .sessionImageLoaded(let v)? = effect {return v}
-      return PBSessionImageLoadedEffect()
-    }
-    set {effect = .sessionImageLoaded(newValue)}
-  }
-
-  public var terminalOpenSocket: PBTerminalOpenSocketEffect {
-    get {
-      if case .terminalOpenSocket(let v)? = effect {return v}
-      return PBTerminalOpenSocketEffect()
-    }
-    set {effect = .terminalOpenSocket(newValue)}
-  }
-
-  public var terminalCloseSocket: PBTerminalCloseSocketEffect {
-    get {
-      if case .terminalCloseSocket(let v)? = effect {return v}
-      return PBTerminalCloseSocketEffect()
-    }
-    set {effect = .terminalCloseSocket(newValue)}
-  }
-
-  public var terminalDeliverOutput: PBTerminalDeliverOutputEffect {
-    get {
-      if case .terminalDeliverOutput(let v)? = effect {return v}
-      return PBTerminalDeliverOutputEffect()
-    }
-    set {effect = .terminalDeliverOutput(newValue)}
-  }
-
-  public var terminalStateChanged: PBTerminalStateChangedEffect {
-    get {
-      if case .terminalStateChanged(let v)? = effect {return v}
-      return PBTerminalStateChangedEffect()
-    }
-    set {effect = .terminalStateChanged(newValue)}
-  }
-
-  public var scheduleMachinePoll: PBScheduleMachinePollEffect {
-    get {
-      if case .scheduleMachinePoll(let v)? = effect {return v}
-      return PBScheduleMachinePollEffect()
-    }
-    set {effect = .scheduleMachinePoll(newValue)}
-  }
-
-  public var directPreference: PBDirectPreferenceEffect {
-    get {
-      if case .directPreference(let v)? = effect {return v}
-      return PBDirectPreferenceEffect()
-    }
-    set {effect = .directPreference(newValue)}
   }
 
   public var renameClient: PBRenameClientEffect {
@@ -4463,29 +4563,12 @@ public struct PBCoreEffect: Sendable {
     set {effect = .persistClientPrefs(newValue)}
   }
 
-  public var prepareCleanupSession: PBPrepareCleanupSessionEffect {
-    get {
-      if case .prepareCleanupSession(let v)? = effect {return v}
-      return PBPrepareCleanupSessionEffect()
-    }
-    set {effect = .prepareCleanupSession(newValue)}
-  }
-
   public var usageCacheWrite: PBCoreUsageCacheWriteEffect {
     get {
       if case .usageCacheWrite(let v)? = effect {return v}
       return PBCoreUsageCacheWriteEffect()
     }
     set {effect = .usageCacheWrite(newValue)}
-  }
-
-  /// P2-4 housekeeping & cache gates (77-79, 89; 80-88 used by drafts/attachments).
-  public var watchedSessions: PBWatchedSessionsEffect {
-    get {
-      if case .watchedSessions(let v)? = effect {return v}
-      return PBWatchedSessionsEffect()
-    }
-    set {effect = .watchedSessions(newValue)}
   }
 
   public var usageCacheRequest: PBUsageCacheRequestEffect {
@@ -4504,76 +4587,12 @@ public struct PBCoreEffect: Sendable {
     set {effect = .syncPushSubscription(newValue)}
   }
 
-  public var draftStorageList: PBDraftStorageListEffect {
+  public var scheduleReadCache: PBScheduleReadCacheEffect {
     get {
-      if case .draftStorageList(let v)? = effect {return v}
-      return PBDraftStorageListEffect()
+      if case .scheduleReadCache(let v)? = effect {return v}
+      return PBScheduleReadCacheEffect()
     }
-    set {effect = .draftStorageList(newValue)}
-  }
-
-  public var draftStorageRead: PBDraftStorageReadEffect {
-    get {
-      if case .draftStorageRead(let v)? = effect {return v}
-      return PBDraftStorageReadEffect()
-    }
-    set {effect = .draftStorageRead(newValue)}
-  }
-
-  public var draftStorageWrite: PBDraftStorageWriteEffect {
-    get {
-      if case .draftStorageWrite(let v)? = effect {return v}
-      return PBDraftStorageWriteEffect()
-    }
-    set {effect = .draftStorageWrite(newValue)}
-  }
-
-  public var draftStorageDelete: PBDraftStorageDeleteEffect {
-    get {
-      if case .draftStorageDelete(let v)? = effect {return v}
-      return PBDraftStorageDeleteEffect()
-    }
-    set {effect = .draftStorageDelete(newValue)}
-  }
-
-  public var draftStorageClearAll: PBDraftStorageClearAllEffect {
-    get {
-      if case .draftStorageClearAll(let v)? = effect {return v}
-      return PBDraftStorageClearAllEffect()
-    }
-    set {effect = .draftStorageClearAll(newValue)}
-  }
-
-  public var attachmentPrepareImage: PBAttachmentPrepareImageEffect {
-    get {
-      if case .attachmentPrepareImage(let v)? = effect {return v}
-      return PBAttachmentPrepareImageEffect()
-    }
-    set {effect = .attachmentPrepareImage(newValue)}
-  }
-
-  public var attachmentHashFile: PBAttachmentHashFileEffect {
-    get {
-      if case .attachmentHashFile(let v)? = effect {return v}
-      return PBAttachmentHashFileEffect()
-    }
-    set {effect = .attachmentHashFile(newValue)}
-  }
-
-  public var attachmentReadChunk: PBAttachmentReadChunkEffect {
-    get {
-      if case .attachmentReadChunk(let v)? = effect {return v}
-      return PBAttachmentReadChunkEffect()
-    }
-    set {effect = .attachmentReadChunk(newValue)}
-  }
-
-  public var attachmentReleaseLocal: PBAttachmentReleaseLocalEffect {
-    get {
-      if case .attachmentReleaseLocal(let v)? = effect {return v}
-      return PBAttachmentReleaseLocalEffect()
-    }
-    set {effect = .attachmentReleaseLocal(newValue)}
+    set {effect = .scheduleReadCache(newValue)}
   }
 
   public var scheduleWriteCache: PBScheduleWriteCacheEffect {
@@ -4582,6 +4601,87 @@ public struct PBCoreEffect: Sendable {
       return PBScheduleWriteCacheEffect()
     }
     set {effect = .scheduleWriteCache(newValue)}
+  }
+
+  public var scheduleDeleteCache: PBScheduleDeleteCacheEffect {
+    get {
+      if case .scheduleDeleteCache(let v)? = effect {return v}
+      return PBScheduleDeleteCacheEffect()
+    }
+    set {effect = .scheduleDeleteCache(newValue)}
+  }
+
+  public var scheduleLoadSeen: PBScheduleLoadSeenEffect {
+    get {
+      if case .scheduleLoadSeen(let v)? = effect {return v}
+      return PBScheduleLoadSeenEffect()
+    }
+    set {effect = .scheduleLoadSeen(newValue)}
+  }
+
+  public var scheduleSaveSeen: PBScheduleSaveSeenEffect {
+    get {
+      if case .scheduleSaveSeen(let v)? = effect {return v}
+      return PBScheduleSaveSeenEffect()
+    }
+    set {effect = .scheduleSaveSeen(newValue)}
+  }
+
+  public var scheduleDismissNotifications: PBScheduleDismissNotificationsEffect {
+    get {
+      if case .scheduleDismissNotifications(let v)? = effect {return v}
+      return PBScheduleDismissNotificationsEffect()
+    }
+    set {effect = .scheduleDismissNotifications(newValue)}
+  }
+
+  public var scheduleNavigate: PBScheduleNavigateEffect {
+    get {
+      if case .scheduleNavigate(let v)? = effect {return v}
+      return PBScheduleNavigateEffect()
+    }
+    set {effect = .scheduleNavigate(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Effect: Equatable, Sendable {
+    case cacheRead(PBCoreCacheReadEffect)
+    case cacheWrite(PBCoreCacheWriteEffect)
+    case cacheDelete(PBCoreCacheDeleteEffect)
+    case saveHomeScope(PBCoreSaveHomeScopeEffect)
+    case renameClient(PBRenameClientEffect)
+    case checkUpdates(PBCheckUpdatesEffect)
+    case persistClientPrefs(PBPersistClientPrefsEffect)
+    case usageCacheWrite(PBCoreUsageCacheWriteEffect)
+    case usageCacheRequest(PBUsageCacheRequestEffect)
+    case syncPushSubscription(PBSyncPushSubscriptionEffect)
+    case scheduleReadCache(PBScheduleReadCacheEffect)
+    case scheduleWriteCache(PBScheduleWriteCacheEffect)
+    case scheduleDeleteCache(PBScheduleDeleteCacheEffect)
+    case scheduleLoadSeen(PBScheduleLoadSeenEffect)
+    case scheduleSaveSeen(PBScheduleSaveSeenEffect)
+    case scheduleDismissNotifications(PBScheduleDismissNotificationsEffect)
+    case scheduleNavigate(PBScheduleNavigateEffect)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreMediaEffect: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var effect: PBCoreMediaEffect.OneOf_Effect? = nil
+
+  public var sessionImageLoaded: PBSessionImageLoadedEffect {
+    get {
+      if case .sessionImageLoaded(let v)? = effect {return v}
+      return PBSessionImageLoadedEffect()
+    }
+    set {effect = .sessionImageLoaded(newValue)}
   }
 
   public var sessionRestoreComposer: PBSessionRestoreComposerEffect {
@@ -4664,52 +4764,200 @@ public struct PBCoreEffect: Sendable {
     set {effect = .sharedFileCompleted(newValue)}
   }
 
-  public var scheduleReadCache: PBScheduleReadCacheEffect {
+  public var draftStorageList: PBDraftStorageListEffect {
     get {
-      if case .scheduleReadCache(let v)? = effect {return v}
-      return PBScheduleReadCacheEffect()
+      if case .draftStorageList(let v)? = effect {return v}
+      return PBDraftStorageListEffect()
     }
-    set {effect = .scheduleReadCache(newValue)}
+    set {effect = .draftStorageList(newValue)}
   }
 
-  public var scheduleDeleteCache: PBScheduleDeleteCacheEffect {
+  public var draftStorageRead: PBDraftStorageReadEffect {
     get {
-      if case .scheduleDeleteCache(let v)? = effect {return v}
-      return PBScheduleDeleteCacheEffect()
+      if case .draftStorageRead(let v)? = effect {return v}
+      return PBDraftStorageReadEffect()
     }
-    set {effect = .scheduleDeleteCache(newValue)}
+    set {effect = .draftStorageRead(newValue)}
   }
 
-  public var scheduleLoadSeen: PBScheduleLoadSeenEffect {
+  public var draftStorageWrite: PBDraftStorageWriteEffect {
     get {
-      if case .scheduleLoadSeen(let v)? = effect {return v}
-      return PBScheduleLoadSeenEffect()
+      if case .draftStorageWrite(let v)? = effect {return v}
+      return PBDraftStorageWriteEffect()
     }
-    set {effect = .scheduleLoadSeen(newValue)}
+    set {effect = .draftStorageWrite(newValue)}
   }
 
-  public var scheduleSaveSeen: PBScheduleSaveSeenEffect {
+  public var draftStorageDelete: PBDraftStorageDeleteEffect {
     get {
-      if case .scheduleSaveSeen(let v)? = effect {return v}
-      return PBScheduleSaveSeenEffect()
+      if case .draftStorageDelete(let v)? = effect {return v}
+      return PBDraftStorageDeleteEffect()
     }
-    set {effect = .scheduleSaveSeen(newValue)}
+    set {effect = .draftStorageDelete(newValue)}
   }
 
-  public var scheduleDismissNotifications: PBScheduleDismissNotificationsEffect {
+  public var draftStorageClearAll: PBDraftStorageClearAllEffect {
     get {
-      if case .scheduleDismissNotifications(let v)? = effect {return v}
-      return PBScheduleDismissNotificationsEffect()
+      if case .draftStorageClearAll(let v)? = effect {return v}
+      return PBDraftStorageClearAllEffect()
     }
-    set {effect = .scheduleDismissNotifications(newValue)}
+    set {effect = .draftStorageClearAll(newValue)}
   }
 
-  public var scheduleNavigate: PBScheduleNavigateEffect {
+  public var attachmentPrepareImage: PBAttachmentPrepareImageEffect {
     get {
-      if case .scheduleNavigate(let v)? = effect {return v}
-      return PBScheduleNavigateEffect()
+      if case .attachmentPrepareImage(let v)? = effect {return v}
+      return PBAttachmentPrepareImageEffect()
     }
-    set {effect = .scheduleNavigate(newValue)}
+    set {effect = .attachmentPrepareImage(newValue)}
+  }
+
+  public var attachmentHashFile: PBAttachmentHashFileEffect {
+    get {
+      if case .attachmentHashFile(let v)? = effect {return v}
+      return PBAttachmentHashFileEffect()
+    }
+    set {effect = .attachmentHashFile(newValue)}
+  }
+
+  public var attachmentReadChunk: PBAttachmentReadChunkEffect {
+    get {
+      if case .attachmentReadChunk(let v)? = effect {return v}
+      return PBAttachmentReadChunkEffect()
+    }
+    set {effect = .attachmentReadChunk(newValue)}
+  }
+
+  public var attachmentReleaseLocal: PBAttachmentReleaseLocalEffect {
+    get {
+      if case .attachmentReleaseLocal(let v)? = effect {return v}
+      return PBAttachmentReleaseLocalEffect()
+    }
+    set {effect = .attachmentReleaseLocal(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Effect: Equatable, Sendable {
+    case sessionImageLoaded(PBSessionImageLoadedEffect)
+    case sessionRestoreComposer(PBSessionRestoreComposerEffect)
+    case sharedFileScanLocal(PBSharedFileScanLocalEffect)
+    case sharedFileInspectDisk(PBSharedFileInspectDiskEffect)
+    case sharedFileWriteChunk(PBSharedFileWriteChunkEffect)
+    case sharedFileVerifyAndCommit(PBSharedFileVerifyAndCommitEffect)
+    case sharedFileDeletePartial(PBSharedFileDeletePartialEffect)
+    case sharedFileDeleteLocal(PBSharedFileDeleteLocalEffect)
+    case sharedFileDeleteSession(PBSharedFileDeleteSessionEffect)
+    case sharedFileClearAll(PBSharedFileClearAllEffect)
+    case sharedFileCompleted(PBSharedFileCompletedEffect)
+    case draftStorageList(PBDraftStorageListEffect)
+    case draftStorageRead(PBDraftStorageReadEffect)
+    case draftStorageWrite(PBDraftStorageWriteEffect)
+    case draftStorageDelete(PBDraftStorageDeleteEffect)
+    case draftStorageClearAll(PBDraftStorageClearAllEffect)
+    case attachmentPrepareImage(PBAttachmentPrepareImageEffect)
+    case attachmentHashFile(PBAttachmentHashFileEffect)
+    case attachmentReadChunk(PBAttachmentReadChunkEffect)
+    case attachmentReleaseLocal(PBAttachmentReleaseLocalEffect)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreTransportEffect: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var effect: PBCoreTransportEffect.OneOf_Effect? = nil
+
+  public var openStream: PBCoreOpenStreamEffect {
+    get {
+      if case .openStream(let v)? = effect {return v}
+      return PBCoreOpenStreamEffect()
+    }
+    set {effect = .openStream(newValue)}
+  }
+
+  public var closeStream: PBCoreCloseStreamEffect {
+    get {
+      if case .closeStream(let v)? = effect {return v}
+      return PBCoreCloseStreamEffect()
+    }
+    set {effect = .closeStream(newValue)}
+  }
+
+  public var dispatchCommand: PBCoreDispatchCommandEffect {
+    get {
+      if case .dispatchCommand(let v)? = effect {return v}
+      return PBCoreDispatchCommandEffect()
+    }
+    set {effect = .dispatchCommand(newValue)}
+  }
+
+  public var cancelDispatch: PBCoreCancelDispatchEffect {
+    get {
+      if case .cancelDispatch(let v)? = effect {return v}
+      return PBCoreCancelDispatchEffect()
+    }
+    set {effect = .cancelDispatch(newValue)}
+  }
+
+  public var relayRpc: PBRelayRpcEffect {
+    get {
+      if case .relayRpc(let v)? = effect {return v}
+      return PBRelayRpcEffect()
+    }
+    set {effect = .relayRpc(newValue)}
+  }
+
+  public var relayRpcCancel: PBRelayRpcCancelEffect {
+    get {
+      if case .relayRpcCancel(let v)? = effect {return v}
+      return PBRelayRpcCancelEffect()
+    }
+    set {effect = .relayRpcCancel(newValue)}
+  }
+
+  public var pushRpcResult: PBPushRpcResultEffect {
+    get {
+      if case .pushRpcResult(let v)? = effect {return v}
+      return PBPushRpcResultEffect()
+    }
+    set {effect = .pushRpcResult(newValue)}
+  }
+
+  public var watchedSessions: PBWatchedSessionsEffect {
+    get {
+      if case .watchedSessions(let v)? = effect {return v}
+      return PBWatchedSessionsEffect()
+    }
+    set {effect = .watchedSessions(newValue)}
+  }
+
+  public var scheduleMachinePoll: PBScheduleMachinePollEffect {
+    get {
+      if case .scheduleMachinePoll(let v)? = effect {return v}
+      return PBScheduleMachinePollEffect()
+    }
+    set {effect = .scheduleMachinePoll(newValue)}
+  }
+
+  public var prepareCleanupSession: PBPrepareCleanupSessionEffect {
+    get {
+      if case .prepareCleanupSession(let v)? = effect {return v}
+      return PBPrepareCleanupSessionEffect()
+    }
+    set {effect = .prepareCleanupSession(newValue)}
+  }
+
+  public var directPreference: PBDirectPreferenceEffect {
+    get {
+      if case .directPreference(let v)? = effect {return v}
+      return PBDirectPreferenceEffect()
+    }
+    set {effect = .directPreference(newValue)}
   }
 
   public var directSignalSend: PBCoreDirectSignalSendEffect {
@@ -4768,6 +5016,14 @@ public struct PBCoreEffect: Sendable {
     set {effect = .directPcClose(newValue)}
   }
 
+  public var directPcSendProbe: PBCoreDirectPcSendProbeEffect {
+    get {
+      if case .directPcSendProbe(let v)? = effect {return v}
+      return PBCoreDirectPcSendProbeEffect()
+    }
+    set {effect = .directPcSendProbe(newValue)}
+  }
+
   public var directDcReadStats: PBCoreDirectDcReadStatsEffect {
     get {
       if case .directDcReadStats(let v)? = effect {return v}
@@ -4776,20 +5032,20 @@ public struct PBCoreEffect: Sendable {
     set {effect = .directDcReadStats(newValue)}
   }
 
-  public var terminalReopen: PBCoreTerminalReopenEffect {
-    get {
-      if case .terminalReopen(let v)? = effect {return v}
-      return PBCoreTerminalReopenEffect()
-    }
-    set {effect = .terminalReopen(newValue)}
-  }
-
   public var directRetryNowResult: PBCoreDirectRetryNowResultEffect {
     get {
       if case .directRetryNowResult(let v)? = effect {return v}
       return PBCoreDirectRetryNowResultEffect()
     }
     set {effect = .directRetryNowResult(newValue)}
+  }
+
+  public var terminalReopen: PBCoreTerminalReopenEffect {
+    get {
+      if case .terminalReopen(let v)? = effect {return v}
+      return PBCoreTerminalReopenEffect()
+    }
+    set {effect = .terminalReopen(newValue)}
   }
 
   public var terminalHistorySendRequest: PBCoreTerminalHistorySendRequestEffect {
@@ -4808,14 +5064,6 @@ public struct PBCoreEffect: Sendable {
     set {effect = .terminalHistoryUpdated(newValue)}
   }
 
-  public var directPcSendProbe: PBCoreDirectPcSendProbeEffect {
-    get {
-      if case .directPcSendProbe(let v)? = effect {return v}
-      return PBCoreDirectPcSendProbeEffect()
-    }
-    set {effect = .directPcSendProbe(newValue)}
-  }
-
   public var terminalDirectSend: PBCoreTerminalDirectSendEffect {
     get {
       if case .terminalDirectSend(let v)? = effect {return v}
@@ -4824,7 +5072,83 @@ public struct PBCoreEffect: Sendable {
     set {effect = .terminalDirectSend(newValue)}
   }
 
-  /// Security engine (130-159 reserved for security).
+  public var terminalOpenSocket: PBTerminalOpenSocketEffect {
+    get {
+      if case .terminalOpenSocket(let v)? = effect {return v}
+      return PBTerminalOpenSocketEffect()
+    }
+    set {effect = .terminalOpenSocket(newValue)}
+  }
+
+  public var terminalCloseSocket: PBTerminalCloseSocketEffect {
+    get {
+      if case .terminalCloseSocket(let v)? = effect {return v}
+      return PBTerminalCloseSocketEffect()
+    }
+    set {effect = .terminalCloseSocket(newValue)}
+  }
+
+  public var terminalDeliverOutput: PBTerminalDeliverOutputEffect {
+    get {
+      if case .terminalDeliverOutput(let v)? = effect {return v}
+      return PBTerminalDeliverOutputEffect()
+    }
+    set {effect = .terminalDeliverOutput(newValue)}
+  }
+
+  public var terminalStateChanged: PBTerminalStateChangedEffect {
+    get {
+      if case .terminalStateChanged(let v)? = effect {return v}
+      return PBTerminalStateChangedEffect()
+    }
+    set {effect = .terminalStateChanged(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Effect: Equatable, Sendable {
+    case openStream(PBCoreOpenStreamEffect)
+    case closeStream(PBCoreCloseStreamEffect)
+    case dispatchCommand(PBCoreDispatchCommandEffect)
+    case cancelDispatch(PBCoreCancelDispatchEffect)
+    case relayRpc(PBRelayRpcEffect)
+    case relayRpcCancel(PBRelayRpcCancelEffect)
+    case pushRpcResult(PBPushRpcResultEffect)
+    case watchedSessions(PBWatchedSessionsEffect)
+    case scheduleMachinePoll(PBScheduleMachinePollEffect)
+    case prepareCleanupSession(PBPrepareCleanupSessionEffect)
+    case directPreference(PBDirectPreferenceEffect)
+    case directSignalSend(PBCoreDirectSignalSendEffect)
+    case directPcCreate(PBCoreDirectPcCreateEffect)
+    case directPcDescribe(PBCoreDirectPcDescribeEffect)
+    case directPcSetRemote(PBCoreDirectPcSetRemoteEffect)
+    case directPcAddCandidates(PBCoreDirectPcAddCandidatesEffect)
+    case directPcConfirm(PBCoreDirectPcConfirmEffect)
+    case directPcClose(PBCoreDirectPcCloseEffect)
+    case directPcSendProbe(PBCoreDirectPcSendProbeEffect)
+    case directDcReadStats(PBCoreDirectDcReadStatsEffect)
+    case directRetryNowResult(PBCoreDirectRetryNowResultEffect)
+    case terminalReopen(PBCoreTerminalReopenEffect)
+    case terminalHistorySendRequest(PBCoreTerminalHistorySendRequestEffect)
+    case terminalHistoryUpdated(PBCoreTerminalHistoryUpdatedEffect)
+    case terminalDirectSend(PBCoreTerminalDirectSendEffect)
+    case terminalOpenSocket(PBTerminalOpenSocketEffect)
+    case terminalCloseSocket(PBTerminalCloseSocketEffect)
+    case terminalDeliverOutput(PBTerminalDeliverOutputEffect)
+    case terminalStateChanged(PBTerminalStateChangedEffect)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreSecurityEffect: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var effect: PBCoreSecurityEffect.OneOf_Effect? = nil
+
   public var securityKeySign: PBSecurityKeySignEffect {
     get {
       if case .securityKeySign(let v)? = effect {return v}
@@ -4964,80 +5288,6 @@ public struct PBCoreEffect: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Effect: Equatable, Sendable {
-    case render(PBCoreRenderEffect)
-    case openStream(PBCoreOpenStreamEffect)
-    case closeStream(PBCoreCloseStreamEffect)
-    case scheduleTimer(PBCoreScheduleTimerEffect)
-    case cancelTimer(PBCoreCancelTimerEffect)
-    case cacheRead(PBCoreCacheReadEffect)
-    case cacheWrite(PBCoreCacheWriteEffect)
-    case cacheDelete(PBCoreCacheDeleteEffect)
-    case dispatchCommand(PBCoreDispatchCommandEffect)
-    case saveHomeScope(PBCoreSaveHomeScopeEffect)
-    case navigate(PBCoreNavigateEffect)
-    case requestEntropy(PBCoreRequestEntropyEffect)
-    case cancelDispatch(PBCoreCancelDispatchEffect)
-    /// Unified relay byte-pipe effects (20-29 reserved for P2-5).
-    case relayRpc(PBRelayRpcEffect)
-    case relayRpcCancel(PBRelayRpcCancelEffect)
-    case pushRpcResult(PBPushRpcResultEffect)
-    case sessionImageLoaded(PBSessionImageLoadedEffect)
-    case terminalOpenSocket(PBTerminalOpenSocketEffect)
-    case terminalCloseSocket(PBTerminalCloseSocketEffect)
-    case terminalDeliverOutput(PBTerminalDeliverOutputEffect)
-    case terminalStateChanged(PBTerminalStateChangedEffect)
-    case scheduleMachinePoll(PBScheduleMachinePollEffect)
-    case directPreference(PBDirectPreferenceEffect)
-    case renameClient(PBRenameClientEffect)
-    case checkUpdates(PBCheckUpdatesEffect)
-    case persistClientPrefs(PBPersistClientPrefsEffect)
-    case prepareCleanupSession(PBPrepareCleanupSessionEffect)
-    case usageCacheWrite(PBCoreUsageCacheWriteEffect)
-    /// P2-4 housekeeping & cache gates (77-79, 89; 80-88 used by drafts/attachments).
-    case watchedSessions(PBWatchedSessionsEffect)
-    case usageCacheRequest(PBUsageCacheRequestEffect)
-    case syncPushSubscription(PBSyncPushSubscriptionEffect)
-    case draftStorageList(PBDraftStorageListEffect)
-    case draftStorageRead(PBDraftStorageReadEffect)
-    case draftStorageWrite(PBDraftStorageWriteEffect)
-    case draftStorageDelete(PBDraftStorageDeleteEffect)
-    case draftStorageClearAll(PBDraftStorageClearAllEffect)
-    case attachmentPrepareImage(PBAttachmentPrepareImageEffect)
-    case attachmentHashFile(PBAttachmentHashFileEffect)
-    case attachmentReadChunk(PBAttachmentReadChunkEffect)
-    case attachmentReleaseLocal(PBAttachmentReleaseLocalEffect)
-    case scheduleWriteCache(PBScheduleWriteCacheEffect)
-    case sessionRestoreComposer(PBSessionRestoreComposerEffect)
-    case sharedFileScanLocal(PBSharedFileScanLocalEffect)
-    case sharedFileInspectDisk(PBSharedFileInspectDiskEffect)
-    case sharedFileWriteChunk(PBSharedFileWriteChunkEffect)
-    case sharedFileVerifyAndCommit(PBSharedFileVerifyAndCommitEffect)
-    case sharedFileDeletePartial(PBSharedFileDeletePartialEffect)
-    case sharedFileDeleteLocal(PBSharedFileDeleteLocalEffect)
-    case sharedFileDeleteSession(PBSharedFileDeleteSessionEffect)
-    case sharedFileClearAll(PBSharedFileClearAllEffect)
-    case sharedFileCompleted(PBSharedFileCompletedEffect)
-    case scheduleReadCache(PBScheduleReadCacheEffect)
-    case scheduleDeleteCache(PBScheduleDeleteCacheEffect)
-    case scheduleLoadSeen(PBScheduleLoadSeenEffect)
-    case scheduleSaveSeen(PBScheduleSaveSeenEffect)
-    case scheduleDismissNotifications(PBScheduleDismissNotificationsEffect)
-    case scheduleNavigate(PBScheduleNavigateEffect)
-    case directSignalSend(PBCoreDirectSignalSendEffect)
-    case directPcCreate(PBCoreDirectPcCreateEffect)
-    case directPcDescribe(PBCoreDirectPcDescribeEffect)
-    case directPcSetRemote(PBCoreDirectPcSetRemoteEffect)
-    case directPcAddCandidates(PBCoreDirectPcAddCandidatesEffect)
-    case directPcConfirm(PBCoreDirectPcConfirmEffect)
-    case directPcClose(PBCoreDirectPcCloseEffect)
-    case directDcReadStats(PBCoreDirectDcReadStatsEffect)
-    case terminalReopen(PBCoreTerminalReopenEffect)
-    case directRetryNowResult(PBCoreDirectRetryNowResultEffect)
-    case terminalHistorySendRequest(PBCoreTerminalHistorySendRequestEffect)
-    case terminalHistoryUpdated(PBCoreTerminalHistoryUpdatedEffect)
-    case directPcSendProbe(PBCoreDirectPcSendProbeEffect)
-    case terminalDirectSend(PBCoreTerminalDirectSendEffect)
-    /// Security engine (130-159 reserved for security).
     case securityKeySign(PBSecurityKeySignEffect)
     case securityKeyAgree(PBSecurityKeyAgreeEffect)
     case securityCryptoBatch(PBSecurityCryptoBatchEffect)
@@ -5055,6 +5305,67 @@ public struct PBCoreEffect: Sendable {
     case accountRuntimeChanged(PBAccountRuntimeChangedEffect)
     case dismissUpgradeNotice(PBDismissUpgradeNoticeEffect)
     case persistLastServer(PBPersistLastServerEffect)
+
+  }
+
+  public init() {}
+}
+
+public struct PBCoreEffect: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var domain: PBCoreEffect.OneOf_Domain? = nil
+
+  public var lifecycle: PBCoreLifecycleEffect {
+    get {
+      if case .lifecycle(let v)? = domain {return v}
+      return PBCoreLifecycleEffect()
+    }
+    set {domain = .lifecycle(newValue)}
+  }
+
+  public var storage: PBCoreStorageEffect {
+    get {
+      if case .storage(let v)? = domain {return v}
+      return PBCoreStorageEffect()
+    }
+    set {domain = .storage(newValue)}
+  }
+
+  public var media: PBCoreMediaEffect {
+    get {
+      if case .media(let v)? = domain {return v}
+      return PBCoreMediaEffect()
+    }
+    set {domain = .media(newValue)}
+  }
+
+  public var transport: PBCoreTransportEffect {
+    get {
+      if case .transport(let v)? = domain {return v}
+      return PBCoreTransportEffect()
+    }
+    set {domain = .transport(newValue)}
+  }
+
+  public var security: PBCoreSecurityEffect {
+    get {
+      if case .security(let v)? = domain {return v}
+      return PBCoreSecurityEffect()
+    }
+    set {domain = .security(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Domain: Equatable, Sendable {
+    case lifecycle(PBCoreLifecycleEffect)
+    case storage(PBCoreStorageEffect)
+    case media(PBCoreMediaEffect)
+    case transport(PBCoreTransportEffect)
+    case security(PBCoreSecurityEffect)
 
   }
 
@@ -7527,16 +7838,4394 @@ extension PBCoreNewSessionSubmitAction: SwiftProtobuf.Message, SwiftProtobuf._Me
   }
 }
 
+extension PBCoreLifecycleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LifecycleEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}clock_updated\0\u{3}entropy_provided\0\u{3}sync_lifecycle\0\u{3}network_changed\0\u{3}timer_fired\0\u{3}cache_bootstrap_loaded\0\u{3}cache_events_loaded\0\u{3}locale_changed\0\u{3}resolve_notification_tap\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreLocalCalendar?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .clockUpdated(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .clockUpdated(v)
+        }
+      }()
+      case 2: try {
+        var v: PBCoreEntropyProvided?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .entropyProvided(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .entropyProvided(v)
+        }
+      }()
+      case 3: try {
+        var v: PBCoreSyncLifecycleAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .syncLifecycle(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .syncLifecycle(v)
+        }
+      }()
+      case 4: try {
+        var v: PBCoreNetworkChangedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .networkChanged(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .networkChanged(v)
+        }
+      }()
+      case 5: try {
+        var v: PBCoreTimerFiredEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .timerFired(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .timerFired(v)
+        }
+      }()
+      case 6: try {
+        var v: PBCoreCacheBootstrapLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .cacheBootstrapLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .cacheBootstrapLoaded(v)
+        }
+      }()
+      case 7: try {
+        var v: PBCoreCacheEventsLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .cacheEventsLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .cacheEventsLoaded(v)
+        }
+      }()
+      case 8: try {
+        var v: PBCoreLocaleChangedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .localeChanged(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .localeChanged(v)
+        }
+      }()
+      case 9: try {
+        var v: PBResolveNotificationTapAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .resolveNotificationTap(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .resolveNotificationTap(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .clockUpdated?: try {
+      guard case .clockUpdated(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .entropyProvided?: try {
+      guard case .entropyProvided(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .syncLifecycle?: try {
+      guard case .syncLifecycle(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .networkChanged?: try {
+      guard case .networkChanged(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .timerFired?: try {
+      guard case .timerFired(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .cacheBootstrapLoaded?: try {
+      guard case .cacheBootstrapLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .cacheEventsLoaded?: try {
+      guard case .cacheEventsLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .localeChanged?: try {
+      guard case .localeChanged(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .resolveNotificationTap?: try {
+      guard case .resolveNotificationTap(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreLifecycleEvent, rhs: PBCoreLifecycleEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".NavigationEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{3}home_resolve_approval\0\u{3}home_edit_approval_deny\0\u{3}home_answer_question\0\u{3}home_retry_attention\0\u{3}home_abandon_attention\0\u{3}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreHomeSetScopeAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeSetScope(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeSetScope(v)
+        }
+      }()
+      case 2: try {
+        var v: PBCoreHomeSetFilterAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeSetFilter(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeSetFilter(v)
+        }
+      }()
+      case 3: try {
+        var v: PBCoreHomeLoadMoreEndedAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeLoadMoreEnded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeLoadMoreEnded(v)
+        }
+      }()
+      case 4: try {
+        var v: PBCoreHomeRetryLoadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeRetryLoad(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeRetryLoad(v)
+        }
+      }()
+      case 5: try {
+        var v: PBCoreHomeSelectSessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeSelectSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeSelectSession(v)
+        }
+      }()
+      case 6: try {
+        var v: PBCoreHomeResolveApprovalAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeResolveApproval(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeResolveApproval(v)
+        }
+      }()
+      case 7: try {
+        var v: PBCoreHomeEditApprovalDenyAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeEditApprovalDeny(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeEditApprovalDeny(v)
+        }
+      }()
+      case 8: try {
+        var v: PBCoreHomeAnswerQuestionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeAnswerQuestion(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeAnswerQuestion(v)
+        }
+      }()
+      case 9: try {
+        var v: PBCoreHomeRetryAttentionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeRetryAttention(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeRetryAttention(v)
+        }
+      }()
+      case 10: try {
+        var v: PBCoreHomeAbandonAttentionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .homeAbandonAttention(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .homeAbandonAttention(v)
+        }
+      }()
+      case 11: try {
+        var v: PBCoreProjectSetSearchAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectSetSearch(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectSetSearch(v)
+        }
+      }()
+      case 12: try {
+        var v: PBCoreProjectKeyAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectTogglePin(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectTogglePin(v)
+        }
+      }()
+      case 13: try {
+        var v: PBCoreProjectKeyAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectToggleHide(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectToggleHide(v)
+        }
+      }()
+      case 14: try {
+        var v: PBCoreProjectAddAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectAdd(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectAdd(v)
+        }
+      }()
+      case 15: try {
+        var v: PBCoreProjectKeyAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectLoadMoreEnded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectLoadMoreEnded(v)
+        }
+      }()
+      case 16: try {
+        var v: PBCoreDirPickerOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectOpenDirPicker(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectOpenDirPicker(v)
+        }
+      }()
+      case 17: try {
+        var v: PBCoreDirNavigateAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectDirNavigate(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectDirNavigate(v)
+        }
+      }()
+      case 18: try {
+        var v: PBCoreDirPickerCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .projectCloseDirPicker(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .projectCloseDirPicker(v)
+        }
+      }()
+      case 19: try {
+        var v: PBCoreNewSessionOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionOpen(v)
+        }
+      }()
+      case 20: try {
+        var v: PBCoreNewSessionCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionClose(v)
+        }
+      }()
+      case 21: try {
+        var v: PBCoreNewSessionSelectProjectAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionSelectProject(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionSelectProject(v)
+        }
+      }()
+      case 22: try {
+        var v: PBCoreNewSessionSelectMachineAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionSelectMachine(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionSelectMachine(v)
+        }
+      }()
+      case 23: try {
+        var v: PBCoreNewSessionSelectAgentAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionSelectAgent(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionSelectAgent(v)
+        }
+      }()
+      case 24: try {
+        var v: PBCoreNewSessionSelectModelAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionSelectModel(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionSelectModel(v)
+        }
+      }()
+      case 25: try {
+        var v: PBCoreNewSessionProjectAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionRetryModels(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionRetryModels(v)
+        }
+      }()
+      case 26: try {
+        var v: PBCoreNewSessionProjectAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionRetrySaveConfig(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionRetrySaveConfig(v)
+        }
+      }()
+      case 27: try {
+        var v: PBCoreNewSessionSubmitAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionSubmit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionSubmit(v)
+        }
+      }()
+      case 28: try {
+        var v: PBCoreNewSessionProjectAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .newSessionAbandonStart(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .newSessionAbandonStart(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .homeSetScope?: try {
+      guard case .homeSetScope(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .homeSetFilter?: try {
+      guard case .homeSetFilter(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .homeLoadMoreEnded?: try {
+      guard case .homeLoadMoreEnded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .homeRetryLoad?: try {
+      guard case .homeRetryLoad(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .homeSelectSession?: try {
+      guard case .homeSelectSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .homeResolveApproval?: try {
+      guard case .homeResolveApproval(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .homeEditApprovalDeny?: try {
+      guard case .homeEditApprovalDeny(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .homeAnswerQuestion?: try {
+      guard case .homeAnswerQuestion(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .homeRetryAttention?: try {
+      guard case .homeRetryAttention(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .homeAbandonAttention?: try {
+      guard case .homeAbandonAttention(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .projectSetSearch?: try {
+      guard case .projectSetSearch(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .projectTogglePin?: try {
+      guard case .projectTogglePin(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .projectToggleHide?: try {
+      guard case .projectToggleHide(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .projectAdd?: try {
+      guard case .projectAdd(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .projectLoadMoreEnded?: try {
+      guard case .projectLoadMoreEnded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .projectOpenDirPicker?: try {
+      guard case .projectOpenDirPicker(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .projectDirNavigate?: try {
+      guard case .projectDirNavigate(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .projectCloseDirPicker?: try {
+      guard case .projectCloseDirPicker(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .newSessionOpen?: try {
+      guard case .newSessionOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .newSessionClose?: try {
+      guard case .newSessionClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .newSessionSelectProject?: try {
+      guard case .newSessionSelectProject(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .newSessionSelectMachine?: try {
+      guard case .newSessionSelectMachine(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .newSessionSelectAgent?: try {
+      guard case .newSessionSelectAgent(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .newSessionSelectModel?: try {
+      guard case .newSessionSelectModel(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .newSessionRetryModels?: try {
+      guard case .newSessionRetryModels(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .newSessionRetrySaveConfig?: try {
+      guard case .newSessionRetrySaveConfig(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .newSessionSubmit?: try {
+      guard case .newSessionSubmit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .newSessionAbandonStart?: try {
+      guard case .newSessionAbandonStart(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreNavigationEvent, rhs: PBCoreNavigationEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{3}fetch_session\0\u{3}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_edit_approval_deny\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreSessionWatchEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionWatch(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionWatch(v)
+        }
+      }()
+      case 2: try {
+        var v: PBCoreFetchSessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .fetchSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .fetchSession(v)
+        }
+      }()
+      case 3: try {
+        var v: PBSessionSlotAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionAbandonCommand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionAbandonCommand(v)
+        }
+      }()
+      case 4: try {
+        var v: PBSessionOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionOpen(v)
+        }
+      }()
+      case 5: try {
+        var v: PBSessionQuestionStepAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionSetQuestionIndex(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionSetQuestionIndex(v)
+        }
+      }()
+      case 6: try {
+        var v: PBSessionRefreshHistoryAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionLoadEarlier(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionLoadEarlier(v)
+        }
+      }()
+      case 7: try {
+        var v: PBSessionTrayItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionCancelTrayItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionCancelTrayItem(v)
+        }
+      }()
+      case 8: try {
+        var v: PBSessionTrayItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionIgnoreTrayItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionIgnoreTrayItem(v)
+        }
+      }()
+      case 9: try {
+        var v: PBSessionTrayItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionPromoteTrayItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionPromoteTrayItem(v)
+        }
+      }()
+      case 10: try {
+        var v: PBSessionTrayItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionRestoreTrayItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionRestoreTrayItem(v)
+        }
+      }()
+      case 11: try {
+        var v: PBSessionTrayItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionRetryTrayItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionRetryTrayItem(v)
+        }
+      }()
+      case 12: try {
+        var v: PBSessionTrayItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionResumeTrayItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionResumeTrayItem(v)
+        }
+      }()
+      case 13: try {
+        var v: PBSessionTraySessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionCancelAllPaused(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionCancelAllPaused(v)
+        }
+      }()
+      case 14: try {
+        var v: PBSessionTraySessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionUndoCancel(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionUndoCancel(v)
+        }
+      }()
+      case 15: try {
+        var v: PBSessionRetryLoadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionRetryLoad(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionRetryLoad(v)
+        }
+      }()
+      case 16: try {
+        var v: PBSessionImageViewerOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionImageViewerOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionImageViewerOpen(v)
+        }
+      }()
+      case 17: try {
+        var v: PBSessionImageViewerNavigateAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionImageViewerNavigate(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionImageViewerNavigate(v)
+        }
+      }()
+      case 18: try {
+        var v: PBSessionImageViewerCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionImageViewerClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionImageViewerClose(v)
+        }
+      }()
+      case 19: try {
+        var v: PBSessionEditApprovalDenyAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionEditApprovalDeny(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionEditApprovalDeny(v)
+        }
+      }()
+      case 20: try {
+        var v: PBSessionResolveApprovalAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionResolveApproval(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionResolveApproval(v)
+        }
+      }()
+      case 21: try {
+        var v: PBSessionToggleQuestionOptionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionToggleQuestionOption(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionToggleQuestionOption(v)
+        }
+      }()
+      case 22: try {
+        var v: PBSessionAnswerQuestionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionAnswerQuestion(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionAnswerQuestion(v)
+        }
+      }()
+      case 23: try {
+        var v: PBSessionAnswerPlanAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionAnswerPlan(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionAnswerPlan(v)
+        }
+      }()
+      case 24: try {
+        var v: PBSessionSimpleCommandAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionSimpleCommand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionSimpleCommand(v)
+        }
+      }()
+      case 25: try {
+        var v: PBSessionRenameAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionRename(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionRename(v)
+        }
+      }()
+      case 26: try {
+        var v: PBSessionSetApprovalModeAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionSetApprovalMode(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionSetApprovalMode(v)
+        }
+      }()
+      case 27: try {
+        var v: PBSessionSetModelAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionSetModel(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionSetModel(v)
+        }
+      }()
+      case 28: try {
+        var v: PBSessionRetryCommandAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionRetryCommand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionRetryCommand(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .sessionWatch?: try {
+      guard case .sessionWatch(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .fetchSession?: try {
+      guard case .fetchSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .sessionAbandonCommand?: try {
+      guard case .sessionAbandonCommand(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .sessionOpen?: try {
+      guard case .sessionOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .sessionSetQuestionIndex?: try {
+      guard case .sessionSetQuestionIndex(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .sessionLoadEarlier?: try {
+      guard case .sessionLoadEarlier(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .sessionCancelTrayItem?: try {
+      guard case .sessionCancelTrayItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .sessionIgnoreTrayItem?: try {
+      guard case .sessionIgnoreTrayItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .sessionPromoteTrayItem?: try {
+      guard case .sessionPromoteTrayItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .sessionRestoreTrayItem?: try {
+      guard case .sessionRestoreTrayItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .sessionRetryTrayItem?: try {
+      guard case .sessionRetryTrayItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .sessionResumeTrayItem?: try {
+      guard case .sessionResumeTrayItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .sessionCancelAllPaused?: try {
+      guard case .sessionCancelAllPaused(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .sessionUndoCancel?: try {
+      guard case .sessionUndoCancel(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .sessionRetryLoad?: try {
+      guard case .sessionRetryLoad(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .sessionImageViewerOpen?: try {
+      guard case .sessionImageViewerOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .sessionImageViewerNavigate?: try {
+      guard case .sessionImageViewerNavigate(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .sessionImageViewerClose?: try {
+      guard case .sessionImageViewerClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .sessionEditApprovalDeny?: try {
+      guard case .sessionEditApprovalDeny(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .sessionResolveApproval?: try {
+      guard case .sessionResolveApproval(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .sessionToggleQuestionOption?: try {
+      guard case .sessionToggleQuestionOption(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .sessionAnswerQuestion?: try {
+      guard case .sessionAnswerQuestion(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .sessionAnswerPlan?: try {
+      guard case .sessionAnswerPlan(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .sessionSimpleCommand?: try {
+      guard case .sessionSimpleCommand(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .sessionRename?: try {
+      guard case .sessionRename(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .sessionSetApprovalMode?: try {
+      guard case .sessionSetApprovalMode(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .sessionSetModel?: try {
+      guard case .sessionSetModel(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .sessionRetryCommand?: try {
+      guard case .sessionRetryCommand(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreSessionEvent, rhs: PBCoreSessionEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MediaEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{3}shared_file_set_visible_session\0\u{3}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{3}draft_dismiss_notice\0\u{3}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBSessionFetchImageAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sessionFetchImage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sessionFetchImage(v)
+        }
+      }()
+      case 2: try {
+        var v: PBSharedFileConfigEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileConfig(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileConfig(v)
+        }
+      }()
+      case 3: try {
+        var v: PBSharedFileLocalScannedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileLocalScanned(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileLocalScanned(v)
+        }
+      }()
+      case 4: try {
+        var v: PBSharedFileStartDownloadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileStartDownload(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileStartDownload(v)
+        }
+      }()
+      case 5: try {
+        var v: PBSharedFilePauseDownloadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFilePauseDownload(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFilePauseDownload(v)
+        }
+      }()
+      case 6: try {
+        var v: PBSharedFileCancelDownloadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileCancelDownload(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileCancelDownload(v)
+        }
+      }()
+      case 7: try {
+        var v: PBSharedFileDeleteLocalAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileDeleteLocal(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileDeleteLocal(v)
+        }
+      }()
+      case 8: try {
+        var v: PBSharedFileSetVisibleSessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileSetVisibleSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileSetVisibleSession(v)
+        }
+      }()
+      case 9: try {
+        var v: PBSharedFileForgetSessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileForgetSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileForgetSession(v)
+        }
+      }()
+      case 10: try {
+        var v: PBSharedFileDurationProbedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileDurationProbed(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileDurationProbed(v)
+        }
+      }()
+      case 11: try {
+        var v: PBSharedFileLocalMissingEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileLocalMissing(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileLocalMissing(v)
+        }
+      }()
+      case 12: try {
+        var v: PBSharedFileClearAllAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileClearAll(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileClearAll(v)
+        }
+      }()
+      case 13: try {
+        var v: PBSharedFileDiskInspectedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileDiskInspected(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileDiskInspected(v)
+        }
+      }()
+      case 14: try {
+        var v: PBSharedFileWriteChunkResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileWriteChunkResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileWriteChunkResult(v)
+        }
+      }()
+      case 15: try {
+        var v: PBSharedFileVerifyAndCommitResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .sharedFileVerifyAndCommitResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .sharedFileVerifyAndCommitResult(v)
+        }
+      }()
+      case 16: try {
+        var v: PBAttachmentConfigEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .attachmentConfig(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .attachmentConfig(v)
+        }
+      }()
+      case 17: try {
+        var v: PBDraftStorageListedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftStorageListed(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftStorageListed(v)
+        }
+      }()
+      case 18: try {
+        var v: PBDraftStorageReadResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftStorageReadResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftStorageReadResult(v)
+        }
+      }()
+      case 19: try {
+        var v: PBDraftStorageWriteResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftStorageWriteResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftStorageWriteResult(v)
+        }
+      }()
+      case 20: try {
+        var v: PBDraftOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftOpen(v)
+        }
+      }()
+      case 21: try {
+        var v: PBDraftSetTextAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftSetText(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftSetText(v)
+        }
+      }()
+      case 22: try {
+        var v: PBDraftSetTargetMachineAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftSetTargetMachine(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftSetTargetMachine(v)
+        }
+      }()
+      case 23: try {
+        var v: PBDraftReserveSlotsAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftReserveSlots(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftReserveSlots(v)
+        }
+      }()
+      case 24: try {
+        var v: PBDraftReleaseSlotsAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftReleaseSlots(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftReleaseSlots(v)
+        }
+      }()
+      case 25: try {
+        var v: PBDraftAddItemsAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftAddItems(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftAddItems(v)
+        }
+      }()
+      case 26: try {
+        var v: PBDraftRemoveItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftRemoveItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftRemoveItem(v)
+        }
+      }()
+      case 27: try {
+        var v: PBDraftRetryItemAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftRetryItem(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftRetryItem(v)
+        }
+      }()
+      case 28: try {
+        var v: PBDraftSetOriginalAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftSetOriginal(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftSetOriginal(v)
+        }
+      }()
+      case 29: try {
+        var v: PBDraftClearAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftClear(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftClear(v)
+        }
+      }()
+      case 30: try {
+        var v: PBDraftForgetSessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftForgetSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftForgetSession(v)
+        }
+      }()
+      case 31: try {
+        var v: PBDraftClearAllAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftClearAll(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftClearAll(v)
+        }
+      }()
+      case 32: try {
+        var v: PBDraftDismissNoticeAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftDismissNotice(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftDismissNotice(v)
+        }
+      }()
+      case 33: try {
+        var v: PBAttachmentPauseUploadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .attachmentPauseUpload(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .attachmentPauseUpload(v)
+        }
+      }()
+      case 34: try {
+        var v: PBAttachmentResumeUploadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .attachmentResumeUpload(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .attachmentResumeUpload(v)
+        }
+      }()
+      case 35: try {
+        var v: PBAttachmentPrepareImageResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .attachmentPrepareImageResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .attachmentPrepareImageResult(v)
+        }
+      }()
+      case 36: try {
+        var v: PBAttachmentHashFileResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .attachmentHashFileResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .attachmentHashFileResult(v)
+        }
+      }()
+      case 37: try {
+        var v: PBAttachmentReadChunkResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .attachmentReadChunkResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .attachmentReadChunkResult(v)
+        }
+      }()
+      case 38: try {
+        var v: PBDraftSendSessionAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftSendSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftSendSession(v)
+        }
+      }()
+      case 39: try {
+        var v: PBDraftPutBackInputAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftPutBackInput(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftPutBackInput(v)
+        }
+      }()
+      case 40: try {
+        var v: PBDraftImageViewerOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftImageViewerOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftImageViewerOpen(v)
+        }
+      }()
+      case 41: try {
+        var v: PBDraftImageViewerNavigateAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftImageViewerNavigate(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftImageViewerNavigate(v)
+        }
+      }()
+      case 42: try {
+        var v: PBDraftImageViewerCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftImageViewerClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftImageViewerClose(v)
+        }
+      }()
+      case 43: try {
+        var v: PBDraftAppendTextAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .draftAppendText(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .draftAppendText(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .sessionFetchImage?: try {
+      guard case .sessionFetchImage(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .sharedFileConfig?: try {
+      guard case .sharedFileConfig(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .sharedFileLocalScanned?: try {
+      guard case .sharedFileLocalScanned(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .sharedFileStartDownload?: try {
+      guard case .sharedFileStartDownload(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .sharedFilePauseDownload?: try {
+      guard case .sharedFilePauseDownload(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .sharedFileCancelDownload?: try {
+      guard case .sharedFileCancelDownload(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .sharedFileDeleteLocal?: try {
+      guard case .sharedFileDeleteLocal(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .sharedFileSetVisibleSession?: try {
+      guard case .sharedFileSetVisibleSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .sharedFileForgetSession?: try {
+      guard case .sharedFileForgetSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .sharedFileDurationProbed?: try {
+      guard case .sharedFileDurationProbed(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .sharedFileLocalMissing?: try {
+      guard case .sharedFileLocalMissing(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .sharedFileClearAll?: try {
+      guard case .sharedFileClearAll(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .sharedFileDiskInspected?: try {
+      guard case .sharedFileDiskInspected(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .sharedFileWriteChunkResult?: try {
+      guard case .sharedFileWriteChunkResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .sharedFileVerifyAndCommitResult?: try {
+      guard case .sharedFileVerifyAndCommitResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .attachmentConfig?: try {
+      guard case .attachmentConfig(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .draftStorageListed?: try {
+      guard case .draftStorageListed(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .draftStorageReadResult?: try {
+      guard case .draftStorageReadResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .draftStorageWriteResult?: try {
+      guard case .draftStorageWriteResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .draftOpen?: try {
+      guard case .draftOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .draftSetText?: try {
+      guard case .draftSetText(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .draftSetTargetMachine?: try {
+      guard case .draftSetTargetMachine(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .draftReserveSlots?: try {
+      guard case .draftReserveSlots(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .draftReleaseSlots?: try {
+      guard case .draftReleaseSlots(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .draftAddItems?: try {
+      guard case .draftAddItems(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .draftRemoveItem?: try {
+      guard case .draftRemoveItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .draftRetryItem?: try {
+      guard case .draftRetryItem(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .draftSetOriginal?: try {
+      guard case .draftSetOriginal(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .draftClear?: try {
+      guard case .draftClear(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .draftForgetSession?: try {
+      guard case .draftForgetSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .draftClearAll?: try {
+      guard case .draftClearAll(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .draftDismissNotice?: try {
+      guard case .draftDismissNotice(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+    }()
+    case .attachmentPauseUpload?: try {
+      guard case .attachmentPauseUpload(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case .attachmentResumeUpload?: try {
+      guard case .attachmentResumeUpload(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .attachmentPrepareImageResult?: try {
+      guard case .attachmentPrepareImageResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
+    case .attachmentHashFileResult?: try {
+      guard case .attachmentHashFileResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
+    }()
+    case .attachmentReadChunkResult?: try {
+      guard case .attachmentReadChunkResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
+    }()
+    case .draftSendSession?: try {
+      guard case .draftSendSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
+    }()
+    case .draftPutBackInput?: try {
+      guard case .draftPutBackInput(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
+    }()
+    case .draftImageViewerOpen?: try {
+      guard case .draftImageViewerOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
+    }()
+    case .draftImageViewerNavigate?: try {
+      guard case .draftImageViewerNavigate(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+    }()
+    case .draftImageViewerClose?: try {
+      guard case .draftImageViewerClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
+    }()
+    case .draftAppendText?: try {
+      guard case .draftAppendText(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreMediaEvent, rhs: PBCoreMediaEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ScheduleEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{3}schedule_set_visible_session\0\u{3}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{3}schedule_rename\0\u{3}schedule_set_notify\0\u{3}schedule_update_message\0\u{3}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBScheduleCacheLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleCacheLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleCacheLoaded(v)
+        }
+      }()
+      case 2: try {
+        var v: PBScheduleCacheWrittenEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleCacheWritten(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleCacheWritten(v)
+        }
+      }()
+      case 3: try {
+        var v: PBScheduleSeenLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleSeenLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleSeenLoaded(v)
+        }
+      }()
+      case 4: try {
+        var v: PBScheduleLocalContextEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleLocalContext(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleLocalContext(v)
+        }
+      }()
+      case 5: try {
+        var v: PBScheduleStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleRefresh(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleRefresh(v)
+        }
+      }()
+      case 6: try {
+        var v: PBScheduleStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleSetVisibleSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleSetVisibleSession(v)
+        }
+      }()
+      case 7: try {
+        var v: PBScheduleBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleListOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleListOpen(v)
+        }
+      }()
+      case 8: try {
+        var v: PBScheduleTaskRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleSelectTask(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleSelectTask(v)
+        }
+      }()
+      case 9: try {
+        var v: PBScheduleBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleToggleEnded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleToggleEnded(v)
+        }
+      }()
+      case 10: try {
+        var v: PBScheduleMarkReadAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleMarkRead(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleMarkRead(v)
+        }
+      }()
+      case 11: try {
+        var v: PBScheduleTaskBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleMarkUnread(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleMarkUnread(v)
+        }
+      }()
+      case 12: try {
+        var v: PBScheduleTaskRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailOpen(v)
+        }
+      }()
+      case 13: try {
+        var v: PBScheduleTaskRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailHide(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailHide(v)
+        }
+      }()
+      case 14: try {
+        var v: PBScheduleTaskRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailClose(v)
+        }
+      }()
+      case 15: try {
+        var v: PBScheduleTaskRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailShowLatestResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailShowLatestResult(v)
+        }
+      }()
+      case 16: try {
+        var v: PBScheduleTaskStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailToggleQuietGroup(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailToggleQuietGroup(v)
+        }
+      }()
+      case 17: try {
+        var v: PBScheduleTaskBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailShowAllRuns(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailShowAllRuns(v)
+        }
+      }()
+      case 18: try {
+        var v: PBScheduleTaskStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleDetailOpenRun(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleDetailOpenRun(v)
+        }
+      }()
+      case 19: try {
+        var v: PBScheduleOperateAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleOperate(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleOperate(v)
+        }
+      }()
+      case 20: try {
+        var v: PBScheduleTaskStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleRename(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleRename(v)
+        }
+      }()
+      case 21: try {
+        var v: PBScheduleTaskBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleSetNotify(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleSetNotify(v)
+        }
+      }()
+      case 22: try {
+        var v: PBScheduleTaskStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleUpdateMessage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleUpdateMessage(v)
+        }
+      }()
+      case 23: try {
+        var v: PBScheduleMutationRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleAbandonMutation(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleAbandonMutation(v)
+        }
+      }()
+      case 24: try {
+        var v: PBScheduleMutationRef?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleRetryMutation(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleRetryMutation(v)
+        }
+      }()
+      case 25: try {
+        var v: PBScheduleFormOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormOpen(v)
+        }
+      }()
+      case 26: try {
+        var v: PBScheduleFormBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormClose(v)
+        }
+      }()
+      case 27: try {
+        var v: PBScheduleFormStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSetMessage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSetMessage(v)
+        }
+      }()
+      case 28: try {
+        var v: PBScheduleFormStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSetTitle(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSetTitle(v)
+        }
+      }()
+      case 29: try {
+        var v: PBScheduleFormBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSetNotify(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSetNotify(v)
+        }
+      }()
+      case 30: try {
+        var v: PBScheduleFormSelectProjectAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSelectProject(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSelectProject(v)
+        }
+      }()
+      case 31: try {
+        var v: PBScheduleFormStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSelectMachine(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSelectMachine(v)
+        }
+      }()
+      case 32: try {
+        var v: PBScheduleFormSelectAgentAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSelectAgent(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSelectAgent(v)
+        }
+      }()
+      case 33: try {
+        var v: PBScheduleFormSelectModelAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSelectModel(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSelectModel(v)
+        }
+      }()
+      case 34: try {
+        var v: PBScheduleFormUpdateTimingAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormUpdateTiming(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormUpdateTiming(v)
+        }
+      }()
+      case 35: try {
+        var v: PBScheduleFormBoolAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormSubmit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormSubmit(v)
+        }
+      }()
+      case 36: try {
+        var v: PBScheduleFormStringAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .scheduleFormRetryModels(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .scheduleFormRetryModels(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .scheduleCacheLoaded?: try {
+      guard case .scheduleCacheLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .scheduleCacheWritten?: try {
+      guard case .scheduleCacheWritten(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .scheduleSeenLoaded?: try {
+      guard case .scheduleSeenLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .scheduleLocalContext?: try {
+      guard case .scheduleLocalContext(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .scheduleRefresh?: try {
+      guard case .scheduleRefresh(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .scheduleSetVisibleSession?: try {
+      guard case .scheduleSetVisibleSession(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .scheduleListOpen?: try {
+      guard case .scheduleListOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .scheduleSelectTask?: try {
+      guard case .scheduleSelectTask(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .scheduleToggleEnded?: try {
+      guard case .scheduleToggleEnded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .scheduleMarkRead?: try {
+      guard case .scheduleMarkRead(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .scheduleMarkUnread?: try {
+      guard case .scheduleMarkUnread(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .scheduleDetailOpen?: try {
+      guard case .scheduleDetailOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .scheduleDetailHide?: try {
+      guard case .scheduleDetailHide(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .scheduleDetailClose?: try {
+      guard case .scheduleDetailClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .scheduleDetailShowLatestResult?: try {
+      guard case .scheduleDetailShowLatestResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .scheduleDetailToggleQuietGroup?: try {
+      guard case .scheduleDetailToggleQuietGroup(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .scheduleDetailShowAllRuns?: try {
+      guard case .scheduleDetailShowAllRuns(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .scheduleDetailOpenRun?: try {
+      guard case .scheduleDetailOpenRun(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .scheduleOperate?: try {
+      guard case .scheduleOperate(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .scheduleRename?: try {
+      guard case .scheduleRename(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .scheduleSetNotify?: try {
+      guard case .scheduleSetNotify(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .scheduleUpdateMessage?: try {
+      guard case .scheduleUpdateMessage(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .scheduleAbandonMutation?: try {
+      guard case .scheduleAbandonMutation(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .scheduleRetryMutation?: try {
+      guard case .scheduleRetryMutation(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .scheduleFormOpen?: try {
+      guard case .scheduleFormOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .scheduleFormClose?: try {
+      guard case .scheduleFormClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .scheduleFormSetMessage?: try {
+      guard case .scheduleFormSetMessage(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .scheduleFormSetTitle?: try {
+      guard case .scheduleFormSetTitle(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .scheduleFormSetNotify?: try {
+      guard case .scheduleFormSetNotify(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .scheduleFormSelectProject?: try {
+      guard case .scheduleFormSelectProject(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .scheduleFormSelectMachine?: try {
+      guard case .scheduleFormSelectMachine(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .scheduleFormSelectAgent?: try {
+      guard case .scheduleFormSelectAgent(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+    }()
+    case .scheduleFormSelectModel?: try {
+      guard case .scheduleFormSelectModel(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case .scheduleFormUpdateTiming?: try {
+      guard case .scheduleFormUpdateTiming(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .scheduleFormSubmit?: try {
+      guard case .scheduleFormSubmit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
+    case .scheduleFormRetryModels?: try {
+      guard case .scheduleFormRetryModels(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreScheduleEvent, rhs: PBCoreScheduleEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SettingsEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{3}conn_check_status\0\u{3}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBMachineStatusWatchEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineStatusWatch(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineStatusWatch(v)
+        }
+      }()
+      case 2: try {
+        var v: PBMachineStatusRetryEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineStatusRetry(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineStatusRetry(v)
+        }
+      }()
+      case 3: try {
+        var v: PBMachineStatusTabEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineStatusTab(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineStatusTab(v)
+        }
+      }()
+      case 4: try {
+        var v: PBMachineStatusScrubEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineStatusScrub(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineStatusScrub(v)
+        }
+      }()
+      case 5: try {
+        var v: PBMachineStatusCleanupEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineStatusCleanup(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineStatusCleanup(v)
+        }
+      }()
+      case 6: try {
+        var v: PBMachineStatusPollTickEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineStatusPollTick(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineStatusPollTick(v)
+        }
+      }()
+      case 7: try {
+        var v: PBMachineSettingsOpenEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineSettingsOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineSettingsOpen(v)
+        }
+      }()
+      case 8: try {
+        var v: PBMachineSettingsSelectAgentEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .machineSettingsSelectAgent(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .machineSettingsSelectAgent(v)
+        }
+      }()
+      case 9: try {
+        var v: PBUpdateMachineAgentDefaultsEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .updateMachineAgentDefaults(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .updateMachineAgentDefaults(v)
+        }
+      }()
+      case 10: try {
+        var v: PBUpdateMachineDaemonSettingsEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .updateMachineDaemonSettings(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .updateMachineDaemonSettings(v)
+        }
+      }()
+      case 11: try {
+        var v: PBUpdateDirectPreferenceEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .updateDirectPreference(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .updateDirectPreference(v)
+        }
+      }()
+      case 12: try {
+        var v: PBToggleMachineAgentEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .toggleMachineAgent(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .toggleMachineAgent(v)
+        }
+      }()
+      case 13: try {
+        var v: PBCoreUsageScreenOpenEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageScreenOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageScreenOpen(v)
+        }
+      }()
+      case 14: try {
+        var v: PBCoreUsageScreenRetryEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageScreenRetry(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageScreenRetry(v)
+        }
+      }()
+      case 15: try {
+        var v: PBCoreUsageCacheLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageCacheLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageCacheLoaded(v)
+        }
+      }()
+      case 16: try {
+        var v: PBCoreUsageScreenSelectSortEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageScreenSelectSort(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageScreenSelectSort(v)
+        }
+      }()
+      case 17: try {
+        var v: PBCoreUsageScreenSelectSeriesEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageScreenSelectSeries(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageScreenSelectSeries(v)
+        }
+      }()
+      case 18: try {
+        var v: PBCoreUsageScreenScrubEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageScreenScrub(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageScreenScrub(v)
+        }
+      }()
+      case 19: try {
+        var v: PBCoreUsageCacheWrittenEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .usageCacheWritten(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .usageCacheWritten(v)
+        }
+      }()
+      case 20: try {
+        var v: PBConnCheckStartEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .connCheckStart(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .connCheckStart(v)
+        }
+      }()
+      case 21: try {
+        var v: PBConnCheckStopEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .connCheckStop(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .connCheckStop(v)
+        }
+      }()
+      case 22: try {
+        var v: PBConnCheckStatusEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .connCheckStatus(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .connCheckStatus(v)
+        }
+      }()
+      case 23: try {
+        var v: PBUpdateClientNameEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .updateClientName(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .updateClientName(v)
+        }
+      }()
+      case 24: try {
+        var v: PBSetNotificationPrefEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .setNotificationPref(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .setNotificationPref(v)
+        }
+      }()
+      case 25: try {
+        var v: PBSetAppearancePrefEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .setAppearancePref(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .setAppearancePref(v)
+        }
+      }()
+      case 26: try {
+        var v: PBClientUpdateStateEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .clientUpdateState(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .clientUpdateState(v)
+        }
+      }()
+      case 27: try {
+        var v: PBCheckForUpdatesEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .checkForUpdates(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .checkForUpdates(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .machineStatusWatch?: try {
+      guard case .machineStatusWatch(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .machineStatusRetry?: try {
+      guard case .machineStatusRetry(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .machineStatusTab?: try {
+      guard case .machineStatusTab(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .machineStatusScrub?: try {
+      guard case .machineStatusScrub(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .machineStatusCleanup?: try {
+      guard case .machineStatusCleanup(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .machineStatusPollTick?: try {
+      guard case .machineStatusPollTick(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .machineSettingsOpen?: try {
+      guard case .machineSettingsOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .machineSettingsSelectAgent?: try {
+      guard case .machineSettingsSelectAgent(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .updateMachineAgentDefaults?: try {
+      guard case .updateMachineAgentDefaults(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .updateMachineDaemonSettings?: try {
+      guard case .updateMachineDaemonSettings(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .updateDirectPreference?: try {
+      guard case .updateDirectPreference(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .toggleMachineAgent?: try {
+      guard case .toggleMachineAgent(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .usageScreenOpen?: try {
+      guard case .usageScreenOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .usageScreenRetry?: try {
+      guard case .usageScreenRetry(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .usageCacheLoaded?: try {
+      guard case .usageCacheLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .usageScreenSelectSort?: try {
+      guard case .usageScreenSelectSort(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .usageScreenSelectSeries?: try {
+      guard case .usageScreenSelectSeries(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .usageScreenScrub?: try {
+      guard case .usageScreenScrub(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .usageCacheWritten?: try {
+      guard case .usageCacheWritten(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .connCheckStart?: try {
+      guard case .connCheckStart(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .connCheckStop?: try {
+      guard case .connCheckStop(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .connCheckStatus?: try {
+      guard case .connCheckStatus(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .updateClientName?: try {
+      guard case .updateClientName(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .setNotificationPref?: try {
+      guard case .setNotificationPref(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .setAppearancePref?: try {
+      guard case .setAppearancePref(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .clientUpdateState?: try {
+      guard case .clientUpdateState(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .checkForUpdates?: try {
+      guard case .checkForUpdates(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreSettingsEvent, rhs: PBCoreSettingsEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".TransportEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{3}direct_events_received\0\u{3}direct_signal_received\0\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreStreamReadyEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .streamReady(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .streamReady(v)
+        }
+      }()
+      case 2: try {
+        var v: PBCoreStreamClosedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .streamClosed(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .streamClosed(v)
+        }
+      }()
+      case 3: try {
+        var v: PBStreamRawFrameEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .streamRawFrame(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .streamRawFrame(v)
+        }
+      }()
+      case 4: try {
+        var v: PBCoreCommandOutcomeEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .commandOutcome(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .commandOutcome(v)
+        }
+      }()
+      case 5: try {
+        var v: PBRelayRpcResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .relayRpcResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .relayRpcResult(v)
+        }
+      }()
+      case 6: try {
+        var v: PBRefreshDevicesAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .refreshDevices(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .refreshDevices(v)
+        }
+      }()
+      case 7: try {
+        var v: PBPushRpcAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .pushRpc(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .pushRpc(v)
+        }
+      }()
+      case 8: try {
+        var v: PBCoreTransportConfigEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .transportConfig(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .transportConfig(v)
+        }
+      }()
+      case 9: try {
+        var v: PBCoreDirectPreferencesLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPreferencesLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPreferencesLoaded(v)
+        }
+      }()
+      case 10: try {
+        var v: PBCoreDirectEventsReceivedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directEventsReceived(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directEventsReceived(v)
+        }
+      }()
+      case 11: try {
+        var v: PBCoreDirectSignalReceivedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directSignalReceived(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directSignalReceived(v)
+        }
+      }()
+      case 12: try {
+        var v: PBCoreDirectSignalDeliveryEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directSignalDelivery(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directSignalDelivery(v)
+        }
+      }()
+      case 13: try {
+        var v: PBCoreDirectPcCreatedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcCreated(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcCreated(v)
+        }
+      }()
+      case 14: try {
+        var v: PBCoreDirectPcDescriptionEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcDescription(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcDescription(v)
+        }
+      }()
+      case 15: try {
+        var v: PBCoreDirectPcRemoteSetEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcRemoteSet(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcRemoteSet(v)
+        }
+      }()
+      case 16: try {
+        var v: PBCoreDirectPcCandidatesAddedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcCandidatesAdded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcCandidatesAdded(v)
+        }
+      }()
+      case 17: try {
+        var v: PBCoreDirectPcLocalCandidateEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcLocalCandidate(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcLocalCandidate(v)
+        }
+      }()
+      case 18: try {
+        var v: PBCoreDirectPcStateEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcState(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcState(v)
+        }
+      }()
+      case 19: try {
+        var v: PBCoreDirectPcStunErrorEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcStunError(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcStunError(v)
+        }
+      }()
+      case 20: try {
+        var v: PBCoreDirectPcClosedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcClosed(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcClosed(v)
+        }
+      }()
+      case 21: try {
+        var v: PBCoreDirectPcProbeReceivedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directPcProbeReceived(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directPcProbeReceived(v)
+        }
+      }()
+      case 22: try {
+        var v: PBCoreDirectDcStateEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directDcState(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directDcState(v)
+        }
+      }()
+      case 23: try {
+        var v: PBCoreDirectDcStatsEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directDcStats(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directDcStats(v)
+        }
+      }()
+      case 24: try {
+        var v: PBCoreDirectRetryNowAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directRetryNow(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directRetryNow(v)
+        }
+      }()
+      case 25: try {
+        var v: PBCoreDirectRefreshDiagnosticsAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directRefreshDiagnostics(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directRefreshDiagnostics(v)
+        }
+      }()
+      case 26: try {
+        var v: PBCoreTerminalStreamEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalStream(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalStream(v)
+        }
+      }()
+      case 27: try {
+        var v: PBCoreTerminalHistoryEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalHistory(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalHistory(v)
+        }
+      }()
+      case 28: try {
+        var v: PBTerminalOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalOpen(v)
+        }
+      }()
+      case 29: try {
+        var v: PBTerminalCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalClose(v)
+        }
+      }()
+      case 30: try {
+        var v: PBTerminalSocketEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalSocket(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalSocket(v)
+        }
+      }()
+      case 31: try {
+        var v: PBTerminalInboundBytesEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalInboundBytes(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalInboundBytes(v)
+        }
+      }()
+      case 32: try {
+        var v: PBTerminalInputAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalInput(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalInput(v)
+        }
+      }()
+      case 33: try {
+        var v: PBTerminalConfirmRebuildAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .terminalConfirmRebuild(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .terminalConfirmRebuild(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .streamReady?: try {
+      guard case .streamReady(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .streamClosed?: try {
+      guard case .streamClosed(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .streamRawFrame?: try {
+      guard case .streamRawFrame(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .commandOutcome?: try {
+      guard case .commandOutcome(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .relayRpcResult?: try {
+      guard case .relayRpcResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .refreshDevices?: try {
+      guard case .refreshDevices(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .pushRpc?: try {
+      guard case .pushRpc(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .transportConfig?: try {
+      guard case .transportConfig(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .directPreferencesLoaded?: try {
+      guard case .directPreferencesLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .directEventsReceived?: try {
+      guard case .directEventsReceived(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .directSignalReceived?: try {
+      guard case .directSignalReceived(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .directSignalDelivery?: try {
+      guard case .directSignalDelivery(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .directPcCreated?: try {
+      guard case .directPcCreated(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .directPcDescription?: try {
+      guard case .directPcDescription(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .directPcRemoteSet?: try {
+      guard case .directPcRemoteSet(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .directPcCandidatesAdded?: try {
+      guard case .directPcCandidatesAdded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .directPcLocalCandidate?: try {
+      guard case .directPcLocalCandidate(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .directPcState?: try {
+      guard case .directPcState(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .directPcStunError?: try {
+      guard case .directPcStunError(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .directPcClosed?: try {
+      guard case .directPcClosed(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .directPcProbeReceived?: try {
+      guard case .directPcProbeReceived(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .directDcState?: try {
+      guard case .directDcState(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .directDcStats?: try {
+      guard case .directDcStats(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .directRetryNow?: try {
+      guard case .directRetryNow(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .directRefreshDiagnostics?: try {
+      guard case .directRefreshDiagnostics(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .terminalStream?: try {
+      guard case .terminalStream(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .terminalHistory?: try {
+      guard case .terminalHistory(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .terminalOpen?: try {
+      guard case .terminalOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .terminalClose?: try {
+      guard case .terminalClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .terminalSocket?: try {
+      guard case .terminalSocket(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .terminalInboundBytes?: try {
+      guard case .terminalInboundBytes(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .terminalInput?: try {
+      guard case .terminalInput(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+    }()
+    case .terminalConfirmRebuild?: try {
+      guard case .terminalConfirmRebuild(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreTransportEvent, rhs: PBCoreTransportEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreSecurityEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SecurityEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}security_config\0\u{3}security_key_signed\0\u{3}security_key_agreed\0\u{3}security_crypto_batch_done\0\u{3}seed_demo_world\0\u{3}security_key_generated\0\u{3}security_key_encapsulated\0\u{3}security_storage_result\0\u{3}security_foreground\0\u{3}security_action\0\u{3}security_open_notify\0\u{3}client_init\0\u{3}storage_persist_result\0\u{3}push_unregistered\0\u{3}account_caches_cleared\0\u{3}app_root_retry_bootstrap\0\u{3}app_root_verify_pending_op\0\u{3}app_root_dismiss_upgrade_notice\0\u{3}onboarding_set_mode\0\u{3}onboarding_create_edit\0\u{3}onboarding_create_submit\0\u{3}onboarding_join_edit\0\u{3}onboarding_join_submit\0\u{3}onboarding_join_confirm_sas\0\u{3}onboarding_join_cancel\0\u{3}onboarding_join_banner_action\0\u{3}onboarding_recovery_edit\0\u{3}onboarding_recovery_action\0\u{3}add_device_open\0\u{3}add_device_close\0\u{3}add_device_action\0\u{3}account_security_open\0\u{3}account_security_action\0\u{3}account_security_close\0\u{3}handoff_action\0\u{3}external_logout\0\u{3}exit_request\0\u{3}exit_confirm\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBSecurityConfigEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityConfig(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityConfig(v)
+        }
+      }()
+      case 2: try {
+        var v: PBSecurityKeySignedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityKeySigned(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityKeySigned(v)
+        }
+      }()
+      case 3: try {
+        var v: PBSecurityKeyAgreedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityKeyAgreed(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityKeyAgreed(v)
+        }
+      }()
+      case 4: try {
+        var v: PBSecurityCryptoBatchDoneEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityCryptoBatchDone(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityCryptoBatchDone(v)
+        }
+      }()
+      case 5: try {
+        var v: PBSeedDemoWorldEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .seedDemoWorld(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .seedDemoWorld(v)
+        }
+      }()
+      case 6: try {
+        var v: PBSecurityKeyGeneratedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityKeyGenerated(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityKeyGenerated(v)
+        }
+      }()
+      case 7: try {
+        var v: PBSecurityKeyEncapsulatedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityKeyEncapsulated(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityKeyEncapsulated(v)
+        }
+      }()
+      case 8: try {
+        var v: PBSecurityStorageResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityStorageResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityStorageResult(v)
+        }
+      }()
+      case 9: try {
+        var v: PBSecurityForegroundEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityForeground(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityForeground(v)
+        }
+      }()
+      case 10: try {
+        var v: PBSecurityWorkflowActionEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityAction(v)
+        }
+      }()
+      case 11: try {
+        var v: PBSecurityOpenNotifyEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .securityOpenNotify(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .securityOpenNotify(v)
+        }
+      }()
+      case 12: try {
+        var v: PBClientInitEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .clientInit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .clientInit(v)
+        }
+      }()
+      case 13: try {
+        var v: PBStoragePersistResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .storagePersistResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .storagePersistResult(v)
+        }
+      }()
+      case 14: try {
+        var v: PBPushUnregisteredEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .pushUnregistered(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .pushUnregistered(v)
+        }
+      }()
+      case 15: try {
+        var v: PBAccountCachesClearedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .accountCachesCleared(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .accountCachesCleared(v)
+        }
+      }()
+      case 16: try {
+        var v: PBAppRootRetryBootstrapAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .appRootRetryBootstrap(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .appRootRetryBootstrap(v)
+        }
+      }()
+      case 17: try {
+        var v: PBAppRootVerifyPendingOpAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .appRootVerifyPendingOp(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .appRootVerifyPendingOp(v)
+        }
+      }()
+      case 18: try {
+        var v: PBAppRootDismissUpgradeNoticeAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .appRootDismissUpgradeNotice(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .appRootDismissUpgradeNotice(v)
+        }
+      }()
+      case 19: try {
+        var v: PBOnboardingSetModeAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingSetMode(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingSetMode(v)
+        }
+      }()
+      case 20: try {
+        var v: PBOnboardingCreateEditAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingCreateEdit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingCreateEdit(v)
+        }
+      }()
+      case 21: try {
+        var v: PBOnboardingCreateSubmitAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingCreateSubmit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingCreateSubmit(v)
+        }
+      }()
+      case 22: try {
+        var v: PBOnboardingJoinEditAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingJoinEdit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingJoinEdit(v)
+        }
+      }()
+      case 23: try {
+        var v: PBOnboardingJoinSubmitAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingJoinSubmit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingJoinSubmit(v)
+        }
+      }()
+      case 24: try {
+        var v: PBOnboardingJoinConfirmSasAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingJoinConfirmSas(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingJoinConfirmSas(v)
+        }
+      }()
+      case 25: try {
+        var v: PBOnboardingJoinCancelAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingJoinCancel(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingJoinCancel(v)
+        }
+      }()
+      case 26: try {
+        var v: PBOnboardingJoinBannerAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingJoinBannerAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingJoinBannerAction(v)
+        }
+      }()
+      case 27: try {
+        var v: PBOnboardingRecoveryEditAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingRecoveryEdit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingRecoveryEdit(v)
+        }
+      }()
+      case 28: try {
+        var v: PBOnboardingRecoveryAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .onboardingRecoveryAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .onboardingRecoveryAction(v)
+        }
+      }()
+      case 29: try {
+        var v: PBAddDeviceOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .addDeviceOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .addDeviceOpen(v)
+        }
+      }()
+      case 30: try {
+        var v: PBAddDeviceCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .addDeviceClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .addDeviceClose(v)
+        }
+      }()
+      case 31: try {
+        var v: PBAddDeviceAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .addDeviceAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .addDeviceAction(v)
+        }
+      }()
+      case 32: try {
+        var v: PBAccountSecurityOpenAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .accountSecurityOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .accountSecurityOpen(v)
+        }
+      }()
+      case 33: try {
+        var v: PBAccountSecurityAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .accountSecurityAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .accountSecurityAction(v)
+        }
+      }()
+      case 34: try {
+        var v: PBAccountSecurityCloseAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .accountSecurityClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .accountSecurityClose(v)
+        }
+      }()
+      case 35: try {
+        var v: PBHandoffAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .handoffAction(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .handoffAction(v)
+        }
+      }()
+      case 36: try {
+        var v: PBExternalLogoutEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .externalLogout(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .externalLogout(v)
+        }
+      }()
+      case 37: try {
+        var v: PBExitRequestAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .exitRequest(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .exitRequest(v)
+        }
+      }()
+      case 38: try {
+        var v: PBExitConfirmAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .exitConfirm(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .exitConfirm(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.event {
+    case .securityConfig?: try {
+      guard case .securityConfig(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .securityKeySigned?: try {
+      guard case .securityKeySigned(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .securityKeyAgreed?: try {
+      guard case .securityKeyAgreed(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .securityCryptoBatchDone?: try {
+      guard case .securityCryptoBatchDone(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .seedDemoWorld?: try {
+      guard case .seedDemoWorld(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .securityKeyGenerated?: try {
+      guard case .securityKeyGenerated(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .securityKeyEncapsulated?: try {
+      guard case .securityKeyEncapsulated(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .securityStorageResult?: try {
+      guard case .securityStorageResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .securityForeground?: try {
+      guard case .securityForeground(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .securityAction?: try {
+      guard case .securityAction(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .securityOpenNotify?: try {
+      guard case .securityOpenNotify(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .clientInit?: try {
+      guard case .clientInit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .storagePersistResult?: try {
+      guard case .storagePersistResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .pushUnregistered?: try {
+      guard case .pushUnregistered(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .accountCachesCleared?: try {
+      guard case .accountCachesCleared(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .appRootRetryBootstrap?: try {
+      guard case .appRootRetryBootstrap(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .appRootVerifyPendingOp?: try {
+      guard case .appRootVerifyPendingOp(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .appRootDismissUpgradeNotice?: try {
+      guard case .appRootDismissUpgradeNotice(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .onboardingSetMode?: try {
+      guard case .onboardingSetMode(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .onboardingCreateEdit?: try {
+      guard case .onboardingCreateEdit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .onboardingCreateSubmit?: try {
+      guard case .onboardingCreateSubmit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .onboardingJoinEdit?: try {
+      guard case .onboardingJoinEdit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .onboardingJoinSubmit?: try {
+      guard case .onboardingJoinSubmit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .onboardingJoinConfirmSas?: try {
+      guard case .onboardingJoinConfirmSas(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .onboardingJoinCancel?: try {
+      guard case .onboardingJoinCancel(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .onboardingJoinBannerAction?: try {
+      guard case .onboardingJoinBannerAction(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .onboardingRecoveryEdit?: try {
+      guard case .onboardingRecoveryEdit(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .onboardingRecoveryAction?: try {
+      guard case .onboardingRecoveryAction(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .addDeviceOpen?: try {
+      guard case .addDeviceOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .addDeviceClose?: try {
+      guard case .addDeviceClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .addDeviceAction?: try {
+      guard case .addDeviceAction(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .accountSecurityOpen?: try {
+      guard case .accountSecurityOpen(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+    }()
+    case .accountSecurityAction?: try {
+      guard case .accountSecurityAction(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case .accountSecurityClose?: try {
+      guard case .accountSecurityClose(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .handoffAction?: try {
+      guard case .handoffAction(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
+    }()
+    case .externalLogout?: try {
+      guard case .externalLogout(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
+    }()
+    case .exitRequest?: try {
+      guard case .exitRequest(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
+    }()
+    case .exitConfirm?: try {
+      guard case .exitConfirm(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreSecurityEvent, rhs: PBCoreSecurityEvent) -> Bool {
+    if lhs.event != rhs.event {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCoreEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}clock_updated\0\u{3}entropy_provided\0\u{3}sync_lifecycle\0\u{3}network_changed\0\u{3}timer_fired\0\u{3}cache_bootstrap_loaded\0\u{3}cache_events_loaded\0\u{4}\u{2}locale_changed\0\u{3}stream_ready\0\u{3}stream_closed\0\u{4}\u{9}command_outcome\0\u{3}session_watch\0\u{4}\u{3}fetch_session\0\u{4}\u{3}direct_events_received\0\u{4}\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{3}home_resolve_approval\0\u{3}home_edit_approval_deny\0\u{3}home_answer_question\0\u{3}home_retry_attention\0\u{3}home_abandon_attention\0\u{3}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{4}\u{3}new_session_open\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{4}\u{2}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0\u{4}'now_ms\0\u{3}mono_ms\0\u{3}random_ids\0\u{3}unit_floats\0\u{4}d\u{1}session_abandon_command\0\u{3}session_open\0\u{4}\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{4}\u{2}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{3}shared_file_set_visible_session\0\u{3}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{4}\u{7}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{3}draft_dismiss_notice\0\u{3}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0\u{4}\u{3}session_edit_approval_deny\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{4}\u{15}schedule_cache_loaded\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{3}schedule_set_visible_session\0\u{4}\u{6}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{4}\u{6}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{4}\u{4}schedule_operate\0\u{3}schedule_rename\0\u{3}schedule_set_notify\0\u{3}schedule_update_message\0\u{3}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{4}\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{4}\u{5}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{4}\u{2}toggle_machine_agent\0\u{4}\u{4}update_client_name\0\u{4}\u{5}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}conn_check_status\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{4}\u{5}resolve_notification_tap\0\u{3}new_session_close\0\u{3}schedule_cache_written\0\u{3}usage_cache_written\0\u{4}\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{3}transport_config\0\u{4}\u{2}direct_signal_received\0\u{3}direct_signal_delivery\0\u{4}\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{4}\u{3}terminal_stream\0\u{3}direct_preferences_loaded\0\u{3}terminal_history\0\u{3}direct_pc_probe_received\0\u{4}\u{8}relay_rpc_result\0\u{3}stream_raw_frame\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}session_fetch_image\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{4}\u{9}security_config\0\u{4}\u{2}security_key_signed\0\u{3}security_key_agreed\0\u{4}\u{3}security_crypto_batch_done\0\u{4}\u{2}seed_demo_world\0\u{3}security_key_generated\0\u{3}security_key_encapsulated\0\u{3}security_storage_result\0\u{4}\u{2}security_foreground\0\u{3}security_action\0\u{3}security_open_notify\0\u{4}\u{5}client_init\0\u{3}storage_persist_result\0\u{3}push_unregistered\0\u{3}account_caches_cleared\0\u{3}app_root_retry_bootstrap\0\u{3}app_root_verify_pending_op\0\u{3}app_root_dismiss_upgrade_notice\0\u{3}onboarding_set_mode\0\u{3}onboarding_create_edit\0\u{3}onboarding_create_submit\0\u{3}onboarding_join_edit\0\u{3}onboarding_join_submit\0\u{3}onboarding_join_confirm_sas\0\u{3}onboarding_join_cancel\0\u{3}onboarding_join_banner_action\0\u{3}onboarding_recovery_edit\0\u{3}onboarding_recovery_action\0\u{4}\u{3}add_device_open\0\u{3}add_device_close\0\u{3}add_device_action\0\u{4}\u{2}account_security_open\0\u{3}account_security_action\0\u{3}account_security_close\0\u{3}handoff_action\0\u{3}external_logout\0\u{3}exit_request\0\u{3}exit_confirm\0\u{b}token_result\0\u{b}stream_frame\0\u{b}lists_fetched\0\u{b}sessions_page_fetched\0\u{b}session_by_id_fetched\0\u{b}events_page_fetched\0\u{b}account_prefs_fetched\0\u{b}account_prefs_put_result\0\u{b}devices_fetched\0\u{b}session_pin\0\u{b}retry_session_events\0\u{b}session_schedule_hints\0\u{b}new_session_set_prompt\0\u{b}session_submit_command\0\u{b}run_machine_command\0\u{b}cancel_machine_command\0\u{b}shared_file_local_state\0\u{b}ping_machine\0\u{b}cancel_ping_machine\0\u{b}direct_bulk_transfer_begin\0\u{b}direct_bulk_transfer_done\0\u{b}terminal_direct_open\0\u{b}terminal_direct_close\0\u{b}terminal_direct_leg\0\u{b}terminal_direct_input\0\u{b}terminal_direct_output\0\u{b}terminal_direct_confirm_rebuild\0\u{b}relay_pipe_config\0\u{b}security_op_request\0\u{b}security_rpc_result\0\u{c}\u{8}\u{1}\u{c}\u{c}\u{8}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{1a}\u{1}\u{c}7\u{1}\u{c}H\u{3}\u{1}\u{c}K\u{3}\u{1}\u{c}L\u{3}\u{1}\u{c}X\u{3}\u{1}\u{c}J\u{6}\u{1}\u{c}K\u{6}\u{1}\u{c}b\u{6}\u{1}\u{c}c\u{6}\u{1}\u{c}h\u{6}\u{7}\u{c}I\u{7}\u{1}\u{c}N\u{7}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}now_ms\0\u{3}random_ids\0\u{3}unit_floats\0\u{3}mono_ms\0\u{2}\u{6}lifecycle\0\u{1}navigation\0\u{1}session\0\u{1}media\0\u{1}schedules\0\u{1}settings\0\u{1}transport\0\u{1}security\0")
 
   fileprivate class _StorageClass {
-    var _event: PBCoreEvent.OneOf_Event?
     var _nowMs: Int64 = 0
-    var _monoMs: Int64 = 0
     var _randomIds: [String] = []
     var _unitFloats: [Double] = []
+    var _monoMs: Int64 = 0
+    var _domain: PBCoreEvent.OneOf_Domain?
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7547,11 +12236,11 @@ extension PBCoreEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
     private init() {}
 
     init(copying source: _StorageClass) {
-      _event = source._event
       _nowMs = source._nowMs
-      _monoMs = source._monoMs
       _randomIds = source._randomIds
       _unitFloats = source._unitFloats
+      _monoMs = source._monoMs
+      _domain = source._domain
     }
   }
 
@@ -7570,3154 +12259,112 @@ extension PBCoreEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try {
-          var v: PBCoreLocalCalendar?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .clockUpdated(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .clockUpdated(v)
-          }
-        }()
-        case 2: try {
-          var v: PBCoreEntropyProvided?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .entropyProvided(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .entropyProvided(v)
-          }
-        }()
-        case 3: try {
-          var v: PBCoreSyncLifecycleAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .syncLifecycle(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .syncLifecycle(v)
-          }
-        }()
-        case 4: try {
-          var v: PBCoreNetworkChangedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .networkChanged(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .networkChanged(v)
-          }
-        }()
-        case 5: try {
-          var v: PBCoreTimerFiredEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .timerFired(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .timerFired(v)
-          }
-        }()
-        case 6: try {
-          var v: PBCoreCacheBootstrapLoadedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .cacheBootstrapLoaded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .cacheBootstrapLoaded(v)
-          }
-        }()
-        case 7: try {
-          var v: PBCoreCacheEventsLoadedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .cacheEventsLoaded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .cacheEventsLoaded(v)
-          }
-        }()
-        case 9: try {
-          var v: PBCoreLocaleChangedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .localeChanged(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .localeChanged(v)
-          }
-        }()
+        case 1: try { try decoder.decodeSingularInt64Field(value: &_storage._nowMs) }()
+        case 2: try { try decoder.decodeRepeatedStringField(value: &_storage._randomIds) }()
+        case 3: try { try decoder.decodeRepeatedDoubleField(value: &_storage._unitFloats) }()
+        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._monoMs) }()
         case 10: try {
-          var v: PBCoreStreamReadyEvent?
+          var v: PBCoreLifecycleEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .streamReady(let m) = current {v = m}
+            if case .lifecycle(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .streamReady(v)
+            _storage._domain = .lifecycle(v)
           }
         }()
         case 11: try {
-          var v: PBCoreStreamClosedEvent?
+          var v: PBCoreNavigationEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .streamClosed(let m) = current {v = m}
+            if case .navigation(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .streamClosed(v)
+            _storage._domain = .navigation(v)
           }
         }()
-        case 20: try {
-          var v: PBCoreCommandOutcomeEvent?
+        case 12: try {
+          var v: PBCoreSessionEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .commandOutcome(let m) = current {v = m}
+            if case .session(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .commandOutcome(v)
+            _storage._domain = .session(v)
           }
         }()
-        case 21: try {
-          var v: PBCoreSessionWatchEvent?
+        case 13: try {
+          var v: PBCoreMediaEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .sessionWatch(let m) = current {v = m}
+            if case .media(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionWatch(v)
+            _storage._domain = .media(v)
           }
         }()
-        case 24: try {
-          var v: PBCoreFetchSessionAction?
+        case 14: try {
+          var v: PBCoreScheduleEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .fetchSession(let m) = current {v = m}
+            if case .schedules(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .fetchSession(v)
+            _storage._domain = .schedules(v)
           }
         }()
-        case 27: try {
-          var v: PBCoreDirectEventsReceivedEvent?
+        case 15: try {
+          var v: PBCoreSettingsEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .directEventsReceived(let m) = current {v = m}
+            if case .settings(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directEventsReceived(v)
+            _storage._domain = .settings(v)
           }
         }()
-        case 30: try {
-          var v: PBCoreHomeSetScopeAction?
+        case 16: try {
+          var v: PBCoreTransportEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .homeSetScope(let m) = current {v = m}
+            if case .transport(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeSetScope(v)
+            _storage._domain = .transport(v)
           }
         }()
-        case 31: try {
-          var v: PBCoreHomeSetFilterAction?
+        case 17: try {
+          var v: PBCoreSecurityEvent?
           var hadOneofValue = false
-          if let current = _storage._event {
+          if let current = _storage._domain {
             hadOneofValue = true
-            if case .homeSetFilter(let m) = current {v = m}
+            if case .security(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeSetFilter(v)
-          }
-        }()
-        case 32: try {
-          var v: PBCoreHomeLoadMoreEndedAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeLoadMoreEnded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeLoadMoreEnded(v)
-          }
-        }()
-        case 33: try {
-          var v: PBCoreHomeRetryLoadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeRetryLoad(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeRetryLoad(v)
-          }
-        }()
-        case 34: try {
-          var v: PBCoreHomeSelectSessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeSelectSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeSelectSession(v)
-          }
-        }()
-        case 35: try {
-          var v: PBCoreHomeResolveApprovalAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeResolveApproval(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeResolveApproval(v)
-          }
-        }()
-        case 36: try {
-          var v: PBCoreHomeEditApprovalDenyAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeEditApprovalDeny(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeEditApprovalDeny(v)
-          }
-        }()
-        case 37: try {
-          var v: PBCoreHomeAnswerQuestionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeAnswerQuestion(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeAnswerQuestion(v)
-          }
-        }()
-        case 38: try {
-          var v: PBCoreHomeRetryAttentionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeRetryAttention(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeRetryAttention(v)
-          }
-        }()
-        case 39: try {
-          var v: PBCoreHomeAbandonAttentionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .homeAbandonAttention(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .homeAbandonAttention(v)
-          }
-        }()
-        case 40: try {
-          var v: PBCoreProjectSetSearchAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectSetSearch(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectSetSearch(v)
-          }
-        }()
-        case 41: try {
-          var v: PBCoreProjectKeyAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectTogglePin(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectTogglePin(v)
-          }
-        }()
-        case 42: try {
-          var v: PBCoreProjectKeyAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectToggleHide(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectToggleHide(v)
-          }
-        }()
-        case 43: try {
-          var v: PBCoreProjectAddAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectAdd(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectAdd(v)
-          }
-        }()
-        case 44: try {
-          var v: PBCoreProjectKeyAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectLoadMoreEnded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectLoadMoreEnded(v)
-          }
-        }()
-        case 45: try {
-          var v: PBCoreDirPickerOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectOpenDirPicker(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectOpenDirPicker(v)
-          }
-        }()
-        case 46: try {
-          var v: PBCoreDirNavigateAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectDirNavigate(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectDirNavigate(v)
-          }
-        }()
-        case 47: try {
-          var v: PBCoreDirPickerCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .projectCloseDirPicker(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .projectCloseDirPicker(v)
-          }
-        }()
-        case 50: try {
-          var v: PBCoreNewSessionOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionOpen(v)
-          }
-        }()
-        case 51: try {
-          var v: PBCoreNewSessionSelectProjectAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionSelectProject(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionSelectProject(v)
-          }
-        }()
-        case 52: try {
-          var v: PBCoreNewSessionSelectMachineAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionSelectMachine(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionSelectMachine(v)
-          }
-        }()
-        case 53: try {
-          var v: PBCoreNewSessionSelectAgentAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionSelectAgent(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionSelectAgent(v)
-          }
-        }()
-        case 54: try {
-          var v: PBCoreNewSessionSelectModelAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionSelectModel(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionSelectModel(v)
-          }
-        }()
-        case 56: try {
-          var v: PBCoreNewSessionProjectAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionRetryModels(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionRetryModels(v)
-          }
-        }()
-        case 57: try {
-          var v: PBCoreNewSessionProjectAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionRetrySaveConfig(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionRetrySaveConfig(v)
-          }
-        }()
-        case 58: try {
-          var v: PBCoreNewSessionSubmitAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionSubmit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionSubmit(v)
-          }
-        }()
-        case 59: try {
-          var v: PBCoreNewSessionProjectAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionAbandonStart(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionAbandonStart(v)
-          }
-        }()
-        case 98: try { try decoder.decodeSingularInt64Field(value: &_storage._nowMs) }()
-        case 99: try { try decoder.decodeSingularInt64Field(value: &_storage._monoMs) }()
-        case 100: try { try decoder.decodeRepeatedStringField(value: &_storage._randomIds) }()
-        case 101: try { try decoder.decodeRepeatedDoubleField(value: &_storage._unitFloats) }()
-        case 201: try {
-          var v: PBSessionSlotAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionAbandonCommand(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionAbandonCommand(v)
-          }
-        }()
-        case 202: try {
-          var v: PBSessionOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionOpen(v)
-          }
-        }()
-        case 205: try {
-          var v: PBSessionQuestionStepAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionSetQuestionIndex(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionSetQuestionIndex(v)
-          }
-        }()
-        case 206: try {
-          var v: PBSessionRefreshHistoryAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionLoadEarlier(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionLoadEarlier(v)
-          }
-        }()
-        case 207: try {
-          var v: PBSessionTrayItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionCancelTrayItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionCancelTrayItem(v)
-          }
-        }()
-        case 208: try {
-          var v: PBSessionTrayItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionIgnoreTrayItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionIgnoreTrayItem(v)
-          }
-        }()
-        case 209: try {
-          var v: PBSessionTrayItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionPromoteTrayItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionPromoteTrayItem(v)
-          }
-        }()
-        case 210: try {
-          var v: PBSessionTrayItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionRestoreTrayItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionRestoreTrayItem(v)
-          }
-        }()
-        case 211: try {
-          var v: PBSessionTrayItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionRetryTrayItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionRetryTrayItem(v)
-          }
-        }()
-        case 212: try {
-          var v: PBSessionTrayItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionResumeTrayItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionResumeTrayItem(v)
-          }
-        }()
-        case 213: try {
-          var v: PBSessionTraySessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionCancelAllPaused(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionCancelAllPaused(v)
-          }
-        }()
-        case 214: try {
-          var v: PBSessionTraySessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionUndoCancel(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionUndoCancel(v)
-          }
-        }()
-        case 215: try {
-          var v: PBSessionRetryLoadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionRetryLoad(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionRetryLoad(v)
-          }
-        }()
-        case 217: try {
-          var v: PBSessionImageViewerOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionImageViewerOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionImageViewerOpen(v)
-          }
-        }()
-        case 218: try {
-          var v: PBSessionImageViewerNavigateAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionImageViewerNavigate(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionImageViewerNavigate(v)
-          }
-        }()
-        case 219: try {
-          var v: PBSessionImageViewerCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionImageViewerClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionImageViewerClose(v)
-          }
-        }()
-        case 220: try {
-          var v: PBSharedFileConfigEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileConfig(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileConfig(v)
-          }
-        }()
-        case 221: try {
-          var v: PBSharedFileLocalScannedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileLocalScanned(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileLocalScanned(v)
-          }
-        }()
-        case 222: try {
-          var v: PBSharedFileStartDownloadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileStartDownload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileStartDownload(v)
-          }
-        }()
-        case 223: try {
-          var v: PBSharedFilePauseDownloadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFilePauseDownload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFilePauseDownload(v)
-          }
-        }()
-        case 224: try {
-          var v: PBSharedFileCancelDownloadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileCancelDownload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileCancelDownload(v)
-          }
-        }()
-        case 225: try {
-          var v: PBSharedFileDeleteLocalAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileDeleteLocal(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileDeleteLocal(v)
-          }
-        }()
-        case 226: try {
-          var v: PBSharedFileSetVisibleSessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileSetVisibleSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileSetVisibleSession(v)
-          }
-        }()
-        case 227: try {
-          var v: PBSharedFileForgetSessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileForgetSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileForgetSession(v)
-          }
-        }()
-        case 228: try {
-          var v: PBSharedFileDurationProbedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileDurationProbed(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileDurationProbed(v)
-          }
-        }()
-        case 229: try {
-          var v: PBSharedFileLocalMissingEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileLocalMissing(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileLocalMissing(v)
-          }
-        }()
-        case 230: try {
-          var v: PBSharedFileClearAllAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileClearAll(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileClearAll(v)
-          }
-        }()
-        case 231: try {
-          var v: PBSharedFileDiskInspectedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileDiskInspected(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileDiskInspected(v)
-          }
-        }()
-        case 232: try {
-          var v: PBSharedFileWriteChunkResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileWriteChunkResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileWriteChunkResult(v)
-          }
-        }()
-        case 233: try {
-          var v: PBSharedFileVerifyAndCommitResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sharedFileVerifyAndCommitResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sharedFileVerifyAndCommitResult(v)
-          }
-        }()
-        case 240: try {
-          var v: PBAttachmentConfigEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .attachmentConfig(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .attachmentConfig(v)
-          }
-        }()
-        case 241: try {
-          var v: PBDraftStorageListedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftStorageListed(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftStorageListed(v)
-          }
-        }()
-        case 242: try {
-          var v: PBDraftStorageReadResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftStorageReadResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftStorageReadResult(v)
-          }
-        }()
-        case 243: try {
-          var v: PBDraftStorageWriteResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftStorageWriteResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftStorageWriteResult(v)
-          }
-        }()
-        case 244: try {
-          var v: PBDraftOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftOpen(v)
-          }
-        }()
-        case 245: try {
-          var v: PBDraftSetTextAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftSetText(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftSetText(v)
-          }
-        }()
-        case 246: try {
-          var v: PBDraftSetTargetMachineAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftSetTargetMachine(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftSetTargetMachine(v)
-          }
-        }()
-        case 247: try {
-          var v: PBDraftReserveSlotsAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftReserveSlots(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftReserveSlots(v)
-          }
-        }()
-        case 248: try {
-          var v: PBDraftReleaseSlotsAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftReleaseSlots(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftReleaseSlots(v)
-          }
-        }()
-        case 249: try {
-          var v: PBDraftAddItemsAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftAddItems(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftAddItems(v)
-          }
-        }()
-        case 250: try {
-          var v: PBDraftRemoveItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftRemoveItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftRemoveItem(v)
-          }
-        }()
-        case 251: try {
-          var v: PBDraftRetryItemAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftRetryItem(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftRetryItem(v)
-          }
-        }()
-        case 252: try {
-          var v: PBDraftSetOriginalAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftSetOriginal(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftSetOriginal(v)
-          }
-        }()
-        case 253: try {
-          var v: PBDraftClearAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftClear(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftClear(v)
-          }
-        }()
-        case 254: try {
-          var v: PBDraftForgetSessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftForgetSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftForgetSession(v)
-          }
-        }()
-        case 255: try {
-          var v: PBDraftClearAllAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftClearAll(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftClearAll(v)
-          }
-        }()
-        case 256: try {
-          var v: PBDraftDismissNoticeAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftDismissNotice(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftDismissNotice(v)
-          }
-        }()
-        case 257: try {
-          var v: PBAttachmentPauseUploadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .attachmentPauseUpload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .attachmentPauseUpload(v)
-          }
-        }()
-        case 258: try {
-          var v: PBAttachmentResumeUploadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .attachmentResumeUpload(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .attachmentResumeUpload(v)
-          }
-        }()
-        case 259: try {
-          var v: PBAttachmentPrepareImageResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .attachmentPrepareImageResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .attachmentPrepareImageResult(v)
-          }
-        }()
-        case 260: try {
-          var v: PBAttachmentHashFileResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .attachmentHashFileResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .attachmentHashFileResult(v)
-          }
-        }()
-        case 261: try {
-          var v: PBAttachmentReadChunkResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .attachmentReadChunkResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .attachmentReadChunkResult(v)
-          }
-        }()
-        case 262: try {
-          var v: PBDraftSendSessionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftSendSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftSendSession(v)
-          }
-        }()
-        case 263: try {
-          var v: PBDraftPutBackInputAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftPutBackInput(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftPutBackInput(v)
-          }
-        }()
-        case 264: try {
-          var v: PBDraftImageViewerOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftImageViewerOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftImageViewerOpen(v)
-          }
-        }()
-        case 265: try {
-          var v: PBDraftImageViewerNavigateAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftImageViewerNavigate(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftImageViewerNavigate(v)
-          }
-        }()
-        case 266: try {
-          var v: PBDraftImageViewerCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftImageViewerClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftImageViewerClose(v)
-          }
-        }()
-        case 267: try {
-          var v: PBDraftAppendTextAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .draftAppendText(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .draftAppendText(v)
-          }
-        }()
-        case 270: try {
-          var v: PBSessionEditApprovalDenyAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionEditApprovalDeny(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionEditApprovalDeny(v)
-          }
-        }()
-        case 271: try {
-          var v: PBSessionResolveApprovalAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionResolveApproval(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionResolveApproval(v)
-          }
-        }()
-        case 272: try {
-          var v: PBSessionToggleQuestionOptionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionToggleQuestionOption(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionToggleQuestionOption(v)
-          }
-        }()
-        case 273: try {
-          var v: PBSessionAnswerQuestionAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionAnswerQuestion(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionAnswerQuestion(v)
-          }
-        }()
-        case 274: try {
-          var v: PBSessionAnswerPlanAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionAnswerPlan(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionAnswerPlan(v)
-          }
-        }()
-        case 275: try {
-          var v: PBSessionSimpleCommandAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionSimpleCommand(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionSimpleCommand(v)
-          }
-        }()
-        case 276: try {
-          var v: PBSessionRenameAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionRename(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionRename(v)
-          }
-        }()
-        case 277: try {
-          var v: PBSessionSetApprovalModeAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionSetApprovalMode(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionSetApprovalMode(v)
-          }
-        }()
-        case 278: try {
-          var v: PBSessionSetModelAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionSetModel(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionSetModel(v)
-          }
-        }()
-        case 279: try {
-          var v: PBSessionRetryCommandAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionRetryCommand(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionRetryCommand(v)
-          }
-        }()
-        case 300: try {
-          var v: PBScheduleCacheLoadedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleCacheLoaded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleCacheLoaded(v)
-          }
-        }()
-        case 301: try {
-          var v: PBScheduleSeenLoadedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleSeenLoaded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleSeenLoaded(v)
-          }
-        }()
-        case 302: try {
-          var v: PBScheduleLocalContextEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleLocalContext(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleLocalContext(v)
-          }
-        }()
-        case 303: try {
-          var v: PBScheduleStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleRefresh(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleRefresh(v)
-          }
-        }()
-        case 304: try {
-          var v: PBScheduleStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleSetVisibleSession(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleSetVisibleSession(v)
-          }
-        }()
-        case 310: try {
-          var v: PBScheduleBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleListOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleListOpen(v)
-          }
-        }()
-        case 311: try {
-          var v: PBScheduleTaskRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleSelectTask(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleSelectTask(v)
-          }
-        }()
-        case 312: try {
-          var v: PBScheduleBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleToggleEnded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleToggleEnded(v)
-          }
-        }()
-        case 313: try {
-          var v: PBScheduleMarkReadAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleMarkRead(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleMarkRead(v)
-          }
-        }()
-        case 314: try {
-          var v: PBScheduleTaskBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleMarkUnread(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleMarkUnread(v)
-          }
-        }()
-        case 320: try {
-          var v: PBScheduleTaskRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailOpen(v)
-          }
-        }()
-        case 321: try {
-          var v: PBScheduleTaskRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailHide(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailHide(v)
-          }
-        }()
-        case 322: try {
-          var v: PBScheduleTaskRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailClose(v)
-          }
-        }()
-        case 323: try {
-          var v: PBScheduleTaskRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailShowLatestResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailShowLatestResult(v)
-          }
-        }()
-        case 324: try {
-          var v: PBScheduleTaskStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailToggleQuietGroup(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailToggleQuietGroup(v)
-          }
-        }()
-        case 325: try {
-          var v: PBScheduleTaskBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailShowAllRuns(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailShowAllRuns(v)
-          }
-        }()
-        case 326: try {
-          var v: PBScheduleTaskStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleDetailOpenRun(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleDetailOpenRun(v)
-          }
-        }()
-        case 330: try {
-          var v: PBScheduleOperateAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleOperate(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleOperate(v)
-          }
-        }()
-        case 331: try {
-          var v: PBScheduleTaskStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleRename(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleRename(v)
-          }
-        }()
-        case 332: try {
-          var v: PBScheduleTaskBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleSetNotify(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleSetNotify(v)
-          }
-        }()
-        case 333: try {
-          var v: PBScheduleTaskStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleUpdateMessage(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleUpdateMessage(v)
-          }
-        }()
-        case 334: try {
-          var v: PBScheduleMutationRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleAbandonMutation(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleAbandonMutation(v)
-          }
-        }()
-        case 335: try {
-          var v: PBScheduleMutationRef?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleRetryMutation(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleRetryMutation(v)
-          }
-        }()
-        case 338: try {
-          var v: PBScheduleFormOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormOpen(v)
-          }
-        }()
-        case 339: try {
-          var v: PBScheduleFormBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormClose(v)
-          }
-        }()
-        case 340: try {
-          var v: PBScheduleFormStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSetMessage(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSetMessage(v)
-          }
-        }()
-        case 341: try {
-          var v: PBScheduleFormStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSetTitle(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSetTitle(v)
-          }
-        }()
-        case 342: try {
-          var v: PBScheduleFormBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSetNotify(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSetNotify(v)
-          }
-        }()
-        case 343: try {
-          var v: PBScheduleFormSelectProjectAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSelectProject(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSelectProject(v)
-          }
-        }()
-        case 344: try {
-          var v: PBScheduleFormStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSelectMachine(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSelectMachine(v)
-          }
-        }()
-        case 345: try {
-          var v: PBScheduleFormSelectAgentAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSelectAgent(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSelectAgent(v)
-          }
-        }()
-        case 346: try {
-          var v: PBScheduleFormSelectModelAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSelectModel(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSelectModel(v)
-          }
-        }()
-        case 347: try {
-          var v: PBScheduleFormUpdateTimingAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormUpdateTiming(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormUpdateTiming(v)
-          }
-        }()
-        case 348: try {
-          var v: PBScheduleFormBoolAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormSubmit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormSubmit(v)
-          }
-        }()
-        case 349: try {
-          var v: PBScheduleFormStringAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleFormRetryModels(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleFormRetryModels(v)
-          }
-        }()
-        case 350: try {
-          var v: PBMachineStatusWatchEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineStatusWatch(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineStatusWatch(v)
-          }
-        }()
-        case 351: try {
-          var v: PBMachineStatusRetryEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineStatusRetry(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineStatusRetry(v)
-          }
-        }()
-        case 352: try {
-          var v: PBMachineStatusTabEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineStatusTab(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineStatusTab(v)
-          }
-        }()
-        case 353: try {
-          var v: PBMachineStatusScrubEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineStatusScrub(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineStatusScrub(v)
-          }
-        }()
-        case 354: try {
-          var v: PBMachineStatusCleanupEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineStatusCleanup(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineStatusCleanup(v)
-          }
-        }()
-        case 355: try {
-          var v: PBMachineStatusPollTickEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineStatusPollTick(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineStatusPollTick(v)
-          }
-        }()
-        case 360: try {
-          var v: PBMachineSettingsOpenEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineSettingsOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineSettingsOpen(v)
-          }
-        }()
-        case 361: try {
-          var v: PBMachineSettingsSelectAgentEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .machineSettingsSelectAgent(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .machineSettingsSelectAgent(v)
-          }
-        }()
-        case 362: try {
-          var v: PBUpdateMachineAgentDefaultsEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .updateMachineAgentDefaults(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .updateMachineAgentDefaults(v)
-          }
-        }()
-        case 363: try {
-          var v: PBUpdateMachineDaemonSettingsEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .updateMachineDaemonSettings(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .updateMachineDaemonSettings(v)
-          }
-        }()
-        case 364: try {
-          var v: PBUpdateDirectPreferenceEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .updateDirectPreference(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .updateDirectPreference(v)
-          }
-        }()
-        case 366: try {
-          var v: PBToggleMachineAgentEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .toggleMachineAgent(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .toggleMachineAgent(v)
-          }
-        }()
-        case 370: try {
-          var v: PBUpdateClientNameEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .updateClientName(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .updateClientName(v)
-          }
-        }()
-        case 375: try {
-          var v: PBSetNotificationPrefEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .setNotificationPref(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .setNotificationPref(v)
-          }
-        }()
-        case 376: try {
-          var v: PBSetAppearancePrefEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .setAppearancePref(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .setAppearancePref(v)
-          }
-        }()
-        case 377: try {
-          var v: PBConnCheckStatusEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .connCheckStatus(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .connCheckStatus(v)
-          }
-        }()
-        case 378: try {
-          var v: PBClientUpdateStateEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .clientUpdateState(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .clientUpdateState(v)
-          }
-        }()
-        case 379: try {
-          var v: PBCheckForUpdatesEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .checkForUpdates(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .checkForUpdates(v)
-          }
-        }()
-        case 380: try {
-          var v: PBCoreUsageScreenOpenEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageScreenOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageScreenOpen(v)
-          }
-        }()
-        case 381: try {
-          var v: PBCoreUsageScreenRetryEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageScreenRetry(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageScreenRetry(v)
-          }
-        }()
-        case 382: try {
-          var v: PBCoreUsageCacheLoadedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageCacheLoaded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageCacheLoaded(v)
-          }
-        }()
-        case 383: try {
-          var v: PBCoreUsageScreenSelectSortEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageScreenSelectSort(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageScreenSelectSort(v)
-          }
-        }()
-        case 384: try {
-          var v: PBCoreUsageScreenSelectSeriesEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageScreenSelectSeries(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageScreenSelectSeries(v)
-          }
-        }()
-        case 385: try {
-          var v: PBCoreUsageScreenScrubEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageScreenScrub(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageScreenScrub(v)
-          }
-        }()
-        case 390: try {
-          var v: PBResolveNotificationTapAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .resolveNotificationTap(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .resolveNotificationTap(v)
-          }
-        }()
-        case 391: try {
-          var v: PBCoreNewSessionCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .newSessionClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .newSessionClose(v)
-          }
-        }()
-        case 392: try {
-          var v: PBScheduleCacheWrittenEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .scheduleCacheWritten(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .scheduleCacheWritten(v)
-          }
-        }()
-        case 393: try {
-          var v: PBCoreUsageCacheWrittenEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .usageCacheWritten(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .usageCacheWritten(v)
-          }
-        }()
-        case 396: try {
-          var v: PBConnCheckStartEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .connCheckStart(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .connCheckStart(v)
-          }
-        }()
-        case 397: try {
-          var v: PBConnCheckStopEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .connCheckStop(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .connCheckStop(v)
-          }
-        }()
-        case 400: try {
-          var v: PBCoreTransportConfigEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .transportConfig(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .transportConfig(v)
-          }
-        }()
-        case 402: try {
-          var v: PBCoreDirectSignalReceivedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directSignalReceived(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directSignalReceived(v)
-          }
-        }()
-        case 403: try {
-          var v: PBCoreDirectSignalDeliveryEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directSignalDelivery(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directSignalDelivery(v)
-          }
-        }()
-        case 406: try {
-          var v: PBCoreDirectPcCreatedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcCreated(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcCreated(v)
-          }
-        }()
-        case 407: try {
-          var v: PBCoreDirectPcDescriptionEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcDescription(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcDescription(v)
-          }
-        }()
-        case 408: try {
-          var v: PBCoreDirectPcRemoteSetEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcRemoteSet(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcRemoteSet(v)
-          }
-        }()
-        case 409: try {
-          var v: PBCoreDirectPcCandidatesAddedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcCandidatesAdded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcCandidatesAdded(v)
-          }
-        }()
-        case 410: try {
-          var v: PBCoreDirectPcLocalCandidateEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcLocalCandidate(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcLocalCandidate(v)
-          }
-        }()
-        case 411: try {
-          var v: PBCoreDirectPcStateEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcState(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcState(v)
-          }
-        }()
-        case 412: try {
-          var v: PBCoreDirectPcStunErrorEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcStunError(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcStunError(v)
-          }
-        }()
-        case 413: try {
-          var v: PBCoreDirectPcClosedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcClosed(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcClosed(v)
-          }
-        }()
-        case 414: try {
-          var v: PBCoreDirectDcStateEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directDcState(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directDcState(v)
-          }
-        }()
-        case 415: try {
-          var v: PBCoreDirectDcStatsEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directDcStats(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directDcStats(v)
-          }
-        }()
-        case 416: try {
-          var v: PBCoreDirectRetryNowAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directRetryNow(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directRetryNow(v)
-          }
-        }()
-        case 417: try {
-          var v: PBCoreDirectRefreshDiagnosticsAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directRefreshDiagnostics(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directRefreshDiagnostics(v)
-          }
-        }()
-        case 420: try {
-          var v: PBCoreTerminalStreamEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalStream(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalStream(v)
-          }
-        }()
-        case 421: try {
-          var v: PBCoreDirectPreferencesLoadedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPreferencesLoaded(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPreferencesLoaded(v)
-          }
-        }()
-        case 422: try {
-          var v: PBCoreTerminalHistoryEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalHistory(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalHistory(v)
-          }
-        }()
-        case 423: try {
-          var v: PBCoreDirectPcProbeReceivedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .directPcProbeReceived(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .directPcProbeReceived(v)
-          }
-        }()
-        case 431: try {
-          var v: PBRelayRpcResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .relayRpcResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .relayRpcResult(v)
-          }
-        }()
-        case 432: try {
-          var v: PBStreamRawFrameEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .streamRawFrame(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .streamRawFrame(v)
-          }
-        }()
-        case 433: try {
-          var v: PBRefreshDevicesAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .refreshDevices(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .refreshDevices(v)
-          }
-        }()
-        case 434: try {
-          var v: PBPushRpcAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .pushRpc(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .pushRpc(v)
-          }
-        }()
-        case 435: try {
-          var v: PBSessionFetchImageAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .sessionFetchImage(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .sessionFetchImage(v)
-          }
-        }()
-        case 436: try {
-          var v: PBTerminalOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalOpen(v)
-          }
-        }()
-        case 437: try {
-          var v: PBTerminalCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalClose(v)
-          }
-        }()
-        case 438: try {
-          var v: PBTerminalSocketEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalSocket(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalSocket(v)
-          }
-        }()
-        case 439: try {
-          var v: PBTerminalInboundBytesEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalInboundBytes(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalInboundBytes(v)
-          }
-        }()
-        case 440: try {
-          var v: PBTerminalInputAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalInput(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalInput(v)
-          }
-        }()
-        case 441: try {
-          var v: PBTerminalConfirmRebuildAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .terminalConfirmRebuild(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .terminalConfirmRebuild(v)
-          }
-        }()
-        case 450: try {
-          var v: PBSecurityConfigEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityConfig(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityConfig(v)
-          }
-        }()
-        case 452: try {
-          var v: PBSecurityKeySignedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityKeySigned(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityKeySigned(v)
-          }
-        }()
-        case 453: try {
-          var v: PBSecurityKeyAgreedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityKeyAgreed(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityKeyAgreed(v)
-          }
-        }()
-        case 456: try {
-          var v: PBSecurityCryptoBatchDoneEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityCryptoBatchDone(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityCryptoBatchDone(v)
-          }
-        }()
-        case 458: try {
-          var v: PBSeedDemoWorldEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .seedDemoWorld(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .seedDemoWorld(v)
-          }
-        }()
-        case 459: try {
-          var v: PBSecurityKeyGeneratedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityKeyGenerated(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityKeyGenerated(v)
-          }
-        }()
-        case 460: try {
-          var v: PBSecurityKeyEncapsulatedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityKeyEncapsulated(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityKeyEncapsulated(v)
-          }
-        }()
-        case 461: try {
-          var v: PBSecurityStorageResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityStorageResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityStorageResult(v)
-          }
-        }()
-        case 463: try {
-          var v: PBSecurityForegroundEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityForeground(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityForeground(v)
-          }
-        }()
-        case 464: try {
-          var v: PBSecurityWorkflowActionEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityAction(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityAction(v)
-          }
-        }()
-        case 465: try {
-          var v: PBSecurityOpenNotifyEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .securityOpenNotify(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .securityOpenNotify(v)
-          }
-        }()
-        case 470: try {
-          var v: PBClientInitEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .clientInit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .clientInit(v)
-          }
-        }()
-        case 471: try {
-          var v: PBStoragePersistResultEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .storagePersistResult(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .storagePersistResult(v)
-          }
-        }()
-        case 472: try {
-          var v: PBPushUnregisteredEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .pushUnregistered(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .pushUnregistered(v)
-          }
-        }()
-        case 473: try {
-          var v: PBAccountCachesClearedEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .accountCachesCleared(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .accountCachesCleared(v)
-          }
-        }()
-        case 474: try {
-          var v: PBAppRootRetryBootstrapAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .appRootRetryBootstrap(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .appRootRetryBootstrap(v)
-          }
-        }()
-        case 475: try {
-          var v: PBAppRootVerifyPendingOpAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .appRootVerifyPendingOp(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .appRootVerifyPendingOp(v)
-          }
-        }()
-        case 476: try {
-          var v: PBAppRootDismissUpgradeNoticeAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .appRootDismissUpgradeNotice(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .appRootDismissUpgradeNotice(v)
-          }
-        }()
-        case 477: try {
-          var v: PBOnboardingSetModeAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingSetMode(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingSetMode(v)
-          }
-        }()
-        case 478: try {
-          var v: PBOnboardingCreateEditAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingCreateEdit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingCreateEdit(v)
-          }
-        }()
-        case 479: try {
-          var v: PBOnboardingCreateSubmitAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingCreateSubmit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingCreateSubmit(v)
-          }
-        }()
-        case 480: try {
-          var v: PBOnboardingJoinEditAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingJoinEdit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingJoinEdit(v)
-          }
-        }()
-        case 481: try {
-          var v: PBOnboardingJoinSubmitAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingJoinSubmit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingJoinSubmit(v)
-          }
-        }()
-        case 482: try {
-          var v: PBOnboardingJoinConfirmSasAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingJoinConfirmSas(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingJoinConfirmSas(v)
-          }
-        }()
-        case 483: try {
-          var v: PBOnboardingJoinCancelAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingJoinCancel(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingJoinCancel(v)
-          }
-        }()
-        case 484: try {
-          var v: PBOnboardingJoinBannerAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingJoinBannerAction(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingJoinBannerAction(v)
-          }
-        }()
-        case 485: try {
-          var v: PBOnboardingRecoveryEditAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingRecoveryEdit(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingRecoveryEdit(v)
-          }
-        }()
-        case 486: try {
-          var v: PBOnboardingRecoveryAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .onboardingRecoveryAction(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .onboardingRecoveryAction(v)
-          }
-        }()
-        case 489: try {
-          var v: PBAddDeviceOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .addDeviceOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .addDeviceOpen(v)
-          }
-        }()
-        case 490: try {
-          var v: PBAddDeviceCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .addDeviceClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .addDeviceClose(v)
-          }
-        }()
-        case 491: try {
-          var v: PBAddDeviceAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .addDeviceAction(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .addDeviceAction(v)
-          }
-        }()
-        case 493: try {
-          var v: PBAccountSecurityOpenAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .accountSecurityOpen(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .accountSecurityOpen(v)
-          }
-        }()
-        case 494: try {
-          var v: PBAccountSecurityAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .accountSecurityAction(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .accountSecurityAction(v)
-          }
-        }()
-        case 495: try {
-          var v: PBAccountSecurityCloseAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .accountSecurityClose(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .accountSecurityClose(v)
-          }
-        }()
-        case 496: try {
-          var v: PBHandoffAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .handoffAction(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .handoffAction(v)
-          }
-        }()
-        case 497: try {
-          var v: PBExternalLogoutEvent?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .externalLogout(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .externalLogout(v)
-          }
-        }()
-        case 498: try {
-          var v: PBExitRequestAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .exitRequest(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .exitRequest(v)
-          }
-        }()
-        case 499: try {
-          var v: PBExitConfirmAction?
-          var hadOneofValue = false
-          if let current = _storage._event {
-            hadOneofValue = true
-            if case .exitConfirm(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._event = .exitConfirm(v)
+            _storage._domain = .security(v)
           }
         }()
         default: break
@@ -10732,991 +12379,52 @@ extension PBCoreEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      switch _storage._event {
-      case .clockUpdated?: try {
-        guard case .clockUpdated(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      }()
-      case .entropyProvided?: try {
-        guard case .entropyProvided(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      }()
-      case .syncLifecycle?: try {
-        guard case .syncLifecycle(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      }()
-      case .networkChanged?: try {
-        guard case .networkChanged(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      }()
-      case .timerFired?: try {
-        guard case .timerFired(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      }()
-      case .cacheBootstrapLoaded?: try {
-        guard case .cacheBootstrapLoaded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-      }()
-      case .cacheEventsLoaded?: try {
-        guard case .cacheEventsLoaded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      }()
-      case .localeChanged?: try {
-        guard case .localeChanged(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      }()
-      case .streamReady?: try {
-        guard case .streamReady(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      }()
-      case .streamClosed?: try {
-        guard case .streamClosed(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      }()
-      case .commandOutcome?: try {
-        guard case .commandOutcome(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-      }()
-      case .sessionWatch?: try {
-        guard case .sessionWatch(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
-      }()
-      case .fetchSession?: try {
-        guard case .fetchSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
-      }()
-      case .directEventsReceived?: try {
-        guard case .directEventsReceived(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
-      }()
-      case .homeSetScope?: try {
-        guard case .homeSetScope(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
-      }()
-      case .homeSetFilter?: try {
-        guard case .homeSetFilter(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
-      }()
-      case .homeLoadMoreEnded?: try {
-        guard case .homeLoadMoreEnded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
-      }()
-      case .homeRetryLoad?: try {
-        guard case .homeRetryLoad(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
-      }()
-      case .homeSelectSession?: try {
-        guard case .homeSelectSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
-      }()
-      case .homeResolveApproval?: try {
-        guard case .homeResolveApproval(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
-      }()
-      case .homeEditApprovalDeny?: try {
-        guard case .homeEditApprovalDeny(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
-      }()
-      case .homeAnswerQuestion?: try {
-        guard case .homeAnswerQuestion(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
-      }()
-      case .homeRetryAttention?: try {
-        guard case .homeRetryAttention(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
-      }()
-      case .homeAbandonAttention?: try {
-        guard case .homeAbandonAttention(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
-      }()
-      case .projectSetSearch?: try {
-        guard case .projectSetSearch(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
-      }()
-      case .projectTogglePin?: try {
-        guard case .projectTogglePin(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
-      }()
-      case .projectToggleHide?: try {
-        guard case .projectToggleHide(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
-      }()
-      case .projectAdd?: try {
-        guard case .projectAdd(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
-      }()
-      case .projectLoadMoreEnded?: try {
-        guard case .projectLoadMoreEnded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
-      }()
-      case .projectOpenDirPicker?: try {
-        guard case .projectOpenDirPicker(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
-      }()
-      case .projectDirNavigate?: try {
-        guard case .projectDirNavigate(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
-      }()
-      case .projectCloseDirPicker?: try {
-        guard case .projectCloseDirPicker(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
-      }()
-      case .newSessionOpen?: try {
-        guard case .newSessionOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
-      }()
-      case .newSessionSelectProject?: try {
-        guard case .newSessionSelectProject(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
-      }()
-      case .newSessionSelectMachine?: try {
-        guard case .newSessionSelectMachine(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 52)
-      }()
-      case .newSessionSelectAgent?: try {
-        guard case .newSessionSelectAgent(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 53)
-      }()
-      case .newSessionSelectModel?: try {
-        guard case .newSessionSelectModel(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 54)
-      }()
-      case .newSessionRetryModels?: try {
-        guard case .newSessionRetryModels(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 56)
-      }()
-      case .newSessionRetrySaveConfig?: try {
-        guard case .newSessionRetrySaveConfig(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 57)
-      }()
-      case .newSessionSubmit?: try {
-        guard case .newSessionSubmit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 58)
-      }()
-      case .newSessionAbandonStart?: try {
-        guard case .newSessionAbandonStart(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 59)
-      }()
-      default: break
-      }
       if _storage._nowMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._nowMs, fieldNumber: 98)
-      }
-      if _storage._monoMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._monoMs, fieldNumber: 99)
+        try visitor.visitSingularInt64Field(value: _storage._nowMs, fieldNumber: 1)
       }
       if !_storage._randomIds.isEmpty {
-        try visitor.visitRepeatedStringField(value: _storage._randomIds, fieldNumber: 100)
+        try visitor.visitRepeatedStringField(value: _storage._randomIds, fieldNumber: 2)
       }
       if !_storage._unitFloats.isEmpty {
-        try visitor.visitPackedDoubleField(value: _storage._unitFloats, fieldNumber: 101)
+        try visitor.visitPackedDoubleField(value: _storage._unitFloats, fieldNumber: 3)
       }
-      switch _storage._event {
-      case .sessionAbandonCommand?: try {
-        guard case .sessionAbandonCommand(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 201)
-      }()
-      case .sessionOpen?: try {
-        guard case .sessionOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 202)
-      }()
-      case .sessionSetQuestionIndex?: try {
-        guard case .sessionSetQuestionIndex(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 205)
-      }()
-      case .sessionLoadEarlier?: try {
-        guard case .sessionLoadEarlier(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 206)
-      }()
-      case .sessionCancelTrayItem?: try {
-        guard case .sessionCancelTrayItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 207)
-      }()
-      case .sessionIgnoreTrayItem?: try {
-        guard case .sessionIgnoreTrayItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 208)
-      }()
-      case .sessionPromoteTrayItem?: try {
-        guard case .sessionPromoteTrayItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 209)
-      }()
-      case .sessionRestoreTrayItem?: try {
-        guard case .sessionRestoreTrayItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 210)
-      }()
-      case .sessionRetryTrayItem?: try {
-        guard case .sessionRetryTrayItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 211)
-      }()
-      case .sessionResumeTrayItem?: try {
-        guard case .sessionResumeTrayItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 212)
-      }()
-      case .sessionCancelAllPaused?: try {
-        guard case .sessionCancelAllPaused(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 213)
-      }()
-      case .sessionUndoCancel?: try {
-        guard case .sessionUndoCancel(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 214)
-      }()
-      case .sessionRetryLoad?: try {
-        guard case .sessionRetryLoad(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 215)
-      }()
-      case .sessionImageViewerOpen?: try {
-        guard case .sessionImageViewerOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 217)
-      }()
-      case .sessionImageViewerNavigate?: try {
-        guard case .sessionImageViewerNavigate(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 218)
-      }()
-      case .sessionImageViewerClose?: try {
-        guard case .sessionImageViewerClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 219)
-      }()
-      case .sharedFileConfig?: try {
-        guard case .sharedFileConfig(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 220)
-      }()
-      case .sharedFileLocalScanned?: try {
-        guard case .sharedFileLocalScanned(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 221)
-      }()
-      case .sharedFileStartDownload?: try {
-        guard case .sharedFileStartDownload(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 222)
-      }()
-      case .sharedFilePauseDownload?: try {
-        guard case .sharedFilePauseDownload(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 223)
-      }()
-      case .sharedFileCancelDownload?: try {
-        guard case .sharedFileCancelDownload(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 224)
-      }()
-      case .sharedFileDeleteLocal?: try {
-        guard case .sharedFileDeleteLocal(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 225)
-      }()
-      case .sharedFileSetVisibleSession?: try {
-        guard case .sharedFileSetVisibleSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 226)
-      }()
-      case .sharedFileForgetSession?: try {
-        guard case .sharedFileForgetSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 227)
-      }()
-      case .sharedFileDurationProbed?: try {
-        guard case .sharedFileDurationProbed(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 228)
-      }()
-      case .sharedFileLocalMissing?: try {
-        guard case .sharedFileLocalMissing(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 229)
-      }()
-      case .sharedFileClearAll?: try {
-        guard case .sharedFileClearAll(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 230)
-      }()
-      case .sharedFileDiskInspected?: try {
-        guard case .sharedFileDiskInspected(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 231)
-      }()
-      case .sharedFileWriteChunkResult?: try {
-        guard case .sharedFileWriteChunkResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 232)
-      }()
-      case .sharedFileVerifyAndCommitResult?: try {
-        guard case .sharedFileVerifyAndCommitResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 233)
-      }()
-      case .attachmentConfig?: try {
-        guard case .attachmentConfig(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 240)
-      }()
-      case .draftStorageListed?: try {
-        guard case .draftStorageListed(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 241)
-      }()
-      case .draftStorageReadResult?: try {
-        guard case .draftStorageReadResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 242)
-      }()
-      case .draftStorageWriteResult?: try {
-        guard case .draftStorageWriteResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 243)
-      }()
-      case .draftOpen?: try {
-        guard case .draftOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 244)
-      }()
-      case .draftSetText?: try {
-        guard case .draftSetText(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 245)
-      }()
-      case .draftSetTargetMachine?: try {
-        guard case .draftSetTargetMachine(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 246)
-      }()
-      case .draftReserveSlots?: try {
-        guard case .draftReserveSlots(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 247)
-      }()
-      case .draftReleaseSlots?: try {
-        guard case .draftReleaseSlots(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 248)
-      }()
-      case .draftAddItems?: try {
-        guard case .draftAddItems(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 249)
-      }()
-      case .draftRemoveItem?: try {
-        guard case .draftRemoveItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 250)
-      }()
-      case .draftRetryItem?: try {
-        guard case .draftRetryItem(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 251)
-      }()
-      case .draftSetOriginal?: try {
-        guard case .draftSetOriginal(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 252)
-      }()
-      case .draftClear?: try {
-        guard case .draftClear(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 253)
-      }()
-      case .draftForgetSession?: try {
-        guard case .draftForgetSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 254)
-      }()
-      case .draftClearAll?: try {
-        guard case .draftClearAll(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 255)
-      }()
-      case .draftDismissNotice?: try {
-        guard case .draftDismissNotice(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 256)
-      }()
-      case .attachmentPauseUpload?: try {
-        guard case .attachmentPauseUpload(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 257)
-      }()
-      case .attachmentResumeUpload?: try {
-        guard case .attachmentResumeUpload(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 258)
-      }()
-      case .attachmentPrepareImageResult?: try {
-        guard case .attachmentPrepareImageResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 259)
-      }()
-      case .attachmentHashFileResult?: try {
-        guard case .attachmentHashFileResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 260)
-      }()
-      case .attachmentReadChunkResult?: try {
-        guard case .attachmentReadChunkResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 261)
-      }()
-      case .draftSendSession?: try {
-        guard case .draftSendSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 262)
-      }()
-      case .draftPutBackInput?: try {
-        guard case .draftPutBackInput(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 263)
-      }()
-      case .draftImageViewerOpen?: try {
-        guard case .draftImageViewerOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 264)
-      }()
-      case .draftImageViewerNavigate?: try {
-        guard case .draftImageViewerNavigate(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 265)
-      }()
-      case .draftImageViewerClose?: try {
-        guard case .draftImageViewerClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 266)
-      }()
-      case .draftAppendText?: try {
-        guard case .draftAppendText(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 267)
-      }()
-      case .sessionEditApprovalDeny?: try {
-        guard case .sessionEditApprovalDeny(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 270)
-      }()
-      case .sessionResolveApproval?: try {
-        guard case .sessionResolveApproval(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 271)
-      }()
-      case .sessionToggleQuestionOption?: try {
-        guard case .sessionToggleQuestionOption(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 272)
-      }()
-      case .sessionAnswerQuestion?: try {
-        guard case .sessionAnswerQuestion(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 273)
-      }()
-      case .sessionAnswerPlan?: try {
-        guard case .sessionAnswerPlan(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 274)
-      }()
-      case .sessionSimpleCommand?: try {
-        guard case .sessionSimpleCommand(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 275)
-      }()
-      case .sessionRename?: try {
-        guard case .sessionRename(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 276)
-      }()
-      case .sessionSetApprovalMode?: try {
-        guard case .sessionSetApprovalMode(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 277)
-      }()
-      case .sessionSetModel?: try {
-        guard case .sessionSetModel(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 278)
-      }()
-      case .sessionRetryCommand?: try {
-        guard case .sessionRetryCommand(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 279)
-      }()
-      case .scheduleCacheLoaded?: try {
-        guard case .scheduleCacheLoaded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 300)
-      }()
-      case .scheduleSeenLoaded?: try {
-        guard case .scheduleSeenLoaded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 301)
-      }()
-      case .scheduleLocalContext?: try {
-        guard case .scheduleLocalContext(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 302)
-      }()
-      case .scheduleRefresh?: try {
-        guard case .scheduleRefresh(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 303)
-      }()
-      case .scheduleSetVisibleSession?: try {
-        guard case .scheduleSetVisibleSession(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 304)
-      }()
-      case .scheduleListOpen?: try {
-        guard case .scheduleListOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 310)
-      }()
-      case .scheduleSelectTask?: try {
-        guard case .scheduleSelectTask(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 311)
-      }()
-      case .scheduleToggleEnded?: try {
-        guard case .scheduleToggleEnded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 312)
-      }()
-      case .scheduleMarkRead?: try {
-        guard case .scheduleMarkRead(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 313)
-      }()
-      case .scheduleMarkUnread?: try {
-        guard case .scheduleMarkUnread(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 314)
-      }()
-      case .scheduleDetailOpen?: try {
-        guard case .scheduleDetailOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 320)
-      }()
-      case .scheduleDetailHide?: try {
-        guard case .scheduleDetailHide(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 321)
-      }()
-      case .scheduleDetailClose?: try {
-        guard case .scheduleDetailClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 322)
-      }()
-      case .scheduleDetailShowLatestResult?: try {
-        guard case .scheduleDetailShowLatestResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 323)
-      }()
-      case .scheduleDetailToggleQuietGroup?: try {
-        guard case .scheduleDetailToggleQuietGroup(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 324)
-      }()
-      case .scheduleDetailShowAllRuns?: try {
-        guard case .scheduleDetailShowAllRuns(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 325)
-      }()
-      case .scheduleDetailOpenRun?: try {
-        guard case .scheduleDetailOpenRun(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 326)
-      }()
-      case .scheduleOperate?: try {
-        guard case .scheduleOperate(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 330)
-      }()
-      case .scheduleRename?: try {
-        guard case .scheduleRename(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 331)
-      }()
-      case .scheduleSetNotify?: try {
-        guard case .scheduleSetNotify(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 332)
-      }()
-      case .scheduleUpdateMessage?: try {
-        guard case .scheduleUpdateMessage(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 333)
-      }()
-      case .scheduleAbandonMutation?: try {
-        guard case .scheduleAbandonMutation(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 334)
-      }()
-      case .scheduleRetryMutation?: try {
-        guard case .scheduleRetryMutation(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 335)
-      }()
-      case .scheduleFormOpen?: try {
-        guard case .scheduleFormOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 338)
-      }()
-      case .scheduleFormClose?: try {
-        guard case .scheduleFormClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 339)
-      }()
-      case .scheduleFormSetMessage?: try {
-        guard case .scheduleFormSetMessage(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 340)
-      }()
-      case .scheduleFormSetTitle?: try {
-        guard case .scheduleFormSetTitle(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 341)
-      }()
-      case .scheduleFormSetNotify?: try {
-        guard case .scheduleFormSetNotify(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 342)
-      }()
-      case .scheduleFormSelectProject?: try {
-        guard case .scheduleFormSelectProject(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 343)
-      }()
-      case .scheduleFormSelectMachine?: try {
-        guard case .scheduleFormSelectMachine(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 344)
-      }()
-      case .scheduleFormSelectAgent?: try {
-        guard case .scheduleFormSelectAgent(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 345)
-      }()
-      case .scheduleFormSelectModel?: try {
-        guard case .scheduleFormSelectModel(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 346)
-      }()
-      case .scheduleFormUpdateTiming?: try {
-        guard case .scheduleFormUpdateTiming(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 347)
-      }()
-      case .scheduleFormSubmit?: try {
-        guard case .scheduleFormSubmit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 348)
-      }()
-      case .scheduleFormRetryModels?: try {
-        guard case .scheduleFormRetryModels(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 349)
-      }()
-      case .machineStatusWatch?: try {
-        guard case .machineStatusWatch(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 350)
-      }()
-      case .machineStatusRetry?: try {
-        guard case .machineStatusRetry(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 351)
-      }()
-      case .machineStatusTab?: try {
-        guard case .machineStatusTab(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 352)
-      }()
-      case .machineStatusScrub?: try {
-        guard case .machineStatusScrub(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 353)
-      }()
-      case .machineStatusCleanup?: try {
-        guard case .machineStatusCleanup(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 354)
-      }()
-      case .machineStatusPollTick?: try {
-        guard case .machineStatusPollTick(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 355)
-      }()
-      case .machineSettingsOpen?: try {
-        guard case .machineSettingsOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 360)
-      }()
-      case .machineSettingsSelectAgent?: try {
-        guard case .machineSettingsSelectAgent(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 361)
-      }()
-      case .updateMachineAgentDefaults?: try {
-        guard case .updateMachineAgentDefaults(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 362)
-      }()
-      case .updateMachineDaemonSettings?: try {
-        guard case .updateMachineDaemonSettings(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 363)
-      }()
-      case .updateDirectPreference?: try {
-        guard case .updateDirectPreference(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 364)
-      }()
-      case .toggleMachineAgent?: try {
-        guard case .toggleMachineAgent(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 366)
-      }()
-      case .updateClientName?: try {
-        guard case .updateClientName(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 370)
-      }()
-      case .setNotificationPref?: try {
-        guard case .setNotificationPref(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 375)
-      }()
-      case .setAppearancePref?: try {
-        guard case .setAppearancePref(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 376)
-      }()
-      case .connCheckStatus?: try {
-        guard case .connCheckStatus(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 377)
-      }()
-      case .clientUpdateState?: try {
-        guard case .clientUpdateState(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 378)
-      }()
-      case .checkForUpdates?: try {
-        guard case .checkForUpdates(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 379)
-      }()
-      case .usageScreenOpen?: try {
-        guard case .usageScreenOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 380)
-      }()
-      case .usageScreenRetry?: try {
-        guard case .usageScreenRetry(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 381)
-      }()
-      case .usageCacheLoaded?: try {
-        guard case .usageCacheLoaded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 382)
-      }()
-      case .usageScreenSelectSort?: try {
-        guard case .usageScreenSelectSort(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 383)
-      }()
-      case .usageScreenSelectSeries?: try {
-        guard case .usageScreenSelectSeries(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 384)
-      }()
-      case .usageScreenScrub?: try {
-        guard case .usageScreenScrub(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 385)
-      }()
-      case .resolveNotificationTap?: try {
-        guard case .resolveNotificationTap(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 390)
-      }()
-      case .newSessionClose?: try {
-        guard case .newSessionClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 391)
-      }()
-      case .scheduleCacheWritten?: try {
-        guard case .scheduleCacheWritten(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 392)
-      }()
-      case .usageCacheWritten?: try {
-        guard case .usageCacheWritten(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 393)
-      }()
-      case .connCheckStart?: try {
-        guard case .connCheckStart(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 396)
-      }()
-      case .connCheckStop?: try {
-        guard case .connCheckStop(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 397)
-      }()
-      case .transportConfig?: try {
-        guard case .transportConfig(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 400)
-      }()
-      case .directSignalReceived?: try {
-        guard case .directSignalReceived(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 402)
-      }()
-      case .directSignalDelivery?: try {
-        guard case .directSignalDelivery(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 403)
-      }()
-      case .directPcCreated?: try {
-        guard case .directPcCreated(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 406)
-      }()
-      case .directPcDescription?: try {
-        guard case .directPcDescription(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 407)
-      }()
-      case .directPcRemoteSet?: try {
-        guard case .directPcRemoteSet(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 408)
-      }()
-      case .directPcCandidatesAdded?: try {
-        guard case .directPcCandidatesAdded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 409)
-      }()
-      case .directPcLocalCandidate?: try {
-        guard case .directPcLocalCandidate(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 410)
-      }()
-      case .directPcState?: try {
-        guard case .directPcState(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 411)
-      }()
-      case .directPcStunError?: try {
-        guard case .directPcStunError(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 412)
-      }()
-      case .directPcClosed?: try {
-        guard case .directPcClosed(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 413)
-      }()
-      case .directDcState?: try {
-        guard case .directDcState(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 414)
-      }()
-      case .directDcStats?: try {
-        guard case .directDcStats(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 415)
-      }()
-      case .directRetryNow?: try {
-        guard case .directRetryNow(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 416)
-      }()
-      case .directRefreshDiagnostics?: try {
-        guard case .directRefreshDiagnostics(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 417)
-      }()
-      case .terminalStream?: try {
-        guard case .terminalStream(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 420)
-      }()
-      case .directPreferencesLoaded?: try {
-        guard case .directPreferencesLoaded(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 421)
-      }()
-      case .terminalHistory?: try {
-        guard case .terminalHistory(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 422)
-      }()
-      case .directPcProbeReceived?: try {
-        guard case .directPcProbeReceived(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 423)
-      }()
-      case .relayRpcResult?: try {
-        guard case .relayRpcResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 431)
-      }()
-      case .streamRawFrame?: try {
-        guard case .streamRawFrame(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 432)
-      }()
-      case .refreshDevices?: try {
-        guard case .refreshDevices(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 433)
-      }()
-      case .pushRpc?: try {
-        guard case .pushRpc(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 434)
-      }()
-      case .sessionFetchImage?: try {
-        guard case .sessionFetchImage(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 435)
-      }()
-      case .terminalOpen?: try {
-        guard case .terminalOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 436)
-      }()
-      case .terminalClose?: try {
-        guard case .terminalClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 437)
-      }()
-      case .terminalSocket?: try {
-        guard case .terminalSocket(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 438)
-      }()
-      case .terminalInboundBytes?: try {
-        guard case .terminalInboundBytes(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 439)
-      }()
-      case .terminalInput?: try {
-        guard case .terminalInput(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 440)
-      }()
-      case .terminalConfirmRebuild?: try {
-        guard case .terminalConfirmRebuild(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 441)
-      }()
-      case .securityConfig?: try {
-        guard case .securityConfig(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 450)
-      }()
-      case .securityKeySigned?: try {
-        guard case .securityKeySigned(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 452)
-      }()
-      case .securityKeyAgreed?: try {
-        guard case .securityKeyAgreed(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 453)
-      }()
-      case .securityCryptoBatchDone?: try {
-        guard case .securityCryptoBatchDone(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 456)
-      }()
-      case .seedDemoWorld?: try {
-        guard case .seedDemoWorld(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 458)
-      }()
-      case .securityKeyGenerated?: try {
-        guard case .securityKeyGenerated(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 459)
-      }()
-      case .securityKeyEncapsulated?: try {
-        guard case .securityKeyEncapsulated(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 460)
-      }()
-      case .securityStorageResult?: try {
-        guard case .securityStorageResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 461)
-      }()
-      case .securityForeground?: try {
-        guard case .securityForeground(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 463)
-      }()
-      case .securityAction?: try {
-        guard case .securityAction(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 464)
-      }()
-      case .securityOpenNotify?: try {
-        guard case .securityOpenNotify(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 465)
-      }()
-      case .clientInit?: try {
-        guard case .clientInit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 470)
-      }()
-      case .storagePersistResult?: try {
-        guard case .storagePersistResult(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 471)
-      }()
-      case .pushUnregistered?: try {
-        guard case .pushUnregistered(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 472)
-      }()
-      case .accountCachesCleared?: try {
-        guard case .accountCachesCleared(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 473)
-      }()
-      case .appRootRetryBootstrap?: try {
-        guard case .appRootRetryBootstrap(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 474)
-      }()
-      case .appRootVerifyPendingOp?: try {
-        guard case .appRootVerifyPendingOp(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 475)
-      }()
-      case .appRootDismissUpgradeNotice?: try {
-        guard case .appRootDismissUpgradeNotice(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 476)
-      }()
-      case .onboardingSetMode?: try {
-        guard case .onboardingSetMode(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 477)
-      }()
-      case .onboardingCreateEdit?: try {
-        guard case .onboardingCreateEdit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 478)
-      }()
-      case .onboardingCreateSubmit?: try {
-        guard case .onboardingCreateSubmit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 479)
-      }()
-      case .onboardingJoinEdit?: try {
-        guard case .onboardingJoinEdit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 480)
-      }()
-      case .onboardingJoinSubmit?: try {
-        guard case .onboardingJoinSubmit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 481)
-      }()
-      case .onboardingJoinConfirmSas?: try {
-        guard case .onboardingJoinConfirmSas(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 482)
-      }()
-      case .onboardingJoinCancel?: try {
-        guard case .onboardingJoinCancel(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 483)
-      }()
-      case .onboardingJoinBannerAction?: try {
-        guard case .onboardingJoinBannerAction(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 484)
-      }()
-      case .onboardingRecoveryEdit?: try {
-        guard case .onboardingRecoveryEdit(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 485)
-      }()
-      case .onboardingRecoveryAction?: try {
-        guard case .onboardingRecoveryAction(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 486)
-      }()
-      case .addDeviceOpen?: try {
-        guard case .addDeviceOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 489)
-      }()
-      case .addDeviceClose?: try {
-        guard case .addDeviceClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 490)
-      }()
-      case .addDeviceAction?: try {
-        guard case .addDeviceAction(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 491)
-      }()
-      case .accountSecurityOpen?: try {
-        guard case .accountSecurityOpen(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 493)
-      }()
-      case .accountSecurityAction?: try {
-        guard case .accountSecurityAction(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 494)
-      }()
-      case .accountSecurityClose?: try {
-        guard case .accountSecurityClose(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 495)
-      }()
-      case .handoffAction?: try {
-        guard case .handoffAction(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 496)
-      }()
-      case .externalLogout?: try {
-        guard case .externalLogout(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 497)
-      }()
-      case .exitRequest?: try {
-        guard case .exitRequest(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 498)
-      }()
-      case .exitConfirm?: try {
-        guard case .exitConfirm(let v)? = _storage._event else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 499)
-      }()
-      default: break
+      if _storage._monoMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._monoMs, fieldNumber: 4)
+      }
+      switch _storage._domain {
+      case .lifecycle?: try {
+        guard case .lifecycle(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      }()
+      case .navigation?: try {
+        guard case .navigation(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      }()
+      case .session?: try {
+        guard case .session(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      }()
+      case .media?: try {
+        guard case .media(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      }()
+      case .schedules?: try {
+        guard case .schedules(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      }()
+      case .settings?: try {
+        guard case .settings(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      }()
+      case .transport?: try {
+        guard case .transport(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+      }()
+      case .security?: try {
+        guard case .security(let v)? = _storage._domain else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      }()
+      case nil: break
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -11727,11 +12435,11 @@ extension PBCoreEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._event != rhs_storage._event {return false}
         if _storage._nowMs != rhs_storage._nowMs {return false}
-        if _storage._monoMs != rhs_storage._monoMs {return false}
         if _storage._randomIds != rhs_storage._randomIds {return false}
         if _storage._unitFloats != rhs_storage._unitFloats {return false}
+        if _storage._monoMs != rhs_storage._monoMs {return false}
+        if _storage._domain != rhs_storage._domain {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -12637,9 +13345,9 @@ extension PBCoreRequestEntropyEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
   }
 }
 
-extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".Effect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}render\0\u{3}open_stream\0\u{3}close_stream\0\u{4}\u{4}schedule_timer\0\u{3}cancel_timer\0\u{3}cache_read\0\u{3}cache_write\0\u{3}cache_delete\0\u{4}\u{2}dispatch_command\0\u{3}save_home_scope\0\u{1}navigate\0\u{4}\u{2}request_entropy\0\u{4}\u{2}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{3}session_image_loaded\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{4}\u{d}session_restore_composer\0\u{4}\u{2}shared_file_scan_local\0\u{3}shared_file_inspect_disk\0\u{3}shared_file_write_chunk\0\u{3}shared_file_verify_and_commit\0\u{3}shared_file_delete_partial\0\u{3}shared_file_delete_local\0\u{3}shared_file_delete_session\0\u{3}shared_file_clear_all\0\u{3}shared_file_completed\0\u{4}\u{a}schedule_read_cache\0\u{3}schedule_delete_cache\0\u{3}schedule_load_seen\0\u{3}schedule_save_seen\0\u{3}schedule_dismiss_notifications\0\u{3}schedule_navigate\0\u{4}\u{5}schedule_machine_poll\0\u{3}direct_preference\0\u{3}rename_client\0\u{3}check_updates\0\u{3}persist_client_prefs\0\u{3}prepare_cleanup_session\0\u{3}usage_cache_write\0\u{3}watched_sessions\0\u{3}usage_cache_request\0\u{3}sync_push_subscription\0\u{3}draft_storage_list\0\u{3}draft_storage_read\0\u{3}draft_storage_write\0\u{3}draft_storage_delete\0\u{3}draft_storage_clear_all\0\u{3}attachment_prepare_image\0\u{3}attachment_hash_file\0\u{3}attachment_read_chunk\0\u{3}attachment_release_local\0\u{3}schedule_write_cache\0\u{4}\u{d}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_dc_read_stats\0\u{4}\u{3}terminal_reopen\0\u{3}direct_retry_now_result\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}direct_pc_send_probe\0\u{3}terminal_direct_send\0\u{4}\u{d}security_key_sign\0\u{3}security_key_agree\0\u{4}\u{4}security_crypto_batch\0\u{4}\u{2}security_key_generate\0\u{3}security_key_encapsulate\0\u{3}security_key_discard\0\u{3}security_storage\0\u{4}\u{2}security_workflow_result\0\u{3}security_status_changed\0\u{3}security_notify_opened\0\u{3}security_token_updated\0\u{3}request_storage_persist\0\u{3}unregister_push_on_exit\0\u{3}clear_account_caches\0\u{3}account_runtime_changed\0\u{3}dismiss_upgrade_notice\0\u{3}persist_last_server\0\u{b}ensure_token\0\u{b}discard_token\0\u{b}rpc\0\u{b}attachments_settled\0\u{b}run_machine_command_result\0\u{b}session_resend_attachments\0\u{b}ping_machine_result\0\u{b}direct_bulk_route\0\u{b}terminal_direct_deliver\0\u{b}terminal_direct_attach_relay\0\u{b}terminal_direct_state\0\u{b}security_op_result\0\u{b}security_rpc\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{c}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c})\u{1}\u{c}Z\u{1}\u{1}\u{c}o\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}H\u{2}\u{1}\u{c}M\u{2}\u{1}")
+extension PBCoreLifecycleEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LifecycleEffect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}render\0\u{3}schedule_timer\0\u{3}cancel_timer\0\u{1}navigate\0\u{3}request_entropy\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12661,32 +13369,6 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
         }
       }()
       case 2: try {
-        var v: PBCoreOpenStreamEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .openStream(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .openStream(v)
-        }
-      }()
-      case 3: try {
-        var v: PBCoreCloseStreamEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .closeStream(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .closeStream(v)
-        }
-      }()
-      case 7: try {
         var v: PBCoreScheduleTimerEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -12699,7 +13381,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .scheduleTimer(v)
         }
       }()
-      case 8: try {
+      case 3: try {
         var v: PBCoreCancelTimerEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -12712,72 +13394,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .cancelTimer(v)
         }
       }()
-      case 9: try {
-        var v: PBCoreCacheReadEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .cacheRead(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .cacheRead(v)
-        }
-      }()
-      case 10: try {
-        var v: PBCoreCacheWriteEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .cacheWrite(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .cacheWrite(v)
-        }
-      }()
-      case 11: try {
-        var v: PBCoreCacheDeleteEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .cacheDelete(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .cacheDelete(v)
-        }
-      }()
-      case 13: try {
-        var v: PBCoreDispatchCommandEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .dispatchCommand(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .dispatchCommand(v)
-        }
-      }()
-      case 14: try {
-        var v: PBCoreSaveHomeScopeEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .saveHomeScope(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .saveHomeScope(v)
-        }
-      }()
-      case 15: try {
+      case 4: try {
         var v: PBCoreNavigateEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -12790,7 +13407,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .navigate(v)
         }
       }()
-      case 17: try {
+      case 5: try {
         var v: PBCoreRequestEntropyEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -12803,358 +13420,112 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .requestEntropy(v)
         }
       }()
-      case 19: try {
-        var v: PBCoreCancelDispatchEffect?
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.effect {
+    case .render?: try {
+      guard case .render(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .scheduleTimer?: try {
+      guard case .scheduleTimer(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .cancelTimer?: try {
+      guard case .cancelTimer(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .navigate?: try {
+      guard case .navigate(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .requestEntropy?: try {
+      guard case .requestEntropy(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreLifecycleEffect, rhs: PBCoreLifecycleEffect) -> Bool {
+    if lhs.effect != rhs.effect {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".StorageEffect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}cache_read\0\u{3}cache_write\0\u{3}cache_delete\0\u{3}save_home_scope\0\u{3}rename_client\0\u{3}check_updates\0\u{3}persist_client_prefs\0\u{3}usage_cache_write\0\u{3}usage_cache_request\0\u{3}sync_push_subscription\0\u{3}schedule_read_cache\0\u{3}schedule_write_cache\0\u{3}schedule_delete_cache\0\u{3}schedule_load_seen\0\u{3}schedule_save_seen\0\u{3}schedule_dismiss_notifications\0\u{3}schedule_navigate\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreCacheReadEffect?
         var hadOneofValue = false
         if let current = self.effect {
           hadOneofValue = true
-          if case .cancelDispatch(let m) = current {v = m}
+          if case .cacheRead(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .cancelDispatch(v)
+          self.effect = .cacheRead(v)
         }
       }()
-      case 20: try {
-        var v: PBRelayRpcEffect?
+      case 2: try {
+        var v: PBCoreCacheWriteEffect?
         var hadOneofValue = false
         if let current = self.effect {
           hadOneofValue = true
-          if case .relayRpc(let m) = current {v = m}
+          if case .cacheWrite(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .relayRpc(v)
+          self.effect = .cacheWrite(v)
         }
       }()
-      case 21: try {
-        var v: PBRelayRpcCancelEffect?
+      case 3: try {
+        var v: PBCoreCacheDeleteEffect?
         var hadOneofValue = false
         if let current = self.effect {
           hadOneofValue = true
-          if case .relayRpcCancel(let m) = current {v = m}
+          if case .cacheDelete(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .relayRpcCancel(v)
+          self.effect = .cacheDelete(v)
         }
       }()
-      case 22: try {
-        var v: PBPushRpcResultEffect?
+      case 4: try {
+        var v: PBCoreSaveHomeScopeEffect?
         var hadOneofValue = false
         if let current = self.effect {
           hadOneofValue = true
-          if case .pushRpcResult(let m) = current {v = m}
+          if case .saveHomeScope(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .pushRpcResult(v)
+          self.effect = .saveHomeScope(v)
         }
       }()
-      case 23: try {
-        var v: PBSessionImageLoadedEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sessionImageLoaded(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sessionImageLoaded(v)
-        }
-      }()
-      case 24: try {
-        var v: PBTerminalOpenSocketEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalOpenSocket(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalOpenSocket(v)
-        }
-      }()
-      case 25: try {
-        var v: PBTerminalCloseSocketEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalCloseSocket(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalCloseSocket(v)
-        }
-      }()
-      case 26: try {
-        var v: PBTerminalDeliverOutputEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalDeliverOutput(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalDeliverOutput(v)
-        }
-      }()
-      case 27: try {
-        var v: PBTerminalStateChangedEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalStateChanged(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalStateChanged(v)
-        }
-      }()
-      case 40: try {
-        var v: PBSessionRestoreComposerEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sessionRestoreComposer(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sessionRestoreComposer(v)
-        }
-      }()
-      case 42: try {
-        var v: PBSharedFileScanLocalEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileScanLocal(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileScanLocal(v)
-        }
-      }()
-      case 43: try {
-        var v: PBSharedFileInspectDiskEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileInspectDisk(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileInspectDisk(v)
-        }
-      }()
-      case 44: try {
-        var v: PBSharedFileWriteChunkEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileWriteChunk(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileWriteChunk(v)
-        }
-      }()
-      case 45: try {
-        var v: PBSharedFileVerifyAndCommitEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileVerifyAndCommit(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileVerifyAndCommit(v)
-        }
-      }()
-      case 46: try {
-        var v: PBSharedFileDeletePartialEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileDeletePartial(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileDeletePartial(v)
-        }
-      }()
-      case 47: try {
-        var v: PBSharedFileDeleteLocalEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileDeleteLocal(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileDeleteLocal(v)
-        }
-      }()
-      case 48: try {
-        var v: PBSharedFileDeleteSessionEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileDeleteSession(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileDeleteSession(v)
-        }
-      }()
-      case 49: try {
-        var v: PBSharedFileClearAllEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileClearAll(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileClearAll(v)
-        }
-      }()
-      case 50: try {
-        var v: PBSharedFileCompletedEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .sharedFileCompleted(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .sharedFileCompleted(v)
-        }
-      }()
-      case 60: try {
-        var v: PBScheduleReadCacheEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleReadCache(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleReadCache(v)
-        }
-      }()
-      case 61: try {
-        var v: PBScheduleDeleteCacheEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleDeleteCache(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleDeleteCache(v)
-        }
-      }()
-      case 62: try {
-        var v: PBScheduleLoadSeenEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleLoadSeen(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleLoadSeen(v)
-        }
-      }()
-      case 63: try {
-        var v: PBScheduleSaveSeenEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleSaveSeen(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleSaveSeen(v)
-        }
-      }()
-      case 64: try {
-        var v: PBScheduleDismissNotificationsEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleDismissNotifications(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleDismissNotifications(v)
-        }
-      }()
-      case 65: try {
-        var v: PBScheduleNavigateEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleNavigate(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleNavigate(v)
-        }
-      }()
-      case 70: try {
-        var v: PBScheduleMachinePollEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .scheduleMachinePoll(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .scheduleMachinePoll(v)
-        }
-      }()
-      case 71: try {
-        var v: PBDirectPreferenceEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .directPreference(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .directPreference(v)
-        }
-      }()
-      case 72: try {
+      case 5: try {
         var v: PBRenameClientEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13167,7 +13538,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .renameClient(v)
         }
       }()
-      case 73: try {
+      case 6: try {
         var v: PBCheckUpdatesEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13180,7 +13551,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .checkUpdates(v)
         }
       }()
-      case 74: try {
+      case 7: try {
         var v: PBPersistClientPrefsEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13193,20 +13564,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .persistClientPrefs(v)
         }
       }()
-      case 75: try {
-        var v: PBPrepareCleanupSessionEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .prepareCleanupSession(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .prepareCleanupSession(v)
-        }
-      }()
-      case 76: try {
+      case 8: try {
         var v: PBCoreUsageCacheWriteEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13219,20 +13577,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .usageCacheWrite(v)
         }
       }()
-      case 77: try {
-        var v: PBWatchedSessionsEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .watchedSessions(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .watchedSessions(v)
-        }
-      }()
-      case 78: try {
+      case 9: try {
         var v: PBUsageCacheRequestEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13245,7 +13590,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .usageCacheRequest(v)
         }
       }()
-      case 79: try {
+      case 10: try {
         var v: PBSyncPushSubscriptionEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13258,124 +13603,20 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .syncPushSubscription(v)
         }
       }()
-      case 80: try {
-        var v: PBDraftStorageListEffect?
+      case 11: try {
+        var v: PBScheduleReadCacheEffect?
         var hadOneofValue = false
         if let current = self.effect {
           hadOneofValue = true
-          if case .draftStorageList(let m) = current {v = m}
+          if case .scheduleReadCache(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .draftStorageList(v)
+          self.effect = .scheduleReadCache(v)
         }
       }()
-      case 81: try {
-        var v: PBDraftStorageReadEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .draftStorageRead(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .draftStorageRead(v)
-        }
-      }()
-      case 82: try {
-        var v: PBDraftStorageWriteEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .draftStorageWrite(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .draftStorageWrite(v)
-        }
-      }()
-      case 83: try {
-        var v: PBDraftStorageDeleteEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .draftStorageDelete(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .draftStorageDelete(v)
-        }
-      }()
-      case 84: try {
-        var v: PBDraftStorageClearAllEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .draftStorageClearAll(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .draftStorageClearAll(v)
-        }
-      }()
-      case 85: try {
-        var v: PBAttachmentPrepareImageEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .attachmentPrepareImage(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .attachmentPrepareImage(v)
-        }
-      }()
-      case 86: try {
-        var v: PBAttachmentHashFileEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .attachmentHashFile(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .attachmentHashFile(v)
-        }
-      }()
-      case 87: try {
-        var v: PBAttachmentReadChunkEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .attachmentReadChunk(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .attachmentReadChunk(v)
-        }
-      }()
-      case 88: try {
-        var v: PBAttachmentReleaseLocalEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .attachmentReleaseLocal(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .attachmentReleaseLocal(v)
-        }
-      }()
-      case 89: try {
+      case 12: try {
         var v: PBScheduleWriteCacheEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13388,7 +13629,689 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .scheduleWriteCache(v)
         }
       }()
-      case 102: try {
+      case 13: try {
+        var v: PBScheduleDeleteCacheEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .scheduleDeleteCache(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .scheduleDeleteCache(v)
+        }
+      }()
+      case 14: try {
+        var v: PBScheduleLoadSeenEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .scheduleLoadSeen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .scheduleLoadSeen(v)
+        }
+      }()
+      case 15: try {
+        var v: PBScheduleSaveSeenEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .scheduleSaveSeen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .scheduleSaveSeen(v)
+        }
+      }()
+      case 16: try {
+        var v: PBScheduleDismissNotificationsEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .scheduleDismissNotifications(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .scheduleDismissNotifications(v)
+        }
+      }()
+      case 17: try {
+        var v: PBScheduleNavigateEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .scheduleNavigate(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .scheduleNavigate(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.effect {
+    case .cacheRead?: try {
+      guard case .cacheRead(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .cacheWrite?: try {
+      guard case .cacheWrite(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .cacheDelete?: try {
+      guard case .cacheDelete(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .saveHomeScope?: try {
+      guard case .saveHomeScope(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .renameClient?: try {
+      guard case .renameClient(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .checkUpdates?: try {
+      guard case .checkUpdates(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .persistClientPrefs?: try {
+      guard case .persistClientPrefs(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .usageCacheWrite?: try {
+      guard case .usageCacheWrite(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .usageCacheRequest?: try {
+      guard case .usageCacheRequest(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .syncPushSubscription?: try {
+      guard case .syncPushSubscription(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .scheduleReadCache?: try {
+      guard case .scheduleReadCache(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .scheduleWriteCache?: try {
+      guard case .scheduleWriteCache(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .scheduleDeleteCache?: try {
+      guard case .scheduleDeleteCache(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .scheduleLoadSeen?: try {
+      guard case .scheduleLoadSeen(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .scheduleSaveSeen?: try {
+      guard case .scheduleSaveSeen(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .scheduleDismissNotifications?: try {
+      guard case .scheduleDismissNotifications(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .scheduleNavigate?: try {
+      guard case .scheduleNavigate(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreStorageEffect, rhs: PBCoreStorageEffect) -> Bool {
+    if lhs.effect != rhs.effect {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreMediaEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MediaEffect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_image_loaded\0\u{3}session_restore_composer\0\u{3}shared_file_scan_local\0\u{3}shared_file_inspect_disk\0\u{3}shared_file_write_chunk\0\u{3}shared_file_verify_and_commit\0\u{3}shared_file_delete_partial\0\u{3}shared_file_delete_local\0\u{3}shared_file_delete_session\0\u{3}shared_file_clear_all\0\u{3}shared_file_completed\0\u{3}draft_storage_list\0\u{3}draft_storage_read\0\u{3}draft_storage_write\0\u{3}draft_storage_delete\0\u{3}draft_storage_clear_all\0\u{3}attachment_prepare_image\0\u{3}attachment_hash_file\0\u{3}attachment_read_chunk\0\u{3}attachment_release_local\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBSessionImageLoadedEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sessionImageLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sessionImageLoaded(v)
+        }
+      }()
+      case 2: try {
+        var v: PBSessionRestoreComposerEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sessionRestoreComposer(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sessionRestoreComposer(v)
+        }
+      }()
+      case 3: try {
+        var v: PBSharedFileScanLocalEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileScanLocal(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileScanLocal(v)
+        }
+      }()
+      case 4: try {
+        var v: PBSharedFileInspectDiskEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileInspectDisk(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileInspectDisk(v)
+        }
+      }()
+      case 5: try {
+        var v: PBSharedFileWriteChunkEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileWriteChunk(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileWriteChunk(v)
+        }
+      }()
+      case 6: try {
+        var v: PBSharedFileVerifyAndCommitEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileVerifyAndCommit(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileVerifyAndCommit(v)
+        }
+      }()
+      case 7: try {
+        var v: PBSharedFileDeletePartialEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileDeletePartial(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileDeletePartial(v)
+        }
+      }()
+      case 8: try {
+        var v: PBSharedFileDeleteLocalEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileDeleteLocal(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileDeleteLocal(v)
+        }
+      }()
+      case 9: try {
+        var v: PBSharedFileDeleteSessionEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileDeleteSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileDeleteSession(v)
+        }
+      }()
+      case 10: try {
+        var v: PBSharedFileClearAllEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileClearAll(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileClearAll(v)
+        }
+      }()
+      case 11: try {
+        var v: PBSharedFileCompletedEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .sharedFileCompleted(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .sharedFileCompleted(v)
+        }
+      }()
+      case 12: try {
+        var v: PBDraftStorageListEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .draftStorageList(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .draftStorageList(v)
+        }
+      }()
+      case 13: try {
+        var v: PBDraftStorageReadEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .draftStorageRead(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .draftStorageRead(v)
+        }
+      }()
+      case 14: try {
+        var v: PBDraftStorageWriteEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .draftStorageWrite(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .draftStorageWrite(v)
+        }
+      }()
+      case 15: try {
+        var v: PBDraftStorageDeleteEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .draftStorageDelete(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .draftStorageDelete(v)
+        }
+      }()
+      case 16: try {
+        var v: PBDraftStorageClearAllEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .draftStorageClearAll(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .draftStorageClearAll(v)
+        }
+      }()
+      case 17: try {
+        var v: PBAttachmentPrepareImageEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .attachmentPrepareImage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .attachmentPrepareImage(v)
+        }
+      }()
+      case 18: try {
+        var v: PBAttachmentHashFileEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .attachmentHashFile(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .attachmentHashFile(v)
+        }
+      }()
+      case 19: try {
+        var v: PBAttachmentReadChunkEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .attachmentReadChunk(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .attachmentReadChunk(v)
+        }
+      }()
+      case 20: try {
+        var v: PBAttachmentReleaseLocalEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .attachmentReleaseLocal(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .attachmentReleaseLocal(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.effect {
+    case .sessionImageLoaded?: try {
+      guard case .sessionImageLoaded(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .sessionRestoreComposer?: try {
+      guard case .sessionRestoreComposer(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .sharedFileScanLocal?: try {
+      guard case .sharedFileScanLocal(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .sharedFileInspectDisk?: try {
+      guard case .sharedFileInspectDisk(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .sharedFileWriteChunk?: try {
+      guard case .sharedFileWriteChunk(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .sharedFileVerifyAndCommit?: try {
+      guard case .sharedFileVerifyAndCommit(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .sharedFileDeletePartial?: try {
+      guard case .sharedFileDeletePartial(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .sharedFileDeleteLocal?: try {
+      guard case .sharedFileDeleteLocal(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .sharedFileDeleteSession?: try {
+      guard case .sharedFileDeleteSession(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .sharedFileClearAll?: try {
+      guard case .sharedFileClearAll(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .sharedFileCompleted?: try {
+      guard case .sharedFileCompleted(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .draftStorageList?: try {
+      guard case .draftStorageList(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .draftStorageRead?: try {
+      guard case .draftStorageRead(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .draftStorageWrite?: try {
+      guard case .draftStorageWrite(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .draftStorageDelete?: try {
+      guard case .draftStorageDelete(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .draftStorageClearAll?: try {
+      guard case .draftStorageClearAll(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .attachmentPrepareImage?: try {
+      guard case .attachmentPrepareImage(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .attachmentHashFile?: try {
+      guard case .attachmentHashFile(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .attachmentReadChunk?: try {
+      guard case .attachmentReadChunk(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .attachmentReleaseLocal?: try {
+      guard case .attachmentReleaseLocal(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreMediaEffect, rhs: PBCoreMediaEffect) -> Bool {
+    if lhs.effect != rhs.effect {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".TransportEffect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{3}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{3}watched_sessions\0\u{3}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreOpenStreamEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .openStream(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .openStream(v)
+        }
+      }()
+      case 2: try {
+        var v: PBCoreCloseStreamEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .closeStream(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .closeStream(v)
+        }
+      }()
+      case 3: try {
+        var v: PBCoreDispatchCommandEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .dispatchCommand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .dispatchCommand(v)
+        }
+      }()
+      case 4: try {
+        var v: PBCoreCancelDispatchEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .cancelDispatch(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .cancelDispatch(v)
+        }
+      }()
+      case 5: try {
+        var v: PBRelayRpcEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .relayRpc(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .relayRpc(v)
+        }
+      }()
+      case 6: try {
+        var v: PBRelayRpcCancelEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .relayRpcCancel(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .relayRpcCancel(v)
+        }
+      }()
+      case 7: try {
+        var v: PBPushRpcResultEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .pushRpcResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .pushRpcResult(v)
+        }
+      }()
+      case 8: try {
+        var v: PBWatchedSessionsEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .watchedSessions(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .watchedSessions(v)
+        }
+      }()
+      case 9: try {
+        var v: PBScheduleMachinePollEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .scheduleMachinePoll(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .scheduleMachinePoll(v)
+        }
+      }()
+      case 10: try {
+        var v: PBPrepareCleanupSessionEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .prepareCleanupSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .prepareCleanupSession(v)
+        }
+      }()
+      case 11: try {
+        var v: PBDirectPreferenceEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .directPreference(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .directPreference(v)
+        }
+      }()
+      case 12: try {
         var v: PBCoreDirectSignalSendEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13401,7 +14324,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directSignalSend(v)
         }
       }()
-      case 103: try {
+      case 13: try {
         var v: PBCoreDirectPcCreateEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13414,7 +14337,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcCreate(v)
         }
       }()
-      case 104: try {
+      case 14: try {
         var v: PBCoreDirectPcDescribeEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13427,7 +14350,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcDescribe(v)
         }
       }()
-      case 105: try {
+      case 15: try {
         var v: PBCoreDirectPcSetRemoteEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13440,7 +14363,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcSetRemote(v)
         }
       }()
-      case 106: try {
+      case 16: try {
         var v: PBCoreDirectPcAddCandidatesEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13453,7 +14376,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcAddCandidates(v)
         }
       }()
-      case 107: try {
+      case 17: try {
         var v: PBCoreDirectPcConfirmEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13466,7 +14389,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcConfirm(v)
         }
       }()
-      case 108: try {
+      case 18: try {
         var v: PBCoreDirectPcCloseEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13479,72 +14402,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcClose(v)
         }
       }()
-      case 109: try {
-        var v: PBCoreDirectDcReadStatsEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .directDcReadStats(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .directDcReadStats(v)
-        }
-      }()
-      case 112: try {
-        var v: PBCoreTerminalReopenEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalReopen(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalReopen(v)
-        }
-      }()
-      case 113: try {
-        var v: PBCoreDirectRetryNowResultEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .directRetryNowResult(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .directRetryNowResult(v)
-        }
-      }()
-      case 114: try {
-        var v: PBCoreTerminalHistorySendRequestEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalHistorySendRequest(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalHistorySendRequest(v)
-        }
-      }()
-      case 115: try {
-        var v: PBCoreTerminalHistoryUpdatedEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalHistoryUpdated(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalHistoryUpdated(v)
-        }
-      }()
-      case 116: try {
+      case 19: try {
         var v: PBCoreDirectPcSendProbeEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13557,7 +14415,72 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .directPcSendProbe(v)
         }
       }()
-      case 117: try {
+      case 20: try {
+        var v: PBCoreDirectDcReadStatsEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .directDcReadStats(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .directDcReadStats(v)
+        }
+      }()
+      case 21: try {
+        var v: PBCoreDirectRetryNowResultEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .directRetryNowResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .directRetryNowResult(v)
+        }
+      }()
+      case 22: try {
+        var v: PBCoreTerminalReopenEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalReopen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalReopen(v)
+        }
+      }()
+      case 23: try {
+        var v: PBCoreTerminalHistorySendRequestEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalHistorySendRequest(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalHistorySendRequest(v)
+        }
+      }()
+      case 24: try {
+        var v: PBCoreTerminalHistoryUpdatedEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalHistoryUpdated(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalHistoryUpdated(v)
+        }
+      }()
+      case 25: try {
         var v: PBCoreTerminalDirectSendEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13570,7 +14493,208 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .terminalDirectSend(v)
         }
       }()
-      case 130: try {
+      case 26: try {
+        var v: PBTerminalOpenSocketEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalOpenSocket(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalOpenSocket(v)
+        }
+      }()
+      case 27: try {
+        var v: PBTerminalCloseSocketEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalCloseSocket(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalCloseSocket(v)
+        }
+      }()
+      case 28: try {
+        var v: PBTerminalDeliverOutputEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalDeliverOutput(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalDeliverOutput(v)
+        }
+      }()
+      case 29: try {
+        var v: PBTerminalStateChangedEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalStateChanged(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalStateChanged(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.effect {
+    case .openStream?: try {
+      guard case .openStream(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .closeStream?: try {
+      guard case .closeStream(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .dispatchCommand?: try {
+      guard case .dispatchCommand(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .cancelDispatch?: try {
+      guard case .cancelDispatch(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .relayRpc?: try {
+      guard case .relayRpc(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .relayRpcCancel?: try {
+      guard case .relayRpcCancel(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
+    case .pushRpcResult?: try {
+      guard case .pushRpcResult(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    case .watchedSessions?: try {
+      guard case .watchedSessions(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+    }()
+    case .scheduleMachinePoll?: try {
+      guard case .scheduleMachinePoll(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+    }()
+    case .prepareCleanupSession?: try {
+      guard case .prepareCleanupSession(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .directPreference?: try {
+      guard case .directPreference(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+    }()
+    case .directSignalSend?: try {
+      guard case .directSignalSend(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+    }()
+    case .directPcCreate?: try {
+      guard case .directPcCreate(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+    }()
+    case .directPcDescribe?: try {
+      guard case .directPcDescribe(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    }()
+    case .directPcSetRemote?: try {
+      guard case .directPcSetRemote(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .directPcAddCandidates?: try {
+      guard case .directPcAddCandidates(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .directPcConfirm?: try {
+      guard case .directPcConfirm(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .directPcClose?: try {
+      guard case .directPcClose(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+    }()
+    case .directPcSendProbe?: try {
+      guard case .directPcSendProbe(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
+    case .directDcReadStats?: try {
+      guard case .directDcReadStats(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .directRetryNowResult?: try {
+      guard case .directRetryNowResult(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+    }()
+    case .terminalReopen?: try {
+      guard case .terminalReopen(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+    }()
+    case .terminalHistorySendRequest?: try {
+      guard case .terminalHistorySendRequest(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+    }()
+    case .terminalHistoryUpdated?: try {
+      guard case .terminalHistoryUpdated(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+    }()
+    case .terminalDirectSend?: try {
+      guard case .terminalDirectSend(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+    }()
+    case .terminalOpenSocket?: try {
+      guard case .terminalOpenSocket(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+    }()
+    case .terminalCloseSocket?: try {
+      guard case .terminalCloseSocket(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .terminalDeliverOutput?: try {
+      guard case .terminalDeliverOutput(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .terminalStateChanged?: try {
+      guard case .terminalStateChanged(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreTransportEffect, rhs: PBCoreTransportEffect) -> Bool {
+    if lhs.effect != rhs.effect {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreSecurityEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SecurityEffect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}security_key_sign\0\u{3}security_key_agree\0\u{3}security_crypto_batch\0\u{3}security_key_generate\0\u{3}security_key_encapsulate\0\u{3}security_key_discard\0\u{3}security_storage\0\u{3}security_workflow_result\0\u{3}security_status_changed\0\u{3}security_notify_opened\0\u{3}security_token_updated\0\u{3}request_storage_persist\0\u{3}unregister_push_on_exit\0\u{3}clear_account_caches\0\u{3}account_runtime_changed\0\u{3}dismiss_upgrade_notice\0\u{3}persist_last_server\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
         var v: PBSecurityKeySignEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13583,7 +14707,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityKeySign(v)
         }
       }()
-      case 131: try {
+      case 2: try {
         var v: PBSecurityKeyAgreeEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13596,7 +14720,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityKeyAgree(v)
         }
       }()
-      case 135: try {
+      case 3: try {
         var v: PBSecurityCryptoBatchEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13609,7 +14733,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityCryptoBatch(v)
         }
       }()
-      case 137: try {
+      case 4: try {
         var v: PBSecurityKeyGenerateEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13622,7 +14746,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityKeyGenerate(v)
         }
       }()
-      case 138: try {
+      case 5: try {
         var v: PBSecurityKeyEncapsulateEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13635,7 +14759,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityKeyEncapsulate(v)
         }
       }()
-      case 139: try {
+      case 6: try {
         var v: PBSecurityKeyDiscardEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13648,7 +14772,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityKeyDiscard(v)
         }
       }()
-      case 140: try {
+      case 7: try {
         var v: PBSecurityStorageEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13661,7 +14785,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityStorage(v)
         }
       }()
-      case 142: try {
+      case 8: try {
         var v: PBSecurityWorkflowResultEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13674,7 +14798,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityWorkflowResult(v)
         }
       }()
-      case 143: try {
+      case 9: try {
         var v: PBSecurityStatusChangedEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13687,7 +14811,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityStatusChanged(v)
         }
       }()
-      case 144: try {
+      case 10: try {
         var v: PBSecurityNotifyOpenedEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13700,7 +14824,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityNotifyOpened(v)
         }
       }()
-      case 145: try {
+      case 11: try {
         var v: PBSecurityTokenUpdatedEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13713,7 +14837,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .securityTokenUpdated(v)
         }
       }()
-      case 146: try {
+      case 12: try {
         var v: PBRequestStoragePersistEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13726,7 +14850,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .requestStoragePersist(v)
         }
       }()
-      case 147: try {
+      case 13: try {
         var v: PBUnregisterPushOnExitEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13739,7 +14863,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .unregisterPushOnExit(v)
         }
       }()
-      case 148: try {
+      case 14: try {
         var v: PBClearAccountCachesEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13752,7 +14876,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .clearAccountCaches_p(v)
         }
       }()
-      case 149: try {
+      case 15: try {
         var v: PBAccountRuntimeChangedEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13765,7 +14889,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .accountRuntimeChanged(v)
         }
       }()
-      case 150: try {
+      case 16: try {
         var v: PBDismissUpgradeNoticeEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13778,7 +14902,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
           self.effect = .dismissUpgradeNotice(v)
         }
       }()
-      case 151: try {
+      case 17: try {
         var v: PBPersistLastServerEffect?
         var hadOneofValue = false
         if let current = self.effect {
@@ -13802,357 +14926,191 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
     switch self.effect {
-    case .render?: try {
-      guard case .render(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    }()
-    case .openStream?: try {
-      guard case .openStream(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    }()
-    case .closeStream?: try {
-      guard case .closeStream(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    }()
-    case .scheduleTimer?: try {
-      guard case .scheduleTimer(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
-    case .cancelTimer?: try {
-      guard case .cancelTimer(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-    }()
-    case .cacheRead?: try {
-      guard case .cacheRead(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    }()
-    case .cacheWrite?: try {
-      guard case .cacheWrite(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-    }()
-    case .cacheDelete?: try {
-      guard case .cacheDelete(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-    }()
-    case .dispatchCommand?: try {
-      guard case .dispatchCommand(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-    }()
-    case .saveHomeScope?: try {
-      guard case .saveHomeScope(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
-    }()
-    case .navigate?: try {
-      guard case .navigate(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-    }()
-    case .requestEntropy?: try {
-      guard case .requestEntropy(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
-    }()
-    case .cancelDispatch?: try {
-      guard case .cancelDispatch(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
-    }()
-    case .relayRpc?: try {
-      guard case .relayRpc(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-    }()
-    case .relayRpcCancel?: try {
-      guard case .relayRpcCancel(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
-    }()
-    case .pushRpcResult?: try {
-      guard case .pushRpcResult(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
-    }()
-    case .sessionImageLoaded?: try {
-      guard case .sessionImageLoaded(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
-    }()
-    case .terminalOpenSocket?: try {
-      guard case .terminalOpenSocket(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
-    }()
-    case .terminalCloseSocket?: try {
-      guard case .terminalCloseSocket(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
-    }()
-    case .terminalDeliverOutput?: try {
-      guard case .terminalDeliverOutput(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
-    }()
-    case .terminalStateChanged?: try {
-      guard case .terminalStateChanged(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
-    }()
-    case .sessionRestoreComposer?: try {
-      guard case .sessionRestoreComposer(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
-    }()
-    case .sharedFileScanLocal?: try {
-      guard case .sharedFileScanLocal(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
-    }()
-    case .sharedFileInspectDisk?: try {
-      guard case .sharedFileInspectDisk(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
-    }()
-    case .sharedFileWriteChunk?: try {
-      guard case .sharedFileWriteChunk(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
-    }()
-    case .sharedFileVerifyAndCommit?: try {
-      guard case .sharedFileVerifyAndCommit(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
-    }()
-    case .sharedFileDeletePartial?: try {
-      guard case .sharedFileDeletePartial(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
-    }()
-    case .sharedFileDeleteLocal?: try {
-      guard case .sharedFileDeleteLocal(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
-    }()
-    case .sharedFileDeleteSession?: try {
-      guard case .sharedFileDeleteSession(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
-    }()
-    case .sharedFileClearAll?: try {
-      guard case .sharedFileClearAll(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
-    }()
-    case .sharedFileCompleted?: try {
-      guard case .sharedFileCompleted(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
-    }()
-    case .scheduleReadCache?: try {
-      guard case .scheduleReadCache(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 60)
-    }()
-    case .scheduleDeleteCache?: try {
-      guard case .scheduleDeleteCache(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 61)
-    }()
-    case .scheduleLoadSeen?: try {
-      guard case .scheduleLoadSeen(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 62)
-    }()
-    case .scheduleSaveSeen?: try {
-      guard case .scheduleSaveSeen(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 63)
-    }()
-    case .scheduleDismissNotifications?: try {
-      guard case .scheduleDismissNotifications(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 64)
-    }()
-    case .scheduleNavigate?: try {
-      guard case .scheduleNavigate(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 65)
-    }()
-    case .scheduleMachinePoll?: try {
-      guard case .scheduleMachinePoll(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 70)
-    }()
-    case .directPreference?: try {
-      guard case .directPreference(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 71)
-    }()
-    case .renameClient?: try {
-      guard case .renameClient(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 72)
-    }()
-    case .checkUpdates?: try {
-      guard case .checkUpdates(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 73)
-    }()
-    case .persistClientPrefs?: try {
-      guard case .persistClientPrefs(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 74)
-    }()
-    case .prepareCleanupSession?: try {
-      guard case .prepareCleanupSession(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 75)
-    }()
-    case .usageCacheWrite?: try {
-      guard case .usageCacheWrite(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 76)
-    }()
-    case .watchedSessions?: try {
-      guard case .watchedSessions(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 77)
-    }()
-    case .usageCacheRequest?: try {
-      guard case .usageCacheRequest(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 78)
-    }()
-    case .syncPushSubscription?: try {
-      guard case .syncPushSubscription(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 79)
-    }()
-    case .draftStorageList?: try {
-      guard case .draftStorageList(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 80)
-    }()
-    case .draftStorageRead?: try {
-      guard case .draftStorageRead(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 81)
-    }()
-    case .draftStorageWrite?: try {
-      guard case .draftStorageWrite(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 82)
-    }()
-    case .draftStorageDelete?: try {
-      guard case .draftStorageDelete(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
-    }()
-    case .draftStorageClearAll?: try {
-      guard case .draftStorageClearAll(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 84)
-    }()
-    case .attachmentPrepareImage?: try {
-      guard case .attachmentPrepareImage(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 85)
-    }()
-    case .attachmentHashFile?: try {
-      guard case .attachmentHashFile(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 86)
-    }()
-    case .attachmentReadChunk?: try {
-      guard case .attachmentReadChunk(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 87)
-    }()
-    case .attachmentReleaseLocal?: try {
-      guard case .attachmentReleaseLocal(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 88)
-    }()
-    case .scheduleWriteCache?: try {
-      guard case .scheduleWriteCache(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 89)
-    }()
-    case .directSignalSend?: try {
-      guard case .directSignalSend(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 102)
-    }()
-    case .directPcCreate?: try {
-      guard case .directPcCreate(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
-    }()
-    case .directPcDescribe?: try {
-      guard case .directPcDescribe(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 104)
-    }()
-    case .directPcSetRemote?: try {
-      guard case .directPcSetRemote(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 105)
-    }()
-    case .directPcAddCandidates?: try {
-      guard case .directPcAddCandidates(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 106)
-    }()
-    case .directPcConfirm?: try {
-      guard case .directPcConfirm(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 107)
-    }()
-    case .directPcClose?: try {
-      guard case .directPcClose(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 108)
-    }()
-    case .directDcReadStats?: try {
-      guard case .directDcReadStats(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 109)
-    }()
-    case .terminalReopen?: try {
-      guard case .terminalReopen(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 112)
-    }()
-    case .directRetryNowResult?: try {
-      guard case .directRetryNowResult(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 113)
-    }()
-    case .terminalHistorySendRequest?: try {
-      guard case .terminalHistorySendRequest(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 114)
-    }()
-    case .terminalHistoryUpdated?: try {
-      guard case .terminalHistoryUpdated(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 115)
-    }()
-    case .directPcSendProbe?: try {
-      guard case .directPcSendProbe(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 116)
-    }()
-    case .terminalDirectSend?: try {
-      guard case .terminalDirectSend(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 117)
-    }()
     case .securityKeySign?: try {
       guard case .securityKeySign(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 130)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     }()
     case .securityKeyAgree?: try {
       guard case .securityKeyAgree(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 131)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     }()
     case .securityCryptoBatch?: try {
       guard case .securityCryptoBatch(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 135)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     }()
     case .securityKeyGenerate?: try {
       guard case .securityKeyGenerate(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 137)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
     case .securityKeyEncapsulate?: try {
       guard case .securityKeyEncapsulate(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 138)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
     case .securityKeyDiscard?: try {
       guard case .securityKeyDiscard(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 139)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     }()
     case .securityStorage?: try {
       guard case .securityStorage(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 140)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
     }()
     case .securityWorkflowResult?: try {
       guard case .securityWorkflowResult(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 142)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
     }()
     case .securityStatusChanged?: try {
       guard case .securityStatusChanged(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 143)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
     }()
     case .securityNotifyOpened?: try {
       guard case .securityNotifyOpened(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 144)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
     }()
     case .securityTokenUpdated?: try {
       guard case .securityTokenUpdated(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 145)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
     }()
     case .requestStoragePersist?: try {
       guard case .requestStoragePersist(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 146)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
     }()
     case .unregisterPushOnExit?: try {
       guard case .unregisterPushOnExit(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 147)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
     }()
     case .clearAccountCaches_p?: try {
       guard case .clearAccountCaches_p(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 148)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
     }()
     case .accountRuntimeChanged?: try {
       guard case .accountRuntimeChanged(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 149)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
     }()
     case .dismissUpgradeNotice?: try {
       guard case .dismissUpgradeNotice(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 150)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
     }()
     case .persistLastServer?: try {
       guard case .persistLastServer(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 151)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreSecurityEffect, rhs: PBCoreSecurityEffect) -> Bool {
+    if lhs.effect != rhs.effect {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Effect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lifecycle\0\u{1}storage\0\u{1}media\0\u{1}transport\0\u{1}security\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBCoreLifecycleEffect?
+        var hadOneofValue = false
+        if let current = self.domain {
+          hadOneofValue = true
+          if case .lifecycle(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.domain = .lifecycle(v)
+        }
+      }()
+      case 2: try {
+        var v: PBCoreStorageEffect?
+        var hadOneofValue = false
+        if let current = self.domain {
+          hadOneofValue = true
+          if case .storage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.domain = .storage(v)
+        }
+      }()
+      case 3: try {
+        var v: PBCoreMediaEffect?
+        var hadOneofValue = false
+        if let current = self.domain {
+          hadOneofValue = true
+          if case .media(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.domain = .media(v)
+        }
+      }()
+      case 4: try {
+        var v: PBCoreTransportEffect?
+        var hadOneofValue = false
+        if let current = self.domain {
+          hadOneofValue = true
+          if case .transport(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.domain = .transport(v)
+        }
+      }()
+      case 5: try {
+        var v: PBCoreSecurityEffect?
+        var hadOneofValue = false
+        if let current = self.domain {
+          hadOneofValue = true
+          if case .security(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.domain = .security(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.domain {
+    case .lifecycle?: try {
+      guard case .lifecycle(let v)? = self.domain else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .storage?: try {
+      guard case .storage(let v)? = self.domain else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .media?: try {
+      guard case .media(let v)? = self.domain else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case .transport?: try {
+      guard case .transport(let v)? = self.domain else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    }()
+    case .security?: try {
+      guard case .security(let v)? = self.domain else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
     case nil: break
     }
@@ -14160,7 +15118,7 @@ extension PBCoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementat
   }
 
   public static func ==(lhs: PBCoreEffect, rhs: PBCoreEffect) -> Bool {
-    if lhs.effect != rhs.effect {return false}
+    if lhs.domain != rhs.domain {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

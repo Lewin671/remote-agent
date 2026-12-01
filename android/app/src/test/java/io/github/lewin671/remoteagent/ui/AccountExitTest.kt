@@ -106,8 +106,13 @@ class AccountExitTest {
         val host = io.github.lewin671.remoteagent.core.CoreHost(workerDispatcher = kotlinx.coroutines.Dispatchers.Unconfined)
         val store = io.github.lewin671.remoteagent.core.MemorySecurityStoreV4()
         host.onSecurityEffect = { eff ->
-            if (eff.effectCase == io.github.lewin671.remoteagent.core.proto.Effect.EffectCase.SECURITY_STORAGE) {
-                host.sendEvent { setSecurityStorageResult(store.executeStorage(eff.securityStorage)) }
+            if (eff.hasSecurity() && eff.security.effectCase == io.github.lewin671.remoteagent.core.proto.SecurityEffect.EffectCase.SECURITY_STORAGE) {
+                host.sendEvent {
+                    setSecurity(
+                        io.github.lewin671.remoteagent.core.proto.SecurityEvent.newBuilder()
+                            .setSecurityStorageResult(store.executeStorage(eff.security.securityStorage)),
+                    )
+                }
                 true
             } else {
                 false

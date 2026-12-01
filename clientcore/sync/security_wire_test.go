@@ -138,7 +138,7 @@ func bootstrapTestSecurityRecord(t *testing.T, e *Engine, actor syncTestActor, n
 	}
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      rec.Pin.Account,
 				DeviceId:     rec.MemberID,
@@ -146,20 +146,20 @@ func bootstrapTestSecurityRecord(t *testing.T, e *Engine, actor syncTestActor, n
 				InlineCrypto: true,
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 	_, bootRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	var storOp uint64
 	for _, eff := range bootRes.Effects {
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			storOp = st.OpId
 		}
 	}
@@ -168,7 +168,7 @@ func bootstrapTestSecurityRecord(t *testing.T, e *Engine, actor syncTestActor, n
 	}
 	_, storRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        storOp,
 				HasDeviceEd: true,
@@ -180,7 +180,7 @@ func bootstrapTestSecurityRecord(t *testing.T, e *Engine, actor syncTestActor, n
 					Data:     raw,
 				}},
 			},
-		},
+		}}},
 	})
 	pumpSecurityEffects(t, e, actor, nowMs, storRes)
 	if token != "" {
@@ -200,17 +200,17 @@ func pumpSecurityEffects(t *testing.T, e *Engine, actor syncTestActor, nowMs int
 	collect(initRes)
 	for i := 0; i < len(allEffects); i++ {
 		eff := allEffects[i]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SecurityKeySign:
+		switch k := eff.GetSecurity().GetEffect().(type) {
+		case *corev1.SecurityEffect_SecurityKeySign:
 			sig := ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
 			_, r := e.HandleEvent(&corev1.Event{
 				NowMs: nowMs,
-				Event: &corev1.Event_SecurityKeySigned{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
 					SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig},
-				},
+				}}},
 			})
 			collect(r)
-		case *corev1.Effect_SecurityKeyAgree:
+		case *corev1.SecurityEffect_SecurityKeyAgree:
 			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
 			if err != nil {
 				t.Fatal(err)
@@ -221,12 +221,12 @@ func pumpSecurityEffects(t *testing.T, e *Engine, actor syncTestActor, nowMs int
 			}
 			_, r := e.HandleEvent(&corev1.Event{
 				NowMs: nowMs,
-				Event: &corev1.Event_SecurityKeyAgreed{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
 					SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared},
-				},
+				}}},
 			})
 			collect(r)
-		case *corev1.Effect_SecurityCryptoBatch:
+		case *corev1.SecurityEffect_SecurityCryptoBatch:
 			results := make([]*corev1.SecurityCryptoBatchResult, len(k.SecurityCryptoBatch.Items))
 			for j, it := range k.SecurityCryptoBatch.Items {
 				switch v := it.Kind.(type) {
@@ -251,9 +251,9 @@ func pumpSecurityEffects(t *testing.T, e *Engine, actor syncTestActor, nowMs int
 			}
 			_, r := e.HandleEvent(&corev1.Event{
 				NowMs: nowMs,
-				Event: &corev1.Event_SecurityCryptoBatchDone{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
 					SecurityCryptoBatchDone: &corev1.SecurityCryptoBatchDoneEvent{OpId: k.SecurityCryptoBatch.OpId, Results: results},
-				},
+				}}},
 			})
 			collect(r)
 		}
@@ -268,11 +268,11 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	demoEng := NewEngine()
 	demoEng.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{{MachineId: "demo-m", Online: true}},
 			},
-		},
+		}}},
 	})
 	if demoEng.MachineEntry("demo-m") == nil {
 		t.Fatalf("expected SeedDemoWorld to populate demo machine before security init")
@@ -317,28 +317,28 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	}
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy},
-		},
+		}}},
 	})
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      phone.id,
 				DeviceId:     phone.id,
 				InlineCrypto: false,
 			},
-		},
+		}}},
 	})
 	// Demo seeding MUST be permanently ignored once security is configured.
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{{MachineId: "blocked-demo-m", Online: true}},
 			},
-		},
+		}}},
 	})
 	if e.MachineEntry("blocked-demo-m") != nil {
 		t.Fatalf("expected SeedDemoWorld to be ignored after SecurityConfig")
@@ -360,17 +360,17 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	// Bring sync online via standard lifecycle/token/stream handshake.
 	e.secEngine.SetAuthToken("tok", nowMs+3*24*3600_000)
 	e.relayEpoch = "epoch-wire-1"
-	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 60, Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}})
+	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 60, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
 	var legID uint64
 	for _, ef := range startRes.Effects {
-		if os := ef.GetOpenStream(); os != nil {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
 	}
-	_, readyRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 70, Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}})
+	_, readyRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 70, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
 	var machinesOp, sessionsOp, devicesOp uint64
 	for _, ef := range readyRes.Effects {
-		if r := ef.GetRelayRpc(); r != nil {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 				machinesOp = r.OpId
@@ -391,18 +391,18 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 80,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: machinesOp,
 			ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{{
 				Id:     machine.id,
 				Online: true,
 				Meta:   sealWireObj(t, machine, dom, s1, sec, nil, mmRaw, devicesec.MachineMeta, machine.id, "", "", 1),
 			}}),
-		}},
+		}}}},
 	})
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 80,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: sessionsOp,
 			ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{{
 				MachineId: machine.id,
@@ -411,18 +411,18 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 				Key:       sealWireObj(t, machine, dom, s1, sec, nil, sessSeed, devicesec.SessionKey, machine.id, "s1", "", 1),
 				Meta:      sealWireObj(t, machine, dom, s1, sec, nil, smRaw, devicesec.SessionMeta, machine.id, "s1", "", 1),
 			}}, nil),
-		}},
+		}}}},
 	})
 	_, listsRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 80,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: devicesOp,
 			ResponseBytes: testrelay.MarshalListDevicesResp([]*v1.Device{{
 				Id:   phone.id,
 				Kind: v1.DeviceKind_DEVICE_KIND_CLIENT,
 				Meta: sealWireObj(t, phone, dom, s1, sec, nil, dmRaw, devicesec.DeviceMeta, "", "", phone.id, 1),
 			}}),
-		}},
+		}}}},
 	})
 	pumpSecurityEffects(t, e, phone, nowMs+80, listsRes)
 	if m := e.MachineEntry(machine.id); m == nil || m.Meta.GetHostname() != "host-a" {
@@ -445,8 +445,8 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 		},
 	})
 	_, unsignedRes := e.HandleEvent(&corev1.Event{
-		NowMs: nowMs + 85,
-		Event: &corev1.Event_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: unsignedFrame}},
+		NowMs:  nowMs + 85,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: unsignedFrame}}}},
 	})
 	pumpSecurityEffects(t, e, phone, nowMs+85, unsignedRes)
 	if m := e.MachineEntry("unsigned-fake-m"); m != nil && (m.Meta != nil || !m.MetaBroken) {
@@ -454,12 +454,12 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	}
 
 	// Watch session and feed 10 WireEvents in GET_EVENTS RelayRpcResult -> must trigger ONE CryptoBatch Verify (>8) and WriteStoredEvents.
-	e.HandleEvent(&corev1.Event{NowMs: nowMs + 90, Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true}}})
+	e.HandleEvent(&corev1.Event{NowMs: nowMs + 90, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true}}}}})
 	b := e.Buffer("s1")
-	_, cacheDone := e.HandleEvent(&corev1.Event{NowMs: nowMs + 90, Event: &corev1.Event_CacheEventsLoaded{CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: b.activeCacheOpID, SessionId: "s1"}}})
+	_, cacheDone := e.HandleEvent(&corev1.Event{NowMs: nowMs + 90, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: b.activeCacheOpID, SessionId: "s1"}}}}})
 	var getEventsOp uint64
 	for _, ef := range cacheDone.Effects {
-		if r := ef.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_EVENTS {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_EVENTS {
 			getEventsOp = r.OpId
 		}
 	}
@@ -477,20 +477,20 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	}
 	_, pageRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 100,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          getEventsOp,
 				ResponseBytes: testrelay.MarshalGetEventsResp(stored, false),
 			},
-		},
+		}}},
 	})
 	pageEffects, _ := pumpSecurityEffects(t, e, phone, nowMs+100, pageRes)
 	var sawBatchVerify, sawWriteStored bool
 	for _, ef := range pageEffects {
-		if cb := ef.GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 10 {
+		if cb := ef.GetSecurity().GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 10 {
 			sawBatchVerify = true
 		}
-		if cw := ef.GetCacheWrite(); cw != nil && cw.GetWriteStoredEvents() != nil && len(cw.GetWriteStoredEvents().RawEvents) == 10 {
+		if cw := ef.GetStorage().GetCacheWrite(); cw != nil && cw.GetWriteStoredEvents() != nil && len(cw.GetWriteStoredEvents().RawEvents) == 10 {
 			sawWriteStored = true
 		}
 	}
@@ -510,7 +510,7 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	cmdEffs, _ := pumpSecurityEffects(t, e, phone, nowMs+110, cmdStep)
 	var fwdRpc *corev1.RelayRpcEffect
 	for _, ef := range cmdEffs {
-		if r := ef.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fwdRpc = r
 		}
 	}
@@ -523,8 +523,8 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	}
 	prep := e.inFlightCmds[reqID]
 	resRaw := mustMarshal(&v1.CommandResult{
-		Outcome:        "executed",
-		Reason:         "ok",
+		Outcome:         "executed",
+		Reason:          "ok",
 		RequestKeyHash:  prep.RequestKeyHash,
 		PayloadHash:     prep.PayloadHash,
 		ResultAvailable: true,
@@ -532,12 +532,12 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	sealedRes := sealWireObj(t, machine, dom, s1, sec, nil, resRaw, devicesec.Result, machine.id, "s1", reqID, 0)
 	_, outRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 120,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          fwdRpc.OpId,
 				ResponseBytes: testrelay.MarshalForwardResp(fwdReq.AttemptId, "executed", "ok", sealedRes),
 			},
-		},
+		}}},
 	})
 	_, settled := pumpSecurityEffects(t, e, phone, nowMs+120, outRes)
 	if len(settled) != 1 || settled[0].Category != outcome.Executed {
@@ -556,7 +556,7 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	badEffs, _ := pumpSecurityEffects(t, e, phone, nowMs+121, badStep)
 	var badFwd *corev1.RelayRpcEffect
 	for _, ef := range badEffs {
-		if r := ef.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			badFwd = r
 		}
 	}
@@ -569,8 +569,8 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	}
 	badPrep := e.inFlightCmds[badReqID]
 	badResRaw := mustMarshal(&v1.CommandResult{
-		Outcome:        "executed",
-		Reason:         "ok",
+		Outcome:         "executed",
+		Reason:          "ok",
 		RequestKeyHash:  badPrep.RequestKeyHash,
 		PayloadHash:     bytes.Repeat([]byte{0xde}, 32),
 		ResultAvailable: true,
@@ -578,12 +578,12 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	badSealed := sealWireObj(t, machine, dom, s1, sec, nil, badResRaw, devicesec.Result, machine.id, "s1", badReqID, 0)
 	_, badOutRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 125,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          badFwd.OpId,
 				ResponseBytes: testrelay.MarshalForwardResp(badFwdReq.AttemptId, "executed", "ok", badSealed),
 			},
-		},
+		}}},
 	})
 	_, badSettled := pumpSecurityEffects(t, e, phone, nowMs+125, badOutRes)
 	if len(badSettled) != 1 || badSettled[0].Category != outcome.Unknown {
@@ -596,23 +596,23 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 	})
 	var getPrefsOp uint64
 	for _, ef := range prefsStep.Effects {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
 			getPrefsOp = rpc.OpId
 		}
 	}
 	_, casGetRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 130,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          getPrefsOp,
 				ResponseBytes: testrelay.MarshalGetPrefsResp(&v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 0}),
 			},
-		},
+		}}},
 	})
 	casEffs, _ := pumpSecurityEffects(t, e, phone, nowMs+130, casGetRes)
 	var putReqBytes []byte
 	for _, ef := range casEffs {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
 			putReqBytes = rpc.RequestBytes
 		}
 	}
@@ -698,21 +698,21 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 		sum := sha256.Sum256(ctr[:])
 		copy(detEntropy[off:], sum[:])
 	}
-	h.step(&corev1.Event{Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}})
+	h.step(&corev1.Event{Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
 
 	h.eng.secEngine.SetAuthToken("tok-1", h.now+3*24*3600_000)
 	startRes := h.step(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var legID uint64
 	for _, ef := range startRes.Effects {
-		if os := ef.GetOpenStream(); os != nil {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
 	}
-	h.step(&corev1.Event{Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.now}}})
+	h.step(&corev1.Event{Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.now}}}}})
 	h.step(&corev1.Event{
-		Event: &corev1.Event_TransportConfig{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
 			TransportConfig: &corev1.TransportConfigEvent{
 				Supported:       true,
 				Account:         h.account,
@@ -720,11 +720,11 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 				ServerHost:      "127.0.0.1",
 				PlatformAgent:   "TestBrowser/1.0",
 			},
-		},
+		}}},
 	})
-	h.step(&corev1.Event{Event: &corev1.Event_SecurityConfig{
+	h.step(&corev1.Event{Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 		SecurityConfig: &corev1.SecurityConfigEvent{Account: h.account, DeviceId: phone.id},
-	}})
+	}}}})
 
 	// Drive unified S5 Security* handshake.
 	var signalsToDaemon [][]byte
@@ -791,85 +791,92 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	var drainEffects func([]*corev1.Effect)
 	drainEffects = func(effs []*corev1.Effect) {
 		for _, eff := range effs {
-			switch k := eff.Effect.(type) {
-			case *corev1.Effect_SecurityKeySign:
-				sig := ed25519.Sign(phone.ed, k.SecurityKeySign.Message)
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}},
-				}).Effects)
-			case *corev1.Effect_SecurityKeyAgree:
-				peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
-				if err != nil {
-					t.Fatal(err)
+			switch _dom := eff.GetDomain().(type) {
+			case *corev1.Effect_Security:
+				switch k := _dom.Security.GetEffect().(type) {
+				case *corev1.SecurityEffect_SecurityKeySign:
+					sig := ed25519.Sign(phone.ed, k.SecurityKeySign.Message)
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}}}},
+					}).Effects)
+				case *corev1.SecurityEffect_SecurityKeyAgree:
+					peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
+					if err != nil {
+						t.Fatal(err)
+					}
+					shared, err := phone.x.ECDH(peer)
+					if err != nil {
+						t.Fatal(err)
+					}
+					stepRes := h.step(&corev1.Event{
+						Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared}}}},
+					})
+					if stepRes.Dirty.SyncState || stepRes.Dirty.Home {
+						t.Fatalf("expected SecurityKeyAgreed not to mark SyncState/Home dirty when membership unchanged, got %+v", stepRes.Dirty)
+					}
+					drainEffects(stepRes.Effects)
 				}
-				shared, err := phone.x.ECDH(peer)
-				if err != nil {
-					t.Fatal(err)
-				}
-				stepRes := h.step(&corev1.Event{
-					Event: &corev1.Event_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: k.SecurityKeyAgree.OpId, Shared: shared}},
-				})
-				if stepRes.Dirty.SyncState || stepRes.Dirty.Home {
-					t.Fatalf("expected SecurityKeyAgreed not to mark SyncState/Home dirty when membership unchanged, got %+v", stepRes.Dirty)
-				}
-				drainEffects(stepRes.Effects)
-			case *corev1.Effect_DirectSignalSend:
-				raw := peerwire.PB(
-					peerwire.B(1, []byte(h.client.id)),
-					peerwire.B(2, k.DirectSignalSend.ToDevice),
-					peerwire.U(3, uint64(k.DirectSignalSend.FrameClass)),
-					peerwire.B(4, k.DirectSignalSend.FrameId),
-					peerwire.B(5, k.DirectSignalSend.Sealed),
-				)
-				signalsToDaemon = append(signalsToDaemon, raw)
-			case *corev1.Effect_DirectPcCreate:
-				c := k.DirectPcCreate
-				clientPCs[c.PcId] = &pcRec{}
-				if transport.Use(c.Use) == transport.UseRead {
-					h.readPCID = c.PcId
-				} else if transport.Use(c.Use) == transport.UseBulk {
-					h.bulkPCID = c.PcId
-				}
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcCreated{DirectPcCreated: &corev1.DirectPcCreatedEvent{PcId: c.PcId, Ok: true}},
-				}).Effects)
-			case *corev1.Effect_DirectPcDescribe:
-				d := k.DirectPcDescribe
-				sdp := testDirectSDP(int(d.PcId))
-				clientPCs[d.PcId].sdp = sdp
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcDescription{DirectPcDescription: &corev1.DirectPcDescriptionEvent{PcId: d.PcId, Sdp: sdp, Ok: true}},
-				}).Effects)
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, Candidate: "candidate:1 1 udp 2130706431 203.0.113.5 50000 typ srflx"}},
-				}).Effects)
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, EndOfCandidates: true}},
-				}).Effects)
-			case *corev1.Effect_DirectPcSetRemote:
-				sr := k.DirectPcSetRemote
-				clientPCs[sr.PcId].remote = sr.Sdp
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcRemoteSet{DirectPcRemoteSet: &corev1.DirectPcRemoteSetEvent{PcId: sr.PcId, Ok: true}},
-				}).Effects)
-			case *corev1.Effect_DirectPcAddCandidates:
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectPcCandidatesAdded{DirectPcCandidatesAdded: &corev1.DirectPcCandidatesAddedEvent{PcId: k.DirectPcAddCandidates.PcId, Ok: true}},
-				}).Effects)
-			case *corev1.Effect_DirectDcReadStats:
-				drainEffects(h.step(&corev1.Event{
-					Event: &corev1.Event_DirectDcStats{DirectDcStats: &corev1.DirectDcStatsEvent{
-						PcId: k.DirectDcReadStats.PcId,
-						Report: &corev1.DirectStatsReport{
-							DtlsState: "connected",
-							DcState:   "open",
-							Pairs: []*corev1.DirectStatsPair{
-								{LocalType: corev1.DirectCandType_DIRECT_CAND_TYPE_SRFLX, LocalFamily: corev1.DirectCandFamily_DIRECT_CAND_FAMILY_V4, RemoteType: corev1.DirectCandType_DIRECT_CAND_TYPE_SRFLX, RemoteFamily: corev1.DirectCandFamily_DIRECT_CAND_FAMILY_V4, Nominated: true, State: "succeeded", RequestsSent: 3, ResponsesReceived: 3, CurrentRttSeconds: 0.012, HasCurrentRtt: true},
+			case *corev1.Effect_Transport:
+				switch k := _dom.Transport.GetEffect().(type) {
+				case *corev1.TransportEffect_DirectSignalSend:
+					raw := peerwire.PB(
+						peerwire.B(1, []byte(h.client.id)),
+						peerwire.B(2, k.DirectSignalSend.ToDevice),
+						peerwire.U(3, uint64(k.DirectSignalSend.FrameClass)),
+						peerwire.B(4, k.DirectSignalSend.FrameId),
+						peerwire.B(5, k.DirectSignalSend.Sealed),
+					)
+					signalsToDaemon = append(signalsToDaemon, raw)
+				case *corev1.TransportEffect_DirectPcCreate:
+					c := k.DirectPcCreate
+					clientPCs[c.PcId] = &pcRec{}
+					if transport.Use(c.Use) == transport.UseRead {
+						h.readPCID = c.PcId
+					} else if transport.Use(c.Use) == transport.UseBulk {
+						h.bulkPCID = c.PcId
+					}
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcCreated{DirectPcCreated: &corev1.DirectPcCreatedEvent{PcId: c.PcId, Ok: true}}}},
+					}).Effects)
+				case *corev1.TransportEffect_DirectPcDescribe:
+					d := k.DirectPcDescribe
+					sdp := testDirectSDP(int(d.PcId))
+					clientPCs[d.PcId].sdp = sdp
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcDescription{DirectPcDescription: &corev1.DirectPcDescriptionEvent{PcId: d.PcId, Sdp: sdp, Ok: true}}}},
+					}).Effects)
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, Candidate: "candidate:1 1 udp 2130706431 203.0.113.5 50000 typ srflx"}}}},
+					}).Effects)
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcLocalCandidate{DirectPcLocalCandidate: &corev1.DirectPcLocalCandidateEvent{PcId: d.PcId, EndOfCandidates: true}}}},
+					}).Effects)
+				case *corev1.TransportEffect_DirectPcSetRemote:
+					sr := k.DirectPcSetRemote
+					clientPCs[sr.PcId].remote = sr.Sdp
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcRemoteSet{DirectPcRemoteSet: &corev1.DirectPcRemoteSetEvent{PcId: sr.PcId, Ok: true}}}},
+					}).Effects)
+				case *corev1.TransportEffect_DirectPcAddCandidates:
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcCandidatesAdded{DirectPcCandidatesAdded: &corev1.DirectPcCandidatesAddedEvent{PcId: k.DirectPcAddCandidates.PcId, Ok: true}}}},
+					}).Effects)
+				case *corev1.TransportEffect_DirectDcReadStats:
+					drainEffects(h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcStats{DirectDcStats: &corev1.DirectDcStatsEvent{
+							PcId: k.DirectDcReadStats.PcId,
+							Report: &corev1.DirectStatsReport{
+								DtlsState: "connected",
+								DcState:   "open",
+								Pairs: []*corev1.DirectStatsPair{
+									{LocalType: corev1.DirectCandType_DIRECT_CAND_TYPE_SRFLX, LocalFamily: corev1.DirectCandFamily_DIRECT_CAND_FAMILY_V4, RemoteType: corev1.DirectCandType_DIRECT_CAND_TYPE_SRFLX, RemoteFamily: corev1.DirectCandFamily_DIRECT_CAND_FAMILY_V4, Nominated: true, State: "succeeded", RequestsSent: 3, ResponsesReceived: 3, CurrentRttSeconds: 0.012, HasCurrentRtt: true},
+								},
 							},
-						},
-					}},
-				}).Effects)
+						}}}},
+					}).Effects)
+				}
 			}
+
 		}
 	}
 
@@ -923,7 +930,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 			raw := daemonToClient[0]
 			daemonToClient = daemonToClient[1:]
 			drainEffects(h.step(&corev1.Event{
-				Event: &corev1.Event_DirectSignalReceived{DirectSignalReceived: &corev1.DirectSignalReceivedEvent{Raw: raw}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectSignalReceived{DirectSignalReceived: &corev1.DirectSignalReceivedEvent{Raw: raw}}}},
 			}).Effects)
 		}
 		for pcID, cpc := range clientPCs {
@@ -931,10 +938,10 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 				if !cpc.connected && !dpc.connected && cpc.sdp != nil && string(dpc.remote) == string(cpc.sdp) && dpc.sdp != nil && string(cpc.remote) == string(dpc.sdp) {
 					cpc.connected, dpc.connected = true, true
 					drainEffects(h.step(&corev1.Event{
-						Event: &corev1.Event_DirectPcState{DirectPcState: &corev1.DirectPcStateEvent{PcId: pcID, Kind: corev1.DirectStateKind_DIRECT_STATE_KIND_CONN, Value: "connected"}},
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcState{DirectPcState: &corev1.DirectPcStateEvent{PcId: pcID, Kind: corev1.DirectStateKind_DIRECT_STATE_KIND_CONN, Value: "connected"}}}},
 					}).Effects)
 					drainEffects(h.step(&corev1.Event{
-						Event: &corev1.Event_DirectDcState{DirectDcState: &corev1.DirectDcStateEvent{PcId: pcID, Open: true}},
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcState{DirectDcState: &corev1.DirectDcStateEvent{PcId: pcID, Open: true}}}},
 					}).Effects)
 					handleDaemonEffs(h.daemonSec.Handle(linkcore.PCStateChanged{ID: dID, State: linkcore.PCConnected, Valid: true}, uint64(h.now)))
 				}
@@ -944,18 +951,18 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 		engAt, engOK, sessAt, sessOK, _, _ := h.eng.ensureTransportCoord().NextTimers(h.now)
 		if engOK && h.now >= engAt {
 			drainEffects(h.step(&corev1.Event{
-				Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 					TimerId: h.eng.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
 					Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
-				}},
+				}}}},
 			}).Effects)
 		}
 		if sessOK && h.now >= sessAt {
 			drainEffects(h.step(&corev1.Event{
-				Event: &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{
 					TimerId: h.eng.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_SESSION}].id,
 					Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_SESSION,
-				}},
+				}}}},
 			}).Effects)
 		}
 		if h.daemonSec != nil {
@@ -975,7 +982,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	})
 	var mOp, sOp, dOp uint64
 	for _, ef := range refreshStep.Effects {
-		if r := ef.GetRelayRpc(); r != nil {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 				mOp = r.OpId
@@ -988,18 +995,18 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	}
 	h.eng.HandleEvent(&corev1.Event{
 		NowMs: h.now,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: mOp,
 			ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{{
 				Id:     machine.id,
 				Online: true,
 				Meta:   sealWireObj(t, machine, h.domain, s2, sec, nil, mmRaw, devicesec.MachineMeta, machine.id, "", "", 1),
 			}}),
-		}},
+		}}}},
 	})
 	h.eng.HandleEvent(&corev1.Event{
 		NowMs: h.now,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: sOp,
 			ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{{
 				MachineId: machine.id,
@@ -1008,31 +1015,31 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 				Key:       sealWireObj(t, machine, h.domain, s2, sec, nil, sessSeed, devicesec.SessionKey, machine.id, sid, "", 1),
 				Meta:      sealWireObj(t, machine, h.domain, s2, sec, nil, smRaw, devicesec.SessionMeta, machine.id, sid, "", 1),
 			}}, nil),
-		}},
+		}}}},
 	})
 	_, listsRes := h.eng.HandleEvent(&corev1.Event{
 		NowMs: h.now,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          dOp,
 			ResponseBytes: testrelay.MarshalListDevicesResp(nil),
-		}},
+		}}}},
 	})
 	pumpSecurityEffects(t, h.eng, phone, h.now, listsRes)
-	h.step(&corev1.Event{Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true}}})
+	h.step(&corev1.Event{Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true}}}}})
 	b := h.eng.Buffer(sid)
-	h.step(&corev1.Event{Event: &corev1.Event_CacheEventsLoaded{CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: b.activeCacheOpID, SessionId: sid}}})
+	h.step(&corev1.Event{Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: b.activeCacheOpID, SessionId: sid}}}}})
 
 	evRaw, _ := proto.Marshal((&v1.Event{Seq: 1, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "direct"}}}))
 	badEnv := sealWireObj(t, impostor, h.domain, s2, sec, sessSeed, evRaw, devicesec.Event, machine.id, sid, "", 1)
 	badRes := h.step(&corev1.Event{
-		Event: &corev1.Event_DirectEventsReceived{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
 			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
 				MachineId:    machine.id,
 				SessionId:    sid,
 				PcId:         h.readPCID,
 				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{badEnv}),
 			},
-		},
+		}}},
 	})
 	pumpSecurityEffects(t, h.eng, phone, h.now, badRes)
 	if buf := h.eng.Buffer(sid); buf != nil && buf.PrefixLen() != 0 {
@@ -1041,14 +1048,14 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 
 	goodEnv := sealWireObj(t, machine, h.domain, s2, sec, sessSeed, evRaw, devicesec.Event, machine.id, sid, "", 1)
 	goodRes := h.step(&corev1.Event{
-		Event: &corev1.Event_DirectEventsReceived{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
 			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
 				MachineId:    machine.id,
 				SessionId:    sid,
 				PcId:         h.readPCID,
 				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{goodEnv}),
 			},
-		},
+		}}},
 	})
 	pumpSecurityEffects(t, h.eng, phone, h.now, goodRes)
 	if buf := h.eng.Buffer(sid); buf == nil || buf.PrefixLen() != 1 {
@@ -1070,7 +1077,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	}).Effects
 	var rpcOp uint64
 	for _, eff := range authEffs {
-		if sr := eff.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		if sr := eff.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			rpcOp = sr.OpId
 		}
 	}
@@ -1079,25 +1086,25 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	}
 	// Stale RelayRpcResultEvent must not clear activeSecOpID.
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:              999999,
 				DiagnosticMessage: "stale",
 				ConnectCode:       14,
 			},
-		},
+		}}},
 	})
 	if h.eng.activeSecOpID == 0 {
 		t.Fatalf("expected stale RelayRpcResultEvent to be ignored cleanly")
 	}
 	h.step(&corev1.Event{
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:              rpcOp,
 				DiagnosticMessage: "sync failed",
 				ConnectCode:       14,
 			},
-		},
+		}}},
 	})
 	if h.eng.activeSecOpID != 0 {
 		t.Fatalf("expected failed RelayRpcResultEvent to clear activeSecOpID, got %d", h.eng.activeSecOpID)
@@ -1140,7 +1147,7 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 	for off := range detEntropy {
 		detEntropy[off] = byte(off*17 + 3)
 	}
-	e.HandleEvent(&corev1.Event{NowMs: nowMs, Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}})
+	e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
 	bootstrapTestSecurityRecord(t, e, phone, nowMs, &security.PersistedRecord{
 		Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
 		MemberID: phone.id,
@@ -1156,7 +1163,7 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 5,
-		Event: &corev1.Event_TransportConfig{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
 			TransportConfig: &corev1.TransportConfigEvent{
 				Supported:       true,
 				Account:         phone.id,
@@ -1164,19 +1171,19 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 				ServerHost:      "127.0.0.1",
 				PlatformAgent:   "TestBrowser/1.0",
 			},
-		},
+		}}},
 	})
 	e.secEngine.SetAuthToken("tok-auth-gate", nowMs+3*24*3600_000)
-	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}})
-	_, fgRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}}})
+	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
+	_, fgRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}}}}})
 	var legID uint64
 	var initSyncOp uint64
 	for _, effs := range [][]*corev1.Effect{startRes.Effects, fgRes.Effects} {
 		for _, ef := range effs {
-			if os := ef.GetOpenStream(); os != nil {
+			if os := ef.GetTransport().GetOpenStream(); os != nil {
 				legID = os.LegId
 			}
-			if sr := ef.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+			if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 				initSyncOp = sr.OpId
 			}
 		}
@@ -1186,32 +1193,32 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 		_, initSyncRes := e.HandleEvent(&corev1.Event{
 			NowMs:  nowMs + 15,
 			MonoMs: 15,
-			Event: &corev1.Event_RelayRpcResult{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 				RelayRpcResult: &corev1.RelayRpcResultEvent{
 					OpId:          initSyncOp,
 					ResponseBytes: respBytes,
 				},
-			},
+			}}},
 		})
 		pumpSecurityEffects(t, e, phone, nowMs+15, initSyncRes)
 	}
-	_, streamRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, MonoMs: 20, Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}})
+	_, streamRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, MonoMs: 20, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
 	pumpSecurityEffects(t, e, phone, nowMs+20, streamRes)
 
 	// Drain until transport proof expires past FreshMs so DIRECT_ENGINE emits CoordAuthorize -> GET_SECURITY_STATES.
 	_, tick1 := e.HandleEvent(&corev1.Event{
 		NowMs:  nowMs + 25_000,
 		MonoMs: 25_000,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: e.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
 				Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
 			},
-		},
+		}}},
 	})
 	var rpcOp1 uint64
 	for _, ef := range tick1.Effects {
-		if sr := ef.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			rpcOp1 = sr.OpId
 		}
 	}
@@ -1223,14 +1230,14 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 	_, errRes := e.HandleEvent(&corev1.Event{
 		NowMs:  nowMs + 25_100,
 		MonoMs: 25_100,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:              rpcOp1,
 				ConnectCode:       14,
 				DiagnosticMessage: "transient sync failure",
 				NetworkError:      true,
 			},
-		},
+		}}},
 	})
 	pumpSecurityEffects(t, e, phone, nowMs+25_100, errRes)
 
@@ -1238,16 +1245,16 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 	_, tick2 := e.HandleEvent(&corev1.Event{
 		NowMs:  nowMs + 40_000,
 		MonoMs: 40_000,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: e.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
 				Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
 			},
-		},
+		}}},
 	})
 	var rpcOp2 uint64
 	for _, ef := range tick2.Effects {
-		if sr := ef.GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+		if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 			rpcOp2 = sr.OpId
 		}
 	}
@@ -1294,7 +1301,7 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	for off := range detEntropy {
 		detEntropy[off] = byte(off*29 + 7)
 	}
-	e.HandleEvent(&corev1.Event{NowMs: nowMs, Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}})
+	e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
 	bootstrapTestSecurityRecord(t, e, phone, nowMs, &security.PersistedRecord{
 		Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
 		MemberID: phone.id,
@@ -1307,18 +1314,18 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 
 	e.secEngine.SetAuthToken("tok-cmd-reseal", nowMs+3*24*3600_000)
 	e.relayEpoch = "epoch-reseal-1"
-	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}})
-	e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}}})
+	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
+	e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}}}}})
 	var legID uint64
 	for _, ef := range startRes.Effects {
-		if os := ef.GetOpenStream(); os != nil {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
 	}
-	_, readyRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}})
+	_, readyRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
 	var mOp, sOp, dOp uint64
 	for _, ef := range readyRes.Effects {
-		if r := ef.GetRelayRpc(); r != nil {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil {
 			switch r.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 				mOp = r.OpId
@@ -1332,28 +1339,28 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	mmRaw, _ := proto.Marshal((&v1.MachineMeta{Hostname: "host-reseal", ProtocolVersion: PeerVersion}))
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 25,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId: mOp,
 			ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{{
 				Id:     machine.id,
 				Online: true,
 				Meta:   sealWireObj(t, machine, dom, s1, sec1, nil, mmRaw, devicesec.MachineMeta, machine.id, "", "", 1),
 			}}),
-		}},
+		}}}},
 	})
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 25,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          sOp,
 			ResponseBytes: testrelay.MarshalListSessionsResp(nil, nil),
-		}},
+		}}}},
 	})
 	_, listsRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 25,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          dOp,
 			ResponseBytes: testrelay.MarshalListDevicesResp(nil),
-		}},
+		}}}},
 	})
 	pumpSecurityEffects(t, e, phone, nowMs+25, listsRes)
 
@@ -1369,7 +1376,7 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	eff1, _ := pumpSecurityEffects(t, e, phone, nowMs+30, subRes)
 	var fwd1 *corev1.RelayRpcEffect
 	for _, ef := range eff1 {
-		if r := ef.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fwd1 = r
 		}
 	}
@@ -1396,7 +1403,7 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	_, failRes := e.HandleEvent(&corev1.Event{
 		NowMs:  nowMs + 40,
 		MonoMs: 40,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:     reqID,
 				AttemptId:     fwdReq1.AttemptId,
@@ -1404,12 +1411,12 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 				TransportCode: errCodeUnavailable,
 				NotForwarded:  true,
 			},
-		},
+		}}},
 	})
 	var retryDelay int64
 	var retryTimerID uint64
 	for _, ef := range failRes.Effects {
-		if st := ef.GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_COMMAND_RETRY {
+		if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_COMMAND_RETRY {
 			retryDelay = st.DelayMs
 			retryTimerID = st.TimerId
 		}
@@ -1450,12 +1457,12 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 	_, retryStep := e.HandleEvent(&corev1.Event{
 		NowMs:  nowMs + 40 + retryDelay,
 		MonoMs: 40 + retryDelay,
-		Event:  &corev1.Event_TimerFired{TimerFired: &corev1.TimerFiredEvent{TimerId: retryTimerID, Kind: corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, Key: reqID}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{TimerFired: &corev1.TimerFiredEvent{TimerId: retryTimerID, Kind: corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, Key: reqID}}}},
 	})
 	eff2, _ := pumpSecurityEffects(t, e, phone, nowMs+40+retryDelay, retryStep)
 	var fwd2 *corev1.RelayRpcEffect
 	for _, ef := range eff2 {
-		if r := ef.GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			fwd2 = r
 		}
 	}
@@ -1512,9 +1519,9 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 	e := NewEngine()
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 20,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{Account: phone.id, DeviceId: phone.id, InlineCrypto: true},
-		},
+		}}},
 	})
 	recRes := applyTestSecurityRecord(e, nowMs+20, security.RecordUpdate{
 		NetworkGeneration: 1,
@@ -1528,17 +1535,17 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 
 	// Start sync so e.running == true.
 	e.HandleEvent(&corev1.Event{
-		NowMs: nowMs + 30,
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		NowMs:  nowMs + 30,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 
 	fetchOp := func(sid string) uint64 {
 		_, res := e.HandleEvent(&corev1.Event{
-			NowMs: nowMs + 40,
-			Event: &corev1.Event_FetchSession{FetchSession: &corev1.FetchSessionAction{SessionId: sid}},
+			NowMs:  nowMs + 40,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_FetchSession{FetchSession: &corev1.FetchSessionAction{SessionId: sid}}}},
 		})
 		for _, ef := range res.Effects {
-			if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+			if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
 				return rpc.OpId
 			}
 		}
@@ -1550,10 +1557,10 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 	opEmpty := fetchOp("s-missing")
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 50,
-		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
 			OpId:          opEmpty,
 			ResponseBytes: testrelay.MarshalListSessionsResp(nil, nil),
-		}},
+		}}}},
 	})
 	snapMissing := e.SessionSnapshot("s-missing")
 	if !snapMissing.LookupFailed || !snapMissing.LookupError.IsZero() || snapMissing.Found {
@@ -1568,7 +1575,7 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 	opBad := fetchOp("s-bad")
 	_, stepBad := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 60,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId: opBad,
 				ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{{
@@ -1577,7 +1584,7 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 					Meta:      badEnv,
 				}}, nil),
 			},
-		},
+		}}},
 	})
 	pumpSecurityEffects(t, e, phone, nowMs+60, stepBad)
 
@@ -1643,19 +1650,19 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 	e := NewEngine()
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
 			RandomBytes: bytes.Repeat([]byte{0x9c}, 256),
-		}},
+		}}}},
 	})
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      account,
 				DeviceId:     newPhone.id,
 				InlineCrypto: false,
 			},
-		},
+		}}},
 	})
 	initRes := applyTestSecurityRecord(e, nowMs, security.RecordUpdate{
 		NetworkGeneration: 1,
@@ -1668,14 +1675,14 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 	})
 	pumpSecurityEffects(t, e, newPhone, nowMs, initRes)
 	e.secEngine.SetAuthToken("tok", nowMs+3*24*3600_000)
-	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs, Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}})
+	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
 	var legID uint64
 	for _, ef := range startRes.Effects {
-		if os := ef.GetOpenStream(); os != nil {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
 			legID = os.LegId
 		}
 	}
-	e.HandleEvent(&corev1.Event{NowMs: nowMs, Event: &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}})
+	e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
 
 	// Pre-recovery ProjectPrefs sealed under epoch 1 (oldPhone's secret).
 	oldPrefsRaw, err := proto.Marshal((&v1.ProjectPrefs{Schema: 1, Pinned: []*v1.ProjectPref{{Path: "/old"}}}))
@@ -1701,7 +1708,7 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 	})
 	var getOp uint64
 	for _, ef := range casStep.Effects {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
 			getOp = rpc.OpId
 		}
 	}
@@ -1710,17 +1717,17 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 	}
 	_, getRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 20,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          getOp,
 				ResponseBytes: testrelay.MarshalGetPrefsResp(&v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 3, Envelope: preRecEnv}),
 			},
-		},
+		}}},
 	})
 	casEffs, _ := pumpSecurityEffects(t, e, newPhone, nowMs+20, getRes)
 	var putReqBytes []byte
 	for _, ef := range casEffs {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
 			putReqBytes = rpc.RequestBytes
 		}
 	}
@@ -1738,22 +1745,22 @@ func TestProjectPrefsRecoveryHistoryUnavailableAllowsRebuild(t *testing.T) {
 	})
 	var badGetOp uint64
 	for _, ef := range badStep.Effects {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
 			badGetOp = rpc.OpId
 		}
 	}
 	_, badGetRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_RelayRpcResult{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
 				OpId:          badGetOp,
 				ResponseBytes: testrelay.MarshalGetPrefsResp(&v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 4, Envelope: badEnv}),
 			},
-		},
+		}}},
 	})
 	badEffs, _ := pumpSecurityEffects(t, e, newPhone, nowMs+30, badGetRes)
 	for _, ef := range badEffs {
-		if rpc := ef.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
 			t.Fatal("tampered ProjectPrefs must not be overwritten by CAS")
 		}
 	}
@@ -1813,7 +1820,7 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	// 1. Seed a demo world before any security config.
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{{
 					MachineId: "demo-m1",
@@ -1821,7 +1828,7 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 					RawMeta:   mustMarshal((&v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: PeerVersion})),
 				}},
 			},
-		},
+		}}},
 	})
 	if !e.demoMode {
 		t.Fatalf("expected demoMode=true after SeedDemoWorld")
@@ -1830,7 +1837,7 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	// 2. Configure real security (must clear demoMode immediately).
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 10,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      phone.id,
 				DeviceId:     phone.id,
@@ -1838,7 +1845,7 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 				InlineCrypto: true,
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 	if e.demoMode {
 		t.Fatalf("expected SecurityConfigEvent to clear demoMode")
@@ -1847,20 +1854,20 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	// 3. Clear local security (resets secEngine.securityLocked back to false).
 	_, clearRes := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 20,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 99,
 				Action:   &corev1.SecurityWorkflowActionEvent_ClearSecurity{ClearSecurity: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	for _, eff := range clearRes.Effects {
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			e.HandleEvent(&corev1.Event{
 				NowMs: nowMs + 25,
-				Event: &corev1.Event_SecurityStorageResult{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 					SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: st.OpId},
-				},
+				}}},
 			})
 		}
 	}
@@ -1884,9 +1891,9 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	})
 	_, res := e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 30,
-		Event: &corev1.Event_StreamRawFrame{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
 			StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: 1, RawServerFrame: unsignedFrame},
-		},
+		}}},
 	})
 	pumpSecurityEffects(t, e, phone, nowMs+30, res)
 	if m := e.MachineEntry("evil-unsigned-m"); m != nil && (m.Meta != nil || !m.MetaBroken) {

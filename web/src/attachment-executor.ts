@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import type { AttachmentStore } from "./attachment-store";
-import type { Event } from "./gen/remoteagent/core/v1/app_pb";
+import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
   AttachmentHashFileResultEventSchema,
   AttachmentIOErrorKind,
@@ -45,7 +45,7 @@ export type ImagePrepareFn = (
 
 export interface AttachmentExecutorOptions {
   store: AttachmentStore;
-  onEvent: (ev: Event["event"]) => void;
+  onEvent: (ev: MediaEvent["event"]) => void;
   /** Optional async gate awaited before storage operations (e.g. security bootstrap). */
   ensureStorageReady?: () => Promise<void>;
   /** Optional image prepare override (used by tests / demo). */
@@ -248,7 +248,7 @@ function classifyPrepareError(err: unknown): {
  * All storage-class Effects execute strictly sequentially on a single global FIFO queue. */
 export class AttachmentExecutor {
   readonly store: AttachmentStore;
-  private readonly onEvent: (ev: Event["event"]) => void;
+  private readonly onEvent: (ev: MediaEvent["event"]) => void;
   private readonly ensureStorageReady?: () => Promise<void>;
   private readonly prepareImageFn: ImagePrepareFn;
   private readonly probeVideoDurationFn: (blob: Blob) => Promise<number | undefined>;
@@ -345,7 +345,7 @@ export class AttachmentExecutor {
 
   handleDraftStorageList(eff: DraftStorageListEffect) {
     void this.enqueueStorage(async () => {
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       try {
         const { entries, localRefs } = await this.store.list();
         ev = {
@@ -380,7 +380,7 @@ export class AttachmentExecutor {
 
   handleDraftStorageRead(eff: DraftStorageReadEffect) {
     void this.enqueueStorage(async () => {
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       try {
         const res = await this.store.read(eff.bucket, eff.key);
         if (res.corrupt) {
@@ -426,7 +426,7 @@ export class AttachmentExecutor {
 
   handleDraftStorageWrite(eff: DraftStorageWriteEffect) {
     void this.enqueueStorage(async () => {
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       try {
         await this.store.write(eff.bucket, eff.key, eff.data, eff.referencedRefs);
         ev = {
@@ -499,7 +499,7 @@ export class AttachmentExecutor {
       };
       let preparedRef = "";
       let thumbRef = "";
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       try {
         const source = await this.store.getLocalBlob(eff.sourceRef);
         if (this.clearEpoch !== epoch) {
@@ -634,7 +634,7 @@ export class AttachmentExecutor {
         outboxRequestId: eff.outboxRequestId,
         itemId: eff.itemId,
       };
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       try {
         const hashed = await this.store.hashLocalBlob(eff.sourceRef, Number(eff.maxBytes));
         if (hashed.kind === "missing") {
@@ -714,7 +714,7 @@ export class AttachmentExecutor {
         offset: eff.offset,
       };
       const ref = eff.kind === AttachmentItemKind.IMAGE ? eff.preparedRef : eff.sourceRef;
-      let ev: Event["event"];
+      let ev: MediaEvent["event"];
       if (!ref) {
         ev = {
           case: "attachmentReadChunkResult",

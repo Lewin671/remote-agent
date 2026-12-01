@@ -183,11 +183,11 @@ struct MachineStatusScreen: View {
             vm: vm,
             main: $main,
             onRetry: {
-                context.dispatch { $0.machineStatusRetry.machineID = id }
+                context.dispatch { $0.settings.machineStatusRetry.machineID = id }
             },
             onScrub: { kind, index, clear in
                 context.dispatch {
-                    $0.machineStatusScrub = .with {
+                    $0.settings.machineStatusScrub = .with {
                         $0.machineID = id
                         $0.kind = kind
                         $0.pointIndex = index
@@ -197,7 +197,7 @@ struct MachineStatusScreen: View {
             },
             onSelectTab: { tab in
                 context.dispatch {
-                    $0.machineStatusTab = .with {
+                    $0.settings.machineStatusTab = .with {
                         $0.machineID = id
                         $0.tab = tab
                     }
@@ -205,7 +205,7 @@ struct MachineStatusScreen: View {
             },
             onOpenStorage: { nav.open(.machineStorage(id: id)) },
             onCleanup: {
-                context.dispatch { $0.machineStatusCleanup.machineID = id }
+                context.dispatch { $0.settings.machineStatusCleanup.machineID = id }
             },
             onOpenSession: { sid in nav.open(.session(id: sid)) },
             onOpenUsage: { agent, model in nav.open(.usage(machine: id, agent: agent, model: model)) }
@@ -213,7 +213,7 @@ struct MachineStatusScreen: View {
         .task(id: id) {
             if HomeLaunch.value("-machineList") == "processes" {
                 await context.coreHost.dispatch(PBCoreEvent.with {
-                    $0.machineStatusTab = .with {
+                    $0.settings.machineStatusTab = .with {
                         $0.machineID = id
                         $0.tab = .processes
                     }
@@ -272,7 +272,7 @@ struct MachineStatusScreen: View {
             if context.core.machineStatus.machineID == id, !chart.points.isEmpty {
                 let i = min(max(Int((Double(chart.points.count - 1) * fraction).rounded()), 0), chart.points.count - 1)
                 await context.coreHost.dispatch(PBCoreEvent.with {
-                    $0.machineStatusScrub = .with {
+                    $0.settings.machineStatusScrub = .with {
                         $0.machineID = id
                         $0.kind = main == .cpu ? .cpu : .memory
                         $0.pointIndex = Int32(i)

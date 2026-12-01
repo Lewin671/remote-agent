@@ -365,19 +365,19 @@ extension CoreHost {
     func showNewSession(projectKey: String) async {
         guard !closed else { return }
         activeNewSessionProjectKey = projectKey
-        await dispatch { $0.newSessionOpen.projectKey = projectKey }
+        await dispatch { $0.navigation.newSessionOpen.projectKey = projectKey }
         await renderTargets([.newSession])
     }
 
     func hideNewSession(projectKey: String) async {
         guard !closed else { return }
-        await dispatch { $0.newSessionClose.projectKey = projectKey }
+        await dispatch { $0.navigation.newSessionClose.projectKey = projectKey }
     }
 
     func submitNewSession(projectKey: String, autoModeSupported: Bool) async {
         guard !closed else { return }
         await dispatch {
-            $0.newSessionSubmit = .with {
+            $0.navigation.newSessionSubmit = .with {
                 $0.projectKey = projectKey
                 $0.autoModeSupported = autoModeSupported
             }
@@ -390,12 +390,12 @@ extension CoreHost {
 
     func reportAppearancePref(_ theme: PBThemePreference) async {
         guard !closed else { return }
-        await dispatch { $0.setAppearancePref.theme = theme }
+        await dispatch { $0.settings.setAppearancePref.theme = theme }
     }
 
     func reportNotificationPref(supported: Bool) async {
         guard !closed else { return }
-        await dispatch { $0.setNotificationPref.supported = supported }
+        await dispatch { $0.settings.setNotificationPref.supported = supported }
     }
 
     func openSettings() async {
@@ -424,7 +424,7 @@ extension CoreHost {
     func openMachineSettings(machineID: String) async {
         guard !closed, !machineID.isEmpty else { return }
         activeMachineSettingsID = machineID
-        await dispatch { $0.machineSettingsOpen.machineID = machineID }
+        await dispatch { $0.settings.machineSettingsOpen.machineID = machineID }
         await renderTargets([.machineSettings])
     }
 
@@ -433,7 +433,7 @@ extension CoreHost {
         let entries = defaults.loadUsageCache(machineID: machineID)
         for item in entries {
             await dispatch {
-                $0.usageCacheLoaded = .with {
+                $0.settings.usageCacheLoaded = .with {
                     $0.machineID = machineID
                     $0.preset = item.preset
                     $0.rawSnapshot = item.raw
@@ -489,7 +489,7 @@ extension CoreHost {
     func usageSelectSort(machineID: String, sortBy: PBCoreUsageSortColumn) async {
         guard !closed, !machineID.isEmpty else { return }
         await dispatch {
-            $0.usageScreenSelectSort = .with {
+            $0.settings.usageScreenSelectSort = .with {
                 $0.machineID = machineID
                 $0.sortBy = sortBy
             }
@@ -499,7 +499,7 @@ extension CoreHost {
     func usageSelectSeries(machineID: String, seriesKey: String, toggle: Bool = true) async {
         guard !closed, !machineID.isEmpty else { return }
         await dispatch {
-            $0.usageScreenSelectSeries = .with {
+            $0.settings.usageScreenSelectSeries = .with {
                 $0.machineID = machineID
                 $0.seriesKey = seriesKey
                 $0.toggle = toggle
@@ -510,7 +510,7 @@ extension CoreHost {
     func usageScrub(machineID: String, bucketIndex: Int32, clear: Bool = false) async {
         guard !closed, !machineID.isEmpty else { return }
         await dispatch {
-            $0.usageScreenScrub = .with {
+            $0.settings.usageScreenScrub = .with {
                 $0.machineID = machineID
                 $0.bucketIndex = bucketIndex
                 $0.clear = clear
@@ -520,7 +520,7 @@ extension CoreHost {
 
     func retryUsageScreen(machineID: String) async {
         guard !closed, !machineID.isEmpty else { return }
-        await dispatch { $0.usageScreenRetry = .with { $0.machineID = machineID } }
+        await dispatch { $0.settings.usageScreenRetry = .with { $0.machineID = machineID } }
     }
 
     func dispatchUsageScreenOpen(applyFocus: Bool) async {
@@ -535,7 +535,7 @@ extension CoreHost {
         let fAgent = usageFocusAgent
         let fModel = usageFocusModel
         await dispatch {
-            $0.usageScreenOpen = .with {
+            $0.settings.usageScreenOpen = .with {
                 $0.machineID = machineID
                 $0.preset = params.preset
                 $0.customStartMs = params.customStartMs
@@ -555,7 +555,7 @@ extension CoreHost {
     func renameClient(deviceID: String, name: String, restoreDefault: Bool = false) async throws {
         guard !closed else { throw CoreClientError.unavailable }
         var envelope = PBCoreEvent()
-        envelope.updateClientName = .with {
+        envelope.settings.updateClientName = .with {
             $0.deviceID = deviceID
             $0.name = name
             $0.restoreDefault = restoreDefault
@@ -575,7 +575,7 @@ extension CoreHost {
         var renameEffect: PBRenameClientEffect?
         var remaining: [PBCoreEffect] = []
         for eff in batch.effects {
-            if case .renameClient(let r) = eff.effect {
+            if case .storage(let s)? = eff.domain, case .renameClient(let r)? = s.effect {
                 renameEffect = r
             } else {
                 remaining.append(eff)
@@ -632,7 +632,7 @@ extension CoreHost {
 
     func homeEditApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
         await dispatch {
-            $0.homeEditApprovalDeny = .with {
+            $0.navigation.homeEditApprovalDeny = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
                 $0.denyingOpen = denyingOpen
@@ -642,7 +642,7 @@ extension CoreHost {
 
     func homeResolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {
         await dispatch {
-            $0.homeResolveApproval = .with {
+            $0.navigation.homeResolveApproval = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
                 $0.allow = allow
@@ -654,7 +654,7 @@ extension CoreHost {
 
     func homeAnswerQuestion(sessionID: String, questionID: String, optionNum: Int32) async {
         await dispatch {
-            $0.homeAnswerQuestion = .with {
+            $0.navigation.homeAnswerQuestion = .with {
                 $0.sessionID = sessionID
                 $0.questionID = questionID
                 $0.optionNum = optionNum
@@ -664,7 +664,7 @@ extension CoreHost {
 
     func homeRetryAttention(sessionID: String, itemID: String) async {
         await dispatch {
-            $0.homeRetryAttention = .with {
+            $0.navigation.homeRetryAttention = .with {
                 $0.sessionID = sessionID
                 $0.itemID = itemID
             }
@@ -673,7 +673,7 @@ extension CoreHost {
 
     func homeAbandonAttention(sessionID: String, itemID: String) async {
         await dispatch {
-            $0.homeAbandonAttention = .with {
+            $0.navigation.homeAbandonAttention = .with {
                 $0.sessionID = sessionID
                 $0.itemID = itemID
             }
@@ -682,7 +682,7 @@ extension CoreHost {
 
     func openScheduleList(_ open: Bool = true) async {
         guard !closed else { return }
-        await dispatch { $0.scheduleListOpen = .with { $0.value = open } }
+        await dispatch { $0.schedules.scheduleListOpen = .with { $0.value = open } }
         await renderTargets([.schedules])
     }
 
@@ -690,7 +690,7 @@ extension CoreHost {
         guard !closed, !machineID.isEmpty, !taskID.isEmpty else { return }
         activeScheduleDetail = (machineID, taskID)
         await dispatch {
-            $0.scheduleDetailOpen = .with {
+            $0.schedules.scheduleDetailOpen = .with {
                 $0.machineID = machineID
                 $0.taskID = taskID
             }
@@ -701,7 +701,7 @@ extension CoreHost {
     func hideScheduleDetail(machineID: String, taskID: String) async {
         guard !closed, !machineID.isEmpty, !taskID.isEmpty else { return }
         await dispatch {
-            $0.scheduleDetailHide = .with {
+            $0.schedules.scheduleDetailHide = .with {
                 $0.machineID = machineID
                 $0.taskID = taskID
             }
@@ -714,7 +714,7 @@ extension CoreHost {
             activeScheduleDetail = nil
         }
         await dispatch {
-            $0.scheduleDetailClose = .with {
+            $0.schedules.scheduleDetailClose = .with {
                 $0.machineID = machineID
                 $0.taskID = taskID
             }
@@ -732,7 +732,7 @@ extension CoreHost {
         activeScheduleFormKey = ""
         let tz = TimeZone.current.identifier
         await dispatch {
-            $0.scheduleFormOpen = .with {
+            $0.schedules.scheduleFormOpen = .with {
                 $0.mode = mode
                 $0.machineID = machineID
                 $0.taskID = taskID
@@ -780,7 +780,7 @@ extension CoreHost {
         }
     }
 
-    func handleStorageEffect(_ eff: PBCoreEffect, demoReplies: inout [PBCoreEvent]) async -> Bool {
+    func handleStorageEffect(_ eff: PBCoreStorageEffect, demoReplies: inout [PBCoreEvent]) async -> Bool {
         switch eff.effect {
         case .cacheRead(let r):
             guard !demoMode, let exec = executor else { return true }
@@ -813,7 +813,7 @@ extension CoreHost {
         case .scheduleReadCache(let r):
             if demoMode {
                 demoReplies.append(.with {
-                    $0.scheduleCacheLoaded = .with {
+                    $0.schedules.scheduleCacheLoaded = .with {
                         $0.opID = r.opID
                         $0.machineID = r.machineID
                         if let data = demoSchedules[r.machineID] { $0.resultJson = data }
@@ -825,7 +825,7 @@ extension CoreHost {
             spawnIO { host in
                 let blob = await exec.readScheduleCacheBlob(r.machineID)
                 await host.dispatch {
-                    $0.scheduleCacheLoaded = .with {
+                    $0.schedules.scheduleCacheLoaded = .with {
                         $0.opID = r.opID
                         $0.machineID = r.machineID
                         if let blob, !blob.isEmpty { $0.rawBlob = blob }
@@ -841,7 +841,7 @@ extension CoreHost {
             enqueueCacheOp { [weak self] executor in
                 await executor.writeScheduleCacheBlob(mid, blob: blob)
                 guard let self else { return }
-                await self.dispatch { $0.scheduleCacheWritten.machineID = mid }
+                await self.dispatch { $0.schedules.scheduleCacheWritten.machineID = mid }
             }
             return true
 
@@ -858,7 +858,7 @@ extension CoreHost {
             if demoMode {
                 let toks = demoScheduleSeen[l.machineID]
                 demoReplies.append(.with {
-                    $0.scheduleSeenLoaded = .with {
+                    $0.schedules.scheduleSeenLoaded = .with {
                         $0.machineID = l.machineID
                         $0.tokens = toks ?? []
                         $0.found = toks != nil
@@ -868,7 +868,7 @@ extension CoreHost {
             }
             let loaded = defaults.loadScheduleSeen(machineID: l.machineID)
             await dispatch {
-                $0.scheduleSeenLoaded = .with {
+                $0.schedules.scheduleSeenLoaded = .with {
                     $0.machineID = l.machineID
                     $0.tokens = loaded ?? []
                     $0.found = loaded != nil
@@ -914,7 +914,7 @@ extension CoreHost {
                 defaults.saveUsageCache(machineID: u.machineID, preset: u.preset, raw: u.rawSnapshot)
             }
             if !closed {
-                await dispatch { $0.usageCacheWritten.machineID = u.machineID }
+                await dispatch { $0.settings.usageCacheWritten.machineID = u.machineID }
             }
             return true
 

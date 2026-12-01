@@ -59,7 +59,7 @@ func newAuthTestEngine(t *testing.T) (*security.Engine, *authSinkRecorder, ed255
 
 func findRelayRpc(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.RelayRpcEffect {
 	for _, eff := range effs {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == method {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == method {
 			return r
 		}
 	}
@@ -68,7 +68,7 @@ func findRelayRpc(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.R
 
 func findStorageReadBootstrap(effs []*corev1.Effect) *corev1.SecurityStorageEffect {
 	for _, eff := range effs {
-		if st := eff.GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
 			return st
 		}
 	}
@@ -77,7 +77,7 @@ func findStorageReadBootstrap(effs []*corev1.Effect) *corev1.SecurityStorageEffe
 
 func findKeySign(effs []*corev1.Effect) *corev1.SecurityKeySignEffect {
 	for _, eff := range effs {
-		if ks := eff.GetSecurityKeySign(); ks != nil {
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			return ks
 		}
 	}
@@ -86,7 +86,7 @@ func findKeySign(effs []*corev1.Effect) *corev1.SecurityKeySignEffect {
 
 func findTokenUpdated(effs []*corev1.Effect) *corev1.SecurityTokenUpdatedEffect {
 	for _, eff := range effs {
-		if tu := eff.GetSecurityTokenUpdated(); tu != nil {
+		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil {
 			return tu
 		}
 	}
@@ -214,7 +214,7 @@ func TestAuthTokenSingleFlightAndNetworkReset(t *testing.T) {
 	resetEffs := eng.DrainEffects()
 	var canceledID uint64
 	for _, eff := range resetEffs {
-		if c := eff.GetRelayRpcCancel(); c != nil {
+		if c := eff.GetTransport().GetRelayRpcCancel(); c != nil {
 			canceledID = c.OpId
 		}
 	}

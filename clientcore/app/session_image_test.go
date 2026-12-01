@@ -125,7 +125,7 @@ func seedSessionInCore(
 	c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: 1100,
-		Event: &corev1.Event_CacheBootstrapLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
 			CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
 				OpId: 1,
 				RawSessions: testrelay.MustRawSlice([]*v1.RemoteSession{{
@@ -135,7 +135,7 @@ func seedSessionInCore(
 					Meta:      metaEnv,
 				}}),
 			},
-		},
+		}}},
 	})
 }
 
@@ -212,7 +212,7 @@ func runImageFetchAndDrain(
 	b := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: 2000,
-		Event:  &corev1.Event_SessionFetchImage{SessionFetchImage: act},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SessionFetchImage{SessionFetchImage: act}}},
 	})
 	var got *corev1.SessionImageLoadedEffect
 	rpcCount := 0
@@ -221,32 +221,42 @@ func runImageFetchAndDrain(
 	for len(queue) > 0 {
 		eff := queue[0]
 		queue = queue[1:]
-		switch k := eff.Effect.(type) {
-		case *corev1.Effect_SessionImageLoaded:
-			got = k.SessionImageLoaded
-		case *corev1.Effect_RelayRpc:
-			rpcCount++
-			if respond == nil {
-				t.Fatalf("unexpected RelayRpcEffect %v", k.RelayRpc.Method)
+		switch _dom := eff.GetDomain().(type) {
+		case *corev1.Effect_Media:
+			switch k := _dom.Media.GetEffect().(type) {
+			case *corev1.MediaEffect_SessionImageLoaded:
+				got = k.SessionImageLoaded
 			}
-			res := respond(k.RelayRpc)
-			next := c.Dispatch(&corev1.Event{
-				NowMs:  nowMs + 5,
-				MonoMs: 2005,
-				Event:  &corev1.Event_RelayRpcResult{RelayRpcResult: res},
-			})
-			queue = append(queue, next.Effects...)
-		case *corev1.Effect_SecurityCryptoBatch:
-			cryptoBatches++
-			next := c.Dispatch(&corev1.Event{
-				NowMs:  nowMs + 10,
-				MonoMs: 2010,
-				Event: &corev1.Event_SecurityCryptoBatchDone{
-					SecurityCryptoBatchDone: runTestCryptoBatch(t, k.SecurityCryptoBatch),
-				},
-			})
-			queue = append(queue, next.Effects...)
+		case *corev1.Effect_Transport:
+			switch k := _dom.Transport.GetEffect().(type) {
+			case *corev1.TransportEffect_RelayRpc:
+				rpcCount++
+				if respond == nil {
+					t.Fatalf("unexpected RelayRpcEffect %v", k.RelayRpc.Method)
+				}
+				res := respond(k.RelayRpc)
+				next := c.Dispatch(&corev1.Event{
+					NowMs:  nowMs + 5,
+					MonoMs: 2005,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: res}}},
+				})
+				queue = append(queue, next.Effects...)
+			}
+		case *corev1.Effect_Security:
+			switch k := _dom.Security.GetEffect().(type) {
+			case *corev1.SecurityEffect_SecurityCryptoBatch:
+				cryptoBatches++
+				next := c.Dispatch(&corev1.Event{
+					NowMs:  nowMs + 10,
+					MonoMs: 2010,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
+						SecurityCryptoBatchDone: runTestCryptoBatch(t, k.SecurityCryptoBatch),
+					}}},
+				})
+				queue = append(queue, next.Effects...)
+			}
 		}
+
 	}
 	return got, rpcCount, cryptoBatches
 }
@@ -414,22 +424,22 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 	}
 	syncBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 200, MonoMs: 2200,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 2,
 				Action: &corev1.SecurityWorkflowActionEvent_SyncNow{
 					SyncNow: &corev1.SecuritySyncNowAction{AuthToken: "tok"},
 				},
 			},
-		},
+		}}},
 	})
 	for _, eff := range pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+200, syncBatch) {
-		if rpc := eff.GetRelayRpc(); rpc != nil {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil {
 			r2 := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 2201,
-				Event: &corev1.Event_RelayRpcResult{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 					RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: s2RespBytes},
-				},
+				}}},
 			})
 			pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+201, r2)
 		}
@@ -525,7 +535,7 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs:  now,
 		MonoMs: 1000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      phone.id,
 				DeviceId:     phone.id,
@@ -533,7 +543,7 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 				InlineCrypto: true,
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 	recBytes, err := (&security.PersistedRecord{
 		Server:   "https://relay.example.com",
@@ -550,23 +560,23 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 	boot := c.Dispatch(&corev1.Event{
 		NowMs:  now + 25,
 		MonoMs: 1025,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	var readOp uint64
 	for _, eff := range boot.Effects {
-		if st := eff.GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
 			readOp = st.OpId
 		}
 	}
 	b2 := c.Dispatch(&corev1.Event{
 		NowMs:  now + 26,
 		MonoMs: 1026,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        readOp,
 				HasDeviceEd: true,
@@ -580,7 +590,7 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 					Data:     secStore.blob,
 				}},
 			},
-		},
+		}}},
 	})
 	pumpCoreSecurityEffects(t, c, phone, secStore, now+27, b2)
 
@@ -629,7 +639,7 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 	c.Dispatch(&corev1.Event{
 		NowMs:  now,
 		MonoMs: 1000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -646,19 +656,19 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 					testrelay.DemoSession("s-demo", "m-demo", 1, now, 0, &v1.Session{Id: "s-demo", Cwd: "/Users/me/demo", Agent: v1.Agent_AGENT_CODEX}, nil),
 				},
 			},
-		},
+		}}},
 	})
 
 	// 1. START in SeedDemoWorld connects immediately without OpenStreamEffect, RelayRpcEffect, or CacheReadEffect.
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 10,
 		MonoMs: 1010,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	for _, eff := range startBatch.GetEffects() {
-		if eff.GetOpenStream() != nil || eff.GetRelayRpc() != nil || eff.GetCacheRead() != nil {
+		if eff.GetTransport().GetOpenStream() != nil || eff.GetTransport().GetRelayRpc() != nil || eff.GetStorage().GetCacheRead() != nil {
 			t.Fatalf("demo mode START must not emit network/cache effects, got %+v", eff)
 		}
 	}
@@ -681,21 +691,21 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 		imgBatch := c.Dispatch(&corev1.Event{
 			NowMs:  now + 20 + int64(tc.opID),
 			MonoMs: 1020 + int64(tc.opID),
-			Event: &corev1.Event_SessionFetchImage{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SessionFetchImage{
 				SessionFetchImage: &corev1.SessionFetchImageAction{
 					OpId:      tc.opID,
 					SessionId: "s-demo",
 					ImageId:   "img-demo-1",
 					MachineId: "m-demo",
 				},
-			},
+			}}},
 		})
 		var imgRes *corev1.SessionImageLoadedEffect
 		for _, eff := range imgBatch.GetEffects() {
-			if eff.GetRelayRpc() != nil {
+			if eff.GetTransport().GetRelayRpc() != nil {
 				t.Fatalf("demo mode SessionFetchImage (withSeed=%v) must not emit RelayRpcEffect: %+v", tc.withSeed, eff)
 			}
-			if r := eff.GetSessionImageLoaded(); r != nil {
+			if r := eff.GetMedia().GetSessionImageLoaded(); r != nil {
 				imgRes = r
 			}
 		}
@@ -708,21 +718,21 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 	termBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 600,
 		MonoMs: 1600,
-		Event: &corev1.Event_TerminalOpen{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
 			TerminalOpen: &corev1.TerminalOpenAction{
 				OpId:       601,
 				SessionId:  "s-demo",
 				MachineId:  "m-demo",
 				TerminalId: "t-demo",
 			},
-		},
+		}}},
 	})
 	var termState *corev1.TerminalStateChangedEffect
 	for _, eff := range termBatch.GetEffects() {
-		if eff.GetTerminalOpenSocket() != nil || eff.GetRelayRpc() != nil {
+		if eff.GetTransport().GetTerminalOpenSocket() != nil || eff.GetTransport().GetRelayRpc() != nil {
 			t.Fatalf("demo mode TerminalOpen must not emit socket/relay effects: %+v", eff)
 		}
-		if ts := eff.GetTerminalStateChanged(); ts != nil {
+		if ts := eff.GetTransport().GetTerminalStateChanged(); ts != nil {
 			termState = ts
 		}
 	}

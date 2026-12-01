@@ -9,6 +9,8 @@ import io.github.lewin671.remoteagent.core.proto.RelayRpcEffect
 import io.github.lewin671.remoteagent.core.proto.RelayRpcMethod
 import io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent
 import io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes
+import io.github.lewin671.remoteagent.core.proto.SecurityEffect
+import io.github.lewin671.remoteagent.core.proto.SecurityEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityKeyAgreeEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityKeyAgreedEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityKeyDiscardEffect
@@ -22,6 +24,8 @@ import io.github.lewin671.remoteagent.core.proto.SecurityNotifyDisplay
 import io.github.lewin671.remoteagent.core.proto.SecurityOpenNotifyEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageResultEvent
+import io.github.lewin671.remoteagent.core.proto.TransportEffect
+import io.github.lewin671.remoteagent.core.proto.TransportEvent
 import io.github.lewin671.remoteagent.corebind.Corebind
 import io.github.lewin671.remoteagent.proto.Envelope
 import io.github.lewin671.remoteagent.proto.NotifyKind
@@ -242,70 +246,82 @@ class SecurityExecutor(
         }
     }
 
-    fun handleEffect(eff: Effect): Boolean {
-        when (eff.effectCase) {
-            Effect.EffectCase.SECURITY_KEY_GENERATE -> launchOp(
-                { SecurityKeyGeneratedEvent.newBuilder().setOpId(eff.securityKeyGenerate.opId).setError(it).build() },
-                { setSecurityKeyGenerated(it) },
-            ) {
-                val e = eff.securityKeyGenerate
-                val pub = store.generateKey(e.keyKind, e.slot, e.persist)
-                SecurityKeyGeneratedEvent.newBuilder().setOpId(e.opId).setPublicKey(ByteString.copyFrom(pub)).build()
-            }
-            Effect.EffectCase.SECURITY_KEY_SIGN -> launchOp(
-                { SecurityKeySignedEvent.newBuilder().setOpId(eff.securityKeySign.opId).setError(it).build() },
-                { setSecurityKeySigned(it) },
-            ) {
-                val e = eff.securityKeySign
-                val msg = e.message.toByteArray()
-                require(msg.isNotEmpty()) { "empty message to sign" }
-                val sig = store.signKey(e.keyKind, e.slot, msg)
-                SecurityKeySignedEvent.newBuilder().setOpId(e.opId).setSignature(ByteString.copyFrom(sig)).build()
-            }
-            Effect.EffectCase.SECURITY_KEY_AGREE -> launchOp(
-                { SecurityKeyAgreedEvent.newBuilder().setOpId(eff.securityKeyAgree.opId).setError(it).build() },
-                { setSecurityKeyAgreed(it) },
-            ) {
-                val e = eff.securityKeyAgree
-                val shared = store.agreeKey(e.keyKind, e.slot, e.peerPublic.toByteArray())
-                SecurityKeyAgreedEvent.newBuilder().setOpId(e.opId).setShared(ByteString.copyFrom(shared)).build()
-            }
-            Effect.EffectCase.SECURITY_KEY_ENCAPSULATE -> launchOp(
-                { SecurityKeyEncapsulatedEvent.newBuilder().setOpId(eff.securityKeyEncapsulate.opId).setError(it).build() },
-                { setSecurityKeyEncapsulated(it) },
-            ) {
-                val e = eff.securityKeyEncapsulate
-                SecurityKeyEncapsulatedEvent.newBuilder().setOpId(e.opId).addAllPairs(store.encapsulate(e.recipientsList)).build()
-            }
-            Effect.EffectCase.SECURITY_KEY_DISCARD -> if (!closed.get()) {
-                val e = eff.securityKeyDiscard
-                scope.launch { runCatching { store.discardKey(e.keyKind, e.slot) } }
-            }
-            Effect.EffectCase.SECURITY_STORAGE -> launchOp(
-                { SecurityStorageResultEvent.newBuilder().setOpId(eff.securityStorage.opId).setError(it).build() },
-                { setSecurityStorageResult(it) },
-            ) {
-                val res = store.executeStorage(eff.securityStorage)
-                if (eff.securityStorage.op == io.github.lewin671.remoteagent.core.proto.SecurityStorageOp.SECURITY_STORAGE_OP_READ_BOOTSTRAP &&
-                    res.loginToken.isEmpty() &&
-                    defaultServer.isNotEmpty() &&
-                    defaultDeviceId.isNotEmpty()
-                ) {
-                    val saved = runCatching { store.loadLoginToken(defaultServer, defaultDeviceId) }.getOrNull()
-                    if (saved != null && saved.token.isNotEmpty()) {
-                        res.toBuilder()
-                            .setLoginToken(saved.token)
-                            .setLoginTokenExpiresMs(saved.expiresMs)
-                            .build()
-                    } else {
-                        res
+    fun handleEffect(outer: Effect): Boolean {
+        when (outer.domainCase) {
+            Effect.DomainCase.SECURITY -> {
+                val eff = outer.security
+                when (eff.effectCase) {
+                    SecurityEffect.EffectCase.SECURITY_KEY_GENERATE -> launchOp(
+                        { SecurityKeyGeneratedEvent.newBuilder().setOpId(eff.securityKeyGenerate.opId).setError(it).build() },
+                        { setSecurity(SecurityEvent.newBuilder().setSecurityKeyGenerated(it)) },
+                    ) {
+                        val e = eff.securityKeyGenerate
+                        val pub = store.generateKey(e.keyKind, e.slot, e.persist)
+                        SecurityKeyGeneratedEvent.newBuilder().setOpId(e.opId).setPublicKey(ByteString.copyFrom(pub)).build()
                     }
-                } else {
-                    res
+                    SecurityEffect.EffectCase.SECURITY_KEY_SIGN -> launchOp(
+                        { SecurityKeySignedEvent.newBuilder().setOpId(eff.securityKeySign.opId).setError(it).build() },
+                        { setSecurity(SecurityEvent.newBuilder().setSecurityKeySigned(it)) },
+                    ) {
+                        val e = eff.securityKeySign
+                        val msg = e.message.toByteArray()
+                        require(msg.isNotEmpty()) { "empty message to sign" }
+                        val sig = store.signKey(e.keyKind, e.slot, msg)
+                        SecurityKeySignedEvent.newBuilder().setOpId(e.opId).setSignature(ByteString.copyFrom(sig)).build()
+                    }
+                    SecurityEffect.EffectCase.SECURITY_KEY_AGREE -> launchOp(
+                        { SecurityKeyAgreedEvent.newBuilder().setOpId(eff.securityKeyAgree.opId).setError(it).build() },
+                        { setSecurity(SecurityEvent.newBuilder().setSecurityKeyAgreed(it)) },
+                    ) {
+                        val e = eff.securityKeyAgree
+                        val shared = store.agreeKey(e.keyKind, e.slot, e.peerPublic.toByteArray())
+                        SecurityKeyAgreedEvent.newBuilder().setOpId(e.opId).setShared(ByteString.copyFrom(shared)).build()
+                    }
+                    SecurityEffect.EffectCase.SECURITY_KEY_ENCAPSULATE -> launchOp(
+                        { SecurityKeyEncapsulatedEvent.newBuilder().setOpId(eff.securityKeyEncapsulate.opId).setError(it).build() },
+                        { setSecurity(SecurityEvent.newBuilder().setSecurityKeyEncapsulated(it)) },
+                    ) {
+                        val e = eff.securityKeyEncapsulate
+                        SecurityKeyEncapsulatedEvent.newBuilder().setOpId(e.opId).addAllPairs(store.encapsulate(e.recipientsList)).build()
+                    }
+                    SecurityEffect.EffectCase.SECURITY_KEY_DISCARD -> if (!closed.get()) {
+                        val e = eff.securityKeyDiscard
+                        scope.launch { runCatching { store.discardKey(e.keyKind, e.slot) } }
+                    }
+                    SecurityEffect.EffectCase.SECURITY_STORAGE -> launchOp(
+                        { SecurityStorageResultEvent.newBuilder().setOpId(eff.securityStorage.opId).setError(it).build() },
+                        { setSecurity(SecurityEvent.newBuilder().setSecurityStorageResult(it)) },
+                    ) {
+                        val res = store.executeStorage(eff.securityStorage)
+                        if (eff.securityStorage.op == io.github.lewin671.remoteagent.core.proto.SecurityStorageOp.SECURITY_STORAGE_OP_READ_BOOTSTRAP &&
+                            res.loginToken.isEmpty() &&
+                            defaultServer.isNotEmpty() &&
+                            defaultDeviceId.isNotEmpty()
+                        ) {
+                            val saved = runCatching { store.loadLoginToken(defaultServer, defaultDeviceId) }.getOrNull()
+                            if (saved != null && saved.token.isNotEmpty()) {
+                                res.toBuilder()
+                                    .setLoginToken(saved.token)
+                                    .setLoginTokenExpiresMs(saved.expiresMs)
+                                    .build()
+                            } else {
+                                res
+                            }
+                        } else {
+                            res
+                        }
+                    }
+                    else -> return false
                 }
             }
-            Effect.EffectCase.RELAY_RPC -> handleRelayRpc(eff.relayRpc)
-            Effect.EffectCase.RELAY_RPC_CANCEL -> handleRelayRpcCancel(eff.relayRpcCancel)
+            Effect.DomainCase.TRANSPORT -> {
+                val tr = outer.transport
+                when (tr.effectCase) {
+                    TransportEffect.EffectCase.RELAY_RPC -> handleRelayRpc(tr.relayRpc)
+                    TransportEffect.EffectCase.RELAY_RPC_CANCEL -> handleRelayRpcCancel(tr.relayRpcCancel)
+                    else -> return false
+                }
+            }
             else -> return false
         }
         return true
@@ -329,7 +345,7 @@ class SecurityExecutor(
                 if (t is CancellationException) throw t
                 relayErr(opId, 2, errorMessage(t))
             }
-            emitIfOpen { setRelayRpcResult(res) }
+            emitIfOpen { setTransport(TransportEvent.newBuilder().setRelayRpcResult(res)) }
         }
         activeRelayJobs[opId] = job
         job.invokeOnCompletion { activeRelayJobs.remove(opId, job) }
@@ -507,7 +523,7 @@ fun openNotifyEnvelopeViaCore(
     return try {
         val ev = CoreEvent.newBuilder()
             .setNowMs(nowMs)
-            .setSecurityOpenNotify(
+            .setSecurity(SecurityEvent.newBuilder().setSecurityOpenNotify(
                 SecurityOpenNotifyEvent.newBuilder()
                     .setOpId(1L)
                     .setNotifyBlob(ByteString.copyFrom(notifyBlob))
@@ -518,14 +534,14 @@ fun openNotifyEnvelopeViaCore(
                     .setMachineId(machineId)
                     .setExpectedKind(expectedKind)
                     .setEventKey(eventKey),
-            )
+            ))
             .build()
         val batchBytes: ByteArray? = core.dispatch(ev.toByteArray())
         if (batchBytes == null || batchBytes.isEmpty()) return null
         val batch = EffectBatch.parseFrom(batchBytes)
         for (eff in batch.effectsList) {
-            if (eff.hasSecurityNotifyOpened()) {
-                val opened = eff.securityNotifyOpened
+            if (eff.hasSecurity() && eff.security.hasSecurityNotifyOpened()) {
+                val opened = eff.security.securityNotifyOpened
                 if (opened.error.isEmpty() && opened.hasDisplay()) {
                     return opened.display
                 }

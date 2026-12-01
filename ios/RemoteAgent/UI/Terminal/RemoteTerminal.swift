@@ -466,13 +466,15 @@ final class RemoteTerminal {
         let openBatch = try? core.dispatch(
             .with {
                 $0.randomIds = ["sample"]
-                $0.terminalHistory = .with {
+                $0.transport.terminalHistory = .with {
                     $0.terminalID = sampleID
                     $0.kind = .open
                 }
             })
         let reqID = openBatch?.effects.compactMap { eff -> String? in
-            if case .terminalHistorySendRequest(let r)? = eff.effect { return r.requestID }
+            if case .transport(let tr)? = eff.domain, case .terminalHistorySendRequest(let r)? = tr.effect {
+                return r.requestID
+            }
             return nil
         }.first ?? "sample"
         let samplePageBytes = (try? PBTerminalHistoryPage.with {
@@ -481,14 +483,14 @@ final class RemoteTerminal {
         }.serializedData()) ?? Data()
         let pageBatch = try? core.dispatch(
             .with {
-                $0.terminalHistory = .with {
+                $0.transport.terminalHistory = .with {
                     $0.terminalID = sampleID
                     $0.kind = .pageReceived
                     $0.rawPage = samplePageBytes
                 }
             })
         for eff in pageBatch?.effects ?? [] {
-            if case .terminalHistoryUpdated(let upd)? = eff.effect {
+            if case .transport(let tr)? = eff.domain, case .terminalHistoryUpdated(let upd)? = tr.effect {
                 history.apply(upd)
             }
         }

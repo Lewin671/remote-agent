@@ -466,7 +466,7 @@ it("disposes its CoreHost on dispose() and drops an earlier-started snapshot tha
   const host = getCoreHost(r);
   host.dispatch(
     create(CoreEventSchema, {
-      event: {
+      domain: { case: "transport", value: { event: {
         case: "streamRawFrame",
         value: create(StreamRawFrameEventSchema, {
           legId: 0n,
@@ -482,7 +482,7 @@ it("disposes its CoreHost on dispose() and drops an earlier-started snapshot tha
             }),
           ),
         }),
-      },
+      } } },
     }),
   );
 

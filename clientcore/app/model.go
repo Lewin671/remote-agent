@@ -341,11 +341,10 @@ func renderEffect(dirty sync.DirtyFlags) *corev1.Effect {
 	if len(targets) == 0 {
 		return nil
 	}
-	return &corev1.Effect{
-		Effect: &corev1.Effect_Render{
-			Render: &corev1.RenderEffect{Screens: targets},
-		},
-	}
+	return lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
+		Render: &corev1.RenderEffect{Screens: targets},
+	}})
+
 }
 
 func buildFullSettingsOp(cfg lists.StartConfig, moved bool) *lists.FullPrefsOp {

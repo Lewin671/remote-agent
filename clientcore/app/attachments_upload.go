@@ -381,36 +381,34 @@ func (c *Core) pumpAttachmentQueues(ctx *sync.StepContext, effects *[]*corev1.Ef
 		it.activeOpID = opID
 		it.phase = attPhasePreparing
 		if it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE {
-			*effects = append(*effects, &corev1.Effect{
-				Effect: &corev1.Effect_AttachmentPrepareImage{
-					AttachmentPrepareImage: &corev1.AttachmentPrepareImageEffect{
-						OpId:               opID,
-						Scope:              cloneDraftScope(scope),
-						OutboxRequestId:    outboxReqID,
-						ItemId:             it.id,
-						SourceRef:          it.sourceRef,
-						Original:           original,
-						MaxOriginalBytes:   attachments.OriginalImageMaxBytes,
-						MaxDimensionPx:     attachments.CompressedImageMaxDimensionPx,
-						MaxCompressedBytes: attachments.CompressedImageMaxBytes,
-					},
+			*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_AttachmentPrepareImage{
+				AttachmentPrepareImage: &corev1.AttachmentPrepareImageEffect{
+					OpId:               opID,
+					Scope:              cloneDraftScope(scope),
+					OutboxRequestId:    outboxReqID,
+					ItemId:             it.id,
+					SourceRef:          it.sourceRef,
+					Original:           original,
+					MaxOriginalBytes:   attachments.OriginalImageMaxBytes,
+					MaxDimensionPx:     attachments.CompressedImageMaxDimensionPx,
+					MaxCompressedBytes: attachments.CompressedImageMaxBytes,
 				},
-			})
+			}}),
+			)
 		} else {
 			caps, _ := c.resolveAttachmentCaps(machineID, false)
-			*effects = append(*effects, &corev1.Effect{
-				Effect: &corev1.Effect_AttachmentHashFile{
-					AttachmentHashFile: &corev1.AttachmentHashFileEffect{
-						OpId:            opID,
-						Scope:           cloneDraftScope(scope),
-						OutboxRequestId: outboxReqID,
-						ItemId:          it.id,
-						SourceRef:       it.sourceRef,
-						MaxBytes:        caps.MaxFileBytes,
-						IsVideo:         it.isVideo,
-					},
+			*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_AttachmentHashFile{
+				AttachmentHashFile: &corev1.AttachmentHashFileEffect{
+					OpId:            opID,
+					Scope:           cloneDraftScope(scope),
+					OutboxRequestId: outboxReqID,
+					ItemId:          it.id,
+					SourceRef:       it.sourceRef,
+					MaxBytes:        caps.MaxFileBytes,
+					IsVideo:         it.isVideo,
 				},
-			})
+			}}),
+			)
 		}
 	}
 
@@ -743,23 +741,22 @@ func (c *Core) requestNextUploadChunk(
 	it.pendingChunkOff = it.persistedBytes
 	it.pendingChunkLen = length
 	it.phase = attPhaseReadingChunk
-	*effects = append(*effects, &corev1.Effect{
-		Effect: &corev1.Effect_AttachmentReadChunk{
-			AttachmentReadChunk: &corev1.AttachmentReadChunkEffect{
-				OpId:              opID,
-				Scope:             cloneDraftScope(scope),
-				OutboxRequestId:   outboxReqID,
-				ItemId:            it.id,
-				Kind:              it.kind,
-				SourceRef:         it.sourceRef,
-				PreparedRef:       it.preparedRef,
-				Offset:            it.persistedBytes,
-				Length:            int32(length),
-				ExpectedSizeBytes: it.sizeBytes,
-				ExpectedSha256:    slices.Clone(it.sha256),
-			},
+	*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_AttachmentReadChunk{
+		AttachmentReadChunk: &corev1.AttachmentReadChunkEffect{
+			OpId:              opID,
+			Scope:             cloneDraftScope(scope),
+			OutboxRequestId:   outboxReqID,
+			ItemId:            it.id,
+			Kind:              it.kind,
+			SourceRef:         it.sourceRef,
+			PreparedRef:       it.preparedRef,
+			Offset:            it.persistedBytes,
+			Length:            int32(length),
+			ExpectedSizeBytes: it.sizeBytes,
+			ExpectedSha256:    slices.Clone(it.sha256),
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) handleAttachmentReadChunkResult(ctx *sync.StepContext, ev *corev1.AttachmentReadChunkResultEvent) []*corev1.Effect {

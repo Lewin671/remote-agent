@@ -192,27 +192,26 @@ func (c *Core) appendSettingsRender(effects []*corev1.Effect, syncDirty sync.Dir
 		if eff == nil {
 			continue
 		}
-		if r, ok := eff.Effect.(*corev1.Effect_Render); ok && r.Render != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			for _, t := range targets {
 				found := false
-				for _, existing := range r.Render.Screens {
+				for _, existing := range r.Screens {
 					if existing == t {
 						found = true
 						break
 					}
 				}
 				if !found {
-					r.Render.Screens = append(r.Render.Screens, t)
+					r.Screens = append(r.Screens, t)
 				}
 			}
 			return effects
 		}
 	}
-	return append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_Render{
-			Render: &corev1.RenderEffect{Screens: targets},
-		},
-	})
+	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
+		Render: &corev1.RenderEffect{Screens: targets},
+	}}),
+	)
 }
 
 func (c *Core) onGetSettingsSettled(sc sync.SettledCommand, meta cmdMeta) []*corev1.Effect {
@@ -243,15 +242,14 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 		}
 		feed.Busy = false
 		feed.ActiveReqID = ""
-		out = append(out, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleMachinePoll{
-				ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
-					MachineId:  meta.machineID,
-					Generation: feed.Generation,
-					Cancel:     true,
-				},
+		out = append(out, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
+			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
+				MachineId:  meta.machineID,
+				Generation: feed.Generation,
+				Cancel:     true,
 			},
-		})
+		}}),
+		)
 		if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetMachineStatus() != nil {
 			val := proto.CloneOf(sc.Result.GetMachineStatus())
 			if feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_STALE ||
@@ -361,15 +359,14 @@ func (c *Core) scheduleNextPollIfActive(machineID string, feed *screens.MachineP
 	if delay < 0 {
 		delay = 0
 	}
-	return &corev1.Effect{
-		Effect: &corev1.Effect_ScheduleMachinePoll{
-			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
-				MachineId:  machineID,
-				DelayMs:    delay,
-				Generation: feed.Generation,
-			},
+	return transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
+		ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
+			MachineId:  machineID,
+			DelayMs:    delay,
+			Generation: feed.Generation,
 		},
-	}
+	}})
+
 }
 
 func (c *Core) startMachineStatusPoll(ctx *sync.StepContext, machineID string, feed *screens.MachinePollFeed) []*corev1.Effect {
@@ -415,13 +412,13 @@ func (c *Core) startMachineStatusPoll(ctx *sync.StepContext, machineID string, f
 	c.m.settingsDirty.MachineSettings = true
 	return []*corev1.Effect{
 		{
-			Effect: &corev1.Effect_ScheduleMachinePoll{
+			Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 				ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
 					MachineId:  machineID,
 					DelayMs:    machine.RPCTimeoutMs,
 					Generation: feed.Generation,
 				},
-			},
+			}}},
 		},
 	}
 }
@@ -480,13 +477,13 @@ func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *
 		feed.ActiveReqID = ""
 		effects := []*corev1.Effect{
 			{
-				Effect: &corev1.Effect_ScheduleMachinePoll{
+				Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 					ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
 						MachineId:  machineID,
 						Generation: feed.Generation - 1,
 						Cancel:     true,
 					},
-				},
+				}}},
 			},
 		}
 		if nowActive {
@@ -522,15 +519,15 @@ func (c *Core) reconcileWatchedMachinePolls(effects *[]*corev1.Effect) {
 	*effects = append(*effects, res.Effects...)
 }
 
-func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Effect {
+func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) ([]*corev1.Effect, bool) {
 	extra := c.m.ensureSettings()
 	var effects []*corev1.Effect
 	handled := true
 
-	switch a := ev.Event.(type) {
-	case *corev1.Event_MachineStatusWatch:
+	switch a := ev.GetEvent().(type) {
+	case *corev1.SettingsEvent_MachineStatusWatch:
 		if a.MachineStatusWatch == nil {
-			return nil
+			return nil, true
 		}
 		w := a.MachineStatusWatch
 		feed := extra.EnsureFeed(w.MachineId)
@@ -543,9 +540,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 			c.maybeFetchUsage(ctx, w.MachineId, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, nil)
 		}
 
-	case *corev1.Event_MachineStatusRetry:
+	case *corev1.SettingsEvent_MachineStatusRetry:
 		if a.MachineStatusRetry == nil {
-			return nil
+			return nil, true
 		}
 		id := a.MachineStatusRetry.MachineId
 		feed := extra.EnsureFeed(id)
@@ -553,25 +550,24 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		feed.Busy = false
 		feed.ActiveReqID = ""
 		feed.Failures = 0
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleMachinePoll{
-				ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
-					MachineId:  id,
-					Generation: feed.Generation - 1,
-					Cancel:     true,
-				},
+		effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
+			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
+				MachineId:  id,
+				Generation: feed.Generation - 1,
+				Cancel:     true,
 			},
-		})
+		}}),
+		)
 		effects = append(effects, c.startMachineStatusPoll(ctx, id, feed)...)
 
-	case *corev1.Event_MachineStatusPollTick:
+	case *corev1.SettingsEvent_MachineStatusPollTick:
 		if a.MachineStatusPollTick == nil {
-			return nil
+			return nil, true
 		}
 		t := a.MachineStatusPollTick
 		feed := extra.EnsureFeed(t.MachineId)
 		if t.Generation != feed.Generation {
-			return nil
+			return nil, true
 		}
 		if feed.Busy {
 			// Timeout deadline elapsed before RPC settled.
@@ -590,13 +586,13 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 			if eff := c.scheduleNextPollIfActive(t.MachineId, feed); eff != nil {
 				effects = append(effects, eff)
 			}
-			return effects
+			return effects, true
 		}
 		effects = append(effects, c.startMachineStatusPoll(ctx, t.MachineId, feed)...)
 
-	case *corev1.Event_MachineStatusTab:
+	case *corev1.SettingsEvent_MachineStatusTab:
 		if a.MachineStatusTab == nil {
-			return nil
+			return nil, true
 		}
 		feed := extra.EnsureFeed(a.MachineStatusTab.MachineId)
 		if feed.Tab != a.MachineStatusTab.Tab {
@@ -604,9 +600,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 			c.m.settingsDirty.MachineStatus = true
 		}
 
-	case *corev1.Event_MachineStatusScrub:
+	case *corev1.SettingsEvent_MachineStatusScrub:
 		if a.MachineStatusScrub == nil {
-			return nil
+			return nil, true
 		}
 		s := a.MachineStatusScrub
 		feed := extra.EnsureFeed(s.MachineId)
@@ -620,9 +616,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		}
 		c.m.settingsDirty.MachineStatus = true
 
-	case *corev1.Event_MachineStatusCleanup:
+	case *corev1.SettingsEvent_MachineStatusCleanup:
 		if a.MachineStatusCleanup == nil {
-			return nil
+			return nil, true
 		}
 		id := a.MachineStatusCleanup.MachineId
 		mac := c.m.findMachine(id)
@@ -642,33 +638,31 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 				d.Config.MachineID = id
 				d.Config.Cwd = cwd
 			}
-			effects = append(effects, &corev1.Effect{
-				Effect: &corev1.Effect_PrepareCleanupSession{
-					PrepareCleanupSession: &corev1.PrepareCleanupSessionEffect{
-						MachineId:            id,
-						ProjectKey:           key,
-						Cwd:                  cwd,
-						Prompt:               cleanupKey,
-						NeedsDirectoryPicker: false,
-					},
+			effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_PrepareCleanupSession{
+				PrepareCleanupSession: &corev1.PrepareCleanupSessionEffect{
+					MachineId:            id,
+					ProjectKey:           key,
+					Cwd:                  cwd,
+					Prompt:               cleanupKey,
+					NeedsDirectoryPicker: false,
 				},
-			})
+			}}),
+			)
 		} else {
 			extra.PendingCleanupMachineID = id
-			effects = append(effects, &corev1.Effect{
-				Effect: &corev1.Effect_PrepareCleanupSession{
-					PrepareCleanupSession: &corev1.PrepareCleanupSessionEffect{
-						MachineId:            id,
-						Prompt:               cleanupKey,
-						NeedsDirectoryPicker: true,
-					},
+			effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_PrepareCleanupSession{
+				PrepareCleanupSession: &corev1.PrepareCleanupSessionEffect{
+					MachineId:            id,
+					Prompt:               cleanupKey,
+					NeedsDirectoryPicker: true,
 				},
-			})
+			}}),
+			)
 		}
 
-	case *corev1.Event_MachineSettingsOpen:
+	case *corev1.SettingsEvent_MachineSettingsOpen:
 		if a.MachineSettingsOpen == nil {
-			return nil
+			return nil, true
 		}
 		id := a.MachineSettingsOpen.MachineId
 		me := extra.EnsureMachine(id)
@@ -691,9 +685,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		c.maybeFetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, nil)
 		c.m.settingsDirty.MachineSettings = true
 
-	case *corev1.Event_MachineSettingsSelectAgent:
+	case *corev1.SettingsEvent_MachineSettingsSelectAgent:
 		if a.MachineSettingsSelectAgent == nil {
-			return nil
+			return nil, true
 		}
 		s := a.MachineSettingsSelectAgent
 		me := extra.EnsureMachine(s.MachineId)
@@ -701,9 +695,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		c.m.maybeFetchMachineConfig(ctx, s.MachineId, s.Agent)
 		c.m.settingsDirty.MachineSettings = true
 
-	case *corev1.Event_UpdateMachineAgentDefaults:
+	case *corev1.SettingsEvent_UpdateMachineAgentDefaults:
 		if a.UpdateMachineAgentDefaults == nil {
-			return nil
+			return nil, true
 		}
 		u := a.UpdateMachineAgentDefaults
 		se := c.m.state.MachineSettings[u.MachineId]
@@ -721,9 +715,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		next := lists.WithDefaults(cur, u.Agent, u.Model, effort, u.Mode)
 		c.dispatchUpdateSettings(ctx, u.MachineId, next, false)
 
-	case *corev1.Event_UpdateMachineDaemonSettings:
+	case *corev1.SettingsEvent_UpdateMachineDaemonSettings:
 		if a.UpdateMachineDaemonSettings == nil {
-			return nil
+			return nil, true
 		}
 		u := a.UpdateMachineDaemonSettings
 		se := c.m.state.MachineSettings[u.MachineId]
@@ -744,18 +738,18 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		}
 		c.dispatchUpdateSettings(ctx, u.MachineId, next, u.CleanImages)
 
-	case *corev1.Event_ToggleMachineAgent:
+	case *corev1.SettingsEvent_ToggleMachineAgent:
 		if a.ToggleMachineAgent == nil {
-			return nil
+			return nil, true
 		}
 		t := a.ToggleMachineAgent
 		id := t.MachineId
 		mac := c.m.findMachine(id)
 		if mac == nil || mac.Meta == nil || mac.Meta.Capabilities == nil || !mac.Meta.Capabilities.CliSwitches {
-			return nil
+			return nil, true
 		}
 		if !lists.MachineReachable(mac) || lists.WorldUnlinked(&c.m.state.World) || c.m.sync.LeaseExpired() {
-			return nil
+			return nil, true
 		}
 		agent := lists.EffectiveAgent(t.Agent)
 		me := extra.EnsureMachine(id)
@@ -780,7 +774,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 				}
 			}
 			if enabledAfter == 0 {
-				return nil
+				return nil, true
 			}
 		}
 		if me.ToggleSaving == nil {
@@ -819,9 +813,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		}
 		c.m.settingsDirty.MachineSettings = true
 
-	case *corev1.Event_UpdateDirectPreference:
+	case *corev1.SettingsEvent_UpdateDirectPreference:
 		if a.UpdateDirectPreference == nil {
-			return nil
+			return nil, true
 		}
 		u := a.UpdateDirectPreference
 		c.m.sync.SetDirectEnabled(ctx, u.MachineId, u.Enabled)
@@ -829,9 +823,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		c.m.settingsDirty.Settings = true
 		c.m.settingsDirty.DirectDiagnostics = true
 
-	case *corev1.Event_UpdateClientName:
+	case *corev1.SettingsEvent_UpdateClientName:
 		if a.UpdateClientName == nil {
-			return nil
+			return nil, true
 		}
 		u := a.UpdateClientName
 		name := strings.TrimSpace(u.Name)
@@ -844,18 +838,17 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		extra.RenameError = nil
 		extra.RenameSaving = false
 		c.m.settingsDirty.ClientDetail = true
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_RenameClient{
-				RenameClient: &corev1.RenameClientEffect{
-					DeviceId: u.DeviceId,
-					Name:     name,
-				},
+		effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_RenameClient{
+			RenameClient: &corev1.RenameClientEffect{
+				DeviceId: u.DeviceId,
+				Name:     name,
 			},
-		})
+		}}),
+		)
 
-	case *corev1.Event_SetNotificationPref:
+	case *corev1.SettingsEvent_SetNotificationPref:
 		if a.SetNotificationPref == nil {
-			return nil
+			return nil, true
 		}
 		p := a.SetNotificationPref
 		if p.Supported != nil {
@@ -885,17 +878,17 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		c.m.settingsDirty.Settings = true
 		effects = append(effects, c.emitPersistPrefs())
 
-	case *corev1.Event_SetAppearancePref:
+	case *corev1.SettingsEvent_SetAppearancePref:
 		if a.SetAppearancePref == nil {
-			return nil
+			return nil, true
 		}
 		extra.Theme = a.SetAppearancePref.Theme
 		c.m.settingsDirty.Settings = true
 		effects = append(effects, c.emitPersistPrefs())
 
-	case *corev1.Event_ConnCheckStatus:
+	case *corev1.SettingsEvent_ConnCheckStatus:
 		if a.ConnCheckStatus == nil {
-			return nil
+			return nil, true
 		}
 		cc := a.ConnCheckStatus
 		extra.ConnCheck.ServerState = cc.ServerState
@@ -904,15 +897,15 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		c.m.settingsDirty.Settings = true
 		c.onConnCheckStatusUpdated(ctx)
 
-	case *corev1.Event_ConnCheckStart:
+	case *corev1.SettingsEvent_ConnCheckStart:
 		c.onConnCheckStart(ctx)
 
-	case *corev1.Event_ConnCheckStop:
+	case *corev1.SettingsEvent_ConnCheckStop:
 		c.stopConnCheck(ctx, true)
 
-	case *corev1.Event_ClientUpdateState:
+	case *corev1.SettingsEvent_ClientUpdateState:
 		if a.ClientUpdateState == nil {
-			return nil
+			return nil, true
 		}
 		u := a.ClientUpdateState
 		extra.Update.CurrentVersion = u.CurrentVersion
@@ -926,15 +919,14 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 		extra.Update.Releases = append([]*corev1.ReleaseCandidateInfo(nil), u.Releases...)
 		c.m.settingsDirty.Settings = true
 
-	case *corev1.Event_CheckForUpdates:
+	case *corev1.SettingsEvent_CheckForUpdates:
 		extra.Update.Checking = true
 		extra.Update.ErrorMessage = ""
 		c.m.settingsDirty.Settings = true
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_CheckUpdates{
-				CheckUpdates: &corev1.CheckUpdatesEffect{},
-			},
-		})
+		effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CheckUpdates{
+			CheckUpdates: &corev1.CheckUpdatesEffect{},
+		}}),
+		)
 	default:
 		handled = false
 	}
@@ -942,7 +934,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.Event) []*co
 	if handled {
 		extra.Active = true
 	}
-	return effects
+	return effects, handled
 }
 
 func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, next *v1.DaemonSettings, cleanImages bool) {
@@ -982,17 +974,16 @@ func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, n
 
 func (c *Core) emitPersistPrefs() *corev1.Effect {
 	extra := c.m.ensureSettings()
-	return &corev1.Effect{
-		Effect: &corev1.Effect_PersistClientPrefs{
-			PersistClientPrefs: &corev1.PersistClientPrefsEffect{
-				NotifyAttention: extra.Notifications.NotifyAttention,
-				NotifyTurnEnded: extra.Notifications.NotifyTurnEnded,
-				NotifyScheduled: extra.Notifications.NotifyScheduled,
-				ShowContent:     extra.Notifications.ShowContent,
-				Theme:           extra.Theme,
-			},
+	return storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_PersistClientPrefs{
+		PersistClientPrefs: &corev1.PersistClientPrefsEffect{
+			NotifyAttention: extra.Notifications.NotifyAttention,
+			NotifyTurnEnded: extra.Notifications.NotifyTurnEnded,
+			NotifyScheduled: extra.Notifications.NotifyScheduled,
+			ShowContent:     extra.Notifications.ShowContent,
+			Theme:           extra.Theme,
 		},
-	}
+	}})
+
 }
 
 func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta, dirty *sync.DirtyFlags) []*corev1.Effect {

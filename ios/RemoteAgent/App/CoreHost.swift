@@ -427,7 +427,7 @@ actor CoreHost: SyncEngine {
                 await self?.reconnectNowAsync()
             },
             onRefreshDevices: { [weak self] in
-                await self?.dispatch { $0.refreshDevices = PBRefreshDevicesAction() }
+                await self?.dispatch { $0.transport.refreshDevices = PBRefreshDevicesAction() }
             },
             onCoreEvent: { [weak self] ev in
                 await self?.dispatch(ev)
@@ -501,7 +501,7 @@ actor CoreHost: SyncEngine {
         randomIdPool.removeAll(keepingCapacity: true)
         unitFloatPool.removeAll(keepingCapacity: true)
         await dispatch {
-            $0.entropyProvided = .with {
+            $0.lifecycle.entropyProvided = .with {
                 $0.randomIds = initIds
                 $0.unitFloats = initFloats
                 $0.randomBytes = Self.randomBytes(4096)
@@ -513,7 +513,7 @@ actor CoreHost: SyncEngine {
             let serverHost = executor.directServerHost
             let configuredStun = executor.directConfiguredStun
             await dispatch {
-                $0.transportConfig = .with {
+                $0.transport.transportConfig = .with {
                     $0.supported = supported
                     $0.account = acct.accountId
                     $0.protocolVersion = UInt32(peerProtocolVersion)
@@ -525,7 +525,7 @@ actor CoreHost: SyncEngine {
             let prefs = executor.loadDirectPreferences()
             if !prefs.isEmpty {
                 await dispatch {
-                    $0.directPreferencesLoaded = .with {
+                    $0.transport.directPreferencesLoaded = .with {
                         $0.entries = prefs.map { key, value in
                             PBCoreDirectPreferenceEntry.with { $0.machineID = key; $0.enabled = value }
                         }
@@ -535,7 +535,7 @@ actor CoreHost: SyncEngine {
         }
         let savedScope = defaults.homeScopeToken()
         await dispatch { [scopeHmacKey] ev in
-            ev.syncLifecycle = .with {
+            ev.lifecycle.syncLifecycle = .with {
                 $0.kind = .start
                 $0.homeScopeToken = savedScope
                 $0.scopeHmacKey = scopeHmacKey
@@ -544,7 +544,7 @@ actor CoreHost: SyncEngine {
         if !demoMode {
             await configureAttachments(persistDrafts: true, persistOutbox: true, scanStorage: true)
             await dispatch {
-                $0.sharedFileConfig = .with {
+                $0.media.sharedFileConfig = .with {
                     $0.localCacheMaxBytes = 0
                     $0.storageFullKind = .phoneStorageFull
                     $0.scanLocal = true
@@ -557,7 +557,7 @@ actor CoreHost: SyncEngine {
 
     func setUILocale(_ uiLocale: String) async {
         guard !closed else { return }
-        await dispatch { $0.localeChanged = .with { $0.uiLocale = uiLocale } }
+        await dispatch { $0.lifecycle.localeChanged = .with { $0.uiLocale = uiLocale } }
     }
 
     func stopAsync() async {
@@ -571,9 +571,9 @@ actor CoreHost: SyncEngine {
         cancelAllInFlightDispatches()
         cancelIOTasks()
         executor?.detachDirectStreams()
-        await dispatch { $0.securityForeground = .with { $0.foreground = false } }
+        await dispatch { $0.security.securityForeground = .with { $0.foreground = false } }
         if executor != nil || demoMode {
-            await dispatch { $0.syncLifecycle.kind = .stop }
+            await dispatch { $0.lifecycle.syncLifecycle.kind = .stop }
         }
     }
 
@@ -583,20 +583,20 @@ actor CoreHost: SyncEngine {
         if foreground {
             await dispatchClockUpdated()
         }
-        await dispatch { $0.securityForeground = .with { $0.foreground = foreground } }
+        await dispatch { $0.security.securityForeground = .with { $0.foreground = foreground } }
         if started && (executor != nil || demoMode) {
-            await dispatch { $0.syncLifecycle.kind = foreground ? .foreground : .background }
+            await dispatch { $0.lifecycle.syncLifecycle.kind = foreground ? .foreground : .background }
         }
     }
 
     func reconnectNowAsync() async {
         guard !closed, started else { return }
-        await dispatch { $0.syncLifecycle.kind = .reconnectNow }
+        await dispatch { $0.lifecycle.syncLifecycle.kind = .reconnectNow }
     }
 
     func retryLoginAsync() async {
         guard !closed, started else { return }
-        await dispatch { $0.syncLifecycle.kind = .retryLogin }
+        await dispatch { $0.lifecycle.syncLifecycle.kind = .retryLogin }
     }
 
     func handleNetworkChange(signature: String, available: Bool) async {
@@ -604,7 +604,7 @@ actor CoreHost: SyncEngine {
         lastNetworkAvailable = available
         lastNetworkSignature = signature
         await dispatch {
-            $0.networkChanged = .with { $0.available = available; $0.signature = signature }
+            $0.lifecycle.networkChanged = .with { $0.available = available; $0.signature = signature }
         }
     }
 
@@ -709,50 +709,62 @@ actor CoreHost: SyncEngine {
         var demoReplies: [PBCoreEvent] = []
         for eff in effects {
             guard !closed else { return }
-            switch eff.effect {
-            case .render(let r):
-                renderTargets.formUnion(r.screens)
+            switch eff.domain {
+            case .lifecycle(let lifecycle):
+                switch lifecycle.effect {
+                case .render(let r):
+                    renderTargets.formUnion(r.screens)
 
-            case .scheduleTimer(let t):
-                guard !demoMode || Self.isDemoAllowedTimer(t.kind) else { continue }
-                scheduleTimer(timerId: t.timerID, kind: t.kind, key: t.key, delayMs: t.delayMs)
+                case .scheduleTimer(let t):
+                    guard !demoMode || Self.isDemoAllowedTimer(t.kind) else { continue }
+                    scheduleTimer(timerId: t.timerID, kind: t.kind, key: t.key, delayMs: t.delayMs)
 
-            case .cancelTimer(let t):
-                guard !demoMode || Self.isDemoAllowedTimer(t.kind) else { continue }
-                cancelTimer(timerId: t.timerID, kind: t.kind, key: t.key)
+                case .cancelTimer(let t):
+                    guard !demoMode || Self.isDemoAllowedTimer(t.kind) else { continue }
+                    cancelTimer(timerId: t.timerID, kind: t.kind, key: t.key)
 
-            case .navigate(let n):
-                let handler = onNavigate
-                await MainActor.run { handler(n) }
-                #if DEBUG
-                if let hook = navigateSuspendHookForTesting {
-                    await hook()
-                }
-                #endif
-
-            case .requestEntropy(let req):
-                replenishEntropy(minIds: max(Int(req.minIds), 8), minFloats: max(Int(req.minFloats), 8))
-                let ids = randomIdPool
-                let floats = unitFloatPool
-                randomIdPool.removeAll(keepingCapacity: true)
-                unitFloatPool.removeAll(keepingCapacity: true)
-                let randomBytes = req.minRandomBytes > 0 ? Self.randomBytes(max(Int(req.minRandomBytes), 4096)) : Data()
-                await dispatch {
-                    $0.entropyProvided = .with {
-                        $0.randomIds = ids
-                        $0.unitFloats = floats
-                        if !randomBytes.isEmpty { $0.randomBytes = randomBytes }
+                case .navigate(let n):
+                    let handler = onNavigate
+                    await MainActor.run { handler(n) }
+                    #if DEBUG
+                    if let hook = navigateSuspendHookForTesting {
+                        await hook()
                     }
+                    #endif
+
+                case .requestEntropy(let req):
+                    replenishEntropy(minIds: max(Int(req.minIds), 8), minFloats: max(Int(req.minFloats), 8))
+                    let ids = randomIdPool
+                    let floats = unitFloatPool
+                    randomIdPool.removeAll(keepingCapacity: true)
+                    unitFloatPool.removeAll(keepingCapacity: true)
+                    let randomBytes = req.minRandomBytes > 0 ? Self.randomBytes(max(Int(req.minRandomBytes), 4096)) : Data()
+                    await dispatch {
+                        $0.lifecycle.entropyProvided = .with {
+                            $0.randomIds = ids
+                            $0.unitFloats = floats
+                            if !randomBytes.isEmpty { $0.randomBytes = randomBytes }
+                        }
+                    }
+
+                case nil:
+                    break
                 }
+
+            case .storage(let storage):
+                _ = await handleStorageEffect(storage, demoReplies: &demoReplies)
+
+            case .media(let media):
+                _ = handleMediaEffect(media, restoredComposers: &restoredComposers, completedSharedFiles: &completedSharedFiles)
+
+            case .transport:
+                _ = await handleTransportEffect(eff)
+
+            case .security:
+                _ = await handleSecurityEffect(eff)
 
             case nil:
                 break
-
-            default:
-                if await handleTransportEffect(eff) { continue }
-                if handleMediaEffect(eff, restoredComposers: &restoredComposers, completedSharedFiles: &completedSharedFiles) { continue }
-                if await handleStorageEffect(eff, demoReplies: &demoReplies) { continue }
-                _ = await handleSecurityEffect(eff)
             }
         }
         if !restoredComposers.isEmpty {
@@ -1055,10 +1067,10 @@ actor CoreHost: SyncEngine {
         let nowMs = clock()
         let cal = Self.makeLocalCalendar(nowMs: nowMs)
         let sched = Self.makeScheduleLocalContext(nowMs: nowMs)
-        // Two events: both fields sit in the event oneof, so setting them on
-        // one event keeps only the last and the core never gets the calendar.
-        await dispatch { $0.clockUpdated = cal }
-        await dispatch { $0.scheduleLocalContext = sched }
+        // Two events: `lifecycle` and `schedules` are distinct branches of `Event.domain`,
+        // so setting both on one event keeps only the last and Core never gets the calendar.
+        await dispatch { $0.lifecycle.clockUpdated = cal }
+        await dispatch { $0.schedules.scheduleLocalContext = sched }
     }
 
     static func randomBytes(_ count: Int) -> Data {
@@ -1114,7 +1126,7 @@ actor CoreHost: SyncEngine {
         timers.removeValue(forKey: mapKey)
         guard !closed else { return }
         await dispatch {
-            $0.timerFired = .with { $0.timerID = timerId; $0.kind = kind; $0.key = key }
+            $0.lifecycle.timerFired = .with { $0.timerID = timerId; $0.kind = kind; $0.key = key }
         }
     }
 

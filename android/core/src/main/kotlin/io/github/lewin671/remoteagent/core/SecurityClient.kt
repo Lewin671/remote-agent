@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.core
 
+import io.github.lewin671.remoteagent.core.proto.SecurityEvent
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty
 import io.github.lewin671.remoteagent.core.proto.SecurityBoolAction
@@ -126,12 +127,12 @@ class SecurityClient(
         waiters[actionId] = deferred
         try {
             val ev = CoreEvent.newBuilder()
-                .setSecurityAction(
+                .setSecurity(SecurityEvent.newBuilder().setSecurityAction(
                     SecurityWorkflowActionEvent.newBuilder()
                         .setActionId(actionId)
                         .apply(configure)
                         .build(),
-                )
+                ))
                 .build()
             dispatchEvent(ev)
             if (isClosedFn() && !deferred.isCompleted) {

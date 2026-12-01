@@ -60,7 +60,7 @@ struct CoreProjectSettingsSheet: View {
                 }
             }
             context.dispatch {
-                $0.newSessionSelectModel = .with {
+                $0.navigation.newSessionSelectModel = .with {
                     $0.model = nextModel
                     $0.effort = nextEffort
                     $0.standardContext = nextStandard
@@ -114,7 +114,7 @@ struct CoreProjectSettingsSheet: View {
                         last: idx == panel.machineChoices.count - 1
                     ) {
                         Haptics.selection()
-                        context.dispatch { $0.newSessionSelectMachine.machineID = choice.machineID }
+                        context.dispatch { $0.navigation.newSessionSelectMachine.machineID = choice.machineID }
                         if let back { back() } else { onClose() }
                     }
                 }
@@ -142,7 +142,7 @@ struct CoreProjectSettingsSheet: View {
                 errText,
                 tone: .warn,
                 action: L10n.commonRetry(),
-                onAction: { context.dispatch { $0.newSessionRetryModels.projectKey = vm.projectKey } }
+                onAction: { context.dispatch { $0.navigation.newSessionRetryModels.projectKey = vm.projectKey } }
             )
         } else if panel.modelsLoading && panel.models.isEmpty {
             LoadingRow(L10n.modelsIosReadingMachine(name: vm.machineName), inset: 0)
@@ -161,7 +161,7 @@ struct CoreProjectSettingsSheet: View {
                                     Button {
                                         Haptics.selection()
                                         context.dispatch {
-                                            $0.newSessionSelectModel = .with {
+                                            $0.navigation.newSessionSelectModel = .with {
                                                 $0.model = vm.config.model
                                                 $0.effort = effort
                                                 $0.standardContext = panel.standardContext
@@ -191,7 +191,7 @@ struct CoreProjectSettingsSheet: View {
                                     Button {
                                         Haptics.selection()
                                         context.dispatch {
-                                            $0.newSessionSelectModel = .with {
+                                            $0.navigation.newSessionSelectModel = .with {
                                                 $0.model = vm.config.model
                                                 $0.effort = vm.config.effort
                                                 $0.standardContext = std
@@ -231,7 +231,7 @@ struct CoreProjectSettingsSheet: View {
     private func pickModel(slug: String, vm: PBCoreNewSessionViewModel, panel: PBCoreNewSessionModelPanelView) {
         Haptics.selection()
         context.dispatch {
-            $0.newSessionSelectModel = .with {
+            $0.navigation.newSessionSelectModel = .with {
                 $0.model = slug
                 $0.effort = ""
                 $0.standardContext = panel.standardContext

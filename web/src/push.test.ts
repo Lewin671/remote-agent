@@ -31,13 +31,13 @@ it("registers existing push preferences for the newly paired device without aski
   try {
     getCoreHost(remote).dispatch(
       create(EventSchema, {
-        event: {
+        domain: { case: "security", value: { event: {
           case: "seedDemoWorld",
           value: create(SeedDemoWorldEventSchema, {
             clearDirectReports: true,
             security: create(DemoSecuritySchema, { isMember: true, selfDeviceId: "new-device", authorityDeviceId: "new-device" }),
           }),
-        },
+        } } },
       }),
     );
     remote.start();

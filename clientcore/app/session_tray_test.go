@@ -48,16 +48,16 @@ func bootstrapTrayApp(t *testing.T, agent v1.Agent, status v1.SessionStatus, run
 	}
 	c := bootstrapReadyApp(t, machines, sessions)
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_060_050,
-		Event: &corev1.Event_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: sessID}},
+		NowMs:  1_791_078_060_050,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: sessID}}}},
 	})
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_060_060,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: sessID, Watched: true}},
+		NowMs:  1_791_078_060_060,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: sessID, Watched: true}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_070,
-		Event: testrelay.DemoEventsEvent(sessID, &v1.Event{
+		Domain: testrelay.DemoEventsEvent(sessID, &v1.Event{
 			Seq:       1,
 			SessionId: sessID,
 			Kind:      &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "initial task"}},
@@ -75,7 +75,7 @@ type dispatchedCmd struct {
 func extractCommands(batch *corev1.EffectBatch) []dispatchedCmd {
 	var out []dispatchedCmd
 	for _, eff := range batch.GetEffects() {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil {
 				out = append(out, dispatchedCmd{reqID: dc.RequestId, attID: dc.AttemptId, cmd: &cmd})
@@ -107,7 +107,7 @@ func extractCancelCommands(batch *corev1.EffectBatch) []dispatchedCmd {
 
 func findScheduleTimer(batch *corev1.EffectBatch, kind corev1.TimerKind) *corev1.ScheduleTimerEffect {
 	for _, eff := range batch.GetEffects() {
-		if st := eff.GetScheduleTimer(); st != nil && st.Kind == kind {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == kind {
 			return st
 		}
 	}
@@ -116,7 +116,7 @@ func findScheduleTimer(batch *corev1.EffectBatch, kind corev1.TimerKind) *corev1
 
 func hasCancelTimer(batch *corev1.EffectBatch, kind corev1.TimerKind) bool {
 	for _, eff := range batch.GetEffects() {
-		if ct := eff.GetCancelTimer(); ct != nil && ct.Kind == kind {
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == kind {
 			return true
 		}
 	}
@@ -131,7 +131,7 @@ func dispatchExecutedOutcome(c *Core, nowMs int64, dc dispatchedCmd, errCode str
 	}
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.reqID,
 				AttemptId:         dc.attID,
@@ -144,14 +144,14 @@ func dispatchExecutedOutcome(c *Core, nowMs int64, dc dispatchedCmd, errCode str
 				OuterReason:       res.Reason,
 				RawResult:         testrelay.MustRaw(res),
 			},
-		},
+		}}},
 	})
 }
 
 func appendStreamEvents(c *Core, sessID string, nowMs int64, events []*v1.Event) {
 	c.Dispatch(&corev1.Event{
-		NowMs: nowMs,
-		Event: testrelay.DemoEventsEvent(sessID, events...),
+		NowMs:  nowMs,
+		Domain: testrelay.DemoEventsEvent(sessID, events...),
 	})
 }
 
@@ -316,18 +316,18 @@ func sendDraftMsg(t *testing.T, c *Core, now int64, sessID, msgText string, mode
 	t.Helper()
 	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sessID}
 	c.Dispatch(&corev1.Event{
-		NowMs: now,
-		Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}},
+		NowMs:  now,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}},
 	})
 	c.Dispatch(&corev1.Event{
-		NowMs: now,
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: msgText}},
+		NowMs:  now,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: msgText}}}},
 	})
 	return c.Dispatch(&corev1.Event{
 		NowMs: now,
-		Event: &corev1.Event_DraftSendSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: sessID, Mode: mode},
-		},
+		}}},
 	})
 }
 
@@ -376,13 +376,13 @@ func TestCodexSteerVisibilityGraceAndNonCodexImmediate(t *testing.T) {
 	// Timer fires at t+1000ms -> Codex steer becomes visible in STEER group.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_100,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: graceTimer.TimerId,
 				Kind:    corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE,
 				Key:     sessID,
 			},
-		},
+		}}},
 	})
 	vmAfter := viewSession(t, c, sessID)
 	if vmAfter.GetComposer().GetPendingTray().GetTotalCount() != 2 {
@@ -414,9 +414,9 @@ func TestPromoteTrayItemThreeOutcomes(t *testing.T) {
 	// 1. Promote -> CancelInput FAILS: item remains in QUEUE with cancel_failed reason, NO Send dispatched.
 	p1 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_200,
-		Event: &corev1.Event_SessionPromoteTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionPromoteTrayItem{
 			SessionPromoteTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: origReqID},
-		},
+		}}},
 	})
 	cancelCmds1 := extractCancelCommands(p1)
 	if len(cancelCmds1) != 1 {
@@ -440,9 +440,9 @@ func TestPromoteTrayItemThreeOutcomes(t *testing.T) {
 	// 2 & 3. Promote -> CancelInput SUCCEEDS -> dispatches STEER Send; then test Send failing -> lands in FAILED.
 	p2 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_300,
-		Event: &corev1.Event_SessionPromoteTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionPromoteTrayItem{
 			SessionPromoteTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: origReqID},
-		},
+		}}},
 	})
 	cancelCmds2 := extractCancelCommands(p2)
 	okCancelBatch := dispatchExecutedOutcome(c, 1_791_078_060_310, cancelCmds2[0], "")
@@ -492,9 +492,9 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	// CancelAllPaused -> cancels both; when both succeed, Undo bar shows count=2 and att-1 remains retained.
 	cancelAllBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_200,
-		Event: &corev1.Event_SessionCancelAllPaused{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionCancelAllPaused{
 			SessionCancelAllPaused: &corev1.SessionTraySessionAction{SessionId: sessID},
-		},
+		}}},
 	})
 	cCmds := extractCancelCommands(cancelAllBatch)
 	if len(cCmds) != 2 {
@@ -531,9 +531,9 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	// AND dispatches direct QUEUE Send for txt-2.
 	undoBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionUndoCancel{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionUndoCancel{
 			SessionUndoCancel: &corev1.SessionTraySessionAction{SessionId: sessID},
-		},
+		}}},
 	})
 	if !hasCancelTimer(undoBatch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO) {
 		t.Fatalf("expected TIMER_KIND_SESSION_UNDO canceled on undo")
@@ -560,9 +560,9 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	})
 	restoreFailBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_150,
-		Event: &corev1.Event_SessionRestoreTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{
 			SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: "queued-txt-2"},
-		},
+		}}},
 	})
 	rCmd := extractCancelCommands(restoreFailBatch)[0]
 	// Cancel fails -> NO SessionRestoreComposerEffect emitted!
@@ -572,9 +572,9 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	// Restore retry succeeds -> emits SessionRestoreComposerEffect and puts text back into Core draft.
 	restoreOkBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
-		Event: &corev1.Event_SessionRestoreTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{
 			SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: "queued-txt-2"},
-		},
+		}}},
 	})
 	restoreSettled := dispatchExecutedOutcome(c, 1_791_078_061_210, extractCancelCommands(restoreOkBatch)[0], "")
 	if !hasRestoreEffect(restoreSettled.GetEffects()) {
@@ -591,9 +591,9 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	dispatchExecutedOutcome(c, 1_791_078_061_310, failDc, "write_failed")
 	cancelLocalBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_320,
-		Event: &corev1.Event_SessionCancelTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionCancelTrayItem{
 			SessionCancelTrayItem: &corev1.SessionTrayItemAction{SessionId: sessID, RequestId: failReqID},
-		},
+		}}},
 	})
 	undoExpTimer := findScheduleTimer(cancelLocalBatch, corev1.TimerKind_TIMER_KIND_SESSION_UNDO)
 	if undoExpTimer == nil || !viewSession(t, c, sessID).GetComposer().GetPendingTray().GetUndo().GetVisible() {
@@ -601,9 +601,9 @@ func TestRestoreCancelAllUndoTimerAndAttachmentRetention(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_066_320,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{TimerId: undoExpTimer.TimerId, Kind: corev1.TimerKind_TIMER_KIND_SESSION_UNDO, Key: sessID},
-		},
+		}}},
 	})
 	vmExp := viewSession(t, c, sessID)
 	if vmExp.GetComposer().GetPendingTray().GetUndo().GetVisible() {
@@ -684,7 +684,7 @@ func TestForeignScheduledOfflineAndAntigravityConstraints(t *testing.T) {
 
 func hasRestoreEffect(effs []*corev1.Effect) bool {
 	for _, eff := range effs {
-		if eff.GetSessionRestoreComposer() != nil {
+		if eff.GetMedia().GetSessionRestoreComposer() != nil {
 			return true
 		}
 	}

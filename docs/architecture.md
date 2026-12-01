@@ -251,7 +251,7 @@ RelayPath 的指令由客户端 HTTPS `Forward` 经 server 转给 daemon 主 Web
 
 - `Dispatch(Event) → Effects`：壳把用户操作、网络收到的报文、存储读取结果、计时器到期、生命周期变化都包成 `Event` 交给核心；核心更新状态，返回一批 `Effect`：要发的请求和报文、要读写的存储、要设的计时器、要签名或协商的密钥操作、要发的通知，以及 `Render{screens}`（哪些界面的视图模型变了）
 - `View(Screen) → ViewModel`：壳按需取某个界面的视图模型（聊天这类长列表带可见窗口），直接交给界面渲染。界面里出现的每个值都由核心算好：排序、分组、状态、是否可点、路径缩写、标题截断、要显示哪条文案和参数
-- 消息定义在 `proto/remoteagent/core/v1/`（`app.proto` 的 `Event`、`Effect`、`Screen`，各界面一个 `*_view.proto`）。这是客户端内部契约，不是 wire 协议，改它不升协议版本；但三端和核心同版本发布
+- 消息定义在 `proto/remoteagent/core/v1/`（`app.proto` 的 `Event`、`Effect`、`Screen`——其中 `Event` 按 `lifecycle`/`navigation`/`session`/`media`/`schedules`/`settings`/`transport`/`security` 8 个子域嵌套、`Effect` 按 `lifecycle`/`storage`/`media`/`transport`/`security` 5 个壳执行器子域嵌套以实现 $O(1)$ 分发，各界面一个 `*_view.proto`）。这是客户端内部契约，不是 wire 协议，改它不升协议版本；但三端和核心同版本发布
 - 绑定只有这两个函数加 `New`/`Close`，用 gomobile 和 WASM 各包一次。新增功能只改 proto 和 Go，不加绑定函数，壳里不写逐个接口的包装
 
 #### 界面要好改

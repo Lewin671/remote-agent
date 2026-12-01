@@ -36,7 +36,7 @@ struct PickProjectSheet: View {
                 SheetHead(L10n.newSessionIosChooseProject(), action: L10n.commonCancel(), onAction: onClose)
                 CoreProjectPickList(
                     listing: listing,
-                    onSearch: { q in context.dispatch { $0.projectSetSearch.query = q } },
+                    onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
                     onPick: { onPick(NewTaskTarget(key: $0)) },
                     onNew: { browsing = true }
                 )
@@ -60,7 +60,7 @@ struct PickProjectScreen: View {
                     VStack(alignment: .leading, spacing: 0) {
                         CoreProjectPickList(
                             listing: context.core.manageProjects.listing,
-                            onSearch: { q in context.dispatch { $0.projectSetSearch.query = q } },
+                            onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
                             onPick: { nav.open(.project(key: $0, focusNew: true)) },
                             onNew: { nav.open(.newProject) }
                         )

@@ -269,38 +269,38 @@ func (c *Core) findSharedFileInSession(sid, fid string) *v1.SharedFile {
 	return found
 }
 
-func (c *Core) dispatchSharedFileEvent(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Effect {
-	switch k := ev.Event.(type) {
-	case *corev1.Event_SharedFileConfig:
+func (c *Core) dispatchSharedFileEvent(ctx *sync.StepContext, ev *corev1.MediaEvent) []*corev1.Effect {
+	switch k := ev.GetEvent().(type) {
+	case *corev1.MediaEvent_SharedFileConfig:
 		return c.handleSharedFileConfig(k.SharedFileConfig)
-	case *corev1.Event_SharedFileLocalScanned:
+	case *corev1.MediaEvent_SharedFileLocalScanned:
 		return c.handleSharedFileLocalScanned(k.SharedFileLocalScanned)
-	case *corev1.Event_SharedFileStartDownload:
+	case *corev1.MediaEvent_SharedFileStartDownload:
 		return c.handleSharedFileStartDownload(ctx, k.SharedFileStartDownload)
-	case *corev1.Event_SharedFilePauseDownload:
+	case *corev1.MediaEvent_SharedFilePauseDownload:
 		return c.handleSharedFilePauseDownload(ctx, k.SharedFilePauseDownload)
-	case *corev1.Event_SharedFileCancelDownload:
+	case *corev1.MediaEvent_SharedFileCancelDownload:
 		return c.handleSharedFileCancelDownload(ctx, k.SharedFileCancelDownload)
-	case *corev1.Event_SharedFileDeleteLocal:
+	case *corev1.MediaEvent_SharedFileDeleteLocal:
 		return c.handleSharedFileDeleteLocal(ctx, k.SharedFileDeleteLocal)
-	case *corev1.Event_SharedFileSetVisibleSession:
+	case *corev1.MediaEvent_SharedFileSetVisibleSession:
 		c.handleSharedFileSetVisibleSession(k.SharedFileSetVisibleSession)
 		return nil
-	case *corev1.Event_SharedFileForgetSession:
+	case *corev1.MediaEvent_SharedFileForgetSession:
 		return c.handleSharedFileForgetSession(ctx, k.SharedFileForgetSession)
-	case *corev1.Event_SharedFileClearAll:
+	case *corev1.MediaEvent_SharedFileClearAll:
 		return c.handleSharedFileClearAll(ctx)
-	case *corev1.Event_SharedFileDurationProbed:
+	case *corev1.MediaEvent_SharedFileDurationProbed:
 		c.handleSharedFileDurationProbed(k.SharedFileDurationProbed)
 		return nil
-	case *corev1.Event_SharedFileLocalMissing:
+	case *corev1.MediaEvent_SharedFileLocalMissing:
 		c.handleSharedFileLocalMissing(ctx, k.SharedFileLocalMissing)
 		return nil
-	case *corev1.Event_SharedFileDiskInspected:
+	case *corev1.MediaEvent_SharedFileDiskInspected:
 		return c.handleSharedFileDiskInspected(ctx, k.SharedFileDiskInspected)
-	case *corev1.Event_SharedFileWriteChunkResult:
+	case *corev1.MediaEvent_SharedFileWriteChunkResult:
 		return c.handleSharedFileWriteChunkResult(ctx, k.SharedFileWriteChunkResult)
-	case *corev1.Event_SharedFileVerifyAndCommitResult:
+	case *corev1.MediaEvent_SharedFileVerifyAndCommitResult:
 		return c.handleSharedFileVerifyAndCommitResult(k.SharedFileVerifyAndCommitResult)
 	}
 	return nil
@@ -332,9 +332,9 @@ func (c *Core) handleSharedFileConfig(ev *corev1.SharedFileConfigEvent) []*corev
 	mgr.scanForgottenSessions = make(map[string]bool)
 	return []*corev1.Effect{
 		{
-			Effect: &corev1.Effect_SharedFileScanLocal{
+			Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileScanLocal{
 				SharedFileScanLocal: &corev1.SharedFileScanLocalEffect{OpId: opID},
-			},
+			}}},
 		},
 	}
 }
@@ -568,16 +568,15 @@ func (c *Core) handleSharedFileStartDownload(ctx *sync.StepContext, act *corev1.
 		opID := mgr.allocOpID()
 		entry.phase = sfPhaseInspectingDisk
 		entry.activeOpID = opID
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_SharedFileInspectDisk{
-				SharedFileInspectDisk: &corev1.SharedFileInspectDiskEffect{
-					OpId:          opID,
-					SessionId:     sid,
-					FileId:        fid,
-					RequiredBytes: remaining,
-				},
+		effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileInspectDisk{
+			SharedFileInspectDisk: &corev1.SharedFileInspectDiskEffect{
+				OpId:          opID,
+				SessionId:     sid,
+				FileId:        fid,
+				RequiredBytes: remaining,
 			},
-		})
+		}}),
+		)
 	} else {
 		// 0-byte file requires no disk-space preflight; fetch the single padded block at offset 0.
 		c.submitNextSharedFileChunk(ctx, mgr, entry)
@@ -693,23 +692,22 @@ func (c *Core) settleSharedFileChunk(
 			entry.activeOpID = opID
 			entry.pendingCommittedOffset = nextCommit
 			entry.pendingValidLen = int64(len(validData))
-			stepEffects = append(stepEffects, &corev1.Effect{
-				Effect: &corev1.Effect_SharedFileWriteChunk{
-					SharedFileWriteChunk: &corev1.SharedFileWriteChunkEffect{
-						OpId:            opID,
-						SessionId:       key.sessionID,
-						FileId:          key.fileID,
-						DisplayName:     entry.displayName,
-						Offset:          entry.activeChunkOffset,
-						Data:            validData,
-						TotalSizeBytes:  entry.sizeBytes,
-						ChunkBytes:      entry.chunkBytes,
-						CommittedOffset: nextCommit,
-						ExpectedSha256:  slices.Clone(entry.sha256),
-						ResetPartial:    entry.activeChunkOffset == 0,
-					},
+			stepEffects = append(stepEffects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileWriteChunk{
+				SharedFileWriteChunk: &corev1.SharedFileWriteChunkEffect{
+					OpId:            opID,
+					SessionId:       key.sessionID,
+					FileId:          key.fileID,
+					DisplayName:     entry.displayName,
+					Offset:          entry.activeChunkOffset,
+					Data:            validData,
+					TotalSizeBytes:  entry.sizeBytes,
+					ChunkBytes:      entry.chunkBytes,
+					CommittedOffset: nextCommit,
+					ExpectedSha256:  slices.Clone(entry.sha256),
+					ResetPartial:    entry.activeChunkOffset == 0,
 				},
-			})
+			}}),
+			)
 		}
 	} else if sc.FromDaemon && sc.ErrorCode == "not_found" {
 		stepEffects = append(stepEffects, makeDeletePartialEffect(key))
@@ -870,20 +868,19 @@ func (c *Core) emitVerifyAndCommit(mgr *sfManager, entry *sfEntry) *corev1.Effec
 	entry.phase = sfPhaseVerifying
 	entry.activeOpID = opID
 	mgr.inFlightVerifyKey[entry.key] = opID
-	return &corev1.Effect{
-		Effect: &corev1.Effect_SharedFileVerifyAndCommit{
-			SharedFileVerifyAndCommit: &corev1.SharedFileVerifyAndCommitEffect{
-				OpId:           opID,
-				SessionId:      entry.key.sessionID,
-				FileId:         entry.key.fileID,
-				DisplayName:    entry.displayName,
-				TotalSizeBytes: entry.sizeBytes,
-				ExpectedSha256: slices.Clone(entry.sha256),
-				DeliverOnly:    entry.deliverOnly,
-				ProbeDuration:  entry.hasMediaDuration && !entry.deliverOnly,
-			},
+	return mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileVerifyAndCommit{
+		SharedFileVerifyAndCommit: &corev1.SharedFileVerifyAndCommitEffect{
+			OpId:           opID,
+			SessionId:      entry.key.sessionID,
+			FileId:         entry.key.fileID,
+			DisplayName:    entry.displayName,
+			TotalSizeBytes: entry.sizeBytes,
+			ExpectedSha256: slices.Clone(entry.sha256),
+			DeliverOnly:    entry.deliverOnly,
+			ProbeDuration:  entry.hasMediaDuration && !entry.deliverOnly,
 		},
-	}
+	}})
+
 }
 
 func shouldCleanupStaleVerify(entry *sfEntry) bool {
@@ -968,7 +965,7 @@ func (c *Core) handleSharedFileVerifyAndCommitResult(ev *corev1.SharedFileVerify
 		c.clearSharedFileUI(key)
 		return []*corev1.Effect{
 			{
-				Effect: &corev1.Effect_SharedFileCompleted{
+				Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileCompleted{
 					SharedFileCompleted: &corev1.SharedFileCompletedEffect{
 						SessionId:   key.sessionID,
 						FileId:      key.fileID,
@@ -978,7 +975,7 @@ func (c *Core) handleSharedFileVerifyAndCommitResult(ev *corev1.SharedFileVerify
 						AutoOpen:    false,
 						DeliverOnly: true,
 					},
-				},
+				}}},
 			},
 		}
 	}
@@ -1005,7 +1002,7 @@ func (c *Core) handleSharedFileVerifyAndCommitResult(ev *corev1.SharedFileVerify
 
 	return []*corev1.Effect{
 		{
-			Effect: &corev1.Effect_SharedFileCompleted{
+			Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileCompleted{
 				SharedFileCompleted: &corev1.SharedFileCompletedEffect{
 					SessionId:   key.sessionID,
 					FileId:      key.fileID,
@@ -1015,7 +1012,7 @@ func (c *Core) handleSharedFileVerifyAndCommitResult(ev *corev1.SharedFileVerify
 					AutoOpen:    autoOpen,
 					DeliverOnly: false,
 				},
-			},
+			}}},
 		},
 	}
 }
@@ -1126,9 +1123,9 @@ func (c *Core) handleSharedFileForgetSession(ctx *sync.StepContext, act *corev1.
 	}
 	return []*corev1.Effect{
 		{
-			Effect: &corev1.Effect_SharedFileDeleteSession{
+			Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileDeleteSession{
 				SharedFileDeleteSession: &corev1.SharedFileDeleteSessionEffect{SessionId: sid},
-			},
+			}}},
 		},
 	}
 }
@@ -1155,9 +1152,9 @@ func (c *Core) handleSharedFileClearAll(ctx *sync.StepContext) []*corev1.Effect 
 	}
 	return []*corev1.Effect{
 		{
-			Effect: &corev1.Effect_SharedFileClearAll{
+			Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileClearAll{
 				SharedFileClearAll: &corev1.SharedFileClearAllEffect{},
-			},
+			}}},
 		},
 	}
 }
@@ -1245,12 +1242,8 @@ func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 	if mgr == nil {
 		return
 	}
-	switch k := ev.Event.(type) {
-	case *corev1.Event_SyncLifecycle:
-		if k.SyncLifecycle == nil {
-			return
-		}
-		switch k.SyncLifecycle.Kind {
+	if lc := ev.GetLifecycle().GetSyncLifecycle(); lc != nil {
+		switch lc.Kind {
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
 			// Leaving the foreground revokes all pending auto-open tickets while letting transfers finish if OS allows.
 			for _, entry := range mgr.entries {
@@ -1289,11 +1282,9 @@ func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 			*effects = append(*effects, stepRes.Effects...)
 		}
 
-	case *corev1.Event_SessionWatch:
-		if k.SessionWatch == nil || k.SessionWatch.Watched {
-			return
-		}
-		sid := k.SessionWatch.SessionId
+	}
+	if sw := ev.GetSession().GetSessionWatch(); sw != nil && !sw.Watched {
+		sid := sw.SessionId
 		if mgr.visibleSessionID == sid {
 			mgr.visibleSessionID = ""
 		}
@@ -1488,23 +1479,21 @@ func (c *Core) failEntryPreservingPartial(
 }
 
 func makeDeletePartialEffect(key sfKey) *corev1.Effect {
-	return &corev1.Effect{
-		Effect: &corev1.Effect_SharedFileDeletePartial{
-			SharedFileDeletePartial: &corev1.SharedFileDeletePartialEffect{
-				SessionId: key.sessionID,
-				FileId:    key.fileID,
-			},
+	return mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileDeletePartial{
+		SharedFileDeletePartial: &corev1.SharedFileDeletePartialEffect{
+			SessionId: key.sessionID,
+			FileId:    key.fileID,
 		},
-	}
+	}})
+
 }
 
 func makeDeleteLocalEffect(key sfKey) *corev1.Effect {
-	return &corev1.Effect{
-		Effect: &corev1.Effect_SharedFileDeleteLocal{
-			SharedFileDeleteLocal: &corev1.SharedFileDeleteLocalEffect{
-				SessionId: key.sessionID,
-				FileId:    key.fileID,
-			},
+	return mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_SharedFileDeleteLocal{
+		SharedFileDeleteLocal: &corev1.SharedFileDeleteLocalEffect{
+			SessionId: key.sessionID,
+			FileId:    key.fileID,
 		},
-	}
+	}})
+
 }

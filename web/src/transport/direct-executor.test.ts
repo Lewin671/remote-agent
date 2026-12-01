@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvelopeSchema, HeaderSchema, PayloadKind } from "../gen/remoteagent/v1/envelope_pb";
 import { PeerFrameSchema, ServerFrameSchema } from "../gen/remoteagent/v1/relay_pb";
 import { FragmentSchema, PeerFrameDeliverySchema } from "../gen/remoteagent/v1/transport_pb";
-import type { Event as CoreEvent } from "../gen/remoteagent/core/v1/app_pb";
+import type { Event as CoreEvent, TransportEvent } from "../gen/remoteagent/core/v1/app_pb";
+
+const unwrapTransport = (ev: CoreEvent): TransportEvent["event"] => {
+  if (ev.domain.case !== "transport") throw new Error("expected transport domain");
+  return ev.domain.value.event;
+};
 import {
   DirectCandFamily,
   DirectCandType,
@@ -44,12 +49,12 @@ describe("DirectExecutor", () => {
 
   it("bridges signaling, PC lifecycle, stats without IPs, RPCs, and confirmed-only pushed events", async () => {
     const sdk = fakeRTC();
-    const events: CoreEvent[] = [];
+    const events: TransportEvent["event"][] = [];
     const pushed: Array<{ machineId: string; pcId: bigint; seq: bigint }> = [];
     const sentFrames: Uint8Array[] = [];
 
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(ev),
+      emit: (ev) => events.push(unwrapTransport(ev)),
       onPushedEvent: (machineId, pcId, _env, header) => pushed.push({ machineId, pcId, seq: header.seq }),
       factory: sdk.factory,
     });
@@ -96,18 +101,18 @@ describe("DirectExecutor", () => {
       endOfCandidates: true,
     }));
     expect(pc.addIceCandidate).toHaveBeenCalledTimes(2);
-    expect(events.some((e) => e.event.case === "directPcCreated" && e.event.value.ok)).toBe(true);
-    expect(events.some((e) => e.event.case === "directPcDescription" && e.event.value.ok)).toBe(true);
-    expect(events.some((e) => e.event.case === "directPcRemoteSet" && e.event.value.ok)).toBe(true);
-    expect(events.some((e) => e.event.case === "directPcCandidatesAdded" && e.event.value.ok)).toBe(true);
+    expect(events.some((e) => e.case === "directPcCreated" && e.value.ok)).toBe(true);
+    expect(events.some((e) => e.case === "directPcDescription" && e.value.ok)).toBe(true);
+    expect(events.some((e) => e.case === "directPcRemoteSet" && e.value.ok)).toBe(true);
+    expect(events.some((e) => e.case === "directPcCandidatesAdded" && e.value.ok)).toBe(true);
 
     // Pushed event BEFORE confirm must wait; delivered AFTER pcConfirm
     const dc = pc.channels[0]!;
     dc.readyState = "open";
     dc.onopen?.();
     pc.state("connected");
-    expect(events.some((e) => e.event.case === "directDcState" && e.event.value.open)).toBe(true);
-    expect(events.some((e) => e.event.case === "directPcState" && e.event.value.kind === DirectStateKind.CONN)).toBe(true);
+    expect(events.some((e) => e.case === "directDcState" && e.value.open)).toBe(true);
+    expect(events.some((e) => e.case === "directPcState" && e.value.kind === DirectStateKind.CONN)).toBe(true);
 
     const makeDcFragment = async (envBytes: Uint8Array<ArrayBuffer>) => {
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", envBytes));
@@ -163,12 +168,12 @@ describe("DirectExecutor", () => {
       { id: "cp", type: "candidate-pair", localCandidateId: "lc", remoteCandidateId: "rc", nominated: true, state: "succeeded" },
     ];
     await exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: 11n }));
-    const statsEv = events.find((e) => e.event.case === "directDcStats");
-    expect(statsEv?.event.case).toBe("directDcStats");
-    if (statsEv?.event.case === "directDcStats") {
-      expect(statsEv.event.value.report?.pairs[0]?.localType).toBe(DirectCandType.HOST);
-      expect(statsEv.event.value.report?.pairs[0]?.remoteFamily).toBe(DirectCandFamily.V4);
-      expect(JSON.stringify(statsEv.event.value.report)).not.toContain("203.0.113.9");
+    const statsEv = events.find((e) => e.case === "directDcStats");
+    expect(statsEv?.case).toBe("directDcStats");
+    if (statsEv?.case === "directDcStats") {
+      expect(statsEv.value.report?.pairs[0]?.localType).toBe(DirectCandType.HOST);
+      expect(statsEv.value.report?.pairs[0]?.remoteFamily).toBe(DirectCandFamily.V4);
+      expect(JSON.stringify(statsEv.value.report)).not.toContain("203.0.113.9");
     }
 
     // Core-initiated pcClose rejects pending RPC without emitting directPcClosed back
@@ -176,20 +181,21 @@ describe("DirectExecutor", () => {
     await vi.waitFor(() => expect(dc.send).toHaveBeenCalledTimes(2));
     exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 11n }));
     await expect(pendingBeforeClose).rejects.toThrow(PathChanged);
-    expect(events.some((e) => e.event.case === "directPcClosed")).toBe(false);
+    expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
     exec.close();
   });
 
   it("preserves getStats before closing a failed confirmed PC and does not close on disconnected (audit #2)", async () => {
     const sdk = fakeRTC();
-    const events: CoreEvent[] = [];
+    const events: TransportEvent["event"][] = [];
     let resolveStats!: (val: { forEach: (cb: (v: Record<string, unknown>) => void) => void }) => void;
 
     const exec = new DirectExecutor({
       emit: (ev) => {
-        events.push(ev);
-        if (ev.event.case === "directPcState" && ev.event.value.kind === DirectStateKind.CONN && ev.event.value.value === "failed") {
-          void exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: ev.event.value.pcId }));
+        const inner = unwrapTransport(ev);
+        events.push(inner);
+        if (inner.case === "directPcState" && inner.value.kind === DirectStateKind.CONN && inner.value.value === "failed") {
+          void exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: inner.value.pcId }));
         }
       },
       onPushedEvent: () => {},
@@ -213,21 +219,21 @@ describe("DirectExecutor", () => {
 
     // Transient disconnected must not emit directPcClosed or close the PC.
     pc.state("disconnected");
-    expect(events.some((e) => e.event.case === "directPcClosed")).toBe(false);
+    expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
     expect(pc.connectionState).toBe("disconnected");
 
     // Failed on confirmed PC must wait for in-flight dcReadStats before closing and emitting directPcClosed.
     let closedBeforeStats = false;
     const origClose = pc.close.bind(pc);
     pc.close = () => {
-      if (!events.some((e) => e.event.case === "directDcStats")) closedBeforeStats = true;
+      if (!events.some((e) => e.case === "directDcStats")) closedBeforeStats = true;
       origClose();
     };
     pc.getStats.mockImplementationOnce(() => new Promise((res) => { resolveStats = res; }));
 
     pc.state("failed");
     expect(closedBeforeStats).toBe(false);
-    expect(events.some((e) => e.event.case === "directPcClosed")).toBe(false);
+    expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
 
     const rows = [
       { id: "lc", type: "local-candidate", candidateType: "host", address: "10.0.0.2" },
@@ -236,9 +242,9 @@ describe("DirectExecutor", () => {
     ];
     resolveStats({ forEach: (cb) => rows.forEach(cb) });
 
-    await vi.waitFor(() => expect(events.some((e) => e.event.case === "directPcClosed")).toBe(true));
-    const statsIdx = events.findIndex((e) => e.event.case === "directDcStats");
-    const closedIdx = events.findIndex((e) => e.event.case === "directPcClosed");
+    await vi.waitFor(() => expect(events.some((e) => e.case === "directPcClosed")).toBe(true));
+    const statsIdx = events.findIndex((e) => e.case === "directDcStats");
+    const closedIdx = events.findIndex((e) => e.case === "directPcClosed");
     expect(statsIdx).toBeGreaterThan(-1);
     expect(statsIdx).toBeLessThan(closedIdx);
     expect(closedBeforeStats).toBe(false);
@@ -248,9 +254,9 @@ describe("DirectExecutor", () => {
   it("closes failed PC after bounded getStats even without Core dcReadStats and abandons hung stats at 300ms timeout (audit #2)", async () => {
     vi.useFakeTimers();
     const sdk = fakeRTC();
-    const events: CoreEvent[] = [];
+    const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(ev),
+      emit: (ev) => events.push(unwrapTransport(ev)),
       onPushedEvent: () => {},
       factory: sdk.factory,
     });
@@ -272,8 +278,8 @@ describe("DirectExecutor", () => {
     ];
     pc1.state("failed");
     await vi.advanceTimersByTimeAsync(10);
-    const stats1Idx = events.findIndex((e) => e.event.case === "directDcStats" && e.event.value.pcId === 22n);
-    const closed1Idx = events.findIndex((e) => e.event.case === "directPcClosed" && e.event.value.pcId === 22n);
+    const stats1Idx = events.findIndex((e) => e.case === "directDcStats" && e.value.pcId === 22n);
+    const closed1Idx = events.findIndex((e) => e.case === "directPcClosed" && e.value.pcId === 22n);
     expect(stats1Idx).toBeGreaterThan(-1);
     expect(closed1Idx).toBeGreaterThan(stats1Idx);
     expect(pc1.connectionState).toBe("closed");
@@ -300,17 +306,17 @@ describe("DirectExecutor", () => {
 
     pc2.state("failed");
     await vi.advanceTimersByTimeAsync(299);
-    expect(events.some((e) => e.event.case === "directPcClosed")).toBe(false);
+    expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
     expect(pc2.connectionState).toBe("failed");
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(events.some((e) => e.event.case === "directPcClosed" && e.event.value.pcId === 23n)).toBe(true);
+    expect(events.some((e) => e.case === "directPcClosed" && e.value.pcId === 23n)).toBe(true);
     expect(pc2.connectionState).toBe("closed");
 
     // Late resolution of hung getStats must be abandoned (no directDcStats after directPcClosed).
     resolveHungStats({ forEach: () => {} });
     await vi.advanceTimersByTimeAsync(10);
-    expect(events.some((e) => e.event.case === "directDcStats" && e.event.value.pcId === 23n)).toBe(false);
+    expect(events.some((e) => e.case === "directDcStats" && e.value.pcId === 23n)).toBe(false);
 
     // Case 3: connectionState=closed still closes immediately.
     events.length = 0;
@@ -324,15 +330,15 @@ describe("DirectExecutor", () => {
     }));
     const pc3 = sdk.pcs[2]!;
     pc3.state("closed");
-    expect(events.some((e) => e.event.case === "directPcClosed" && e.event.value.pcId === 24n)).toBe(true);
+    expect(events.some((e) => e.case === "directPcClosed" && e.value.pcId === 24n)).toBe(true);
     exec.close();
   });
 
   it("maps W3C empty-string candidate to a single endOfCandidates event (audit #4)", () => {
     const sdk = fakeRTC();
-    const events: CoreEvent[] = [];
+    const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(ev),
+      emit: (ev) => events.push(unwrapTransport(ev)),
       onPushedEvent: () => {},
       factory: sdk.factory,
     });
@@ -356,18 +362,18 @@ describe("DirectExecutor", () => {
     // A subsequent null end-of-candidates event must be deduplicated.
     pc.onicecandidate?.({ candidate: null });
 
-    const candEvents = events.filter((e) => e.event.case === "directPcLocalCandidate");
+    const candEvents = events.filter((e) => e.case === "directPcLocalCandidate");
     expect(candEvents).toHaveLength(1);
-    expect(candEvents[0]!.event.case === "directPcLocalCandidate" && candEvents[0]!.event.value.endOfCandidates).toBe(true);
-    expect(candEvents[0]!.event.case === "directPcLocalCandidate" && candEvents[0]!.event.value.candidate).toBe("");
+    expect(candEvents[0]!.case === "directPcLocalCandidate" && candEvents[0]!.value.endOfCandidates).toBe(true);
+    expect(candEvents[0]!.case === "directPcLocalCandidate" && candEvents[0]!.value.candidate).toBe("");
     exec.close();
   });
 
   it("allows same-batch pcClose followed by pcCreate on generation restart while an old write is in flight (audit #7)", async () => {
     const sdk = fakeRTC();
-    const events: CoreEvent[] = [];
+    const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(ev),
+      emit: (ev) => events.push(unwrapTransport(ev)),
       onPushedEvent: () => {},
       factory: sdk.factory,
     });
@@ -411,8 +417,8 @@ describe("DirectExecutor", () => {
       stunServers: [],
     }));
 
-    const created2 = events.find((e) => e.event.case === "directPcCreated" && e.event.value.pcId === 32n);
-    expect(created2?.event.case === "directPcCreated" && created2.event.value.ok).toBe(true);
+    const created2 = events.find((e) => e.case === "directPcCreated" && e.value.pcId === 32n);
+    expect(created2?.case === "directPcCreated" && created2.value.ok).toBe(true);
 
     // Wait deterministically for the aborted writer's budget release and ensure it does not release pc32's use slot.
     await freed;
@@ -595,9 +601,9 @@ describe("DirectExecutor", () => {
 
   it("does not emit late directPcState or directDcState after pcClose (audit #13)", () => {
     const sdk = fakeRTC();
-    const events: CoreEvent[] = [];
+    const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(ev),
+      emit: (ev) => events.push(unwrapTransport(ev)),
       onPushedEvent: () => {},
       factory: sdk.factory,
     });

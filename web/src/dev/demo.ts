@@ -1720,8 +1720,8 @@ export class DemoRemote extends Remote {
 
   dropDemoStream(info: Omit<StreamClosedEvent, "$typeName" | "legId">) {
     const host = getCoreHost(this);
-    host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: true }) } }));
-    host.dispatch(create(CoreEventSchema, { event: { case: "streamClosed", value: create(StreamClosedEventSchema, { legId: 0n, ...info }) } }));
+    host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: true }) } } } }));
+    host.dispatch(create(CoreEventSchema, { domain: { case: "transport", value: { event: { case: "streamClosed", value: create(StreamClosedEventSchema, { legId: 0n, ...info }) } } } }));
   }
 
   setDemoConnection(conn: DemoConnState) {
@@ -1730,7 +1730,7 @@ export class DemoRemote extends Remote {
     if (conn === "online") {
       this.opts.delete("conn");
       this.network = true;
-      host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: false }) } }));
+      host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: false }) } } } }));
       host.reconnectNow();
     } else if (conn === "offline") {
       this.opts.set("conn", "noserver");
@@ -1760,23 +1760,23 @@ export class DemoRemote extends Remote {
         // machines/sessions while Connection == ConnConnecting so MachinesListed remains false.
         const pre = this.demoWorld(false, false);
         pre.holdConnecting = true;
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: pre } }));
+        host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: pre } } } }));
         host.start();
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: this.demoWorld(true, true) } }));
+        host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: this.demoWorld(true, true) } } } }));
       } else if (removed) {
         const pre = this.demoWorld(false, false);
         pre.holdConnecting = true;
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: pre } }));
+        host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: pre } } } }));
         host.start();
         const world = this.demoWorld(!listFail, true);
         world.holdConnecting = true;
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: world } }));
+        host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: world } } } }));
       } else {
         const world = this.demoWorld(!listFail, true);
         if (["fail", "reconnecting", "nonetwork"].includes(conn ?? "")) {
           world.holdConnecting = true;
         }
-        host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: world } }));
+        host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: world } } } }));
         host.start();
         if (conn === "fail") {
           this.dropDemoStream({ policyViolation: false, errorCode: "invalid_argument", error: "证书无效", unresolvedHost: false });
@@ -1792,7 +1792,7 @@ export class DemoRemote extends Remote {
       return;
     }
     if (!removed && conn !== "fail") {
-      host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: this.demoWorld(!listFail, false) } }));
+      host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: this.demoWorld(!listFail, false) } } } }));
     }
     this.changed();
   }
@@ -1803,7 +1803,7 @@ export class DemoRemote extends Remote {
     const host = getCoreHost(this);
     if (online) {
       this.opts.delete("conn");
-      host.dispatch(create(CoreEventSchema, { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: false }) } }));
+      host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: false }) } } } }));
       host.reconnectNow();
       return;
     }
@@ -3019,13 +3019,13 @@ export class DemoRemote extends Remote {
     if (globalThis.__remoteAgentCore) {
       getCoreHost(this).dispatch(
         create(CoreEventSchema, {
-          event: {
+          domain: { case: "security", value: { event: {
             case: "seedDemoWorld",
             value: create(SeedDemoWorldEventSchema, {
               sessions: s ? [this.demoSessionProto(s)] : [],
               sessionEvents: [this.demoSessionEventsProto(sid, [ev], false)],
             }),
-          },
+          } } },
         }),
       );
     }
@@ -3040,12 +3040,12 @@ export class DemoRemote extends Remote {
       if (globalThis.__remoteAgentCore) {
         getCoreHost(this).dispatch(
           create(CoreEventSchema, {
-            event: {
+            domain: { case: "security", value: { event: {
               case: "seedDemoWorld",
               value: create(SeedDemoWorldEventSchema, {
                 sessions: [this.demoSessionProto(s)],
               }),
-            },
+            } } },
           }),
         );
       }

@@ -24,6 +24,7 @@ import io.github.lewin671.remoteagent.core.proto.DirectSignalSendEffect
 import io.github.lewin671.remoteagent.core.proto.DirectStateKind
 import io.github.lewin671.remoteagent.core.proto.DirectStatsReport
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
+import io.github.lewin671.remoteagent.core.proto.TransportEvent
 import io.github.lewin671.remoteagent.corebind.Corebind
 import io.github.lewin671.remoteagent.proto.DirectedPeerFrame
 import io.github.lewin671.remoteagent.proto.Envelope
@@ -132,8 +133,10 @@ internal class DirectExecutor(
     @Volatile private var leg: FrameStream? = null
     private val closed = AtomicBoolean(false)
 
-    private inline fun emitEvent(block: CoreEvent.Builder.() -> Unit) {
-        if (!closed.get()) emit(CoreEvent.newBuilder().apply(block).build())
+    private inline fun emitEvent(block: TransportEvent.Builder.() -> Unit) {
+        if (!closed.get()) {
+            emit(CoreEvent.newBuilder().setTransport(TransportEvent.newBuilder().apply(block)).build())
+        }
     }
 
     private fun useName(use: Int): String = when (use) {

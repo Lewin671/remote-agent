@@ -245,9 +245,9 @@ func TestSecurityReasonTextAndBuildNotifyDisplay(t *testing.T) {
 	noEff := &corev1.SecurityNotifyOpenedEffect{OpId: 20}
 	DecorateSecurityEffects(
 		[]*corev1.Effect{
-			{Effect: &corev1.Effect_SecurityWorkflowResult{SecurityWorkflowResult: wfRes}},
-			{Effect: &corev1.Effect_SecurityStatusChanged{SecurityStatusChanged: scEff}},
-			{Effect: &corev1.Effect_SecurityNotifyOpened{SecurityNotifyOpened: noEff}},
+			{Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityWorkflowResult{SecurityWorkflowResult: wfRes}}}},
+			{Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityStatusChanged{SecurityStatusChanged: scEff}}}},
+			{Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityNotifyOpened{SecurityNotifyOpened: noEff}}}},
 		},
 		map[uint64]security.WorkflowMeta{
 			10: {ActionID: 10, ErrReason: security.WorkflowReasonInvalidPairingKey, ErrRaw: "security: invalid", ExitReason: security.ExitAdviceOnlyManagingClient},
@@ -291,7 +291,7 @@ func TestSecurityReasonTextAndBuildNotifyDisplay(t *testing.T) {
 	}
 	DecorateSecurityEffects(
 		[]*corev1.Effect{
-			{Effect: &corev1.Effect_SecurityWorkflowResult{SecurityWorkflowResult: rawRes}},
+			{Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_SecurityWorkflowResult{SecurityWorkflowResult: rawRes}}}},
 		},
 		map[uint64]security.WorkflowMeta{
 			11: {ActionID: 11, ErrReason: security.WorkflowReasonNone, ErrRaw: "boom raw rpc message"},

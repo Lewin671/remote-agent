@@ -1,5 +1,12 @@
 package io.github.lewin671.remoteagent.core
 
+import io.github.lewin671.remoteagent.core.proto.LifecycleEvent
+import io.github.lewin671.remoteagent.core.proto.MediaEvent
+import io.github.lewin671.remoteagent.core.proto.NavigationEvent
+import io.github.lewin671.remoteagent.core.proto.SecurityEvent
+import io.github.lewin671.remoteagent.core.proto.SessionEvent
+import io.github.lewin671.remoteagent.core.proto.SettingsEvent
+import io.github.lewin671.remoteagent.core.proto.TransportEvent
 import com.google.protobuf.ByteString
 import com.google.protobuf.Timestamp
 import io.github.lewin671.remoteagent.core.proto.AttachmentConfigEvent
@@ -141,16 +148,16 @@ class CoreHostSmokeTest {
                     when (cr.kindCase) {
                         CacheReadEffect.KindCase.BOOTSTRAP -> h.dispatchOnWorker(
                             CoreEvent.newBuilder()
-                                .setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(cr.bootstrap.opId))
+                                .setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(cr.bootstrap.opId)))
                                 .build(),
                         )
                         CacheReadEffect.KindCase.EVENTS -> h.dispatchOnWorker(
                             CoreEvent.newBuilder()
-                                .setCacheEventsLoaded(
+                                .setLifecycle(LifecycleEvent.newBuilder().setCacheEventsLoaded(
                                     CacheEventsLoadedEvent.newBuilder()
                                         .setOpId(cr.events.opId)
                                         .setSessionId(cr.events.sessionId),
-                                )
+                                ))
                                 .build(),
                         )
                         else -> {}
@@ -160,11 +167,11 @@ class CoreHostSmokeTest {
                     val st = streams.removeAt(0)
                     h.dispatchOnWorker(
                         CoreEvent.newBuilder()
-                            .setStreamReady(
+                            .setTransport(TransportEvent.newBuilder().setStreamReady(
                                 StreamReadyEvent.newBuilder()
                                     .setLegId(st.legId)
                                     .setServerTimeMs(now),
-                            )
+                            ))
                             .build(),
                     )
                 }
@@ -175,7 +182,7 @@ class CoreHostSmokeTest {
             // 1. Start -> Connected -> Lists -> Home rows
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSeedDemoWorld(
+                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
                         SeedDemoWorldEvent.newBuilder()
                             .addMachines(
                                 io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
@@ -210,12 +217,12 @@ class CoreHostSmokeTest {
                                     .setLeaseEndMs(now + 3_600_000L)
                                     .setNetworkGeneration(1L),
                             ),
-                    )
+                    ))
                     .build(),
             )
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START))
+                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)))
                     .build(),
             )
             drainFakeTransport()
@@ -235,7 +242,7 @@ class CoreHostSmokeTest {
 
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setProjectTogglePin(ProjectKeyAction.newBuilder().setProjectKey("/work/app"))
+                    .setNavigation(NavigationEvent.newBuilder().setProjectTogglePin(ProjectKeyAction.newBuilder().setProjectKey("/work/app")))
                     .build(),
             )
             drainFakeTransport()
@@ -245,13 +252,13 @@ class CoreHostSmokeTest {
             // 3. Disconnect & reconnect catchup for a watched session
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSessionWatch(SessionWatchEvent.newBuilder().setSessionId("s1").setWatched(true))
+                    .setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId("s1").setWatched(true)))
                     .build(),
             )
             drainFakeTransport()
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setStreamClosed(StreamClosedEvent.newBuilder().setLegId(1L).setError("drop"))
+                    .setTransport(TransportEvent.newBuilder().setStreamClosed(StreamClosedEvent.newBuilder().setLegId(1L).setError("drop")))
                     .build(),
             )
             h.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
@@ -261,7 +268,7 @@ class CoreHostSmokeTest {
             mono += 2_000L
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RECONNECT_NOW))
+                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RECONNECT_NOW)))
                     .build(),
             )
             drainFakeTransport()
@@ -271,18 +278,18 @@ class CoreHostSmokeTest {
             // 4. NewSession open + Core draft text + submit -> Navigate
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setAttachmentConfig(AttachmentConfigEvent.newBuilder().setPersistDrafts(false).setPersistOutbox(false).setScanStorage(false))
+                    .setMedia(MediaEvent.newBuilder().setAttachmentConfig(AttachmentConfigEvent.newBuilder().setPersistDrafts(false).setPersistOutbox(false).setScanStorage(false)))
                     .build(),
             )
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setNewSessionOpen(NewSessionOpenAction.newBuilder().setProjectKey("/work/app"))
+                    .setNavigation(NavigationEvent.newBuilder().setNewSessionOpen(NewSessionOpenAction.newBuilder().setProjectKey("/work/app")))
                     .build(),
             )
             val draftScope = newSessionDraftScope("/work/app")
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setDraftOpen(DraftOpenAction.newBuilder().setScope(draftScope).setMachineId("m1"))
+                    .setMedia(MediaEvent.newBuilder().setDraftOpen(DraftOpenAction.newBuilder().setScope(draftScope).setMachineId("m1")))
                     .build(),
             )
             while (cmds.isNotEmpty()) {
@@ -306,7 +313,7 @@ class CoreHostSmokeTest {
                 if (res != null) {
                     h.dispatchOnWorker(
                         CoreEvent.newBuilder()
-                            .setCommandOutcome(
+                            .setTransport(TransportEvent.newBuilder().setCommandOutcome(
                                 CommandOutcomeEvent.newBuilder()
                                     .setRequestId(dc.requestId)
                                     .setAttemptId(dc.attemptId)
@@ -318,23 +325,23 @@ class CoreHostSmokeTest {
                                     .setOuterOutcome("executed")
                                     .setOuterReason("ok")
                                     .setRawResult(res.toByteString()),
-                            )
+                            ))
                             .build(),
                     )
                 }
             }
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setDraftSetText(DraftSetTextAction.newBuilder().setScope(draftScope).setText("hello"))
+                    .setMedia(MediaEvent.newBuilder().setDraftSetText(DraftSetTextAction.newBuilder().setScope(draftScope).setText("hello")))
                     .build(),
             )
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setNewSessionSubmit(
+                    .setNavigation(NavigationEvent.newBuilder().setNewSessionSubmit(
                         NewSessionSubmitAction.newBuilder()
                             .setProjectKey("/work/app")
                             .setAutoModeSupported(true),
-                    )
+                    ))
                     .build(),
             )
             val createCmd = cmds.single { Command.parseFrom(it.commandBytes).hasCreateSession() }
@@ -343,7 +350,7 @@ class CoreHostSmokeTest {
 
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setCommandOutcome(
+                    .setTransport(TransportEvent.newBuilder().setCommandOutcome(
                         CommandOutcomeEvent.newBuilder()
                             .setRequestId(createCmd.requestId)
                             .setAttemptId(createCmd.attemptId)
@@ -371,7 +378,7 @@ class CoreHostSmokeTest {
                                     .build()
                                     .toByteString(),
                             ),
-                    )
+                    ))
                     .build(),
             )
             assertTrue(navigated.any { it.route == NavigateRoute.NAVIGATE_ROUTE_SESSION && it.sessionId == "s-created" })
@@ -416,9 +423,9 @@ class CoreHostSmokeTest {
 
             created.dispatchAndWait(
                 CoreEvent.newBuilder()
-                    .setSyncLifecycle(
+                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(
                         SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP),
-                    )
+                    ))
                     .build(),
             )
             assertTrue("clockThreads empty after dispatchAndWait", clockThreads.isNotEmpty())
@@ -443,7 +450,7 @@ class CoreHostSmokeTest {
         try {
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSeedDemoWorld(
+                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
                         SeedDemoWorldEvent.newBuilder()
                             .addMachines(
                                 io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
@@ -467,7 +474,7 @@ class CoreHostSmokeTest {
                                     .setHeadEpoch(1L)
                                     .setLeaseEndMs(nowMs + 3_600_000L),
                             ),
-                    )
+                    ))
                     .build(),
             )
             val manageFlow = h.watchDirPicker("manage")
@@ -511,7 +518,7 @@ class CoreHostSmokeTest {
         try {
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSeedDemoWorld(
+                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
                         SeedDemoWorldEvent.newBuilder()
                             .addMachines(
                                 io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
@@ -549,12 +556,12 @@ class CoreHostSmokeTest {
                                     .setHeadEpoch(1L)
                                     .setLeaseEndMs(nowMs + 3_600_000L),
                             ),
-                    )
+                    ))
                     .build(),
             )
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START))
+                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)))
                     .build(),
             )
             val dispatched = mutableListOf<DispatchCommandEffect>()
@@ -562,14 +569,14 @@ class CoreHostSmokeTest {
             h.onDispatchCommand = { eff -> dispatched.add(eff) }
             h.onCancelDispatch = { eff -> canceledRequestIds.add(eff.requestId) }
 
-            h.dispatchOnWorker(CoreEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance()).build())
+            h.dispatchOnWorker(CoreEvent.newBuilder().setSettings(SettingsEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance())).build())
             val probeBatch = h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setConnCheckStatus(
+                    .setSettings(SettingsEvent.newBuilder().setConnCheckStatus(
                         ConnCheckStatusEvent.newBuilder()
                             .setServerState(ConnProbeState.CONN_PROBE_STATE_WORKING)
                             .setLatencyMs(10),
-                    )
+                    ))
                     .build(),
             )
 
@@ -579,22 +586,22 @@ class CoreHostSmokeTest {
             org.junit.Assert.assertNotEquals(d1.requestId, d2.requestId)
 
             val echoTimer1 = probeBatch.effectsList
-                .filter { it.effectCase == Effect.EffectCase.SCHEDULE_TIMER }
-                .map { it.scheduleTimer }
+                .filter { it.hasLifecycle() && it.lifecycle.hasScheduleTimer() }
+                .map { it.lifecycle.scheduleTimer }
                 .first { it.key == "conncheck:echo:1:m1" }
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setTimerFired(
+                    .setLifecycle(LifecycleEvent.newBuilder().setTimerFired(
                         TimerFiredEvent.newBuilder()
                             .setTimerId(echoTimer1.timerId)
                             .setKind(echoTimer1.kind)
                             .setKey(echoTimer1.key),
-                    )
+                    ))
                     .build(),
             )
             assertEquals(listOf(d1.requestId), canceledRequestIds)
 
-            h.dispatchOnWorker(CoreEvent.newBuilder().setConnCheckStop(ConnCheckStopEvent.getDefaultInstance()).build())
+            h.dispatchOnWorker(CoreEvent.newBuilder().setSettings(SettingsEvent.newBuilder().setConnCheckStop(ConnCheckStopEvent.getDefaultInstance())).build())
             assertEquals(listOf(d1.requestId, d2.requestId), canceledRequestIds)
         } finally {
             h.close()
@@ -608,7 +615,7 @@ class CoreHostSmokeTest {
         try {
             h.dispatchAndWait(
                 CoreEvent.newBuilder()
-                    .setSeedDemoWorld(
+                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
                         SeedDemoWorldEvent.newBuilder()
                             .setSecurity(
                                 DemoSecurity.newBuilder()
@@ -619,7 +626,7 @@ class CoreHostSmokeTest {
                                     .setHeadEpoch(1L)
                                     .setLeaseEndMs(nowMs + 3_600_000L),
                             ),
-                    )
+                    ))
                     .build(),
             )
             // With 0 subscribers, RenderEffect for lazy sub-screens (e.g. DEVICES) must skip FFI rendering.

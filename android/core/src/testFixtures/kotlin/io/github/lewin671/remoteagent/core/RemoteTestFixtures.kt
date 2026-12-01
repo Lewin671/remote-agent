@@ -209,7 +209,7 @@ internal fun seedCoreForTest(
     }
     coreHost.onCacheRead = { eff ->
         if (eff.hasBootstrap()) send {
-            setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(eff.bootstrap.opId))
+            setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(eff.bootstrap.opId)))
         }
     }
     coreHost.onDispatchCommand = { eff ->
@@ -223,17 +223,17 @@ internal fun seedCoreForTest(
             else -> null
         }
         if (resultProto != null) send {
-            setCommandOutcome(
+            setTransport(TransportEvent.newBuilder().setCommandOutcome(
                 CommandOutcomeEvent.newBuilder().setRequestId(eff.requestId).setAttemptId(eff.attemptId)
                     .setSource(OutcomeSource.OUTCOME_SOURCE_DAEMON).setAttemptBound(true).setSigned(true)
                     .setHashesMatch(true).setOuterMatchesInner(true).setOuterOutcome("executed").setOuterReason("ok")
                     .setRawResult(resultProto.toByteString()),
-            )
+            ))
         }
     }
-    send { setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP)) }
+    send { setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP))) }
     send {
-        setSeedDemoWorld(
+        setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
             SeedDemoWorldEvent.newBuilder()
                 .addAllMachines(demoMachines)
                 .addAllSessions(demoSessions)
@@ -258,27 +258,27 @@ internal fun seedCoreForTest(
                         .setClockSkewed(state.clockWarning).setRecoveryPending(state.recoveryPending)
                         .setRecoveryReadyMs(state.recoveryReadyMs).setNetworkGeneration(seedGen.toLong()),
                 ),
-        )
+        ))
     }
-    send { setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(true).setSignature("test-$seedGen")) }
-    send { setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)) }
+    send { setLifecycle(LifecycleEvent.newBuilder().setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(true).setSignature("test-$seedGen"))) }
+    send { setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START))) }
     if (!state.removed) {
         when {
             state.link == Link.NO_NETWORK -> send {
-                setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(false).setSignature("none-$seedGen"))
+                setLifecycle(LifecycleEvent.newBuilder().setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(false).setSignature("none-$seedGen")))
             }
             state.conn == ConnState.OFFLINE -> send {
-                setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP))
+                setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP)))
             }
             state.conn == ConnState.CONNECTING -> {
-                send { setSeedDemoWorld(SeedDemoWorldEvent.newBuilder().setHoldConnecting(true)) }
-                send { setStreamClosed(StreamClosedEvent.getDefaultInstance()) }
+                send { setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(SeedDemoWorldEvent.newBuilder().setHoldConnecting(true))) }
+                send { setTransport(TransportEvent.newBuilder().setStreamClosed(StreamClosedEvent.getDefaultInstance())) }
             }
         }
     } else if (state.link == Link.NO_NETWORK) {
-        send { setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(false).setSignature("none-$seedGen")) }
+        send { setLifecycle(LifecycleEvent.newBuilder().setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(false).setSignature("none-$seedGen"))) }
     } else if (state.conn == ConnState.OFFLINE) {
-        send { setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP)) }
+        send { setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP))) }
     }
     for (t in arrayOf(
         io.github.lewin671.remoteagent.core.proto.ScreenTarget.SCREEN_TARGET_HOME,

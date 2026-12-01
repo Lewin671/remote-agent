@@ -51,15 +51,15 @@ func newAttHarness(t *testing.T, persistDrafts, persistOutbox bool) *attHarness 
 		ids = append(ids, "att-id-"+string(rune('a'+(i/26)%26))+string(rune('a'+i%26)))
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  ids,
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -125,26 +125,26 @@ func newAttHarness(t *testing.T, persistDrafts, persistOutbox bool) *attHarness 
 					},
 				},
 			},
-		},
+		}}},
 	})
 	effStart := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(effStart.Effects)
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.nowMs},
-		},
+		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{
 				PersistDrafts: persistDrafts,
 				PersistOutbox: persistOutbox,
 			},
-		},
+		}}},
 	})
 	return h
 }
@@ -152,7 +152,7 @@ func newAttHarness(t *testing.T, persistDrafts, persistOutbox bool) *attHarness 
 func (h *attHarness) pushMachineA(online bool, rev uint64) *corev1.EffectBatch {
 	_ = rev
 	return h.dispatch(&corev1.Event{
-		Event: testrelay.DemoMachineEvent(testrelay.DemoMachine(h.machineA, online, 0, &v1.MachineMeta{
+		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine(h.machineA, online, 0, &v1.MachineMeta{
 			Hostname: "Alpha", Home: "/Users/me", ProtocolVersion: 17,
 			Capabilities: &v1.MachineCapabilities{ImageUpload: true, FileUpload: true},
 		})),
@@ -241,7 +241,7 @@ func pickedFile(name, mime string, sizeBytes int64, sourceRef string) *corev1.Dr
 func findPrepareEffects(b *corev1.EffectBatch) []*corev1.AttachmentPrepareImageEffect {
 	var out []*corev1.AttachmentPrepareImageEffect
 	for _, ef := range b.GetEffects() {
-		if p := ef.GetAttachmentPrepareImage(); p != nil {
+		if p := ef.GetMedia().GetAttachmentPrepareImage(); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -251,7 +251,7 @@ func findPrepareEffects(b *corev1.EffectBatch) []*corev1.AttachmentPrepareImageE
 func findHashEffects(b *corev1.EffectBatch) []*corev1.AttachmentHashFileEffect {
 	var out []*corev1.AttachmentHashFileEffect
 	for _, ef := range b.GetEffects() {
-		if p := ef.GetAttachmentHashFile(); p != nil {
+		if p := ef.GetMedia().GetAttachmentHashFile(); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -261,7 +261,7 @@ func findHashEffects(b *corev1.EffectBatch) []*corev1.AttachmentHashFileEffect {
 func findReadChunkEffects(b *corev1.EffectBatch) []*corev1.AttachmentReadChunkEffect {
 	var out []*corev1.AttachmentReadChunkEffect
 	for _, ef := range b.GetEffects() {
-		if p := ef.GetAttachmentReadChunk(); p != nil {
+		if p := ef.GetMedia().GetAttachmentReadChunk(); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -271,7 +271,7 @@ func findReadChunkEffects(b *corev1.EffectBatch) []*corev1.AttachmentReadChunkEf
 func findDraftReadEffects(b *corev1.EffectBatch) []*corev1.DraftStorageReadEffect {
 	var out []*corev1.DraftStorageReadEffect
 	for _, ef := range b.GetEffects() {
-		if r := ef.GetDraftStorageRead(); r != nil {
+		if r := ef.GetMedia().GetDraftStorageRead(); r != nil {
 			out = append(out, r)
 		}
 	}
@@ -281,7 +281,7 @@ func findDraftReadEffects(b *corev1.EffectBatch) []*corev1.DraftStorageReadEffec
 func findDraftWriteEffects(b *corev1.EffectBatch) []*corev1.DraftStorageWriteEffect {
 	var out []*corev1.DraftStorageWriteEffect
 	for _, ef := range b.GetEffects() {
-		if p := ef.GetDraftStorageWrite(); p != nil {
+		if p := ef.GetMedia().GetDraftStorageWrite(); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -291,7 +291,7 @@ func findDraftWriteEffects(b *corev1.EffectBatch) []*corev1.DraftStorageWriteEff
 func findDraftDeleteEffects(b *corev1.EffectBatch) []*corev1.DraftStorageDeleteEffect {
 	var out []*corev1.DraftStorageDeleteEffect
 	for _, ef := range b.GetEffects() {
-		if p := ef.GetDraftStorageDelete(); p != nil {
+		if p := ef.GetMedia().GetDraftStorageDelete(); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -301,7 +301,7 @@ func findDraftDeleteEffects(b *corev1.EffectBatch) []*corev1.DraftStorageDeleteE
 func findReleaseLocalEffects(b *corev1.EffectBatch) []*corev1.AttachmentReleaseLocalEffect {
 	var out []*corev1.AttachmentReleaseLocalEffect
 	for _, ef := range b.GetEffects() {
-		if p := ef.GetAttachmentReleaseLocal(); p != nil {
+		if p := ef.GetMedia().GetAttachmentReleaseLocal(); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -311,7 +311,7 @@ func findReleaseLocalEffects(b *corev1.EffectBatch) []*corev1.AttachmentReleaseL
 func findDispatchedCmds(b *corev1.EffectBatch) []attDispatchedCmd {
 	var out []attDispatchedCmd
 	for _, ef := range b.GetEffects() {
-		if dc := ef.GetDispatchCommand(); dc != nil {
+		if dc := ef.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.GetCommandBytes(), &cmd); err == nil {
 				out = append(out, attDispatchedCmd{dc: dc, cmd: &cmd})
@@ -324,7 +324,7 @@ func findDispatchedCmds(b *corev1.EffectBatch) []attDispatchedCmd {
 func findTimers(b *corev1.EffectBatch, kind corev1.TimerKind) []*corev1.ScheduleTimerEffect {
 	var out []*corev1.ScheduleTimerEffect
 	for _, ef := range b.GetEffects() {
-		if st := ef.GetScheduleTimer(); st != nil && st.GetKind() == kind {
+		if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.GetKind() == kind {
 			out = append(out, st)
 		}
 	}
@@ -336,7 +336,7 @@ func (h *attHarness) settleCmdOK(dc *corev1.DispatchCommandEffect, res *v1.Comma
 	res.Reason = "executed"
 	res.ResultAvailable = true
 	return h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.GetRequestId(),
 				AttemptId:         dc.GetAttemptId(),
@@ -349,13 +349,13 @@ func (h *attHarness) settleCmdOK(dc *corev1.DispatchCommandEffect, res *v1.Comma
 				OuterReason:       "executed",
 				RawResult:         testrelay.MustRaw(res),
 			},
-		},
+		}}},
 	})
 }
 
 func (h *attHarness) settleCmdDaemonErr(dc *corev1.DispatchCommandEffect, code string) *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.GetRequestId(),
 				AttemptId:         dc.GetAttemptId(),
@@ -373,13 +373,13 @@ func (h *attHarness) settleCmdDaemonErr(dc *corev1.DispatchCommandEffect, code s
 					ErrorMessage: code,
 				}),
 			},
-		},
+		}}},
 	})
 }
 
 func (h *attHarness) settleCmdTransportDrop(dc *corev1.DispatchCommandEffect, code string) *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:     dc.GetRequestId(),
 				AttemptId:     dc.GetAttemptId(),
@@ -387,7 +387,7 @@ func (h *attHarness) settleCmdTransportDrop(dc *corev1.DispatchCommandEffect, co
 				NotForwarded:  true,
 				TransportCode: code,
 			},
-		},
+		}}},
 	})
 }
 
@@ -484,7 +484,7 @@ func (h *attHarness) driveImageUploadReady(
 		h.t.Fatalf("expected 1 prepare effect, got %d", len(preps))
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId:        preps[0].OpId,
 				Ok:          true,
@@ -496,14 +496,14 @@ func (h *attHarness) driveImageUploadReady(
 				Height:      600,
 				Sha256:      hash,
 			},
-		},
+		}}},
 	})
 	for _, dw := range findDraftWriteEffects(eff) {
 		if dw.Bucket == corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_DraftStorageWriteResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 					DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
-				},
+				}}},
 			})
 		}
 	}
@@ -522,14 +522,14 @@ func (h *attHarness) driveImageUploadReady(
 		}
 		chunkLen := min(int64(reads[0].Length), sizeBytes-offset)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_AttachmentReadChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 				AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
 					OpId:   reads[0].OpId,
 					Ok:     true,
 					Offset: offset,
 					Data:   bytes.Repeat([]byte{'x'}, int(chunkLen)),
 				},
-			},
+			}}},
 		})
 		putCmds := findDispatchedCmds(eff)
 		if len(putCmds) != 1 || putCmds[0].cmd.GetPutImageChunk() == nil {
@@ -546,9 +546,9 @@ func (h *attHarness) driveImageUploadReady(
 	for _, dw := range findDraftWriteEffects(doneEff) {
 		if dw.Bucket == corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_DraftStorageWriteResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 					DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
-				},
+				}}},
 			})
 		}
 	}
@@ -559,14 +559,14 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
 					pickedImage("photo.jpg", 10, "src-img-1", true),
 				},
 			},
-		},
+		}}},
 	})
 
 	preps := findPrepareEffects(eff)
@@ -574,7 +574,7 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 		t.Fatalf("expected prepare effect for src-img-1, got %+v", preps)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId:        preps[0].OpId,
 				Ok:          true,
@@ -586,7 +586,7 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 				Height:      480,
 				Sha256:      attTestHash(0x11),
 			},
-		},
+		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
 	if beginCmd.cmd.GetBeginImageUpload() == nil {
@@ -598,11 +598,11 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 	// Chunk 1: 4 bytes.
 	read1 := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
 				OpId: read1.OpId, Ok: true, Offset: 0, Data: []byte("abcd"),
 			},
-		},
+		}}},
 	})
 	put1 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(put1.dc, putOK(tid, 4))
@@ -614,11 +614,11 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 	// Chunk 2: remaining 2 bytes.
 	read2 := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
 				OpId: read2.OpId, Ok: true, Offset: 4, Data: []byte("ef"),
 			},
-		},
+		}}},
 	})
 	put2 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(put2.dc, putOK(tid, 6))
@@ -634,13 +634,13 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 	// Fire poll #1 -> second CompleteImageUpload -> returns RECEIVING again -> 500ms timer.
 	h.advance(250)
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: polls[0].TimerId,
 				Kind:    corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL,
 				Key:     polls[0].Key,
 			},
-		},
+		}}},
 	})
 	comp2 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(comp2.dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_RECEIVING, "", "", 6, 0))
@@ -652,13 +652,13 @@ func TestAttachments_ImageUpload_ChunkedAndReceivingPoll(t *testing.T) {
 	// Fire poll #2 -> CompleteImageUpload returns COMPLETE!
 	h.advance(500)
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: polls2[0].TimerId,
 				Kind:    corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL,
 				Key:     polls2[0].Key,
 			},
-		},
+		}}},
 	})
 	comp3 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(comp3.dc, completeStatusOK(tid, v1.ImageUploadState_IMAGE_UPLOAD_STATE_COMPLETE, "img-remote-1", "", 6, h.nowMs+600_000))
@@ -677,7 +677,7 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
@@ -687,7 +687,7 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 					pickedFile("f2.pdf", "application/pdf", 4, "src-f2"),
 				},
 			},
-		},
+		}}},
 	})
 
 	preps := findPrepareEffects(eff)
@@ -697,12 +697,12 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	}
 
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: preps[0].OpId, Ok: true, PreparedRef: "prep-i1", ThumbRef: "thumb-i1",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Width: 100, Height: 100, Sha256: attTestHash(1),
 			},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(eff)) != 1 || len(findPrepareEffects(eff)) != 1 {
 		t.Fatalf("expected image 1 begin + image 2 prepare, got cmds=%d preps=%d", len(findDispatchedCmds(eff)), len(findPrepareEffects(eff)))
@@ -710,12 +710,12 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	prep2 := findPrepareEffects(eff)[0]
 
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prep2.OpId, Ok: true, PreparedRef: "prep-i2", ThumbRef: "thumb-i2",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Width: 100, Height: 100, Sha256: attTestHash(2),
 			},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(eff)) != 1 || len(findHashEffects(eff)) != 1 {
 		t.Fatalf("expected image 2 concurrent begin + file 1 hash, got cmds=%d hashes=%d", len(findDispatchedCmds(eff)), len(findHashEffects(eff)))
@@ -723,11 +723,11 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	hash1 := findHashEffects(eff)[0]
 
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hash1.OpId, Ok: true, SizeBytes: 4, Sha256: attTestHash(3),
 			},
-		},
+		}}},
 	})
 	cmdsF1 := findDispatchedCmds(eff)
 	hashes2 := findHashEffects(eff)
@@ -736,11 +736,11 @@ func TestAttachments_GlobalPrepareQueueAndFileSerialGate(t *testing.T) {
 	}
 
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hashes2[0].OpId, Ok: true, SizeBytes: 4, Sha256: attTestHash(4),
 			},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(eff)) != 0 {
 		t.Fatalf("expected file 2 queued behind file 1 serial gate, but got %d commands", len(findDispatchedCmds(eff)))
@@ -759,22 +759,22 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
 					pickedFile("doc.txt", "text/plain", 8, "src-doc"),
 				},
 			},
-		},
+		}}},
 	})
 	hashOp := findHashEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hashOp.OpId, Ok: true, SizeBytes: 8, Sha256: attTestHash(0x22),
 			},
-		},
+		}}},
 	})
 	begin1 := findDispatchedCmds(eff)[0]
 	tid1 := begin1.cmd.GetBeginImageUpload().TransferId
@@ -783,9 +783,9 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	// Chunk 1: transient transport error -> status probe -> retries chunk 1 -> succeeds (resets retry counter to 0)!
 	read1 := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: read1.OpId, Ok: true, Offset: 0, Data: []byte("1234")},
-		},
+		}}},
 	})
 	put1 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdTransportDrop(put1.dc, "timeout")
@@ -796,9 +796,9 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	eff = h.settleCmdOK(probe1.dc, statusOK(tid1, 0, 4))
 	read1Retry := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: read1Retry.OpId, Ok: true, Offset: 0, Data: []byte("1234")},
-		},
+		}}},
 	})
 	put1Retry := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(put1Retry.dc, putOK(tid1, 4))
@@ -806,9 +806,9 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	// Chunk 2: daemon returns "not_found" -> triggers 1x auto-restart with FRESH transfer_id!
 	read2 := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: read2.OpId, Ok: true, Offset: 4, Data: []byte("5678")},
-		},
+		}}},
 	})
 	put2 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdDaemonErr(put2.dc, "not_found")
@@ -831,9 +831,9 @@ func TestAttachments_MonotonicProgressGuard_RetryReset_AndAutoRestart(t *testing
 	eff = h.settleCmdOK(begin2.dc, beginOK(tid2, 0, 4, 0))
 	readRestart := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: readRestart.OpId, Ok: true, Offset: 0, Data: []byte("1234")},
-		},
+		}}},
 	})
 	putRestart := findDispatchedCmds(eff)[0]
 	h.settleCmdOK(putRestart.dc, putOK(tid2, 0)) // did NOT advance!
@@ -851,22 +851,22 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
 					pickedFile("big.bin", "application/octet-stream", 12, "src-big"),
 				},
 			},
-		},
+		}}},
 	})
 	hashOp := findHashEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hashOp.OpId, Ok: true, SizeBytes: 12, Sha256: attTestHash(0x33),
 			},
-		},
+		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
 	origTID := beginCmd.cmd.GetBeginImageUpload().TransferId
@@ -874,18 +874,18 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 	// Upload chunk 1 (4 bytes).
 	r1 := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: r1.OpId, Ok: true, Offset: 0, Data: []byte("aaaa")},
-		},
+		}}},
 	})
 	p1 := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(p1.dc, putOK(origTID, 4))
 	// Pause while chunk 2 read is in-flight!
 	itemID := h.draftView(scope).Files[0].ItemId
 	pauseEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPauseUpload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPauseUpload{
 			AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: scope, ItemId: itemID},
-		},
+		}}},
 	})
 	for _, sc := range findDispatchedCmds(pauseEff) {
 		if sc.cmd.GetAbortImageUpload() != nil {
@@ -899,9 +899,9 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 
 	// Resume -> probes GetImageUploadStatus with SAME transfer_id!
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentResumeUpload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentResumeUpload{
 			AttachmentResumeUpload: &corev1.AttachmentResumeUploadAction{Scope: scope, ItemId: itemID},
-		},
+		}}},
 	})
 	statusCmd := findDispatchedCmds(eff)[0]
 	if statusCmd.cmd.GetGetImageUploadStatus() == nil || statusCmd.cmd.GetGetImageUploadStatus().TransferId != origTID {
@@ -913,9 +913,9 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 		t.Fatalf("expected resumed ReadChunk at offset 4, got %d", r2.Offset)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: r2.OpId, Ok: true, Offset: 4, Data: []byte("bbbb")},
-		},
+		}}},
 	})
 	p2 := findDispatchedCmds(eff)[0]
 
@@ -941,9 +941,9 @@ func TestAttachments_PauseDisconnectAnd30sReconnectResume(t *testing.T) {
 
 	// SYNC_LIFECYCLE_KIND_STOP pauses active upload without aborting!
 	stopEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
-		},
+		}}},
 	})
 	for _, sc := range findDispatchedCmds(stopEff) {
 		if sc.cmd.GetAbortImageUpload() != nil {
@@ -960,13 +960,13 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 	scope := h.newSessionScope()
 
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}}},
 	})
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
@@ -974,31 +974,31 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 					pickedFile("notes.txt", "text/plain", 4, "src-txt"),
 				},
 			},
-		},
+		}}},
 	})
 	prep := findPrepareEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prep.OpId, Ok: true, PreparedRef: "prep-pic", ThumbRef: "thumb-pic",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Width: 100, Height: 100, Sha256: attTestHash(0x44),
 			},
-		},
+		}}},
 	})
 	beginOnA := findDispatchedCmds(eff)[0]
 	tidA := beginOnA.cmd.GetBeginImageUpload().TransferId
 	hashOp := findHashEffects(eff)[0]
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hashOp.OpId, Ok: true, SizeBytes: 4, Sha256: attTestHash(0x45),
 			},
-		},
+		}}},
 	})
 
 	// Switch to machineB (no FileUpload capability):
 	effB := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineB}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineB}}}},
 	})
 	dvB := h.draftView(scope)
 	if dvB.Files[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
@@ -1022,7 +1022,7 @@ func TestAttachments_MachineSwitchRapidABA_AndCapabilityRecheck(t *testing.T) {
 
 	// Rapidly switch BACK to machineA (A -> B -> A)!
 	effA2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}}},
 	})
 	var sawBeginA2 bool
 	for _, sc := range findDispatchedCmds(effA2) {
@@ -1046,7 +1046,7 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
@@ -1054,7 +1054,7 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 					pickedImage("2.jpg", 1*1024*1024, "src-2", false),
 				},
 			},
-		},
+		}}},
 	})
 	dv := h.draftView(scope)
 	if dv.CanToggleOriginal {
@@ -1066,27 +1066,27 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 
 	// Test DraftImageViewer open, navigate, close + 3A gap #2 position_text ("1 / 2" -> "2 / 2")!
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftImageViewerOpen{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftImageViewerOpen{
 			DraftImageViewerOpen: &corev1.DraftImageViewerOpenAction{Scope: scope, Index: 0},
-		},
+		}}},
 	})
 	dv = h.draftView(scope)
 	if !dv.ImageViewer.Open || dv.ImageViewer.PositionText.GetLiteral() != "1 / 2" || !dv.ImageViewer.HasNext || dv.ImageViewer.HasPrev {
 		t.Fatalf("unexpected viewer state at index 0: %+v", dv.ImageViewer)
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftImageViewerNavigate{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftImageViewerNavigate{
 			DraftImageViewerNavigate: &corev1.DraftImageViewerNavigateAction{Scope: scope, Delta: 1},
-		},
+		}}},
 	})
 	dv = h.draftView(scope)
 	if dv.ImageViewer.CurrentIndex != 1 || dv.ImageViewer.PositionText.GetLiteral() != "2 / 2" || dv.ImageViewer.HasNext || !dv.ImageViewer.HasPrev {
 		t.Fatalf("unexpected viewer state at index 1: %+v", dv.ImageViewer)
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftImageViewerClose{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftImageViewerClose{
 			DraftImageViewerClose: &corev1.DraftImageViewerCloseAction{Scope: scope},
-		},
+		}}},
 	})
 	if h.draftView(scope).ImageViewer.Open {
 		t.Fatalf("expected viewer closed")
@@ -1095,9 +1095,9 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 	// Remove image 2 -> now CanToggleOriginal=true! Drive image 1 to ready, then toggle original=true.
 	img2ID := dv.Images[1].ItemId
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftRemoveItem{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRemoveItem{
 			DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: img2ID},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(eff, "prep-comp-1", "thumb-1", 4, attTestHash(0x55), "img-comp-1", h.nowMs+600_000)
 
@@ -1108,9 +1108,9 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 
 	// Toggle original=true -> invalidates compressed image and emits prepare with Original=true!
 	effOrig := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetOriginal{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetOriginal{
 			DraftSetOriginal: &corev1.DraftSetOriginalAction{Scope: scope, Original: true},
-		},
+		}}},
 	})
 	prepsOrig := findPrepareEffects(effOrig)
 	if len(prepsOrig) != 1 || !prepsOrig[0].Original {
@@ -1118,13 +1118,13 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 	}
 	// If original prepare fails, old compressed bytes MUST NOT be sent!
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId:      prepsOrig[0].OpId,
 				Ok:        false,
 				ErrorKind: corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE,
 			},
-		},
+		}}},
 	})
 	dv = h.draftView(scope)
 	if dv.CanSend || dv.Ready || dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED || dv.Images[0].CanRetry {
@@ -1133,32 +1133,32 @@ func TestAttachments_OriginalToggle_3AGaps_AndDraftImageViewer(t *testing.T) {
 
 	// Turn original off (recovery path for ORIGINAL_TOO_LARGE), then back on with 2 MiB size -> check 3A gap #1 original_total_size_text!
 	effComp2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetOriginal{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetOriginal{
 			DraftSetOriginal: &corev1.DraftSetOriginalAction{Scope: scope, Original: false},
-		},
+		}}},
 	})
 	prepComp2 := findPrepareEffects(effComp2)[0]
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prepComp2.OpId, Ok: true, PreparedRef: "prep-comp-2", ThumbRef: "thumb-1",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Width: 100, Height: 100, Sha256: attTestHash(0x57),
 			},
-		},
+		}}},
 	})
 	effOrig2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetOriginal{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetOriginal{
 			DraftSetOriginal: &corev1.DraftSetOriginalAction{Scope: scope, Original: true},
-		},
+		}}},
 	})
 	prepRetry := findPrepareEffects(effOrig2)[0]
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prepRetry.OpId, Ok: true, PreparedRef: "prep-orig-1", ThumbRef: "thumb-1",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 2 * 1024 * 1024, Width: 2000, Height: 1500, Sha256: attTestHash(0x56),
 			},
-		},
+		}}},
 	})
 	dv = h.draftView(scope)
 	if dv.OriginalTotalSizeText == nil || dv.OriginalTotalSizeText.GetKey() != text.KeyImageTotalSize {
@@ -1171,12 +1171,12 @@ func TestAttachments_ReservedSlots_AndDraftExpiry(t *testing.T) {
 	scope := h.sessionScope()
 
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "hello"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "hello"}}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftReserveSlots{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftReserveSlots{
 			DraftReserveSlots: &corev1.DraftReserveSlotsAction{Scope: scope, ReservationId: "pick-1", ImageSlots: 4, FileSlots: 4},
-		},
+		}}},
 	})
 	dv := h.draftView(scope)
 	if !dv.HasPendingPicks || dv.LibraryRoom != 4 || dv.CanSend {
@@ -1184,7 +1184,7 @@ func TestAttachments_ReservedSlots_AndDraftExpiry(t *testing.T) {
 	}
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope:         scope,
 				ReservationId: "pick-1",
@@ -1192,7 +1192,7 @@ func TestAttachments_ReservedSlots_AndDraftExpiry(t *testing.T) {
 					pickedImage("p.jpg", 4, "src-exp", true),
 				},
 			},
-		},
+		}}},
 	})
 	dv = h.draftView(scope)
 	if dv.HasPendingPicks || dv.ReservedImages != 0 {
@@ -1208,9 +1208,9 @@ func TestAttachments_ReservedSlots_AndDraftExpiry(t *testing.T) {
 	// Advance past expiry and attempt DraftSendSession -> pre-send expiry check blocks send and triggers re-upload!
 	h.advance(6000)
 	sendEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSendSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
-		},
+		}}},
 	})
 	var sawSend, sawReBegin bool
 	for _, sc := range findDispatchedCmds(sendEff) {
@@ -1232,51 +1232,51 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 
 	// Open draft and complete initial empty read.
 	openEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}},
 	})
 	var readOp uint64
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
 			readOp = rd.OpId
 		}
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageReadResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: readOp, Found: false},
-		},
+		}}},
 	})
 
 	// Type text + add 1 ready image.
 	w1 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "first message"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "first message"}}}},
 	})
 	for _, dw := range findDraftWriteEffects(w1) {
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}},
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}}}},
 		})
 	}
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
 					pickedImage("pic.jpg", 4, "src-send-1", true),
 				},
 			},
-		},
+		}}},
 	})
 	for _, dw := range findDraftWriteEffects(addEff) {
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}},
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}}}},
 		})
 	}
 	h.driveImageUploadReady(addEff, "prep-send-1", "thumb-send-1", 4, attTestHash(0x77), "img-remote-send-1", h.nowMs+600_000)
 
 	// Send session message -> MUST emit DraftStorageWrite(OUTBOX) BEFORE detaching draft or submitting SendRequest!
 	sendEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSendSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
-		},
+		}}},
 	})
 	outWrites := findDraftWriteEffects(sendEff)
 	if len(outWrites) != 1 || outWrites[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX {
@@ -1288,9 +1288,9 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 
 	// Acknowledge Outbox write -> detaches draft WITHOUT aborting daemon transfer, and submits SendRequest!
 	commitEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrites[0].OpId, Ok: true},
-		},
+		}}},
 	})
 	var sendCmd *attDispatchedCmd
 	for _, sc := range findDispatchedCmds(commitEff) {
@@ -1310,7 +1310,7 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 	for _, dw := range findDraftWriteEffects(commitEff) {
 		if dw.Bucket == corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}},
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}}}},
 			})
 		}
 	}
@@ -1330,22 +1330,22 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 
 	// User types new text in composer, then puts back the failed message!
 	wTextEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "already typed"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "already typed"}}}},
 	})
 	for _, dw := range findDraftWriteEffects(wTextEff) {
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}},
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}}}},
 		})
 	}
 
 	restoreEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRestoreTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{
 			SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: reqID},
-		},
+		}}},
 	})
 	var sawRestoreEff bool
 	for _, ef := range restoreEff.GetEffects() {
-		if rc := ef.GetSessionRestoreComposer(); rc != nil && rc.SessionId == h.sessionID && rc.RequestId == reqID {
+		if rc := ef.GetMedia().GetSessionRestoreComposer(); rc != nil && rc.SessionId == h.sessionID && rc.RequestId == reqID {
 			sawRestoreEff = true
 		}
 	}
@@ -1370,9 +1370,9 @@ func TestAttachments_SendPersistOutbox_CancelPutBack_AndWhenKeptBarrier(t *testi
 
 	// Acknowledge DRAFT write -> NOW DraftStorageDelete(OUTBOX) is emitted!
 	barrierEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: draftWrites[0].OpId, Ok: true},
-		},
+		}}},
 	})
 	dels := findDraftDeleteEffects(barrierEff)
 	if len(dels) != 1 || dels[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX {
@@ -1417,18 +1417,18 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 	}
 
 	cfgEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true},
-		},
+		}}},
 	})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if l := ef.GetDraftStorageList(); l != nil {
+		if l := ef.GetMedia().GetDraftStorageList(); l != nil {
 			listOp = l.OpId
 		}
 	}
 	listEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{
@@ -1444,7 +1444,7 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	dels := findDraftDeleteEffects(listEff)
 	if len(dels) != 1 || dels[0].Key != "legacy-json-key" {
@@ -1465,9 +1465,9 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 	// Simulate an InputStatus=FAILED projection for req-crashed-1 (or OutgoingFailed) -> now CanRetry=true -> Core-driven resend!
 	h.core.m.sessions.uiBySession[h.sessionID].Outgoing[0].State = 2 // screens.OutgoingFailed
 	retryEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRetryTrayItem{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{
 			SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: "req-crashed-1"},
-		},
+		}}},
 	})
 	beginResend := findDispatchedCmds(retryEff)[0]
 	if beginResend.cmd.GetBeginImageUpload() == nil {
@@ -1479,9 +1479,9 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 		t.Fatalf("expected new OUTBOX write before resend SendRequest, got %+v", resendOutWrites)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: resendOutWrites[0].OpId, Ok: true},
-		},
+		}}},
 	})
 	resendSend := findDispatchedCmds(eff)[0]
 	if resendSend.cmd.GetSend() == nil || resendSend.cmd.GetSend().ImageIds[0] != "new-img-remote-2" {
@@ -1492,7 +1492,7 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 	// Mark resend Executed + deliver UserMessage event -> auto-prunes outbox & releases unreferenced local refs!
 	h.settleCmdOK(resendSend.dc, &v1.CommandResult{})
 	evEff := h.dispatch(&corev1.Event{
-		Event: testrelay.DemoEventsEvent(h.sessionID, &v1.Event{
+		Domain: testrelay.DemoEventsEvent(h.sessionID, &v1.Event{
 			Seq:       2,
 			SessionId: h.sessionID,
 			Kind: &v1.Event_UserMessage{
@@ -1527,11 +1527,11 @@ func TestAttachments_ComposerTextDraft_EditRace_AndCleanup(t *testing.T) {
 
 	// 1. Open draft -> emits DraftStorageRead.
 	openEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}},
 	})
 	var readOp uint64
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
 			readOp = rd.OpId
 		}
 	}
@@ -1541,7 +1541,7 @@ func TestAttachments_ComposerTextDraft_EditRace_AndCleanup(t *testing.T) {
 
 	// 2. BEFORE disk read completes, user types new text (bumping text_revision)!
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "fresh user typing"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "fresh user typing"}}}},
 	})
 	dv := h.draftView(scope)
 	if dv.Text != "fresh user typing" || dv.TextRevision == 0 {
@@ -1557,9 +1557,9 @@ func TestAttachments_ComposerTextDraft_EditRace_AndCleanup(t *testing.T) {
 	}
 	rawDisk, _ := attachments.EncodePersistedDraft(diskDraft)
 	loadEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageReadResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: readOp, Found: true, Data: rawDisk},
-		},
+		}}},
 	})
 	dv = h.draftView(scope)
 	if dv.Text != "fresh user typing" {
@@ -1570,14 +1570,14 @@ func TestAttachments_ComposerTextDraft_EditRace_AndCleanup(t *testing.T) {
 		t.Fatalf("expected flushed DRAFT write after edit-race load, got %+v", wEffs)
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: wEffs[0].OpId, Ok: true},
-		},
+		}}},
 	})
 
 	// 4. Clearing text to empty emits DraftStorageDelete(DRAFT).
 	clearEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""}}}},
 	})
 	dels := findDraftDeleteEffects(clearEff)
 	if len(dels) != 1 || dels[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
@@ -1586,11 +1586,11 @@ func TestAttachments_ComposerTextDraft_EditRace_AndCleanup(t *testing.T) {
 
 	// 5. DraftClearAll emits DraftStorageClearAllEffect.
 	allEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftClearAll{DraftClearAll: &corev1.DraftClearAllAction{}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClearAll{DraftClearAll: &corev1.DraftClearAllAction{}}}},
 	})
 	var sawClearAll bool
 	for _, ef := range allEff.GetEffects() {
-		if ef.GetDraftStorageClearAll() != nil {
+		if ef.GetMedia().GetDraftStorageClearAll() != nil {
 			sawClearAll = true
 		}
 	}
@@ -1605,35 +1605,35 @@ func TestAttachments_StaleCallbacksAndNewSessionProtection(t *testing.T) {
 
 	// 1. Add image on NewSession, remove it BEFORE prepare finishes -> late PrepareImageResult releases orphan refs!
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}}},
 	})
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
 					pickedImage("orphan.jpg", 4, "src-orphan", true),
 				},
 			},
-		},
+		}}},
 	})
 	prepOp := findPrepareEffects(addEff)[0].OpId
 	itemID := h.draftView(scope).Images[0].ItemId
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftRemoveItem{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRemoveItem{
 			DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: itemID},
-		},
+		}}},
 	})
 	lateEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prepOp, Ok: true, PreparedRef: "orphan-prep", ThumbRef: "orphan-thumb",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Sha256: attTestHash(0x99),
 			},
-		},
+		}}},
 	})
 	rels := findReleaseLocalEffects(lateEff)
 	if len(rels) != 1 || len(rels[0].Refs) != 2 {
@@ -1642,24 +1642,24 @@ func TestAttachments_StaleCallbacksAndNewSessionProtection(t *testing.T) {
 
 	// 2. Add ready image to NewSession + Submit -> protects transfer, passes ImageIds in CreateSession, detaches on Executed without abort!
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "build app"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "build app"}}}},
 	})
 	addEff2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
 					pickedImage("spec.jpg", 4, "src-ns-1", true),
 				},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addEff2, "prep-ns-1", "thumb-ns-1", 4, attTestHash(0xaa), "img-ns-1", h.nowMs+600_000)
 
 	subEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSubmit{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
 			NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: h.project},
-		},
+		}}},
 	})
 	var createCmd *attDispatchedCmd
 	for _, sc := range findDispatchedCmds(subEff) {
@@ -1695,28 +1695,28 @@ func TestAttachments_ResendFailure_RetainsOutboxForRetryAndPutBack(t *testing.T)
 	scope := h.sessionScope()
 
 	// Send a message with 1 image and fail the SendRequest so we have a failed tray item backed by outbox.
-	openEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}})
+	openEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}}})
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
-			h.dispatch(&corev1.Event{Event: &corev1.Event_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false}}})
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+			h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false}}}}})
 		}
 	}
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("retry.jpg", 4, "src-resend-fail", true)},
 			},
-		},
+		}}},
 	})
 	for _, dw := range findDraftWriteEffects(addEff) {
-		h.dispatch(&corev1.Event{Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}}})
+		h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true}}}}})
 	}
 	h.driveImageUploadReady(addEff, "prep-resend-fail", "thumb-resend-fail", 4, attTestHash(0xb1), "img-orig-1", h.nowMs+600_000)
 
-	sendEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}})
+	sendEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}}}})
 	outWrite := findDraftWriteEffects(sendEff)[0]
-	commitEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrite.OpId, Ok: true}}})
+	commitEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrite.OpId, Ok: true}}}}})
 	var sendCmd attDispatchedCmd
 	for _, sc := range findDispatchedCmds(commitEff) {
 		if sc.cmd.GetSend() != nil {
@@ -1728,7 +1728,7 @@ func TestAttachments_ResendFailure_RetainsOutboxForRetryAndPutBack(t *testing.T)
 
 	// Retry #1 -> BeginImageUpload fails permanently with daemon error -> MUST NOT release local refs and MUST attach outbox to newReqID!
 	retry1Eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}}}},
 	})
 	begin1 := findDispatchedCmds(retry1Eff)[0]
 	fail1Eff := h.settleCmdDaemonErr(begin1.dc, "resource_exhausted")
@@ -1747,7 +1747,7 @@ func TestAttachments_ResendFailure_RetainsOutboxForRetryAndPutBack(t *testing.T)
 
 	// Retry #2 on the failed resend row -> MUST start BeginImageUpload directly in Core.
 	retry2Eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: failedNewReqID}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: failedNewReqID}}}},
 	})
 	var sawBegin2 bool
 	for _, sc := range findDispatchedCmds(retry2Eff) {
@@ -1766,22 +1766,22 @@ func TestAttachments_CancelInFlightResend_AbortsUploadAndNeverSends(t *testing.T
 
 	// Send + fail to get a failed tray item backed by outbox.
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("cancel-resend.jpg", 4, "src-cr", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addEff, "prep-cr", "thumb-cr", 4, attTestHash(0xb2), "img-cr-1", h.nowMs+600_000)
-	sendEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}})
+	sendEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}}}})
 	sendCmd := findDispatchedCmds(sendEff)[0]
 	origReqID := sendCmd.cmd.GetSend().RequestId
 	h.settleCmdDaemonErr(sendCmd.dc, "failed")
 
 	// Start resend -> BeginImageUpload is in flight on daemon!
 	retryEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}}}},
 	})
 	beginCmd := findDispatchedCmds(retryEff)[0]
 	resendTID := beginCmd.cmd.GetBeginImageUpload().TransferId
@@ -1800,7 +1800,7 @@ func TestAttachments_CancelInFlightResend_AbortsUploadAndNeverSends(t *testing.T
 
 	// Cancel the resending tray row -> MUST abort upload (AbortImageUpload) and drop late Begin outcome without submitting Send!
 	cancelEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionCancelTrayItem{SessionCancelTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: resendReqID}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionCancelTrayItem{SessionCancelTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: resendReqID}}}},
 	})
 	var sawAbort bool
 	for _, sc := range findDispatchedCmds(cancelEff) {
@@ -1826,18 +1826,18 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedFile("loop.bin", "application/octet-stream", 8, "src-loop")},
 			},
-		},
+		}}},
 	})
 	hashOp := findHashEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{OpId: hashOp.OpId, Ok: true, SizeBytes: 8, Sha256: attTestHash(0xb3)},
-		},
+		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
 	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
@@ -1855,13 +1855,13 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 		if timers := findTimers(eff, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT); len(timers) > 0 {
 			h.advance(timers[0].DelayMs)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_TimerFired{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 					TimerFired: &corev1.TimerFiredEvent{
 						TimerId: timers[0].TimerId,
 						Kind:    corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT,
 						Key:     timers[0].Key,
 					},
-				},
+				}}},
 			})
 			// Reconnect fires GetImageUploadStatus -> reply with same persisted_bytes=0.
 			cmds := findDispatchedCmds(eff)
@@ -1872,9 +1872,9 @@ func TestAttachments_PutFailsStatusProbeNoAdvance_DoesNotLoopInfinitely(t *testi
 		}
 		if reads := findReadChunkEffects(eff); len(reads) > 0 {
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_AttachmentReadChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 					AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: reads[0].OpId, Ok: true, Offset: 0, Data: []byte("1234")},
-				},
+				}}},
 			})
 			putCmd := findDispatchedCmds(eff)[0]
 			eff = h.settleCmdTransportDrop(putCmd.dc, "timeout")
@@ -1930,26 +1930,26 @@ func TestAttachments_ResendWithMissingLocalItem_FailsCleanlyInsteadOfHanging(t *
 		CreatedMs: h.nowMs - 1000,
 	}
 	raw, _ := attachments.EncodePersistedOutbox(mixedOutbox)
-	cfgEff := h.dispatch(&corev1.Event{Event: &corev1.Event_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true}}})
+	cfgEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true}}}}})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if l := ef.GetDraftStorageList(); l != nil {
+		if l := ef.GetMedia().GetDraftStorageList(); l != nil {
 			listOp = l.OpId
 		}
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{
 					{Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX, Key: attachments.OutboxStorageKey(h.sessionID, "req-mixed-1"), Data: raw},
 				},
 			},
-		},
+		}}},
 	})
 	h.core.m.sessions.uiBySession[h.sessionID].Outgoing[0].State = 2 // OutgoingFailed
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: "req-mixed-1"}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: "req-mixed-1"}}}},
 	})
 
 	// Must NOT hang in SENDING! Resend job must be cleaned up and tray row must be FAILED.
@@ -1976,32 +1976,32 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 
 	// 1. Upload 1 image to READY (so DRAFT_EXPIRY timer is scheduled), send & fail -> start resend (in PollDelay!).
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("stop1.jpg", 4, "src-stop1", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addEff, "prep-stop1", "thumb-stop1", 4, attTestHash(0xb5), "img-stop1", h.nowMs+600_000)
-	sendEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}})
+	sendEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}}}})
 	sendCmd := findDispatchedCmds(sendEff)[0]
 	origReqID := sendCmd.cmd.GetSend().RequestId
 	h.settleCmdDaemonErr(sendCmd.dc, "failed")
 
 	// Add another READY image to draft (so draft has an active DRAFT_EXPIRY timer).
 	addEff2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("stop2.jpg", 4, "src-stop2", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addEff2, "prep-stop2", "thumb-stop2", 4, attTestHash(0xb6), "img-stop2", h.nowMs+600_000)
 
 	// Start resend of origReqID and drive it to CompleteImageUpload RECEIVING (PollDelay)!
-	retryEff := h.dispatch(&corev1.Event{Event: &corev1.Event_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}}})
+	retryEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryTrayItem{SessionRetryTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: origReqID}}}}})
 	rBegin := findDispatchedCmds(retryEff)[0]
 	rTID := rBegin.cmd.GetBeginImageUpload().TransferId
 	rEff := h.settleCmdOK(rBegin.dc, beginOK(rTID, 4, 4, 0)) // persisted=4 -> immediately emits CompleteImageUpload!
@@ -2010,7 +2010,7 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 
 	// STOP -> must pause resend (without abort) AND clear draft expiryTimerTargetMs!
 	stopEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP}}}},
 	})
 	for _, sc := range findDispatchedCmds(stopEff) {
 		if sc.cmd.GetAbortImageUpload() != nil {
@@ -2023,7 +2023,7 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 
 	// START in demoMode connects immediately -> Core auto-resumes resend via GetImageUploadStatus(rTID) AND reschedules DRAFT_EXPIRY!
 	startEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}},
 	})
 	var resumedResend bool
 	for _, sc := range findDispatchedCmds(startEff) {
@@ -2040,7 +2040,7 @@ func TestAttachments_StopStartAndForeground_ResumesResendAndReschedulesExpiry(t 
 
 	// FOREGROUND -> forces rescheduling of DRAFT_EXPIRY timer!
 	fgEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}},
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}}}},
 	})
 	if len(findTimers(fgEff, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY)) != 1 {
 		t.Fatalf("expected DRAFT_EXPIRY timer rescheduled on FOREGROUND")
@@ -2082,15 +2082,15 @@ func TestAttachments_ColdStartOffline_LazyUnopened_7DayExpiry_AndOrphanGC(t *tes
 	rawFresh, _ := attachments.EncodePersistedDraft(freshDraft)
 	rawStale, _ := attachments.EncodePersistedDraft(stale7DayDraft)
 
-	cfgEff := h.dispatch(&corev1.Event{Event: &corev1.Event_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true}}})
+	cfgEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true}}}}})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if l := ef.GetDraftStorageList(); l != nil {
+		if l := ef.GetMedia().GetDraftStorageList(); l != nil {
 			listOp = l.OpId
 		}
 	}
 	scanEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{
@@ -2099,7 +2099,7 @@ func TestAttachments_ColdStartOffline_LazyUnopened_7DayExpiry_AndOrphanGC(t *tes
 				},
 				LocalRefs: []string{"src-saved-1", "prep-saved-1", "orphan-disk-ref"},
 			},
-		},
+		}}},
 	})
 
 	// 1. Unopened session MUST NOT emit PrepareImage, BeginImageUpload, or a 30s reconnect timer on scan!
@@ -2133,7 +2133,7 @@ func TestAttachments_ColdStartOffline_LazyUnopened_7DayExpiry_AndOrphanGC(t *tes
 	}
 
 	// 4. Open draft while offline -> item parks waiting online with NO 30s timeout timer; stays non-FAILED even after 60s!
-	openEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: h.sessionScope()}}})
+	openEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: h.sessionScope()}}}}})
 	if len(findTimers(openEff, corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT)) != 0 {
 		t.Fatalf("not-yet-started upload while offline must NOT schedule 30s reconnect failure timer")
 	}
@@ -2160,18 +2160,18 @@ func TestAttachments_FileRetryRecomputesHash(t *testing.T) {
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedFile("report.pdf", "application/pdf", 8, "src-pdf")},
 			},
-		},
+		}}},
 	})
 	hash1 := findHashEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{OpId: hash1.OpId, Ok: true, SizeBytes: 8, Sha256: attTestHash(0xb8)},
-		},
+		}}},
 	})
 	begin1 := findDispatchedCmds(eff)[0]
 	// Fail upload permanently on daemon.
@@ -2183,9 +2183,9 @@ func TestAttachments_FileRetryRecomputesHash(t *testing.T) {
 
 	// Retry file -> MUST emit AttachmentHashFileEffect to recompute sha256 & sizeBytes!
 	retryEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftRetryItem{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRetryItem{
 			DraftRetryItem: &corev1.DraftRetryItemAction{Scope: scope, ItemId: dv.Files[0].ItemId},
-		},
+		}}},
 	})
 	hashes := findHashEffects(retryEff)
 	if len(hashes) != 1 || hashes[0].SourceRef != "src-pdf" {
@@ -2201,26 +2201,26 @@ func TestAttachments_ServerCanceledPutBackPreCheckFails_PreservesTextAndOutbox(t
 	scope := h.sessionScope()
 
 	// 1. Send a message with text + 1 image -> SendRequest succeeds and enters server PendingInputs.
-	h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "important text"}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "important text"}}}}})
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("keep.jpg", 4, "src-keep-8", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addEff, "prep-keep-8", "thumb-keep-8", 4, attTestHash(0xb9), "img-keep-8", h.nowMs+600_000)
-	sendEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_QUEUE}}})
+	sendEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_QUEUE}}}}})
 	outWrite := findDraftWriteEffects(sendEff)[0]
-	commitEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrite.OpId, Ok: true}}})
+	commitEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrite.OpId, Ok: true}}}}})
 	sendCmd := findDispatchedCmds(commitEff)[0]
 	reqID := sendCmd.cmd.GetSend().RequestId
 	h.settleCmdOK(sendCmd.dc, &v1.CommandResult{})
 
 	// Deliver server-backed PendingInputs projection for reqID.
 	h.dispatch(&corev1.Event{
-		Event: testrelay.DemoEventsEvent(h.sessionID, &v1.Event{
+		Domain: testrelay.DemoEventsEvent(h.sessionID, &v1.Event{
 			Seq: 2, SessionId: h.sessionID,
 			Kind: &v1.Event_InputState{
 				InputState: &v1.InputState{
@@ -2236,7 +2236,7 @@ func TestAttachments_ServerCanceledPutBackPreCheckFails_PreservesTextAndOutbox(t
 
 	// 2. Request put-back while draft is empty -> submits CancelInput to daemon!
 	restoreEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRestoreTrayItem{SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: reqID}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: reqID}}}},
 	})
 	var cancelCmd *attDispatchedCmd
 	for _, sc := range findDispatchedCmds(restoreEff) {
@@ -2254,7 +2254,7 @@ func TestAttachments_ServerCanceledPutBackPreCheckFails_PreservesTextAndOutbox(t
 	for i := 0; i < 6; i++ {
 		six = append(six, pickedImage("fill.jpg", 4, "src-fill-"+string(rune('a'+i)), true))
 	}
-	h.dispatch(&corev1.Event{Event: &corev1.Event_DraftAddItems{DraftAddItems: &corev1.DraftAddItemsAction{Scope: scope, Items: six}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{DraftAddItems: &corev1.DraftAddItemsAction{Scope: scope, Items: six}}}}})
 
 	// 4. CancelInput settles OK -> MUST still merge text into draft, show notice, AND keep outbox & restorable row!
 	settleEff := h.settleCmdOK(cancelCmd.dc, &v1.CommandResult{})
@@ -2315,27 +2315,27 @@ func TestAttachments_PutBackWhileDraftUnloaded_WaitsForDraftLoadAndWriteBeforeDe
 		CreatedMs: h.nowMs - 5000,
 	}
 	rawOut, _ := attachments.EncodePersistedOutbox(outRec)
-	cfgEff := h.dispatch(&corev1.Event{Event: &corev1.Event_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true}}})
+	cfgEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true, ScanStorage: true}}}}})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if l := ef.GetDraftStorageList(); l != nil {
+		if l := ef.GetMedia().GetDraftStorageList(); l != nil {
 			listOp = l.OpId
 		}
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{
 					{Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX, Key: attachments.OutboxStorageKey(h.sessionID, "req-unloaded-pb"), Data: rawOut},
 				},
 			},
-		},
+		}}},
 	})
 
 	// Put back while draft is STILL draftLoadUnloaded!
 	pbEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SessionRestoreTrayItem{SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: "req-unloaded-pb"}},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRestoreTrayItem{SessionRestoreTrayItem: &corev1.SessionTrayItemAction{SessionId: h.sessionID, RequestId: "req-unloaded-pb"}}}},
 	})
 	// MUST NOT delete OUTBOX yet; MUST emit DraftStorageRead(DRAFT)!
 	if len(findDraftDeleteEffects(pbEff)) != 0 {
@@ -2343,7 +2343,7 @@ func TestAttachments_PutBackWhileDraftUnloaded_WaitsForDraftLoadAndWriteBeforeDe
 	}
 	var readOp uint64
 	for _, ef := range pbEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil && rd.Bucket == corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil && rd.Bucket == corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT {
 			readOp = rd.OpId
 		}
 	}
@@ -2360,9 +2360,9 @@ func TestAttachments_PutBackWhileDraftUnloaded_WaitsForDraftLoadAndWriteBeforeDe
 	}
 	rawDraft, _ := attachments.EncodePersistedDraft(diskDraft)
 	readDoneEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageReadResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: readOp, Found: true, Data: rawDraft},
-		},
+		}}},
 	})
 	if len(findDraftDeleteEffects(readDoneEff)) != 0 {
 		t.Fatalf("whenKept barrier violated: deleted OUTBOX before merged DRAFT write succeeded!")
@@ -2377,9 +2377,9 @@ func TestAttachments_PutBackWhileDraftUnloaded_WaitsForDraftLoadAndWriteBeforeDe
 
 	// Acknowledge DRAFT write -> NOW OUTBOX is deleted!
 	writeDoneEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: draftWrites[0].OpId, Ok: true},
-		},
+		}}},
 	})
 	dels := findDraftDeleteEffects(writeDoneEff)
 	if len(dels) != 1 || dels[0].Bucket != corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_OUTBOX {
@@ -2392,16 +2392,16 @@ func TestAttachments_RemoveDuringInFlightDraftWrite_DefersLocalReleaseBehindCoal
 	scope := h.sessionScope()
 
 	// Open empty draft so loadState == draftLoadLoaded.
-	openEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}})
+	openEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}}})
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
-			h.dispatch(&corev1.Event{Event: &corev1.Event_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false}}})
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+			h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false}}}}})
 		}
 	}
 
 	// Add 2 images -> emits DraftStorageWrite #1 (keep write #1 IN FLIGHT!).
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{
@@ -2409,7 +2409,7 @@ func TestAttachments_RemoveDuringInFlightDraftWrite_DefersLocalReleaseBehindCoal
 					pickedImage("b.jpg", 4, "src-def-b", true),
 				},
 			},
-		},
+		}}},
 	})
 	write1 := findDraftWriteEffects(addEff)[0]
 	itemAID := h.draftView(scope).Images[0].ItemId
@@ -2417,7 +2417,7 @@ func TestAttachments_RemoveDuringInFlightDraftWrite_DefersLocalReleaseBehindCoal
 	// WHILE write #1 is STILL in flight, remove item A!
 	// Removal coalesces into write #2 -> MUST NOT emit AttachmentReleaseLocal(src-def-a) yet!
 	remEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftRemoveItem{DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: itemAID}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRemoveItem{DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: itemAID}}}},
 	})
 	if len(findReleaseLocalEffects(remEff)) != 0 {
 		t.Fatalf("AttachmentReleaseLocal must NOT precede coalesced draft write #2: %+v", findReleaseLocalEffects(remEff))
@@ -2425,7 +2425,7 @@ func TestAttachments_RemoveDuringInFlightDraftWrite_DefersLocalReleaseBehindCoal
 
 	// Write #1 finishes -> triggers coalesced write #2 (snapshot without item A). STILL must NOT release src-def-a yet!
 	w1Done := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: write1.OpId, Ok: true}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: write1.OpId, Ok: true}}}},
 	})
 	if len(findReleaseLocalEffects(w1Done)) != 0 {
 		t.Fatalf("AttachmentReleaseLocal must NOT fire before coalesced write #2 completes!")
@@ -2434,7 +2434,7 @@ func TestAttachments_RemoveDuringInFlightDraftWrite_DefersLocalReleaseBehindCoal
 
 	// Write #2 finishes -> NOW AttachmentReleaseLocal(src-def-a) is emitted!
 	w2Done := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: write2.OpId, Ok: true}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: write2.OpId, Ok: true}}}},
 	})
 	rels := findReleaseLocalEffects(w2Done)
 	if len(rels) != 1 || len(rels[0].Refs) != 1 || rels[0].Refs[0] != "src-def-a" {
@@ -2448,24 +2448,24 @@ func TestAttachments_PreSendMachineSwitchABA_RejectsStaleAbortedRemoteID(t *test
 
 	// 1. Upload 1 image to READY on machineA (remoteID = "img-a-old").
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("aba.jpg", 4, "src-aba", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addEff, "prep-aba", "thumb-aba", 4, attTestHash(0xbc), "img-a-old", h.nowMs+600_000)
 
 	// 2. Start DraftSendSession -> emits async DraftStorageWrite(OUTBOX) capturing "img-a-old".
 	sendEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER}}}},
 	})
 	outWrite := findDraftWriteEffects(sendEff)[0]
 
 	// 3. WHILE Outbox write is in flight, retarget A -> B -> A (aborting "img-a-old" and re-uploading "img-a-new" on machineA with gen=2)!
-	toB := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineB}}})
-	backToA := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineA}}})
+	toB := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineB}}}}})
+	backToA := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetTargetMachine{DraftSetTargetMachine: &corev1.DraftSetTargetMachineAction{Scope: scope, MachineId: h.machineA}}}}})
 	var beginA2 *attDispatchedCmd
 	for _, sc := range append(findDispatchedCmds(toB), findDispatchedCmds(backToA)...) {
 		if sc.cmd.GetBeginImageUpload() != nil && sc.dc.MachineId == h.machineA {
@@ -2480,9 +2480,9 @@ func TestAttachments_PreSendMachineSwitchABA_RejectsStaleAbortedRemoteID(t *test
 
 	// 4. Now the earlier Outbox write completes OK -> MUST NOT send stale "img-a-old", MUST delete orphan outbox!
 	postWrite := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrite.OpId, Ok: true},
-		},
+		}}},
 	})
 	for _, sc := range findDispatchedCmds(postWrite) {
 		if sc.cmd.GetSend() != nil {
@@ -2501,15 +2501,15 @@ func TestAttachments_AddItemsWhileDraftLoading_ReleasesPickedHandlesAndReservati
 
 	// Reserve slots before open, then start DraftOpen (loadState == draftLoadLoading).
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftReserveSlots{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftReserveSlots{
 			DraftReserveSlots: &corev1.DraftReserveSlotsAction{Scope: scope, ReservationId: "res-load", ImageSlots: 2},
-		},
+		}}},
 	})
-	h.dispatch(&corev1.Event{Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}}})
 
 	// Pick items arrive while draft is STILL loading -> MUST release reservation, show restore_wait notice, AND emit AttachmentReleaseLocal!
 	addEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope:         scope,
 				ReservationId: "res-load",
@@ -2522,7 +2522,7 @@ func TestAttachments_AddItemsWhileDraftLoading_ReleasesPickedHandlesAndReservati
 					},
 				},
 			},
-		},
+		}}},
 	})
 	dv := h.draftView(scope)
 	if dv.ReservedImages != 0 || dv.HasPendingPicks {
@@ -2546,7 +2546,7 @@ func TestAttachments_DraftEventBeforeConfig_HoldsEditUntilConfigAndNeverOverwrit
 	// 1. User types text BEFORE AttachmentConfigEvent arrives -> must NOT emit DraftStorageWrite or mark loaded!
 	earlyEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_000,
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typed before config"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typed before config"}}}},
 	})
 	if len(findDraftWriteEffects(earlyEff)) != 0 {
 		t.Fatalf("must NOT write draft before AttachmentConfigEvent arrives")
@@ -2558,11 +2558,11 @@ func TestAttachments_DraftEventBeforeConfig_HoldsEditUntilConfigAndNeverOverwrit
 	// 2. AttachmentConfigEvent arrives with PersistDrafts=true -> emits DraftStorageRead(DRAFT) for the activated draft!
 	cfgEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_000,
-		Event: &corev1.Event_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{AttachmentConfig: &corev1.AttachmentConfigEvent{PersistDrafts: true, PersistOutbox: true}}}},
 	})
 	var readOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
 			readOp = rd.OpId
 		}
 	}
@@ -2579,7 +2579,7 @@ func TestAttachments_DraftEventBeforeConfig_HoldsEditUntilConfigAndNeverOverwrit
 	})
 	readEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_000,
-		Event: &corev1.Event_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: readOp, Found: true, Data: rawDisk}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: readOp, Found: true, Data: rawDisk}}}},
 	})
 	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_AttachmentDraft{AttachmentDraft: &corev1.AttachmentDraftScreenRequest{Scope: scope}}})
 	if got := vm.GetAttachmentDraft().GetDraft().GetText(); got != "typed before config" {
@@ -2596,20 +2596,20 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 
 	// 1. Late HashFileResult after item removed -> ignored without starting upload.
 	eff1 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedFile("stale-hash.bin", "application/octet-stream", 8, "src-sh")},
 			},
-		},
+		}}},
 	})
 	hashOp := findHashEffects(eff1)[0].OpId
 	item1ID := h.draftView(scope).Files[0].ItemId
-	h.dispatch(&corev1.Event{Event: &corev1.Event_DraftRemoveItem{DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: item1ID}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRemoveItem{DraftRemoveItem: &corev1.DraftRemoveItemAction{Scope: scope, ItemId: item1ID}}}}})
 	lateHash := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{OpId: hashOp, Ok: true, SizeBytes: 8, Sha256: attTestHash(0xc1)},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(lateHash)) != 0 {
 		t.Fatalf("stale HashFileResult after cancel/remove must NOT start upload")
@@ -2617,18 +2617,18 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 
 	// 2. Late ReadChunkResult after Pause -> ignored without emitting PutImageChunk!
 	eff2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedFile("stale-chunk.bin", "application/octet-stream", 8, "src-sc")},
 			},
-		},
+		}}},
 	})
 	hOp2 := findHashEffects(eff2)[0].OpId
 	eff2 = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{OpId: hOp2, Ok: true, SizeBytes: 8, Sha256: attTestHash(0xc2)},
-		},
+		}}},
 	})
 	bCmd := findDispatchedCmds(eff2)[0]
 	tid := bCmd.cmd.GetBeginImageUpload().TransferId
@@ -2637,11 +2637,11 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 	item2ID := h.draftView(scope).Files[0].ItemId
 
 	// Pause BEFORE ReadChunkResult arrives.
-	h.dispatch(&corev1.Event{Event: &corev1.Event_AttachmentPauseUpload{AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: scope, ItemId: item2ID}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPauseUpload{AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: scope, ItemId: item2ID}}}}})
 	lateRead := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: staleReadOp, Ok: true, Offset: 0, Data: []byte("1234")},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(lateRead)) != 0 {
 		t.Fatalf("stale ReadChunkResult after pause must NOT emit PutImageChunk")
@@ -2649,19 +2649,19 @@ func TestAttachments_StaleReadChunkPutAndHashAfterPauseCancelRestart(t *testing.
 
 	// 3. Resume -> ReadChunk -> PutImageChunk in flight -> manual Retry (restarts with fresh transfer_id) ->
 	// late PutImageChunk outcome from OLD transfer_id arrives -> MUST be ignored without corrupting new upload!
-	resEff := h.dispatch(&corev1.Event{Event: &corev1.Event_AttachmentResumeUpload{AttachmentResumeUpload: &corev1.AttachmentResumeUploadAction{Scope: scope, ItemId: item2ID}}})
+	resEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentResumeUpload{AttachmentResumeUpload: &corev1.AttachmentResumeUploadAction{Scope: scope, ItemId: item2ID}}}}})
 	stCmd := findDispatchedCmds(resEff)[0]
 	resEff = h.settleCmdOK(stCmd.dc, statusOK(tid, 0, 4))
 	rOp := findReadChunkEffects(resEff)[0].OpId
 	putEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{OpId: rOp, Ok: true, Offset: 0, Data: []byte("1234")},
-		},
+		}}},
 	})
 	oldPutCmd := findDispatchedCmds(putEff)[0]
 
 	// Force restart via DraftRetryItem (recomputes hash, bumps generation).
-	h.dispatch(&corev1.Event{Event: &corev1.Event_DraftRetryItem{DraftRetryItem: &corev1.DraftRetryItemAction{Scope: scope, ItemId: item2ID}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRetryItem{DraftRetryItem: &corev1.DraftRetryItemAction{Scope: scope, ItemId: item2ID}}}}})
 	// Late PutImageChunk from old generation arrives -> must NOT advance progress or read next chunk!
 	latePut := h.settleCmdOK(oldPutCmd.dc, putOK(tid, 4))
 	if len(findReadChunkEffects(latePut)) != 0 || len(findDispatchedCmds(latePut)) != 0 {
@@ -2681,17 +2681,17 @@ func TestAttachments_StartupScanHydratesLoadingDraft_IgnoresLateReadResult(t *te
 	// 1. Configure with ScanStorage=true -> emits DraftStorageListEffect.
 	cfgEff := c.Dispatch(&corev1.Event{
 		NowMs: nowMs, MonoMs: 10_000,
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{
 				PersistDrafts: true,
 				PersistOutbox: true,
 				ScanStorage:   true,
 			},
-		},
+		}}},
 	})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if ls := ef.GetDraftStorageList(); ls != nil {
+		if ls := ef.GetMedia().GetDraftStorageList(); ls != nil {
 			listOp = ls.OpId
 		}
 	}
@@ -2702,13 +2702,13 @@ func TestAttachments_StartupScanHydratesLoadingDraft_IgnoresLateReadResult(t *te
 	// 2. DraftOpen arrives BEFORE DraftStorageListed -> transitions draft to draftLoadLoading and emits DraftStorageReadEffect.
 	openEff := c.Dispatch(&corev1.Event{
 		NowMs: nowMs, MonoMs: 10_010,
-		Event: &corev1.Event_DraftOpen{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
 			DraftOpen: &corev1.DraftOpenAction{Scope: scope},
-		},
+		}}},
 	})
 	var readOp uint64
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
 			readOp = rd.OpId
 		}
 	}
@@ -2729,7 +2729,7 @@ func TestAttachments_StartupScanHydratesLoadingDraft_IgnoresLateReadResult(t *te
 	// 3. Startup scan completes first -> hydrates draft, clears activeLoadOpID, and marks draft dirty.
 	listedEff := c.Dispatch(&corev1.Event{
 		NowMs: nowMs, MonoMs: 10_020,
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{
@@ -2740,11 +2740,11 @@ func TestAttachments_StartupScanHydratesLoadingDraft_IgnoresLateReadResult(t *te
 					},
 				},
 			},
-		},
+		}}},
 	})
 	var sawDraftRender bool
 	for _, ef := range listedEff.GetEffects() {
-		if r := ef.GetRender(); r != nil {
+		if r := ef.GetLifecycle().GetRender(); r != nil {
 			for _, s := range r.Screens {
 				if s == corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT {
 					sawDraftRender = true
@@ -2774,7 +2774,7 @@ func TestAttachments_StartupScanHydratesLoadingDraft_IgnoresLateReadResult(t *te
 	// 4. Late DraftStorageReadResult arrives -> MUST be ignored without duplicating text ("hello\nhello")!
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs, MonoMs: 10_030,
-		Event: &corev1.Event_DraftStorageReadResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{
 				OpId:   readOp,
 				Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT,
@@ -2782,7 +2782,7 @@ func TestAttachments_StartupScanHydratesLoadingDraft_IgnoresLateReadResult(t *te
 				Found:  true,
 				Data:   rawDisk,
 			},
-		},
+		}}},
 	})
 	if got := viewDraft().GetText(); got != "hello" {
 		t.Fatalf("late DraftStorageReadResult must not merge text twice, got %q", got)
@@ -2794,20 +2794,20 @@ func TestAttachments_NewSessionTextOnlySubmit_ClearsSubmittedRevisionAndPreserve
 	scope := h.newSessionScope()
 
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}}},
 	})
 	openEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: h.machineA}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: h.machineA}}}},
 	})
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_DraftStorageReadResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 					DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false},
-				},
+				}}},
 			})
 		}
 	}
@@ -2824,9 +2824,9 @@ func TestAttachments_NewSessionTextOnlySubmit_ClearsSubmittedRevisionAndPreserve
 
 	submitAndFindCreate := func() attDispatchedCmd {
 		subEff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_NewSessionSubmit{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
 				NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: h.project},
-			},
+			}}},
 		})
 		for _, sc := range findDispatchedCmds(subEff) {
 			if sc.cmd.GetCreateSession() != nil {
@@ -2839,13 +2839,13 @@ func TestAttachments_NewSessionTextOnlySubmit_ClearsSubmittedRevisionAndPreserve
 
 	// Case 1: Text-only submit without subsequent edits -> settles OK -> clears draft text, prompt, and deletes disk draft.
 	setEff1 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "first task"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "first task"}}}},
 	})
 	for _, dw := range findDraftWriteEffects(setEff1) {
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftStorageWriteResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 				DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
-			},
+			}}},
 		})
 	}
 	create1 := submitAndFindCreate()
@@ -2871,24 +2871,24 @@ func TestAttachments_NewSessionTextOnlySubmit_ClearsSubmittedRevisionAndPreserve
 
 	// Case 2: Text-only submit where user types new text BEFORE CreateSession settles -> preserves new text!
 	setEff2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "second task"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "second task"}}}},
 	})
 	for _, dw := range findDraftWriteEffects(setEff2) {
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftStorageWriteResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 				DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
-			},
+			}}},
 		})
 	}
 	create2 := submitAndFindCreate()
 	setEff2New := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typed while starting"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typed while starting"}}}},
 	})
 	for _, dw := range findDraftWriteEffects(setEff2New) {
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftStorageWriteResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 				DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
-			},
+			}}},
 		})
 	}
 	settle2 := h.settleCmdOK(create2.dc, &v1.CommandResult{
@@ -2911,10 +2911,10 @@ func TestAttachments_NewSessionTextOnlySubmit_ClearsSubmittedRevisionAndPreserve
 	// Case 3: Re-typing the same text (bumping textRev) during submit also preserves it!
 	create3 := submitAndFindCreate()
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""}}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typed while starting"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typed while starting"}}}},
 	})
 	h.settleCmdOK(create3.dc, &v1.CommandResult{
 		Kind: &v1.CommandResult_CreateSession{
@@ -2970,22 +2970,22 @@ func TestAttachments_NonRetryablePrepareFailure_DisablesCanRetryAndIgnoresRetryA
 			scope := h.sessionScope()
 
 			addEff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_DraftAddItems{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 					DraftAddItems: &corev1.DraftAddItemsAction{
 						Scope: scope,
 						Items: []*corev1.DraftPickedItem{pickedImage(tc.name+".jpg", 1024, "src-"+tc.name, true)},
 					},
-				},
+				}}},
 			})
 			prepOp := findPrepareEffects(addEff)[0].OpId
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_AttachmentPrepareImageResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 					AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 						OpId:      prepOp,
 						Ok:        false,
 						ErrorKind: tc.errKind,
 					},
-				},
+				}}},
 			})
 
 			dv := h.draftView(scope)
@@ -3004,9 +3004,9 @@ func TestAttachments_NonRetryablePrepareFailure_DisablesCanRetryAndIgnoresRetryA
 			}
 
 			retryEff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_DraftRetryItem{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftRetryItem{
 					DraftRetryItem: &corev1.DraftRetryItemAction{Scope: scope, ItemId: img.ItemId},
-				},
+				}}},
 			})
 			prepAfter := findPrepareEffects(retryEff)
 			if tc.wantRetry && len(prepAfter) != 1 {
@@ -3034,22 +3034,22 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 
 	// 1. Add and upload 2 ready images while limit is default (6).
 	addImg1 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("img1.jpg", 4, "src-lim-1", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addImg1, "prep-lim-1", "thumb-lim-1", 4, attTestHash(0xd1), "img-lim-1", h.nowMs+600_000)
 
 	addImg2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("img2.jpg", 4, "src-lim-2", true)},
 			},
-		},
+		}}},
 	})
 	h.driveImageUploadReady(addImg2, "prep-lim-2", "thumb-lim-2", 4, attTestHash(0xd2), "img-lim-2", h.nowMs+600_000)
 
@@ -3067,9 +3067,9 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 		t.Fatalf("expected SendBlockedReason attachment.max_images, got %+v", dv.SendBlockedReason)
 	}
 	blockedSend := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSendSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(blockedSend)) != 0 || len(findDraftWriteEffects(blockedSend)) != 0 {
 		t.Fatalf("DraftSendSession must be blocked when images exceed limit, got cmds=%d writes=%d", len(findDispatchedCmds(blockedSend)), len(findDraftWriteEffects(blockedSend)))
@@ -3081,16 +3081,16 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	// 3. Raise limit back to 6, start pre-send outbox write, then lower max_images_per_message to 1 BEFORE write completes -> recheck must abort & delete orphan outbox!
 	setLimits(6, 6)
 	sendStart := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSendSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
-		},
+		}}},
 	})
 	outWrite := findDraftWriteEffects(sendStart)[0]
 	setLimits(1, 6)
 	postWrite := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageWriteResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
 			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: outWrite.OpId, Ok: true},
-		},
+		}}},
 	})
 	for _, sc := range findDispatchedCmds(postWrite) {
 		if sc.cmd.GetSend() != nil {
@@ -3105,24 +3105,24 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	}
 
 	// 4. Clear images, add 2 ready files, lower max_files_per_message to 1 -> CanSend becomes false and DraftSendSession is blocked with attachment.max_files.
-	h.dispatch(&corev1.Event{Event: &corev1.Event_DraftClear{DraftClear: &corev1.DraftClearAction{Scope: scope}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftClear{DraftClear: &corev1.DraftClearAction{Scope: scope}}}}})
 	setLimits(6, 6)
 	for i, name := range []string{"f1.txt", "f2.txt"} {
 		addF := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftAddItems{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 				DraftAddItems: &corev1.DraftAddItemsAction{
 					Scope: scope,
 					Items: []*corev1.DraftPickedItem{pickedFile(name, "text/plain", 4, "src-f-"+name)},
 				},
-			},
+			}}},
 		})
 		hashOp := findHashEffects(addF)[0].OpId
 		hEff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_AttachmentHashFileResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 				AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 					OpId: hashOp, Ok: true, SizeBytes: 4, Sha256: attTestHash(byte(0xe1 + i)),
 				},
-			},
+			}}},
 		})
 		bCmd := findDispatchedCmds(hEff)[0]
 		h.settleCmdOK(bCmd.dc, beginCompleteOK(bCmd.cmd.GetBeginImageUpload().TransferId, "", "file-lim-"+name, h.nowMs+600_000))
@@ -3136,9 +3136,9 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 		t.Fatalf("expected SendBlockedReason attachment.max_files, got %+v", dv.SendBlockedReason)
 	}
 	blockedFileSend := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftSendSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 			DraftSendSession: &corev1.DraftSendSessionAction{SessionId: h.sessionID, Mode: v1.SendMode_SEND_MODE_STEER},
-		},
+		}}},
 	})
 	if len(findDispatchedCmds(blockedFileSend)) != 0 || len(findDraftWriteEffects(blockedFileSend)) != 0 {
 		t.Fatalf("DraftSendSession must be blocked when files exceed limit")
@@ -3150,22 +3150,22 @@ func TestAttachments_LoweredAttachmentLimits_BlockCanSendAndSendActions(t *testi
 	// 5. NewSessionSubmit also respects lowered max_images_per_message.
 	setLimits(6, 6)
 	nsScope := h.newSessionScope()
-	h.dispatch(&corev1.Event{Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}}})
-	h.dispatch(&corev1.Event{Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}}}}})
+	h.dispatch(&corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}}}})
 	for i, name := range []string{"ns1.jpg", "ns2.jpg"} {
 		addNS := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_DraftAddItems{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 				DraftAddItems: &corev1.DraftAddItemsAction{
 					Scope: nsScope,
 					Items: []*corev1.DraftPickedItem{pickedImage(name, 4, "src-"+name, true)},
 				},
-			},
+			}}},
 		})
 		h.driveImageUploadReady(addNS, "prep-"+name, "thumb-"+name, 4, attTestHash(byte(0xf1+i)), "img-"+name, h.nowMs+600_000)
 	}
 	setLimits(1, 6)
 	nsSub := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: h.project}},
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: h.project}}}},
 	})
 	for _, sc := range findDispatchedCmds(nsSub) {
 		if sc.cmd.GetCreateSession() != nil {
@@ -3184,7 +3184,7 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s-locked"}
 	cfgEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_000,
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{
 				PersistDrafts:              true,
 				PersistOutbox:              true,
@@ -3192,16 +3192,16 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 				HasPersistedPreparedImages: true,
 				StorageLockedByOther:       true,
 			},
-		},
+		}}},
 	})
 	for _, ef := range cfgEff.GetEffects() {
-		if ef.GetDraftStorageList() != nil {
+		if ef.GetMedia().GetDraftStorageList() != nil {
 			t.Fatalf("must NOT emit DraftStorageListEffect when StorageLockedByOther=true")
 		}
 	}
 	setEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_010,
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "in-memory only"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "in-memory only"}}}},
 	})
 	if len(findDraftWriteEffects(setEff)) != 0 {
 		t.Fatalf("must NOT persist draft when StorageLockedByOther=true")
@@ -3218,17 +3218,17 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 	// 2. Runtime AttachmentConfig update (e.g. OPFS degradation) updates HasPersistedPreparedImages without rescanning.
 	h := newAttHarness(t, true, true)
 	reCfg := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{
 				PersistDrafts:              true,
 				PersistOutbox:              true,
 				ScanStorage:                false,
 				HasPersistedPreparedImages: false,
 			},
-		},
+		}}},
 	})
 	for _, ef := range reCfg.GetEffects() {
-		if ef.GetDraftStorageList() != nil {
+		if ef.GetMedia().GetDraftStorageList() != nil {
 			t.Fatalf("config update with ScanStorage=false must not rescan")
 		}
 	}
@@ -3238,27 +3238,27 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 
 	// 3. BadgeText covers PAUSED (resumable vs offline) and FAILED (image vs retryable file).
 	sessScope := h.sessionScope()
-	openEff := h.dispatch(&corev1.Event{Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: sessScope}}})
+	openEff := h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: sessScope}}}}})
 	for _, ef := range openEff.GetEffects() {
-		if rd := ef.GetDraftStorageRead(); rd != nil {
-			h.dispatch(&corev1.Event{Event: &corev1.Event_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false}}})
+		if rd := ef.GetMedia().GetDraftStorageRead(); rd != nil {
+			h.dispatch(&corev1.Event{Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false}}}}})
 		}
 	}
 	addImg := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: sessScope,
 				Items: []*corev1.DraftPickedItem{pickedImage("bad.jpg", 4, "src-bad", true)},
 			},
-		},
+		}}},
 	})
 	prepOp := findPrepareEffects(addImg)[0].OpId
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prepOp, Ok: false, ErrorKind: corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DECODE,
 			},
-		},
+		}}},
 	})
 	dv := h.draftView(sessScope)
 	if dv.Images[0].BadgeText == nil || dv.Images[0].BadgeText.GetKey() != text.KeyAttachmentFailed {
@@ -3266,26 +3266,26 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 	}
 
 	addFile := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: sessScope,
 				Items: []*corev1.DraftPickedItem{pickedFile("doc.txt", "text/plain", 8, "src-doc")},
 			},
-		},
+		}}},
 	})
 	hashOp := findHashEffects(addFile)[0].OpId
 	hEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hashOp, Ok: true, SizeBytes: 8, Sha256: attTestHash(0xab),
 			},
-		},
+		}}},
 	})
 	fileID := h.draftView(sessScope).Files[0].ItemId
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPauseUpload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPauseUpload{
 			AttachmentPauseUpload: &corev1.AttachmentPauseUploadAction{Scope: sessScope, ItemId: fileID},
-		},
+		}}},
 	})
 	dv = h.draftView(sessScope)
 	if dv.Files[0].BadgeText == nil || dv.Files[0].BadgeText.GetKey() != text.KeyScheduleResume {
@@ -3293,27 +3293,27 @@ func TestAttachments_StorageLockedByOther_AndConfigUpdate_AndBadgeText(t *testin
 	}
 	bCmd := findDispatchedCmds(hEff)[0]
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentResumeUpload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentResumeUpload{
 			AttachmentResumeUpload: &corev1.AttachmentResumeUploadAction{Scope: sessScope, ItemId: fileID},
-		},
+		}}},
 	})
 	_ = bCmd
 	// Fail file upload via hash failure -> retryable file BadgeText is common.retry.
 	addFile2 := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: sessScope,
 				Items: []*corev1.DraftPickedItem{pickedFile("doc2.txt", "text/plain", 8, "src-doc2")},
 			},
-		},
+		}}},
 	})
 	hashOp2 := findHashEffects(addFile2)[0].OpId
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentHashFileResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
 			AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
 				OpId: hashOp2, Ok: false, ErrorKind: corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_OTHER,
 			},
-		},
+		}}},
 	})
 	dv = h.draftView(sessScope)
 	if dv.Files[1].BadgeText == nil || dv.Files[1].BadgeText.GetKey() != text.KeyCommonRetry {
@@ -3335,7 +3335,7 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 	}
 
 	openEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: nsScope, MachineId: "m1"}},
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: nsScope, MachineId: "m1"}}}},
 	})
 	readOps := findDraftReadEffects(openEff)
 	if len(readOps) != 1 {
@@ -3344,13 +3344,13 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 
 	// Append cleanup prompt BEFORE disk read returns (simulating NewTaskScreen opening a project with saved draft).
 	appendEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAppendText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAppendText{
 			DraftAppendText: &corev1.DraftAppendTextAction{
 				Scope:     nsScope,
 				Text:      "Clean up temporary files.",
 				MachineId: "m1",
 			},
-		},
+		}}},
 	})
 	if len(findDraftWriteEffects(appendEff)) != 0 {
 		t.Fatalf("must NOT write draft before disk read completes")
@@ -3358,7 +3358,7 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 
 	// Disk read returns existing saved draft -> Core hydrates disk text THEN merges queued append and persists.
 	readResEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageReadResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{
 				OpId:   readOps[0].OpId,
 				Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT,
@@ -3366,7 +3366,7 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 				Found:  true,
 				Data:   diskBytes,
 			},
-		},
+		}}},
 	})
 	want := "existing saved draft\n\nClean up temporary files."
 	if got := h.draftView(nsScope).Text; got != want {
@@ -3383,12 +3383,12 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 
 	// Duplicate append on loaded draft is a no-op (no extra write).
 	dupEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAppendText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAppendText{
 			DraftAppendText: &corev1.DraftAppendTextAction{
 				Scope: nsScope,
 				Text:  "Clean up temporary files.",
 			},
-		},
+		}}},
 	})
 	if len(findDraftWriteEffects(dupEff)) != 0 {
 		t.Fatalf("duplicate DraftAppendText must not emit write")
@@ -3402,21 +3402,21 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 	defer c.Close()
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_000,
-		Event: &corev1.Event_DraftAppendText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAppendText{
 			DraftAppendText: &corev1.DraftAppendTextAction{Scope: nsScope, Text: "Pre-config prompt"},
-		},
+		}}},
 	})
 	cfgEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_010,
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{
 				PersistDrafts: true, PersistOutbox: true, ScanStorage: true, HasPersistedPreparedImages: true,
 			},
-		},
+		}}},
 	})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if l := ef.GetDraftStorageList(); l != nil {
+		if l := ef.GetMedia().GetDraftStorageList(); l != nil {
 			listOp = l.OpId
 		}
 	}
@@ -3425,7 +3425,7 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 	}
 	listEff := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_000, MonoMs: 10_020,
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{{
@@ -3434,7 +3434,7 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 					Data:   diskBytes,
 				}},
 			},
-		},
+		}}},
 	})
 	if len(findDraftWriteEffects(listEff)) != 1 {
 		t.Fatalf("expected persisted write after startup scan flushed pre-config append")
@@ -3451,20 +3451,20 @@ func TestAttachments_DraftAppendText_QueuesDuringLoadAndPreservesPersistedText(t
 	// 3. Append on an absent disk draft (found=false) sets text to the addition and persists it.
 	emptyScope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/empty"}
 	appendEmpty := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAppendText{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAppendText{
 			DraftAppendText: &corev1.DraftAppendTextAction{Scope: emptyScope, Text: "Only cleanup", MachineId: "m1"},
-		},
+		}}},
 	})
 	rdEmpty := findDraftReadEffects(appendEmpty)
 	if len(rdEmpty) != 1 {
 		t.Fatalf("expected DraftStorageReadEffect for unloaded append, got %d", len(rdEmpty))
 	}
 	resEmpty := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageReadResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
 			DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{
 				OpId: rdEmpty[0].OpId, Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT, Key: rdEmpty[0].Key, Found: false,
 			},
-		},
+		}}},
 	})
 	if got := h.draftView(emptyScope).Text; got != "Only cleanup" {
 		t.Fatalf("empty disk draft append = %q, want %q", got, "Only cleanup")
@@ -3513,15 +3513,15 @@ func TestDraftRestoreAdvancesItemIDSequence(t *testing.T) {
 
 	// Simulate startup storage scan hydrating persisted draft (att-1) + outbox (att-5).
 	cfgEff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentConfig{
 			AttachmentConfig: &corev1.AttachmentConfigEvent{
 				PersistDrafts: true, PersistOutbox: true, ScanStorage: true, HasPersistedPreparedImages: true,
 			},
-		},
+		}}},
 	})
 	var listOp uint64
 	for _, ef := range cfgEff.GetEffects() {
-		if l := ef.GetDraftStorageList(); l != nil {
+		if l := ef.GetMedia().GetDraftStorageList(); l != nil {
 			listOp = l.OpId
 		}
 	}
@@ -3529,7 +3529,7 @@ func TestDraftRestoreAdvancesItemIDSequence(t *testing.T) {
 		t.Fatalf("expected DraftStorageListEffect")
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftStorageListed{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageListed{
 			DraftStorageListed: &corev1.DraftStorageListedEvent{
 				OpId: listOp,
 				Entries: []*corev1.DraftStorageEntry{
@@ -3545,17 +3545,17 @@ func TestDraftRestoreAdvancesItemIDSequence(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 
 	// Open draft and add a new image: must allocate att-6 (not att-1!) so items never collide.
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftOpen{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
 			DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: h.machineA},
-		},
+		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{{
@@ -3565,7 +3565,7 @@ func TestDraftRestoreAdvancesItemIDSequence(t *testing.T) {
 					SourceRef: "blob:src-new",
 				}},
 			},
-		},
+		}}},
 	})
 
 	vm := h.draftView(scope)
@@ -3582,16 +3582,16 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("pic.jpg", 4, "src-pic", true)},
 			},
-		},
+		}}},
 	})
 	prep := findPrepareEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId:        prep.OpId,
 				Ok:          true,
@@ -3603,18 +3603,18 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 				Height:      100,
 				Sha256:      attTestHash(0x91),
 			},
-		},
+		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
 	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	readEff := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
 				OpId: readEff.OpId, Ok: true, Offset: 0, Data: []byte("abcd"),
 			},
-		},
+		}}},
 	})
 	putCmd := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(putCmd.dc, putOK(tid, 4))
@@ -3628,7 +3628,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 	// Machine disconnects mid-CompleteImageUpload (server broadcasts offline + returns errUnknown deadline_exceeded).
 	h.pushMachineA(false, 2)
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:     origReqID,
 				AttemptId:     comp1.dc.GetAttemptId(),
@@ -3637,7 +3637,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 				AttemptBound:  false,
 				TransportCode: "deadline_exceeded",
 			},
-		},
+		}}},
 	})
 
 	// Drive sync's internal command retries while the machine stays offline (all hitting machine_offline).
@@ -3651,20 +3651,20 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 		}
 		h.advance(retryTimers[0].DelayMs)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_TimerFired{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 				TimerFired: &corev1.TimerFiredEvent{
 					TimerId: retryTimers[0].TimerId,
 					Kind:    retryTimers[0].Kind,
 					Key:     retryTimers[0].Key,
 				},
-			},
+			}}},
 		})
 		cmds := findDispatchedCmds(eff)
 		if len(cmds) != 1 || cmds[0].dc.GetRequestId() != origReqID {
 			t.Fatalf("iter=%d: expected retry with same RequestID %q, got %+v", iter, origReqID, cmds)
 		}
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: &corev1.CommandOutcomeEvent{
 					RequestId:     origReqID,
 					AttemptId:     cmds[0].dc.GetAttemptId(),
@@ -3674,7 +3674,7 @@ func TestAttachments_CompleteUnknownOnDisconnect_RetriesSameRequestIDAfterReconn
 					OuterReason:   "machine_offline",
 					TransportCode: "unavailable",
 				},
-			},
+			}}},
 		})
 	}
 
@@ -3710,32 +3710,32 @@ func TestAttachments_CompleteUnknownBoundedFailure_ShowsUploadFailed(t *testing.
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("fail.jpg", 4, "src-fail", true)},
 			},
-		},
+		}}},
 	})
 	prep := findPrepareEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prep.OpId, Ok: true, PreparedRef: "prep-fail", ThumbRef: "thumb-fail",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Width: 100, Height: 100, Sha256: attTestHash(0x92),
 			},
-		},
+		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
 	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	readEff := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
 				OpId: readEff.OpId, Ok: true, Offset: 0, Data: []byte("abcd"),
 			},
-		},
+		}}},
 	})
 	putCmd := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(putCmd.dc, putOK(tid, 4))
@@ -3750,11 +3750,11 @@ func TestAttachments_CompleteUnknownBoundedFailure_ShowsUploadFailed(t *testing.
 	}
 	h.advance(attachments.UploadReconnectWindowMs)
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: recTimers[0].TimerId, Kind: recTimers[0].Kind, Key: recTimers[0].Key,
 			},
-		},
+		}}},
 	})
 	dv := h.draftView(scope)
 	if dv.Images[0].State != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED ||
@@ -3768,32 +3768,32 @@ func TestAttachments_CompleteItemUploadClearsFrozenCompleteTracker(t *testing.T)
 	scope := h.sessionScope()
 
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_DraftAddItems{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
 			DraftAddItems: &corev1.DraftAddItemsAction{
 				Scope: scope,
 				Items: []*corev1.DraftPickedItem{pickedImage("probe.jpg", 4, "src-probe", true)},
 			},
-		},
+		}}},
 	})
 	prep := findPrepareEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentPrepareImageResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
 			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
 				OpId: prep.OpId, Ok: true, PreparedRef: "prep-probe", ThumbRef: "thumb-probe",
 				Format: v1.ImageFormat_IMAGE_FORMAT_JPEG, SizeBytes: 4, Width: 100, Height: 100, Sha256: attTestHash(0x93),
 			},
-		},
+		}}},
 	})
 	beginCmd := findDispatchedCmds(eff)[0]
 	tid := beginCmd.cmd.GetBeginImageUpload().TransferId
 	eff = h.settleCmdOK(beginCmd.dc, beginOK(tid, 0, 4, h.nowMs+600_000))
 	readEff := findReadChunkEffects(eff)[0]
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_AttachmentReadChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
 			AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
 				OpId: readEff.OpId, Ok: true, Offset: 0, Data: []byte("abcd"),
 			},
-		},
+		}}},
 	})
 	putCmd := findDispatchedCmds(eff)[0]
 	eff = h.settleCmdOK(putCmd.dc, putOK(tid, 4))

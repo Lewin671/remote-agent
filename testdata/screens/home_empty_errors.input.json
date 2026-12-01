@@ -3,13 +3,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -22,9 +29,6 @@
           "r7",
           "r8"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -38,12 +42,14 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-mgr",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-mgr"
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-mgr",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-mgr"
+            }
           }
         }
       }
@@ -51,32 +57,36 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "devices": [
-            {
-              "deviceId": "dev-mgr",
-              "kind": "DEVICE_KIND_CLIENT",
-              "rawMeta": "CgZTdHVkaW8SBW1hY09T"
-            },
-            {
-              "deviceId": "dev-mem",
-              "kind": "DEVICE_KIND_CLIENT",
-              "rawMeta": "CgVQaG9uZRIHQW5kcm9pZA=="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "devices": [
+              {
+                "deviceId": "dev-mgr",
+                "kind": "DEVICE_KIND_CLIENT",
+                "rawMeta": "CgZTdHVkaW8SBW1hY09T"
+              },
+              {
+                "deviceId": "dev-mem",
+                "kind": "DEVICE_KIND_CLIENT",
+                "rawMeta": "CgVQaG9uZRIHQW5kcm9pZA=="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true
+          }
         }
       },
       "views": [
@@ -93,12 +103,14 @@
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-mgr",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-mem"
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-mgr",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-mem"
+            }
           }
         }
       },
@@ -116,13 +128,15 @@
     {
       "event": {
         "nowMs": "1791078060060",
-        "seedDemoWorld": {
-          "machines": [
-            {
-              "machineId": "m-off",
-              "rawMeta": "CgZPbGRNYWNgEQ=="
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "machines": [
+              {
+                "machineId": "m-off",
+                "rawMeta": "CgZPbGRNYWNgEQ=="
+              }
+            ]
+          }
         }
       },
       "views": [
@@ -139,10 +153,12 @@
     {
       "event": {
         "nowMs": "1791078060070",
-        "streamClosed": {
-          "error": "server unavailable",
-          "errorCode": "unavailable",
-          "legId": "1"
+        "transport": {
+          "streamClosed": {
+            "error": "server unavailable",
+            "errorCode": "unavailable",
+            "legId": "1"
+          }
         }
       },
       "views": [

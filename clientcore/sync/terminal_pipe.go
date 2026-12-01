@@ -169,17 +169,16 @@ func (e *Engine) emitTerminalInitialSocket(ctx *StepContext, ts *activeTerminal,
 		StreamId:  ts.streamID,
 		MachineId: ts.machineID,
 	}))
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_TerminalOpenSocket{
-			TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
-				OpId:       ts.opID,
-				StreamId:   ts.streamID,
-				LegId:      bytes.Clone(ts.initialLegID),
-				HelloBytes: helloBytes,
-				IsInitial:  true,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalOpenSocket{
+		TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
+			OpId:       ts.opID,
+			StreamId:   ts.streamID,
+			LegId:      bytes.Clone(ts.initialLegID),
+			HelloBytes: helloBytes,
+			IsInitial:  true,
 		},
-	})
+	}}),
+	)
 }
 
 func (e *Engine) handleTerminalSocket(ctx *StepContext, ev *corev1.TerminalSocketEvent) {
@@ -323,13 +322,12 @@ func (e *Engine) failTerminalOpen(ctx *StepContext, ts *activeTerminal, reasonCo
 	if ts.initialLegOpened {
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectClose(e.nowMs, ts.streamID))
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_TerminalCloseSocket{
-			TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{
-				StreamId: ts.streamID,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalCloseSocket{
+		TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{
+			StreamId: ts.streamID,
 		},
-	})
+	}}),
+	)
 	e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 		OpId:        ts.opID,
 		StreamId:    ts.streamID,
@@ -372,13 +370,12 @@ func (e *Engine) handleTerminalClose(ctx *StepContext, act *corev1.TerminalClose
 	if ts.initialLegOpened {
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectClose(e.nowMs, ts.streamID))
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_TerminalCloseSocket{
-			TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{
-				StreamId: ts.streamID,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalCloseSocket{
+		TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{
+			StreamId: ts.streamID,
 		},
-	})
+	}}),
+	)
 	if !wasConfirmed {
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:        ts.opID,
@@ -583,15 +580,14 @@ func (e *Engine) emitTerminalConsumedAck(ctx *StepContext, streamID string, fram
 	if frames <= 0 && rawBytes <= 0 {
 		return
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_TerminalDeliverOutput{
-			TerminalDeliverOutput: &corev1.TerminalDeliverOutputEffect{
-				StreamId:       streamID,
-				ConsumedFrames: uint32(max(frames, 0)),
-				ConsumedBytes:  uint32(max(rawBytes, 0)),
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalDeliverOutput{
+		TerminalDeliverOutput: &corev1.TerminalDeliverOutputEffect{
+			StreamId:       streamID,
+			ConsumedFrames: uint32(max(frames, 0)),
+			ConsumedBytes:  uint32(max(rawBytes, 0)),
 		},
-	})
+	}}),
+	)
 }
 
 func (e *Engine) pumpTerminalOpenQueue(ctx *StepContext, ts *activeTerminal) {
@@ -716,16 +712,15 @@ func (e *Engine) handleTerminalCoordDeliver(ctx *StepContext, eff transport.Coor
 		ts.pendingConsumedFrames = 0
 		ts.pendingConsumedBytes = 0
 		// Hot path: emit directly without setting any DirtyFlags (zero RenderEffect / zero VM recompute).
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_TerminalDeliverOutput{
-				TerminalDeliverOutput: &corev1.TerminalDeliverOutputEffect{
-					StreamId:       eff.StreamID,
-					Frames:         frames,
-					ConsumedFrames: uint32(max(cf, 0)),
-					ConsumedBytes:  uint32(max(cb, 0)),
-				},
+		ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalDeliverOutput{
+			TerminalDeliverOutput: &corev1.TerminalDeliverOutputEffect{
+				StreamId:       eff.StreamID,
+				Frames:         frames,
+				ConsumedFrames: uint32(max(cf, 0)),
+				ConsumedBytes:  uint32(max(cb, 0)),
 			},
-		})
+		}}),
+		)
 	}
 	return true
 }
@@ -747,17 +742,16 @@ func (e *Engine) handleTerminalCoordAttachRelay(ctx *StepContext, eff transport.
 		StreamId:  string(eff.LegID),
 		MachineId: eff.MachineID,
 	}))
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_TerminalOpenSocket{
-			TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
-				OpId:       ts.opID,
-				StreamId:   eff.StreamID,
-				LegId:      bytes.Clone(eff.LegID),
-				HelloBytes: helloBytes,
-				IsInitial:  false,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalOpenSocket{
+		TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
+			OpId:       ts.opID,
+			StreamId:   eff.StreamID,
+			LegId:      bytes.Clone(eff.LegID),
+			HelloBytes: helloBytes,
+			IsInitial:  false,
 		},
-	})
+	}}),
+	)
 	return true
 }
 
@@ -808,11 +802,10 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	if eff.State == transport.TermStateClosed && eff.Reason == "rebuild_confirmed" {
 		ts.closed = true
 		delete(e.activeTerminals, eff.StreamID)
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_TerminalCloseSocket{
-				TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{StreamId: eff.StreamID},
-			},
-		})
+		ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalCloseSocket{
+			TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{StreamId: eff.StreamID},
+		}}),
+		)
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:       ts.opID,
 			StreamId:   eff.StreamID,
@@ -824,11 +817,10 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	if eff.State == transport.TermStateClosed {
 		ts.closed = true
 		delete(e.activeTerminals, eff.StreamID)
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_TerminalCloseSocket{
-				TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{StreamId: eff.StreamID},
-			},
-		})
+		ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalCloseSocket{
+			TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{StreamId: eff.StreamID},
+		}}),
+		)
 		reasonCode := eff.Reason
 		var reasonText *corev1.Text
 		if eff.Reason != "conflict" && eff.Reason != "replay_overflow" && eff.Reason != "input_backlog" && eff.Reason != "backlog" && ts.lastSocketErr != "" {
@@ -851,9 +843,8 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 }
 
 func (e *Engine) emitTerminalStateChanged(ctx *StepContext, st *corev1.TerminalStateChangedEffect) {
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_TerminalStateChanged{
-			TerminalStateChanged: st,
-		},
-	})
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalStateChanged{
+		TerminalStateChanged: st,
+	}}),
+	)
 }

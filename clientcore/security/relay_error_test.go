@@ -110,10 +110,10 @@ func TestRpcErrorRelayReasonPrecedenceAndFallback(t *testing.T) {
 	capture := &captureRPCTask{onStep: func(ev *secEvent) { captured = ev.rpcErr }}
 	e.waitRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_REGISTER_DEVICE, "https://example.com", "", nil, capture, 0)
 	effs := e.DrainEffects()
-	if len(effs) != 1 || effs[0].GetRelayRpc() == nil {
+	if len(effs) != 1 || effs[0].GetTransport().GetRelayRpc() == nil {
 		t.Fatalf("expected 1 RelayRpcEffect, got %d", len(effs))
 	}
-	opID := effs[0].GetRelayRpc().OpId
+	opID := effs[0].GetTransport().GetRelayRpc().OpId
 	e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{
 		OpId:              opID,
 		ConnectCode:       connectCodeFailedPrecondition,
@@ -240,7 +240,7 @@ func TestUnknownRelayErrorReasonFallsBackToConnectCode(t *testing.T) {
 
 func findRPCEffect(effs []*corev1.Effect, method corev1.RelayRpcMethod) *corev1.RelayRpcEffect {
 	for _, eff := range effs {
-		if r := eff.GetRelayRpc(); r != nil && r.Method == method {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == method {
 			return r
 		}
 	}
@@ -256,7 +256,7 @@ func findWorkflowResult(e *Engine, actionID uint64) *WorkflowResult {
 
 func hasSecurityPollTimer(effs []*corev1.Effect) bool {
 	for _, eff := range effs {
-		if tm := eff.GetScheduleTimer(); tm != nil && tm.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
+		if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil && tm.Kind == corev1.TimerKind_TIMER_KIND_SECURITY_POLL {
 			return true
 		}
 	}
@@ -288,7 +288,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 		effs = e.HandleRelayRpcResult(1000, &corev1.RelayRpcResultEvent{OpId: chalEff.OpId, ResponseBytes: chalBytes})
 		var signEff *corev1.SecurityKeySignEffect
 		for _, eff := range effs {
-			if s := eff.GetSecurityKeySign(); s != nil {
+			if s := eff.GetSecurity().GetSecurityKeySign(); s != nil {
 				signEff = s
 				break
 			}
@@ -388,7 +388,7 @@ func TestRelayErrorWorkflowDecisions(t *testing.T) {
 				out := failLoginRPC(t, e, e.DrainEffects(), connectCodePermissionDenied, tc.reason)
 				var savedRetry bool
 				for _, eff := range out {
-					if st := eff.GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS {
+					if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS {
 						savedRetry = true
 					}
 				}

@@ -495,14 +495,14 @@ final class TestCoreDriver: @unchecked Sendable {
         self.onSessionImageLoaded = onSessionImageLoaded
         self.onWatchedSessions = onWatchedSessions
         enqueueEvent(PBCoreEvent.with {
-            $0.entropyProvided = Self.buildEntropy(minIds: 16, minFloats: 16, minRandomBytes: 4096)
+            $0.lifecycle.entropyProvided = Self.buildEntropy(minIds: 16, minFloats: 16, minRandomBytes: 4096)
         })
         _ = relayPipe
         if let initialConfig {
-            enqueueEvent(PBCoreEvent.with { $0.securityConfig = initialConfig })
+            enqueueEvent(PBCoreEvent.with { $0.security.securityConfig = initialConfig })
         }
         if onDispatchCommand != nil {
-            enqueueEvent(PBCoreEvent.with { $0.syncLifecycle.kind = .start })
+            enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .start })
         }
     }
 
@@ -542,121 +542,147 @@ final class TestCoreDriver: @unchecked Sendable {
     }
 
     private func handleEffect(_ eff: PBCoreEffect, inlineQueue: inout [PBCoreEvent]) {
-        switch eff.effect {
-        case .requestEntropy(let req):
-            let ids = max(Int(req.minIds), 16)
-            let floats = max(Int(req.minFloats), 16)
-            let rbytes = req.minRandomBytes > 0 ? max(Int(req.minRandomBytes), 4096) : 0
-            inlineQueue.append(PBCoreEvent.with {
-                $0.nowMs = clock()
-                $0.monoMs = clock()
-                $0.entropyProvided = Self.buildEntropy(minIds: ids, minFloats: floats, minRandomBytes: rbytes)
-            })
-        case .scheduleTimer(let st):
-            let tk = "\(st.kind.rawValue):\(st.key)"
-            lock.withLock { timers.removeValue(forKey: tk)?.task.cancel() }
-            let delayMs = max(0, st.delayMs)
-            let sleep = self.sleep
-            let task = Task { [weak self] in
-                if delayMs > 0 { try? await sleep(delayMs) }
-                guard let self, !Task.isCancelled, !self.isClosed() else { return }
-                let matches = self.lock.withLock { () -> Bool in
-                    guard let cur = self.timers[tk], cur.id == st.timerID else { return false }
-                    self.timers.removeValue(forKey: tk)
-                    return true
-                }
-                guard matches else { return }
-                self.enqueueEvent(PBCoreEvent.with {
-                    $0.timerFired = .with {
-                        $0.timerID = st.timerID
-                        $0.kind = st.kind
-                        $0.key = st.key
-                    }
+        switch eff.domain {
+        case .lifecycle(let lc):
+            switch lc.effect {
+            case .requestEntropy(let req):
+                let ids = max(Int(req.minIds), 16)
+                let floats = max(Int(req.minFloats), 16)
+                let rbytes = req.minRandomBytes > 0 ? max(Int(req.minRandomBytes), 4096) : 0
+                inlineQueue.append(PBCoreEvent.with {
+                    $0.nowMs = clock()
+                    $0.monoMs = clock()
+                    $0.lifecycle.entropyProvided = Self.buildEntropy(minIds: ids, minFloats: floats, minRandomBytes: rbytes)
                 })
-            }
-            lock.withLock { timers[tk] = (st.timerID, task) }
-        case .cancelTimer(let ct):
-            let tk = "\(ct.kind.rawValue):\(ct.key)"
-            let task = lock.withLock { () -> Task<Void, Never>? in
-                guard let cur = timers[tk], ct.timerID == 0 || cur.id == ct.timerID else { return nil }
-                return timers.removeValue(forKey: tk)?.task
-            }
-            task?.cancel()
-        case .securityKeyGenerate, .securityKeySign, .securityKeyAgree,
-             .securityKeyEncapsulate, .securityKeyDiscard, .securityStorage,
-             .relayRpc, .relayRpcCancel:
-            _ = executor.handleEffect(eff)
-        case .securityWorkflowResult(let r):
-            client.handleWorkflowResult(r)
-            if r.hasStatus { onStatusSnapshot?(r.status) }
-        case .securityStatusChanged(let s):
-            if s.hasStatus {
-                client.handleStatusChanged(s.status)
-                onStatusSnapshot?(s.status)
-            }
-        case .securityTokenUpdated(let t):
-            onTokenUpdated?(t)
-        case .openStream(let s):
-            inlineQueue.append(PBCoreEvent.with {
-                $0.nowMs = clock()
-                $0.monoMs = clock()
-                $0.streamReady = .with {
-                    $0.legID = s.legID
-                    $0.serverTimeMs = clock()
+            case .scheduleTimer(let st):
+                let tk = "\(st.kind.rawValue):\(st.key)"
+                lock.withLock { timers.removeValue(forKey: tk)?.task.cancel() }
+                let delayMs = max(0, st.delayMs)
+                let sleep = self.sleep
+                let task = Task { [weak self] in
+                    if delayMs > 0 { try? await sleep(delayMs) }
+                    guard let self, !Task.isCancelled, !self.isClosed() else { return }
+                    let matches = self.lock.withLock { () -> Bool in
+                        guard let cur = self.timers[tk], cur.id == st.timerID else { return false }
+                        self.timers.removeValue(forKey: tk)
+                        return true
+                    }
+                    guard matches else { return }
+                    self.enqueueEvent(PBCoreEvent.with {
+                        $0.lifecycle.timerFired = .with {
+                            $0.timerID = st.timerID
+                            $0.kind = st.kind
+                            $0.key = st.key
+                        }
+                    })
                 }
-            })
-        case .cacheRead(let r):
-            var reply = PBCoreEvent()
-            reply.nowMs = clock()
-            reply.monoMs = clock()
-            switch r.kind {
-            case .bootstrap(let b)?:
-                reply.cacheBootstrapLoaded = .with { $0.opID = b.opID }
-            case .events(let e)?:
-                reply.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID }
-            case nil:
+                lock.withLock { timers[tk] = (st.timerID, task) }
+            case .cancelTimer(let ct):
+                let tk = "\(ct.kind.rawValue):\(ct.key)"
+                let task = lock.withLock { () -> Task<Void, Never>? in
+                    guard let cur = timers[tk], ct.timerID == 0 || cur.id == ct.timerID else { return nil }
+                    return timers.removeValue(forKey: tk)?.task
+                }
+                task?.cancel()
+            default:
                 break
             }
-            inlineQueue.append(reply)
-        case .dispatchCommand(let cmdEff):
-            guard let dispatchFn = onDispatchCommand else { break }
-            let reqID = cmdEff.requestID
-            let attID = cmdEff.attemptID
-            let task = Task { [weak self] in
-                guard let self else { return }
-                let outcome = await dispatchFn(cmdEff)
-                let stillTracked = self.lock.withLock { () -> Bool in
-                    guard var byAttempt = self.inFlightDispatches[reqID], byAttempt.removeValue(forKey: attID) != nil else {
-                        return false
+
+        case .security(let sec):
+            switch sec.effect {
+            case .securityKeyGenerate, .securityKeySign, .securityKeyAgree,
+                 .securityKeyEncapsulate, .securityKeyDiscard, .securityStorage:
+                _ = executor.handleEffect(eff)
+            case .securityWorkflowResult(let r):
+                client.handleWorkflowResult(r)
+                if r.hasStatus { onStatusSnapshot?(r.status) }
+            case .securityStatusChanged(let s):
+                if s.hasStatus {
+                    client.handleStatusChanged(s.status)
+                    onStatusSnapshot?(s.status)
+                }
+            case .securityTokenUpdated(let t):
+                onTokenUpdated?(t)
+            default:
+                break
+            }
+
+        case .storage(let st):
+            if case .cacheRead(let r)? = st.effect {
+                var reply = PBCoreEvent()
+                reply.nowMs = clock()
+                reply.monoMs = clock()
+                switch r.kind {
+                case .bootstrap(let b)?:
+                    reply.lifecycle.cacheBootstrapLoaded = .with { $0.opID = b.opID }
+                case .events(let e)?:
+                    reply.lifecycle.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID }
+                case nil:
+                    break
+                }
+                inlineQueue.append(reply)
+            }
+
+        case .media(let media):
+            if case .sessionImageLoaded(let res)? = media.effect {
+                onSessionImageLoaded?(res)
+            }
+
+        case .transport(let tr):
+            switch tr.effect {
+            case .relayRpc, .relayRpcCancel:
+                _ = executor.handleEffect(eff)
+            case .openStream(let s):
+                inlineQueue.append(PBCoreEvent.with {
+                    $0.nowMs = clock()
+                    $0.monoMs = clock()
+                    $0.transport.streamReady = .with {
+                        $0.legID = s.legID
+                        $0.serverTimeMs = clock()
                     }
-                    if byAttempt.isEmpty {
-                        self.inFlightDispatches.removeValue(forKey: reqID)
+                })
+            case .dispatchCommand(let cmdEff):
+                guard let dispatchFn = onDispatchCommand else { break }
+                let reqID = cmdEff.requestID
+                let attID = cmdEff.attemptID
+                let task = Task { [weak self] in
+                    guard let self else { return }
+                    let outcome = await dispatchFn(cmdEff)
+                    let stillTracked = self.lock.withLock { () -> Bool in
+                        guard var byAttempt = self.inFlightDispatches[reqID], byAttempt.removeValue(forKey: attID) != nil else {
+                            return false
+                        }
+                        if byAttempt.isEmpty {
+                            self.inFlightDispatches.removeValue(forKey: reqID)
+                        } else {
+                            self.inFlightDispatches[reqID] = byAttempt
+                        }
+                        return !self.closed
+                    }
+                    if stillTracked && !Task.isCancelled {
+                        self.enqueueEvent(PBCoreEvent.with { $0.transport.commandOutcome = outcome })
+                    }
+                }
+                lock.withLock {
+                    if !closed {
+                        inFlightDispatches[reqID, default: [:]][attID] = task
                     } else {
-                        self.inFlightDispatches[reqID] = byAttempt
+                        task.cancel()
                     }
-                    return !self.closed
                 }
-                if stillTracked && !Task.isCancelled {
-                    self.enqueueEvent(PBCoreEvent.with { $0.commandOutcome = outcome })
+            case .cancelDispatch(let cancelEff):
+                let tasks = lock.withLock {
+                    cancelEff.requestID.isEmpty ? [] : Array((inFlightDispatches.removeValue(forKey: cancelEff.requestID) ?? [:]).values)
                 }
+                for task in tasks { task.cancel() }
+            case .terminalDirectSend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
+                onTerminalEffect?(eff)
+            default:
+                break
             }
-            lock.withLock {
-                if !closed {
-                    inFlightDispatches[reqID, default: [:]][attID] = task
-                } else {
-                    task.cancel()
-                }
-            }
-        case .cancelDispatch(let eff):
-            let tasks = lock.withLock {
-                eff.requestID.isEmpty ? [] : Array((inFlightDispatches.removeValue(forKey: eff.requestID) ?? [:]).values)
-            }
-            for task in tasks { task.cancel() }
-        case .sessionImageLoaded(let res):
-            onSessionImageLoaded?(res)
-        case .terminalDirectSend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
-            onTerminalEffect?(eff)
-        default: break
+
+        case nil:
+            break
         }
     }
 
@@ -725,7 +751,7 @@ func attachTestCoreDriver(
         },
         onTerminalEffect: { [weak remote] eff in
             guard let remote else { return }
-            switch eff.effect {
+            switch eff.transport.effect {
             case .terminalDirectSend(let e)?: remote.handleTerminalDirectSend(e)
             case .terminalOpenSocket(let e)?: remote.handleTerminalOpenSocket(e)
             case .terminalCloseSocket(let e)?: remote.handleTerminalCloseSocket(e)
@@ -775,7 +801,7 @@ extension Remote {
         guard let driver = TestCoreDriverRegistry.driver(for: self) else {
             throw SecurityFailure.storage
         }
-        driver.enqueueEvent(PBCoreEvent.with { $0.syncLifecycle.kind = .reconnectNow })
+        driver.enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .reconnectNow })
         let deadline = Date().addingTimeInterval(10)
         while Date() < deadline {
             if let home = driver.viewHome() {
@@ -837,7 +863,7 @@ final class TestSecurityNode: @unchecked Sendable {
             setForegroundFn: { fg in
                 let drv = box.lock.withLock { box.closed ? nil : box.driver }
                 drv?.enqueueEvent(PBCoreEvent.with {
-                    $0.securityForeground = .with { $0.foreground = fg }
+                    $0.security.securityForeground = .with { $0.foreground = fg }
                 })
             },
             isClosedFn: { box.lock.withLock { box.closed } }

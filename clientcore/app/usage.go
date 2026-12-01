@@ -75,25 +75,24 @@ func (c *Core) appendUsageRender(effects []*corev1.Effect, syncDirty sync.DirtyF
 		if eff == nil {
 			continue
 		}
-		if r := eff.GetRender(); r != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			if !slices.Contains(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_USAGE) {
 				r.Screens = append(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_USAGE)
 			}
 			return effects
 		}
 	}
-	return append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_Render{
-			Render: &corev1.RenderEffect{
-				Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_USAGE},
-			},
+	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
+		Render: &corev1.RenderEffect{
+			Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_USAGE},
 		},
-	})
+	}}),
+	)
 }
 
-func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Effect {
-	switch k := ev.Event.(type) {
-	case *corev1.Event_UsageScreenOpen:
+func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) []*corev1.Effect {
+	switch k := ev.GetEvent().(type) {
+	case *corev1.SettingsEvent_UsageScreenOpen:
 		if k.UsageScreenOpen == nil || k.UsageScreenOpen.MachineId == "" {
 			return nil
 		}
@@ -140,7 +139,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		c.m.usageDirty = true
 		return effects
 
-	case *corev1.Event_UsageScreenRetry:
+	case *corev1.SettingsEvent_UsageScreenRetry:
 		if k.UsageScreenRetry == nil || k.UsageScreenRetry.MachineId == "" {
 			return nil
 		}
@@ -154,7 +153,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		}
 		c.m.usageDirty = true
 
-	case *corev1.Event_UsageScreenSelectSort:
+	case *corev1.SettingsEvent_UsageScreenSelectSort:
 		if k.UsageScreenSelectSort == nil || k.UsageScreenSelectSort.MachineId == "" {
 			return nil
 		}
@@ -167,7 +166,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		c.m.usageActive = true
 		c.m.usageDirty = true
 
-	case *corev1.Event_UsageScreenSelectSeries:
+	case *corev1.SettingsEvent_UsageScreenSelectSeries:
 		if k.UsageScreenSelectSeries == nil || k.UsageScreenSelectSeries.MachineId == "" {
 			return nil
 		}
@@ -183,7 +182,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		c.m.usageActive = true
 		c.m.usageDirty = true
 
-	case *corev1.Event_UsageScreenScrub:
+	case *corev1.SettingsEvent_UsageScreenScrub:
 		if k.UsageScreenScrub == nil || k.UsageScreenScrub.MachineId == "" {
 			return nil
 		}
@@ -198,18 +197,18 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		c.m.usageActive = true
 		c.m.usageDirty = true
 
-	case *corev1.Event_UsageCacheLoaded:
+	case *corev1.SettingsEvent_UsageCacheLoaded:
 		if k.UsageCacheLoaded == nil || k.UsageCacheLoaded.MachineId == "" {
 			return nil
 		}
 		if !c.m.sync.CanUseMachineCache(k.UsageCacheLoaded.MachineId) {
 			return []*corev1.Effect{{
-				Effect: &corev1.Effect_UsageCacheRequest{
+				Domain: &corev1.Effect_Storage{Storage: &corev1.StorageEffect{Effect: &corev1.StorageEffect_UsageCacheRequest{
 					UsageCacheRequest: &corev1.UsageCacheRequestEffect{
 						MachineId:   k.UsageCacheLoaded.MachineId,
 						DeleteCache: true,
 					},
-				},
+				}}},
 			}}
 		}
 		if len(k.UsageCacheLoaded.RawSnapshot) == 0 {
@@ -239,7 +238,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 			c.m.ensureSessionStore().pendingDirty = true
 		}
 
-	case *corev1.Event_UsageCacheWritten:
+	case *corev1.SettingsEvent_UsageCacheWritten:
 		if k.UsageCacheWritten == nil || k.UsageCacheWritten.MachineId == "" {
 			return nil
 		}
@@ -247,12 +246,12 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.Event) []*corev
 		if !c.m.sync.CanUseMachineCache(mid) {
 			c.forgetUsageMachine(mid)
 			return []*corev1.Effect{{
-				Effect: &corev1.Effect_UsageCacheRequest{
+				Domain: &corev1.Effect_Storage{Storage: &corev1.StorageEffect{Effect: &corev1.StorageEffect_UsageCacheRequest{
 					UsageCacheRequest: &corev1.UsageCacheRequestEffect{
 						MachineId:   mid,
 						DeleteCache: true,
 					},
-				},
+				}}},
 			}}
 		}
 	}
@@ -270,14 +269,13 @@ func (c *Core) maybeHydrateUsageCache(machineID string, effects *[]*corev1.Effec
 		return
 	}
 	c.m.usageCacheRequested[machineID] = true
-	*effects = append(*effects, &corev1.Effect{
-		Effect: &corev1.Effect_UsageCacheRequest{
-			UsageCacheRequest: &corev1.UsageCacheRequestEffect{
-				MachineId:   machineID,
-				DeleteCache: false,
-			},
+	*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_UsageCacheRequest{
+		UsageCacheRequest: &corev1.UsageCacheRequestEffect{
+			MachineId:   machineID,
+			DeleteCache: false,
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) forgetUsageMachine(machineID string) {
@@ -407,9 +405,7 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 				Preset:      resp.Preset,
 				RawSnapshot: mustMarshal(resp),
 			}
-			out = append(out, &corev1.Effect{
-				Effect: &corev1.Effect_UsageCacheWrite{UsageCacheWrite: eff},
-			})
+			out = append(out, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_UsageCacheWrite{UsageCacheWrite: eff}}))
 		}
 
 		if meta.usageKey.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS && len(usage.ActiveSeries(resp)) == 0 {

@@ -13,16 +13,16 @@ func seedDualCLIMachine(t *testing.T, c *Core) {
 	t.Helper()
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_000,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  []string{"id-1", "id-2", "id-3", "id-4", "id-5", "id-6", "id-7", "id-8", "id-9", "id-10", "id-11", "id-12"},
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -59,13 +59,13 @@ func seedDualCLIMachine(t *testing.T, c *Core) {
 					),
 				},
 			},
-		},
+		}}},
 	})
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_010,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	if legID := testrelay.FindOpenStreamLeg(startBatch.Effects); legID != 0 {
 		t.Fatalf("demo mode must not emit OpenStreamEffect on start, got leg %d", legID)
@@ -87,7 +87,7 @@ func settleUpdateSettings(c *Core, dc *corev1.DispatchCommandEffect, nowMs int64
 	}
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.RequestId,
 				AttemptId:         dc.AttemptId,
@@ -100,7 +100,7 @@ func settleUpdateSettings(c *Core, dc *corev1.DispatchCommandEffect, nowMs int64
 				OuterReason:       outerReason,
 				RawResult:         testrelay.MustRaw(res),
 			},
-		},
+		}}},
 	})
 }
 
@@ -111,21 +111,21 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 
 	// Open NewSession with Claude selected and user typing a prompt.
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_633_600_050,
-		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/proj"}},
+		NowMs:  1_791_633_600_050,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/proj"}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_055,
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
 			Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/proj"},
 			Text:  "unsent draft text",
-		}},
+		}}}},
 	})
 
 	// Open MachineSettings and verify CliSwitches visible with 3 CLIs enabled.
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_633_600_060,
-		Event: &corev1.Event_MachineSettingsOpen{MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: "m-1"}},
+		NowMs:  1_791_633_600_060,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineSettingsOpen{MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: "m-1"}}}},
 	})
 	msVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_MachineSettings{MachineSettings: &corev1.MachineSettingsScreenRequest{MachineId: "m-1"}}})
 	if err != nil {
@@ -139,21 +139,21 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	// Toggle Claude OFF -> optimistic saving -> settled.
 	tBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_070,
-		Event: &corev1.Event_ToggleMachineAgent{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ToggleMachineAgent{
 			ToggleMachineAgent: &corev1.ToggleMachineAgentEvent{
 				MachineId: "m-1",
 				Agent:     v1.Agent_AGENT_CLAUDE,
 				Enabled:   false,
 			},
-		},
+		}}},
 	})
 	var dc *corev1.DispatchCommandEffect
 	var toggleReq *v1.UpdateSettingsRequest
 	for _, eff := range tBatch.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
-				dc = eff.GetDispatchCommand()
+			if err := proto.Unmarshal(eff.GetTransport().GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
+				dc = eff.GetTransport().GetDispatchCommand()
 				toggleReq = cmd.GetUpdateSettings()
 			}
 		}
@@ -190,8 +190,8 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 		},
 	})
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_633_600_085,
-		Event: testrelay.DemoMachineEvent(staleM),
+		NowMs:  1_791_633_600_085,
+		Domain: testrelay.DemoMachineEvent(staleM),
 	})
 
 	// Mid-draft NewSession preserves prompt text and surfaces NOTICE_KIND_AGENT_DISABLED_FALLBACK.
@@ -229,20 +229,20 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	// Simulate concurrent toggle conflict on Antigravity -> shows conflict banner & requests GetSettings.
 	cBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_090,
-		Event: &corev1.Event_ToggleMachineAgent{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ToggleMachineAgent{
 			ToggleMachineAgent: &corev1.ToggleMachineAgentEvent{
 				MachineId: "m-1",
 				Agent:     v1.Agent_AGENT_ANTIGRAVITY,
 				Enabled:   false,
 			},
-		},
+		}}},
 	})
 	var dc2 *corev1.DispatchCommandEffect
 	for _, eff := range cBatch.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
-				dc2 = eff.GetDispatchCommand()
+			if err := proto.Unmarshal(eff.GetTransport().GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
+				dc2 = eff.GetTransport().GetDispatchCommand()
 			}
 		}
 	}
@@ -256,9 +256,9 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	}, "cannot_disable_last_agent")
 	var gotRefresh bool
 	for _, eff := range rBatch.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetSettings() != nil {
+			if err := proto.Unmarshal(eff.GetTransport().GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetSettings() != nil {
 				gotRefresh = true
 			}
 		}
@@ -291,8 +291,8 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 		},
 	})
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_633_600_110,
-		Event: testrelay.DemoMachineEvent(onlyCodexM),
+		NowMs:  1_791_633_600_110,
+		Domain: testrelay.DemoMachineEvent(onlyCodexM),
 	})
 	msVM3, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_MachineSettings{MachineSettings: &corev1.MachineSettingsScreenRequest{MachineId: "m-1"}}})
 	var codexLocked bool
@@ -306,16 +306,16 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	}
 	lastBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_120,
-		Event: &corev1.Event_ToggleMachineAgent{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ToggleMachineAgent{
 			ToggleMachineAgent: &corev1.ToggleMachineAgentEvent{
 				MachineId: "m-1",
 				Agent:     v1.Agent_AGENT_CODEX,
 				Enabled:   false,
 			},
-		},
+		}}},
 	})
 	for _, eff := range lastBatch.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			t.Fatal("expected last-CLI guard to prevent UpdateSettings dispatch when only 1 enabled CLI remains")
 		}
 	}
@@ -329,7 +329,7 @@ func TestUsageScreenFetchCacheWriteAndSessionEntry(t *testing.T) {
 	// Open Usage screen -> submits GetUsageStats.
 	uBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_050,
-		Event: &corev1.Event_UsageScreenOpen{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
 			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
 				MachineId:       "m-1",
 				Preset:          v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
@@ -338,14 +338,14 @@ func TestUsageScreenFetchCacheWriteAndSessionEntry(t *testing.T) {
 				BucketBoundsMs:  []int64{1_791_000_000_000, 1_791_086_400_000},
 				PrevStartMs:     1_790_400_000_000,
 			},
-		},
+		}}},
 	})
 	var dc *corev1.DispatchCommandEffect
 	for _, eff := range uBatch.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
-				dc = eff.GetDispatchCommand()
+			if err := proto.Unmarshal(eff.GetTransport().GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
+				dc = eff.GetTransport().GetDispatchCommand()
 			}
 		}
 	}
@@ -392,7 +392,7 @@ func TestUsageScreenFetchCacheWriteAndSessionEntry(t *testing.T) {
 
 	var hasCacheWrite bool
 	for _, eff := range sBatch.Effects {
-		if eff.GetUsageCacheWrite() != nil && eff.GetUsageCacheWrite().MachineId == "m-1" {
+		if eff.GetStorage().GetUsageCacheWrite() != nil && eff.GetStorage().GetUsageCacheWrite().MachineId == "m-1" {
 			hasCacheWrite = true
 		}
 	}
@@ -437,7 +437,7 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 	// Mark machine offline and inject 7d empty + 30d non-empty cache via UsageCacheLoadedEvent.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_050,
-		Event: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", false, 0, &v1.MachineMeta{
+		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", false, 0, &v1.MachineMeta{
 			Hostname:        "MacStudio",
 			ProtocolVersion: 17,
 			Capabilities: &v1.MachineCapabilities{
@@ -458,13 +458,13 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 	}))
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_060,
-		Event: &corev1.Event_UsageCacheLoaded{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
 			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
 				MachineId:   "m-1",
 				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 				RawSnapshot: raw7d,
 			},
-		},
+		}}},
 	})
 	raw30d := mustMarshal((&v1.UsageStatsResponse{
 		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS,
@@ -488,13 +488,13 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 	}))
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_070,
-		Event: &corev1.Event_UsageCacheLoaded{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
 			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
 				MachineId:   "m-1",
 				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS,
 				RawSnapshot: raw30d,
 			},
-		},
+		}}},
 	})
 
 	msVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_MachineStatus{MachineStatus: &corev1.MachineStatusScreenRequest{MachineId: "m-1"}}})
@@ -521,7 +521,7 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 	// Switch session s-1 to Antigravity gemini-4-hydrogen (matching normalized transcript model).
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_045,
-		Event: testrelay.DemoSessionEvent(testrelay.DemoSession("s-1", "m-1", 0, 1_791_633_500_100, 0,
+		Domain: testrelay.DemoSessionEvent(testrelay.DemoSession("s-1", "m-1", 0, 1_791_633_500_100, 0,
 			&v1.Session{Id: "s-1", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_ANTIGRAVITY, Model: "gemini-4-hydrogen"},
 			nil,
 		)),
@@ -538,7 +538,7 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 
 	uBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_050,
-		Event: &corev1.Event_UsageScreenOpen{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
 			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
 				MachineId:       "m-1",
 				Preset:          v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
@@ -547,14 +547,14 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 				BucketBoundsMs:  []int64{1_791_000_000_000, 1_791_086_400_000},
 				PrevStartMs:     1_790_400_000_000,
 			},
-		},
+		}}},
 	})
 	var dc *corev1.DispatchCommandEffect
 	for _, eff := range uBatch.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
-				dc = eff.GetDispatchCommand()
+			if err := proto.Unmarshal(eff.GetTransport().GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
+				dc = eff.GetTransport().GetDispatchCommand()
 			}
 		}
 	}
@@ -645,12 +645,12 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 
 	// Sending the default locale "zh-CN" on startup is a no-op (no redundant RenderEffect).
 	noopBatch := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_633_600_070,
-		Event: &corev1.Event_LocaleChanged{LocaleChanged: &corev1.LocaleChangedEvent{UiLocale: "zh-CN"}},
+		NowMs:  1_791_633_600_070,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_LocaleChanged{LocaleChanged: &corev1.LocaleChangedEvent{UiLocale: "zh-CN"}}}},
 	})
 	for _, eff := range noopBatch.Effects {
-		if eff.GetRender() != nil {
-			t.Fatalf("expected no RenderEffect when locale stays zh-CN, got %+v", eff.GetRender())
+		if eff.GetLifecycle().GetRender() != nil {
+			t.Fatalf("expected no RenderEffect when locale stays zh-CN, got %+v", eff.GetLifecycle().GetRender())
 		}
 	}
 
@@ -671,12 +671,12 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 	}
 	for i, tc := range enSteps {
 		batch := c.Dispatch(&corev1.Event{
-			NowMs: 1_791_633_600_080 + int64(i)*10,
-			Event: &corev1.Event_LocaleChanged{LocaleChanged: &corev1.LocaleChangedEvent{UiLocale: tc.locale}},
+			NowMs:  1_791_633_600_080 + int64(i)*10,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_LocaleChanged{LocaleChanged: &corev1.LocaleChangedEvent{UiLocale: tc.locale}}}},
 		})
 		var rendered []corev1.ScreenTarget
 		for _, eff := range batch.Effects {
-			if r := eff.GetRender(); r != nil {
+			if r := eff.GetLifecycle().GetRender(); r != nil {
 				rendered = append(rendered, r.Screens...)
 			}
 		}
@@ -728,15 +728,15 @@ func TestMachineSettingsOpenPrefetchesAllAgentsAndUsage(t *testing.T) {
 
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_050,
-		Event: &corev1.Event_MachineSettingsOpen{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineSettingsOpen{
 			MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: "m-1"},
-		},
+		}}},
 	})
 
 	listModelsAgents := map[v1.Agent]bool{}
 	var gotSettings, gotUsage7d bool
 	for _, eff := range batch.Effects {
-		dc := eff.GetDispatchCommand()
+		dc := eff.GetTransport().GetDispatchCommand()
 		if dc == nil {
 			continue
 		}
@@ -770,13 +770,13 @@ func TestUpdateMachineAgentDefaultsClearsEffortOnModelChangeWithoutEffort(t *tes
 	seedDualCLIMachine(t, c)
 	openBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_050,
-		Event: &corev1.Event_MachineSettingsOpen{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineSettingsOpen{
 			MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: "m-1"},
-		},
+		}}},
 	})
 	var getDC *corev1.DispatchCommandEffect
 	for _, eff := range openBatch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetGetSettings() != nil {
 				getDC = dc
@@ -802,17 +802,17 @@ func TestUpdateMachineAgentDefaultsClearsEffortOnModelChangeWithoutEffort(t *tes
 	modelB := "gpt-5-mini"
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_060,
-		Event: &corev1.Event_UpdateMachineAgentDefaults{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateMachineAgentDefaults{
 			UpdateMachineAgentDefaults: &corev1.UpdateMachineAgentDefaultsEvent{
 				MachineId: "m-1",
 				Agent:     v1.Agent_AGENT_CODEX,
 				Model:     &modelB,
 			},
-		},
+		}}},
 	})
 	var updated *v1.DaemonSettings
 	for _, eff := range batch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetUpdateSettings() != nil {
 				updated = cmd.GetUpdateSettings().GetSettings()
@@ -837,20 +837,20 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 
 	bOpen := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_050,
-		Event: &corev1.Event_UsageScreenOpen{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
 			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
 				MachineId:  "m-1",
 				Preset:     v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY,
 				ApplyFocus: true,
 			},
-		},
+		}}},
 	})
 	var dc *corev1.DispatchCommandEffect
 	for _, eff := range bOpen.Effects {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			var cmd v1.Command
-			if err := proto.Unmarshal(eff.GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
-				dc = eff.GetDispatchCommand()
+			if err := proto.Unmarshal(eff.GetTransport().GetDispatchCommand().CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
+				dc = eff.GetTransport().GetDispatchCommand()
 			}
 		}
 	}
@@ -911,12 +911,12 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	// Sort by Speed desc -> Codex first.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_070,
-		Event: &corev1.Event_UsageScreenSelectSort{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenSelectSort{
 			UsageScreenSelectSort: &corev1.UsageScreenSelectSortEvent{
 				MachineId: "m-1",
 				SortBy:    corev1.UsageSortColumn_USAGE_SORT_COLUMN_SPEED,
 			},
-		},
+		}}},
 	})
 	vm1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY}}})
 	if vm1.GetUsage().GetSortBy() != corev1.UsageSortColumn_USAGE_SORT_COLUMN_SPEED || vm1.GetUsage().GetRows()[0].GetModel() != "gpt-5.4" {
@@ -927,13 +927,13 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	codexKey := vm1.GetUsage().GetRows()[0].GetSeriesKey()
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_080,
-		Event: &corev1.Event_UsageScreenSelectSeries{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenSelectSeries{
 			UsageScreenSelectSeries: &corev1.UsageScreenSelectSeriesEvent{
 				MachineId: "m-1",
 				SeriesKey: codexKey,
 				Toggle:    true,
 			},
-		},
+		}}},
 	})
 	vm2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY}}})
 	if !vm2.GetUsage().GetHero().GetHasSelectedModel() || vm2.GetUsage().GetHero().GetSelectedModel() != "gpt-5.4" || vm2.GetUsage().GetHero().GetTotalTokens() != 120_000 {
@@ -943,12 +943,12 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	// Scrub bucket 0, then clear scrub.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_090,
-		Event: &corev1.Event_UsageScreenScrub{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenScrub{
 			UsageScreenScrub: &corev1.UsageScreenScrubEvent{
 				MachineId:   "m-1",
 				BucketIndex: 0,
 			},
-		},
+		}}},
 	})
 	vm3, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY}}})
 	if !vm3.GetUsage().GetHero().GetScrubbing() || vm3.GetUsage().GetHero().GetTotalTokens() != 120_000 || vm3.GetUsage().GetOutputSpeedStrip().GetCurrentValue() != 120 {
@@ -956,24 +956,24 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_100,
-		Event: &corev1.Event_UsageScreenScrub{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenScrub{
 			UsageScreenScrub: &corev1.UsageScreenScrubEvent{
 				MachineId: "m-1",
 				Clear:     true,
 			},
-		},
+		}}},
 	})
 
 	// Toggle same series again -> clears selection back to All.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_110,
-		Event: &corev1.Event_UsageScreenSelectSeries{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenSelectSeries{
 			UsageScreenSelectSeries: &corev1.UsageScreenSelectSeriesEvent{
 				MachineId: "m-1",
 				SeriesKey: codexKey,
 				Toggle:    true,
 			},
-		},
+		}}},
 	})
 	vm4, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY}}})
 	if vm4.GetUsage().GetHero().GetHasSelectedModel() || vm4.GetUsage().GetHero().GetTotalTokens() != 370_000 {

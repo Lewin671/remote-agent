@@ -294,20 +294,19 @@ func (e *Engine) startLoadEvents(ctx *StepContext, sid string) {
 	}
 	b.awaitingCache = true
 	b.activeCacheOpID = e.allocOpID()
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CacheRead{
-			CacheRead: &corev1.CacheReadEffect{
-				Kind: &corev1.CacheReadEffect_Events{
-					Events: &corev1.CacheReadEvents{
-						OpId:      b.activeCacheOpID,
-						SessionId: sid,
-						Newest:    true,
-						Limit:     CacheEventPageSize,
-					},
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheRead{
+		CacheRead: &corev1.CacheReadEffect{
+			Kind: &corev1.CacheReadEffect_Events{
+				Events: &corev1.CacheReadEvents{
+					OpId:      b.activeCacheOpID,
+					SessionId: sid,
+					Newest:    true,
+					Limit:     CacheEventPageSize,
 				},
 			},
 		},
-	})
+	}}),
+	)
 	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP, "", HistorySweepIntervalMs)
 	ctx.Dirty.MarkSessionData()
 }
@@ -455,31 +454,29 @@ func (e *Engine) finishCacheEventsLoaded(
 
 func (e *Engine) requestNextCacheBackfill(ctx *StepContext, sid string, b *EventBuffer) {
 	b.activeCacheOpID = e.allocOpID()
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CacheRead{
-			CacheRead: &corev1.CacheReadEffect{
-				Kind: &corev1.CacheReadEffect_Events{
-					Events: &corev1.CacheReadEvents{
-						OpId:      b.activeCacheOpID,
-						SessionId: sid,
-						Newest:    false,
-						AfterSeq:  b.cacheAfterSeq,
-						Limit:     CacheEventPageSize,
-					},
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheRead{
+		CacheRead: &corev1.CacheReadEffect{
+			Kind: &corev1.CacheReadEffect_Events{
+				Events: &corev1.CacheReadEvents{
+					OpId:      b.activeCacheOpID,
+					SessionId: sid,
+					Newest:    false,
+					AfterSeq:  b.cacheAfterSeq,
+					Limit:     CacheEventPageSize,
 				},
 			},
 		},
-	})
+	}}),
+	)
 }
 
 func (e *Engine) dropCorruptCacheAndRefetch(ctx *StepContext, sid string, b *EventBuffer, agent v1.Agent) {
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CacheDelete{
-			CacheDelete: &corev1.CacheDeleteEffect{
-				Kind: &corev1.CacheDeleteEffect_DropEventsSessionId{DropEventsSessionId: sid},
-			},
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+		CacheDelete: &corev1.CacheDeleteEffect{
+			Kind: &corev1.CacheDeleteEffect_DropEventsSessionId{DropEventsSessionId: sid},
 		},
-	})
+	}}),
+	)
 	b.resetContent(agent)
 	e.bumpRev(b)
 	b.retryingCorruptCache = true
@@ -935,18 +932,17 @@ func (e *Engine) ingestDecodedEvents(
 			}
 		}
 		if len(rawBytes) > 0 {
-			ctx.emit(&corev1.Effect{
-				Effect: &corev1.Effect_CacheWrite{
-					CacheWrite: &corev1.CacheWriteEffect{
-						Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
-							WriteStoredEvents: &corev1.CacheWriteStoredEvents{
-								SessionId: sid,
-								RawEvents: rawBytes,
-							},
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
+					Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
+						WriteStoredEvents: &corev1.CacheWriteStoredEvents{
+							SessionId: sid,
+							RawEvents: rawBytes,
 						},
 					},
 				},
-			})
+			}}),
+			)
 		}
 	}
 	if advancedPrefix && notifyDirty {

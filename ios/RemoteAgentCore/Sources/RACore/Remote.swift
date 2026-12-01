@@ -446,7 +446,7 @@ public final actor Remote {
                 Task { [weak self] in
                     guard let self else { return }
                     await self.emitCoreEvent(PBCoreEvent.with {
-                        $0.sessionFetchImage = .with {
+                        $0.media.sessionFetchImage = .with {
                             $0.opID = opId
                             $0.sessionID = sessionId
                             $0.imageID = imageId

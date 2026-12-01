@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -41,9 +50,6 @@
           "r-7",
           "r-8"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -56,9 +62,11 @@
       "event": {
         "monoMs": "1020",
         "nowMs": "1791078060020",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060020"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060020"
+          }
         }
       }
     },
@@ -66,82 +74,92 @@
       "event": {
         "monoMs": "1030",
         "nowMs": "1791078060030",
-        "seedDemoWorld": {
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgZTdHVkaW8yCS9Vc2Vycy9tZVIGgAEBkAEQYBE="
-            }
-          ],
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedClientIds": [
-              "dev-1"
+        "security": {
+          "seedDemoWorld": {
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgZTdHVkaW8yCS9Vc2Vycy9tZVIGgAEBkAEQYBE="
+              }
             ],
-            "trustedMachineIds": [
-              "m1"
-            ]
-          },
-          "sessionEvents": [
-            {
-              "rawEvents": [
-                "CAESBHMtZGwaBgjB3IPWBmpiCgR0Yy0xOgljb21wbGV0ZWR6TwoGZi1jbGlwEghjbGlwLm1wNBgYIiARERERERERERERERERERERERERERERERERERERERERESoXL1VzZXJzL21lL3Byb2ovY2xpcC5tcDQ="
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedClientIds": [
+                "dev-1"
               ],
-              "sessionId": "s-dl"
-            }
-          ],
-          "sessions": [
-            {
-              "lastSeq": "1",
-              "machineId": "m1",
-              "rawMeta": "CgRzLWRsEg4vVXNlcnMvbWUvcHJvaiADehRTaGFyZWQgRmlsZSBEb3dubG9hZMgBAQ==",
-              "sessionId": "s-dl"
-            }
-          ]
+              "trustedMachineIds": [
+                "m1"
+              ]
+            },
+            "sessionEvents": [
+              {
+                "rawEvents": [
+                  "CAESBHMtZGwaBgjB3IPWBmpiCgR0Yy0xOgljb21wbGV0ZWR6TwoGZi1jbGlwEghjbGlwLm1wNBgYIiARERERERERERERERERERERERERERERERERERERERERESoXL1VzZXJzL21lL3Byb2ovY2xpcC5tcDQ="
+                ],
+                "sessionId": "s-dl"
+              }
+            ],
+            "sessions": [
+              {
+                "lastSeq": "1",
+                "machineId": "m1",
+                "rawMeta": "CgRzLWRsEg4vVXNlcnMvbWUvcHJvaiADehRTaGFyZWQgRmlsZSBEb3dubG9hZMgBAQ==",
+                "sessionId": "s-dl"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
+        "media": {
+          "sharedFileConfig": {
+            "scanLocal": true,
+            "storageFullKind": "SHARED_FILE_FAILURE_KIND_PHONE_STORAGE_FULL"
+          }
+        },
         "monoMs": "1100",
-        "nowMs": "1791078060100",
-        "sharedFileConfig": {
-          "scanLocal": true,
-          "storageFullKind": "SHARED_FILE_FAILURE_KIND_PHONE_STORAGE_FULL"
-        }
+        "nowMs": "1791078060100"
       }
     },
     {
       "event": {
+        "media": {
+          "sharedFileLocalScanned": {
+            "opId": "1"
+          }
+        },
         "monoMs": "1120",
-        "nowMs": "1791078060120",
-        "sharedFileLocalScanned": {
-          "opId": "1"
-        }
+        "nowMs": "1791078060120"
       }
     },
     {
       "event": {
+        "media": {
+          "sharedFileSetVisibleSession": {
+            "sessionId": "s-dl"
+          }
+        },
         "monoMs": "1900",
-        "nowMs": "1791078060900",
-        "sharedFileSetVisibleSession": {
-          "sessionId": "s-dl"
-        }
+        "nowMs": "1791078060900"
       }
     },
     {
       "event": {
+        "media": {
+          "sharedFileStartDownload": {
+            "autoOpenIfStaying": true,
+            "fileId": "f-clip",
+            "sessionId": "s-dl"
+          }
+        },
         "monoMs": "2000",
-        "nowMs": "1791078061000",
-        "sharedFileStartDownload": {
-          "autoOpenIfStaying": true,
-          "fileId": "f-clip",
-          "sessionId": "s-dl"
-        }
+        "nowMs": "1791078061000"
       },
       "views": [
         {
@@ -156,45 +174,51 @@
     },
     {
       "event": {
-        "monoMs": "2050",
-        "nowMs": "1791078061050",
-        "sharedFileDiskInspected": {
-          "availableBytes": "1048576",
-          "fileId": "f-clip",
-          "known": true,
-          "opId": "2",
-          "sessionId": "s-dl"
-        }
-      }
-    },
-    {
-      "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r-2",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "executed",
-          "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAdICGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
-          "requestId": "r-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
+        "media": {
+          "sharedFileDiskInspected": {
+            "availableBytes": "1048576",
+            "fileId": "f-clip",
+            "known": true,
+            "opId": "2",
+            "sessionId": "s-dl"
+          }
         },
-        "monoMs": "5500",
-        "nowMs": "1791078064500"
+        "monoMs": "2050",
+        "nowMs": "1791078061050"
       }
     },
     {
       "event": {
-        "monoMs": "6000",
-        "nowMs": "1791078065000",
-        "sharedFileWriteChunkResult": {
-          "fileId": "f-clip",
-          "ok": true,
-          "opId": "3",
-          "sessionId": "s-dl"
+        "monoMs": "5500",
+        "nowMs": "1791078064500",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r-2",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "executed",
+            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAdICGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
+            "requestId": "r-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
         }
+      }
+    },
+    {
+      "event": {
+        "media": {
+          "sharedFileWriteChunkResult": {
+            "fileId": "f-clip",
+            "ok": true,
+            "opId": "3",
+            "sessionId": "s-dl"
+          }
+        },
+        "monoMs": "6000",
+        "nowMs": "1791078065000"
       },
       "views": [
         {
@@ -209,46 +233,52 @@
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r-4",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "executed",
-          "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAdICGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
-          "requestId": "r-3",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "7000",
-        "nowMs": "1791078066000"
+        "nowMs": "1791078066000",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r-4",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "executed",
+            "rawResult": "GghleGVjdXRlZCIIZXhlY3V0ZWRAAdICGwoQQUFBQUFBQUFBQUFBQUFBQREYAAAAAAAAAA==",
+            "requestId": "r-3",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
+        "media": {
+          "sharedFileWriteChunkResult": {
+            "fileId": "f-clip",
+            "ok": true,
+            "opId": "4",
+            "sessionId": "s-dl"
+          }
+        },
         "monoMs": "7100",
-        "nowMs": "1791078066100",
-        "sharedFileWriteChunkResult": {
-          "fileId": "f-clip",
-          "ok": true,
-          "opId": "4",
-          "sessionId": "s-dl"
-        }
+        "nowMs": "1791078066100"
       }
     },
     {
       "event": {
+        "media": {
+          "sharedFileVerifyAndCommitResult": {
+            "durationMs": "62000",
+            "fileId": "f-clip",
+            "hasDuration": true,
+            "ok": true,
+            "opId": "5",
+            "sessionId": "s-dl"
+          }
+        },
         "monoMs": "7200",
-        "nowMs": "1791078066200",
-        "sharedFileVerifyAndCommitResult": {
-          "durationMs": "62000",
-          "fileId": "f-clip",
-          "hasDuration": true,
-          "ok": true,
-          "opId": "5",
-          "sessionId": "s-dl"
-        }
+        "nowMs": "1791078066200"
       },
       "views": [
         {

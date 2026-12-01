@@ -484,7 +484,7 @@ func TestDevicesecBuildersNotifyAndSeedSigningRoundTrip(t *testing.T) {
 	})
 	var opened *corev1.SecurityNotifyOpenedEffect
 	for _, ef := range openEffs {
-		if no := ef.GetSecurityNotifyOpened(); no != nil {
+		if no := ef.GetSecurity().GetSecurityNotifyOpened(); no != nil {
 			opened = no
 		}
 	}

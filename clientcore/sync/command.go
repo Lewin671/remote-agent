@@ -246,13 +246,12 @@ func (e *Engine) CancelCommand(ctx *StepContext, requestID string) {
 	clear(prep.PendingAttempts)
 	clear(prep.ActiveLegs)
 	prep.DualMode = false
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_CancelDispatch{
-			CancelDispatch: &corev1.CancelDispatchEffect{
-				RequestId: requestID,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_CancelDispatch{
+		CancelDispatch: &corev1.CancelDispatchEffect{
+			RequestId: requestID,
 		},
-	})
+	}}),
+	)
 }
 
 // AttemptState reports whether slotKey currently has a frozen or expired unknown attempt.
@@ -373,29 +372,28 @@ func (e *Engine) emitCommandLeg(
 	if prep.SealedEnvelope != nil {
 		rawSealed, _ = proto.Marshal(prep.SealedEnvelope)
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_DispatchCommand{
-			DispatchCommand: &corev1.DispatchCommandEffect{
-				RequestId:         prep.RequestID,
-				AttemptId:         attemptID,
-				MachineId:         prep.MachineID,
-				SessionId:         prep.SessionID,
-				DeadlineMs:        prep.DeadlineMs,
-				CommandBytes:      prep.CommandBytes,
-				RouteHint:         prep.RouteHint,
-				RetryOfUnknown:    retryOfUnknown,
-				ForceRelay:        prep.ForceRelay,
-				BulkFileKey:       prep.BulkFileKey,
-				BulkBytes:         prep.BulkBytes,
-				BulkUpload:        prep.BulkUpload,
-				RouteLeg:          leg,
-				DirectPcId:        dec.pcID,
-				DirectTimeoutMs:   dec.timeoutMs,
-				DirectTicketId:    dec.ticketID,
-				RawSealedEnvelope: rawSealed,
-			},
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DispatchCommand{
+		DispatchCommand: &corev1.DispatchCommandEffect{
+			RequestId:         prep.RequestID,
+			AttemptId:         attemptID,
+			MachineId:         prep.MachineID,
+			SessionId:         prep.SessionID,
+			DeadlineMs:        prep.DeadlineMs,
+			CommandBytes:      prep.CommandBytes,
+			RouteHint:         prep.RouteHint,
+			RetryOfUnknown:    retryOfUnknown,
+			ForceRelay:        prep.ForceRelay,
+			BulkFileKey:       prep.BulkFileKey,
+			BulkBytes:         prep.BulkBytes,
+			BulkUpload:        prep.BulkUpload,
+			RouteLeg:          leg,
+			DirectPcId:        dec.pcID,
+			DirectTimeoutMs:   dec.timeoutMs,
+			DirectTicketId:    dec.ticketID,
+			RawSealedEnvelope: rawSealed,
 		},
-	})
+	}}),
+	)
 }
 
 func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, retryOfUnknown bool) {

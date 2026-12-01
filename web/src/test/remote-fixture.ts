@@ -221,10 +221,10 @@ export function patchSyncState(r: Remote, patch: SyncStatePatch): void {
   if (!globalThis.__remoteAgentCore) return;
   const host = getCoreHost(r);
   if (patch.conn === "online") {
-    host.dispatch(create(CoreEventSchema, { event: { case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.START }) } }));
-    host.dispatch(create(CoreEventSchema, { event: { case: "streamReady", value: create(StreamReadyEventSchema, { legId: 1n, serverTimeMs: BigInt(Date.now()) }) } }));
+    host.dispatch(create(CoreEventSchema, { domain: { case: "lifecycle", value: { event: { case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.START }) } } } }));
+    host.dispatch(create(CoreEventSchema, { domain: { case: "transport", value: { event: { case: "streamReady", value: create(StreamReadyEventSchema, { legId: 1n, serverTimeMs: BigInt(Date.now()) }) } } } }));
   } else if (patch.conn === "offline") {
-    host.dispatch(create(CoreEventSchema, { event: { case: "streamClosed", value: create(StreamClosedEventSchema, { legId: 1n, errorCode: "unavailable", error: patch.connError ?? "offline" }) } }));
+    host.dispatch(create(CoreEventSchema, { domain: { case: "transport", value: { event: { case: "streamClosed", value: create(StreamClosedEventSchema, { legId: 1n, errorCode: "unavailable", error: patch.connError ?? "offline" }) } } } }));
     host.fireActiveTimer(TimerKind.LINK_GRACE, "display");
     host.fireActiveTimer(TimerKind.LINK_GRACE);
   }
@@ -616,13 +616,13 @@ export class SyntheticRemote extends Remote {
       });
       host.dispatch(
         create(CoreEventSchema, {
-          event: {
+          domain: { case: "lifecycle", value: { event: {
             case: "cacheBootstrapLoaded",
             value: create(CacheBootstrapLoadedEventSchema, {
               opId: 0n,
               rawSessions: [toBinary(RemoteSessionSchema, rs) as Uint8Array<ArrayBuffer>],
             }),
-          },
+          } } },
         }),
       );
     });

@@ -101,34 +101,32 @@ func (c *Core) applyTermHistoryTransition(ctx *sync.StepContext, tid string, h *
 	}
 	effects := make([]*corev1.Effect, 0, 2)
 	if tr.SendRequest {
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_TerminalHistorySendRequest{
-				TerminalHistorySendRequest: &corev1.TerminalHistorySendRequestEffect{
-					TerminalId: tid,
-					RequestId:  tr.RequestID,
-					Cursor:     tr.Cursor,
-				},
+		effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalHistorySendRequest{
+			TerminalHistorySendRequest: &corev1.TerminalHistorySendRequestEffect{
+				TerminalId: tid,
+				RequestId:  tr.RequestID,
+				Cursor:     tr.Cursor,
 			},
-		})
+		}}),
+		)
 	}
 	status := h.Status()
-	effects = append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_TerminalHistoryUpdated{
-			TerminalHistoryUpdated: &corev1.TerminalHistoryUpdatedEffect{
-				TerminalId:     tid,
-				Phase:          h.Phase,
-				Status:         status,
-				StatusText:     terminalHistoryStatusText(status),
-				CanRetry:       h.CanRetry(),
-				CanLoadEarlier: h.CanLoadEarlier(),
-				HasMore:        h.Cursor != "",
-				Pending:        h.Pending != "",
-				MaxCells:       h.MaxCells,
-				ResetPages:     tr.ResetPages,
-				AddedPage:      tr.AddedPage,
-			},
+	effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalHistoryUpdated{
+		TerminalHistoryUpdated: &corev1.TerminalHistoryUpdatedEffect{
+			TerminalId:     tid,
+			Phase:          h.Phase,
+			Status:         status,
+			StatusText:     terminalHistoryStatusText(status),
+			CanRetry:       h.CanRetry(),
+			CanLoadEarlier: h.CanLoadEarlier(),
+			HasMore:        h.Cursor != "",
+			Pending:        h.Pending != "",
+			MaxCells:       h.MaxCells,
+			ResetPages:     tr.ResetPages,
+			AddedPage:      tr.AddedPage,
 		},
-	})
+	}}),
+	)
 	return effects
 }
 

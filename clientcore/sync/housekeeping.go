@@ -53,11 +53,10 @@ func (e *Engine) emitWatchedSessionsIfChanged(ctx *StepContext) {
 			MachineId: r.machineID,
 		}
 	}
-	ctx.emit(&corev1.Effect{
-		Effect: &corev1.Effect_WatchedSessions{
-			WatchedSessions: &corev1.WatchedSessionsEffect{Sessions: routes},
-		},
-	})
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_WatchedSessions{
+		WatchedSessions: &corev1.WatchedSessionsEffect{Sessions: routes},
+	}}),
+	)
 }
 
 // pruneUntrustedCaches emits ScheduleDeleteCacheEffect and UsageCacheRequestEffect(delete_cache=true)
@@ -105,19 +104,17 @@ func (e *Engine) pruneUntrustedCaches(ctx *StepContext) {
 			continue
 		}
 		e.prunedUntrustedMachines[mid] = true
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_ScheduleDeleteCache{
-				ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: mid},
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+			ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: mid},
+		}}),
+		)
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_UsageCacheRequest{
+			UsageCacheRequest: &corev1.UsageCacheRequestEffect{
+				MachineId:   mid,
+				DeleteCache: true,
 			},
-		})
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_UsageCacheRequest{
-				UsageCacheRequest: &corev1.UsageCacheRequestEffect{
-					MachineId:   mid,
-					DeleteCache: true,
-				},
-			},
-		})
+		}}),
+		)
 	}
 }
 

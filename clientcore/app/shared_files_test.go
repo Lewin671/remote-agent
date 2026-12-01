@@ -46,15 +46,15 @@ func newSFHarness(t *testing.T, chunkBytes int32, files ...*v1.SharedFile) *sfHa
 		ids = append(ids, "sf-req-"+string(rune('a'+(i/26)%26))+string(rune('a'+i%26)))
 	}
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  ids,
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -65,21 +65,21 @@ func newSFHarness(t *testing.T, chunkBytes int32, files ...*v1.SharedFile) *sfHa
 					TrustedClientIds:  []string{"dev-1"},
 				},
 			},
-		},
+		}}},
 	})
 	effStart := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(effStart.Effects)
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.nowMs},
-		},
+		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -135,7 +135,7 @@ func newSFHarness(t *testing.T, chunkBytes int32, files ...*v1.SharedFile) *sfHa
 					},
 				},
 			},
-		},
+		}}},
 	})
 	return h
 }
@@ -180,7 +180,7 @@ func (h *sfHarness) card(fileID string) *corev1.SessionSharedFileItem {
 
 func findInspectDisk(b *corev1.EffectBatch) *corev1.SharedFileInspectDiskEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetSharedFileInspectDisk(); x != nil {
+		if x := ef.GetMedia().GetSharedFileInspectDisk(); x != nil {
 			return x
 		}
 	}
@@ -189,7 +189,7 @@ func findInspectDisk(b *corev1.EffectBatch) *corev1.SharedFileInspectDiskEffect 
 
 func findDispatchChunk(b *corev1.EffectBatch) (*corev1.DispatchCommandEffect, *v1.GetSharedFileChunkRequest) {
 	for _, ef := range b.GetEffects() {
-		if dc := ef.GetDispatchCommand(); dc != nil {
+		if dc := ef.GetTransport().GetDispatchCommand(); dc != nil {
 			var cmd v1.Command
 			if err := proto.Unmarshal(dc.GetCommandBytes(), &cmd); err == nil && cmd.GetGetSharedFileChunk() != nil {
 				return dc, cmd.GetGetSharedFileChunk()
@@ -201,7 +201,7 @@ func findDispatchChunk(b *corev1.EffectBatch) (*corev1.DispatchCommandEffect, *v
 
 func findWriteChunk(b *corev1.EffectBatch) *corev1.SharedFileWriteChunkEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetSharedFileWriteChunk(); x != nil {
+		if x := ef.GetMedia().GetSharedFileWriteChunk(); x != nil {
 			return x
 		}
 	}
@@ -210,7 +210,7 @@ func findWriteChunk(b *corev1.EffectBatch) *corev1.SharedFileWriteChunkEffect {
 
 func findVerifyCommit(b *corev1.EffectBatch) *corev1.SharedFileVerifyAndCommitEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetSharedFileVerifyAndCommit(); x != nil {
+		if x := ef.GetMedia().GetSharedFileVerifyAndCommit(); x != nil {
 			return x
 		}
 	}
@@ -219,7 +219,7 @@ func findVerifyCommit(b *corev1.EffectBatch) *corev1.SharedFileVerifyAndCommitEf
 
 func findCompleted(b *corev1.EffectBatch) *corev1.SharedFileCompletedEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetSharedFileCompleted(); x != nil {
+		if x := ef.GetMedia().GetSharedFileCompleted(); x != nil {
 			return x
 		}
 	}
@@ -228,7 +228,7 @@ func findCompleted(b *corev1.EffectBatch) *corev1.SharedFileCompletedEffect {
 
 func findDeletePartial(b *corev1.EffectBatch) *corev1.SharedFileDeletePartialEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetSharedFileDeletePartial(); x != nil {
+		if x := ef.GetMedia().GetSharedFileDeletePartial(); x != nil {
 			return x
 		}
 	}
@@ -237,7 +237,7 @@ func findDeletePartial(b *corev1.EffectBatch) *corev1.SharedFileDeletePartialEff
 
 func findDeleteLocal(b *corev1.EffectBatch) *corev1.SharedFileDeleteLocalEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetSharedFileDeleteLocal(); x != nil {
+		if x := ef.GetMedia().GetSharedFileDeleteLocal(); x != nil {
 			return x
 		}
 	}
@@ -246,7 +246,7 @@ func findDeleteLocal(b *corev1.EffectBatch) *corev1.SharedFileDeleteLocalEffect 
 
 func findSFScheduleTimer(b *corev1.EffectBatch, kind corev1.TimerKind) *corev1.ScheduleTimerEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetScheduleTimer(); x != nil && x.GetKind() == kind {
+		if x := ef.GetLifecycle().GetScheduleTimer(); x != nil && x.GetKind() == kind {
 			return x
 		}
 	}
@@ -255,7 +255,7 @@ func findSFScheduleTimer(b *corev1.EffectBatch, kind corev1.TimerKind) *corev1.S
 
 func findSFCancelTimer(b *corev1.EffectBatch, kind corev1.TimerKind) *corev1.CancelTimerEffect {
 	for _, ef := range b.GetEffects() {
-		if x := ef.GetCancelTimer(); x != nil && x.GetKind() == kind {
+		if x := ef.GetLifecycle().GetCancelTimer(); x != nil && x.GetKind() == kind {
 			return x
 		}
 	}
@@ -264,7 +264,7 @@ func findSFCancelTimer(b *corev1.EffectBatch, kind corev1.TimerKind) *corev1.Can
 
 func (h *sfHarness) deliverChunkOK(dc *corev1.DispatchCommandEffect, data []byte, totalBytes uint64) *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.GetRequestId(),
 				AttemptId:         dc.GetAttemptId(),
@@ -287,13 +287,13 @@ func (h *sfHarness) deliverChunkOK(dc *corev1.DispatchCommandEffect, data []byte
 					},
 				}),
 			},
-		},
+		}}},
 	})
 }
 
 func (h *sfHarness) deliverDaemonError(dc *corev1.DispatchCommandEffect, errCode, errMsg string) *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.GetRequestId(),
 				AttemptId:         dc.GetAttemptId(),
@@ -311,13 +311,13 @@ func (h *sfHarness) deliverDaemonError(dc *corev1.DispatchCommandEffect, errCode
 					ErrorMessage: errMsg,
 				}),
 			},
-		},
+		}}},
 	})
 }
 
 func (h *sfHarness) deliverTransportDrop(dc *corev1.DispatchCommandEffect, code string) *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:     dc.GetRequestId(),
 				AttemptId:     dc.GetAttemptId(),
@@ -325,13 +325,13 @@ func (h *sfHarness) deliverTransportDrop(dc *corev1.DispatchCommandEffect, code 
 				NotForwarded:  true,
 				TransportCode: code,
 			},
-		},
+		}}},
 	})
 }
 
 func (h *sfHarness) setMachineOnline(online bool) *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: testrelay.DemoMachineEvent(testrelay.DemoMachine(h.machineID, online, 0, &v1.MachineMeta{
+		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine(h.machineID, online, 0, &v1.MachineMeta{
 			Hostname:        "Studio",
 			Home:            "/Users/me",
 			ProtocolVersion: 17,
@@ -346,12 +346,12 @@ func (h *sfHarness) setMachineOnline(online bool) *corev1.EffectBatch {
 func (h *sfHarness) triggerScan() uint64 {
 	h.t.Helper()
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileConfig{
 			SharedFileConfig: &corev1.SharedFileConfigEvent{ScanLocal: true},
-		},
+		}}},
 	})
 	for _, ef := range eff.GetEffects() {
-		if sc := ef.GetSharedFileScanLocal(); sc != nil {
+		if sc := ef.GetMedia().GetSharedFileScanLocal(); sc != nil {
 			return sc.GetOpId()
 		}
 	}
@@ -361,7 +361,7 @@ func (h *sfHarness) triggerScan() uint64 {
 
 func (h *sfHarness) setSessionExited() *corev1.EffectBatch {
 	return h.dispatch(&corev1.Event{
-		Event: testrelay.DemoSessionEvent(testrelay.DemoSession(h.sessionID, h.machineID, 1, 0, h.nowMs, &v1.Session{
+		Domain: testrelay.DemoSessionEvent(testrelay.DemoSession(h.sessionID, h.machineID, 1, 0, h.nowMs, &v1.Session{
 			Id:     h.sessionID,
 			Cwd:    "/Users/me/proj",
 			Agent:  v1.Agent_AGENT_CODEX,
@@ -383,19 +383,19 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 
 	// Shell marks session visible before starting download -> auto_open ticket is valid.
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileSetVisibleSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
 			SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
-		},
+		}}},
 	})
 	// Start download -> InspectDisk for full 2500 bytes.
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 				SessionId:         h.sessionID,
 				FileId:            "f-vid",
 				AutoOpenIfStaying: true,
 			},
-		},
+		}}},
 	})
 	insp := findInspectDisk(eff)
 	if insp == nil || insp.GetRequiredBytes() != size {
@@ -407,7 +407,7 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 
 	// Disk space OK -> dispatches chunk 0 with BULK route hint.
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileDiskInspected{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 			SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{
 				OpId:           insp.GetOpId(),
 				SessionId:      h.sessionID,
@@ -415,7 +415,7 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 				Known:          true,
 				AvailableBytes: 100_000,
 			},
-		},
+		}}},
 	})
 	dc0, req0 := findDispatchChunk(eff)
 	if dc0 == nil || req0.GetOffset() != 0 || dc0.GetRouteHint() != corev1.CommandRouteHint_COMMAND_ROUTE_HINT_BULK {
@@ -430,14 +430,14 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 		t.Fatalf("unexpected write chunk 0: %+v", wc0)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileWriteChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{
 				OpId:      wc0.GetOpId(),
 				SessionId: h.sessionID,
 				FileId:    "f-vid",
 				Ok:        true,
 			},
-		},
+		}}},
 	})
 	if c := h.card("f-vid"); c.GetDownloadedBytes() != 1024 || c.GetSubtitle().GetKey() != text.KeySharedFileSubtitleDownloading {
 		t.Fatalf("expected no ETA before 3s, got downloaded=%d subtitle=%+v", c.GetDownloadedBytes(), c.GetSubtitle())
@@ -456,14 +456,14 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 		t.Fatalf("unexpected write chunk 1: %+v", wc1)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileWriteChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{
 				OpId:      wc1.GetOpId(),
 				SessionId: h.sessionID,
 				FileId:    "f-vid",
 				Ok:        true,
 			},
-		},
+		}}},
 	})
 	if c := h.card("f-vid"); c.GetDownloadedBytes() != 2048 || c.GetSubtitle().GetKey() != text.KeySharedFileSubtitleDownloadingEta {
 		t.Fatalf("expected ETA subtitle at 4s, got downloaded=%d subtitle=%+v", c.GetDownloadedBytes(), c.GetSubtitle())
@@ -482,14 +482,14 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 		t.Fatalf("unexpected write chunk 2: %+v", wc2)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileWriteChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{
 				OpId:      wc2.GetOpId(),
 				SessionId: h.sessionID,
 				FileId:    "f-vid",
 				Ok:        true,
 			},
-		},
+		}}},
 	})
 	vc := findVerifyCommit(eff)
 	if vc == nil || vc.GetTotalSizeBytes() != size || vc.GetDeliverOnly() || !vc.GetProbeDuration() || !bytes.Equal(vc.GetExpectedSha256(), sfTestHash(0xaa)) {
@@ -498,7 +498,7 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 
 	// Verify & commit succeeds with probed duration -> DOWNLOADED + SharedFileCompleted(auto_open=true).
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 			SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 				OpId:        vc.GetOpId(),
 				SessionId:   h.sessionID,
@@ -507,7 +507,7 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 				HasDuration: true,
 				DurationMs:  92_000,
 			},
-		},
+		}}},
 	})
 	comp := findCompleted(eff)
 	if comp == nil || !comp.GetAutoOpen() || comp.GetDeliverOnly() || comp.GetKind() != corev1.SharedFileKind_SHARED_FILE_KIND_VIDEO {
@@ -576,12 +576,12 @@ func TestSharedFileDownloadZeroByteAndChunkValidation(t *testing.T) {
 				Sha256:    sfTestHash(0x01),
 			})
 			eff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileStartDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 					SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 						SessionId: h.sessionID,
 						FileId:    "f0",
 					},
-				},
+				}}},
 			})
 			if tc.sizeBytes == 0 {
 				if findInspectDisk(eff) != nil {
@@ -593,14 +593,14 @@ func TestSharedFileDownloadZeroByteAndChunkValidation(t *testing.T) {
 					t.Fatalf("expected InspectDisk for non-empty file")
 				}
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileDiskInspected{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 						SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{
 							OpId:      insp.GetOpId(),
 							SessionId: h.sessionID,
 							FileId:    "f0",
 							Known:     false,
 						},
-					},
+					}}},
 				})
 			}
 			dc, _ := findDispatchChunk(eff)
@@ -608,7 +608,7 @@ func TestSharedFileDownloadZeroByteAndChunkValidation(t *testing.T) {
 				t.Fatalf("expected DispatchCommand for chunk 0")
 			}
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_CommandOutcome{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 					CommandOutcome: &corev1.CommandOutcomeEvent{
 						RequestId:         dc.GetRequestId(),
 						AttemptId:         dc.GetAttemptId(),
@@ -631,7 +631,7 @@ func TestSharedFileDownloadZeroByteAndChunkValidation(t *testing.T) {
 							},
 						}),
 					},
-				},
+				}}},
 			})
 
 			if !tc.wantValid {
@@ -651,28 +651,28 @@ func TestSharedFileDownloadZeroByteAndChunkValidation(t *testing.T) {
 				t.Fatalf("expected empty write chunk for 0-byte file, got %+v", wc)
 			}
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{
 						OpId:      wc.GetOpId(),
 						SessionId: h.sessionID,
 						FileId:    "f0",
 						Ok:        true,
 					},
-				},
+				}}},
 			})
 			vc := findVerifyCommit(eff)
 			if vc == nil || vc.GetTotalSizeBytes() != 0 {
 				t.Fatalf("expected VerifyAndCommit(0), got %+v", vc)
 			}
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 					SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 						OpId:      vc.GetOpId(),
 						SessionId: h.sessionID,
 						FileId:    "f0",
 						Ok:        true,
 					},
-				},
+				}}},
 			})
 			if findCompleted(eff) == nil || h.card("f0").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 				t.Fatalf("expected 0-byte file to finish DOWNLOADED")
@@ -689,12 +689,12 @@ func TestSharedFileDownloadMissingSha256FailsClosed(t *testing.T) {
 		Sha256:    []byte{1, 2, 3}, // malformed (< 32 bytes)
 	})
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 				SessionId: h.sessionID,
 				FileId:    "f-nohash",
 			},
-		},
+		}}},
 	})
 	if dc, _ := findDispatchChunk(eff); dc != nil || findInspectDisk(eff) != nil {
 		t.Fatalf("must not inspect disk or fetch chunks when sha256 is missing/invalid")
@@ -714,29 +714,29 @@ func TestSharedFileDownloadVerifyMismatchRestartsFromZero(t *testing.T) {
 		Sha256:    sfTestHash(0x55),
 	})
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-chk"},
-		},
+		}}},
 	})
 	insp := findInspectDisk(eff)
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileDiskInspected{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 			SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-chk", Known: true, AvailableBytes: 1024},
-		},
+		}}},
 	})
 	dc, _ := findDispatchChunk(eff)
 	eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{9}, 64), 64)
 	wc := findWriteChunk(eff)
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileWriteChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-chk", Ok: true},
-		},
+		}}},
 	})
 	vc := findVerifyCommit(eff)
 
 	// Verify fails with CHECKSUM_MISMATCH -> deletes partial, resets downloaded_bytes to 0.
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 			SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 				OpId:      vc.GetOpId(),
 				SessionId: h.sessionID,
@@ -744,7 +744,7 @@ func TestSharedFileDownloadVerifyMismatchRestartsFromZero(t *testing.T) {
 				Ok:        false,
 				ErrorKind: corev1.SharedFileIOErrorKind_SHARED_FILE_IO_ERROR_KIND_CHECKSUM_MISMATCH,
 			},
-		},
+		}}},
 	})
 	if findDeletePartial(eff) == nil {
 		t.Fatalf("expected DeletePartial on verify checksum mismatch")
@@ -755,9 +755,9 @@ func TestSharedFileDownloadVerifyMismatchRestartsFromZero(t *testing.T) {
 
 	// Retry starts from offset 0 again (InspectDisk requires full 64 bytes).
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-chk"},
-		},
+		}}},
 	})
 	if insp2 := findInspectDisk(eff); insp2 == nil || insp2.GetRequiredBytes() != 64 {
 		t.Fatalf("expected full 64-byte InspectDisk on retry after checksum failure, got %+v", insp2)
@@ -777,13 +777,13 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 
 	// Startup scan via SharedFileConfigEvent{scan_local: true}.
 	eff := h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileConfig{
 			SharedFileConfig: &corev1.SharedFileConfigEvent{ScanLocal: true},
-		},
+		}}},
 	})
 	var scanOp uint64
 	for _, ef := range eff.GetEffects() {
-		if sc := ef.GetSharedFileScanLocal(); sc != nil {
+		if sc := ef.GetMedia().GetSharedFileScanLocal(); sc != nil {
 			scanOp = sc.GetOpId()
 		}
 	}
@@ -797,7 +797,7 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 	// - f-done: already completed file with duration
 	// - f-bad: corrupt truncated partial -> Core must emit DeletePartial
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileLocalScanned{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 			SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 				OpId: scanOp,
 				Entries: []*corev1.SharedFileLocalEntry{
@@ -842,7 +842,7 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	if dp := findDeletePartial(eff); dp == nil || dp.GetFileId() != "f-bad" {
 		t.Fatalf("expected DeletePartial for corrupt f-bad, got %+v", dp)
@@ -856,18 +856,18 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 
 	// 1) Resuming f-part asks InspectDisk only for remaining 1976 bytes and starts at offset 1024!
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-part"},
-		},
+		}}},
 	})
 	insp := findInspectDisk(eff)
 	if insp == nil || insp.GetRequiredBytes() != 3000-1024 {
 		t.Fatalf("expected InspectDisk(1976), got %+v", insp)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileDiskInspected{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 			SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-part", Known: true, AvailableBytes: 100_000},
-		},
+		}}},
 	})
 	dc1, req1 := findDispatchChunk(eff)
 	if dc1 == nil || req1.GetOffset() != 1024 {
@@ -878,17 +878,17 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 	eff = h.deliverChunkOK(dc1, bytes.Repeat([]byte{7}, int(block)), 3000)
 	wc1 := findWriteChunk(eff)
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFilePauseDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 			SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: h.sessionID, FileId: "f-part"},
-		},
+		}}},
 	})
 	if c := h.card("f-part"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_PAUSED || c.GetDownloadedBytes() != 1024 {
 		t.Fatalf("expected PAUSED at 1024 before in-flight write settles, got %+v", c)
 	}
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileWriteChunkResult{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc1.GetOpId(), SessionId: h.sessionID, FileId: "f-part", Ok: true},
-		},
+		}}},
 	})
 	if dcNext, _ := findDispatchChunk(eff); dcNext != nil {
 		t.Fatalf("paused download must not fetch next chunk after absorbed write")
@@ -899,9 +899,9 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 
 	// 2) Resuming f-ready (all blocks already on disk before crash) skips InspectDisk & chunk fetch and emits VerifyAndCommit directly!
 	eff = h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileStartDownload{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-ready"},
-		},
+		}}},
 	})
 	if findInspectDisk(eff) != nil {
 		t.Fatalf("f-ready should skip InspectDisk")
@@ -912,9 +912,9 @@ func TestSharedFileDownloadPauseResumeAndRestartHydration(t *testing.T) {
 
 	// 3) OS cache eviction on f-done reverts card from DOWNLOADED back to AVAILABLE.
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileLocalMissing{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalMissing{
 			SharedFileLocalMissing: &corev1.SharedFileLocalMissingEvent{SessionId: h.sessionID, FileId: "f-done"},
-		},
+		}}},
 	})
 	if c := h.card("f-done"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_AVAILABLE {
 		t.Fatalf("expected AVAILABLE after LocalMissing, got %v", c.GetStatus())
@@ -931,15 +931,15 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 			Sha256:    sfTestHash(0x44),
 		})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-net"},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-net", Known: false},
-			},
+			}}},
 		})
 		dc0, _ := findDispatchChunk(eff)
 		return h, dc0
@@ -951,9 +951,9 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 		eff := h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, int(block)), 2048)
 		wc0 := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-net", Ok: true},
-			},
+			}}},
 		})
 		dc1, _ := findDispatchChunk(eff)
 
@@ -988,9 +988,9 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 		eff := h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, int(block)), 2048)
 		wc0 := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-net", Ok: true},
-			},
+			}}},
 		})
 		dc1, _ := findDispatchChunk(eff)
 		h.setMachineOnline(false)
@@ -1000,13 +1000,13 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 		// Advance 30s and fire timer while still offline -> FAILED(DISCONNECTED), partial 1024 kept!
 		h.advance(30_000)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_TimerFired{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 				TimerFired: &corev1.TimerFiredEvent{
 					TimerId: tm.GetTimerId(),
 					Kind:    tm.GetKind(),
 					Key:     tm.GetKey(),
 				},
-			},
+			}}},
 		})
 		if findDeletePartial(eff) != nil {
 			t.Fatalf("disconnect timeout must preserve partial blocks")
@@ -1028,9 +1028,9 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 		}
 		h.advance(1_000)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_TimerFired{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 				TimerFired: &corev1.TimerFiredEvent{TimerId: tm.GetTimerId(), Kind: tm.GetKind(), Key: tm.GetKey()},
-			},
+			}}},
 		})
 		dc0Retry, _ := findDispatchChunk(eff)
 		if dc0Retry == nil {
@@ -1049,7 +1049,7 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 	t.Run("executed outcome missing chunk payload fails as protocol error without reconnect wait", func(t *testing.T) {
 		h, dc0 := startAndGetChunk0(t)
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: &corev1.CommandOutcomeEvent{
 					RequestId:         dc0.GetRequestId(),
 					AttemptId:         dc0.GetAttemptId(),
@@ -1067,7 +1067,7 @@ func TestSharedFileDownloadDisconnectReconnectAndTimeout(t *testing.T) {
 						// Kind deliberately nil (missing GetSharedFileChunk payload)
 					}),
 				},
-			},
+			}}},
 		})
 		if findSFScheduleTimer(eff, corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT) != nil {
 			t.Fatalf("missing payload must not schedule reconnect timer")
@@ -1089,15 +1089,15 @@ func TestSharedFileDownloadNotFoundAndSessionExit(t *testing.T) {
 			Sha256:    sfTestHash(0x77),
 		})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-nf"},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-nf", Known: false},
-			},
+			}}},
 		})
 		dc0, _ := findDispatchChunk(eff)
 		eff = h.deliverDaemonError(dc0, "not_found", "file removed")
@@ -1116,44 +1116,44 @@ func TestSharedFileDownloadNotFoundAndSessionExit(t *testing.T) {
 		)
 		// Start f-fetch -> chunk 0 written -> chunk 1 in flight.
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-fetch"},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-fetch", Known: false},
-			},
+			}}},
 		})
 		dc0, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
 		wc0 := findWriteChunk(eff)
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-fetch", Ok: true},
-			},
+			}}},
 		})
 
 		// Start f-ver -> reaches VERIFYING phase.
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-ver"},
-			},
+			}}},
 		})
 		inspV := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: inspV.GetOpId(), SessionId: h.sessionID, FileId: "f-ver", Known: false},
-			},
+			}}},
 		})
 		dcV, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dcV, bytes.Repeat([]byte{2}, 64), 64)
 		wcV := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wcV.GetOpId(), SessionId: h.sessionID, FileId: "f-ver", Ok: true},
-			},
+			}}},
 		})
 		vc := findVerifyCommit(eff)
 
@@ -1167,9 +1167,9 @@ func TestSharedFileDownloadNotFoundAndSessionExit(t *testing.T) {
 		}
 		// f-ver finishes local commit -> becomes DOWNLOADED even though session exited!
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 				SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-ver", Ok: true},
-			},
+			}}},
 		})
 		if c := h.card("f-ver"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 			t.Fatalf("expected f-ver DOWNLOADED after local verify despite session exit, got %+v", c)
@@ -1203,19 +1203,19 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 				Sha256:    sfTestHash(0x99),
 			})
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileConfig{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileConfig{
 					SharedFileConfig: &corev1.SharedFileConfigEvent{StorageFullKind: tc.cfgFullKind},
-				},
+				}}},
 			})
 			eff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileStartDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 					SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-disk"},
-				},
+				}}},
 			})
 			insp := findInspectDisk(eff)
 			// Preflight reports only 64 bytes free for 128-byte file -> fails immediately without fetching chunks!
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileDiskInspected{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 					SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{
 						OpId:           insp.GetOpId(),
 						SessionId:      h.sessionID,
@@ -1223,7 +1223,7 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 						Known:          true,
 						AvailableBytes: 64,
 					},
-				},
+				}}},
 			})
 			if dc, _ := findDispatchChunk(eff); dc != nil {
 				t.Fatalf("must not fetch chunks when InspectDisk shows insufficient space")
@@ -1244,30 +1244,30 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 			Sha256:    sfTestHash(0x9a),
 		})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-wf"},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-wf", Known: false},
-			},
+			}}},
 		})
 		// Write chunk 0 ok, chunk 1 fails with STORAGE_FULL -> normalized to PHONE_STORAGE_FULL, partial 64 kept.
 		dc0, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
 		wc0 := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-wf", Ok: true},
-			},
+			}}},
 		})
 		dc1, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dc1, bytes.Repeat([]byte{2}, 64), 128)
 		wc1 := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{
 					OpId:      wc1.GetOpId(),
 					SessionId: h.sessionID,
@@ -1275,7 +1275,7 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 					Ok:        false,
 					ErrorKind: corev1.SharedFileIOErrorKind_SHARED_FILE_IO_ERROR_KIND_STORAGE_FULL,
 				},
-			},
+			}}},
 		})
 		if findDeletePartial(eff) != nil {
 			t.Fatalf("storage full must not delete partial blocks")
@@ -1289,15 +1289,15 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 
 		// Retry resumes from offset 64, finishes chunk 1, then fails commit with STORAGE_FULL.
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-wf"},
-			},
+			}}},
 		})
 		insp2 := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp2.GetOpId(), SessionId: h.sessionID, FileId: "f-wf", Known: false},
-			},
+			}}},
 		})
 		dc1b, req1b := findDispatchChunk(eff)
 		if dc1b == nil || req1b.GetOffset() != 64 {
@@ -1306,13 +1306,13 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 		eff = h.deliverChunkOK(dc1b, bytes.Repeat([]byte{2}, 64), 128)
 		wc1b := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc1b.GetOpId(), SessionId: h.sessionID, FileId: "f-wf", Ok: true},
-			},
+			}}},
 		})
 		vc := findVerifyCommit(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 				SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 					OpId:      vc.GetOpId(),
 					SessionId: h.sessionID,
@@ -1320,16 +1320,16 @@ func TestSharedFileDownloadDiskFullNormalization(t *testing.T) {
 					Ok:        false,
 					ErrorKind: corev1.SharedFileIOErrorKind_SHARED_FILE_IO_ERROR_KIND_STORAGE_FULL,
 				},
-			},
+			}}},
 		})
 		if findDeletePartial(eff) != nil || h.card("f-wf").GetDownloadedBytes() != 128 {
 			t.Fatalf("commit STORAGE_FULL must preserve full 128-byte partial")
 		}
 		// Retry after commit STORAGE_FULL jumps directly to VerifyAndCommit without re-fetching!
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-wf"},
-			},
+			}}},
 		})
 		if findInspectDisk(eff) != nil || findVerifyCommit(eff) == nil {
 			t.Fatalf("retry after commit STORAGE_FULL should emit VerifyAndCommit directly")
@@ -1344,46 +1344,46 @@ func TestSharedFileDownloadLocalCacheMaxBytesCap(t *testing.T) {
 		&v1.SharedFile{FileId: "f-at", Name: "at.zip", SizeBytes: 100, Sha256: sfTestHash(0xc2)},
 	)
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileConfig{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileConfig{
 			SharedFileConfig: &corev1.SharedFileConfigEvent{
 				LocalCacheMaxBytes: 100,
 				StorageFullKind:    corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_BROWSER_STORAGE_FULL,
 			},
-		},
+		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Event: &corev1.Event_SharedFileSetVisibleSession{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
 			SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
-		},
+		}}},
 	})
 
 	runFile := func(fid string, size int64) (*corev1.SharedFileVerifyAndCommitEffect, *corev1.SharedFileCompletedEffect) {
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: fid, AutoOpenIfStaying: true},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: fid, Known: false},
-			},
+			}}},
 		})
 		for off := int64(0); off < size; off += int64(block) {
 			dc, _ := findDispatchChunk(eff)
 			eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{4}, int(block)), uint64(size))
 			wc := findWriteChunk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: fid, Ok: true},
-				},
+				}}},
 			})
 		}
 		vc := findVerifyCommit(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 				SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: fid, Ok: true},
-			},
+			}}},
 		})
 		return vc, findCompleted(eff)
 	}
@@ -1413,40 +1413,40 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 	t.Run("cancel during verifying cleans up late committed file", func(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-c", Name: "doc.pdf", SizeBytes: 64, Sha256: sfTestHash(0xd1)})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-c"},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-c", Known: false},
-			},
+			}}},
 		})
 		dc, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{1}, 64), 64)
 		wc := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-c", Ok: true},
-			},
+			}}},
 		})
 		vc := findVerifyCommit(eff)
 
 		// User cancels while VerifyAndCommit is in flight.
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileCancelDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileCancelDownload{
 				SharedFileCancelDownload: &corev1.SharedFileCancelDownloadAction{SessionId: h.sessionID, FileId: "f-c"},
-			},
+			}}},
 		})
 		if findDeletePartial(eff) == nil || h.card("f-c").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_AVAILABLE {
 			t.Fatalf("expected DeletePartial and AVAILABLE after cancel")
 		}
 		// Late VerifyAndCommitResult{ok:true} triggers DeleteLocal to avoid orphan file on disk!
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 				SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-c", Ok: true},
-			},
+			}}},
 		})
 		if findDeleteLocal(eff) == nil || h.card("f-c").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_AVAILABLE {
 			t.Fatalf("expected DeleteLocal for late commit after cancel")
@@ -1462,9 +1462,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "SetVisibleSession to other session",
 				revoke: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileSetVisibleSession{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
 							SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: "s-other"},
-						},
+						}}},
 					})
 				},
 			},
@@ -1472,9 +1472,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "SessionWatch false",
 				revoke: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SessionWatch{
+						Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 							SessionWatch: &corev1.SessionWatchEvent{SessionId: h.sessionID, Watched: false},
-						},
+						}}},
 					})
 				},
 			},
@@ -1482,9 +1482,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "SyncLifecycle BACKGROUND",
 				revoke: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SyncLifecycle{
+						Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 							SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
-						},
+						}}},
 					})
 				},
 			},
@@ -1493,39 +1493,39 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 			t.Run(rc.name, func(t *testing.T) {
 				h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-ao", Name: "pic.png", SizeBytes: 64, Sha256: sfTestHash(0xe1)})
 				h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileSetVisibleSession{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
 						SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
-					},
+					}}},
 				})
 				eff := h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileStartDownload{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 						SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 							SessionId:         h.sessionID,
 							FileId:            "f-ao",
 							AutoOpenIfStaying: true,
 						},
-					},
+					}}},
 				})
 				insp := findInspectDisk(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileDiskInspected{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 						SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-ao", Known: false},
-					},
+					}}},
 				})
 				dc, _ := findDispatchChunk(eff)
 				rc.revoke(h)
 				eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{1}, 64), 64)
 				wc := findWriteChunk(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileWriteChunkResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 						SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-ao", Ok: true},
-					},
+					}}},
 				})
 				vc := findVerifyCommit(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 						SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-ao", Ok: true},
-					},
+					}}},
 				})
 				comp := findCompleted(eff)
 				if comp == nil || comp.GetAutoOpen() {
@@ -1537,33 +1537,33 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		t.Run("auto-open requires explicit visible session (unset visibleSessionID yields false)", func(t *testing.T) {
 			h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-ao-unset", Name: "pic.png", SizeBytes: 64, Sha256: sfTestHash(0xe2)})
 			eff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileStartDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 					SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 						SessionId:         h.sessionID,
 						FileId:            "f-ao-unset",
 						AutoOpenIfStaying: true,
 					},
-				},
+				}}},
 			})
 			insp := findInspectDisk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileDiskInspected{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 					SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-ao-unset", Known: false},
-				},
+				}}},
 			})
 			dc, _ := findDispatchChunk(eff)
 			eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{1}, 64), 64)
 			wc := findWriteChunk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-ao-unset", Ok: true},
-				},
+				}}},
 			})
 			vc := findVerifyCommit(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 					SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-ao-unset", Ok: true},
-				},
+				}}},
 			})
 			comp := findCompleted(eff)
 			if comp == nil || comp.GetAutoOpen() {
@@ -1576,35 +1576,35 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-del", Name: "pic.png", SizeBytes: 64, Sha256: sfTestHash(0xf1)})
 		scanOp := h.triggerScan()
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 					OpId: scanOp,
 					Entries: []*corev1.SharedFileLocalEntry{
 						{SessionId: h.sessionID, FileId: "f-del", Completed: true, BytesOnDisk: 64, ExpectedSizeBytes: 64},
 					},
 				},
-			},
+			}}},
 		})
 		if h.card("f-del").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 			t.Fatalf("expected DOWNLOADED before delete")
 		}
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDeleteLocal{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDeleteLocal{
 				SharedFileDeleteLocal: &corev1.SharedFileDeleteLocalAction{SessionId: h.sessionID, FileId: "f-del"},
-			},
+			}}},
 		})
 		if findDeleteLocal(eff) == nil || h.card("f-del").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_AVAILABLE {
 			t.Fatalf("expected DeleteLocal and AVAILABLE")
 		}
 
 		effForget := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileForgetSession{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileForgetSession{
 				SharedFileForgetSession: &corev1.SharedFileForgetSessionAction{SessionId: h.sessionID},
-			},
+			}}},
 		})
 		var gotDelSess bool
 		for _, ef := range effForget.GetEffects() {
-			if ef.GetSharedFileDeleteSession().GetSessionId() == h.sessionID {
+			if ef.GetMedia().GetSharedFileDeleteSession().GetSessionId() == h.sessionID {
 				gotDelSess = true
 			}
 		}
@@ -1613,11 +1613,11 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		}
 
 		effClear := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileClearAll{SharedFileClearAll: &corev1.SharedFileClearAllAction{}},
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileClearAll{SharedFileClearAll: &corev1.SharedFileClearAllAction{}}}},
 		})
 		var gotClear bool
 		for _, ef := range effClear.GetEffects() {
-			if ef.GetSharedFileClearAll() != nil {
+			if ef.GetMedia().GetSharedFileClearAll() != nil {
 				gotClear = true
 			}
 		}
@@ -1629,32 +1629,32 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 	t.Run("lifecycle STOP pauses active download preserving partial and revoking auto-open", func(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-stop", Name: "clip.mp4", SizeBytes: 128, Sha256: sfTestHash(0xf2)})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 					SessionId:         h.sessionID,
 					FileId:            "f-stop",
 					AutoOpenIfStaying: true,
 				},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-stop", Known: false},
-			},
+			}}},
 		})
 		dc0, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
 		wc0 := findWriteChunk(eff)
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-stop", Ok: true},
-			},
+			}}},
 		})
 		effStop := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SyncLifecycle{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
-			},
+			}}},
 		})
 		if findDeletePartial(effStop) != nil {
 			t.Fatalf("STOP must preserve partial blocks on disk")
@@ -1667,20 +1667,20 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 	t.Run("duration probed out-of-order merges onto downloaded file", func(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-dur", Name: "voice.m4a", SizeBytes: 64, Sha256: sfTestHash(0xf3)})
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDurationProbed{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDurationProbed{
 				SharedFileDurationProbed: &corev1.SharedFileDurationProbedEvent{SessionId: h.sessionID, FileId: "f-dur", DurationMs: 65_000},
-			},
+			}}},
 		})
 		scanOp := h.triggerScan()
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 					OpId: scanOp,
 					Entries: []*corev1.SharedFileLocalEntry{
 						{SessionId: h.sessionID, FileId: "f-dur", Completed: true, BytesOnDisk: 64, ExpectedSizeBytes: 64},
 					},
 				},
-			},
+			}}},
 		})
 		if c := h.card("f-dur"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED || c.GetDurationText() != "1:05" {
 			t.Fatalf("expected DOWNLOADED with merged 1:05 duration, got %+v", c)
@@ -1698,9 +1698,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "cancel during verify then restart waits for prior verify without DeleteLocal",
 				interrupt: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileCancelDownload{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileCancelDownload{
 							SharedFileCancelDownload: &corev1.SharedFileCancelDownloadAction{SessionId: h.sessionID, FileId: "f-sv"},
-						},
+						}}},
 					})
 				},
 				restartDownload: true,
@@ -1709,9 +1709,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "delete during verify then restart ignores late verify during write without DeleteLocal",
 				interrupt: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileDeleteLocal{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDeleteLocal{
 							SharedFileDeleteLocal: &corev1.SharedFileDeleteLocalAction{SessionId: h.sessionID, FileId: "f-sv"},
-						},
+						}}},
 					})
 				},
 				restartDownload: true,
@@ -1721,9 +1721,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "ForgetSession during verify without restart cleans late commit",
 				interrupt: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileForgetSession{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileForgetSession{
 							SharedFileForgetSession: &corev1.SharedFileForgetSessionAction{SessionId: h.sessionID},
-						},
+						}}},
 					})
 				},
 				restartDownload: false,
@@ -1732,7 +1732,7 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "ClearAll during verify without restart cleans late commit",
 				interrupt: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileClearAll{SharedFileClearAll: &corev1.SharedFileClearAllAction{}},
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileClearAll{SharedFileClearAll: &corev1.SharedFileClearAllAction{}}}},
 					})
 				},
 				restartDownload: false,
@@ -1741,7 +1741,7 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "ClearAll during verify then restart serializes verify without DeleteLocal",
 				interrupt: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileClearAll{SharedFileClearAll: &corev1.SharedFileClearAllAction{}},
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileClearAll{SharedFileClearAll: &corev1.SharedFileClearAllAction{}}}},
 					})
 				},
 				restartDownload: true,
@@ -1753,15 +1753,15 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-sv", Name: "doc.pdf", SizeBytes: 64, Sha256: sfTestHash(0xd9)})
 				startToVerify := func() (*corev1.SharedFileWriteChunkEffect, *corev1.SharedFileVerifyAndCommitEffect) {
 					eff := h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileStartDownload{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 							SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-sv"},
-						},
+						}}},
 					})
 					insp := findInspectDisk(eff)
 					eff = h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileDiskInspected{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 							SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-sv", Known: false},
-						},
+						}}},
 					})
 					dc, _ := findDispatchChunk(eff)
 					eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{1}, 64), 64)
@@ -1770,9 +1770,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 						return wc, nil
 					}
 					eff = h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileWriteChunkResult{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 							SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-sv", Ok: true},
-						},
+						}}},
 					})
 					return wc, findVerifyCommit(eff)
 				}
@@ -1790,14 +1790,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 
 				if !tc.restartDownload {
 					effLate := h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 							SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 								OpId:      vc1.GetOpId(),
 								SessionId: h.sessionID,
 								FileId:    "f-sv",
 								Ok:        true,
 							},
-						},
+						}}},
 					})
 					if findDeleteLocal(effLate) == nil {
 						t.Fatalf("expected DeleteLocal for orphaned late verify commit")
@@ -1813,31 +1813,31 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				if tc.lateAtWrite {
 					// Late vc1 arrives while round 2 is writing its chunk: must NOT emit DeleteLocal!
 					effLate := h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 							SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 								OpId:      vc1.GetOpId(),
 								SessionId: h.sessionID,
 								FileId:    "f-sv",
 								Ok:        true,
 							},
-						},
+						}}},
 					})
 					if findDeleteLocal(effLate) != nil {
 						t.Fatalf("stale verify must not emit DeleteLocal while round 2 is active")
 					}
 					eff := h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileWriteChunkResult{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 							SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc2.GetOpId(), SessionId: h.sessionID, FileId: "f-sv", Ok: true},
-						},
+						}}},
 					})
 					vc2 := findVerifyCommit(eff)
 					if vc2 == nil {
 						t.Fatalf("expected round-2 VerifyAndCommit after vc1 settled")
 					}
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 							SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc2.GetOpId(), SessionId: h.sessionID, FileId: "f-sv", Ok: true},
-						},
+						}}},
 					})
 					if c := h.card("f-sv"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 						t.Fatalf("expected DOWNLOADED after round 2, got %+v", c)
@@ -1851,14 +1851,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				}
 				// Now vc1 settles ok -> must NOT emit DeleteLocal, and must emit round-2 VerifyAndCommit!
 				effLate := h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 						SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 							OpId:      vc1.GetOpId(),
 							SessionId: h.sessionID,
 							FileId:    "f-sv",
 							Ok:        true,
 						},
-					},
+					}}},
 				})
 				if findDeleteLocal(effLate) != nil {
 					t.Fatalf("stale verify must not emit DeleteLocal when round 2 is waiting to verify")
@@ -1868,14 +1868,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 					t.Fatalf("expected serialized round-2 VerifyAndCommit after vc1 finished, got %+v", vc2)
 				}
 				h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 						SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 							OpId:      vc2.GetOpId(),
 							SessionId: h.sessionID,
 							FileId:    "f-sv",
 							Ok:        true,
 						},
-					},
+					}}},
 				})
 				if c := h.card("f-sv"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 					t.Fatalf("expected DOWNLOADED after serialized round-2 verify, got %+v", c)
@@ -1922,41 +1922,41 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-vp", Name: "pack.zip", SizeBytes: 64, Sha256: sfTestHash(0xda)})
 				if tc.deliverOnly {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileConfig{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileConfig{
 							SharedFileConfig: &corev1.SharedFileConfigEvent{
 								LocalCacheMaxBytes: 32,
 								StorageFullKind:    corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_BROWSER_STORAGE_FULL,
 							},
-						},
+						}}},
 					})
 				}
 				h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileSetVisibleSession{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
 						SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
-					},
+					}}},
 				})
 				eff := h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileStartDownload{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 						SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
 							SessionId:         h.sessionID,
 							FileId:            "f-vp",
 							AutoOpenIfStaying: true,
 						},
-					},
+					}}},
 				})
 				insp := findInspectDisk(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileDiskInspected{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 						SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-vp", Known: false},
-					},
+					}}},
 				})
 				dc, _ := findDispatchChunk(eff)
 				eff = h.deliverChunkOK(dc, bytes.Repeat([]byte{2}, 64), 64)
 				wc := findWriteChunk(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileWriteChunkResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 						SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-vp", Ok: true},
-					},
+					}}},
 				})
 				vc := findVerifyCommit(eff)
 				if vc == nil || vc.GetDeliverOnly() != tc.deliverOnly {
@@ -1965,15 +1965,15 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 
 				if tc.isStop {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SyncLifecycle{
+						Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 							SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
-						},
+						}}},
 					})
 				} else {
 					h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFilePauseDownload{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 							SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: h.sessionID, FileId: "f-vp"},
-						},
+						}}},
 					})
 				}
 				if c := h.card("f-vp"); c.GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADING {
@@ -1981,14 +1981,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				}
 
 				effDone := h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 						SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{
 							OpId:      vc.GetOpId(),
 							SessionId: h.sessionID,
 							FileId:    "f-vp",
 							Ok:        true,
 						},
-					},
+					}}},
 				})
 				if findDeleteLocal(effDone) != nil {
 					t.Fatalf("must not emit DeleteLocal after pause/STOP during VERIFYING")
@@ -2018,14 +2018,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 
 		// Unsolicited scan result with op_id=0 or no active scan must be ignored.
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 					OpId: 0,
 					Entries: []*corev1.SharedFileLocalEntry{
 						{SessionId: h.sessionID, FileId: "f-old", Completed: true, BytesOnDisk: 64, ExpectedSizeBytes: 64},
 					},
 				},
-			},
+			}}},
 		})
 		if h.card("f-old").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_AVAILABLE {
 			t.Fatalf("scan with op_id=0 must be ignored")
@@ -2034,14 +2034,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		// First valid scan hydrates f-old as DOWNLOADED.
 		scan1 := h.triggerScan()
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 					OpId: scan1,
 					Entries: []*corev1.SharedFileLocalEntry{
 						{SessionId: h.sessionID, FileId: "f-old", Completed: true, BytesOnDisk: 64, ExpectedSizeBytes: 64},
 					},
 				},
-			},
+			}}},
 		})
 		if h.card("f-old").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 			t.Fatalf("expected f-old DOWNLOADED after scan1")
@@ -2051,48 +2051,48 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		scan2 := h.triggerScan()
 		// Mismatched op_id is ignored without consuming scan2.
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{OpId: scan2 + 99},
-			},
+			}}},
 		})
 
 		// Complete f-mid during scan2.
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-mid"},
-			},
+			}}},
 		})
 		inspM := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: inspM.GetOpId(), SessionId: h.sessionID, FileId: "f-mid", Known: false},
-			},
+			}}},
 		})
 		dcM, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dcM, bytes.Repeat([]byte{1}, 64), 64)
 		wcM := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wcM.GetOpId(), SessionId: h.sessionID, FileId: "f-mid", Ok: true},
-			},
+			}}},
 		})
 		vcM := findVerifyCommit(eff)
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 				SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vcM.GetOpId(), SessionId: h.sessionID, FileId: "f-mid", Ok: true},
-			},
+			}}},
 		})
 
 		// Start f-act (stays DOWNLOADING).
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-act"},
-			},
+			}}},
 		})
 
 		// scan2 arrives: f-old is missing on disk, f-mid is not in snapshot, f-act has stale partial, f-badsize has wrong size (32 != 64).
 		effScan2 := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileLocalScanned{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileLocalScanned{
 				SharedFileLocalScanned: &corev1.SharedFileLocalScannedEvent{
 					OpId: scan2,
 					Entries: []*corev1.SharedFileLocalEntry{
@@ -2115,7 +2115,7 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 						},
 					},
 				},
-			},
+			}}},
 		})
 		if dl := findDeleteLocal(effScan2); dl == nil || dl.GetFileId() != "f-badsize" {
 			t.Fatalf("expected DeleteLocal for size-mismatched f-badsize, got %+v", dl)
@@ -2134,15 +2134,15 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 	t.Run("pause during chunk 0 write followed by session exit emits DeletePartial and discards late write", func(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-c0", Name: "c0.bin", SizeBytes: 128, Sha256: sfTestHash(0x41)})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-c0"},
-			},
+			}}},
 		})
 		insp := findInspectDisk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDiskInspected{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 				SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-c0", Known: false},
-			},
+			}}},
 		})
 		dc0, _ := findDispatchChunk(eff)
 		eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
@@ -2150,9 +2150,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 
 		// Pause while chunk 0 write is in flight (hasPartial is still false!).
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFilePauseDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 				SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: h.sessionID, FileId: "f-c0"},
-			},
+			}}},
 		})
 		// Session exits BEFORE wc0 returns -> MUST emit DeletePartial so no orphan .part remains!
 		effExit := h.setSessionExited()
@@ -2161,9 +2161,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		}
 		// Late WriteChunkResult arrives -> ignored, stays CLEANED.
 		effLate := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-c0", Ok: true},
-			},
+			}}},
 		})
 		if dc, _ := findDispatchChunk(effLate); dc != nil {
 			t.Fatalf("late write after session exit must not dispatch next chunk")
@@ -2176,9 +2176,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 	t.Run("reconcile skips duration-only UNSPECIFIED entry on session exit", func(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-duro", Name: "clip.mp4", SizeBytes: 64, Sha256: sfTestHash(0x42)})
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileDurationProbed{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDurationProbed{
 				SharedFileDurationProbed: &corev1.SharedFileDurationProbedEvent{SessionId: h.sessionID, FileId: "f-duro", DurationMs: 5_000},
-			},
+			}}},
 		})
 		effExit := h.setSessionExited()
 		if findDeletePartial(effExit) != nil {
@@ -2194,23 +2194,23 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		t.Run("pause then resume while old WriteChunk in flight", func(t *testing.T) {
 			h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-pr", Name: "pr.bin", SizeBytes: 128, Sha256: sfTestHash(0x43)})
 			eff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileStartDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 					SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-pr"},
-				},
+				}}},
 			})
 			insp := findInspectDisk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileDiskInspected{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 					SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-pr", Known: false},
-				},
+				}}},
 			})
 			dc0, _ := findDispatchChunk(eff)
 			eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
 			wc0 := findWriteChunk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-pr", Ok: true},
-				},
+				}}},
 			})
 			dc1, _ := findDispatchChunk(eff)
 			eff = h.deliverChunkOK(dc1, bytes.Repeat([]byte{2}, 64), 128)
@@ -2218,14 +2218,14 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 
 			// Pause then immediately resume BEFORE wc1Old settles.
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFilePauseDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 					SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: h.sessionID, FileId: "f-pr"},
-				},
+				}}},
 			})
 			effRes := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileStartDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 					SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-pr"},
-				},
+				}}},
 			})
 			insp2 := findInspectDisk(effRes)
 			if insp2 == nil || insp2.GetRequiredBytes() != 64 {
@@ -2233,18 +2233,18 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 			}
 			// Late wc1Old arrives while inspecting disk: must be ignored!
 			effLate := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc1Old.GetOpId(), SessionId: h.sessionID, FileId: "f-pr", Ok: true},
-				},
+				}}},
 			})
 			if findVerifyCommit(effLate) != nil {
 				t.Fatalf("stale WriteChunkResult after resume must be ignored")
 			}
 			// New round proceeds cleanly from offset 64 to DOWNLOADED.
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileDiskInspected{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 					SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp2.GetOpId(), SessionId: h.sessionID, FileId: "f-pr", Known: false},
-				},
+				}}},
 			})
 			dc1New, req1New := findDispatchChunk(eff)
 			if dc1New == nil || req1New.GetOffset() != 64 {
@@ -2253,15 +2253,15 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 			eff = h.deliverChunkOK(dc1New, bytes.Repeat([]byte{2}, 64), 128)
 			wc1New := findWriteChunk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc1New.GetOpId(), SessionId: h.sessionID, FileId: "f-pr", Ok: true},
-				},
+				}}},
 			})
 			vc := findVerifyCommit(eff)
 			h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 					SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-pr", Ok: true},
-				},
+				}}},
 			})
 			if h.card("f-pr").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 				t.Fatalf("expected DOWNLOADED after clean resume")
@@ -2271,32 +2271,32 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		t.Run("cancel discards late WriteChunk result", func(t *testing.T) {
 			h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-cw", Name: "cw.bin", SizeBytes: 128, Sha256: sfTestHash(0x44)})
 			eff := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileStartDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 					SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-cw"},
-				},
+				}}},
 			})
 			insp := findInspectDisk(eff)
 			eff = h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileDiskInspected{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 					SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-cw", Known: false},
-				},
+				}}},
 			})
 			dc0, _ := findDispatchChunk(eff)
 			eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
 			wc0 := findWriteChunk(eff)
 
 			effCancel := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileCancelDownload{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileCancelDownload{
 					SharedFileCancelDownload: &corev1.SharedFileCancelDownloadAction{SessionId: h.sessionID, FileId: "f-cw"},
-				},
+				}}},
 			})
 			if findDeletePartial(effCancel) == nil {
 				t.Fatalf("expected DeletePartial on cancel")
 			}
 			effLate := h.dispatch(&corev1.Event{
-				Event: &corev1.Event_SharedFileWriteChunkResult{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 					SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-cw", Ok: true},
-				},
+				}}},
 			})
 			if dc, _ := findDispatchChunk(effLate); dc != nil || findVerifyCommit(effLate) != nil {
 				t.Fatalf("late WriteChunkResult after cancel must be discarded")
@@ -2318,9 +2318,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "pause cancels reconnect timer and keeps partial",
 				act: func(h *sfHarness) *corev1.EffectBatch {
 					return h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFilePauseDownload{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 							SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: h.sessionID, FileId: "f-wr"},
-						},
+						}}},
 					})
 				},
 				wantDeletePart: false,
@@ -2330,9 +2330,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "cancel cancels reconnect timer and deletes partial",
 				act: func(h *sfHarness) *corev1.EffectBatch {
 					return h.dispatch(&corev1.Event{
-						Event: &corev1.Event_SharedFileCancelDownload{
+						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileCancelDownload{
 							SharedFileCancelDownload: &corev1.SharedFileCancelDownloadAction{SessionId: h.sessionID, FileId: "f-wr"},
-						},
+						}}},
 					})
 				},
 				wantDeletePart: true,
@@ -2352,23 +2352,23 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-wr", Name: "wr.bin", SizeBytes: 128, Sha256: sfTestHash(0x45)})
 				eff := h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileStartDownload{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 						SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-wr"},
-					},
+					}}},
 				})
 				insp := findInspectDisk(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileDiskInspected{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
 						SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{OpId: insp.GetOpId(), SessionId: h.sessionID, FileId: "f-wr", Known: false},
-					},
+					}}},
 				})
 				dc0, _ := findDispatchChunk(eff)
 				eff = h.deliverChunkOK(dc0, bytes.Repeat([]byte{1}, 64), 128)
 				wc0 := findWriteChunk(eff)
 				eff = h.dispatch(&corev1.Event{
-					Event: &corev1.Event_SharedFileWriteChunkResult{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 						SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc0.GetOpId(), SessionId: h.sessionID, FileId: "f-wr", Ok: true},
-					},
+					}}},
 				})
 				dc1, _ := findDispatchChunk(eff)
 				h.setMachineOnline(false)
@@ -2395,9 +2395,9 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 	t.Run("zero-byte file pause and resume succeeds without InspectDisk", func(t *testing.T) {
 		h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-zres", Name: "empty.txt", SizeBytes: 0, Sha256: sfTestHash(0x46)})
 		eff := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-zres"},
-			},
+			}}},
 		})
 		if findInspectDisk(eff) != nil {
 			t.Fatalf("0-byte file must skip InspectDisk")
@@ -2407,18 +2407,18 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		}
 		// Pause while chunk 0 fetch is in flight -> PAUSED.
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFilePauseDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFilePauseDownload{
 				SharedFilePauseDownload: &corev1.SharedFilePauseDownloadAction{SessionId: h.sessionID, FileId: "f-zres"},
-			},
+			}}},
 		})
 		if h.card("f-zres").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_PAUSED {
 			t.Fatalf("expected PAUSED for 0-byte file")
 		}
 		// Resume -> skips InspectDisk, fetches chunk 0, writes empty slice, verifies, completes DOWNLOADED!
 		effRes := h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileStartDownload{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
 				SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{SessionId: h.sessionID, FileId: "f-zres"},
-			},
+			}}},
 		})
 		if findInspectDisk(effRes) != nil {
 			t.Fatalf("0-byte file resume must skip InspectDisk")
@@ -2430,15 +2430,15 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 		eff = h.deliverChunkOK(dcRes, make([]byte, block), 0)
 		wc := findWriteChunk(eff)
 		eff = h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileWriteChunkResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
 				SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-zres", Ok: true},
-			},
+			}}},
 		})
 		vc := findVerifyCommit(eff)
 		h.dispatch(&corev1.Event{
-			Event: &corev1.Event_SharedFileVerifyAndCommitResult{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
 				SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-zres", Ok: true},
-			},
+			}}},
 		})
 		if h.card("f-zres").GetStatus() != corev1.SharedFileCardStatus_SHARED_FILE_CARD_STATUS_DOWNLOADED {
 			t.Fatalf("expected 0-byte file DOWNLOADED after resume")

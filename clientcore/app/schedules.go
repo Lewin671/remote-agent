@@ -7,12 +7,12 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
-	"google.golang.org/protobuf/encoding/protowire"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -72,7 +72,7 @@ func (m *Model) mergeScheduleRender(effects []*corev1.Effect) []*corev1.Effect {
 		if eff == nil {
 			continue
 		}
-		if r := eff.GetRender(); r != nil {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
 			for _, t := range extra {
 				if !slices.Contains(r.Screens, t) {
 					r.Screens = append(r.Screens, t)
@@ -81,11 +81,10 @@ func (m *Model) mergeScheduleRender(effects []*corev1.Effect) []*corev1.Effect {
 			return effects
 		}
 	}
-	return append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_Render{
-			Render: &corev1.RenderEffect{Screens: extra},
-		},
-	})
+	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
+		Render: &corev1.RenderEffect{Screens: extra},
+	}}),
+	)
 }
 
 func (c *Core) viewSchedules(screen *corev1.Screen) (*corev1.ViewModel, bool, error) {
@@ -219,14 +218,13 @@ func seenOutcomeEffects(ss *screens.ScheduleState, out schedule.SeenOutcome) []*
 				RunId:  tok.RunID,
 			})
 		}
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleSaveSeen{
-				ScheduleSaveSeen: &corev1.ScheduleSaveSeenEffect{
-					MachineId: mid,
-					Tokens:    protoToks,
-				},
+		effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleSaveSeen{
+			ScheduleSaveSeen: &corev1.ScheduleSaveSeenEffect{
+				MachineId: mid,
+				Tokens:    protoToks,
 			},
-		})
+		}}),
+		)
 	}
 	if len(out.Dismiss) > 0 {
 		refs := make([]*corev1.ScheduleNotificationRef, 0, len(out.Dismiss))
@@ -239,11 +237,10 @@ func seenOutcomeEffects(ss *screens.ScheduleState, out schedule.SeenOutcome) []*
 				NotificationSeq: d.NotificationSeq,
 			})
 		}
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleDismissNotifications{
-				ScheduleDismissNotifications: &corev1.ScheduleDismissNotificationsEffect{Runs: refs},
-			},
-		})
+		effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDismissNotifications{
+			ScheduleDismissNotifications: &corev1.ScheduleDismissNotificationsEffect{Runs: refs},
+		}}),
+		)
 	}
 	return effects
 }
@@ -338,19 +335,18 @@ func timingEndFromProto(e corev1.ScheduleTimingEnd) schedule.TimingEnd {
 }
 
 func navEffect(route corev1.ScheduleNavigateRoute, machineID, taskID, sessionID, runID string, firstSeq uint64, formKey string) *corev1.Effect {
-	return &corev1.Effect{
-		Effect: &corev1.Effect_ScheduleNavigate{
-			ScheduleNavigate: &corev1.ScheduleNavigateEffect{
-				Route:     route,
-				MachineId: machineID,
-				TaskId:    taskID,
-				SessionId: sessionID,
-				RunId:     runID,
-				FirstSeq:  firstSeq,
-				FormKey:   formKey,
-			},
+	return storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleNavigate{
+		ScheduleNavigate: &corev1.ScheduleNavigateEffect{
+			Route:     route,
+			MachineId: machineID,
+			TaskId:    taskID,
+			SessionId: sessionID,
+			RunId:     runID,
+			FirstSeq:  firstSeq,
+			FormKey:   formKey,
 		},
-	}
+	}})
+
 }
 
 func (c *Core) submitScheduleList(ctx *sync.StepContext, machineID string, rev uint64) {
@@ -421,10 +417,10 @@ func (c *Core) submitSchedTaskMutation(ctx *sync.StepContext, slotKey, mutKey, m
 func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) {
 	c.onSharedFilesSyncEvent(ev, effects)
 	c.onAttachmentsSyncEvent(ev, effects)
-	if ev.GetDirectPcProbeReceived() != nil {
+	if ev.GetTransport().GetDirectPcProbeReceived() != nil {
 		c.onConnCheckDirectProbeReceived(effects)
 	}
-	if lc := ev.GetSyncLifecycle(); lc != nil {
+	if lc := ev.GetLifecycle().GetSyncLifecycle(); lc != nil {
 		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP {
 			c.m.activeNewSessionPagingKey = ""
 			if c.m.connCheck != nil && c.m.connCheck.active {
@@ -441,7 +437,7 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) 
 			}
 		}
 	}
-	if sw := ev.GetSessionWatch(); sw != nil && sw.Watched && sw.SessionId != "" {
+	if sw := ev.GetSession().GetSessionWatch(); sw != nil && sw.Watched && sw.SessionId != "" {
 		if sess := c.m.sync.SessionEntry(sw.SessionId); sess != nil && sess.MachineID != "" {
 			c.maybeHydrateUsageCache(sess.MachineID, effects)
 		}
@@ -450,12 +446,8 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) 
 		return
 	}
 	ss := ensureSchedState(c.m.state)
-	switch k := ev.Event.(type) {
-	case *corev1.Event_SyncLifecycle:
-		if k.SyncLifecycle == nil {
-			return
-		}
-		switch k.SyncLifecycle.Kind {
+	if lc := ev.GetLifecycle().GetSyncLifecycle(); lc != nil {
+		switch lc.Kind {
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
 			if ss.Detail != nil {
 				ss.Seen.HideTask(ss.Detail.MachineID, ss.Detail.TaskID)
@@ -478,12 +470,10 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) 
 			}
 		}
 
-	case *corev1.Event_SessionWatch:
-		if k.SessionWatch == nil {
-			return
-		}
-		if k.SessionWatch.Watched {
-			out := ss.Seen.SetVisibleSession(k.SessionWatch.SessionId)
+	}
+	if sw := ev.GetSession().GetSessionWatch(); sw != nil {
+		if sw.Watched {
+			out := ss.Seen.SetVisibleSession(sw.SessionId)
 			*effects = append(*effects, seenOutcomeEffects(ss, out)...)
 			if len(ss.Machines) > 0 || len(out.SaveMachines) > 0 || len(out.Dismiss) > 0 {
 				c.m.markScheduleDirty(
@@ -605,11 +595,10 @@ func (c *Core) applyOpenedScheduleCache(ctx *sync.StepContext, ss *screens.Sched
 	snap.CacheRestored = true
 	// Re-check trust AFTER async decrypt: if machine was removed while CryptoBatch was in flight, discard plaintext and delete cache.
 	if !c.m.sync.CanUseMachineCache(opened.MachineID) {
-		*effects = append(*effects, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleDeleteCache{
-				ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: opened.MachineID},
-			},
-		})
+		*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+			ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: opened.MachineID},
+		}}),
+		)
 		c.m.markScheduleDirty(
 			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
 			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
@@ -717,16 +706,13 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 									MachineId: meta.machineID,
 									Blob:      encodeScheduleCacheBlob(sc.RequestID, sealedBytes),
 								}
-								*effects = append(*effects, &corev1.Effect{
-									Effect: &corev1.Effect_ScheduleWriteCache{ScheduleWriteCache: eff},
-								})
+								*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleWriteCache{ScheduleWriteCache: eff}}))
 							}
 						} else {
-							*effects = append(*effects, &corev1.Effect{
-								Effect: &corev1.Effect_ScheduleDeleteCache{
-									ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: meta.machineID},
-								},
-							})
+							*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+								ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: meta.machineID},
+							}}),
+							)
 						}
 					}
 				}
@@ -959,11 +945,10 @@ func (c *Core) reconcileSchedules(ctx *sync.StepContext, effects *[]*corev1.Effe
 		}
 		delete(ss.Machines, mid)
 		ss.Seen.Forget(mid)
-		*effects = append(*effects, &corev1.Effect{
-			Effect: &corev1.Effect_ScheduleDeleteCache{
-				ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: mid},
-			},
-		})
+		*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+			ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: mid},
+		}}),
+		)
 		if ss.Detail != nil && ss.Detail.MachineID == mid {
 			ss.Detail = nil
 		}
@@ -987,11 +972,10 @@ func (c *Core) reconcileSchedules(ctx *sync.StepContext, effects *[]*corev1.Effe
 		snap := ensureSchedMachine(ss, mid)
 		if !snap.SeenLoaded && !snap.SeenLoading {
 			snap.SeenLoading = true
-			*effects = append(*effects, &corev1.Effect{
-				Effect: &corev1.Effect_ScheduleLoadSeen{
-					ScheduleLoadSeen: &corev1.ScheduleLoadSeenEffect{MachineId: mid},
-				},
-			})
+			*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleLoadSeen{
+				ScheduleLoadSeen: &corev1.ScheduleLoadSeenEffect{MachineId: mid},
+			}}),
+			)
 		}
 		if !snap.CacheRestored && !snap.CacheReading {
 			if c.m.sync.CanUseMachineCache(mid) {
@@ -999,14 +983,13 @@ func (c *Core) reconcileSchedules(ctx *sync.StepContext, effects *[]*corev1.Effe
 				opID := c.m.nextScheduleCacheOpID
 				snap.CacheReading = true
 				snap.CacheReadOpID = opID
-				*effects = append(*effects, &corev1.Effect{
-					Effect: &corev1.Effect_ScheduleReadCache{
-						ScheduleReadCache: &corev1.ScheduleReadCacheEffect{
-							OpId:      opID,
-							MachineId: mid,
-						},
+				*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleReadCache{
+					ScheduleReadCache: &corev1.ScheduleReadCacheEffect{
+						OpId:      opID,
+						MachineId: mid,
 					},
-				})
+				}}),
+				)
 			} else {
 				snap.CacheRestored = true
 			}
@@ -1126,13 +1109,16 @@ func (c *Core) applyScheduleModelDefaults(form *screens.ScheduleFormState) {
 	}
 }
 
-func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*corev1.Effect, bool) {
+func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEvent) ([]*corev1.Effect, bool) {
+	if ev == nil {
+		return nil, false
+	}
 	st := c.m.state
 	ss := ensureSchedState(st)
 	var effects []*corev1.Effect
 
-	switch k := ev.Event.(type) {
-	case *corev1.Event_ScheduleCacheLoaded:
+	switch k := ev.GetEvent().(type) {
+	case *corev1.ScheduleEvent_ScheduleCacheLoaded:
 		c.m.schedActive = true
 		if k.ScheduleCacheLoaded == nil {
 			return nil, true
@@ -1146,11 +1132,10 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		if !c.m.sync.CanUseMachineCache(act.MachineId) {
 			snap.CacheReading = false
 			snap.CacheRestored = true
-			effects = append(effects, &corev1.Effect{
-				Effect: &corev1.Effect_ScheduleDeleteCache{
-					ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: act.MachineId},
-				},
-			})
+			effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+				ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: act.MachineId},
+			}}),
+			)
 			c.m.markScheduleDirty(
 				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
 				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
@@ -1205,20 +1190,19 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		)
 		return effects, true
 
-	case *corev1.Event_ScheduleCacheWritten:
+	case *corev1.ScheduleEvent_ScheduleCacheWritten:
 		if k.ScheduleCacheWritten != nil && k.ScheduleCacheWritten.MachineId != "" {
 			mid := k.ScheduleCacheWritten.MachineId
 			if !c.m.sync.CanUseMachineCache(mid) {
-				effects = append(effects, &corev1.Effect{
-					Effect: &corev1.Effect_ScheduleDeleteCache{
-						ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: mid},
-					},
-				})
+				effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleDeleteCache{
+					ScheduleDeleteCache: &corev1.ScheduleDeleteCacheEffect{MachineId: mid},
+				}}),
+				)
 			}
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleSeenLoaded:
+	case *corev1.ScheduleEvent_ScheduleSeenLoaded:
 		c.m.schedActive = true
 		if k.ScheduleSeenLoaded == nil {
 			return nil, true
@@ -1242,7 +1226,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		)
 		return effects, true
 
-	case *corev1.Event_ScheduleLocalContext:
+	case *corev1.ScheduleEvent_ScheduleLocalContext:
 		wasActive := c.m.schedActive
 		c.m.schedActive = true
 		if k.ScheduleLocalContext != nil {
@@ -1265,7 +1249,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleRefresh:
+	case *corev1.ScheduleEvent_ScheduleRefresh:
 		c.m.schedActive = true
 		if k.ScheduleRefresh != nil {
 			mid := k.ScheduleRefresh.Value
@@ -1291,7 +1275,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleSetVisibleSession:
+	case *corev1.ScheduleEvent_ScheduleSetVisibleSession:
 		c.m.schedActive = true
 		if k.ScheduleSetVisibleSession != nil {
 			out := ss.Seen.SetVisibleSession(k.ScheduleSetVisibleSession.Value)
@@ -1304,7 +1288,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleListOpen:
+	case *corev1.ScheduleEvent_ScheduleListOpen:
 		wasActive := c.m.schedActive
 		c.m.schedActive = true
 		if k.ScheduleListOpen != nil && k.ScheduleListOpen.GetValue() {
@@ -1316,7 +1300,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleSelectTask:
+	case *corev1.ScheduleEvent_ScheduleSelectTask:
 		if k.ScheduleSelectTask != nil {
 			ss.SelectedMachineID = k.ScheduleSelectTask.MachineId
 			ss.SelectedTaskID = k.ScheduleSelectTask.TaskId
@@ -1324,7 +1308,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleToggleEnded:
+	case *corev1.ScheduleEvent_ScheduleToggleEnded:
 		if k.ScheduleToggleEnded != nil {
 			if k.ScheduleToggleEnded.Value != nil {
 				ss.EndedExpanded = *k.ScheduleToggleEnded.Value
@@ -1335,7 +1319,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleMarkRead:
+	case *corev1.ScheduleEvent_ScheduleMarkRead:
 		if k.ScheduleMarkRead != nil {
 			if k.ScheduleMarkRead.AllFresh {
 				for mid, snap := range ss.Machines {
@@ -1371,7 +1355,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleMarkUnread:
+	case *corev1.ScheduleEvent_ScheduleMarkUnread:
 		if k.ScheduleMarkUnread != nil {
 			mid, tid := k.ScheduleMarkUnread.MachineId, k.ScheduleMarkUnread.TaskId
 			if t := findSchedTask(ss, mid, tid); t != nil {
@@ -1391,7 +1375,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleDetailOpen:
+	case *corev1.ScheduleEvent_ScheduleDetailOpen:
 		c.m.schedActive = true
 		if k.ScheduleDetailOpen != nil {
 			mid, tid := k.ScheduleDetailOpen.MachineId, k.ScheduleDetailOpen.TaskId
@@ -1416,7 +1400,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleDetailHide:
+	case *corev1.ScheduleEvent_ScheduleDetailHide:
 		if k.ScheduleDetailHide != nil {
 			mid, tid := k.ScheduleDetailHide.MachineId, k.ScheduleDetailHide.TaskId
 			ss.Seen.HideTask(mid, tid)
@@ -1430,7 +1414,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleDetailClose:
+	case *corev1.ScheduleEvent_ScheduleDetailClose:
 		if k.ScheduleDetailClose != nil {
 			mid, tid := k.ScheduleDetailClose.MachineId, k.ScheduleDetailClose.TaskId
 			ss.Seen.CloseTask(mid, tid)
@@ -1444,7 +1428,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleDetailShowLatestResult:
+	case *corev1.ScheduleEvent_ScheduleDetailShowLatestResult:
 		if k.ScheduleDetailShowLatestResult != nil {
 			mid, tid := k.ScheduleDetailShowLatestResult.MachineId, k.ScheduleDetailShowLatestResult.TaskId
 			if t := findSchedTask(ss, mid, tid); t != nil {
@@ -1465,7 +1449,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleDetailToggleQuietGroup:
+	case *corev1.ScheduleEvent_ScheduleDetailToggleQuietGroup:
 		if k.ScheduleDetailToggleQuietGroup != nil {
 			act := k.ScheduleDetailToggleQuietGroup
 			if ss.Detail == nil || ss.Detail.MachineID != act.MachineId || ss.Detail.TaskID != act.TaskId {
@@ -1483,7 +1467,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleDetailShowAllRuns:
+	case *corev1.ScheduleEvent_ScheduleDetailShowAllRuns:
 		if k.ScheduleDetailShowAllRuns != nil {
 			act := k.ScheduleDetailShowAllRuns
 			if ss.Detail == nil || ss.Detail.MachineID != act.MachineId || ss.Detail.TaskID != act.TaskId {
@@ -1498,7 +1482,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleDetailOpenRun:
+	case *corev1.ScheduleEvent_ScheduleDetailOpenRun:
 		if k.ScheduleDetailOpenRun != nil {
 			act := k.ScheduleDetailOpenRun
 			if t := findSchedTask(ss, act.MachineId, act.TaskId); t != nil {
@@ -1515,56 +1499,56 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleOperate:
+	case *corev1.ScheduleEvent_ScheduleOperate:
 		if k.ScheduleOperate != nil {
 			c.handleScheduleOperate(ctx, k.ScheduleOperate, &effects)
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleRename:
+	case *corev1.ScheduleEvent_ScheduleRename:
 		if k.ScheduleRename != nil {
 			c.handleScheduleRename(ctx, k.ScheduleRename)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleSetNotify:
+	case *corev1.ScheduleEvent_ScheduleSetNotify:
 		if k.ScheduleSetNotify != nil {
 			c.handleScheduleSetNotify(ctx, k.ScheduleSetNotify)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleUpdateMessage:
+	case *corev1.ScheduleEvent_ScheduleUpdateMessage:
 		if k.ScheduleUpdateMessage != nil {
 			c.handleScheduleUpdateMessage(ctx, k.ScheduleUpdateMessage)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleAbandonMutation:
+	case *corev1.ScheduleEvent_ScheduleAbandonMutation:
 		if k.ScheduleAbandonMutation != nil {
 			c.handleScheduleAbandonMutation(ctx, k.ScheduleAbandonMutation)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleRetryMutation:
+	case *corev1.ScheduleEvent_ScheduleRetryMutation:
 		if k.ScheduleRetryMutation != nil {
 			c.handleScheduleRetryMutation(ctx, k.ScheduleRetryMutation)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormOpen:
+	case *corev1.ScheduleEvent_ScheduleFormOpen:
 		c.m.schedActive = true
 		if k.ScheduleFormOpen != nil {
 			c.handleScheduleFormOpen(ctx, k.ScheduleFormOpen, &effects)
 		}
 		return effects, true
 
-	case *corev1.Event_ScheduleFormClose:
+	case *corev1.ScheduleEvent_ScheduleFormClose:
 		if k.ScheduleFormClose != nil {
 			c.handleScheduleFormClose(k.ScheduleFormClose)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSetMessage:
+	case *corev1.ScheduleEvent_ScheduleFormSetMessage:
 		if k.ScheduleFormSetMessage != nil {
 			if f := c.resolveFormByKey(k.ScheduleFormSetMessage.FormKey); f != nil {
 				f.Message = k.ScheduleFormSetMessage.Value
@@ -1574,7 +1558,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSetTitle:
+	case *corev1.ScheduleEvent_ScheduleFormSetTitle:
 		if k.ScheduleFormSetTitle != nil {
 			if f := c.resolveFormByKey(k.ScheduleFormSetTitle.FormKey); f != nil {
 				f.Title = schedule.NameInput(k.ScheduleFormSetTitle.Value)
@@ -1584,7 +1568,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSetNotify:
+	case *corev1.ScheduleEvent_ScheduleFormSetNotify:
 		if k.ScheduleFormSetNotify != nil {
 			if f := c.resolveFormByKey(k.ScheduleFormSetNotify.FormKey); f != nil {
 				f.NotifyOnFinish = k.ScheduleFormSetNotify.Value
@@ -1594,43 +1578,43 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.Event) ([]*
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSelectProject:
+	case *corev1.ScheduleEvent_ScheduleFormSelectProject:
 		if k.ScheduleFormSelectProject != nil {
 			c.handleScheduleFormSelectProject(ctx, k.ScheduleFormSelectProject)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSelectMachine:
+	case *corev1.ScheduleEvent_ScheduleFormSelectMachine:
 		if k.ScheduleFormSelectMachine != nil {
 			c.handleScheduleFormSelectMachine(ctx, k.ScheduleFormSelectMachine)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSelectAgent:
+	case *corev1.ScheduleEvent_ScheduleFormSelectAgent:
 		if k.ScheduleFormSelectAgent != nil {
 			c.handleScheduleFormSelectAgent(ctx, k.ScheduleFormSelectAgent)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSelectModel:
+	case *corev1.ScheduleEvent_ScheduleFormSelectModel:
 		if k.ScheduleFormSelectModel != nil {
 			c.handleScheduleFormSelectModel(k.ScheduleFormSelectModel)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormUpdateTiming:
+	case *corev1.ScheduleEvent_ScheduleFormUpdateTiming:
 		if k.ScheduleFormUpdateTiming != nil {
 			c.handleScheduleFormUpdateTiming(ctx, k.ScheduleFormUpdateTiming)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormSubmit:
+	case *corev1.ScheduleEvent_ScheduleFormSubmit:
 		if k.ScheduleFormSubmit != nil {
 			c.handleScheduleFormSubmit(ctx, k.ScheduleFormSubmit)
 		}
 		return nil, true
 
-	case *corev1.Event_ScheduleFormRetryModels:
+	case *corev1.ScheduleEvent_ScheduleFormRetryModels:
 		if k.ScheduleFormRetryModels != nil {
 			if f := c.resolveFormByKey(k.ScheduleFormRetryModels.FormKey); f != nil {
 				effMachine := f.MachineID

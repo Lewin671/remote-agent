@@ -9,8 +9,9 @@ import type { Remote } from "../remote";
 import { registerActiveAttachmentClearer, registerActiveSharedFileClearer } from "./security-store-v4";
 import {
   SessionWatchEventSchema,
-  type Effect,
-  type Event,
+  type MediaEffect,
+  type MediaEvent,
+  type SessionEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import { AttachmentCandidateInputSchema } from "../gen/remoteagent/core/v1/attachments_view_pb";
 import {
@@ -113,7 +114,8 @@ export function parseDraftStorageKeyToScope(key: string): DraftScope | undefined
 
 export interface HostMediaContext {
   isClosed(): boolean;
-  emit(event: Event["event"], onProcessed?: () => void): void;
+  dispatchMedia(event: MediaEvent["event"], onProcessed?: () => void): void;
+  dispatchSession(event: SessionEvent["event"], onProcessed?: () => void): void;
   ensureSecurityBootstrapped(): Promise<void>;
   viewAttachmentDraft(scope: DraftScope): AttachmentDraftViewModel;
   clearSessionCacheFor(sessionId: string): void;
@@ -154,7 +156,7 @@ export class HostMediaBridge {
     this.sharedFiles = new SharedFileExecutor({
       store: opts.sharedFileStore ?? opts.remote?.sharedFileStore ?? sharedFileStore,
       onEvent: (event) => {
-        if (!this.ctx.isClosed()) this.ctx.emit(event);
+        if (!this.ctx.isClosed()) this.ctx.dispatchMedia(event);
       },
       onDeliverOnly: opts.onDeliverLargeSharedFile,
     });
@@ -176,7 +178,7 @@ export class HostMediaBridge {
             }
           }
         }
-        this.ctx.emit(event);
+        this.ctx.dispatchMedia(event);
       },
       ensureStorageReady: () => this.ctx.ensureSecurityBootstrapped(),
       prepareImage:
@@ -199,7 +201,7 @@ export class HostMediaBridge {
     if (this.ctx.isClosed() || this.attachmentConfigured) return;
     this.attachmentConfigured = true;
     const owned = this.attachments.store.storageOwned;
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "attachmentConfig",
       value: create(AttachmentConfigEventSchema, {
         persistDrafts: owned,
@@ -213,7 +215,7 @@ export class HostMediaBridge {
   }
 
   emitSharedFileConfig(): void {
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "sharedFileConfig",
       value: create(SharedFileConfigEventSchema, {
         localCacheMaxBytes: WEB_LOCAL_CACHE_MAX_BYTES,
@@ -226,7 +228,7 @@ export class HostMediaBridge {
   private onAttachmentStorageDegraded(): void {
     if (this.ctx.isClosed() || !this.attachmentConfigured) return;
     const owned = this.attachments.store.storageOwned;
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "attachmentConfig",
       value: create(AttachmentConfigEventSchema, {
         persistDrafts: owned,
@@ -298,13 +300,13 @@ export class HostMediaBridge {
     if (this.ctx.isClosed()) return Promise.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
     return new Promise<SessionImageLoadedEffect>((resolve, reject) => {
       this.imageFetchWaiters.set(opId, { resolve, reject });
-      this.ctx.emit(ev);
+      this.ctx.dispatchMedia(ev);
     });
   }
 
   sharedFileStartDownload(sessionId: string, fileId: string, autoOpenIfStaying: boolean): void {
     if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFileStartDownload",
         value: create(SharedFileStartDownloadActionSchema, { sessionId, fileId, autoOpenIfStaying }),
       });
@@ -313,7 +315,7 @@ export class HostMediaBridge {
 
   sharedFilePauseDownload(sessionId: string, fileId: string): void {
     if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFilePauseDownload",
         value: create(SharedFilePauseDownloadActionSchema, { sessionId, fileId }),
       });
@@ -322,7 +324,7 @@ export class HostMediaBridge {
 
   sharedFileCancelDownload(sessionId: string, fileId: string): void {
     if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFileCancelDownload",
         value: create(SharedFileCancelDownloadActionSchema, { sessionId, fileId }),
       });
@@ -331,7 +333,7 @@ export class HostMediaBridge {
 
   sharedFileDeleteLocal(sessionId: string, fileId: string): void {
     if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFileDeleteLocal",
         value: create(SharedFileDeleteLocalActionSchema, { sessionId, fileId }),
       });
@@ -340,7 +342,7 @@ export class HostMediaBridge {
 
   sharedFileSetVisibleSession(sessionId: string): void {
     if (!this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFileSetVisibleSession",
         value: create(SharedFileSetVisibleSessionActionSchema, { sessionId }),
       });
@@ -349,7 +351,7 @@ export class HostMediaBridge {
 
   sharedFileForgetSession(sessionId: string): void {
     if (!this.ctx.isClosed() && sessionId) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFileForgetSession",
         value: create(SharedFileForgetSessionActionSchema, { sessionId }),
       });
@@ -358,7 +360,7 @@ export class HostMediaBridge {
 
   sharedFileClearAll(): void {
     if (!this.ctx.isClosed()) {
-      this.ctx.emit({ case: "sharedFileClearAll", value: create(SharedFileClearAllActionSchema) });
+      this.ctx.dispatchMedia({ case: "sharedFileClearAll", value: create(SharedFileClearAllActionSchema) });
     }
   }
 
@@ -369,7 +371,7 @@ export class HostMediaBridge {
 
   sharedFileDurationProbed(sessionId: string, fileId: string, durationMs: number): void {
     if (!this.ctx.isClosed() && sessionId && fileId && Number.isFinite(durationMs) && durationMs > 0) {
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "sharedFileDurationProbed",
         value: create(SharedFileDurationProbedEventSchema, {
           sessionId,
@@ -385,7 +387,7 @@ export class HostMediaBridge {
     opts: { seq?: bigint; imageIndex?: number; viewerIndex?: number },
   ): void {
     if (!sessionId) return;
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionImageViewerOpen",
       value: create(SessionImageViewerOpenActionSchema, {
         sessionId,
@@ -401,7 +403,7 @@ export class HostMediaBridge {
     opts: { delta?: number; setIndex?: boolean; index?: number },
   ): void {
     if (!sessionId) return;
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionImageViewerNavigate",
       value: create(SessionImageViewerNavigateActionSchema, {
         sessionId,
@@ -414,7 +416,7 @@ export class HostMediaBridge {
 
   sessionImageViewerClose(sessionId: string): void {
     if (!sessionId) return;
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionImageViewerClose",
       value: create(SessionImageViewerCloseActionSchema, { sessionId }),
     });
@@ -430,21 +432,21 @@ export class HostMediaBridge {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
     this.trackDraftScope(scope);
-    this.ctx.emit({ case: "draftOpen", value: create(DraftOpenActionSchema, { scope, machineId }) });
+    this.ctx.dispatchMedia({ case: "draftOpen", value: create(DraftOpenActionSchema, { scope, machineId }) });
   }
 
   draftSetText(scope: DraftScope, text: string): void {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
     this.trackDraftScope(scope);
-    this.ctx.emit({ case: "draftSetText", value: create(DraftSetTextActionSchema, { scope, text }) });
+    this.ctx.dispatchMedia({ case: "draftSetText", value: create(DraftSetTextActionSchema, { scope, text }) });
   }
 
   draftReserveSlots(scope: DraftScope, reservationId: string, imageSlots: number, fileSlots: number): void {
     if (!scope.id || !reservationId) return;
     this.ensureAttachmentConfigured();
     this.trackDraftScope(scope);
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "draftReserveSlots",
       value: create(DraftReserveSlotsActionSchema, { scope, reservationId, imageSlots, fileSlots }),
     });
@@ -453,7 +455,7 @@ export class HostMediaBridge {
   draftReleaseSlots(scope: DraftScope, reservationId: string): void {
     if (!scope.id || !reservationId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "draftReleaseSlots",
       value: create(DraftReleaseSlotsActionSchema, { scope, reservationId }),
     });
@@ -499,7 +501,7 @@ export class HostMediaBridge {
           durationMs: 0n,
         });
       });
-      this.ctx.emit({
+      this.ctx.dispatchMedia({
         case: "draftAddItems",
         value: create(DraftAddItemsActionSchema, {
           scope,
@@ -517,32 +519,32 @@ export class HostMediaBridge {
   draftRemoveItem(scope: DraftScope, itemId: string): void {
     if (!scope.id || !itemId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({ case: "draftRemoveItem", value: create(DraftRemoveItemActionSchema, { scope, itemId }) });
+    this.ctx.dispatchMedia({ case: "draftRemoveItem", value: create(DraftRemoveItemActionSchema, { scope, itemId }) });
   }
 
   draftRetryItem(scope: DraftScope, itemId: string): void {
     if (!scope.id || !itemId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({ case: "draftRetryItem", value: create(DraftRetryItemActionSchema, { scope, itemId }) });
+    this.ctx.dispatchMedia({ case: "draftRetryItem", value: create(DraftRetryItemActionSchema, { scope, itemId }) });
   }
 
   draftSetOriginal(scope: DraftScope, original: boolean): void {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({ case: "draftSetOriginal", value: create(DraftSetOriginalActionSchema, { scope, original }) });
+    this.ctx.dispatchMedia({ case: "draftSetOriginal", value: create(DraftSetOriginalActionSchema, { scope, original }) });
   }
 
   draftForgetSession(sessionId: string): void {
     if (!sessionId) return;
     this.ensureAttachmentConfigured();
     this.knownDraftScopes.delete(draftScopeKey(sessionDraftScope(sessionId)));
-    this.ctx.emit({ case: "draftForgetSession", value: create(DraftForgetSessionActionSchema, { sessionId }) });
+    this.ctx.dispatchMedia({ case: "draftForgetSession", value: create(DraftForgetSessionActionSchema, { sessionId }) });
   }
 
   draftClearAll(): void {
     this.ensureAttachmentConfigured();
     this.knownDraftScopes.clear();
-    this.ctx.emit({ case: "draftClearAll", value: create(DraftClearAllActionSchema, {}) });
+    this.ctx.dispatchMedia({ case: "draftClearAll", value: create(DraftClearAllActionSchema, {}) });
   }
 
   async draftClearAllAndWait(): Promise<void> {
@@ -554,7 +556,7 @@ export class HostMediaBridge {
   attachmentPauseUpload(scope: DraftScope, itemId: string): void {
     if (!scope.id || !itemId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "attachmentPauseUpload",
       value: create(AttachmentPauseUploadActionSchema, { scope, itemId }),
     });
@@ -563,7 +565,7 @@ export class HostMediaBridge {
   attachmentResumeUpload(scope: DraftScope, itemId: string): void {
     if (!scope.id || !itemId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "attachmentResumeUpload",
       value: create(AttachmentResumeUploadActionSchema, { scope, itemId }),
     });
@@ -572,13 +574,13 @@ export class HostMediaBridge {
   draftSendSession(sessionId: string, mode: SendMode): void {
     if (!sessionId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({ case: "draftSendSession", value: create(DraftSendSessionActionSchema, { sessionId, mode }) });
+    this.ctx.dispatchMedia({ case: "draftSendSession", value: create(DraftSendSessionActionSchema, { sessionId, mode }) });
   }
 
   draftPutBackInput(sessionId: string, requestId: string): void {
     if (!sessionId || !requestId) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "draftPutBackInput",
       value: create(DraftPutBackInputActionSchema, { sessionId, requestId }),
     });
@@ -587,13 +589,13 @@ export class HostMediaBridge {
   draftImageViewerOpen(scope: DraftScope, index: number): void {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({ case: "draftImageViewerOpen", value: create(DraftImageViewerOpenActionSchema, { scope, index }) });
+    this.ctx.dispatchMedia({ case: "draftImageViewerOpen", value: create(DraftImageViewerOpenActionSchema, { scope, index }) });
   }
 
   draftImageViewerNavigate(scope: DraftScope, opts: { delta?: number; setIndex?: boolean; index?: number }): void {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({
+    this.ctx.dispatchMedia({
       case: "draftImageViewerNavigate",
       value: create(DraftImageViewerNavigateActionSchema, {
         scope,
@@ -607,7 +609,7 @@ export class HostMediaBridge {
   draftImageViewerClose(scope: DraftScope): void {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
-    this.ctx.emit({ case: "draftImageViewerClose", value: create(DraftImageViewerCloseActionSchema, { scope }) });
+    this.ctx.dispatchMedia({ case: "draftImageViewerClose", value: create(DraftImageViewerCloseActionSchema, { scope }) });
   }
 
   appendNewSessionPrompt(projectKey: string, prompt: string): void {
@@ -629,7 +631,7 @@ export class HostMediaBridge {
 
   retrySession(sessionId: string): void {
     if (sessionId) {
-      this.ctx.emit({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });
+      this.ctx.dispatchSession({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });
     }
   }
 
@@ -639,7 +641,7 @@ export class HostMediaBridge {
     this.watchCounts.set(sessionId, prev + 1);
     if (prev === 0) {
       this.ctx.clearSessionCacheFor(sessionId);
-      this.ctx.emit({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: true }) });
+      this.ctx.dispatchSession({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: true }) });
     }
   }
 
@@ -650,7 +652,7 @@ export class HostMediaBridge {
       this.watchCounts.delete(sessionId);
       this.ctx.clearSessionCacheFor(sessionId);
       if (prev === 1) {
-        this.ctx.emit({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: false }) });
+        this.ctx.dispatchSession({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: false }) });
       }
       return;
     }
@@ -659,84 +661,84 @@ export class HostMediaBridge {
 
   sessionOpen(sessionId: string, refreshModels = false, refreshSettings = false): void {
     if (!sessionId) return;
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionOpen",
       value: create(SessionOpenActionSchema, { sessionId, refreshModels, refreshSettings }),
     });
   }
 
   sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionEditApprovalDeny",
       value: create(SessionEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }),
     });
   }
 
   sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = ""): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionResolveApproval",
       value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }),
     });
   }
 
   sessionToggleQuestionOption(sessionId: string, questionId: string, optionNum: number): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionToggleQuestionOption",
       value: create(SessionToggleQuestionOptionActionSchema, { sessionId, questionId, optionNum }),
     });
   }
 
   sessionAnswerQuestion(sessionId: string, questionId: string, optionNum = 0, optionNums: number[] = []): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionAnswerQuestion",
       value: create(SessionAnswerQuestionActionSchema, { sessionId, questionId, optionNum, optionNums }),
     });
   }
 
   sessionAnswerPlan(sessionId: string, choice: PlanChoice): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionAnswerPlan",
       value: create(SessionAnswerPlanActionSchema, { sessionId, choice }),
     });
   }
 
   sessionSimpleCommand(sessionId: string, kind: SessionSimpleCommandKind): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionSimpleCommand",
       value: create(SessionSimpleCommandActionSchema, { sessionId, kind }),
     });
   }
 
   sessionRename(sessionId: string, title: string): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionRename",
       value: create(SessionRenameActionSchema, { sessionId, title }),
     });
   }
 
   sessionSetApprovalMode(sessionId: string, mode: ApprovalMode): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionSetApprovalMode",
       value: create(SessionSetApprovalModeActionSchema, { sessionId, mode }),
     });
   }
 
   sessionSetModel(sessionId: string, model: string, effort = ""): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionSetModel",
       value: create(SessionSetModelActionSchema, { sessionId, model, effort }),
     });
   }
 
   sessionRetryCommand(sessionId: string, slotKey: string): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionRetryCommand",
       value: create(SessionRetryCommandActionSchema, { sessionId, slotKey }),
     });
   }
 
   sessionAbandonCommand(slotKey: string, sessionId: string): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionAbandonCommand",
       value: create(SessionSlotActionSchema, { slotKey, sessionId }),
     });
@@ -753,14 +755,14 @@ export class HostMediaBridge {
     sessionId: string,
     requestId: string,
   ): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: kind,
       value: create(SessionTrayItemActionSchema, { sessionId, requestId }),
     });
   }
 
   sessionTrayAll(kind: "sessionCancelAllPaused" | "sessionUndoCancel", sessionId: string): void {
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: kind,
       value: create(SessionTraySessionActionSchema, { sessionId }),
     });
@@ -768,7 +770,7 @@ export class HostMediaBridge {
 
   sessionLoadEarlier(sessionId: string): void {
     if (!sessionId) return;
-    this.ctx.emit({
+    this.ctx.dispatchSession({
       case: "sessionLoadEarlier",
       value: create(SessionRefreshHistoryActionSchema, { sessionId }),
     });
@@ -789,7 +791,8 @@ export class HostMediaBridge {
 
   // --- Media Effect Handler ---
 
-  handleEffect(val: Effect["effect"]): boolean {
+  handleEffect(media: MediaEffect): boolean {
+    const val = media.effect;
     switch (val.case) {
       case "sessionImageLoaded": {
         const res = val.value;

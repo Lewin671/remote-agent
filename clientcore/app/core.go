@@ -245,7 +245,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 
 func decorateSessionImageEffects(effects []*corev1.Effect) {
 	for _, eff := range effects {
-		img := eff.GetSessionImageLoaded()
+		img := eff.GetMedia().GetSessionImageLoaded()
 		if img == nil {
 			continue
 		}
@@ -291,7 +291,7 @@ func decorateSessionImageEffects(effects []*corev1.Effect) {
 
 func decorateTerminalStateEffects(effects []*corev1.Effect) {
 	for _, eff := range effects {
-		st := eff.GetTerminalStateChanged()
+		st := eff.GetTransport().GetTerminalStateChanged()
 		if st == nil {
 			continue
 		}
@@ -366,7 +366,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		effects = append(effects, thRes.Effects...)
 	}
 	for _, eff := range res.Effects {
-		if req := eff.GetUsageCacheRequest(); req != nil && req.DeleteCache && req.MachineId != "" {
+		if req := eff.GetStorage().GetUsageCacheRequest(); req != nil && req.DeleteCache && req.MachineId != "" {
 			c.forgetUsageMachine(req.MachineId)
 		}
 	}
@@ -571,16 +571,15 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				saveRes := c.m.sync.EndStep(savePrev, saveCtx)
 				effects = append(effects, saveRes.Effects...)
 				if sessionID != "" {
-					effects = append(effects, &corev1.Effect{
-						Effect: &corev1.Effect_Navigate{
-							Navigate: &corev1.NavigateEffect{
-								Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
-								ProjectKey: meta.projectKey,
-								SessionId:  sessionID,
-								MachineId:  sc.MachineID,
-							},
+					effects = append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
+						Navigate: &corev1.NavigateEffect{
+							Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
+							ProjectKey: meta.projectKey,
+							SessionId:  sessionID,
+							MachineId:  sc.MachineID,
 						},
-					})
+					}}),
+					)
 				}
 			} else if sc.Category == outcome.Unknown {
 				d.Frozen = true
@@ -678,11 +677,37 @@ func (c *Core) maybeAutoPageNewSession(ctx *sync.StepContext, key string, psr li
 }
 
 func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Effect {
-	var effects []*corev1.Effect
-	st := c.m.state
+	switch d := ev.GetDomain().(type) {
+	case *corev1.Event_Lifecycle:
+		return c.dispatchLifecycleUI(ctx, d.Lifecycle)
+	case *corev1.Event_Navigation:
+		return c.dispatchNavigationUI(ctx, d.Navigation)
+	case *corev1.Event_Session:
+		return c.dispatchSessionUI(ctx, d.Session)
+	case *corev1.Event_Media:
+		return c.dispatchMediaUI(ctx, d.Media)
+	case *corev1.Event_Schedules:
+		effs, _ := c.dispatchSchedulesUI(ctx, d.Schedules)
+		return effs
+	case *corev1.Event_Settings:
+		return c.dispatchSettingsDomainUI(ctx, d.Settings)
+	case *corev1.Event_Transport:
+		return c.dispatchTransportUI(ctx, d.Transport)
+	case *corev1.Event_Security:
+		effs, _ := c.dispatchSecurityUI(ctx, d.Security)
+		return effs
+	default:
+		return nil
+	}
+}
 
-	switch k := ev.Event.(type) {
-	case *corev1.Event_LocaleChanged:
+func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEvent) []*corev1.Effect {
+	if ev == nil {
+		return nil
+	}
+	st := c.m.state
+	switch k := ev.GetEvent().(type) {
+	case *corev1.LifecycleEvent_LocaleChanged:
 		if k.LocaleChanged == nil {
 			return nil
 		}
@@ -699,8 +724,64 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 		if c.m.sec != nil {
 			c.m.sec.dirty.markAll()
 		}
+		return nil
 
-	case *corev1.Event_HomeSetScope:
+	case *corev1.LifecycleEvent_ResolveNotificationTap:
+		return c.handleResolveNotificationTap(ctx, k.ResolveNotificationTap)
+
+	case *corev1.LifecycleEvent_TimerFired:
+		if k.TimerFired != nil &&
+			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+			k.TimerFired.Key == exitPushUnregisterTimerKey {
+			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
+				return c.handleExitPushUnregisterTimeout(ctx)
+			}
+			return nil
+		}
+		return c.handleSessionTimerFired(ctx, c.m.ensureSessionStore(), k.TimerFired)
+	}
+	return nil
+}
+
+func (c *Core) dispatchMediaUI(ctx *sync.StepContext, ev *corev1.MediaEvent) []*corev1.Effect {
+	if ev == nil {
+		return nil
+	}
+	if eff, ok := c.dispatchAttachmentEvent(ctx, ev); ok {
+		return eff
+	}
+	return c.dispatchSharedFileEvent(ctx, ev)
+}
+
+func (c *Core) dispatchSettingsDomainUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) []*corev1.Effect {
+	if ev == nil {
+		return nil
+	}
+	if eff, ok := c.dispatchSettingsUI(ctx, ev); ok {
+		return eff
+	}
+	return c.dispatchUsageUI(ctx, ev)
+}
+
+func (c *Core) dispatchTransportUI(ctx *sync.StepContext, ev *corev1.TransportEvent) []*corev1.Effect {
+	if ev == nil {
+		return nil
+	}
+	if k, ok := ev.GetEvent().(*corev1.TransportEvent_TerminalHistory); ok {
+		return c.handleTerminalHistoryEvent(ctx, k.TerminalHistory)
+	}
+	return nil
+}
+
+func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.NavigationEvent) []*corev1.Effect {
+	if ev == nil {
+		return nil
+	}
+	var effects []*corev1.Effect
+	st := c.m.state
+
+	switch k := ev.GetEvent().(type) {
+	case *corev1.NavigationEvent_HomeSetScope:
 		if k.HomeSetScope == nil {
 			return nil
 		}
@@ -714,18 +795,17 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 		tok := lists.EncodeScope(target, c.m.sync.ScopeHMACKey())
 		if tok != "" {
 			st.RememberedScopeToken = tok
-			effects = append(effects, &corev1.Effect{
-				Effect: &corev1.Effect_SaveHomeScope{
-					SaveHomeScope: &corev1.SaveHomeScopeEffect{
-						ScopeKey:   target.Key,
-						ScopeToken: tok,
-					},
+			effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_SaveHomeScope{
+				SaveHomeScope: &corev1.SaveHomeScopeEffect{
+					ScopeKey:   target.Key,
+					ScopeToken: tok,
 				},
-			})
+			}}),
+			)
 		}
 		ctx.Dirty.Add(true, false, false)
 
-	case *corev1.Event_HomeSetFilter:
+	case *corev1.NavigationEvent_HomeSetFilter:
 		if k.HomeSetFilter == nil {
 			return nil
 		}
@@ -737,46 +817,46 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 		}
 		ctx.Dirty.Add(true, false, false)
 
-	case *corev1.Event_HomeLoadMoreEnded:
+	case *corev1.NavigationEvent_HomeLoadMoreEnded:
 		c.m.sync.RequestMoreSessions(ctx)
 
-	case *corev1.Event_HomeRetryLoad:
+	case *corev1.NavigationEvent_HomeRetryLoad:
 		c.m.sync.RequestMoreSessions(ctx)
 
-	case *corev1.Event_HomeSelectSession:
+	case *corev1.NavigationEvent_HomeSelectSession:
 		if k.HomeSelectSession != nil {
 			st.HomeSelectedSessionID = k.HomeSelectSession.SessionId
 			ctx.Dirty.Add(true, false, false)
 		}
 
-	case *corev1.Event_HomeResolveApproval:
+	case *corev1.NavigationEvent_HomeResolveApproval:
 		if eff := c.handleHomeResolveApproval(ctx, k.HomeResolveApproval); len(eff) > 0 {
 			effects = append(effects, eff...)
 		}
 
-	case *corev1.Event_HomeEditApprovalDeny:
+	case *corev1.NavigationEvent_HomeEditApprovalDeny:
 		c.handleHomeEditApprovalDeny(ctx, k.HomeEditApprovalDeny)
 
-	case *corev1.Event_HomeAnswerQuestion:
+	case *corev1.NavigationEvent_HomeAnswerQuestion:
 		if eff := c.handleHomeAnswerQuestion(ctx, k.HomeAnswerQuestion); len(eff) > 0 {
 			effects = append(effects, eff...)
 		}
 
-	case *corev1.Event_HomeRetryAttention:
+	case *corev1.NavigationEvent_HomeRetryAttention:
 		if eff := c.handleHomeRetryAttention(ctx, k.HomeRetryAttention); len(eff) > 0 {
 			effects = append(effects, eff...)
 		}
 
-	case *corev1.Event_HomeAbandonAttention:
+	case *corev1.NavigationEvent_HomeAbandonAttention:
 		c.handleHomeAbandonAttention(ctx, k.HomeAbandonAttention)
 
-	case *corev1.Event_ProjectSetSearch:
+	case *corev1.NavigationEvent_ProjectSetSearch:
 		if k.ProjectSetSearch != nil {
 			st.ProjectSearch = k.ProjectSetSearch.Query
 			ctx.Dirty.Add(false, true, false)
 		}
 
-	case *corev1.Event_ProjectTogglePin:
+	case *corev1.NavigationEvent_ProjectTogglePin:
 		if k.ProjectTogglePin != nil && k.ProjectTogglePin.ProjectKey != "" {
 			key := k.ProjectTogglePin.ProjectKey
 			kind := lists.PrefsOpPin
@@ -787,7 +867,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(true, true, false)
 		}
 
-	case *corev1.Event_ProjectToggleHide:
+	case *corev1.NavigationEvent_ProjectToggleHide:
 		if k.ProjectToggleHide != nil && k.ProjectToggleHide.ProjectKey != "" {
 			key := k.ProjectToggleHide.ProjectKey
 			kind := lists.PrefsOpHide
@@ -798,7 +878,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(true, true, false)
 		}
 
-	case *corev1.Event_ProjectAdd:
+	case *corev1.NavigationEvent_ProjectAdd:
 		if k.ProjectAdd != nil && k.ProjectAdd.Path != "" {
 			var machID string
 			var forNewTask bool
@@ -844,23 +924,22 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 				if d.Config.MachineID != "" {
 					c.m.maybeFetchMachineConfig(ctx, d.Config.MachineID, d.Config.Agent)
 				}
-				effects = append(effects, &corev1.Effect{
-					Effect: &corev1.Effect_Navigate{
-						Navigate: &corev1.NavigateEffect{
-							Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_PROJECT,
-							ProjectKey: k.ProjectAdd.Path,
-							MachineId:  machID,
-						},
+				effects = append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
+					Navigate: &corev1.NavigateEffect{
+						Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_PROJECT,
+						ProjectKey: k.ProjectAdd.Path,
+						MachineId:  machID,
 					},
-				})
+				}}),
+				)
 			}
 			ctx.Dirty.Add(true, true, true)
 		}
 
-	case *corev1.Event_ProjectLoadMoreEnded:
+	case *corev1.NavigationEvent_ProjectLoadMoreEnded:
 		c.m.sync.RequestMoreSessions(ctx)
 
-	case *corev1.Event_ProjectOpenDirPicker:
+	case *corev1.NavigationEvent_ProjectOpenDirPicker:
 		if k.ProjectOpenDirPicker != nil && k.ProjectOpenDirPicker.PickerKey != "" {
 			pickerKey := k.ProjectOpenDirPicker.PickerKey
 			dp := st.EnsureDirPicker(pickerKey)
@@ -888,7 +967,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, true, true)
 		}
 
-	case *corev1.Event_ProjectDirNavigate:
+	case *corev1.NavigationEvent_ProjectDirNavigate:
 		if k.ProjectDirNavigate != nil && k.ProjectDirNavigate.PickerKey != "" {
 			pickerKey := k.ProjectDirNavigate.PickerKey
 			dp := st.EnsureDirPicker(pickerKey)
@@ -905,7 +984,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, true, true)
 		}
 
-	case *corev1.Event_ProjectCloseDirPicker:
+	case *corev1.NavigationEvent_ProjectCloseDirPicker:
 		if k.ProjectCloseDirPicker != nil && k.ProjectCloseDirPicker.PickerKey != "" {
 			if st.DirPickers != nil {
 				delete(st.DirPickers, k.ProjectCloseDirPicker.PickerKey)
@@ -913,7 +992,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, true, true)
 		}
 
-	case *corev1.Event_NewSessionOpen:
+	case *corev1.NavigationEvent_NewSessionOpen:
 		if k.NewSessionOpen != nil {
 			if k.NewSessionOpen.ProjectKey != "" {
 				st.StandaloneProjectKey = k.NewSessionOpen.ProjectKey
@@ -940,16 +1019,13 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, false, true)
 		}
 
-	case *corev1.Event_NewSessionClose:
+	case *corev1.NavigationEvent_NewSessionClose:
 		if k.NewSessionClose != nil && k.NewSessionClose.ProjectKey != "" &&
 			k.NewSessionClose.ProjectKey == c.m.activeNewSessionPagingKey {
 			c.m.activeNewSessionPagingKey = ""
 		}
 
-	case *corev1.Event_ResolveNotificationTap:
-		effects = append(effects, c.handleResolveNotificationTap(ctx, k.ResolveNotificationTap)...)
-
-	case *corev1.Event_NewSessionSelectProject:
+	case *corev1.NavigationEvent_NewSessionSelectProject:
 		if k.NewSessionSelectProject != nil && k.NewSessionSelectProject.ProjectKey != "" {
 			st.StandaloneProjectKey = k.NewSessionSelectProject.ProjectKey
 			d := c.m.ensureDraft(st.StandaloneProjectKey)
@@ -962,7 +1038,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, false, true)
 		}
 
-	case *corev1.Event_NewSessionSelectMachine:
+	case *corev1.NavigationEvent_NewSessionSelectMachine:
 		if k.NewSessionSelectMachine != nil {
 			key := c.m.activeNewSessionKey("")
 			if d := c.m.ensureDraft(key); d != nil {
@@ -994,7 +1070,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			}
 		}
 
-	case *corev1.Event_NewSessionSelectAgent:
+	case *corev1.NavigationEvent_NewSessionSelectAgent:
 		if k.NewSessionSelectAgent != nil {
 			key := c.m.activeNewSessionKey("")
 			if d := c.m.ensureDraft(key); d != nil {
@@ -1014,7 +1090,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			}
 		}
 
-	case *corev1.Event_NewSessionSelectModel:
+	case *corev1.NavigationEvent_NewSessionSelectModel:
 		if k.NewSessionSelectModel != nil {
 			key := c.m.activeNewSessionKey("")
 			if d := c.m.ensureDraft(key); d != nil {
@@ -1039,7 +1115,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			}
 		}
 
-	case *corev1.Event_NewSessionRetryModels:
+	case *corev1.NavigationEvent_NewSessionRetryModels:
 		key := ""
 		if k.NewSessionRetryModels != nil {
 			key = k.NewSessionRetryModels.ProjectKey
@@ -1055,7 +1131,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, false, true)
 		}
 
-	case *corev1.Event_NewSessionRetrySaveConfig:
+	case *corev1.NavigationEvent_NewSessionRetrySaveConfig:
 		key := ""
 		if k.NewSessionRetrySaveConfig != nil {
 			key = k.NewSessionRetrySaveConfig.ProjectKey
@@ -1067,7 +1143,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			ctx.Dirty.Add(false, false, true)
 		}
 
-	case *corev1.Event_NewSessionSubmit:
+	case *corev1.NavigationEvent_NewSessionSubmit:
 		if k.NewSessionSubmit != nil {
 			key := c.m.activeNewSessionKey(k.NewSessionSubmit.ProjectKey)
 			if d := c.m.ensureDraft(key); d != nil {
@@ -1130,7 +1206,7 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 			}
 		}
 
-	case *corev1.Event_NewSessionAbandonStart:
+	case *corev1.NavigationEvent_NewSessionAbandonStart:
 		key := ""
 		if k.NewSessionAbandonStart != nil {
 			key = k.NewSessionAbandonStart.ProjectKey
@@ -1150,20 +1226,6 @@ func (c *Core) dispatchUI(ctx *sync.StepContext, ev *corev1.Event) []*corev1.Eff
 		}
 		ctx.Dirty.Add(false, false, true)
 
-	case *corev1.Event_TerminalHistory:
-		effects = append(effects, c.handleTerminalHistoryEvent(ctx, k.TerminalHistory)...)
-
-	default:
-		if secEffects, handled := c.dispatchSecurityUI(ctx, ev); handled {
-			effects = append(effects, secEffects...)
-			break
-		}
-		effects = append(effects, c.dispatchSettingsUI(ctx, ev)...)
-		effects = append(effects, c.dispatchSessionUI(ctx, ev)...)
-		effects = append(effects, c.dispatchUsageUI(ctx, ev)...)
-		if schedEffects, handled := c.dispatchSchedulesUI(ctx, ev); handled {
-			effects = append(effects, schedEffects...)
-		}
 	}
 
 	return effects

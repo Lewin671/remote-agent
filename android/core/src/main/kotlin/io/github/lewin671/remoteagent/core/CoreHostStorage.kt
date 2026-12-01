@@ -304,21 +304,21 @@ sealed interface CoreHostStorageOps {
 
     fun setHomeScope(scopeKey: String) = host.dispatchAction {
         host.homeEndedLimit = CORE_ENDED_PAGE
-        host.sendOnWorker { setHomeSetScope(HomeSetScopeAction.newBuilder().setScopeKey(scopeKey)) }
+        host.sendOnWorker { setNavigation(NavigationEvent.newBuilder().setHomeSetScope(HomeSetScopeAction.newBuilder().setScopeKey(scopeKey))) }
     }
 
     fun setHomeFilter(query: String) =
-        host.send { setHomeSetFilter(HomeSetFilterAction.newBuilder().setQuery(query)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setHomeSetFilter(HomeSetFilterAction.newBuilder().setQuery(query))) }
 
     fun loadMoreHomeEnded(step: Int = CORE_ENDED_PAGE) = host.dispatchAction {
         host.homeEndedLimit += step
-        host.sendOnWorker { setHomeLoadMoreEnded(HomeLoadMoreEndedAction.newBuilder().setStep(step)) }
+        host.sendOnWorker { setNavigation(NavigationEvent.newBuilder().setHomeLoadMoreEnded(HomeLoadMoreEndedAction.newBuilder().setStep(step))) }
     }
 
-    fun retryHomeLoad() = host.send { setHomeRetryLoad(HomeRetryLoadAction.getDefaultInstance()) }
+    fun retryHomeLoad() = host.send { setNavigation(NavigationEvent.newBuilder().setHomeRetryLoad(HomeRetryLoadAction.getDefaultInstance())) }
 
     fun selectHomeSession(sessionId: String) =
-        host.send { setHomeSelectSession(HomeSelectSessionAction.newBuilder().setSessionId(sessionId)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setHomeSelectSession(HomeSelectSessionAction.newBuilder().setSessionId(sessionId))) }
 
     fun homeResolveApproval(
         sessionId: String,
@@ -327,48 +327,48 @@ sealed interface CoreHostStorageOps {
         always: Boolean = false,
         denyReason: String = "",
     ) = host.send {
-        setHomeResolveApproval(
+        setNavigation(NavigationEvent.newBuilder().setHomeResolveApproval(
             HomeResolveApprovalAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
                 .setAllow(allow)
                 .setAlways(always)
                 .setDenyReason(denyReason),
-        )
+        ))
     }
 
     fun homeEditApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {
-        setHomeEditApprovalDeny(
+        setNavigation(NavigationEvent.newBuilder().setHomeEditApprovalDeny(
             HomeEditApprovalDenyAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
                 .setDenyingOpen(denyingOpen),
-        )
+        ))
     }
 
     fun homeAnswerQuestion(sessionId: String, questionId: String, optionNum: Int) = host.send {
-        setHomeAnswerQuestion(
+        setNavigation(NavigationEvent.newBuilder().setHomeAnswerQuestion(
             HomeAnswerQuestionAction.newBuilder()
                 .setSessionId(sessionId)
                 .setQuestionId(questionId)
                 .setOptionNum(optionNum),
-        )
+        ))
     }
 
     fun homeRetryAttention(sessionId: String, itemId: String) = host.send {
-        setHomeRetryAttention(
+        setNavigation(NavigationEvent.newBuilder().setHomeRetryAttention(
             HomeRetryAttentionAction.newBuilder()
                 .setSessionId(sessionId)
                 .setItemId(itemId),
-        )
+        ))
     }
 
     fun homeAbandonAttention(sessionId: String, itemId: String) = host.send {
-        setHomeAbandonAttention(
+        setNavigation(NavigationEvent.newBuilder().setHomeAbandonAttention(
             HomeAbandonAttentionAction.newBuilder()
                 .setSessionId(sessionId)
                 .setItemId(itemId),
-        )
+        ))
     }
 
     fun openManageProjects(machineId: String = "") = host.dispatchAction {
@@ -377,95 +377,95 @@ sealed interface CoreHostStorageOps {
     }
 
     fun setProjectSearch(query: String) =
-        host.send { setProjectSetSearch(ProjectSetSearchAction.newBuilder().setQuery(query)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setProjectSetSearch(ProjectSetSearchAction.newBuilder().setQuery(query))) }
 
     fun toggleProjectPin(key: String) =
-        host.send { setProjectTogglePin(ProjectKeyAction.newBuilder().setProjectKey(key)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setProjectTogglePin(ProjectKeyAction.newBuilder().setProjectKey(key))) }
 
     fun toggleProjectHide(key: String) =
-        host.send { setProjectToggleHide(ProjectKeyAction.newBuilder().setProjectKey(key)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setProjectToggleHide(ProjectKeyAction.newBuilder().setProjectKey(key))) }
 
     fun addProject(path: String, pickerKey: String = "") = host.dispatchAction {
         host.newSessionProjectKey = path
         host.sendOnWorker {
             val b = ProjectAddAction.newBuilder().setPath(path)
             if (pickerKey.isNotEmpty()) b.setPickerKey(pickerKey)
-            setProjectAdd(b)
+            setNavigation(NavigationEvent.newBuilder().setProjectAdd(b))
         }
     }
 
     fun openDirPicker(pickerKey: String, machineId: String = "", path: String = "", forNewTask: Boolean = false) {
         require(pickerKey.isNotEmpty()) { "pickerKey must not be empty" }
         host.send {
-            setProjectOpenDirPicker(
+            setNavigation(NavigationEvent.newBuilder().setProjectOpenDirPicker(
                 DirPickerOpenAction.newBuilder()
                     .setPickerKey(pickerKey)
                     .setMachineId(machineId)
                     .setPath(path)
                     .setForNewTask(forNewTask),
-            )
+            ))
         }
     }
 
     fun navigateDirPicker(pickerKey: String, machineId: String = "", path: String = "") {
         require(pickerKey.isNotEmpty()) { "pickerKey must not be empty" }
         host.send {
-            setProjectDirNavigate(
+            setNavigation(NavigationEvent.newBuilder().setProjectDirNavigate(
                 DirNavigateAction.newBuilder()
                     .setPickerKey(pickerKey)
                     .setMachineId(machineId)
                     .setPath(path),
-            )
+            ))
         }
     }
 
     fun closeDirPicker(pickerKey: String) {
         require(pickerKey.isNotEmpty()) { "pickerKey must not be empty" }
-        host.send { setProjectCloseDirPicker(DirPickerCloseAction.newBuilder().setPickerKey(pickerKey)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setProjectCloseDirPicker(DirPickerCloseAction.newBuilder().setPickerKey(pickerKey))) }
     }
 
     fun openNewSession(projectKey: String) = host.dispatchAction {
         if (projectKey.isNotEmpty()) host.newSessionProjectKey = projectKey
-        host.sendOnWorker { setNewSessionOpen(NewSessionOpenAction.newBuilder().setProjectKey(projectKey)) }
+        host.sendOnWorker { setNavigation(NavigationEvent.newBuilder().setNewSessionOpen(NewSessionOpenAction.newBuilder().setProjectKey(projectKey))) }
     }
 
     fun closeNewSession(projectKey: String) =
-        host.send { setNewSessionClose(NewSessionCloseAction.newBuilder().setProjectKey(projectKey)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionClose(NewSessionCloseAction.newBuilder().setProjectKey(projectKey))) }
 
     fun selectNewSessionProject(projectKey: String) = host.dispatchAction {
         if (projectKey.isNotEmpty()) host.newSessionProjectKey = projectKey
-        host.sendOnWorker { setNewSessionSelectProject(NewSessionSelectProjectAction.newBuilder().setProjectKey(projectKey)) }
+        host.sendOnWorker { setNavigation(NavigationEvent.newBuilder().setNewSessionSelectProject(NewSessionSelectProjectAction.newBuilder().setProjectKey(projectKey))) }
     }
 
     fun selectNewSessionMachine(machineId: String) =
-        host.send { setNewSessionSelectMachine(NewSessionSelectMachineAction.newBuilder().setMachineId(machineId)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionSelectMachine(NewSessionSelectMachineAction.newBuilder().setMachineId(machineId))) }
 
     fun selectNewSessionAgent(agent: Agent) =
-        host.send { setNewSessionSelectAgent(NewSessionSelectAgentAction.newBuilder().setAgent(agent)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionSelectAgent(NewSessionSelectAgentAction.newBuilder().setAgent(agent))) }
 
     fun selectNewSessionModel(model: String, effort: String, standardContext: Boolean? = null, mode: ApprovalMode? = null) = host.send {
         val b = NewSessionSelectModelAction.newBuilder().setModel(model).setEffort(effort)
         standardContext?.let { b.setStandardContext(it) }
         mode?.let { b.setMode(it) }
-        setNewSessionSelectModel(b)
+        setNavigation(NavigationEvent.newBuilder().setNewSessionSelectModel(b))
     }
 
     fun retryNewSessionModels(projectKey: String = "") =
-        host.send { setNewSessionRetryModels(NewSessionProjectAction.newBuilder().setProjectKey(projectKey)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionRetryModels(NewSessionProjectAction.newBuilder().setProjectKey(projectKey))) }
 
     fun retryNewSessionSaveConfig(projectKey: String = "") =
-        host.send { setNewSessionRetrySaveConfig(NewSessionProjectAction.newBuilder().setProjectKey(projectKey)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionRetrySaveConfig(NewSessionProjectAction.newBuilder().setProjectKey(projectKey))) }
 
     fun submitNewSession(projectKey: String = "", autoModeSupported: Boolean = false) = host.send {
-        setNewSessionSubmit(
+        setNavigation(NavigationEvent.newBuilder().setNewSessionSubmit(
             NewSessionSubmitAction.newBuilder()
                 .setProjectKey(projectKey)
                 .setAutoModeSupported(autoModeSupported),
-        )
+        ))
     }
 
     fun abandonNewSessionStart(projectKey: String = "") =
-        host.send { setNewSessionAbandonStart(NewSessionProjectAction.newBuilder().setProjectKey(projectKey)) }
+        host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionAbandonStart(NewSessionProjectAction.newBuilder().setProjectKey(projectKey))) }
 
     // --- Settings, Client Preferences, Quota, Usage & Schedule Actions ---
 
@@ -483,7 +483,7 @@ sealed interface CoreHostStorageOps {
     }
 
     fun renameClient(deviceId: String, name: String) =
-        host.send { setUpdateClientName(UpdateClientNameEvent.newBuilder().setDeviceId(deviceId).setName(name)) }
+        host.send { setSettings(SettingsEvent.newBuilder().setUpdateClientName(UpdateClientNameEvent.newBuilder().setDeviceId(deviceId).setName(name))) }
 
     fun openQuota(machineId: String = "", filterAgent: Agent = Agent.AGENT_UNSPECIFIED) = host.dispatchAction {
         host.quotaMachineId = machineId
@@ -510,23 +510,23 @@ sealed interface CoreHostStorageOps {
         notifyScheduled?.let { b.setNotifyScheduled(it) }
         showContent?.let { b.setShowContent(it) }
         errorDetail?.let { b.setErrorDetail(it) }
-        setSetNotificationPref(b)
+        setSettings(SettingsEvent.newBuilder().setSetNotificationPref(b))
     }
 
     fun setAppearancePref(theme: ThemePreference) = host.send {
-        setSetAppearancePref(SetAppearancePrefEvent.newBuilder().setTheme(theme))
+        setSettings(SettingsEvent.newBuilder().setSetAppearancePref(SetAppearancePrefEvent.newBuilder().setTheme(theme)))
     }
 
     fun reportClientUpdateState(event: ClientUpdateStateEvent) = host.send {
-        setClientUpdateState(event)
+        setSettings(SettingsEvent.newBuilder().setClientUpdateState(event))
     }
 
     fun checkForUpdates() = host.send {
-        setCheckForUpdates(CheckForUpdatesEvent.getDefaultInstance())
+        setSettings(SettingsEvent.newBuilder().setCheckForUpdates(CheckForUpdatesEvent.getDefaultInstance()))
     }
 
     fun deliverUsageCacheWritten(machineId: String) = host.send {
-        setUsageCacheWritten(UsageCacheWrittenEvent.newBuilder().setMachineId(machineId))
+        setSettings(SettingsEvent.newBuilder().setUsageCacheWritten(UsageCacheWrittenEvent.newBuilder().setMachineId(machineId)))
     }
 
     fun hydrateUsageCache(machineId: String) {
@@ -536,12 +536,12 @@ sealed interface CoreHostStorageOps {
     fun deliverUsageCacheLoadedRaw(machineId: String, preset: UsageRangePreset, rawSnapshot: ByteArray) {
         if (machineId.isEmpty() || rawSnapshot.isEmpty() || host.closed.get()) return
         host.send {
-            setUsageCacheLoaded(
+            setSettings(SettingsEvent.newBuilder().setUsageCacheLoaded(
                 UsageCacheLoadedEvent.newBuilder()
                     .setMachineId(machineId)
                     .setPreset(preset)
                     .setRawSnapshot(ByteString.copyFrom(rawSnapshot)),
-            )
+            ))
         }
     }
 
@@ -569,7 +569,7 @@ sealed interface CoreHostStorageOps {
         host.usageCustomStartMs = params.customStartMs
         host.usageCustomEndMs = params.customEndMs
         host.sendOnWorker {
-            setUsageScreenOpen(
+            setSettings(SettingsEvent.newBuilder().setUsageScreenOpen(
                 UsageScreenOpenEvent.newBuilder()
                     .setMachineId(machineId)
                     .setPreset(params.preset)
@@ -582,7 +582,7 @@ sealed interface CoreHostStorageOps {
                     .setApplyFocus(applyFocus)
                     .setFocusAgent(focusAgent)
                     .setFocusModel(focusModel),
-            )
+            ))
         }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_USAGE)
     }
@@ -590,49 +590,49 @@ sealed interface CoreHostStorageOps {
     fun selectUsageSort(machineId: String, sortBy: UsageSortColumn) {
         if (machineId.isEmpty()) return
         host.send {
-            setUsageScreenSelectSort(UsageScreenSelectSortEvent.newBuilder().setMachineId(machineId).setSortBy(sortBy))
+            setSettings(SettingsEvent.newBuilder().setUsageScreenSelectSort(UsageScreenSelectSortEvent.newBuilder().setMachineId(machineId).setSortBy(sortBy)))
         }
     }
 
     fun selectUsageSeries(machineId: String, seriesKey: String, toggle: Boolean = true) {
         if (machineId.isEmpty()) return
         host.send {
-            setUsageScreenSelectSeries(
+            setSettings(SettingsEvent.newBuilder().setUsageScreenSelectSeries(
                 UsageScreenSelectSeriesEvent.newBuilder()
                     .setMachineId(machineId)
                     .setSeriesKey(seriesKey)
                     .setToggle(toggle),
-            )
+            ))
         }
     }
 
     fun scrubUsage(machineId: String, bucketIndex: Int, clear: Boolean = false) {
         if (machineId.isEmpty()) return
         host.send {
-            setUsageScreenScrub(
+            setSettings(SettingsEvent.newBuilder().setUsageScreenScrub(
                 UsageScreenScrubEvent.newBuilder()
                     .setMachineId(machineId)
                     .setBucketIndex(bucketIndex)
                     .setClear(clear),
-            )
+            ))
         }
     }
 
     fun retryUsageScreen(machineId: String) {
         if (machineId.isEmpty()) return
-        host.send { setUsageScreenRetry(UsageScreenRetryEvent.newBuilder().setMachineId(machineId)) }
+        host.send { setSettings(SettingsEvent.newBuilder().setUsageScreenRetry(UsageScreenRetryEvent.newBuilder().setMachineId(machineId))) }
     }
 
     fun resolveNotificationTap(sessionId: String, scheduleSeq: Long = 0L) = host.send {
-        setResolveNotificationTap(
+        setLifecycle(LifecycleEvent.newBuilder().setResolveNotificationTap(
             ResolveNotificationTapAction.newBuilder()
                 .setSessionId(sessionId)
                 .setScheduleSeq(scheduleSeq),
-        )
+        ))
     }
 
     fun deliverScheduleCacheWritten(machineId: String) = host.send {
-        setScheduleCacheWritten(ScheduleCacheWrittenEvent.newBuilder().setMachineId(machineId))
+        setSchedules(ScheduleEvent.newBuilder().setScheduleCacheWritten(ScheduleCacheWrittenEvent.newBuilder().setMachineId(machineId)))
     }
 
     fun deliverScheduleCacheLoaded(
@@ -642,14 +642,14 @@ sealed interface CoreHostStorageOps {
         rawBlob: ByteArray = ByteArray(0),
         error: String = "",
     ) = host.send {
-        setScheduleCacheLoaded(
+        setSchedules(ScheduleEvent.newBuilder().setScheduleCacheLoaded(
             ScheduleCacheLoadedEvent.newBuilder()
                 .setOpId(opId)
                 .setMachineId(machineId)
                 .setResultJson(ByteString.copyFrom(resultJson))
                 .setRawBlob(ByteString.copyFrom(rawBlob))
                 .setError(error),
-        )
+        ))
     }
 
     fun deliverScheduleSeenLoaded(
@@ -658,43 +658,46 @@ sealed interface CoreHostStorageOps {
         found: Boolean = false,
         error: String = "",
     ) = host.send {
-        setScheduleSeenLoaded(
+        setSchedules(ScheduleEvent.newBuilder().setScheduleSeenLoaded(
             ScheduleSeenLoadedEvent.newBuilder()
                 .setMachineId(machineId)
                 .addAllTokens(tokens)
                 .setFound(found)
                 .setError(error),
-        )
+        ))
     }
 
     fun refreshSchedules(machineId: String = "") = host.send {
-        setScheduleRefresh(ScheduleStringAction.newBuilder().setValue(machineId))
+        setSchedules(ScheduleEvent.newBuilder().setScheduleRefresh(ScheduleStringAction.newBuilder().setValue(machineId)))
     }
 
     fun setScheduleVisibleSession(sessionId: String) = host.send {
-        setScheduleSetVisibleSession(ScheduleStringAction.newBuilder().setValue(sessionId))
+        setSchedules(ScheduleEvent.newBuilder().setScheduleSetVisibleSession(ScheduleStringAction.newBuilder().setValue(sessionId)))
     }
 
     fun openScheduleList(open: Boolean? = null) = host.send {
         val b = ScheduleBoolAction.newBuilder()
         open?.let { b.setValue(it) }
-        setScheduleListOpen(b)
+        setSchedules(ScheduleEvent.newBuilder().setScheduleListOpen(b))
     }
 
     fun selectScheduleTask(machineId: String, taskId: String) = host.dispatchAction {
         host.scheduleDetailMachineId = machineId
         host.scheduleDetailTaskId = taskId
         host.sendOnWorker {
-            setScheduleSelectTask(ScheduleTaskRef.newBuilder().setMachineId(machineId).setTaskId(taskId))
+            setSchedules(ScheduleEvent.newBuilder().setScheduleSelectTask(ScheduleTaskRef.newBuilder().setMachineId(machineId).setTaskId(taskId)))
         }
     }
 
     fun sendEvent(block: CoreEvent.Builder.() -> Unit) = host.send(block)
 
+    fun sendSchedules(block: ScheduleEvent.Builder.() -> Unit) =
+        host.send { setSchedules(ScheduleEvent.newBuilder().apply(block)) }
+
     fun openScheduleDetail(machineId: String, taskId: String) = host.dispatchAction {
         host.scheduleDetailMachineId = machineId
         host.scheduleDetailTaskId = taskId
-        host.sendOnWorker { setScheduleDetailOpen(ScheduleTaskRef.newBuilder().setMachineId(machineId).setTaskId(taskId)) }
+        host.sendOnWorker { setSchedules(ScheduleEvent.newBuilder().setScheduleDetailOpen(ScheduleTaskRef.newBuilder().setMachineId(machineId).setTaskId(taskId))) }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_SCHEDULE_DETAIL)
     }
 
@@ -707,7 +710,7 @@ sealed interface CoreHostStorageOps {
         localTimezone: String = host.zone().id,
     ) = host.dispatchAction {
         host.sendOnWorker {
-            setScheduleFormOpen(
+            setSchedules(ScheduleEvent.newBuilder().setScheduleFormOpen(
                 ScheduleFormOpenAction.newBuilder()
                     .setMode(mode)
                     .setMachineId(machineId)
@@ -715,32 +718,32 @@ sealed interface CoreHostStorageOps {
                     .setSessionId(sessionId)
                     .setProjectKey(projectKey)
                     .setLocalTimezone(localTimezone),
-            )
+            ))
         }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_SCHEDULE_FORM)
     }
 }
 
-internal fun CoreHost.handleStorageEffect(effect: Effect): Boolean {
+internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
     when (effect.effectCase) {
-        Effect.EffectCase.CACHE_READ -> onCacheRead(effect.cacheRead)
-        Effect.EffectCase.CACHE_WRITE -> onCacheWrite(effect.cacheWrite)
-        Effect.EffectCase.CACHE_DELETE -> onCacheDelete(effect.cacheDelete)
-        Effect.EffectCase.SAVE_HOME_SCOPE -> onSaveHomeScope(effect.saveHomeScope)
-        Effect.EffectCase.RENAME_CLIENT -> {
+        StorageEffect.EffectCase.CACHE_READ -> onCacheRead(effect.cacheRead)
+        StorageEffect.EffectCase.CACHE_WRITE -> onCacheWrite(effect.cacheWrite)
+        StorageEffect.EffectCase.CACHE_DELETE -> onCacheDelete(effect.cacheDelete)
+        StorageEffect.EffectCase.SAVE_HOME_SCOPE -> onSaveHomeScope(effect.saveHomeScope)
+        StorageEffect.EffectCase.RENAME_CLIENT -> {
             _renameClientEvents.tryEmit(effect.renameClient)
             onRenameClient(effect.renameClient)
         }
-        Effect.EffectCase.CHECK_UPDATES -> onCheckUpdates(effect.checkUpdates)
-        Effect.EffectCase.PERSIST_CLIENT_PREFS -> onPersistClientPrefs(effect.persistClientPrefs)
-        Effect.EffectCase.SCHEDULE_READ_CACHE -> onScheduleReadCache(effect.scheduleReadCache)
-        Effect.EffectCase.SCHEDULE_WRITE_CACHE -> onScheduleWriteCache(effect.scheduleWriteCache)
-        Effect.EffectCase.SCHEDULE_DELETE_CACHE -> onScheduleDeleteCache(effect.scheduleDeleteCache)
-        Effect.EffectCase.SCHEDULE_LOAD_SEEN -> onScheduleLoadSeen(effect.scheduleLoadSeen)
-        Effect.EffectCase.SCHEDULE_SAVE_SEEN -> onScheduleSaveSeen(effect.scheduleSaveSeen)
-        Effect.EffectCase.SCHEDULE_DISMISS_NOTIFICATIONS ->
+        StorageEffect.EffectCase.CHECK_UPDATES -> onCheckUpdates(effect.checkUpdates)
+        StorageEffect.EffectCase.PERSIST_CLIENT_PREFS -> onPersistClientPrefs(effect.persistClientPrefs)
+        StorageEffect.EffectCase.SCHEDULE_READ_CACHE -> onScheduleReadCache(effect.scheduleReadCache)
+        StorageEffect.EffectCase.SCHEDULE_WRITE_CACHE -> onScheduleWriteCache(effect.scheduleWriteCache)
+        StorageEffect.EffectCase.SCHEDULE_DELETE_CACHE -> onScheduleDeleteCache(effect.scheduleDeleteCache)
+        StorageEffect.EffectCase.SCHEDULE_LOAD_SEEN -> onScheduleLoadSeen(effect.scheduleLoadSeen)
+        StorageEffect.EffectCase.SCHEDULE_SAVE_SEEN -> onScheduleSaveSeen(effect.scheduleSaveSeen)
+        StorageEffect.EffectCase.SCHEDULE_DISMISS_NOTIFICATIONS ->
             onScheduleDismissNotifications(effect.scheduleDismissNotifications)
-        Effect.EffectCase.SCHEDULE_NAVIGATE -> {
+        StorageEffect.EffectCase.SCHEDULE_NAVIGATE -> {
             val nav = effect.scheduleNavigate
             if (nav.route == ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_DETAIL &&
                 nav.machineId.isNotEmpty() && nav.taskId.isNotEmpty()
@@ -750,10 +753,10 @@ internal fun CoreHost.handleStorageEffect(effect: Effect): Boolean {
             }
             _scheduleNavigationEvents.trySend(nav)
         }
-        Effect.EffectCase.USAGE_CACHE_WRITE -> onUsageCacheWrite(effect.usageCacheWrite)
-        Effect.EffectCase.USAGE_CACHE_REQUEST -> onUsageCacheRequest(effect.usageCacheRequest)
-        Effect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> onSyncPushSubscription()
-        else -> return false
+        StorageEffect.EffectCase.USAGE_CACHE_WRITE -> onUsageCacheWrite(effect.usageCacheWrite)
+        StorageEffect.EffectCase.USAGE_CACHE_REQUEST -> onUsageCacheRequest(effect.usageCacheRequest)
+        StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> onSyncPushSubscription()
+        StorageEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true
 }

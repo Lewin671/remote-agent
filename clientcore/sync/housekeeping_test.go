@@ -21,10 +21,10 @@ func TestPruneUntrustedCaches(t *testing.T) {
 
 	var schedDel, usageDel []string
 	for _, eff := range ctx.Raw {
-		if sd := eff.GetScheduleDeleteCache(); sd != nil {
+		if sd := eff.GetStorage().GetScheduleDeleteCache(); sd != nil {
 			schedDel = append(schedDel, sd.MachineId)
 		}
-		if uc := eff.GetUsageCacheRequest(); uc != nil && uc.DeleteCache {
+		if uc := eff.GetStorage().GetUsageCacheRequest(); uc != nil && uc.DeleteCache {
 			usageDel = append(usageDel, uc.MachineId)
 		}
 	}
@@ -49,10 +49,10 @@ func TestPruneUntrustedCaches(t *testing.T) {
 	schedDel = nil
 	usageDel = nil
 	for _, eff := range ctx3.Raw {
-		if sd := eff.GetScheduleDeleteCache(); sd != nil {
+		if sd := eff.GetStorage().GetScheduleDeleteCache(); sd != nil {
 			schedDel = append(schedDel, sd.MachineId)
 		}
-		if uc := eff.GetUsageCacheRequest(); uc != nil && uc.DeleteCache {
+		if uc := eff.GetStorage().GetUsageCacheRequest(); uc != nil && uc.DeleteCache {
 			usageDel = append(usageDel, uc.MachineId)
 		}
 	}
@@ -66,35 +66,35 @@ func TestMaybeDescribeSelfGuards(t *testing.T) {
 	// Complete workflow bootstrap so HasWorkflowBootstrapped() is true.
 	eng.HandleEvent(&corev1.Event{
 		NowMs: 1_000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				InlineCrypto:      true,
 				DeviceId:          "self-1",
 				Platform:          "web",
 				DeviceDescription: "Safari on macOS",
 			},
-		},
+		}}},
 	})
 	_, res := eng.HandleEvent(&corev1.Event{
 		NowMs: 1_010,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	var storageOp uint64
 	for _, eff := range res.Effects {
-		if st := eff.GetSecurityStorage(); st != nil {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
 			storageOp = st.OpId
 		}
 	}
 	eng.HandleEvent(&corev1.Event{
 		NowMs: 1_020,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: storageOp},
-		},
+		}}},
 	})
 
 	eng.running = true
@@ -129,7 +129,7 @@ func TestMaybeDescribeSelfGuards(t *testing.T) {
 	}
 	// Internal action result must not leak a SecurityWorkflowResultEffect to the shell.
 	for _, eff := range ctx2.Raw {
-		if wr := eff.GetSecurityWorkflowResult(); wr != nil {
+		if wr := eff.GetSecurity().GetSecurityWorkflowResult(); wr != nil {
 			t.Fatalf("internal self-describe must not leak SecurityWorkflowResultEffect: %+v", wr)
 		}
 	}
@@ -165,7 +165,7 @@ func TestPruneUntrustedCachesEmptyTrustedMapPrunesAll(t *testing.T) {
 	eng.pruneUntrustedCaches(ctx)
 	var schedDel []string
 	for _, eff := range ctx.Raw {
-		if sd := eff.GetScheduleDeleteCache(); sd != nil {
+		if sd := eff.GetStorage().GetScheduleDeleteCache(); sd != nil {
 			schedDel = append(schedDel, sd.MachineId)
 		}
 	}

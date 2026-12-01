@@ -559,13 +559,13 @@ function installDemoDirectHost(
     }
     host.dispatch(
       create(CoreEventSchema, {
-        event: {
+        domain: { case: "security", value: { event: {
           case: "seedDemoWorld",
           value: create(SeedDemoWorldEventSchema, {
             clearDirectReports: true,
             directReports,
           }),
-        },
+        } } },
       }),
     );
   };

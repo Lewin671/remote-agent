@@ -30,7 +30,7 @@ sealed interface CoreHostMediaOps {
         if (cachedEnvelope != null && cachedEnvelope.isNotEmpty()) {
             b.setCachedEnvelope(ByteString.copyFrom(cachedEnvelope))
         }
-        host.dispatch(CoreEvent.newBuilder().setSessionFetchImage(b).build())
+        host.dispatch(CoreEvent.newBuilder().setMedia(MediaEvent.newBuilder().setSessionFetchImage(b)).build())
         return try {
             deferred.await()
         } finally {
@@ -43,94 +43,94 @@ sealed interface CoreHostMediaOps {
         storageFullKind: SharedFileFailureKind = SharedFileFailureKind.SHARED_FILE_FAILURE_KIND_PHONE_STORAGE_FULL,
         scanLocal: Boolean = true,
     ) = host.send {
-        setSharedFileConfig(
+        setMedia(MediaEvent.newBuilder().setSharedFileConfig(
             SharedFileConfigEvent.newBuilder()
                 .setLocalCacheMaxBytes(localCacheMaxBytes)
                 .setStorageFullKind(storageFullKind)
                 .setScanLocal(scanLocal),
-        )
+        ))
     }
 
     fun deliverSharedFileLocalScanned(event: SharedFileLocalScannedEvent) =
-        host.send { setSharedFileLocalScanned(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setSharedFileLocalScanned(event)) }
 
     fun startSharedFileDownload(sessionId: String, fileId: String, autoOpenIfStaying: Boolean = true) = host.send {
-        setSharedFileStartDownload(
+        setMedia(MediaEvent.newBuilder().setSharedFileStartDownload(
             SharedFileStartDownloadAction.newBuilder()
                 .setSessionId(sessionId)
                 .setFileId(fileId)
                 .setAutoOpenIfStaying(autoOpenIfStaying),
-        )
+        ))
     }
 
     fun pauseSharedFileDownload(sessionId: String, fileId: String) = host.send {
-        setSharedFilePauseDownload(
+        setMedia(MediaEvent.newBuilder().setSharedFilePauseDownload(
             SharedFilePauseDownloadAction.newBuilder()
                 .setSessionId(sessionId)
                 .setFileId(fileId),
-        )
+        ))
     }
 
     fun cancelSharedFileDownload(sessionId: String, fileId: String) = host.send {
-        setSharedFileCancelDownload(
+        setMedia(MediaEvent.newBuilder().setSharedFileCancelDownload(
             SharedFileCancelDownloadAction.newBuilder()
                 .setSessionId(sessionId)
                 .setFileId(fileId),
-        )
+        ))
     }
 
     fun deleteSharedFileLocal(sessionId: String, fileId: String) = host.send {
-        setSharedFileDeleteLocal(
+        setMedia(MediaEvent.newBuilder().setSharedFileDeleteLocal(
             SharedFileDeleteLocalAction.newBuilder()
                 .setSessionId(sessionId)
                 .setFileId(fileId),
-        )
+        ))
     }
 
     fun setSharedFileVisibleSession(sessionId: String) = host.send {
-        setSharedFileSetVisibleSession(SharedFileSetVisibleSessionAction.newBuilder().setSessionId(sessionId))
+        setMedia(MediaEvent.newBuilder().setSharedFileSetVisibleSession(SharedFileSetVisibleSessionAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun forgetSharedFileSession(sessionId: String) = host.send {
-        setSharedFileForgetSession(SharedFileForgetSessionAction.newBuilder().setSessionId(sessionId))
+        setMedia(MediaEvent.newBuilder().setSharedFileForgetSession(SharedFileForgetSessionAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun clearAllSharedFiles() =
-        host.send { setSharedFileClearAll(SharedFileClearAllAction.getDefaultInstance()) }
+        host.send { setMedia(MediaEvent.newBuilder().setSharedFileClearAll(SharedFileClearAllAction.getDefaultInstance())) }
 
     suspend fun clearAllSharedFilesAndWait() {
         host.dispatchAndWait(
             CoreEvent.newBuilder()
-                .setSharedFileClearAll(SharedFileClearAllAction.getDefaultInstance())
+                .setMedia(MediaEvent.newBuilder().setSharedFileClearAll(SharedFileClearAllAction.getDefaultInstance()))
                 .build(),
         )
     }
 
     fun reportSharedFileDurationProbed(sessionId: String, fileId: String, durationMs: Long) = host.send {
-        setSharedFileDurationProbed(
+        setMedia(MediaEvent.newBuilder().setSharedFileDurationProbed(
             SharedFileDurationProbedEvent.newBuilder()
                 .setSessionId(sessionId)
                 .setFileId(fileId)
                 .setDurationMs(durationMs),
-        )
+        ))
     }
 
     fun reportSharedFileLocalMissing(sessionId: String, fileId: String) = host.send {
-        setSharedFileLocalMissing(
+        setMedia(MediaEvent.newBuilder().setSharedFileLocalMissing(
             SharedFileLocalMissingEvent.newBuilder()
                 .setSessionId(sessionId)
                 .setFileId(fileId),
-        )
+        ))
     }
 
     fun deliverSharedFileDiskInspected(event: SharedFileDiskInspectedEvent) =
-        host.send { setSharedFileDiskInspected(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setSharedFileDiskInspected(event)) }
 
     fun deliverSharedFileWriteChunkResult(event: SharedFileWriteChunkResultEvent) =
-        host.send { setSharedFileWriteChunkResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setSharedFileWriteChunkResult(event)) }
 
     fun deliverSharedFileVerifyAndCommitResult(event: SharedFileVerifyAndCommitResultEvent) =
-        host.send { setSharedFileVerifyAndCommitResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setSharedFileVerifyAndCommitResult(event)) }
 
     // --- Attachment Upload, Draft Tray & Outbox Actions ---
 
@@ -141,216 +141,216 @@ sealed interface CoreHostMediaOps {
         maxChunkBytes: Int = 0,
         hasPersistedPreparedImages: Boolean = true,
     ) = host.send {
-        setAttachmentConfig(
+        setMedia(MediaEvent.newBuilder().setAttachmentConfig(
             AttachmentConfigEvent.newBuilder()
                 .setPersistDrafts(persistDrafts)
                 .setPersistOutbox(persistOutbox)
                 .setScanStorage(scanStorage)
                 .setMaxChunkBytes(maxChunkBytes)
                 .setHasPersistedPreparedImages(hasPersistedPreparedImages),
-        )
+        ))
     }
 
     fun deliverDraftStorageListed(event: DraftStorageListedEvent) =
-        host.send { setDraftStorageListed(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setDraftStorageListed(event)) }
 
     fun deliverDraftStorageReadResult(event: DraftStorageReadResultEvent) =
-        host.send { setDraftStorageReadResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setDraftStorageReadResult(event)) }
 
     fun deliverDraftStorageWriteResult(event: DraftStorageWriteResultEvent) =
-        host.send { setDraftStorageWriteResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setDraftStorageWriteResult(event)) }
 
     fun openDraft(scope: DraftScope, machineId: String = "") = host.send {
-        setDraftOpen(DraftOpenAction.newBuilder().setScope(scope).setMachineId(machineId))
+        setMedia(MediaEvent.newBuilder().setDraftOpen(DraftOpenAction.newBuilder().setScope(scope).setMachineId(machineId)))
     }
 
     fun setDraftText(scope: DraftScope, text: String) = host.send {
-        setDraftSetText(DraftSetTextAction.newBuilder().setScope(scope).setText(text))
+        setMedia(MediaEvent.newBuilder().setDraftSetText(DraftSetTextAction.newBuilder().setScope(scope).setText(text)))
     }
 
     fun reserveDraftSlots(scope: DraftScope, reservationId: String, imageSlots: Int, fileSlots: Int) = host.send {
-        setDraftReserveSlots(
+        setMedia(MediaEvent.newBuilder().setDraftReserveSlots(
             DraftReserveSlotsAction.newBuilder()
                 .setScope(scope)
                 .setReservationId(reservationId)
                 .setImageSlots(imageSlots)
                 .setFileSlots(fileSlots),
-        )
+        ))
     }
 
     fun releaseDraftSlots(scope: DraftScope, reservationId: String) = host.send {
-        setDraftReleaseSlots(DraftReleaseSlotsAction.newBuilder().setScope(scope).setReservationId(reservationId))
+        setMedia(MediaEvent.newBuilder().setDraftReleaseSlots(DraftReleaseSlotsAction.newBuilder().setScope(scope).setReservationId(reservationId)))
     }
 
     fun addDraftItems(scope: DraftScope, items: List<DraftPickedItem>, reservationId: String = "") = host.send {
-        setDraftAddItems(
+        setMedia(MediaEvent.newBuilder().setDraftAddItems(
             DraftAddItemsAction.newBuilder()
                 .setScope(scope)
                 .setReservationId(reservationId)
                 .addAllItems(items),
-        )
+        ))
     }
 
     fun removeDraftItem(scope: DraftScope, itemId: String) = host.send {
-        setDraftRemoveItem(DraftRemoveItemAction.newBuilder().setScope(scope).setItemId(itemId))
+        setMedia(MediaEvent.newBuilder().setDraftRemoveItem(DraftRemoveItemAction.newBuilder().setScope(scope).setItemId(itemId)))
     }
 
     fun retryDraftItem(scope: DraftScope, itemId: String) = host.send {
-        setDraftRetryItem(DraftRetryItemAction.newBuilder().setScope(scope).setItemId(itemId))
+        setMedia(MediaEvent.newBuilder().setDraftRetryItem(DraftRetryItemAction.newBuilder().setScope(scope).setItemId(itemId)))
     }
 
     fun setDraftOriginal(scope: DraftScope, original: Boolean) = host.send {
-        setDraftSetOriginal(DraftSetOriginalAction.newBuilder().setScope(scope).setOriginal(original))
+        setMedia(MediaEvent.newBuilder().setDraftSetOriginal(DraftSetOriginalAction.newBuilder().setScope(scope).setOriginal(original)))
     }
 
     fun forgetDraftSession(sessionId: String) = host.send {
-        setDraftForgetSession(DraftForgetSessionAction.newBuilder().setSessionId(sessionId))
+        setMedia(MediaEvent.newBuilder().setDraftForgetSession(DraftForgetSessionAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun clearAllDrafts() = host.send {
-        setDraftClearAll(DraftClearAllAction.getDefaultInstance())
+        setMedia(MediaEvent.newBuilder().setDraftClearAll(DraftClearAllAction.getDefaultInstance()))
     }
 
     fun dismissDraftNotice(scope: DraftScope) = host.send {
-        setDraftDismissNotice(DraftDismissNoticeAction.newBuilder().setScope(scope))
+        setMedia(MediaEvent.newBuilder().setDraftDismissNotice(DraftDismissNoticeAction.newBuilder().setScope(scope)))
     }
 
     fun pauseAttachmentUpload(scope: DraftScope, itemId: String) = host.send {
-        setAttachmentPauseUpload(AttachmentPauseUploadAction.newBuilder().setScope(scope).setItemId(itemId))
+        setMedia(MediaEvent.newBuilder().setAttachmentPauseUpload(AttachmentPauseUploadAction.newBuilder().setScope(scope).setItemId(itemId)))
     }
 
     fun resumeAttachmentUpload(scope: DraftScope, itemId: String) = host.send {
-        setAttachmentResumeUpload(AttachmentResumeUploadAction.newBuilder().setScope(scope).setItemId(itemId))
+        setMedia(MediaEvent.newBuilder().setAttachmentResumeUpload(AttachmentResumeUploadAction.newBuilder().setScope(scope).setItemId(itemId)))
     }
 
     fun deliverAttachmentPrepareImageResult(event: AttachmentPrepareImageResultEvent) =
-        host.send { setAttachmentPrepareImageResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setAttachmentPrepareImageResult(event)) }
 
     fun deliverAttachmentHashFileResult(event: AttachmentHashFileResultEvent) =
-        host.send { setAttachmentHashFileResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setAttachmentHashFileResult(event)) }
 
     fun deliverAttachmentReadChunkResult(event: AttachmentReadChunkResultEvent) =
-        host.send { setAttachmentReadChunkResult(event) }
+        host.send { setMedia(MediaEvent.newBuilder().setAttachmentReadChunkResult(event)) }
 
     fun sendDraftSession(sessionId: String, mode: SendMode = SendMode.SEND_MODE_STEER) = host.send {
-        setDraftSendSession(DraftSendSessionAction.newBuilder().setSessionId(sessionId).setMode(mode))
+        setMedia(MediaEvent.newBuilder().setDraftSendSession(DraftSendSessionAction.newBuilder().setSessionId(sessionId).setMode(mode)))
     }
 
     fun putBackDraftInput(sessionId: String, requestId: String) = host.send {
-        setDraftPutBackInput(DraftPutBackInputAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setMedia(MediaEvent.newBuilder().setDraftPutBackInput(DraftPutBackInputAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun openDraftImageViewer(scope: DraftScope, index: Int) = host.send {
-        setDraftImageViewerOpen(DraftImageViewerOpenAction.newBuilder().setScope(scope).setIndex(index))
+        setMedia(MediaEvent.newBuilder().setDraftImageViewerOpen(DraftImageViewerOpenAction.newBuilder().setScope(scope).setIndex(index)))
     }
 
     fun navigateDraftImageViewer(scope: DraftScope, delta: Int = 0, setIndex: Boolean = false, index: Int = 0) = host.send {
-        setDraftImageViewerNavigate(
+        setMedia(MediaEvent.newBuilder().setDraftImageViewerNavigate(
             DraftImageViewerNavigateAction.newBuilder()
                 .setScope(scope)
                 .setDelta(delta)
                 .setSetIndex(setIndex)
                 .setIndex(index),
-        )
+        ))
     }
 
     fun closeDraftImageViewer(scope: DraftScope) = host.send {
-        setDraftImageViewerClose(DraftImageViewerCloseAction.newBuilder().setScope(scope))
+        setMedia(MediaEvent.newBuilder().setDraftImageViewerClose(DraftImageViewerCloseAction.newBuilder().setScope(scope)))
     }
 
     // --- Session Screen & Image Viewer Actions ---
 
     fun retrySessionLoad(sessionId: String) =
-        host.send { setSessionRetryLoad(SessionRetryLoadAction.newBuilder().setSessionId(sessionId)) }
+        host.send { setSession(SessionEvent.newBuilder().setSessionRetryLoad(SessionRetryLoadAction.newBuilder().setSessionId(sessionId))) }
 
     fun openSessionImageViewer(sessionId: String, seq: Long = 0L, imageIndex: Int = 0, viewerIndex: Int = 0) = host.send {
-        setSessionImageViewerOpen(
+        setSession(SessionEvent.newBuilder().setSessionImageViewerOpen(
             SessionImageViewerOpenAction.newBuilder()
                 .setSessionId(sessionId)
                 .setSeq(seq)
                 .setImageIndex(imageIndex)
                 .setViewerIndex(viewerIndex),
-        )
+        ))
     }
 
     fun navigateSessionImageViewer(sessionId: String, delta: Int = 0, setIndex: Boolean = false, index: Int = 0) = host.send {
-        setSessionImageViewerNavigate(
+        setSession(SessionEvent.newBuilder().setSessionImageViewerNavigate(
             SessionImageViewerNavigateAction.newBuilder()
                 .setSessionId(sessionId)
                 .setDelta(delta)
                 .setSetIndex(setIndex)
                 .setIndex(index),
-        )
+        ))
     }
 
     fun closeSessionImageViewer(sessionId: String) =
-        host.send { setSessionImageViewerClose(SessionImageViewerCloseAction.newBuilder().setSessionId(sessionId)) }
+        host.send { setSession(SessionEvent.newBuilder().setSessionImageViewerClose(SessionImageViewerCloseAction.newBuilder().setSessionId(sessionId))) }
 
     fun openSession(sessionId: String, refreshModels: Boolean = false, refreshSettings: Boolean = false) = host.send {
-        setSessionOpen(
+        setSession(SessionEvent.newBuilder().setSessionOpen(
             SessionOpenAction.newBuilder()
                 .setSessionId(sessionId)
                 .setRefreshModels(refreshModels)
                 .setRefreshSettings(refreshSettings),
-        )
+        ))
     }
 
     fun abandonSessionCommand(sessionId: String, slotKey: String) = host.send {
-        setSessionAbandonCommand(SessionSlotAction.newBuilder().setSessionId(sessionId).setSlotKey(slotKey))
+        setSession(SessionEvent.newBuilder().setSessionAbandonCommand(SessionSlotAction.newBuilder().setSessionId(sessionId).setSlotKey(slotKey)))
     }
 
     fun cancelTrayItem(sessionId: String, requestId: String) = host.send {
-        setSessionCancelTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setSession(SessionEvent.newBuilder().setSessionCancelTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun ignoreTrayItem(sessionId: String, requestId: String) = host.send {
-        setSessionIgnoreTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setSession(SessionEvent.newBuilder().setSessionIgnoreTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun promoteTrayItem(sessionId: String, requestId: String) = host.send {
-        setSessionPromoteTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setSession(SessionEvent.newBuilder().setSessionPromoteTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun restoreTrayItem(sessionId: String, requestId: String) = host.send {
-        setSessionRestoreTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setSession(SessionEvent.newBuilder().setSessionRestoreTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun retryTrayItem(sessionId: String, requestId: String) = host.send {
-        setSessionRetryTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setSession(SessionEvent.newBuilder().setSessionRetryTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun resumeTrayItem(sessionId: String, requestId: String) = host.send {
-        setSessionResumeTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId))
+        setSession(SessionEvent.newBuilder().setSessionResumeTrayItem(SessionTrayItemAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }
 
     fun cancelAllPaused(sessionId: String) = host.send {
-        setSessionCancelAllPaused(SessionTraySessionAction.newBuilder().setSessionId(sessionId))
+        setSession(SessionEvent.newBuilder().setSessionCancelAllPaused(SessionTraySessionAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun undoCancel(sessionId: String) = host.send {
-        setSessionUndoCancel(SessionTraySessionAction.newBuilder().setSessionId(sessionId))
+        setSession(SessionEvent.newBuilder().setSessionUndoCancel(SessionTraySessionAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun setSessionQuestionIndex(sessionId: String, questionId: String, questionIndex: Int) = host.send {
-        setSessionSetQuestionIndex(
+        setSession(SessionEvent.newBuilder().setSessionSetQuestionIndex(
             SessionQuestionStepAction.newBuilder()
                 .setSessionId(sessionId)
                 .setQuestionId(questionId)
                 .setQuestionIndex(questionIndex),
-        )
+        ))
     }
 
     fun loadEarlierSessionHistory(sessionId: String) = host.send {
-        setSessionLoadEarlier(SessionRefreshHistoryAction.newBuilder().setSessionId(sessionId))
+        setSession(SessionEvent.newBuilder().setSessionLoadEarlier(SessionRefreshHistoryAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun editApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {
-        setSessionEditApprovalDeny(
+        setSession(SessionEvent.newBuilder().setSessionEditApprovalDeny(
             SessionEditApprovalDenyAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
                 .setDenyingOpen(denyingOpen),
-        )
+        ))
     }
 
     fun resolveApproval(
@@ -361,7 +361,7 @@ sealed interface CoreHostMediaOps {
         denyReason: String = "",
         observedEventSeq: Long = 0L,
     ) = host.send {
-        setSessionResolveApproval(
+        setSession(SessionEvent.newBuilder().setSessionResolveApproval(
             SessionResolveApprovalAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
@@ -369,16 +369,16 @@ sealed interface CoreHostMediaOps {
                 .setAlways(always)
                 .setDenyReason(denyReason)
                 .setObservedEventSeq(observedEventSeq),
-        )
+        ))
     }
 
     fun toggleQuestionOption(sessionId: String, questionId: String, optionNum: Int) = host.send {
-        setSessionToggleQuestionOption(
+        setSession(SessionEvent.newBuilder().setSessionToggleQuestionOption(
             SessionToggleQuestionOptionAction.newBuilder()
                 .setSessionId(sessionId)
                 .setQuestionId(questionId)
                 .setOptionNum(optionNum),
-        )
+        ))
     }
 
     fun answerQuestion(
@@ -387,68 +387,68 @@ sealed interface CoreHostMediaOps {
         optionNum: Int = 0,
         optionNums: List<Int> = emptyList(),
     ) = host.send {
-        setSessionAnswerQuestion(
+        setSession(SessionEvent.newBuilder().setSessionAnswerQuestion(
             SessionAnswerQuestionAction.newBuilder()
                 .setSessionId(sessionId)
                 .setQuestionId(questionId)
                 .setOptionNum(optionNum)
                 .addAllOptionNums(optionNums),
-        )
+        ))
     }
 
     fun answerPlan(sessionId: String, choice: PlanChoice) = host.send {
-        setSessionAnswerPlan(SessionAnswerPlanAction.newBuilder().setSessionId(sessionId).setChoice(choice))
+        setSession(SessionEvent.newBuilder().setSessionAnswerPlan(SessionAnswerPlanAction.newBuilder().setSessionId(sessionId).setChoice(choice)))
     }
 
     fun sessionSimpleCommand(sessionId: String, kind: SessionSimpleCommandKind) = host.send {
-        setSessionSimpleCommand(SessionSimpleCommandAction.newBuilder().setSessionId(sessionId).setKind(kind))
+        setSession(SessionEvent.newBuilder().setSessionSimpleCommand(SessionSimpleCommandAction.newBuilder().setSessionId(sessionId).setKind(kind)))
     }
 
     fun renameSession(sessionId: String, title: String) = host.send {
-        setSessionRename(SessionRenameAction.newBuilder().setSessionId(sessionId).setTitle(title))
+        setSession(SessionEvent.newBuilder().setSessionRename(SessionRenameAction.newBuilder().setSessionId(sessionId).setTitle(title)))
     }
 
     fun setApprovalMode(sessionId: String, mode: ApprovalMode) = host.send {
-        setSessionSetApprovalMode(SessionSetApprovalModeAction.newBuilder().setSessionId(sessionId).setMode(mode))
+        setSession(SessionEvent.newBuilder().setSessionSetApprovalMode(SessionSetApprovalModeAction.newBuilder().setSessionId(sessionId).setMode(mode)))
     }
 
     fun setSessionModel(sessionId: String, model: String, effort: String = "") = host.send {
-        setSessionSetModel(SessionSetModelAction.newBuilder().setSessionId(sessionId).setModel(model).setEffort(effort))
+        setSession(SessionEvent.newBuilder().setSessionSetModel(SessionSetModelAction.newBuilder().setSessionId(sessionId).setModel(model).setEffort(effort)))
     }
 
     fun retrySessionCommand(sessionId: String, slotKey: String) = host.send {
-        setSessionRetryCommand(SessionRetryCommandAction.newBuilder().setSessionId(sessionId).setSlotKey(slotKey))
+        setSession(SessionEvent.newBuilder().setSessionRetryCommand(SessionRetryCommandAction.newBuilder().setSessionId(sessionId).setSlotKey(slotKey)))
     }
 }
 
-internal fun CoreHost.handleMediaEffect(effect: Effect): Boolean {
+internal fun CoreHost.handleMediaEffect(effect: MediaEffect): Boolean {
     when (effect.effectCase) {
-        Effect.EffectCase.SESSION_RESTORE_COMPOSER ->
+        MediaEffect.EffectCase.SESSION_RESTORE_COMPOSER ->
             _restoreComposerEvents.tryEmit(effect.sessionRestoreComposer)
-        Effect.EffectCase.SESSION_IMAGE_LOADED -> {
+        MediaEffect.EffectCase.SESSION_IMAGE_LOADED -> {
             val res = effect.sessionImageLoaded
             pendingImageFetches.remove(res.opId)?.complete(res)
         }
-        Effect.EffectCase.SHARED_FILE_SCAN_LOCAL -> onSharedFileScanLocal(effect.sharedFileScanLocal)
-        Effect.EffectCase.SHARED_FILE_INSPECT_DISK -> onSharedFileInspectDisk(effect.sharedFileInspectDisk)
-        Effect.EffectCase.SHARED_FILE_WRITE_CHUNK -> onSharedFileWriteChunk(effect.sharedFileWriteChunk)
-        Effect.EffectCase.SHARED_FILE_VERIFY_AND_COMMIT ->
+        MediaEffect.EffectCase.SHARED_FILE_SCAN_LOCAL -> onSharedFileScanLocal(effect.sharedFileScanLocal)
+        MediaEffect.EffectCase.SHARED_FILE_INSPECT_DISK -> onSharedFileInspectDisk(effect.sharedFileInspectDisk)
+        MediaEffect.EffectCase.SHARED_FILE_WRITE_CHUNK -> onSharedFileWriteChunk(effect.sharedFileWriteChunk)
+        MediaEffect.EffectCase.SHARED_FILE_VERIFY_AND_COMMIT ->
             onSharedFileVerifyAndCommit(effect.sharedFileVerifyAndCommit)
-        Effect.EffectCase.SHARED_FILE_DELETE_PARTIAL -> onSharedFileDeletePartial(effect.sharedFileDeletePartial)
-        Effect.EffectCase.SHARED_FILE_DELETE_LOCAL -> onSharedFileDeleteLocal(effect.sharedFileDeleteLocal)
-        Effect.EffectCase.SHARED_FILE_DELETE_SESSION -> onSharedFileDeleteSession(effect.sharedFileDeleteSession)
-        Effect.EffectCase.SHARED_FILE_CLEAR_ALL -> onSharedFileClearAll(effect.sharedFileClearAll)
-        Effect.EffectCase.SHARED_FILE_COMPLETED -> onSharedFileCompleted(effect.sharedFileCompleted)
-        Effect.EffectCase.DRAFT_STORAGE_LIST -> onDraftStorageList(effect.draftStorageList)
-        Effect.EffectCase.DRAFT_STORAGE_READ -> onDraftStorageRead(effect.draftStorageRead)
-        Effect.EffectCase.DRAFT_STORAGE_WRITE -> onDraftStorageWrite(effect.draftStorageWrite)
-        Effect.EffectCase.DRAFT_STORAGE_DELETE -> onDraftStorageDelete(effect.draftStorageDelete)
-        Effect.EffectCase.DRAFT_STORAGE_CLEAR_ALL -> onDraftStorageClearAll(effect.draftStorageClearAll)
-        Effect.EffectCase.ATTACHMENT_PREPARE_IMAGE -> onAttachmentPrepareImage(effect.attachmentPrepareImage)
-        Effect.EffectCase.ATTACHMENT_HASH_FILE -> onAttachmentHashFile(effect.attachmentHashFile)
-        Effect.EffectCase.ATTACHMENT_READ_CHUNK -> onAttachmentReadChunk(effect.attachmentReadChunk)
-        Effect.EffectCase.ATTACHMENT_RELEASE_LOCAL -> onAttachmentReleaseLocal(effect.attachmentReleaseLocal)
-        else -> return false
+        MediaEffect.EffectCase.SHARED_FILE_DELETE_PARTIAL -> onSharedFileDeletePartial(effect.sharedFileDeletePartial)
+        MediaEffect.EffectCase.SHARED_FILE_DELETE_LOCAL -> onSharedFileDeleteLocal(effect.sharedFileDeleteLocal)
+        MediaEffect.EffectCase.SHARED_FILE_DELETE_SESSION -> onSharedFileDeleteSession(effect.sharedFileDeleteSession)
+        MediaEffect.EffectCase.SHARED_FILE_CLEAR_ALL -> onSharedFileClearAll(effect.sharedFileClearAll)
+        MediaEffect.EffectCase.SHARED_FILE_COMPLETED -> onSharedFileCompleted(effect.sharedFileCompleted)
+        MediaEffect.EffectCase.DRAFT_STORAGE_LIST -> onDraftStorageList(effect.draftStorageList)
+        MediaEffect.EffectCase.DRAFT_STORAGE_READ -> onDraftStorageRead(effect.draftStorageRead)
+        MediaEffect.EffectCase.DRAFT_STORAGE_WRITE -> onDraftStorageWrite(effect.draftStorageWrite)
+        MediaEffect.EffectCase.DRAFT_STORAGE_DELETE -> onDraftStorageDelete(effect.draftStorageDelete)
+        MediaEffect.EffectCase.DRAFT_STORAGE_CLEAR_ALL -> onDraftStorageClearAll(effect.draftStorageClearAll)
+        MediaEffect.EffectCase.ATTACHMENT_PREPARE_IMAGE -> onAttachmentPrepareImage(effect.attachmentPrepareImage)
+        MediaEffect.EffectCase.ATTACHMENT_HASH_FILE -> onAttachmentHashFile(effect.attachmentHashFile)
+        MediaEffect.EffectCase.ATTACHMENT_READ_CHUNK -> onAttachmentReadChunk(effect.attachmentReadChunk)
+        MediaEffect.EffectCase.ATTACHMENT_RELEASE_LOCAL -> onAttachmentReleaseLocal(effect.attachmentReleaseLocal)
+        MediaEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true
 }

@@ -85,7 +85,7 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 	c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: 1000,
-		Event: &corev1.Event_SecurityConfig{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
 			SecurityConfig: &corev1.SecurityConfigEvent{
 				Account:      phone.id,
 				DeviceId:     phone.id,
@@ -93,7 +93,7 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 				InlineCrypto: inlineCrypto,
 				Foreground:   true,
 			},
-		},
+		}}},
 	})
 	rec := &security.PersistedRecord{
 		Server:   "https://relay.example.com",
@@ -110,16 +110,16 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 	boot := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 10,
 		MonoMs: 1010,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 1,
 				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
 			},
-		},
+		}}},
 	})
 	var readOp uint64
 	for _, eff := range boot.Effects {
-		if st := eff.GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
 			readOp = st.OpId
 		}
 	}
@@ -130,7 +130,7 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 	b2 := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 11,
 		MonoMs: 1011,
-		Event: &corev1.Event_SecurityStorageResult{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
 				OpId:        readOp,
 				HasDeviceEd: true,
@@ -144,7 +144,7 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 					Data:     secStore.blob,
 				}},
 			},
-		},
+		}}},
 	})
 	pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+12, b2)
 	if !c.m.sync.CanUseMachineCache(trusted.id) {
@@ -185,9 +185,9 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	tamperedBlob := encodeScheduleCacheBlob(reqID, tamperedBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 100, MonoMs: 1100,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 1, MachineId: trusted.id, RawBlob: tamperedBlob},
-		},
+		}}},
 	})
 	if len(ensureSchedState(c.m.state).Machines[trusted.id].Tasks) != 0 {
 		t.Fatal("tampered schedule cache ciphertext must be rejected")
@@ -197,9 +197,9 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	wrongReqBlob := encodeScheduleCacheBlob("wrong-req-id", sealedBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 101, MonoMs: 1101,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 2, MachineId: trusted.id, RawBlob: wrongReqBlob},
-		},
+		}}},
 	})
 	if len(ensureSchedState(c.m.state).Machines[trusted.id].Tasks) != 0 {
 		t.Fatal("wrong request_id schedule cache blob must be rejected")
@@ -211,9 +211,9 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	wrongPurposeBlob := encodeScheduleCacheBlob(reqID, wrongPurposeBytes)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 102, MonoMs: 1102,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 3, MachineId: trusted.id, RawBlob: wrongPurposeBlob},
-		},
+		}}},
 	})
 	if len(ensureSchedState(c.m.state).Machines[trusted.id].Tasks) != 0 {
 		t.Fatal("wrong purpose schedule cache blob must be rejected")
@@ -222,9 +222,9 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	// Negative 3b: Legacy iOS raw PBEnvelope bytes (not wrapped in ScheduleCacheBlob) must be treated as a cache miss without crashing or loading tasks.
 	legacyBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 102, MonoMs: 1102,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 30, MachineId: trusted.id, RawBlob: sealedBytes},
-		},
+		}}},
 	})
 	if len(ensureSchedState(c.m.state).Machines[trusted.id].Tasks) != 0 {
 		t.Fatal("legacy raw Envelope bytes in schedules cache must be treated as a cache miss")
@@ -236,13 +236,13 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	// Negative 4: Untrusted machine BEFORE open must reject and emit ScheduleDeleteCacheEffect.
 	untrustedBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 103, MonoMs: 1103,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 4, MachineId: other.id, RawBlob: validBlob},
-		},
+		}}},
 	})
 	var deletedUntrusted bool
 	for _, eff := range untrustedBatch.Effects {
-		if del := eff.GetScheduleDeleteCache(); del != nil && del.MachineId == other.id {
+		if del := eff.GetStorage().GetScheduleDeleteCache(); del != nil && del.MachineId == other.id {
 			deletedUntrusted = true
 		}
 	}
@@ -253,9 +253,9 @@ func TestOpaqueScheduleCache_CrossVerifyAndNegativeSecurityCases(t *testing.T) {
 	// Positive: valid opaque blob decrypts and populates schedule tasks.
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 104, MonoMs: 1104,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 5, MachineId: trusted.id, RawBlob: validBlob},
-		},
+		}}},
 	})
 	snap := ensureSchedState(c.m.state).Machines[trusted.id]
 	if !snap.Cached || len(snap.Tasks) != 1 || snap.Tasks[0].ID != "t1" || snap.Tasks[0].Spec.Title != "Morning backup" {
@@ -286,13 +286,13 @@ func TestOpaqueScheduleCache_AsyncWebCryptoBatchAndRevocationMidFlight(t *testin
 
 	b := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 100, MonoMs: 1100,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: 10, MachineId: trusted.id, RawBlob: blob},
-		},
+		}}},
 	})
 	var cryptoBatch *corev1.SecurityCryptoBatchEffect
 	for _, eff := range b.Effects {
-		if cb := eff.GetSecurityCryptoBatch(); cb != nil {
+		if cb := eff.GetSecurity().GetSecurityCryptoBatch(); cb != nil {
 			cryptoBatch = cb
 		}
 	}
@@ -311,22 +311,22 @@ func TestOpaqueScheduleCache_AsyncWebCryptoBatchAndRevocationMidFlight(t *testin
 	}
 	syncBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 105, MonoMs: 1105,
-		Event: &corev1.Event_SecurityAction{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
 			SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 2,
 				Action: &corev1.SecurityWorkflowActionEvent_SyncNow{
 					SyncNow: &corev1.SecuritySyncNowAction{AuthToken: "tok"},
 				},
 			},
-		},
+		}}},
 	})
 	for _, eff := range pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+105, syncBatch) {
-		if rpc := eff.GetRelayRpc(); rpc != nil {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil {
 			r2 := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 106, MonoMs: 1106,
-				Event: &corev1.Event_RelayRpcResult{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 					RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ResponseBytes: s2RespBytes},
-				},
+				}}},
 			})
 			pumpCoreSecurityEffects(t, c, phone, secStore, nowMs+106, r2)
 		}
@@ -337,21 +337,21 @@ func TestOpaqueScheduleCache_AsyncWebCryptoBatchAndRevocationMidFlight(t *testin
 
 	doneBatch := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 110, MonoMs: 1110,
-		Event: &corev1.Event_SecurityCryptoBatchDone{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
 			SecurityCryptoBatchDone: &corev1.SecurityCryptoBatchDoneEvent{
 				OpId: cryptoBatch.OpId,
 				Results: []*corev1.SecurityCryptoBatchResult{{
 					Ok: true,
 				}},
 			},
-		},
+		}}},
 	})
 	if len(ensureSchedState(c.m.state).Machines[trusted.id].Tasks) != 0 {
 		t.Fatal("revoked machine must not apply schedule tasks after async decrypt")
 	}
 	var deletedAfterRevoke bool
 	for _, eff := range doneBatch.Effects {
-		if del := eff.GetScheduleDeleteCache(); del != nil && del.MachineId == trusted.id {
+		if del := eff.GetStorage().GetScheduleDeleteCache(); del != nil && del.MachineId == trusted.id {
 			deletedAfterRevoke = true
 		}
 	}
@@ -373,13 +373,13 @@ func TestOpaqueUsageCache_RoundTripAndUntrustedRejection(t *testing.T) {
 	// Corrupt bytes must be ignored safely.
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 50, MonoMs: 1050,
-		Event: &corev1.Event_UsageCacheLoaded{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
 			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
 				MachineId:   trusted.id,
 				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 				RawSnapshot: []byte{0xff, 0xff, 0xff},
 			},
-		},
+		}}},
 	})
 	key := usageCacheKey(trusted.id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0)
 	if e := c.m.state.UsageSnapshots[key]; e != nil && e.Cached != nil {
@@ -389,13 +389,13 @@ func TestOpaqueUsageCache_RoundTripAndUntrustedRejection(t *testing.T) {
 	// Valid opaque bytes hydrate Cached snapshot cleanly.
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 51, MonoMs: 1051,
-		Event: &corev1.Event_UsageCacheLoaded{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
 			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
 				MachineId:   trusted.id,
 				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 				RawSnapshot: rawSnap,
 			},
-		},
+		}}},
 	})
 	entry := c.m.state.UsageSnapshots[key]
 	if entry == nil || entry.Cached == nil || entry.Cached.GeneratedAtMs != nowMs || entry.Cached.StartMs != orig.StartMs {
@@ -405,17 +405,17 @@ func TestOpaqueUsageCache_RoundTripAndUntrustedRejection(t *testing.T) {
 	// Untrusted machine must reject and emit UsageCacheRequestEffect(delete_cache=true).
 	b := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 52, MonoMs: 1052,
-		Event: &corev1.Event_UsageCacheLoaded{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
 			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
 				MachineId:   other.id,
 				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 				RawSnapshot: rawSnap,
 			},
-		},
+		}}},
 	})
 	var deleted bool
 	for _, eff := range b.Effects {
-		if r := eff.GetUsageCacheRequest(); r != nil && r.MachineId == other.id && r.DeleteCache {
+		if r := eff.GetStorage().GetUsageCacheRequest(); r != nil && r.MachineId == other.id && r.DeleteCache {
 			deleted = true
 		}
 	}
@@ -448,7 +448,7 @@ func TestOpaqueCache_SingleFormatByRelayPipeMode(t *testing.T) {
 	}, &schedEffs)
 	var wc *corev1.ScheduleWriteCacheEffect
 	for _, eff := range schedEffs {
-		if w := eff.GetScheduleWriteCache(); w != nil {
+		if w := eff.GetStorage().GetScheduleWriteCache(); w != nil {
 			wc = w
 		}
 	}
@@ -478,7 +478,7 @@ func TestOpaqueCache_SingleFormatByRelayPipeMode(t *testing.T) {
 	}, &dirty)
 	var uw *corev1.UsageCacheWriteEffect
 	for _, eff := range uEffs {
-		if w := eff.GetUsageCacheWrite(); w != nil {
+		if w := eff.GetStorage().GetUsageCacheWrite(); w != nil {
 			uw = w
 		}
 	}
@@ -505,16 +505,16 @@ func TestSessionImageErrorMappedToI18nKey(t *testing.T) {
 	}
 	for _, tc := range cases {
 		eff := &corev1.Effect{
-			Effect: &corev1.Effect_SessionImageLoaded{
+			Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionImageLoaded{
 				SessionImageLoaded: &corev1.SessionImageLoadedEffect{
 					OpId:      1,
 					Status:    corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR,
 					ErrorCode: tc.code,
 				},
-			},
+			}}},
 		}
 		decorateSessionImageEffects([]*corev1.Effect{eff})
-		got := eff.GetSessionImageLoaded().GetErrorText()
+		got := eff.GetMedia().GetSessionImageLoaded().GetErrorText()
 		if got == nil || got.Key != tc.wantKey || got.Literal != "" {
 			t.Errorf("ErrorCode=%q: got ErrorText=%+v, want Key=%q with empty Literal", tc.code, got, tc.wantKey)
 		}

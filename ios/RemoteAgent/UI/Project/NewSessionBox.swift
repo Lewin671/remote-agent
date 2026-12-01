@@ -49,23 +49,23 @@ struct NewSessionBox: View {
                 updateText(scope: scope, next: prompt)
             },
             onSelectAgent: { agent in
-                context.dispatch { $0.newSessionSelectAgent.agent = agent }
+                context.dispatch { $0.navigation.newSessionSelectAgent.agent = agent }
             },
             onSelectMachineChoice: { machine in
-                context.dispatch { $0.newSessionSelectMachine.machineID = machine }
+                context.dispatch { $0.navigation.newSessionSelectMachine.machineID = machine }
             },
             onRetryModels: {
-                context.dispatch { $0.newSessionRetryModels.projectKey = vm.projectKey }
+                context.dispatch { $0.navigation.newSessionRetryModels.projectKey = vm.projectKey }
             },
             onRetrySaveConfig: {
-                context.dispatch { $0.newSessionRetrySaveConfig.projectKey = vm.projectKey }
+                context.dispatch { $0.navigation.newSessionRetrySaveConfig.projectKey = vm.projectKey }
             },
             onAbandonStart: {
-                context.dispatch { $0.newSessionAbandonStart.projectKey = vm.projectKey }
+                context.dispatch { $0.navigation.newSessionAbandonStart.projectKey = vm.projectKey }
             },
             onSelectModel: { slug, effort, standardContext in
                 context.dispatch {
-                    $0.newSessionSelectModel = .with {
+                    $0.navigation.newSessionSelectModel = .with {
                         $0.model = slug
                         $0.effort = effort
                         if let standardContext {

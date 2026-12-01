@@ -362,14 +362,13 @@ func (p *entropyPool) maybeRequest(ctx *StepContext) {
 	}
 	if needIDs > 0 || needFloats > 0 {
 		p.needRequested = true
-		ctx.emit(&corev1.Effect{
-			Effect: &corev1.Effect_RequestEntropy{
-				RequestEntropy: &corev1.RequestEntropyEffect{
-					MinIds:    needIDs,
-					MinFloats: needFloats,
-				},
+		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
+			RequestEntropy: &corev1.RequestEntropyEffect{
+				MinIds:    needIDs,
+				MinFloats: needFloats,
 			},
-		})
+		}}),
+		)
 	}
 }
 
@@ -749,13 +748,13 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 		return false, StepResult{}
 	}
 	var cal *corev1.LocalCalendar
-	if c := ev.GetClockUpdated(); c != nil {
+	if c := ev.GetLifecycle().GetClockUpdated(); c != nil {
 		cal = c
 	}
 	e.advanceClocks(ev.NowMs, ev.MonoMs, cal)
 	e.expireDisplayGraceOnClock(ctx)
 	e.entropy.PushLegacy(ev.RandomIds, ev.UnitFloats)
-	if ep := ev.GetEntropyProvided(); ep != nil {
+	if ep := ev.GetLifecycle().GetEntropyProvided(); ep != nil {
 		e.entropy.PushLegacy(ep.RandomIds, ep.UnitFloats)
 		if len(ep.RandomBytes) > 0 {
 			e.entropy.Append(ep.RandomBytes)
@@ -773,115 +772,140 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 	}
 
 	consumed = true
-	switch k := ev.Event.(type) {
-	case *corev1.Event_SyncLifecycle:
-		e.handleLifecycle(ctx, k.SyncLifecycle)
-	case *corev1.Event_NetworkChanged:
-		e.handleNetworkChanged(ctx, k.NetworkChanged)
-	case *corev1.Event_TimerFired:
-		if k.TimerFired != nil && isAppTimerKind(k.TimerFired.Kind) {
+	switch d := ev.GetDomain().(type) {
+	case *corev1.Event_Lifecycle:
+		switch k := d.Lifecycle.GetEvent().(type) {
+		case *corev1.LifecycleEvent_SyncLifecycle:
+			e.handleLifecycle(ctx, k.SyncLifecycle)
+		case *corev1.LifecycleEvent_NetworkChanged:
+			e.handleNetworkChanged(ctx, k.NetworkChanged)
+		case *corev1.LifecycleEvent_TimerFired:
+			if k.TimerFired != nil && isAppTimerKind(k.TimerFired.Kind) {
+				consumed = false
+			} else {
+				e.handleTimerFired(ctx, k.TimerFired)
+			}
+		case *corev1.LifecycleEvent_CacheBootstrapLoaded:
+			e.handleCacheBootstrapLoaded(ctx, k.CacheBootstrapLoaded)
+		case *corev1.LifecycleEvent_CacheEventsLoaded:
+			e.handleCacheEventsLoaded(ctx, k.CacheEventsLoaded)
+		default:
 			consumed = false
-		} else {
-			e.handleTimerFired(ctx, k.TimerFired)
 		}
-	case *corev1.Event_CacheBootstrapLoaded:
-		e.handleCacheBootstrapLoaded(ctx, k.CacheBootstrapLoaded)
-	case *corev1.Event_CacheEventsLoaded:
-		e.handleCacheEventsLoaded(ctx, k.CacheEventsLoaded)
-	case *corev1.Event_StreamReady:
-		e.handleStreamReady(ctx, k.StreamReady)
-	case *corev1.Event_StreamClosed:
-		e.handleStreamClosed(ctx, k.StreamClosed)
-	case *corev1.Event_CommandOutcome:
-		e.handleCommandOutcome(ctx, k.CommandOutcome)
-	case *corev1.Event_SessionWatch:
-		e.handleSessionWatch(ctx, k.SessionWatch)
-	case *corev1.Event_FetchSession:
-		if k.FetchSession != nil {
-			e.fetchSessionByID(ctx, k.FetchSession.SessionId)
+	case *corev1.Event_Session:
+		switch k := d.Session.GetEvent().(type) {
+		case *corev1.SessionEvent_SessionWatch:
+			e.handleSessionWatch(ctx, k.SessionWatch)
+		case *corev1.SessionEvent_FetchSession:
+			if k.FetchSession != nil {
+				e.fetchSessionByID(ctx, k.FetchSession.SessionId)
+			}
+		default:
+			consumed = false
 		}
-	case *corev1.Event_DirectEventsReceived:
-		e.handleDirectEvents(ctx, k.DirectEventsReceived)
-	case *corev1.Event_TransportConfig:
-		e.handleTransportConfig(ctx, k.TransportConfig)
-	case *corev1.Event_DirectPreferencesLoaded:
-		e.handleDirectPreferencesLoaded(ctx, k.DirectPreferencesLoaded)
-	case *corev1.Event_DirectSignalReceived:
-		e.handleDirectSignalReceived(ctx, k.DirectSignalReceived)
-	case *corev1.Event_DirectSignalDelivery:
-		e.handleDirectSignalDelivery(ctx, k.DirectSignalDelivery)
-	case *corev1.Event_DirectPcCreated:
-		e.handleDirectPcCreated(ctx, k.DirectPcCreated)
-	case *corev1.Event_DirectPcDescription:
-		e.handleDirectPcDescription(ctx, k.DirectPcDescription)
-	case *corev1.Event_DirectPcRemoteSet:
-		e.handleDirectPcRemoteSet(ctx, k.DirectPcRemoteSet)
-	case *corev1.Event_DirectPcCandidatesAdded:
-		e.handleDirectPcCandidatesAdded(ctx, k.DirectPcCandidatesAdded)
-	case *corev1.Event_DirectPcLocalCandidate:
-		e.handleDirectPcLocalCandidate(ctx, k.DirectPcLocalCandidate)
-	case *corev1.Event_DirectPcState:
-		e.handleDirectPcState(ctx, k.DirectPcState)
-	case *corev1.Event_DirectPcStunError:
-		e.handleDirectPcStunError(ctx, k.DirectPcStunError)
-	case *corev1.Event_DirectPcClosed:
-		e.handleDirectPcClosed(ctx, k.DirectPcClosed)
-	case *corev1.Event_DirectDcState:
-		e.handleDirectDcState(ctx, k.DirectDcState)
-	case *corev1.Event_DirectDcStats:
-		e.handleDirectDcStats(ctx, k.DirectDcStats)
-	case *corev1.Event_DirectPcProbeReceived:
-		e.handleDirectPcProbeReceived(ctx, k.DirectPcProbeReceived)
-	case *corev1.Event_DirectRetryNow:
-		e.handleDirectRetryNow(ctx, k.DirectRetryNow)
-	case *corev1.Event_DirectRefreshDiagnostics:
-		e.handleDirectRefreshDiagnostics(ctx, k.DirectRefreshDiagnostics)
-	case *corev1.Event_TerminalStream:
-		e.handleTerminalStream(ctx, k.TerminalStream)
-	case *corev1.Event_SecurityConfig:
-		e.handleSecurityConfig(ctx, k.SecurityConfig)
-	case *corev1.Event_SecurityKeySigned:
-		e.handleSecurityKeySigned(ctx, k.SecurityKeySigned)
-	case *corev1.Event_SecurityKeyAgreed:
-		e.handleSecurityKeyAgreed(ctx, k.SecurityKeyAgreed)
-	case *corev1.Event_SecurityCryptoBatchDone:
-		e.handleSecurityCryptoBatchDone(ctx, k.SecurityCryptoBatchDone)
-	case *corev1.Event_SecurityKeyGenerated:
-		e.handleSecurityKeyGenerated(ctx, k.SecurityKeyGenerated)
-	case *corev1.Event_SecurityKeyEncapsulated:
-		e.handleSecurityKeyEncapsulated(ctx, k.SecurityKeyEncapsulated)
-	case *corev1.Event_SecurityStorageResult:
-		e.handleSecurityStorageResult(ctx, k.SecurityStorageResult)
-	case *corev1.Event_SecurityForeground:
-		e.handleSecurityForeground(ctx, k.SecurityForeground)
-	case *corev1.Event_SecurityAction:
-		e.handleSecurityWorkflowAction(ctx, k.SecurityAction)
-	case *corev1.Event_SecurityOpenNotify:
-		e.handleSecurityOpenNotify(ctx, k.SecurityOpenNotify)
-	case *corev1.Event_SeedDemoWorld:
-		e.handleSeedDemoWorld(ctx, k.SeedDemoWorld)
-	case *corev1.Event_RelayRpcResult:
-		e.handleRelayRpcResult(ctx, k.RelayRpcResult)
-	case *corev1.Event_StreamRawFrame:
-		e.handleStreamRawFrame(ctx, k.StreamRawFrame)
-	case *corev1.Event_RefreshDevices:
-		e.startRefreshDevices(ctx, true)
-	case *corev1.Event_PushRpc:
-		e.handlePushRpcAction(ctx, k.PushRpc)
-	case *corev1.Event_SessionFetchImage:
-		e.handleSessionFetchImage(ctx, k.SessionFetchImage)
-	case *corev1.Event_TerminalOpen:
-		e.handleTerminalOpen(ctx, k.TerminalOpen)
-	case *corev1.Event_TerminalClose:
-		e.handleTerminalClose(ctx, k.TerminalClose)
-	case *corev1.Event_TerminalSocket:
-		e.handleTerminalSocket(ctx, k.TerminalSocket)
-	case *corev1.Event_TerminalInboundBytes:
-		e.handleTerminalInboundBytes(ctx, k.TerminalInboundBytes)
-	case *corev1.Event_TerminalInput:
-		e.handleTerminalInput(ctx, k.TerminalInput)
-	case *corev1.Event_TerminalConfirmRebuild:
-		e.handleTerminalConfirmRebuild(ctx, k.TerminalConfirmRebuild)
+	case *corev1.Event_Media:
+		switch k := d.Media.GetEvent().(type) {
+		case *corev1.MediaEvent_SessionFetchImage:
+			e.handleSessionFetchImage(ctx, k.SessionFetchImage)
+		default:
+			consumed = false
+		}
+	case *corev1.Event_Transport:
+		switch k := d.Transport.GetEvent().(type) {
+		case *corev1.TransportEvent_StreamReady:
+			e.handleStreamReady(ctx, k.StreamReady)
+		case *corev1.TransportEvent_StreamClosed:
+			e.handleStreamClosed(ctx, k.StreamClosed)
+		case *corev1.TransportEvent_StreamRawFrame:
+			e.handleStreamRawFrame(ctx, k.StreamRawFrame)
+		case *corev1.TransportEvent_CommandOutcome:
+			e.handleCommandOutcome(ctx, k.CommandOutcome)
+		case *corev1.TransportEvent_RelayRpcResult:
+			e.handleRelayRpcResult(ctx, k.RelayRpcResult)
+		case *corev1.TransportEvent_RefreshDevices:
+			e.startRefreshDevices(ctx, true)
+		case *corev1.TransportEvent_PushRpc:
+			e.handlePushRpcAction(ctx, k.PushRpc)
+		case *corev1.TransportEvent_TransportConfig:
+			e.handleTransportConfig(ctx, k.TransportConfig)
+		case *corev1.TransportEvent_DirectPreferencesLoaded:
+			e.handleDirectPreferencesLoaded(ctx, k.DirectPreferencesLoaded)
+		case *corev1.TransportEvent_DirectEventsReceived:
+			e.handleDirectEvents(ctx, k.DirectEventsReceived)
+		case *corev1.TransportEvent_DirectSignalReceived:
+			e.handleDirectSignalReceived(ctx, k.DirectSignalReceived)
+		case *corev1.TransportEvent_DirectSignalDelivery:
+			e.handleDirectSignalDelivery(ctx, k.DirectSignalDelivery)
+		case *corev1.TransportEvent_DirectPcCreated:
+			e.handleDirectPcCreated(ctx, k.DirectPcCreated)
+		case *corev1.TransportEvent_DirectPcDescription:
+			e.handleDirectPcDescription(ctx, k.DirectPcDescription)
+		case *corev1.TransportEvent_DirectPcRemoteSet:
+			e.handleDirectPcRemoteSet(ctx, k.DirectPcRemoteSet)
+		case *corev1.TransportEvent_DirectPcCandidatesAdded:
+			e.handleDirectPcCandidatesAdded(ctx, k.DirectPcCandidatesAdded)
+		case *corev1.TransportEvent_DirectPcLocalCandidate:
+			e.handleDirectPcLocalCandidate(ctx, k.DirectPcLocalCandidate)
+		case *corev1.TransportEvent_DirectPcState:
+			e.handleDirectPcState(ctx, k.DirectPcState)
+		case *corev1.TransportEvent_DirectPcStunError:
+			e.handleDirectPcStunError(ctx, k.DirectPcStunError)
+		case *corev1.TransportEvent_DirectPcClosed:
+			e.handleDirectPcClosed(ctx, k.DirectPcClosed)
+		case *corev1.TransportEvent_DirectPcProbeReceived:
+			e.handleDirectPcProbeReceived(ctx, k.DirectPcProbeReceived)
+		case *corev1.TransportEvent_DirectDcState:
+			e.handleDirectDcState(ctx, k.DirectDcState)
+		case *corev1.TransportEvent_DirectDcStats:
+			e.handleDirectDcStats(ctx, k.DirectDcStats)
+		case *corev1.TransportEvent_DirectRetryNow:
+			e.handleDirectRetryNow(ctx, k.DirectRetryNow)
+		case *corev1.TransportEvent_DirectRefreshDiagnostics:
+			e.handleDirectRefreshDiagnostics(ctx, k.DirectRefreshDiagnostics)
+		case *corev1.TransportEvent_TerminalStream:
+			e.handleTerminalStream(ctx, k.TerminalStream)
+		case *corev1.TransportEvent_TerminalOpen:
+			e.handleTerminalOpen(ctx, k.TerminalOpen)
+		case *corev1.TransportEvent_TerminalClose:
+			e.handleTerminalClose(ctx, k.TerminalClose)
+		case *corev1.TransportEvent_TerminalSocket:
+			e.handleTerminalSocket(ctx, k.TerminalSocket)
+		case *corev1.TransportEvent_TerminalInboundBytes:
+			e.handleTerminalInboundBytes(ctx, k.TerminalInboundBytes)
+		case *corev1.TransportEvent_TerminalInput:
+			e.handleTerminalInput(ctx, k.TerminalInput)
+		case *corev1.TransportEvent_TerminalConfirmRebuild:
+			e.handleTerminalConfirmRebuild(ctx, k.TerminalConfirmRebuild)
+		default:
+			consumed = false
+		}
+	case *corev1.Event_Security:
+		switch k := d.Security.GetEvent().(type) {
+		case *corev1.SecurityEvent_SecurityConfig:
+			e.handleSecurityConfig(ctx, k.SecurityConfig)
+		case *corev1.SecurityEvent_SecurityKeySigned:
+			e.handleSecurityKeySigned(ctx, k.SecurityKeySigned)
+		case *corev1.SecurityEvent_SecurityKeyAgreed:
+			e.handleSecurityKeyAgreed(ctx, k.SecurityKeyAgreed)
+		case *corev1.SecurityEvent_SecurityCryptoBatchDone:
+			e.handleSecurityCryptoBatchDone(ctx, k.SecurityCryptoBatchDone)
+		case *corev1.SecurityEvent_SecurityKeyGenerated:
+			e.handleSecurityKeyGenerated(ctx, k.SecurityKeyGenerated)
+		case *corev1.SecurityEvent_SecurityKeyEncapsulated:
+			e.handleSecurityKeyEncapsulated(ctx, k.SecurityKeyEncapsulated)
+		case *corev1.SecurityEvent_SecurityStorageResult:
+			e.handleSecurityStorageResult(ctx, k.SecurityStorageResult)
+		case *corev1.SecurityEvent_SecurityForeground:
+			e.handleSecurityForeground(ctx, k.SecurityForeground)
+		case *corev1.SecurityEvent_SecurityAction:
+			e.handleSecurityWorkflowAction(ctx, k.SecurityAction)
+		case *corev1.SecurityEvent_SecurityOpenNotify:
+			e.handleSecurityOpenNotify(ctx, k.SecurityOpenNotify)
+		case *corev1.SecurityEvent_SeedDemoWorld:
+			e.handleSeedDemoWorld(ctx, k.SeedDemoWorld)
+		default:
+			consumed = false
+		}
 	default:
 		consumed = false
 	}

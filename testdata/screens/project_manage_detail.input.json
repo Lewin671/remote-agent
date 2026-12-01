@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -41,9 +50,6 @@
           "r7",
           "r8"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -55,15 +61,17 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -71,45 +79,51 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CgdNYWNCb29rSgQIASABYBFqGAoUL1VzZXJzL21lL0NvZGUvYWxwaGEQAWoVChMvVXNlcnMvbWUvQ29kZS9iZXRh"
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "listedEndedMs": "1791060000000",
-              "machineId": "m1",
-              "rawMeta": "CgNzLTESFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAV6CkFscGhhIHRhc2vIAQHyAQYIoNCF1gY=",
-              "sessionId": "s-1",
-              "updatedMs": "1791060000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CgdNYWNCb29rSgQIASABYBFqGAoUL1VzZXJzL21lL0NvZGUvYWxwaGEQAWoVChMvVXNlcnMvbWUvQ29kZS9iZXRh"
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "listedEndedMs": "1791060000000",
+                "machineId": "m1",
+                "rawMeta": "CgNzLTESFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAV6CkFscGhhIHRhc2vIAQHyAQYIoNCF1gY=",
+                "sessionId": "s-1",
+                "updatedMs": "1791060000000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "prefsRevision": "1",
-          "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480"
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "1",
+            "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480"
+          }
         }
       },
       "views": [
@@ -127,27 +141,33 @@
     },
     {
       "event": {
-        "nowMs": "1791078060060",
-        "projectTogglePin": {
-          "projectKey": "/Users/me/Code/beta"
-        }
+        "navigation": {
+          "projectTogglePin": {
+            "projectKey": "/Users/me/Code/beta"
+          }
+        },
+        "nowMs": "1791078060060"
       }
     },
     {
       "event": {
         "nowMs": "1791078060070",
-        "seedDemoWorld": {
-          "prefsRevision": "1",
-          "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480"
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "1",
+            "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060080",
-        "seedDemoWorld": {
-          "prefsRevision": "2",
-          "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480EhwKEy9Vc2Vycy9tZS9Db2RlL2JldGEQnKDJpJA0IglwcmVmLW9wLTE="
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "2",
+            "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480EhwKEy9Vc2Vycy9tZS9Db2RlL2JldGEQnKDJpJA0IglwcmVmLW9wLTE="
+          }
         }
       },
       "views": [
@@ -165,29 +185,33 @@
     },
     {
       "event": {
-        "nowMs": "1791078060090",
-        "projectOpenDirPicker": {
-          "machineId": "m1",
-          "path": "/Users/me/Code",
-          "pickerKey": "manage"
-        }
+        "navigation": {
+          "projectOpenDirPicker": {
+            "machineId": "m1",
+            "path": "/Users/me/Code",
+            "pickerKey": "manage"
+          }
+        },
+        "nowMs": "1791078060090"
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "dir-att-1",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAYICKQoOL1VzZXJzL21lL0NvZGUSCS9Vc2Vycy9tZSIFYWxwaGEiBWRlbHRh",
-          "requestId": "dir-req-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060100"
+        "nowMs": "1791078060100",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "dir-att-1",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAYICKQoOL1VzZXJzL21lL0NvZGUSCS9Vc2Vycy9tZSIFYWxwaGEiBWRlbHRh",
+            "requestId": "dir-req-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -205,28 +229,34 @@
     },
     {
       "event": {
-        "nowMs": "1791078060110",
-        "projectAdd": {
-          "path": "/Users/me/Code/delta",
-          "pickerKey": "manage"
-        }
+        "navigation": {
+          "projectAdd": {
+            "path": "/Users/me/Code/delta",
+            "pickerKey": "manage"
+          }
+        },
+        "nowMs": "1791078060110"
       }
     },
     {
       "event": {
         "nowMs": "1791078060120",
-        "seedDemoWorld": {
-          "prefsRevision": "2",
-          "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480EhwKEy9Vc2Vycy9tZS9Db2RlL2JldGEQnKDJpJA0"
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "2",
+            "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480EhwKEy9Vc2Vycy9tZS9Db2RlL2JldGEQnKDJpJA0"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060130",
-        "seedDemoWorld": {
-          "prefsRevision": "3",
-          "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480EhwKEy9Vc2Vycy9tZS9Db2RlL2JldGEQnKDJpJA0IglwcmVmLW9wLTIqGgoUL1VzZXJzL21lL0NvZGUvZGVsdGEaAm0x"
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "3",
+            "rawPrefs": "CAESHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEQgOys/480EhwKEy9Vc2Vycy9tZS9Db2RlL2JldGEQnKDJpJA0IglwcmVmLW9wLTIqGgoUL1VzZXJzL21lL0NvZGUvZGVsdGEaAm0x"
+          }
         }
       },
       "views": [
@@ -244,29 +274,33 @@
     },
     {
       "event": {
-        "nowMs": "1791078060140",
-        "projectOpenDirPicker": {
-          "machineId": "m1",
-          "path": "/",
-          "pickerKey": "manage"
-        }
+        "navigation": {
+          "projectOpenDirPicker": {
+            "machineId": "m1",
+            "path": "/",
+            "pickerKey": "manage"
+          }
+        },
+        "nowMs": "1791078060140"
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r6",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAYICDwoBLyIFVXNlcnMiA3RtcA==",
-          "requestId": "r5",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060150"
+        "nowMs": "1791078060150",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r6",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAYICDwoBLyIFVXNlcnMiA3RtcA==",
+            "requestId": "r5",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {

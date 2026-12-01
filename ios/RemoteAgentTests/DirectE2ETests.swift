@@ -269,7 +269,7 @@ struct DirectE2ETests {
         let key = "e2e-read-\(UUID().uuidString)"
         let token = await host.acquireDirPicker(key: key)
         await host.dispatch(PBCoreEvent.with {
-            $0.projectOpenDirPicker = .with {
+            $0.navigation.projectOpenDirPicker = .with {
                 $0.machineID = machine
                 $0.pickerKey = key
             }
@@ -285,13 +285,13 @@ struct DirectE2ETests {
                 guard let dp = screens.dirPickers[key], dp.hasError else { return "" }
                 return dp.error.rendered()
             }
-            await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = key } })
+            await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })
             await host.releaseDirPicker(token)
             if !errMsg.isEmpty {
                 throw CommandError("failed", LocalizedMessage(raw: errMsg))
             }
         } catch {
-            await host.dispatch(PBCoreEvent.with { $0.projectCloseDirPicker = .with { $0.pickerKey = key } })
+            await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })
             await host.releaseDirPicker(token)
             throw error
         }

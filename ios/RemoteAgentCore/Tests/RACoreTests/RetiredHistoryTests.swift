@@ -20,7 +20,7 @@ extension ServerTests {
             try await r.hydrateExecutorState()
             let events = await r.executeCacheRead(PBCoreCacheReadEffect.with {
                 $0.events = .with { $0.opID = 1; $0.sessionID = "s1"; $0.limit = 50 }
-            }).cacheEventsLoaded
+            }).lifecycle.cacheEventsLoaded
             #expect(events.rawEvents.count == 1)
             let decodedEvent = try PBStoredEvent(serializedBytes: events.rawEvents[0])
             #expect(throws: UnsupportedHistoryError.self) {

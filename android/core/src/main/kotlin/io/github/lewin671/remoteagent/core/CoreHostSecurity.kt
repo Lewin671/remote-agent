@@ -19,7 +19,7 @@ private inline fun CoreHost.sendOnboardingEdit(block: CoreEvent.Builder.() -> Un
 
 sealed interface CoreHostSecurityOps {
     suspend fun refreshDevices() {
-        host.dispatchAndWait(CoreEvent.newBuilder().setRefreshDevices(RefreshDevicesAction.getDefaultInstance()).build())
+        host.dispatchAndWait(CoreEvent.newBuilder().setTransport(TransportEvent.newBuilder().setRefreshDevices(RefreshDevicesAction.getDefaultInstance())).build())
     }
 
     suspend fun pushRpc(block: PushRpcAction.Builder.() -> Unit): PushRpcResultEffect {
@@ -28,7 +28,7 @@ sealed interface CoreHostSecurityOps {
         host.pendingPushRpcs[opId] = deferred
         host.dispatch(
             CoreEvent.newBuilder()
-                .setPushRpc(PushRpcAction.newBuilder().setOpId(opId).apply(block))
+                .setTransport(TransportEvent.newBuilder().setPushRpc(PushRpcAction.newBuilder().setOpId(opId).apply(block)))
                 .build(),
         )
         return try {
@@ -47,7 +47,7 @@ sealed interface CoreHostSecurityOps {
         platform: String = "",
         deviceDescription: String = "",
     ) = host.send {
-        setSecurityConfig(
+        setSecurity(SecurityEvent.newBuilder().setSecurityConfig(
             SecurityConfigEvent.newBuilder()
                 .setAccount(account)
                 .setDeviceId(deviceId)
@@ -56,11 +56,11 @@ sealed interface CoreHostSecurityOps {
                 .setForeground(foreground)
                 .setPlatform(platform)
                 .setDeviceDescription(deviceDescription),
-        )
+        ))
     }
 
     fun sendSecurityForeground(foreground: Boolean) = host.send {
-        setSecurityForeground(SecurityForegroundEvent.newBuilder().setForeground(foreground))
+        setSecurity(SecurityEvent.newBuilder().setSecurityForeground(SecurityForegroundEvent.newBuilder().setForeground(foreground)))
     }
 
     /** Clears only Remote-owned sync/transport/cache callbacks when detaching Remote from a shared CoreHost. */
@@ -111,29 +111,29 @@ sealed interface CoreHostSecurityOps {
         defaultServer: String = "",
         requestStoragePersist: Boolean = false,
     ) = host.send {
-        setClientInit(
+        setSecurity(SecurityEvent.newBuilder().setClientInit(
             ClientInitEvent.newBuilder()
                 .setUiLocale(uiLocale).setPlatform(platform).setDeviceDescription(deviceDescription)
                 .setInlineCrypto(inlineCrypto).setForeground(foreground).setNetworkAvailable(networkAvailable)
                 .setNetworkSignature(networkSignature).setInitialUrl(initialUrl)
                 .setDefaultServer(defaultServer).setRequestStoragePersist(requestStoragePersist),
-        )
+        ))
     }
 
     fun sendStoragePersistResult(opId: Long, persisted: Boolean) = host.send {
-        setStoragePersistResult(StoragePersistResultEvent.newBuilder().setOpId(opId).setPersisted(persisted))
+        setSecurity(SecurityEvent.newBuilder().setStoragePersistResult(StoragePersistResultEvent.newBuilder().setOpId(opId).setPersisted(persisted)))
     }
 
     fun sendPushUnregistered(opId: Long) = host.send {
-        setPushUnregistered(PushUnregisteredEvent.newBuilder().setOpId(opId))
+        setSecurity(SecurityEvent.newBuilder().setPushUnregistered(PushUnregisteredEvent.newBuilder().setOpId(opId)))
     }
 
     fun sendAccountCachesCleared(opId: Long, error: String = "") = host.send {
-        setAccountCachesCleared(AccountCachesClearedEvent.newBuilder().setOpId(opId).setError(error))
+        setSecurity(SecurityEvent.newBuilder().setAccountCachesCleared(AccountCachesClearedEvent.newBuilder().setOpId(opId).setError(error)))
     }
 
     fun appRootRetryBootstrap() = host.send {
-        setAppRootRetryBootstrap(AppRootRetryBootstrapAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setAppRootRetryBootstrap(AppRootRetryBootstrapAction.getDefaultInstance()))
     }
 
     /** Re-runs bootstrap and waits for it to settle; a bootstrap that never settles fails after [timeoutMs]. */
@@ -142,7 +142,7 @@ sealed interface CoreHostSecurityOps {
         val d = CompletableDeferred<AppRootViewModel>()
         host.dispatchAction {
             synchronized(host.appRootSettleWaiters) { host.appRootSettleWaiters.add(d) }
-            host.sendOnWorker { setAppRootRetryBootstrap(AppRootRetryBootstrapAction.getDefaultInstance()) }
+            host.sendOnWorker { setSecurity(SecurityEvent.newBuilder().setAppRootRetryBootstrap(AppRootRetryBootstrapAction.getDefaultInstance())) }
         }
         try {
             return withTimeout(timeoutMs) { d.await() }
@@ -152,11 +152,11 @@ sealed interface CoreHostSecurityOps {
     }
 
     fun appRootVerifyPendingOp() = host.send {
-        setAppRootVerifyPendingOp(AppRootVerifyPendingOpAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setAppRootVerifyPendingOp(AppRootVerifyPendingOpAction.getDefaultInstance()))
     }
 
     fun appRootDismissUpgradeNotice() = host.send {
-        setAppRootDismissUpgradeNotice(AppRootDismissUpgradeNoticeAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setAppRootDismissUpgradeNotice(AppRootDismissUpgradeNoticeAction.getDefaultInstance()))
     }
 
     fun onboardingSetMode(
@@ -165,18 +165,18 @@ sealed interface CoreHostSecurityOps {
         existingRepair: Boolean = false,
         existingServer: String = "",
     ) = host.send {
-        setOnboardingSetMode(
+        setSecurity(SecurityEvent.newBuilder().setOnboardingSetMode(
             OnboardingSetModeAction.newBuilder()
                 .setMode(mode).setInitialUrl(initialUrl)
                 .setExistingRepair(existingRepair).setExistingServer(existingServer),
-        )
+        ))
     }
 
     fun onboardingCreateEdit(serverInput: String? = null, codeSavedChecked: Boolean? = null): Long = host.sendOnboardingEdit {
         val b = OnboardingCreateEditAction.newBuilder()
         if (serverInput != null) b.setHasServerInput(true).setServerInput(serverInput)
         if (codeSavedChecked != null) b.setHasCodeSavedChecked(true).setCodeSavedChecked(codeSavedChecked)
-        setOnboardingCreateEdit(b)
+        setSecurity(SecurityEvent.newBuilder().setOnboardingCreateEdit(b))
     }
 
     fun onboardingCreateSubmit(
@@ -184,43 +184,43 @@ sealed interface CoreHostSecurityOps {
         setupToken: String = "",
         confirmCodeSaved: Boolean = false,
     ) = host.send {
-        setOnboardingCreateSubmit(
+        setSecurity(SecurityEvent.newBuilder().setOnboardingCreateSubmit(
             OnboardingCreateSubmitAction.newBuilder()
                 .setServerInput(serverInput).setSetupToken(setupToken).setConfirmCodeSaved(confirmCodeSaved),
-        )
+        ))
     }
 
     fun onboardingJoinEdit(codeInput: String? = null, serverInput: String? = null): Long = host.sendOnboardingEdit {
         val b = OnboardingJoinEditAction.newBuilder()
         if (codeInput != null) b.setHasCodeInput(true).setCodeInput(codeInput)
         if (serverInput != null) b.setHasServerInput(true).setServerInput(serverInput)
-        setOnboardingJoinEdit(b)
+        setSecurity(SecurityEvent.newBuilder().setOnboardingJoinEdit(b))
     }
 
     fun onboardingJoinSubmit(rawLink: String = "", serverInput: String = "", codeInput: String = "") = host.send {
-        setOnboardingJoinSubmit(
+        setSecurity(SecurityEvent.newBuilder().setOnboardingJoinSubmit(
             OnboardingJoinSubmitAction.newBuilder()
                 .setRawLink(rawLink).setServerInput(serverInput).setCodeInput(codeInput),
-        )
+        ))
     }
 
     fun onboardingJoinConfirmSas() = host.send {
-        setOnboardingJoinConfirmSas(OnboardingJoinConfirmSasAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setOnboardingJoinConfirmSas(OnboardingJoinConfirmSasAction.getDefaultInstance()))
     }
 
     fun onboardingJoinCancel() = host.send {
-        setOnboardingJoinCancel(OnboardingJoinCancelAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setOnboardingJoinCancel(OnboardingJoinCancelAction.getDefaultInstance()))
     }
 
     fun onboardingJoinBannerAction() = host.send {
-        setOnboardingJoinBannerAction(OnboardingJoinBannerAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setOnboardingJoinBannerAction(OnboardingJoinBannerAction.getDefaultInstance()))
     }
 
     fun onboardingRecoveryEdit(serverInput: String? = null, codeSavedChecked: Boolean? = null): Long = host.sendOnboardingEdit {
         val b = OnboardingRecoveryEditAction.newBuilder()
         if (serverInput != null) b.setHasServerInput(true).setServerInput(serverInput)
         if (codeSavedChecked != null) b.setHasCodeSavedChecked(true).setCodeSavedChecked(codeSavedChecked)
-        setOnboardingRecoveryEdit(b)
+        setSecurity(SecurityEvent.newBuilder().setOnboardingRecoveryEdit(b))
     }
 
     fun onboardingRecoveryAction(
@@ -228,33 +228,33 @@ sealed interface CoreHostSecurityOps {
         serverInput: String = "",
         oldCode: String = "",
     ) = host.send {
-        setOnboardingRecoveryAction(
+        setSecurity(SecurityEvent.newBuilder().setOnboardingRecoveryAction(
             OnboardingRecoveryAction.newBuilder().setKind(kind).setServerInput(serverInput).setOldCode(oldCode),
-        )
+        ))
     }
 
     fun addDeviceOpen(replacesDeviceId: String = "", webOrigin: String = "", autoStart: Boolean = true) = host.dispatchAction {
         host.sendOnWorker {
-            setAddDeviceOpen(
+            setSecurity(SecurityEvent.newBuilder().setAddDeviceOpen(
                 AddDeviceOpenAction.newBuilder()
                     .setReplacesDeviceId(replacesDeviceId).setWebOrigin(webOrigin).setAutoStart(autoStart),
-            )
+            ))
         }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_ADD_DEVICE)
     }
 
     fun addDeviceClose(replacesDeviceId: String = "") = host.send {
-        setAddDeviceClose(AddDeviceCloseAction.newBuilder().setReplacesDeviceId(replacesDeviceId))
+        setSecurity(SecurityEvent.newBuilder().setAddDeviceClose(AddDeviceCloseAction.newBuilder().setReplacesDeviceId(replacesDeviceId)))
     }
 
     fun addDeviceAction(kind: AddDeviceActionKind, flag: Boolean = false, deviceId: String = "") = host.send {
-        setAddDeviceAction(AddDeviceAction.newBuilder().setKind(kind).setFlag(flag).setDeviceId(deviceId))
+        setSecurity(SecurityEvent.newBuilder().setAddDeviceAction(AddDeviceAction.newBuilder().setKind(kind).setFlag(flag).setDeviceId(deviceId)))
     }
 
     fun accountSecurityOpen(
         subpage: AccountSecuritySubpage = AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_OVERVIEW,
     ) = host.dispatchAction {
-        host.sendOnWorker { setAccountSecurityOpen(AccountSecurityOpenAction.newBuilder().setSubpage(subpage)) }
+        host.sendOnWorker { setSecurity(SecurityEvent.newBuilder().setAccountSecurityOpen(AccountSecurityOpenAction.newBuilder().setSubpage(subpage))) }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_ACCOUNT_SECURITY)
     }
 
@@ -263,7 +263,7 @@ sealed interface CoreHostSecurityOps {
         subpage: AccountSecuritySubpage = AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED,
         flag: Boolean = false,
     ) = host.send {
-        setAccountSecurityAction(AccountSecurityAction.newBuilder().setKind(kind).setSubpage(subpage).setFlag(flag))
+        setSecurity(SecurityEvent.newBuilder().setAccountSecurityAction(AccountSecurityAction.newBuilder().setKind(kind).setSubpage(subpage).setFlag(flag)))
     }
 
     fun handoffAction(
@@ -273,60 +273,56 @@ sealed interface CoreHostSecurityOps {
         recoveryCode: String = "",
     ) = host.dispatchAction {
         host.sendOnWorker {
-            setHandoffAction(
+            setSecurity(SecurityEvent.newBuilder().setHandoffAction(
                 HandoffAction.newBuilder()
                     .setKind(kind).setTargetDeviceId(targetDeviceId).setFlag(flag).setRecoveryCode(recoveryCode),
-            )
+            ))
         }
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HANDOFF)
     }
 
     fun exitRequest(intent: ExitIntentKind, server: String = "") = host.send {
-        setExitRequest(ExitRequestAction.newBuilder().setIntent(intent).setServer(server))
+        setSecurity(SecurityEvent.newBuilder().setExitRequest(ExitRequestAction.newBuilder().setIntent(intent).setServer(server)))
     }
 
     fun accountSecurityClose() = host.send {
-        setAccountSecurityClose(AccountSecurityCloseAction.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setAccountSecurityClose(AccountSecurityCloseAction.getDefaultInstance()))
     }
 
     fun externalLogout() = host.send {
-        setExternalLogout(ExternalLogoutEvent.getDefaultInstance())
+        setSecurity(SecurityEvent.newBuilder().setExternalLogout(ExternalLogoutEvent.getDefaultInstance()))
     }
 
     fun exitConfirm(confirm: Boolean) = host.send {
-        setExitConfirm(ExitConfirmAction.newBuilder().setConfirm(confirm))
+        setSecurity(SecurityEvent.newBuilder().setExitConfirm(ExitConfirmAction.newBuilder().setConfirm(confirm)))
     }
 }
 
-internal fun CoreHost.handleSecurityEffect(effect: Effect): Boolean {
+internal fun CoreHost.handleSecurityEffect(outer: Effect): Boolean {
+    val effect = outer.security
     when (effect.effectCase) {
-        Effect.EffectCase.SECURITY_KEY_GENERATE,
-        Effect.EffectCase.SECURITY_KEY_SIGN,
-        Effect.EffectCase.SECURITY_KEY_AGREE,
-        Effect.EffectCase.SECURITY_KEY_ENCAPSULATE,
-        Effect.EffectCase.SECURITY_KEY_DISCARD,
-        Effect.EffectCase.SECURITY_STORAGE,
-        Effect.EffectCase.RELAY_RPC,
-        Effect.EffectCase.RELAY_RPC_CANCEL -> {
-            onSecurityEffect(effect)
+        SecurityEffect.EffectCase.SECURITY_KEY_GENERATE,
+        SecurityEffect.EffectCase.SECURITY_KEY_SIGN,
+        SecurityEffect.EffectCase.SECURITY_KEY_AGREE,
+        SecurityEffect.EffectCase.SECURITY_CRYPTO_BATCH,
+        SecurityEffect.EffectCase.SECURITY_KEY_ENCAPSULATE,
+        SecurityEffect.EffectCase.SECURITY_KEY_DISCARD,
+        SecurityEffect.EffectCase.SECURITY_STORAGE -> {
+            onSecurityEffect(outer)
         }
-        Effect.EffectCase.PUSH_RPC_RESULT -> {
-            val res = effect.pushRpcResult
-            pendingPushRpcs.remove(res.opId)?.complete(res)
-        }
-        Effect.EffectCase.SECURITY_TOKEN_UPDATED -> onSecurityTokenUpdated(effect.securityTokenUpdated)
-        Effect.EffectCase.SECURITY_WORKFLOW_RESULT ->
+        SecurityEffect.EffectCase.SECURITY_TOKEN_UPDATED -> onSecurityTokenUpdated(effect.securityTokenUpdated)
+        SecurityEffect.EffectCase.SECURITY_WORKFLOW_RESULT ->
             securityClient.handleWorkflowResult(effect.securityWorkflowResult)
-        Effect.EffectCase.SECURITY_STATUS_CHANGED -> {
+        SecurityEffect.EffectCase.SECURITY_STATUS_CHANGED -> {
             val st = effect.securityStatusChanged
             if (st.hasStatus()) securityClient.handleStatusChanged(st.status)
             onSecurityStatusChanged(st)
         }
-        Effect.EffectCase.SECURITY_NOTIFY_OPENED -> {}
-        Effect.EffectCase.REQUEST_STORAGE_PERSIST -> onRequestStoragePersist(effect.requestStoragePersist)
-        Effect.EffectCase.UNREGISTER_PUSH_ON_EXIT -> onUnregisterPushOnExit(effect.unregisterPushOnExit)
-        Effect.EffectCase.CLEAR_ACCOUNT_CACHES -> onClearAccountCaches(effect.clearAccountCaches)
-        Effect.EffectCase.ACCOUNT_RUNTIME_CHANGED -> {
+        SecurityEffect.EffectCase.SECURITY_NOTIFY_OPENED -> {}
+        SecurityEffect.EffectCase.REQUEST_STORAGE_PERSIST -> onRequestStoragePersist(effect.requestStoragePersist)
+        SecurityEffect.EffectCase.UNREGISTER_PUSH_ON_EXIT -> onUnregisterPushOnExit(effect.unregisterPushOnExit)
+        SecurityEffect.EffectCase.CLEAR_ACCOUNT_CACHES -> onClearAccountCaches(effect.clearAccountCaches)
+        SecurityEffect.EffectCase.ACCOUNT_RUNTIME_CHANGED -> {
             val eff = effect.accountRuntimeChanged
             if (!eff.active && !eff.removed) {
                 val canceledErr = CommandException("canceled", UiMessages.terminalAndroidClosed().messageText())
@@ -339,9 +335,9 @@ internal fun CoreHost.handleSecurityEffect(effect: Effect): Boolean {
             }
             onAccountRuntimeChanged(eff)
         }
-        Effect.EffectCase.DISMISS_UPGRADE_NOTICE -> onDismissUpgradeNotice()
-        Effect.EffectCase.PERSIST_LAST_SERVER -> onPersistLastServer(effect.persistLastServer)
-        else -> return false
+        SecurityEffect.EffectCase.DISMISS_UPGRADE_NOTICE -> onDismissUpgradeNotice()
+        SecurityEffect.EffectCase.PERSIST_LAST_SERVER -> onPersistLastServer(effect.persistLastServer)
+        SecurityEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true
 }

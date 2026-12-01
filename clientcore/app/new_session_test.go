@@ -19,15 +19,15 @@ func TestNewSessionProjectAddAndLatePrefsReloadModels(t *testing.T) {
 	// Adding a project via directory picker for New Task must resolve a concrete non-unspecified agent.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1050,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "new-task", MachineId: "m-1", Path: "/Users/alice", ForNewTask: true},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1060,
-		Event: &corev1.Event_ProjectAdd{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectAdd{
 			ProjectAdd: &corev1.ProjectAddAction{Path: "/Users/alice", PickerKey: "new-task"},
-		},
+		}}},
 	})
 	vm, err := c.View(&corev1.Screen{
 		Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: "/Users/alice"}},
@@ -46,13 +46,13 @@ func TestNewSessionProjectAddAndLatePrefsReloadModels(t *testing.T) {
 	// Late AccountPrefsFetched for a clean opened project must apply saved agent + model and fetch its models.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1070,
-		Event: &corev1.Event_NewSessionOpen{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
 			NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/alice"},
-		},
+		}}},
 	})
 	effs := c.Dispatch(&corev1.Event{
 		NowMs: 1080,
-		Event: testrelay.DemoPrefsEvent(2, &v1.ProjectPrefs{
+		Domain: testrelay.DemoPrefsEvent(2, &v1.ProjectPrefs{
 			Schema: 1,
 			Settings: []*v1.ProjectSettings{
 				{
@@ -68,7 +68,7 @@ func TestNewSessionProjectAddAndLatePrefsReloadModels(t *testing.T) {
 	})
 	var fetchedClaudeModels bool
 	for _, eff := range effs.GetEffects() {
-		dc := eff.GetDispatchCommand()
+		dc := eff.GetTransport().GetDispatchCommand()
 		if dc == nil {
 			continue
 		}
@@ -103,16 +103,16 @@ func seedOneMachine(t *testing.T, c *Core) uint64 {
 	// Seed entropy, demo security, lifecycle, stream, and one multi-agent machine.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds:  []string{"id-1", "id-2", "id-3", "id-4", "id-5", "id-6", "id-7", "id-8", "id-9", "id-10"},
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -133,20 +133,20 @@ func seedOneMachine(t *testing.T, c *Core) uint64 {
 					}),
 				},
 			},
-		},
+		}}},
 	})
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1000,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1030,
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 1030},
-		},
+		}}},
 	})
 	return 0
 }
@@ -156,11 +156,11 @@ func TestStandaloneNewTaskTakesCLIAndModelPicks(t *testing.T) {
 	defer c.Close()
 	seedOneMachine(t, c)
 	// A saved project lists it; nothing has opened a new task on it by key.
-	c.Dispatch(&corev1.Event{NowMs: 1050, Event: &corev1.Event_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+	c.Dispatch(&corev1.Event{NowMs: 1050, Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 		RawPrefs:      testrelay.MustRaw(&v1.ProjectPrefs{Schema: 1, Settings: []*v1.ProjectSettings{{Path: "/Users/alice", MachineId: "m-1", Agent: v1.Agent_AGENT_CODEX}}}),
 		PrefsRevision: 1,
-	}}})
-	c.Dispatch(&corev1.Event{NowMs: 1060, Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{}}})
+	}}}}})
+	c.Dispatch(&corev1.Event{NowMs: 1060, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{}}}}})
 	view := func() *corev1.NewSessionViewModel {
 		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{}}})
 		if err != nil {
@@ -171,11 +171,11 @@ func TestStandaloneNewTaskTakesCLIAndModelPicks(t *testing.T) {
 	if got := view().GetProjectKey(); got != "/Users/alice" {
 		t.Fatalf("standalone new task shows project %q", got)
 	}
-	c.Dispatch(&corev1.Event{NowMs: 1070, Event: &corev1.Event_NewSessionSelectAgent{NewSessionSelectAgent: &corev1.NewSessionSelectAgentAction{Agent: v1.Agent_AGENT_CLAUDE}}})
+	c.Dispatch(&corev1.Event{NowMs: 1070, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectAgent{NewSessionSelectAgent: &corev1.NewSessionSelectAgentAction{Agent: v1.Agent_AGENT_CLAUDE}}}}})
 	if got := view().GetConfig().GetAgent(); got != v1.Agent_AGENT_CLAUDE {
 		t.Fatalf("CLI pick did not show: %v", got)
 	}
-	c.Dispatch(&corev1.Event{NowMs: 1080, Event: &corev1.Event_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "claude-sonnet-5-5"}}})
+	c.Dispatch(&corev1.Event{NowMs: 1080, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "claude-sonnet-5-5"}}}}})
 	if got := view().GetConfig().GetModel(); got != "claude-sonnet-5-5" {
 		t.Fatalf("model pick did not show: %q", got)
 	}
@@ -188,29 +188,29 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1100,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{
 				PickerKey:  "manage",
 				MachineId:  "m-1",
 				Path:       "/Users/alice/manage",
 				ForNewTask: false,
 			},
-		},
+		}}},
 	})
 	schedBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1110,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{
 				PickerKey:  "schedule",
 				MachineId:  "m-1",
 				Path:       "/Users/alice/schedule",
 				ForNewTask: true,
 			},
-		},
+		}}},
 	})
 	var schedDC *corev1.DispatchCommandEffect
 	for _, eff := range schedBatch.Effects {
-		if dc := eff.GetDispatchCommand(); dc != nil {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 			schedDC = dc
 		}
 	}
@@ -246,9 +246,9 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 	// Closing "schedule" must not close or clear "manage".
 	c.Dispatch(&corev1.Event{
 		NowMs: 1120,
-		Event: &corev1.Event_ProjectCloseDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectCloseDirPicker{
 			ProjectCloseDirPicker: &corev1.DirPickerCloseAction{PickerKey: "schedule"},
-		},
+		}}},
 	})
 	if viewPicker("schedule").GetOpen() {
 		t.Fatalf("expected schedule picker closed")
@@ -260,7 +260,7 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 	// A late ListDirectories response for the closed "schedule" picker must be dropped without recreating it.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1130,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         schedDC.RequestId,
 				AttemptId:         schedDC.AttemptId,
@@ -284,7 +284,7 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 					},
 				}),
 			},
-		},
+		}}},
 	})
 	if _, stillPending := c.m.pendingCmdMeta[schedDC.RequestId]; stillPending {
 		t.Fatalf("expected late ListDirectories command outcome to settle and consume pendingCmdMeta")
@@ -299,20 +299,20 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 	// Empty picker_key actions must be ignored and never allocate an implicit "" slot.
 	emptyOpen := c.Dispatch(&corev1.Event{
 		NowMs: 1140,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{MachineId: "m-1", Path: "/Users/alice/bad", ForNewTask: true},
-		},
+		}}},
 	})
 	for _, eff := range emptyOpen.GetEffects() {
-		if eff.GetDispatchCommand() != nil {
+		if eff.GetTransport().GetDispatchCommand() != nil {
 			t.Fatalf("empty picker_key open must not dispatch ListDirectories: %+v", eff)
 		}
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1145,
-		Event: &corev1.Event_ProjectDirNavigate{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectDirNavigate{
 			ProjectDirNavigate: &corev1.DirNavigateAction{MachineId: "m-1", Path: "/Users/alice/bad2"},
-		},
+		}}},
 	})
 	if c.m.state.DirPickers[""] != nil {
 		t.Fatalf("empty picker_key allocated an implicit default slot: %+v", c.m.state.DirPickers[""])
@@ -330,7 +330,7 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 	const projKey = "/Users/alice"
 	c.Dispatch(&corev1.Event{
 		NowMs: 1050,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				RawPrefs: testrelay.MustRaw(&v1.ProjectPrefs{
 					Schema:   1,
@@ -338,18 +338,18 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 				}),
 				PrefsRevision: 1,
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
-		NowMs: 1060,
-		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}},
+		NowMs:  1060,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1070,
-		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
 			Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: projKey},
 			Text:  "hello",
-		}},
+		}}}},
 	})
 
 	viewNS := func() *corev1.NewSessionViewModel {
@@ -362,11 +362,11 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 
 	submitAndFindCmd := func(nowMs int64) *corev1.DispatchCommandEffect {
 		batch := c.Dispatch(&corev1.Event{
-			NowMs: nowMs,
-			Event: &corev1.Event_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projKey}},
+			NowMs:  nowMs,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projKey}}}},
 		})
 		for _, eff := range batch.GetEffects() {
-			if dc := eff.GetDispatchCommand(); dc != nil {
+			if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
 				return dc
 			}
 		}
@@ -377,7 +377,7 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 	settleErr := func(nowMs int64, dc *corev1.DispatchCommandEffect, code, msg string) {
 		c.Dispatch(&corev1.Event{
 			NowMs: nowMs,
-			Event: &corev1.Event_CommandOutcome{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 				CommandOutcome: &corev1.CommandOutcomeEvent{
 					RequestId:         dc.RequestId,
 					AttemptId:         dc.AttemptId,
@@ -396,7 +396,7 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 						ErrorMessage:    msg,
 					}),
 				},
-			},
+			}}},
 		})
 	}
 
@@ -443,8 +443,8 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 		t.Fatalf("expected DiskFull=true after second disk_full failure")
 	}
 	c.Dispatch(&corev1.Event{
-		NowMs: 1140,
-		Event: &corev1.Event_NewSessionAbandonStart{NewSessionAbandonStart: &corev1.NewSessionProjectAction{ProjectKey: projKey}},
+		NowMs:  1140,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionAbandonStart{NewSessionAbandonStart: &corev1.NewSessionProjectAction{ProjectKey: projKey}}}},
 	})
 	if viewNS().GetDiskFull() {
 		t.Fatalf("expected DiskFull cleared on NewSessionAbandonStart")
@@ -456,8 +456,8 @@ func TestNewSessionCreateSessionDiskFullLifecycle(t *testing.T) {
 		t.Fatalf("expected DiskFull=true after third disk_full failure")
 	}
 	c.Dispatch(&corev1.Event{
-		NowMs: 1170,
-		Event: &corev1.Event_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: "m-1"}},
+		NowMs:  1170,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: "m-1"}}}},
 	})
 	if viewNS().GetDiskFull() {
 		t.Fatalf("expected DiskFull cleared on NewSessionSelectMachine")
@@ -471,7 +471,7 @@ func TestProjectAddUnhidesHiddenProjectWithoutPriorSettings(t *testing.T) {
 	seedOneMachine(t, c)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1050,
-		Event: testrelay.DemoPrefsEvent(1, &v1.ProjectPrefs{
+		Domain: testrelay.DemoPrefsEvent(1, &v1.ProjectPrefs{
 			Schema: 1,
 			Hidden: []*v1.ProjectPref{{Path: "/Users/alice/shop"}},
 		}),
@@ -482,15 +482,15 @@ func TestProjectAddUnhidesHiddenProjectWithoutPriorSettings(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1060,
-		Event: &corev1.Event_ProjectOpenDirPicker{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
 			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "manage", MachineId: "m-1", Path: "/Users/alice/shop"},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1070,
-		Event: &corev1.Event_ProjectAdd{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectAdd{
 			ProjectAdd: &corev1.ProjectAddAction{Path: "/Users/alice/shop", PickerKey: "manage"},
-		},
+		}}},
 	})
 	// In demo mode, ProjectAdd applies the enqueued prefs mutations (unhide + set-settings) in memory.
 	_ = c.m.state.World.Prefs

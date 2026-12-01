@@ -429,80 +429,79 @@ func (c *Core) appendAttachmentDraftRenderTarget(effects []*corev1.Effect) []*co
 	}
 	c.m.attachments.dirtyDraftScreen = false
 	for _, eff := range effects {
-		if eff != nil && eff.GetRender() != nil {
-			r := eff.GetRender()
+		if eff != nil && eff.GetLifecycle().GetRender() != nil {
+			r := eff.GetLifecycle().GetRender()
 			if !slices.Contains(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT) {
 				r.Screens = append(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT)
 			}
 			return effects
 		}
 	}
-	return append(effects, &corev1.Effect{
-		Effect: &corev1.Effect_Render{
-			Render: &corev1.RenderEffect{
-				Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT},
-			},
+	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
+		Render: &corev1.RenderEffect{
+			Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT},
 		},
-	})
+	}}),
+	)
 }
 
-func (c *Core) dispatchAttachmentEvent(ctx *sync.StepContext, ev *corev1.Event) ([]*corev1.Effect, bool) {
-	switch k := ev.Event.(type) {
-	case *corev1.Event_AttachmentConfig:
+func (c *Core) dispatchAttachmentEvent(ctx *sync.StepContext, ev *corev1.MediaEvent) ([]*corev1.Effect, bool) {
+	switch k := ev.GetEvent().(type) {
+	case *corev1.MediaEvent_AttachmentConfig:
 		return c.handleAttachmentConfig(ctx, k.AttachmentConfig), true
-	case *corev1.Event_DraftStorageListed:
+	case *corev1.MediaEvent_DraftStorageListed:
 		return c.handleDraftStorageListed(ctx, k.DraftStorageListed), true
-	case *corev1.Event_DraftStorageReadResult:
+	case *corev1.MediaEvent_DraftStorageReadResult:
 		return c.handleDraftStorageReadResult(ctx, k.DraftStorageReadResult), true
-	case *corev1.Event_DraftStorageWriteResult:
+	case *corev1.MediaEvent_DraftStorageWriteResult:
 		return c.handleDraftStorageWriteResult(ctx, k.DraftStorageWriteResult), true
-	case *corev1.Event_DraftOpen:
+	case *corev1.MediaEvent_DraftOpen:
 		return c.handleDraftOpen(ctx, k.DraftOpen), true
-	case *corev1.Event_DraftSetText:
+	case *corev1.MediaEvent_DraftSetText:
 		return c.handleDraftSetText(ctx, k.DraftSetText), true
-	case *corev1.Event_DraftAppendText:
+	case *corev1.MediaEvent_DraftAppendText:
 		return c.handleDraftAppendText(ctx, k.DraftAppendText), true
-	case *corev1.Event_DraftSetTargetMachine:
+	case *corev1.MediaEvent_DraftSetTargetMachine:
 		return c.handleDraftSetTargetMachine(ctx, k.DraftSetTargetMachine), true
-	case *corev1.Event_DraftReserveSlots:
+	case *corev1.MediaEvent_DraftReserveSlots:
 		return c.handleDraftReserveSlots(ctx, k.DraftReserveSlots), true
-	case *corev1.Event_DraftReleaseSlots:
+	case *corev1.MediaEvent_DraftReleaseSlots:
 		return c.handleDraftReleaseSlots(ctx, k.DraftReleaseSlots), true
-	case *corev1.Event_DraftAddItems:
+	case *corev1.MediaEvent_DraftAddItems:
 		return c.handleDraftAddItems(ctx, k.DraftAddItems), true
-	case *corev1.Event_DraftRemoveItem:
+	case *corev1.MediaEvent_DraftRemoveItem:
 		return c.handleDraftRemoveItem(ctx, k.DraftRemoveItem), true
-	case *corev1.Event_DraftRetryItem:
+	case *corev1.MediaEvent_DraftRetryItem:
 		return c.handleDraftRetryItem(ctx, k.DraftRetryItem), true
-	case *corev1.Event_DraftSetOriginal:
+	case *corev1.MediaEvent_DraftSetOriginal:
 		return c.handleDraftSetOriginal(ctx, k.DraftSetOriginal), true
-	case *corev1.Event_DraftClear:
+	case *corev1.MediaEvent_DraftClear:
 		return c.handleDraftClear(ctx, k.DraftClear), true
-	case *corev1.Event_DraftForgetSession:
+	case *corev1.MediaEvent_DraftForgetSession:
 		return c.handleDraftForgetSession(ctx, k.DraftForgetSession), true
-	case *corev1.Event_DraftClearAll:
+	case *corev1.MediaEvent_DraftClearAll:
 		return c.handleDraftClearAll(ctx), true
-	case *corev1.Event_DraftDismissNotice:
+	case *corev1.MediaEvent_DraftDismissNotice:
 		return c.handleDraftDismissNotice(ctx, k.DraftDismissNotice), true
-	case *corev1.Event_AttachmentPauseUpload:
+	case *corev1.MediaEvent_AttachmentPauseUpload:
 		return c.handleAttachmentPauseUpload(ctx, k.AttachmentPauseUpload), true
-	case *corev1.Event_AttachmentResumeUpload:
+	case *corev1.MediaEvent_AttachmentResumeUpload:
 		return c.handleAttachmentResumeUpload(ctx, k.AttachmentResumeUpload), true
-	case *corev1.Event_AttachmentPrepareImageResult:
+	case *corev1.MediaEvent_AttachmentPrepareImageResult:
 		return c.handleAttachmentPrepareImageResult(ctx, k.AttachmentPrepareImageResult), true
-	case *corev1.Event_AttachmentHashFileResult:
+	case *corev1.MediaEvent_AttachmentHashFileResult:
 		return c.handleAttachmentHashFileResult(ctx, k.AttachmentHashFileResult), true
-	case *corev1.Event_AttachmentReadChunkResult:
+	case *corev1.MediaEvent_AttachmentReadChunkResult:
 		return c.handleAttachmentReadChunkResult(ctx, k.AttachmentReadChunkResult), true
-	case *corev1.Event_DraftSendSession:
+	case *corev1.MediaEvent_DraftSendSession:
 		return c.handleDraftSendSession(ctx, k.DraftSendSession), true
-	case *corev1.Event_DraftPutBackInput:
+	case *corev1.MediaEvent_DraftPutBackInput:
 		return c.handleDraftPutBackInput(ctx, k.DraftPutBackInput), true
-	case *corev1.Event_DraftImageViewerOpen:
+	case *corev1.MediaEvent_DraftImageViewerOpen:
 		return c.handleDraftImageViewerOpen(ctx, k.DraftImageViewerOpen), true
-	case *corev1.Event_DraftImageViewerNavigate:
+	case *corev1.MediaEvent_DraftImageViewerNavigate:
 		return c.handleDraftImageViewerNavigate(ctx, k.DraftImageViewerNavigate), true
-	case *corev1.Event_DraftImageViewerClose:
+	case *corev1.MediaEvent_DraftImageViewerClose:
 		return c.handleDraftImageViewerClose(ctx, k.DraftImageViewerClose), true
 	}
 	return nil, false
@@ -564,11 +563,10 @@ func (c *Core) handleAttachmentConfig(ctx *sync.StepContext, ev *corev1.Attachme
 	if ev.ScanStorage && !ev.StorageLockedByOther {
 		opID := mgr.allocOpID()
 		mgr.activeListOpID = opID
-		effects = append(effects, &corev1.Effect{
-			Effect: &corev1.Effect_DraftStorageList{
-				DraftStorageList: &corev1.DraftStorageListEffect{OpId: opID},
-			},
-		})
+		effects = append(effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_DraftStorageList{
+			DraftStorageList: &corev1.DraftStorageListEffect{OpId: opID},
+		}}),
+		)
 	}
 	c.pumpAttachmentQueues(ctx, &effects)
 	return effects
@@ -705,15 +703,14 @@ func (c *Core) startDraftLoad(d *attDraft, effects *[]*corev1.Effect) {
 	d.activeLoadOpID = opID
 	d.loadStartTextRev = d.textRev
 	d.storageError = nil
-	*effects = append(*effects, &corev1.Effect{
-		Effect: &corev1.Effect_DraftStorageRead{
-			DraftStorageRead: &corev1.DraftStorageReadEffect{
-				OpId:   opID,
-				Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT,
-				Key:    d.key,
-			},
+	*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_DraftStorageRead{
+		DraftStorageRead: &corev1.DraftStorageReadEffect{
+			OpId:   opID,
+			Bucket: corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT,
+			Key:    d.key,
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) handleDraftStorageReadResult(ctx *sync.StepContext, ev *corev1.DraftStorageReadResultEvent) []*corev1.Effect {
@@ -1518,17 +1515,16 @@ func (c *Core) emitDraftWriteNow(d *attDraft, effects *[]*corev1.Effect) {
 		draftKey: d.key,
 		writeSeq: d.writeSeq,
 	}
-	*effects = append(*effects, &corev1.Effect{
-		Effect: &corev1.Effect_DraftStorageWrite{
-			DraftStorageWrite: &corev1.DraftStorageWriteEffect{
-				OpId:           opID,
-				Bucket:         corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT,
-				Key:            d.key,
-				Data:           raw,
-				ReferencedRefs: refs,
-			},
+	*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_DraftStorageWrite{
+		DraftStorageWrite: &corev1.DraftStorageWriteEffect{
+			OpId:           opID,
+			Bucket:         corev1.DraftStorageBucket_DRAFT_STORAGE_BUCKET_DRAFT,
+			Key:            d.key,
+			Data:           raw,
+			ReferencedRefs: refs,
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) releaseDraftLocalRefsAfterWrite(d *attDraft, targetSeq uint64, refs []string, effects *[]*corev1.Effect) {
@@ -2194,14 +2190,13 @@ func (it *attItem) toOutboxSummary() *corev1.OutboxAttachmentSummary {
 }
 
 func makeDraftStorageDeleteEffect(bucket corev1.DraftStorageBucket, key string) *corev1.Effect {
-	return &corev1.Effect{
-		Effect: &corev1.Effect_DraftStorageDelete{
-			DraftStorageDelete: &corev1.DraftStorageDeleteEffect{
-				Bucket: bucket,
-				Key:    key,
-			},
+	return mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_DraftStorageDelete{
+		DraftStorageDelete: &corev1.DraftStorageDeleteEffect{
+			Bucket: bucket,
+			Key:    key,
 		},
-	}
+	}})
+
 }
 
 func (c *Core) emitUnreferencedLocalReleases(candidates []string, effects *[]*corev1.Effect) {
@@ -2222,13 +2217,12 @@ func (c *Core) emitUnreferencedLocalReleases(candidates []string, effects *[]*co
 		return
 	}
 	slices.Sort(toRelease)
-	*effects = append(*effects, &corev1.Effect{
-		Effect: &corev1.Effect_AttachmentReleaseLocal{
-			AttachmentReleaseLocal: &corev1.AttachmentReleaseLocalEffect{
-				Refs: toRelease,
-			},
+	*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_AttachmentReleaseLocal{
+		AttachmentReleaseLocal: &corev1.AttachmentReleaseLocalEffect{
+			Refs: toRelease,
 		},
-	})
+	}}),
+	)
 }
 
 func (c *Core) collectAllReferencedLocalRefs() map[string]bool {
@@ -2267,21 +2261,19 @@ func (c *Core) collectAllReferencedLocalRefs() map[string]bool {
 }
 
 func (c *Core) onAttachmentsSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect) {
-	if c.m.attachments == nil || ev == nil {
+	if c.m.attachments == nil {
 		return
 	}
-	switch k := ev.Event.(type) {
-	case *corev1.Event_SyncLifecycle:
-		if k.SyncLifecycle == nil {
-			return
-		}
-		switch k.SyncLifecycle.Kind {
-		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
-			c.pauseAllActiveUploadsOnStop(effects)
-		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START:
-			c.resumeStoppedUploadsOnStart(effects)
-		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
-			c.refreshAllExpiredDraftsOnForeground(effects)
-		}
+	lc := ev.GetLifecycle().GetSyncLifecycle()
+	if lc == nil {
+		return
+	}
+	switch lc.Kind {
+	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
+		c.pauseAllActiveUploadsOnStop(effects)
+	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START:
+		c.resumeStoppedUploadsOnStart(effects)
+	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
+		c.refreshAllExpiredDraftsOnForeground(effects)
 	}
 }

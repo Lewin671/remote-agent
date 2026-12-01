@@ -22,7 +22,7 @@ func decodeDispatchedCommands(t *testing.T, batch *corev1.EffectBatch) ([]*corev
 		return nil, nil
 	}
 	for _, eff := range batch.Effects {
-		dc := eff.GetDispatchCommand()
+		dc := eff.GetTransport().GetDispatchCommand()
 		if dc == nil {
 			continue
 		}
@@ -41,7 +41,7 @@ func findUITransientTimer(batch *corev1.EffectBatch, key string) *corev1.Schedul
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		st := eff.GetScheduleTimer()
+		st := eff.GetLifecycle().GetScheduleTimer()
 		if st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && (key == "" || st.Key == key) {
 			return st
 		}
@@ -62,7 +62,7 @@ func settleCommandOK(c *Core, nowMs int64, dc *corev1.DispatchCommandEffect, res
 	res.ResultAvailable = true
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.RequestId,
 				AttemptId:         dc.AttemptId,
@@ -75,14 +75,14 @@ func settleCommandOK(c *Core, nowMs int64, dc *corev1.DispatchCommandEffect, res
 				OuterReason:       "ok",
 				RawResult:         testrelay.MustRaw(res),
 			},
-		},
+		}}},
 	})
 }
 
 func settleCommandFailed(c *Core, nowMs int64, dc *corev1.DispatchCommandEffect, code string) *corev1.EffectBatch {
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:     dc.RequestId,
 				AttemptId:     dc.AttemptId,
@@ -91,14 +91,14 @@ func settleCommandFailed(c *Core, nowMs int64, dc *corev1.DispatchCommandEffect,
 				AttemptBound:  true,
 				TransportCode: code,
 			},
-		},
+		}}},
 	})
 }
 
 func settleCommandUnknown(c *Core, nowMs int64, dc *corev1.DispatchCommandEffect) *corev1.EffectBatch {
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:     dc.RequestId,
 				AttemptId:     dc.AttemptId,
@@ -106,7 +106,7 @@ func settleCommandUnknown(c *Core, nowMs int64, dc *corev1.DispatchCommandEffect
 				NotForwarded:  false,
 				TransportCode: "network",
 			},
-		},
+		}}},
 	})
 }
 
@@ -129,9 +129,9 @@ func makeSemanticTestCore(t *testing.T, sess *corev1.DemoSession, models []*v1.M
 	if len(models) > 0 {
 		openBatch := c.Dispatch(&corev1.Event{
 			NowMs: 1_791_078_060_100,
-			Event: &corev1.Event_SessionOpen{
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
 				SessionOpen: &corev1.SessionOpenAction{SessionId: sess.SessionId},
-			},
+			}}},
 		})
 		effs, cmds := decodeDispatchedCommands(t, openBatch)
 		for i, cmd := range cmds {
@@ -172,12 +172,12 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			running: true,
 			event: &corev1.Event{
 				NowMs: 1_791_078_061_000,
-				Event: &corev1.Event_SessionSimpleCommand{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 					SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 						SessionId: "s-1",
 						Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_INTERRUPT,
 					},
-				},
+				}}},
 			},
 			checkCmd: func(t *testing.T, cmd *v1.Command) {
 				if cmd.GetInterrupt().GetSessionId() != "s-1" {
@@ -190,12 +190,12 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			name: "stop",
 			event: &corev1.Event{
 				NowMs: 1_791_078_061_000,
-				Event: &corev1.Event_SessionSimpleCommand{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 					SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 						SessionId: "s-1",
 						Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_STOP,
 					},
-				},
+				}}},
 			},
 			checkCmd: func(t *testing.T, cmd *v1.Command) {
 				if cmd.GetStopSession().GetSessionId() != "s-1" {
@@ -208,12 +208,12 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			name: "resume",
 			event: &corev1.Event{
 				NowMs: 1_791_078_061_000,
-				Event: &corev1.Event_SessionSimpleCommand{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 					SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 						SessionId: "s-1",
 						Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_RESUME,
 					},
-				},
+				}}},
 			},
 			checkCmd: func(t *testing.T, cmd *v1.Command) {
 				if cmd.GetResumeSession().GetSessionId() != "s-1" {
@@ -226,12 +226,12 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			name: "fork",
 			event: &corev1.Event{
 				NowMs: 1_791_078_061_000,
-				Event: &corev1.Event_SessionSimpleCommand{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 					SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 						SessionId: "s-1",
 						Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_FORK,
 					},
-				},
+				}}},
 			},
 			checkCmd: func(t *testing.T, cmd *v1.Command) {
 				if cmd.GetForkSession().GetSessionId() != "s-1" {
@@ -244,12 +244,12 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			name: "compact",
 			event: &corev1.Event{
 				NowMs: 1_791_078_061_000,
-				Event: &corev1.Event_SessionSimpleCommand{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 					SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 						SessionId: "s-1",
 						Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_COMPACT,
 					},
-				},
+				}}},
 			},
 			checkCmd: func(t *testing.T, cmd *v1.Command) {
 				if cmd.GetCompact().GetSessionId() != "s-1" {
@@ -262,12 +262,12 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			name: "set_approval_mode",
 			event: &corev1.Event{
 				NowMs: 1_791_078_061_000,
-				Event: &corev1.Event_SessionSetApprovalMode{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetApprovalMode{
 					SessionSetApprovalMode: &corev1.SessionSetApprovalModeAction{
 						SessionId: "s-1",
 						Mode:      v1.ApprovalMode_APPROVAL_MODE_AUTO,
 					},
-				},
+				}}},
 			},
 			checkCmd: func(t *testing.T, cmd *v1.Command) {
 				if cmd.GetSetApprovalMode().GetMode() != v1.ApprovalMode_APPROVAL_MODE_AUTO {
@@ -325,9 +325,9 @@ func TestSessionRenameSanitizationAndNoOpShortCircuit(t *testing.T) {
 	// 1. Same title after trim/newline normalization short-circuits without network command and increments succeeded_seq.
 	bNoop := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionRename{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-ren", Title: "  Existing\nTitle  "},
-		},
+		}}},
 	})
 	if _, cmds := decodeDispatchedCommands(t, bNoop); len(cmds) != 0 {
 		t.Fatalf("expected no-op rename to skip network, got %d commands", len(cmds))
@@ -341,9 +341,9 @@ func TestSessionRenameSanitizationAndNoOpShortCircuit(t *testing.T) {
 	longInput := "  第一行\r\n" + strings.Repeat("🔥", 70)
 	bLong := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_100,
-		Event: &corev1.Event_SessionRename{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-ren", Title: longInput},
-		},
+		}}},
 	})
 	effs, cmds := decodeDispatchedCommands(t, bLong)
 	if len(cmds) != 1 || cmds[0].GetRenameSession() == nil {
@@ -413,13 +413,13 @@ func TestSessionSetModelEffortFallbackAndFolding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			b := c.Dispatch(&corev1.Event{
 				NowMs: now,
-				Event: &corev1.Event_SessionSetModel{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
 					SessionSetModel: &corev1.SessionSetModelAction{
 						SessionId: "s-mod",
 						Model:     tc.model,
 						Effort:    tc.effortIn,
 					},
-				},
+				}}},
 			})
 			effs, cmds := decodeDispatchedCommands(t, b)
 			if len(cmds) != 1 || cmds[0].GetSetModel() == nil {
@@ -480,15 +480,15 @@ func TestSessionMultiStepQuestionAndRetrySemantics(t *testing.T) {
 	// Toggle options 3 and 1 -> sorted [1, 3].
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionToggleQuestionOption{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{
 			SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-q", QuestionId: "q-1", OptionNum: 3},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_010,
-		Event: &corev1.Event_SessionToggleQuestionOption{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{
 			SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-q", QuestionId: "q-1", OptionNum: 1},
-		},
+		}}},
 	})
 	vm0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-q"}}})
 	qDock0 := vm0.GetSession().GetDock().GetQuestion()
@@ -499,9 +499,9 @@ func TestSessionMultiStepQuestionAndRetrySemantics(t *testing.T) {
 	// Submit step 0 (using drafted options) -> does NOT advance index yet!
 	b1 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_050,
-		Event: &corev1.Event_SessionAnswerQuestion{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{
 			SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-q", QuestionId: "q-1"},
-		},
+		}}},
 	})
 	effs1, cmds1 := decodeDispatchedCommands(t, b1)
 	if len(cmds1) != 1 || cmds1[0].GetAnswerQuestion() == nil {
@@ -520,12 +520,12 @@ func TestSessionMultiStepQuestionAndRetrySemantics(t *testing.T) {
 	settleCommandFailed(c, 1_791_078_061_100, effs1[0], "failed_precondition")
 	bRetryFail := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
-		Event: &corev1.Event_SessionRetryCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
 			SessionRetryCommand: &corev1.SessionRetryCommandAction{
 				SessionId: "s-q",
 				SlotKey:   "question:s-q:q-1#0",
 			},
-		},
+		}}},
 	})
 	effs2, _ := decodeDispatchedCommands(t, bRetryFail)
 	if len(effs2) != 1 || effs2[0].RequestId == effs1[0].RequestId {
@@ -536,12 +536,12 @@ func TestSessionMultiStepQuestionAndRetrySemantics(t *testing.T) {
 	settleCommandUnknown(c, 1_791_078_061_300, effs2[0])
 	bRetryUnk := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_400,
-		Event: &corev1.Event_SessionRetryCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
 			SessionRetryCommand: &corev1.SessionRetryCommandAction{
 				SessionId: "s-q",
 				SlotKey:   "question:s-q:q-1#0",
 			},
-		},
+		}}},
 	})
 	effs3, _ := decodeDispatchedCommands(t, bRetryUnk)
 	if len(effs3) != 1 || effs3[0].RequestId != effs2[0].RequestId {
@@ -560,13 +560,13 @@ func TestSessionMultiStepQuestionAndRetrySemantics(t *testing.T) {
 	// Must stay on last step with is_last_step=true, answered=true, and succeeded_seq incremented — never wrap back to step 0!
 	bLast := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_600,
-		Event: &corev1.Event_SessionAnswerQuestion{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{
 			SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{
 				SessionId:  "s-q",
 				QuestionId: "q-1",
 				OptionNum:  1,
 			},
-		},
+		}}},
 	})
 	effsLast, cmdsLast := decodeDispatchedCommands(t, bLast)
 	if len(effsLast) != 1 || len(cmdsLast) != 1 || cmdsLast[0].GetAnswerQuestion() == nil {
@@ -592,13 +592,13 @@ func TestSessionMultiStepQuestionAndRetrySemantics(t *testing.T) {
 	// Further clicks/submits while answered must be ignored.
 	bDup := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_800,
-		Event: &corev1.Event_SessionAnswerQuestion{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{
 			SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{
 				SessionId:  "s-q",
 				QuestionId: "q-1",
 				OptionNum:  2,
 			},
-		},
+		}}},
 	})
 	if effsDup, _ := decodeDispatchedCommands(t, bDup); len(effsDup) != 0 {
 		t.Fatalf("expected no command dispatched after last step already answered, got %d", len(effsDup))
@@ -658,12 +658,12 @@ func TestSessionApprovalExternalResolutionByOrigin(t *testing.T) {
 			c := makeSemanticTestCore(t, sess, nil)
 			// Watch session and load initial event with pending approval.
 			c.Dispatch(&corev1.Event{
-				NowMs: 1_791_078_060_100,
-				Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-ap", Watched: true}},
+				NowMs:  1_791_078_060_100,
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-ap", Watched: true}}}},
 			})
 			c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_060_110,
-				Event: testrelay.DemoEventsEvent("s-ap", &v1.Event{
+				Domain: testrelay.DemoEventsEvent("s-ap", &v1.Event{
 					Seq: 1,
 					Kind: &v1.Event_ApprovalRequested{
 						ApprovalRequested: &v1.ApprovalRequested{
@@ -677,19 +677,19 @@ func TestSessionApprovalExternalResolutionByOrigin(t *testing.T) {
 			// User opens deny form (no wall clock needed!).
 			c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_060_200,
-				Event: &corev1.Event_SessionEditApprovalDeny{
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionEditApprovalDeny{
 					SessionEditApprovalDeny: &corev1.SessionEditApprovalDenyAction{
 						SessionId:   "s-ap",
 						ApprovalId:  "ap-1",
 						DenyingOpen: true,
 					},
-				},
+				}}},
 			})
 
 			// Event arrives resolving approval with tc.origin.
 			evBatch := c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_060_300,
-				Event: testrelay.DemoEventsEvent("s-ap", &v1.Event{
+				Domain: testrelay.DemoEventsEvent("s-ap", &v1.Event{
 					Seq:    2,
 					Origin: tc.origin,
 					Kind: &v1.Event_ApprovalResolved{
@@ -720,13 +720,13 @@ func TestSessionApprovalExternalResolutionByOrigin(t *testing.T) {
 			// Firing the timer clears the external notice.
 			c.Dispatch(&corev1.Event{
 				NowMs: 1_791_078_061_500,
-				Event: &corev1.Event_TimerFired{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 					TimerFired: &corev1.TimerFiredEvent{
 						TimerId: tmr.TimerId,
 						Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
 						Key:     tmr.Key,
 					},
-				},
+				}}},
 			})
 			vmAfter, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ap"}}})
 			if vmAfter.GetSession().GetDock().GetExternalResolution() != nil {
@@ -776,13 +776,13 @@ func TestHomeQuestionFocusLifecycleAndRetry(t *testing.T) {
 	// Answer option 1 from Home.
 	bAns := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_HomeAnswerQuestion{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeAnswerQuestion{
 			HomeAnswerQuestion: &corev1.HomeAnswerQuestionAction{
 				SessionId:  "s-hq",
 				QuestionId: "hq-1",
 				OptionNum:  1,
 			},
-		},
+		}}},
 	})
 	effs, cmds := decodeDispatchedCommands(t, bAns)
 	if len(cmds) != 1 || cmds[0].GetAnswerQuestion().GetOption() != 1 || cmds[0].GetAnswerQuestion().GetObservedEventSeq() != 77 {
@@ -804,9 +804,9 @@ func TestHomeQuestionFocusLifecycleAndRetry(t *testing.T) {
 
 	bRetry := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
-		Event: &corev1.Event_HomeRetryAttention{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryAttention{
 			HomeRetryAttention: &corev1.HomeRetryAttentionAction{SessionId: "s-hq", ItemId: "hq-1"},
-		},
+		}}},
 	})
 	effsRetry, _ := decodeDispatchedCommands(t, bRetry)
 	if len(effsRetry) != 1 {
@@ -820,8 +820,8 @@ func TestHomeQuestionFocusLifecycleAndRetry(t *testing.T) {
 
 	// Even if session updates to remove pending question, Home holds RESOLVED_THIS_CLIENT card for 900ms.
 	c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_061_350,
-		Event: testrelay.DemoSessionEvent(testrelay.DemoSession("s-hq", "m-on", 78, 1_791_078_061_350, 0, sessMeta, &v1.LiveSnapshot{})),
+		NowMs:  1_791_078_061_350,
+		Domain: testrelay.DemoSessionEvent(testrelay.DemoSession("s-hq", "m-on", 78, 1_791_078_061_350, 0, sessMeta, &v1.LiveSnapshot{})),
 	})
 	hHeld, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
 	qHeld := hHeld.GetHome().GetTopAttentionQuestion()
@@ -833,13 +833,13 @@ func TestHomeQuestionFocusLifecycleAndRetry(t *testing.T) {
 	// Timer expires -> card clears!
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_062_250,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: tmr.TimerId,
 				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
 				Key:     tmr.Key,
 			},
-		},
+		}}},
 	})
 	hGone, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
 	if hGone.GetHome().GetTopAttentionQuestion() != nil {
@@ -864,20 +864,20 @@ func TestSessionFrozenDenyReasonChangeAutoAbandons(t *testing.T) {
 	c := makeSemanticTestCore(t, sess, nil)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionEditApprovalDeny{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionEditApprovalDeny{
 			SessionEditApprovalDeny: &corev1.SessionEditApprovalDenyAction{SessionId: "s-deny", ApprovalId: "ap-d", DenyingOpen: true},
-		},
+		}}},
 	})
 	b1 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_010,
-		Event: &corev1.Event_SessionResolveApproval{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
 			SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 				SessionId:  "s-deny",
 				ApprovalId: "ap-d",
 				Allow:      false,
 				DenyReason: "  first reason  ",
 			},
-		},
+		}}},
 	})
 	effs1, cmds1 := decodeDispatchedCommands(t, b1)
 	if len(cmds1) != 1 || cmds1[0].GetResolveApproval().GetMessage() != "first reason" {
@@ -894,14 +894,14 @@ func TestSessionFrozenDenyReasonChangeAutoAbandons(t *testing.T) {
 	// Submitting a different deny reason auto-abandons old frozen attempt and allocates new request_id.
 	b2 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
-		Event: &corev1.Event_SessionResolveApproval{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
 			SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 				SessionId:  "s-deny",
 				ApprovalId: "ap-d",
 				Allow:      false,
 				DenyReason: "second reason",
 			},
-		},
+		}}},
 	})
 	effs2, cmds2 := decodeDispatchedCommands(t, b2)
 	if len(effs2) != 1 || effs2[0].RequestId == effs1[0].RequestId || cmds2[0].GetResolveApproval().GetMessage() != "second reason" {
@@ -931,9 +931,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// 1) SetModel A -> UNKNOWN (frozen) -> same payload A reuses request_id; different payload B abandons A & allocates new request_id.
 	bModA := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionSetModel{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
 			SessionSetModel: &corev1.SessionSetModelAction{SessionId: "s-frz", Model: "claude-opus-4-6"},
-		},
+		}}},
 	})
 	effsA, cmdsA := decodeDispatchedCommands(t, bModA)
 	if len(effsA) != 1 || cmdsA[0].GetSetModel().GetModel() != "claude-opus-4-6" {
@@ -944,9 +944,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// Re-submitting identical model A replays frozen attempt with the SAME request_id.
 	bModARetry := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
-		Event: &corev1.Event_SessionSetModel{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
 			SessionSetModel: &corev1.SessionSetModelAction{SessionId: "s-frz", Model: "claude-opus-4-6"},
-		},
+		}}},
 	})
 	effsARetry, cmdsARetry := decodeDispatchedCommands(t, bModARetry)
 	if len(effsARetry) != 1 || effsARetry[0].RequestId != effsA[0].RequestId || cmdsARetry[0].GetSetModel().GetModel() != "claude-opus-4-6" {
@@ -957,9 +957,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// Submitting DIFFERENT model B must abandon A and dispatch B with a NEW request_id!
 	bModB := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_400,
-		Event: &corev1.Event_SessionSetModel{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
 			SessionSetModel: &corev1.SessionSetModelAction{SessionId: "s-frz", Model: "claude-sonnet-4-6"},
-		},
+		}}},
 	})
 	effsB, cmdsB := decodeDispatchedCommands(t, bModB)
 	if len(effsB) != 1 || effsB[0].RequestId == effsA[0].RequestId || cmdsB[0].GetSetModel().GetModel() != "claude-sonnet-4-6" {
@@ -975,9 +975,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// Retry after recovery deadline triggers Expired=true.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_000,
-		Event: &corev1.Event_SessionRetryCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
 			SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-frz", SlotKey: "set_model:s-frz"},
-		},
+		}}},
 	})
 	vmExp, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-frz"}}})
 	actExp := vmExp.GetSession().GetActions()
@@ -987,9 +987,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	}
 	bModAfterExp := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_100,
-		Event: &corev1.Event_SessionSetModel{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
 			SessionSetModel: &corev1.SessionSetModelAction{SessionId: "s-frz", Model: "claude-opus-4-6"},
-		},
+		}}},
 	})
 	if effs, _ := decodeDispatchedCommands(t, bModAfterExp); len(effs) != 0 {
 		t.Fatalf("expired frozen set_model slot must reject new input until abandoned, got %d cmds", len(effs))
@@ -998,17 +998,17 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// 2) Rename frozen -> changing title abandons old frozen attempt and dispatches new title.
 	bRenA := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_200,
-		Event: &corev1.Event_SessionRename{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-frz", Title: "Title A"},
-		},
+		}}},
 	})
 	effsRenA, _ := decodeDispatchedCommands(t, bRenA)
 	settleCommandUnknown(c, 1_791_078_500_300, effsRenA[0])
 	bRenB := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_400,
-		Event: &corev1.Event_SessionRename{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-frz", Title: "Title B"},
-		},
+		}}},
 	})
 	effsRenB, cmdsRenB := decodeDispatchedCommands(t, bRenB)
 	if len(effsRenB) != 1 || effsRenB[0].RequestId == effsRenA[0].RequestId || cmdsRenB[0].GetRenameSession().GetTitle() != "Title B" {
@@ -1018,17 +1018,17 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// 3) SetApprovalMode frozen -> changing mode abandons old frozen attempt and dispatches new mode.
 	bModeA := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_500,
-		Event: &corev1.Event_SessionSetApprovalMode{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetApprovalMode{
 			SessionSetApprovalMode: &corev1.SessionSetApprovalModeAction{SessionId: "s-frz", Mode: v1.ApprovalMode_APPROVAL_MODE_AUTO},
-		},
+		}}},
 	})
 	effsModeA, _ := decodeDispatchedCommands(t, bModeA)
 	settleCommandUnknown(c, 1_791_078_500_600, effsModeA[0])
 	bModeB := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_700,
-		Event: &corev1.Event_SessionSetApprovalMode{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetApprovalMode{
 			SessionSetApprovalMode: &corev1.SessionSetApprovalModeAction{SessionId: "s-frz", Mode: v1.ApprovalMode_APPROVAL_MODE_PLAN},
-		},
+		}}},
 	})
 	effsModeB, cmdsModeB := decodeDispatchedCommands(t, bModeB)
 	if len(effsModeB) != 1 || effsModeB[0].RequestId == effsModeA[0].RequestId || cmdsModeB[0].GetSetApprovalMode().GetMode() != v1.ApprovalMode_APPROVAL_MODE_PLAN {
@@ -1038,20 +1038,20 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	// 4) Compact frozen and expired -> CanCompact=false with CompactBlockedReason, rejects dispatch.
 	bCmp := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_800,
-		Event: &corev1.Event_SessionSimpleCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-frz",
 				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_COMPACT,
 			},
-		},
+		}}},
 	})
 	effsCmp, _ := decodeDispatchedCommands(t, bCmp)
 	settleCommandUnknown(c, 1_791_078_500_900, effsCmp[0])
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_900_000,
-		Event: &corev1.Event_SessionRetryCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
 			SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-frz", SlotKey: "compact:s-frz"},
-		},
+		}}},
 	})
 	vmCmpExp, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-frz"}}})
 	if vmCmpExp.GetSession().GetActions().CanCompact || vmCmpExp.GetSession().GetActions().GetCompactBlockedReason() == nil {
@@ -1060,12 +1060,12 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	}
 	bCmpAfter := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_900_100,
-		Event: &corev1.Event_SessionSimpleCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-frz",
 				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_COMPACT,
 			},
-		},
+		}}},
 	})
 	if effs, _ := decodeDispatchedCommands(t, bCmpAfter); len(effs) != 0 {
 		t.Fatalf("expired frozen compact slot must reject dispatch, got %d cmds", len(effs))
@@ -1112,14 +1112,14 @@ func TestHomeFocusStateMachineEdgeCases(t *testing.T) {
 	// Deny ap-1 from Home.
 	bDeny := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_HomeResolveApproval{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
 			HomeResolveApproval: &corev1.HomeResolveApprovalAction{
 				SessionId:  "s-hf1",
 				ApprovalId: "ap-1",
 				Allow:      false,
 				DenyReason: "unsafe",
 			},
-		},
+		}}},
 	})
 	effs1, _ := decodeDispatchedCommands(t, bDeny)
 	if len(effs1) != 1 {
@@ -1128,8 +1128,8 @@ func TestHomeFocusStateMachineEdgeCases(t *testing.T) {
 
 	// Projection resolves ap-1 (checkpoint clears pending approval) BEFORE CommandOutcome arrives.
 	bRes := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_061_050,
-		Event: testrelay.DemoSessionEvent(testrelay.DemoSession("s-hf1", "m-on", 2, 1_791_078_061_050, 0, sess1Meta, &v1.LiveSnapshot{})),
+		NowMs:  1_791_078_061_050,
+		Domain: testrelay.DemoSessionEvent(testrelay.DemoSession("s-hf1", "m-on", 2, 1_791_078_061_050, 0, sess1Meta, &v1.LiveSnapshot{})),
 	})
 	tmr1 := findUITransientTimer(bRes, homeFocusHoldKey(screens.HomeFocusApproval, "s-hf1", "ap-1"))
 	if tmr1 == nil {
@@ -1154,13 +1154,13 @@ func TestHomeFocusStateMachineEdgeCases(t *testing.T) {
 	// User starts submitting ap-2 on Home BEFORE ap-1's stale timer fires.
 	bAllow2 := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_200,
-		Event: &corev1.Event_HomeResolveApproval{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
 			HomeResolveApproval: &corev1.HomeResolveApprovalAction{
 				SessionId:  "s-hf2",
 				ApprovalId: "ap-2",
 				Allow:      true,
 			},
-		},
+		}}},
 	})
 	if effs2, _ := decodeDispatchedCommands(t, bAllow2); len(effs2) != 1 {
 		t.Fatalf("expected 1 allow command for ap-2, got %d", len(effs2))
@@ -1169,13 +1169,13 @@ func TestHomeFocusStateMachineEdgeCases(t *testing.T) {
 	// Now ap-1's stale timer fires -> must be ignored and keep ap-2 in SUBMITTING!
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_950,
-		Event: &corev1.Event_TimerFired{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{
 				TimerId: tmr1.TimerId,
 				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
 				Key:     tmr1.Key,
 			},
-		},
+		}}},
 	})
 	if c.m.state.HomeFocus == nil || c.m.state.HomeFocus.ItemID != "ap-2" ||
 		c.m.state.HomeFocus.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING {
@@ -1186,26 +1186,26 @@ func TestHomeFocusStateMachineEdgeCases(t *testing.T) {
 	c.m.state.HomeFocus = nil
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_062_000,
-		Event: &corev1.Event_HomeResolveApproval{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
 			HomeResolveApproval: &corev1.HomeResolveApprovalAction{
 				SessionId:  "s-does-not-exist",
 				ApprovalId: "ap-missing",
 				Allow:      true,
 			},
-		},
+		}}},
 	})
 	if c.m.state.HomeFocus != nil {
 		t.Fatalf("non-dispatched HomeResolveApproval must not set HomeFocus, got %+v", c.m.state.HomeFocus)
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_062_010,
-		Event: &corev1.Event_HomeAnswerQuestion{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeAnswerQuestion{
 			HomeAnswerQuestion: &corev1.HomeAnswerQuestionAction{
 				SessionId:  "s-does-not-exist",
 				QuestionId: "q-missing",
 				OptionNum:  1,
 			},
-		},
+		}}},
 	})
 	if c.m.state.HomeFocus != nil {
 		t.Fatalf("non-dispatched HomeAnswerQuestion must not set HomeFocus, got %+v", c.m.state.HomeFocus)
@@ -1228,20 +1228,20 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_050,
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{RandomIds: extraIDs},
-		},
+		}}},
 	})
 	watchBatch := c.Dispatch(&corev1.Event{
-		NowMs: 1_791_078_060_100,
-		Event: &corev1.Event_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-bnd", Watched: true}},
+		NowMs:  1_791_078_060_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-bnd", Watched: true}}}},
 	})
 	cacheOp := watchCacheReadOpID(watchBatch)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_060_110,
-		Event: &corev1.Event_CacheEventsLoaded{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s-bnd"},
-		},
+		}}},
 	})
 
 	now := int64(1_791_078_061_000)
@@ -1250,23 +1250,23 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 	// Send 30 messages and settle each OK.
 	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s-bnd"}
 	c.Dispatch(&corev1.Event{
-		NowMs: now,
-		Event: &corev1.Event_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}},
+		NowMs:  now,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope}}}},
 	})
 	for i := 0; i < 30; i++ {
 		now += 10
 		c.Dispatch(&corev1.Event{
-			NowMs: now,
-			Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "msg"}},
+			NowMs:  now,
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "msg"}}}},
 		})
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: &corev1.Event_DraftSendSession{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSendSession{
 				DraftSendSession: &corev1.DraftSendSessionAction{
 					SessionId: "s-bnd",
 					Mode:      v1.SendMode_SEND_MODE_STEER,
 				},
-			},
+			}}},
 		})
 		effs, cmds := decodeDispatchedCommands(t, b)
 		if len(effs) != 1 || cmds[0].GetSend() == nil {
@@ -1287,25 +1287,25 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 		}
 		now += 10
 		c.Dispatch(&corev1.Event{
-			NowMs: now,
-			Event: testrelay.DemoSessionEvent(testrelay.DemoSession("s-bnd", "m-on", seq, now, 0, sessMeta, &v1.LiveSnapshot{Actions: []*v1.Event{apEv}})),
+			NowMs:  now,
+			Domain: testrelay.DemoSessionEvent(testrelay.DemoSession("s-bnd", "m-on", seq, now, 0, sessMeta, &v1.LiveSnapshot{Actions: []*v1.Event{apEv}})),
 		})
 		c.Dispatch(&corev1.Event{
-			NowMs: now,
-			Event: testrelay.DemoEventsEvent("s-bnd", apEv),
+			NowMs:  now,
+			Domain: testrelay.DemoEventsEvent("s-bnd", apEv),
 		})
 		seq++
 
 		now += 10
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: &corev1.Event_SessionResolveApproval{
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
 				SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 					SessionId:  "s-bnd",
 					ApprovalId: aid,
 					Allow:      true,
 				},
-			},
+			}}},
 		})
 		effs, _ := decodeDispatchedCommands(t, b)
 		if len(effs) != 1 {
@@ -1316,12 +1316,12 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 
 		now += 10
 		c.Dispatch(&corev1.Event{
-			NowMs: now,
-			Event: testrelay.DemoSessionEvent(testrelay.DemoSession("s-bnd", "m-on", seq, now, 0, sessMeta, &v1.LiveSnapshot{})),
+			NowMs:  now,
+			Domain: testrelay.DemoSessionEvent(testrelay.DemoSession("s-bnd", "m-on", seq, now, 0, sessMeta, &v1.LiveSnapshot{})),
 		})
 		c.Dispatch(&corev1.Event{
 			NowMs: now,
-			Event: testrelay.DemoEventsEvent("s-bnd", &v1.Event{
+			Domain: testrelay.DemoEventsEvent("s-bnd", &v1.Event{
 				Seq:    seq,
 				Origin: &v1.Origin{Kind: v1.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "dev-1"},
 				Kind: &v1.Event_ApprovalResolved{
@@ -1355,9 +1355,9 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 	// Fixed slot (rename) still increments SlotSucceededSeq as expected.
 	bRen := c.Dispatch(&corev1.Event{
 		NowMs: now + 10,
-		Event: &corev1.Event_SessionRename{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{SessionId: "s-bnd", Title: "Renamed"},
-		},
+		}}},
 	})
 	effsRen, _ := decodeDispatchedCommands(t, bRen)
 	settleCommandOK(c, now+20, effsRen[0], &v1.CommandResult{Outcome: "executed"})
@@ -1408,14 +1408,14 @@ func TestSessionQuestionSelectedOptionNums(t *testing.T) {
 	if got := getSelected(); len(got) != 0 {
 		t.Fatalf("initial selected = %v, want empty", got)
 	}
-	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_000, Event: &corev1.Event_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 1}}})
-	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_010, Event: &corev1.Event_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 3}}})
+	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_000, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 1}}}}})
+	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_010, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 3}}}}})
 	if got := getSelected(); !slices.Equal(got, []int32{1, 3}) {
 		t.Fatalf("drafted selected = %v, want [1 3]", got)
 	}
 
 	// 2) Submit -> busy -> selected stays [1, 3]; fail -> selected stays [1, 3].
-	bSub := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_020, Event: &corev1.Event_SessionAnswerQuestion{SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-sel", QuestionId: "q-sel"}}})
+	bSub := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_020, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-sel", QuestionId: "q-sel"}}}}})
 	effs, _ := decodeDispatchedCommands(t, bSub)
 	if got := getSelected(); !slices.Equal(got, []int32{1, 3}) {
 		t.Fatalf("busy selected = %v, want [1 3]", got)
@@ -1426,24 +1426,24 @@ func TestSessionQuestionSelectedOptionNums(t *testing.T) {
 	}
 
 	// 3) Toggle after failure clears error & updates selected; unticking ALL yields empty (not stale submitted!).
-	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_040, Event: &corev1.Event_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 1}}})
+	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_040, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 1}}}}})
 	if got := getSelected(); !slices.Equal(got, []int32{3}) {
 		t.Fatalf("after unticking 1, selected = %v, want [3]", got)
 	}
-	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_050, Event: &corev1.Event_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 3}}})
+	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_050, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 3}}}}})
 	if got := getSelected(); len(got) != 0 {
 		t.Fatalf("after unticking all post-failure, selected = %v, want empty", got)
 	}
 
 	// 4) Submit [2] -> UNKNOWN (frozen) -> selected = [2]; settle OK advances to single-select step 1.
-	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_060, Event: &corev1.Event_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 2}}})
-	bSub2 := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_070, Event: &corev1.Event_SessionAnswerQuestion{SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-sel", QuestionId: "q-sel"}}})
+	c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_060, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionToggleQuestionOption{SessionToggleQuestionOption: &corev1.SessionToggleQuestionOptionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 2}}}}})
+	bSub2 := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_070, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-sel", QuestionId: "q-sel"}}}}})
 	effs2, _ := decodeDispatchedCommands(t, bSub2)
 	settleCommandUnknown(c, 1_791_078_061_080, effs2[0])
 	if got := getSelected(); !slices.Equal(got, []int32{2}) {
 		t.Fatalf("frozen multi selected = %v, want [2]", got)
 	}
-	bRetry := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_090, Event: &corev1.Event_SessionRetryCommand{SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-sel", SlotKey: "question:s-sel:q-sel#0"}}})
+	bRetry := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_090, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-sel", SlotKey: "question:s-sel:q-sel#0"}}}}})
 	effsR, _ := decodeDispatchedCommands(t, bRetry)
 	settleCommandOK(c, 1_791_078_061_100, effsR[0], &v1.CommandResult{Outcome: "executed"})
 
@@ -1451,7 +1451,7 @@ func TestSessionQuestionSelectedOptionNums(t *testing.T) {
 	if got := getSelected(); len(got) != 0 {
 		t.Fatalf("single-select idle selected = %v, want empty", got)
 	}
-	bSingle := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_110, Event: &corev1.Event_SessionAnswerQuestion{SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 2}}})
+	bSingle := c.Dispatch(&corev1.Event{NowMs: 1_791_078_061_110, Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{SessionId: "s-sel", QuestionId: "q-sel", OptionNum: 2}}}}})
 	effsS, _ := decodeDispatchedCommands(t, bSingle)
 	if got := getSelected(); !slices.Equal(got, []int32{2}) {
 		t.Fatalf("single-select busy selected = %v, want [2]", got)
@@ -1478,12 +1478,12 @@ func TestSessionSimpleCommandGuardsAndRenameAutoTitleNoop(t *testing.T) {
 	c := makeSemanticTestCore(t, idleSess, nil)
 	bIntIdle := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionSimpleCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-guard",
 				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_INTERRUPT,
 			},
-		},
+		}}},
 	})
 	if effs, _ := decodeDispatchedCommands(t, bIntIdle); len(effs) != 0 {
 		t.Fatalf("expected INTERRUPT rejected on idle session (!CanInterrupt), got %d cmds", len(effs))
@@ -1492,12 +1492,12 @@ func TestSessionSimpleCommandGuardsAndRenameAutoTitleNoop(t *testing.T) {
 	// Saving the 60-codepoint capped auto-title unchanged must be a no-op (no RenameSession command)!
 	bRenCap := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_050,
-		Event: &corev1.Event_SessionRename{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
 			SessionRename: &corev1.SessionRenameAction{
 				SessionId: "s-guard",
 				Title:     strings.Repeat("a", 60),
 			},
-		},
+		}}},
 	})
 	if effs, _ := decodeDispatchedCommands(t, bRenCap); len(effs) != 0 {
 		t.Fatalf("saving 60-codepoint capped auto-title must be no-op, got %d cmds", len(effs))
@@ -1516,12 +1516,12 @@ func TestSessionSimpleCommandGuardsAndRenameAutoTitleNoop(t *testing.T) {
 	cRun := makeSemanticTestCore(t, runSess, nil)
 	bCmpRun := cRun.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionSimpleCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-run-g",
 				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_COMPACT,
 			},
-		},
+		}}},
 	})
 	if effs, _ := decodeDispatchedCommands(t, bCmpRun); len(effs) != 0 {
 		t.Fatalf("expected COMPACT rejected while running (!CanCompact), got %d cmds", len(effs))
@@ -1540,12 +1540,12 @@ func TestSessionSimpleCommandGuardsAndRenameAutoTitleNoop(t *testing.T) {
 	cExit := makeSemanticTestCore(t, exitedSess, nil)
 	bStopExit := cExit.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionSimpleCommand{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSimpleCommand{
 			SessionSimpleCommand: &corev1.SessionSimpleCommandAction{
 				SessionId: "s-exit-g",
 				Kind:      corev1.SessionSimpleCommandKind_SESSION_SIMPLE_COMMAND_KIND_STOP,
 			},
-		},
+		}}},
 	})
 	if effs, _ := decodeDispatchedCommands(t, bStopExit); len(effs) != 0 {
 		t.Fatalf("expected STOP rejected on exited session (!CanEnd), got %d cmds", len(effs))
@@ -1579,13 +1579,13 @@ func TestQuestionOptionSummaryTextUsesI18nSeparatorAndFallback(t *testing.T) {
 	c := makeSemanticTestCore(t, sess, nil)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionAnswerQuestion{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAnswerQuestion{
 			SessionAnswerQuestion: &corev1.SessionAnswerQuestionAction{
 				SessionId:  "s-qi18n",
 				QuestionId: "q-i18n",
 				OptionNums: []int32{1, 2},
 			},
-		},
+		}}},
 	})
 	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-qi18n"}}})
 	sum := vm.GetSession().GetDock().GetCommand().GetSubmittedSummary()
@@ -1618,14 +1618,14 @@ func TestSessionResolveApprovalPreservesExplicitObservedEventSeq(t *testing.T) {
 	// overwritten by checkpoint seq and must fail preflight instead of dispatching.
 	bStale := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
-		Event: &corev1.Event_SessionResolveApproval{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
 			SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 				SessionId:        "s-notif",
 				ApprovalId:       "ap-bg-1",
 				Allow:            true,
 				ObservedEventSeq: 41,
 			},
-		},
+		}}},
 	})
 	if _, staleCmds := decodeDispatchedCommands(t, bStale); len(staleCmds) != 0 {
 		t.Fatalf("expected stale observed_event_seq to fail preflight, got %+v", staleCmds)
@@ -1634,14 +1634,14 @@ func TestSessionResolveApprovalPreservesExplicitObservedEventSeq(t *testing.T) {
 	// Matching explicit observed_event_seq dispatches with that exact seq preserved.
 	b := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_010,
-		Event: &corev1.Event_SessionResolveApproval{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
 			SessionResolveApproval: &corev1.SessionResolveApprovalAction{
 				SessionId:        "s-notif",
 				ApprovalId:       "ap-bg-1",
 				Allow:            true,
 				ObservedEventSeq: 42,
 			},
-		},
+		}}},
 	})
 	_, cmds := decodeDispatchedCommands(t, b)
 	if len(cmds) != 1 || cmds[0].GetResolveApproval() == nil {

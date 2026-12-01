@@ -83,7 +83,7 @@ extension CoreHost {
         let po = persistOutbox ?? !demoMode
         let scan = scanStorage ?? !demoMode
         await dispatch {
-            $0.attachmentConfig = .with {
+            $0.media.attachmentConfig = .with {
                 $0.persistDrafts = pd
                 $0.persistOutbox = po
                 $0.scanStorage = scan
@@ -106,7 +106,7 @@ extension CoreHost {
         sessionWatchOrder.append(token)
         if !wasWatched {
             await dispatch {
-                $0.sessionWatch = .with {
+                $0.session.sessionWatch = .with {
                     $0.sessionID = sid
                     $0.watched = true
                 }
@@ -132,7 +132,7 @@ extension CoreHost {
         let stillWatched = sessionWatches.values.contains { $0.sessionID == entry.sessionID }
         if !stillWatched {
             await dispatch {
-                $0.sessionWatch = .with {
+                $0.session.sessionWatch = .with {
                     $0.sessionID = entry.sessionID
                     $0.watched = false
                 }
@@ -143,7 +143,7 @@ extension CoreHost {
     func openSession(_ sid: String, refreshModels: Bool = false, refreshSettings: Bool = false) async {
         guard !closed, !sid.isEmpty else { return }
         await dispatch {
-            $0.sessionOpen = .with {
+            $0.session.sessionOpen = .with {
                 $0.sessionID = sid
                 $0.refreshModels = refreshModels
                 $0.refreshSettings = refreshSettings
@@ -153,7 +153,7 @@ extension CoreHost {
 
     func retryLoadSession(_ sid: String) async {
         guard !closed, !sid.isEmpty else { return }
-        await dispatch { $0.sessionRetryLoad.sessionID = sid }
+        await dispatch { $0.session.sessionRetryLoad.sessionID = sid }
     }
 
     func setSharedFileHandlers(_ handlers: SharedFileHandlers) {
@@ -163,7 +163,7 @@ extension CoreHost {
     func startSharedFileDownload(sessionID: String, fileID: String, autoOpenIfStaying: Bool) async {
         guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
         await dispatch {
-            $0.sharedFileStartDownload = .with {
+            $0.media.sharedFileStartDownload = .with {
                 $0.sessionID = sessionID
                 $0.fileID = fileID
                 $0.autoOpenIfStaying = autoOpenIfStaying
@@ -174,21 +174,21 @@ extension CoreHost {
     func pauseSharedFileDownload(sessionID: String, fileID: String) async {
         guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
         await dispatch {
-            $0.sharedFilePauseDownload = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+            $0.media.sharedFilePauseDownload = .with { $0.sessionID = sessionID; $0.fileID = fileID }
         }
     }
 
     func cancelSharedFileDownload(sessionID: String, fileID: String) async {
         guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
         await dispatch {
-            $0.sharedFileCancelDownload = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+            $0.media.sharedFileCancelDownload = .with { $0.sessionID = sessionID; $0.fileID = fileID }
         }
     }
 
     func deleteSharedFileLocal(sessionID: String, fileID: String) async {
         guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
         await dispatch {
-            $0.sharedFileDeleteLocal = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+            $0.media.sharedFileDeleteLocal = .with { $0.sessionID = sessionID; $0.fileID = fileID }
         }
     }
 
@@ -211,18 +211,18 @@ extension CoreHost {
         guard next != currentVisibleSessionID else { return }
         currentVisibleSessionID = next
         await dispatch {
-            $0.sharedFileSetVisibleSession = .with { $0.sessionID = next }
+            $0.media.sharedFileSetVisibleSession = .with { $0.sessionID = next }
         }
     }
 
     func forgetSharedFileSession(_ sessionID: String) async {
         guard !closed, !sessionID.isEmpty else { return }
-        await dispatch { $0.sharedFileForgetSession = .with { $0.sessionID = sessionID } }
+        await dispatch { $0.media.sharedFileForgetSession = .with { $0.sessionID = sessionID } }
     }
 
     func clearAllSharedFiles() async {
         guard !closed else { return }
-        await dispatch { $0.sharedFileClearAll = PBSharedFileClearAllAction() }
+        await dispatch { $0.media.sharedFileClearAll = PBSharedFileClearAllAction() }
         await drainSharedFileQueue()
     }
 
@@ -234,7 +234,7 @@ extension CoreHost {
             store.recordDuration(key, ms: durationMs)
         }
         await dispatch {
-            $0.sharedFileDurationProbed = .with {
+            $0.media.sharedFileDurationProbed = .with {
                 $0.sessionID = sessionID
                 $0.fileID = fileID
                 $0.durationMs = durationMs
@@ -245,7 +245,7 @@ extension CoreHost {
     func reportSharedFileLocalMissing(sessionID: String, fileID: String) async {
         guard !closed, !sessionID.isEmpty, !fileID.isEmpty else { return }
         await dispatch {
-            $0.sharedFileLocalMissing = .with { $0.sessionID = sessionID; $0.fileID = fileID }
+            $0.media.sharedFileLocalMissing = .with { $0.sessionID = sessionID; $0.fileID = fileID }
         }
     }
 
@@ -260,7 +260,7 @@ extension CoreHost {
     func openSessionImageViewer(sessionID: String, seq: UInt64, imageIndex: Int32 = 0, viewerIndex: Int32 = 0) async {
         guard !closed, !sessionID.isEmpty else { return }
         await dispatch {
-            $0.sessionImageViewerOpen = .with {
+            $0.session.sessionImageViewerOpen = .with {
                 $0.sessionID = sessionID
                 $0.seq = seq
                 $0.imageIndex = imageIndex
@@ -272,7 +272,7 @@ extension CoreHost {
     func navigateSessionImageViewer(sessionID: String, delta: Int32 = 0, setIndex: Bool = false, index: Int32 = 0) async {
         guard !closed, !sessionID.isEmpty else { return }
         await dispatch {
-            $0.sessionImageViewerNavigate = .with {
+            $0.session.sessionImageViewerNavigate = .with {
                 $0.sessionID = sessionID
                 $0.delta = delta
                 $0.setIndex = setIndex
@@ -283,7 +283,7 @@ extension CoreHost {
 
     func closeSessionImageViewer(sessionID: String) async {
         guard !closed, !sessionID.isEmpty else { return }
-        await dispatch { $0.sessionImageViewerClose = .with { $0.sessionID = sessionID } }
+        await dispatch { $0.session.sessionImageViewerClose = .with { $0.sessionID = sessionID } }
     }
 
     func evaluateAttachments(_ request: PBAttachmentEvalScreenRequest) -> PBAttachmentEvalViewModel {
@@ -310,7 +310,7 @@ extension CoreHost {
 
     func editApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
         await dispatch {
-            $0.sessionEditApprovalDeny = .with {
+            $0.session.sessionEditApprovalDeny = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
                 $0.denyingOpen = denyingOpen
@@ -320,7 +320,7 @@ extension CoreHost {
 
     func resolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {
         await dispatch {
-            $0.sessionResolveApproval = .with {
+            $0.session.sessionResolveApproval = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
                 $0.allow = allow
@@ -332,7 +332,7 @@ extension CoreHost {
 
     func toggleQuestionOption(sessionID: String, questionID: String, optionNum: Int32) async {
         await dispatch {
-            $0.sessionToggleQuestionOption = .with {
+            $0.session.sessionToggleQuestionOption = .with {
                 $0.sessionID = sessionID
                 $0.questionID = questionID
                 $0.optionNum = optionNum
@@ -342,7 +342,7 @@ extension CoreHost {
 
     func answerQuestion(sessionID: String, questionID: String, optionNum: Int32 = 0, optionNums: [Int32] = []) async {
         await dispatch {
-            $0.sessionAnswerQuestion = .with {
+            $0.session.sessionAnswerQuestion = .with {
                 $0.sessionID = sessionID
                 $0.questionID = questionID
                 if optionNum > 0 { $0.optionNum = optionNum }
@@ -353,31 +353,31 @@ extension CoreHost {
 
     func answerPlan(sessionID: String, choice: PBPlanChoice) async {
         await dispatch {
-            $0.sessionAnswerPlan = .with { $0.sessionID = sessionID; $0.choice = choice }
+            $0.session.sessionAnswerPlan = .with { $0.sessionID = sessionID; $0.choice = choice }
         }
     }
 
     func sessionSimpleCommand(sessionID: String, kind: PBSessionSimpleCommandKind) async {
         await dispatch {
-            $0.sessionSimpleCommand = .with { $0.sessionID = sessionID; $0.kind = kind }
+            $0.session.sessionSimpleCommand = .with { $0.sessionID = sessionID; $0.kind = kind }
         }
     }
 
     func renameSession(sessionID: String, title: String) async {
         await dispatch {
-            $0.sessionRename = .with { $0.sessionID = sessionID; $0.title = title }
+            $0.session.sessionRename = .with { $0.sessionID = sessionID; $0.title = title }
         }
     }
 
     func setApprovalMode(sessionID: String, mode: PBApprovalMode) async {
         await dispatch {
-            $0.sessionSetApprovalMode = .with { $0.sessionID = sessionID; $0.mode = mode }
+            $0.session.sessionSetApprovalMode = .with { $0.sessionID = sessionID; $0.mode = mode }
         }
     }
 
     func setSessionModel(sessionID: String, model: String, effort: String = "") async {
         await dispatch {
-            $0.sessionSetModel = .with {
+            $0.session.sessionSetModel = .with {
                 $0.sessionID = sessionID
                 $0.model = model
                 $0.effort = effort
@@ -387,73 +387,73 @@ extension CoreHost {
 
     func retrySessionCommand(sessionID: String, slotKey: String) async {
         await dispatch {
-            $0.sessionRetryCommand = .with { $0.sessionID = sessionID; $0.slotKey = slotKey }
+            $0.session.sessionRetryCommand = .with { $0.sessionID = sessionID; $0.slotKey = slotKey }
         }
     }
 
     func abandonSessionCommand(sessionID: String, slotKey: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionAbandonCommand = .with { $0.slotKey = slotKey; $0.sessionID = sessionID }
+            $0.session.sessionAbandonCommand = .with { $0.slotKey = slotKey; $0.sessionID = sessionID }
         }
     }
 
     func cancelTrayItem(sessionID: String, requestID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionCancelTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionCancelTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func ignoreTrayItem(sessionID: String, requestID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionIgnoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionIgnoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func promoteTrayItem(sessionID: String, requestID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionPromoteTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionPromoteTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func restoreTrayItem(sessionID: String, requestID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionRestoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionRestoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func retryTrayItem(sessionID: String, requestID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionRetryTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionRetryTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func resumeTrayItem(sessionID: String, requestID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionResumeTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionResumeTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func cancelAllPaused(sessionID: String) async {
         guard !closed else { return }
-        await dispatch { $0.sessionCancelAllPaused = .with { $0.sessionID = sessionID } }
+        await dispatch { $0.session.sessionCancelAllPaused = .with { $0.sessionID = sessionID } }
     }
 
     func undoCancel(sessionID: String) async {
         guard !closed else { return }
-        await dispatch { $0.sessionUndoCancel = .with { $0.sessionID = sessionID } }
+        await dispatch { $0.session.sessionUndoCancel = .with { $0.sessionID = sessionID } }
     }
 
     func setSessionQuestionIndex(sessionID: String, questionID: String, questionIndex: Int32) async {
         guard !closed else { return }
         await dispatch {
-            $0.sessionSetQuestionIndex = .with {
+            $0.session.sessionSetQuestionIndex = .with {
                 $0.sessionID = sessionID
                 $0.questionID = questionID
                 $0.questionIndex = questionIndex
@@ -463,7 +463,7 @@ extension CoreHost {
 
     func loadEarlierSessionHistory(_ sid: String) async {
         guard !closed, !sid.isEmpty else { return }
-        await dispatch { $0.sessionLoadEarlier = .with { $0.sessionID = sid } }
+        await dispatch { $0.session.sessionLoadEarlier = .with { $0.sessionID = sid } }
     }
 
     // MARK: - Attachment & Draft Actions
@@ -482,32 +482,32 @@ extension CoreHost {
 
     func openDraft(scope: PBDraftScope, machineID: String = "") async {
         guard !closed else { return }
-        await dispatch { $0.draftOpen = .with { $0.scope = scope; $0.machineID = machineID } }
+        await dispatch { $0.media.draftOpen = .with { $0.scope = scope; $0.machineID = machineID } }
     }
 
     func setDraftText(scope: PBDraftScope, text: String) async {
         guard !closed else { return }
-        await dispatch { $0.draftSetText = .with { $0.scope = scope; $0.text = text } }
+        await dispatch { $0.media.draftSetText = .with { $0.scope = scope; $0.text = text } }
     }
 
     func appendDraftText(scope: PBDraftScope, text: String, machineID: String = "") async {
         guard !closed, !text.isEmpty else { return }
         await dispatch {
-            $0.draftAppendText = .with { $0.scope = scope; $0.text = text; $0.machineID = machineID }
+            $0.media.draftAppendText = .with { $0.scope = scope; $0.text = text; $0.machineID = machineID }
         }
     }
 
     func setDraftTargetMachine(scope: PBDraftScope, machineID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftSetTargetMachine = .with { $0.scope = scope; $0.machineID = machineID }
+            $0.media.draftSetTargetMachine = .with { $0.scope = scope; $0.machineID = machineID }
         }
     }
 
     func reserveDraftSlots(scope: PBDraftScope, reservationID: String, imageSlots: Int32, fileSlots: Int32) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftReserveSlots = .with {
+            $0.media.draftReserveSlots = .with {
                 $0.scope = scope
                 $0.reservationID = reservationID
                 $0.imageSlots = imageSlots
@@ -519,53 +519,53 @@ extension CoreHost {
     func releaseDraftSlots(scope: PBDraftScope, reservationID: String) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftReleaseSlots = .with { $0.scope = scope; $0.reservationID = reservationID }
+            $0.media.draftReleaseSlots = .with { $0.scope = scope; $0.reservationID = reservationID }
         }
     }
 
     func addDraftItems(scope: PBDraftScope, reservationID: String = "", items: [PBDraftPickedItem]) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftAddItems = .with { $0.scope = scope; $0.reservationID = reservationID; $0.items = items }
+            $0.media.draftAddItems = .with { $0.scope = scope; $0.reservationID = reservationID; $0.items = items }
         }
     }
 
     func removeDraftItem(scope: PBDraftScope, itemID: String) async {
         guard !closed, !itemID.isEmpty else { return }
         await dispatch {
-            $0.draftRemoveItem = .with { $0.scope = scope; $0.itemID = itemID }
+            $0.media.draftRemoveItem = .with { $0.scope = scope; $0.itemID = itemID }
         }
     }
 
     func retryDraftItem(scope: PBDraftScope, itemID: String) async {
         guard !closed, !itemID.isEmpty else { return }
         await dispatch {
-            $0.draftRetryItem = .with { $0.scope = scope; $0.itemID = itemID }
+            $0.media.draftRetryItem = .with { $0.scope = scope; $0.itemID = itemID }
         }
     }
 
     func setDraftOriginal(scope: PBDraftScope, original: Bool) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftSetOriginal = .with { $0.scope = scope; $0.original = original }
+            $0.media.draftSetOriginal = .with { $0.scope = scope; $0.original = original }
         }
     }
 
     func clearDraft(scope: PBDraftScope) async {
         guard !closed else { return }
-        await dispatch { $0.draftClear = .with { $0.scope = scope } }
+        await dispatch { $0.media.draftClear = .with { $0.scope = scope } }
     }
 
     func forgetDraftSession(_ sessionID: String) async {
         guard !closed, !sessionID.isEmpty else { return }
-        await dispatch { $0.draftForgetSession = .with { $0.sessionID = sessionID } }
+        await dispatch { $0.media.draftForgetSession = .with { $0.sessionID = sessionID } }
     }
 
     @discardableResult
     func clearAllDrafts() async -> (any Error)? {
         guard !closed else { return nil }
         lastDraftClearError = nil
-        await dispatch { $0.draftClearAll = PBDraftClearAllAction() }
+        await dispatch { $0.media.draftClearAll = PBDraftClearAllAction() }
         await drainDraftStorageQueue()
         return lastDraftClearError
     }
@@ -578,48 +578,48 @@ extension CoreHost {
 
     func dismissDraftNotice(scope: PBDraftScope) async {
         guard !closed else { return }
-        await dispatch { $0.draftDismissNotice = .with { $0.scope = scope } }
+        await dispatch { $0.media.draftDismissNotice = .with { $0.scope = scope } }
     }
 
     func pauseAttachmentUpload(scope: PBDraftScope, itemID: String) async {
         guard !closed, !itemID.isEmpty else { return }
         await dispatch {
-            $0.attachmentPauseUpload = .with { $0.scope = scope; $0.itemID = itemID }
+            $0.media.attachmentPauseUpload = .with { $0.scope = scope; $0.itemID = itemID }
         }
     }
 
     func resumeAttachmentUpload(scope: PBDraftScope, itemID: String) async {
         guard !closed, !itemID.isEmpty else { return }
         await dispatch {
-            $0.attachmentResumeUpload = .with { $0.scope = scope; $0.itemID = itemID }
+            $0.media.attachmentResumeUpload = .with { $0.scope = scope; $0.itemID = itemID }
         }
     }
 
     func sendSessionDraft(sessionID: String, mode: PBSendMode) async {
         guard !closed, !sessionID.isEmpty else { return }
         await dispatch {
-            $0.draftSendSession = .with { $0.sessionID = sessionID; $0.mode = mode }
+            $0.media.draftSendSession = .with { $0.sessionID = sessionID; $0.mode = mode }
         }
     }
 
     func putBackInput(sessionID: String, requestID: String) async {
         guard !closed, !sessionID.isEmpty, !requestID.isEmpty else { return }
         await dispatch {
-            $0.draftPutBackInput = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.media.draftPutBackInput = .with { $0.sessionID = sessionID; $0.requestID = requestID }
         }
     }
 
     func openDraftImageViewer(scope: PBDraftScope, index: Int32) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftImageViewerOpen = .with { $0.scope = scope; $0.index = index }
+            $0.media.draftImageViewerOpen = .with { $0.scope = scope; $0.index = index }
         }
     }
 
     func navigateDraftImageViewer(scope: PBDraftScope, delta: Int32 = 0, setIndex: Bool = false, index: Int32 = 0) async {
         guard !closed else { return }
         await dispatch {
-            $0.draftImageViewerNavigate = .with {
+            $0.media.draftImageViewerNavigate = .with {
                 $0.scope = scope
                 $0.delta = delta
                 $0.setIndex = setIndex
@@ -630,7 +630,7 @@ extension CoreHost {
 
     func closeDraftImageViewer(scope: PBDraftScope) async {
         guard !closed else { return }
-        await dispatch { $0.draftImageViewerClose = .with { $0.scope = scope } }
+        await dispatch { $0.media.draftImageViewerClose = .with { $0.scope = scope } }
     }
 
     // MARK: - Media & Draft Storage Queues & Effect Handler
@@ -640,27 +640,28 @@ extension CoreHost {
     /// Swift actor reentrancy to reorder a later dispatch ahead of this batch.
     func enqueueDraftStorageEffects(_ effects: [PBCoreEffect]) {
         guard !closed else { return }
-        for eff in effects {
-            switch eff.effect {
+        for outer in effects {
+            guard case .media(let media)? = outer.domain else { continue }
+            switch media.effect {
             case .draftStorageList(let eff):
                 let store = self.pendingStore
                 enqueueDraftStorageOp { [weak self] in
                     let result = store.list(opID: eff.opID)
-                    await self?.dispatch { $0.draftStorageListed = result }
+                    await self?.dispatch { $0.media.draftStorageListed = result }
                 }
 
             case .draftStorageRead(let eff):
                 let store = self.pendingStore
                 enqueueDraftStorageOp { [weak self] in
                     let result = store.read(opID: eff.opID, bucket: eff.bucket, key: eff.key)
-                    await self?.dispatch { $0.draftStorageReadResult = result }
+                    await self?.dispatch { $0.media.draftStorageReadResult = result }
                 }
 
             case .draftStorageWrite(let eff):
                 let store = self.pendingStore
                 enqueueDraftStorageOp { [weak self] in
                     let result = store.write(opID: eff.opID, bucket: eff.bucket, key: eff.key, data: eff.data)
-                    await self?.dispatch { $0.draftStorageWriteResult = result }
+                    await self?.dispatch { $0.media.draftStorageWriteResult = result }
                 }
 
             case .draftStorageDelete(let eff):
@@ -705,34 +706,35 @@ extension CoreHost {
     /// interleave a later dispatch's storage Effects ahead of this batch.
     func enqueueSharedFileStorageEffects(_ effects: [PBCoreEffect]) {
         guard !closed else { return }
-        for eff in effects {
-            switch eff.effect {
+        for outer in effects {
+            guard case .media(let media)? = outer.domain else { continue }
+            switch media.effect {
             case .sharedFileScanLocal(let eff):
                 let store = self.sharedFileStore
                 enqueueSharedFileOp { [weak self] in
                     let result = store.scanLocal(opID: eff.opID)
-                    await self?.dispatch { $0.sharedFileLocalScanned = result }
+                    await self?.dispatch { $0.media.sharedFileLocalScanned = result }
                 }
 
             case .sharedFileInspectDisk(let eff):
                 let store = self.sharedFileStore
                 enqueueSharedFileOp { [weak self] in
                     let result = store.inspectDisk(eff)
-                    await self?.dispatch { $0.sharedFileDiskInspected = result }
+                    await self?.dispatch { $0.media.sharedFileDiskInspected = result }
                 }
 
             case .sharedFileWriteChunk(let eff):
                 let store = self.sharedFileStore
                 enqueueSharedFileOp { [weak self] in
                     let result = store.writeChunk(eff)
-                    await self?.dispatch { $0.sharedFileWriteChunkResult = result }
+                    await self?.dispatch { $0.media.sharedFileWriteChunkResult = result }
                 }
 
             case .sharedFileVerifyAndCommit(let eff):
                 let store = self.sharedFileStore
                 enqueueSharedFileOp { [weak self] in
                     let result = store.verifyAndCommit(eff)
-                    await self?.dispatch { $0.sharedFileVerifyAndCommitResult = result }
+                    await self?.dispatch { $0.media.sharedFileVerifyAndCommitResult = result }
                 }
 
             case .sharedFileDeletePartial(let eff):
@@ -779,7 +781,7 @@ extension CoreHost {
     }
 
     func handleMediaEffect(
-        _ eff: PBCoreEffect,
+        _ eff: PBCoreMediaEffect,
         restoredComposers: inout [PBSessionRestoreComposerEffect],
         completedSharedFiles: inout [PBSharedFileCompletedEffect]
     ) -> Bool {
@@ -857,7 +859,7 @@ extension CoreHost {
 
     func executePrepareImage(_ eff: PBAttachmentPrepareImageEffect) async {
         let result = await runPrepareImage(eff)
-        await dispatch { $0.attachmentPrepareImageResult = result }
+        await dispatch { $0.media.attachmentPrepareImageResult = result }
     }
 
     func runPrepareImage(_ eff: PBAttachmentPrepareImageEffect) async -> PBAttachmentPrepareImageResultEvent {
@@ -919,7 +921,7 @@ extension CoreHost {
 
     func executeHashFile(_ eff: PBAttachmentHashFileEffect) async {
         let result = await runHashFile(eff)
-        await dispatch { $0.attachmentHashFileResult = result }
+        await dispatch { $0.media.attachmentHashFileResult = result }
     }
 
     func runHashFile(_ eff: PBAttachmentHashFileEffect) async -> PBAttachmentHashFileResultEvent {
@@ -970,7 +972,7 @@ extension CoreHost {
 
     func executeReadChunk(_ eff: PBAttachmentReadChunkEffect) async {
         let result = await runReadChunk(eff)
-        await dispatch { $0.attachmentReadChunkResult = result }
+        await dispatch { $0.media.attachmentReadChunkResult = result }
     }
 
     func runReadChunk(_ eff: PBAttachmentReadChunkEffect) async -> PBAttachmentReadChunkResultEvent {

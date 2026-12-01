@@ -431,14 +431,14 @@ class CoreHost(
                 if (!closed.get()) {
                     dispatchOnWorker(
                         CoreEvent.newBuilder()
-                            .setEntropyProvided(buildEntropyProvided(INITIAL_ENTROPY_IDS, INITIAL_ENTROPY_FLOATS, INITIAL_ENTROPY_RANDOM_BYTES))
+                            .setLifecycle(LifecycleEvent.newBuilder().setEntropyProvided(buildEntropyProvided(INITIAL_ENTROPY_IDS, INITIAL_ENTROPY_FLOATS, INITIAL_ENTROPY_RANDOM_BYTES)))
                             .build(),
                     )
                     val nowMs = clock()
                     val tz = zone()
-                    dispatchOnWorker(CoreEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz)).build())
-                    dispatchOnWorker(CoreEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz)).build())
-                    dispatchOnWorker(CoreEvent.newBuilder().setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(initialLocale)).build())
+                    dispatchOnWorker(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz))).build())
+                    dispatchOnWorker(CoreEvent.newBuilder().setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))).build())
+                    dispatchOnWorker(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(initialLocale))).build())
                     refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
                     refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_PROJECT)
                     refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_NEW_SESSION)
@@ -625,8 +625,19 @@ class CoreHost(
     }
 
     private fun handleEffectOnWorker(effect: Effect) {
+        when (effect.domainCase) {
+            Effect.DomainCase.LIFECYCLE -> handleLifecycleEffect(effect.lifecycle)
+            Effect.DomainCase.STORAGE -> handleStorageEffect(effect.storage)
+            Effect.DomainCase.MEDIA -> handleMediaEffect(effect.media)
+            Effect.DomainCase.TRANSPORT -> handleTransportEffect(effect)
+            Effect.DomainCase.SECURITY -> handleSecurityEffect(effect)
+            Effect.DomainCase.DOMAIN_NOT_SET, null -> Unit
+        }
+    }
+
+    private fun handleLifecycleEffect(effect: LifecycleEffect) {
         when (effect.effectCase) {
-            Effect.EffectCase.RENDER -> {
+            LifecycleEffect.EffectCase.RENDER -> {
                 val targets = effect.render.screensList.distinct()
                 if (coalescingRenders) {
                     synchronized(pendingRenders) { pendingRenders.addAll(targets) }
@@ -634,30 +645,23 @@ class CoreHost(
                     for (target in targets) refreshScreenOnWorker(target, fromRender = true)
                 }
             }
-            Effect.EffectCase.SCHEDULE_TIMER -> scheduleTimer(effect.scheduleTimer)
-            Effect.EffectCase.CANCEL_TIMER -> cancelTimer(effect.cancelTimer)
-            Effect.EffectCase.NAVIGATE -> {
+            LifecycleEffect.EffectCase.SCHEDULE_TIMER -> scheduleTimer(effect.scheduleTimer)
+            LifecycleEffect.EffectCase.CANCEL_TIMER -> cancelTimer(effect.cancelTimer)
+            LifecycleEffect.EffectCase.NAVIGATE -> {
                 _navigationEvents.tryEmit(effect.navigate)
                 onNavigate(effect.navigate)
             }
-            Effect.EffectCase.REQUEST_ENTROPY -> {
+            LifecycleEffect.EffectCase.REQUEST_ENTROPY -> {
                 val req = effect.requestEntropy
                 val ids = maxOf(req.minIds, INITIAL_ENTROPY_IDS / 2)
                 val floats = maxOf(req.minFloats, INITIAL_ENTROPY_FLOATS / 2)
                 dispatch(
                     CoreEvent.newBuilder()
-                        .setEntropyProvided(buildEntropyProvided(ids, floats, req.minRandomBytes))
+                        .setLifecycle(LifecycleEvent.newBuilder().setEntropyProvided(buildEntropyProvided(ids, floats, req.minRandomBytes)))
                         .build(),
                 )
             }
-            else -> {
-                val handled =
-                    handleTransportEffect(effect) ||
-                        handleMediaEffect(effect) ||
-                        handleStorageEffect(effect) ||
-                        handleSecurityEffect(effect)
-                if (!handled) Unit
-            }
+            LifecycleEffect.EffectCase.EFFECT_NOT_SET, null -> Unit
         }
     }
 
@@ -690,7 +694,7 @@ class CoreHost(
             if (!isActive || closed.get()) return@launch
             dispatchAction {
                 val active = synchronized(timers) { (timers[id] === job).also { if (it) timers.remove(id) } }
-                if (active) sendOnWorker { setTimerFired(TimerFiredEvent.newBuilder().setTimerId(id).setKind(kind).setKey(key)) }
+                if (active) sendOnWorker { setLifecycle(LifecycleEvent.newBuilder().setTimerFired(TimerFiredEvent.newBuilder().setTimerId(id).setKind(kind).setKey(key))) }
             }
         }
         synchronized(timers) {
@@ -946,7 +950,7 @@ class CoreHost(
             }
         }
         if (becameActive) dispatchAction {
-            sendOnWorker { setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(true)) }
+            sendOnWorker { setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(true))) }
             refreshSessionOnWorker(sessionId)
         } else if (needsWindowRefresh) dispatchAction {
             refreshSessionOnWorker(sessionId)
@@ -963,7 +967,7 @@ class CoreHost(
                 true
             } else false
         }
-        if (becameIdle) send { setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(false)) }
+        if (becameIdle) send { setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(false))) }
     }
 
     private fun acquireScheduleStripWatcher(sessionId: String): KeyedWatcher<ScheduleSessionStripViewModel, Unit> {
@@ -1020,8 +1024,8 @@ class CoreHost(
 
     fun tickClock(nowMs: Long = clock()) {
         val tz = zone()
-        send { setClockUpdated(buildLocalCalendar(nowMs, tz)) }
-        send { setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz)) }
+        send { setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz))) }
+        send { setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))) }
     }
 
     private fun <V> overrideSlot(target: ScreenTarget, slot: ScreenSlot<V>, v: V?) {

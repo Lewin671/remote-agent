@@ -272,7 +272,7 @@ struct SettingsScreen: View {
         let modes: [(PBThemePreference, String)] = [(.auto, L10n.modesAuto()), (.light, L10n.settingsLight()), (.dark, L10n.settingsDark())]
         let selected = Binding<Int>(
             get: { modes.firstIndex { $0.0 == vm.appearance.theme } ?? 0 },
-            set: { i in context.dispatch { $0.setAppearancePref.theme = modes[i].0 } })
+            set: { i in context.dispatch { $0.settings.setAppearancePref.theme = modes[i].0 } })
         let pick = SegPick(modes.map(\.1), selected: selected).accessibilityLabel(L10n.settingsAppearance())
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {

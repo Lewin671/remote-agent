@@ -181,7 +181,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         await host.seedDemo(world: world, events: ["s1": [ev]])
         if scanLocal {
             await host.dispatch(PBCoreEvent.with {
-                $0.sharedFileConfig = .with {
+                $0.media.sharedFileConfig = .with {
                     $0.localCacheMaxBytes = 0
                     $0.storageFullKind = .phoneStorageFull
                     $0.scanLocal = true
@@ -374,13 +374,13 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         // Batch 1 contains an effect that suspends (.navigate) BEFORE .sharedFileDeletePartial.
         let batch1: [PBCoreEffect] = [
             .with {
-                $0.navigate = .with {
+                $0.lifecycle.navigate = .with {
                     $0.route = .session
                     $0.sessionID = "s1"
                 }
             },
             .with {
-                $0.sharedFileDeletePartial = .with {
+                $0.media.sharedFileDeletePartial = .with {
                     $0.sessionID = "s1"
                     $0.fileID = "f1"
                 }
@@ -388,7 +388,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         ]
         let batch2: [PBCoreEffect] = [
             .with {
-                $0.sharedFileWriteChunk = .with {
+                $0.media.sharedFileWriteChunk = .with {
                     $0.opID = 2
                     $0.sessionID = "s1"
                     $0.fileID = "f1"
@@ -490,7 +490,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         // Dispatch host1's ClearAll while the shared queue is held (so ClearAll is enqueued
         // behind the blocker), close host1 immediately, and enqueue host2's ScanLocal next.
         // Closing host1 must NOT drop the queued ClearAll, and host2's scan must run strictly after it.
-        await host1.dispatch(PBCoreEvent.with { $0.sharedFileClearAll = PBSharedFileClearAllAction() })
+        await host1.dispatch(PBCoreEvent.with { $0.media.sharedFileClearAll = PBSharedFileClearAllAction() })
         await host1.closeAsync()
 
         let scanDone = AsyncStream<Int>.makeStream()

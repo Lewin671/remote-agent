@@ -125,7 +125,12 @@ export class SecurityClient {
           create(EventSchema, {
             nowMs: BigInt(Date.now()),
             monoMs: BigInt(Math.max(0, Math.floor(performance.now()))),
-            event: { case: "securityAction", value: create(SecurityWorkflowActionEventSchema, { actionId, action }) },
+            domain: {
+              case: "security",
+              value: {
+                event: { case: "securityAction", value: create(SecurityWorkflowActionEventSchema, { actionId, action }) },
+              },
+            },
           }),
         );
       } catch (e) {

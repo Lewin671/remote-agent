@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.core
 
+import io.github.lewin671.remoteagent.core.proto.MediaEvent
 import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.proto.SharedFileClearAllEffect
 import io.github.lewin671.remoteagent.core.proto.SharedFileDeleteLocalEffect
@@ -395,10 +396,10 @@ class SharedFilesTest {
             kotlinx.coroutines.runBlocking {
                 host.dispatchAndWait(
                     io.github.lewin671.remoteagent.core.proto.Event.newBuilder()
-                        .setSharedFileSetVisibleSession(
+                        .setMedia(MediaEvent.newBuilder().setSharedFileSetVisibleSession(
                             io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction
                                 .newBuilder().setSessionId("s-smoke"),
-                        ).build(),
+                        )).build(),
                 )
                 executor.awaitIdle()
             }
@@ -408,10 +409,10 @@ class SharedFilesTest {
             kotlinx.coroutines.runBlocking {
                 host.dispatchAndWait(
                     io.github.lewin671.remoteagent.core.proto.Event.newBuilder()
-                        .setSharedFileDeleteLocal(
+                        .setMedia(MediaEvent.newBuilder().setSharedFileDeleteLocal(
                             io.github.lewin671.remoteagent.core.proto.SharedFileDeleteLocalAction
                                 .newBuilder().setSessionId("s-smoke").setFileId("f-smoke"),
-                        ).build(),
+                        )).build(),
                 )
                 executor.awaitIdle()
             }

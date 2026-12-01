@@ -354,9 +354,7 @@ message NewSessionSubmitAction {
   bool auto_mode_supported = 2;
 }
 
-message Event {
-  reserved 8, 12 to 19, 22, 23, 26, 55, 200, 203, 204, 216, 394, 395, 418, 419, 424 to 430, 457, 462;
-  reserved "token_result", "stream_frame", "lists_fetched", "sessions_page_fetched", "session_by_id_fetched", "events_page_fetched", "account_prefs_fetched", "account_prefs_put_result", "devices_fetched", "session_pin", "retry_session_events", "session_schedule_hints", "new_session_set_prompt", "session_submit_command", "run_machine_command", "cancel_machine_command", "shared_file_local_state", "ping_machine", "cancel_ping_machine", "direct_bulk_transfer_begin", "direct_bulk_transfer_done", "terminal_direct_open", "terminal_direct_close", "terminal_direct_leg", "terminal_direct_input", "terminal_direct_output", "terminal_direct_confirm_rebuild", "relay_pipe_config", "security_op_request", "security_rpc_result";
+message LifecycleEvent {
   oneof event {
     LocalCalendar clock_updated = 1;
     EntropyProvided entropy_provided = 2;
@@ -365,253 +363,295 @@ message Event {
     TimerFiredEvent timer_fired = 5;
     CacheBootstrapLoadedEvent cache_bootstrap_loaded = 6;
     CacheEventsLoadedEvent cache_events_loaded = 7;
-    LocaleChangedEvent locale_changed = 9;
-    StreamReadyEvent stream_ready = 10;
-    StreamClosedEvent stream_closed = 11;
-    CommandOutcomeEvent command_outcome = 20;
-    SessionWatchEvent session_watch = 21;
-    FetchSessionAction fetch_session = 24;
-    DirectEventsReceivedEvent direct_events_received = 27;
-    HomeSetScopeAction home_set_scope = 30;
-    HomeSetFilterAction home_set_filter = 31;
-    HomeLoadMoreEndedAction home_load_more_ended = 32;
-    HomeRetryLoadAction home_retry_load = 33;
-    HomeSelectSessionAction home_select_session = 34;
-    HomeResolveApprovalAction home_resolve_approval = 35;
-    HomeEditApprovalDenyAction home_edit_approval_deny = 36;
-    HomeAnswerQuestionAction home_answer_question = 37;
-    HomeRetryAttentionAction home_retry_attention = 38;
-    HomeAbandonAttentionAction home_abandon_attention = 39;
-    ProjectSetSearchAction project_set_search = 40;
-    ProjectKeyAction project_toggle_pin = 41;
-    ProjectKeyAction project_toggle_hide = 42;
-    ProjectAddAction project_add = 43;
-    ProjectKeyAction project_load_more_ended = 44;
-    DirPickerOpenAction project_open_dir_picker = 45;
-    DirNavigateAction project_dir_navigate = 46;
-    DirPickerCloseAction project_close_dir_picker = 47;
-    NewSessionOpenAction new_session_open = 50;
-    NewSessionSelectProjectAction new_session_select_project = 51;
-    NewSessionSelectMachineAction new_session_select_machine = 52;
-    NewSessionSelectAgentAction new_session_select_agent = 53;
-    NewSessionSelectModelAction new_session_select_model = 54;
-    NewSessionProjectAction new_session_retry_models = 56;
-    NewSessionProjectAction new_session_retry_save_config = 57;
-    NewSessionSubmitAction new_session_submit = 58;
-    NewSessionProjectAction new_session_abandon_start = 59;
-    MachineStatusWatchEvent machine_status_watch = 350;
-    MachineStatusRetryEvent machine_status_retry = 351;
-    MachineStatusTabEvent machine_status_tab = 352;
-    MachineStatusScrubEvent machine_status_scrub = 353;
-    MachineStatusCleanupEvent machine_status_cleanup = 354;
-    MachineStatusPollTickEvent machine_status_poll_tick = 355;
-    MachineSettingsOpenEvent machine_settings_open = 360;
-    MachineSettingsSelectAgentEvent machine_settings_select_agent = 361;
-    UpdateMachineAgentDefaultsEvent update_machine_agent_defaults = 362;
-    UpdateMachineDaemonSettingsEvent update_machine_daemon_settings = 363;
-    UpdateDirectPreferenceEvent update_direct_preference = 364;
-    ToggleMachineAgentEvent toggle_machine_agent = 366;
-    UsageScreenOpenEvent usage_screen_open = 380;
-    UsageScreenRetryEvent usage_screen_retry = 381;
-    UsageCacheLoadedEvent usage_cache_loaded = 382;
-    UsageScreenSelectSortEvent usage_screen_select_sort = 383;
-    UsageScreenSelectSeriesEvent usage_screen_select_series = 384;
-    UsageScreenScrubEvent usage_screen_scrub = 385;
-    // P2-4 housekeeping & cache gate events (390-395).
-    ResolveNotificationTapAction resolve_notification_tap = 390;
-    NewSessionCloseAction new_session_close = 391;
-    ScheduleCacheWrittenEvent schedule_cache_written = 392;
-    UsageCacheWrittenEvent usage_cache_written = 393;
-    ConnCheckStartEvent conn_check_start = 396;
-    ConnCheckStopEvent conn_check_stop = 397;
-    UpdateClientNameEvent update_client_name = 370;
-    SetNotificationPrefEvent set_notification_pref = 375;
-    SetAppearancePrefEvent set_appearance_pref = 376;
-    ConnCheckStatusEvent conn_check_status = 377;
-    ClientUpdateStateEvent client_update_state = 378;
-    CheckForUpdatesEvent check_for_updates = 379;
-    SessionSlotAction session_abandon_command = 201;
-    SessionOpenAction session_open = 202;
-    SessionQuestionStepAction session_set_question_index = 205;
-    SessionRefreshHistoryAction session_load_earlier = 206;
-    SessionTrayItemAction session_cancel_tray_item = 207;
-    SessionTrayItemAction session_ignore_tray_item = 208;
-    SessionTrayItemAction session_promote_tray_item = 209;
-    SessionTrayItemAction session_restore_tray_item = 210;
-    SessionTrayItemAction session_retry_tray_item = 211;
-    SessionTrayItemAction session_resume_tray_item = 212;
-    SessionTraySessionAction session_cancel_all_paused = 213;
-    SessionTraySessionAction session_undo_cancel = 214;
-    SessionRetryLoadAction session_retry_load = 215;
-    SessionImageViewerOpenAction session_image_viewer_open = 217;
-    SessionImageViewerNavigateAction session_image_viewer_navigate = 218;
-    SessionImageViewerCloseAction session_image_viewer_close = 219;
-    SharedFileConfigEvent shared_file_config = 220;
-    SharedFileLocalScannedEvent shared_file_local_scanned = 221;
-    SharedFileStartDownloadAction shared_file_start_download = 222;
-    SharedFilePauseDownloadAction shared_file_pause_download = 223;
-    SharedFileCancelDownloadAction shared_file_cancel_download = 224;
-    SharedFileDeleteLocalAction shared_file_delete_local = 225;
-    SharedFileSetVisibleSessionAction shared_file_set_visible_session = 226;
-    SharedFileForgetSessionAction shared_file_forget_session = 227;
-    SharedFileDurationProbedEvent shared_file_duration_probed = 228;
-    SharedFileLocalMissingEvent shared_file_local_missing = 229;
-    SharedFileClearAllAction shared_file_clear_all = 230;
-    SharedFileDiskInspectedEvent shared_file_disk_inspected = 231;
-    SharedFileWriteChunkResultEvent shared_file_write_chunk_result = 232;
-    SharedFileVerifyAndCommitResultEvent shared_file_verify_and_commit_result = 233;
-    AttachmentConfigEvent attachment_config = 240;
-    DraftStorageListedEvent draft_storage_listed = 241;
-    DraftStorageReadResultEvent draft_storage_read_result = 242;
-    DraftStorageWriteResultEvent draft_storage_write_result = 243;
-    DraftOpenAction draft_open = 244;
-    DraftSetTextAction draft_set_text = 245;
-    DraftSetTargetMachineAction draft_set_target_machine = 246;
-    DraftReserveSlotsAction draft_reserve_slots = 247;
-    DraftReleaseSlotsAction draft_release_slots = 248;
-    DraftAddItemsAction draft_add_items = 249;
-    DraftRemoveItemAction draft_remove_item = 250;
-    DraftRetryItemAction draft_retry_item = 251;
-    DraftSetOriginalAction draft_set_original = 252;
-    DraftClearAction draft_clear = 253;
-    DraftForgetSessionAction draft_forget_session = 254;
-    DraftClearAllAction draft_clear_all = 255;
-    DraftDismissNoticeAction draft_dismiss_notice = 256;
-    AttachmentPauseUploadAction attachment_pause_upload = 257;
-    AttachmentResumeUploadAction attachment_resume_upload = 258;
-    AttachmentPrepareImageResultEvent attachment_prepare_image_result = 259;
-    AttachmentHashFileResultEvent attachment_hash_file_result = 260;
-    AttachmentReadChunkResultEvent attachment_read_chunk_result = 261;
-    DraftSendSessionAction draft_send_session = 262;
-    DraftPutBackInputAction draft_put_back_input = 263;
-    DraftImageViewerOpenAction draft_image_viewer_open = 264;
-    DraftImageViewerNavigateAction draft_image_viewer_navigate = 265;
-    DraftImageViewerCloseAction draft_image_viewer_close = 266;
-    DraftAppendTextAction draft_append_text = 267;
-    SessionEditApprovalDenyAction session_edit_approval_deny = 270;
-    SessionResolveApprovalAction session_resolve_approval = 271;
-    SessionToggleQuestionOptionAction session_toggle_question_option = 272;
-    SessionAnswerQuestionAction session_answer_question = 273;
-    SessionAnswerPlanAction session_answer_plan = 274;
-    SessionSimpleCommandAction session_simple_command = 275;
-    SessionRenameAction session_rename = 276;
-    SessionSetApprovalModeAction session_set_approval_mode = 277;
-    SessionSetModelAction session_set_model = 278;
-    SessionRetryCommandAction session_retry_command = 279;
-    ScheduleCacheLoadedEvent schedule_cache_loaded = 300;
-    ScheduleSeenLoadedEvent schedule_seen_loaded = 301;
-    ScheduleLocalContextEvent schedule_local_context = 302;
-    ScheduleStringAction schedule_refresh = 303;
-    ScheduleStringAction schedule_set_visible_session = 304;
-    ScheduleBoolAction schedule_list_open = 310;
-    ScheduleTaskRef schedule_select_task = 311;
-    ScheduleBoolAction schedule_toggle_ended = 312;
-    ScheduleMarkReadAction schedule_mark_read = 313;
-    ScheduleTaskBoolAction schedule_mark_unread = 314;
-    ScheduleTaskRef schedule_detail_open = 320;
-    ScheduleTaskRef schedule_detail_hide = 321;
-    ScheduleTaskRef schedule_detail_close = 322;
-    ScheduleTaskRef schedule_detail_show_latest_result = 323;
-    ScheduleTaskStringAction schedule_detail_toggle_quiet_group = 324;
-    ScheduleTaskBoolAction schedule_detail_show_all_runs = 325;
-    ScheduleTaskStringAction schedule_detail_open_run = 326;
-    ScheduleOperateAction schedule_operate = 330;
-    ScheduleTaskStringAction schedule_rename = 331;
-    ScheduleTaskBoolAction schedule_set_notify = 332;
-    ScheduleTaskStringAction schedule_update_message = 333;
-    ScheduleMutationRef schedule_abandon_mutation = 334;
-    ScheduleMutationRef schedule_retry_mutation = 335;
-    ScheduleFormOpenAction schedule_form_open = 338;
-    ScheduleFormBoolAction schedule_form_close = 339;
-    ScheduleFormStringAction schedule_form_set_message = 340;
-    ScheduleFormStringAction schedule_form_set_title = 341;
-    ScheduleFormBoolAction schedule_form_set_notify = 342;
-    ScheduleFormSelectProjectAction schedule_form_select_project = 343;
-    ScheduleFormStringAction schedule_form_select_machine = 344;
-    ScheduleFormSelectAgentAction schedule_form_select_agent = 345;
-    ScheduleFormSelectModelAction schedule_form_select_model = 346;
-    ScheduleFormUpdateTimingAction schedule_form_update_timing = 347;
-    ScheduleFormBoolAction schedule_form_submit = 348;
-    ScheduleFormStringAction schedule_form_retry_models = 349;
-    TransportConfigEvent transport_config = 400;
-    DirectSignalReceivedEvent direct_signal_received = 402;
-    DirectSignalDeliveryEvent direct_signal_delivery = 403;
-    DirectPcCreatedEvent direct_pc_created = 406;
-    DirectPcDescriptionEvent direct_pc_description = 407;
-    DirectPcRemoteSetEvent direct_pc_remote_set = 408;
-    DirectPcCandidatesAddedEvent direct_pc_candidates_added = 409;
-    DirectPcLocalCandidateEvent direct_pc_local_candidate = 410;
-    DirectPcStateEvent direct_pc_state = 411;
-    DirectPcStunErrorEvent direct_pc_stun_error = 412;
-    DirectPcClosedEvent direct_pc_closed = 413;
-    DirectDcStateEvent direct_dc_state = 414;
-    DirectDcStatsEvent direct_dc_stats = 415;
-    DirectRetryNowAction direct_retry_now = 416;
-    DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 417;
-    TerminalStreamEvent terminal_stream = 420;
-    DirectPreferencesLoadedEvent direct_preferences_loaded = 421;
-    TerminalHistoryEvent terminal_history = 422;
-    DirectPcProbeReceivedEvent direct_pc_probe_received = 423;
-
-    // Unified relay byte-pipe events (431-449 reserved for P2-5).
-    RelayRpcResultEvent relay_rpc_result = 431;
-    StreamRawFrameEvent stream_raw_frame = 432;
-    RefreshDevicesAction refresh_devices = 433;
-    PushRpcAction push_rpc = 434;
-    SessionFetchImageAction session_fetch_image = 435;
-    TerminalOpenAction terminal_open = 436;
-    TerminalCloseAction terminal_close = 437;
-    TerminalSocketEvent terminal_socket = 438;
-    TerminalInboundBytesEvent terminal_inbound_bytes = 439;
-    TerminalInputAction terminal_input = 440;
-    TerminalConfirmRebuildAction terminal_confirm_rebuild = 441;
-
-    // Security engine (450-499 reserved for security).
-    SecurityConfigEvent security_config = 450;
-    SecurityKeySignedEvent security_key_signed = 452;
-    SecurityKeyAgreedEvent security_key_agreed = 453;
-    SecurityCryptoBatchDoneEvent security_crypto_batch_done = 456;
-    SeedDemoWorldEvent seed_demo_world = 458;
-    SecurityKeyGeneratedEvent security_key_generated = 459;
-    SecurityKeyEncapsulatedEvent security_key_encapsulated = 460;
-    SecurityStorageResultEvent security_storage_result = 461;
-    SecurityForegroundEvent security_foreground = 463;
-    SecurityWorkflowActionEvent security_action = 464;
-    SecurityOpenNotifyEvent security_open_notify = 465;
-
-    // Security UI views, single-core startup & exit (470-499).
-    ClientInitEvent client_init = 470;
-    StoragePersistResultEvent storage_persist_result = 471;
-    PushUnregisteredEvent push_unregistered = 472;
-    AccountCachesClearedEvent account_caches_cleared = 473;
-    AppRootRetryBootstrapAction app_root_retry_bootstrap = 474;
-    AppRootVerifyPendingOpAction app_root_verify_pending_op = 475;
-    AppRootDismissUpgradeNoticeAction app_root_dismiss_upgrade_notice = 476;
-    OnboardingSetModeAction onboarding_set_mode = 477;
-    OnboardingCreateEditAction onboarding_create_edit = 478;
-    OnboardingCreateSubmitAction onboarding_create_submit = 479;
-    OnboardingJoinEditAction onboarding_join_edit = 480;
-    OnboardingJoinSubmitAction onboarding_join_submit = 481;
-    OnboardingJoinConfirmSasAction onboarding_join_confirm_sas = 482;
-    OnboardingJoinCancelAction onboarding_join_cancel = 483;
-    OnboardingJoinBannerAction onboarding_join_banner_action = 484;
-    OnboardingRecoveryEditAction onboarding_recovery_edit = 485;
-    OnboardingRecoveryAction onboarding_recovery_action = 486;
-    AddDeviceOpenAction add_device_open = 489;
-    AddDeviceCloseAction add_device_close = 490;
-    AddDeviceAction add_device_action = 491;
-    AccountSecurityOpenAction account_security_open = 493;
-    AccountSecurityAction account_security_action = 494;
-    AccountSecurityCloseAction account_security_close = 495;
-    HandoffAction handoff_action = 496;
-    ExternalLogoutEvent external_logout = 497;
-    ExitRequestAction exit_request = 498;
-    ExitConfirmAction exit_confirm = 499;
+    LocaleChangedEvent locale_changed = 8;
+    ResolveNotificationTapAction resolve_notification_tap = 9;
   }
-  int64 now_ms = 98;
-  int64 mono_ms = 99;
-  repeated string random_ids = 100;
-  repeated double unit_floats = 101;
+}
+
+message NavigationEvent {
+  oneof event {
+    HomeSetScopeAction home_set_scope = 1;
+    HomeSetFilterAction home_set_filter = 2;
+    HomeLoadMoreEndedAction home_load_more_ended = 3;
+    HomeRetryLoadAction home_retry_load = 4;
+    HomeSelectSessionAction home_select_session = 5;
+    HomeResolveApprovalAction home_resolve_approval = 6;
+    HomeEditApprovalDenyAction home_edit_approval_deny = 7;
+    HomeAnswerQuestionAction home_answer_question = 8;
+    HomeRetryAttentionAction home_retry_attention = 9;
+    HomeAbandonAttentionAction home_abandon_attention = 10;
+    ProjectSetSearchAction project_set_search = 11;
+    ProjectKeyAction project_toggle_pin = 12;
+    ProjectKeyAction project_toggle_hide = 13;
+    ProjectAddAction project_add = 14;
+    ProjectKeyAction project_load_more_ended = 15;
+    DirPickerOpenAction project_open_dir_picker = 16;
+    DirNavigateAction project_dir_navigate = 17;
+    DirPickerCloseAction project_close_dir_picker = 18;
+    NewSessionOpenAction new_session_open = 19;
+    NewSessionCloseAction new_session_close = 20;
+    NewSessionSelectProjectAction new_session_select_project = 21;
+    NewSessionSelectMachineAction new_session_select_machine = 22;
+    NewSessionSelectAgentAction new_session_select_agent = 23;
+    NewSessionSelectModelAction new_session_select_model = 24;
+    NewSessionProjectAction new_session_retry_models = 25;
+    NewSessionProjectAction new_session_retry_save_config = 26;
+    NewSessionSubmitAction new_session_submit = 27;
+    NewSessionProjectAction new_session_abandon_start = 28;
+  }
+}
+
+message SessionEvent {
+  oneof event {
+    SessionWatchEvent session_watch = 1;
+    FetchSessionAction fetch_session = 2;
+    SessionSlotAction session_abandon_command = 3;
+    SessionOpenAction session_open = 4;
+    SessionQuestionStepAction session_set_question_index = 5;
+    SessionRefreshHistoryAction session_load_earlier = 6;
+    SessionTrayItemAction session_cancel_tray_item = 7;
+    SessionTrayItemAction session_ignore_tray_item = 8;
+    SessionTrayItemAction session_promote_tray_item = 9;
+    SessionTrayItemAction session_restore_tray_item = 10;
+    SessionTrayItemAction session_retry_tray_item = 11;
+    SessionTrayItemAction session_resume_tray_item = 12;
+    SessionTraySessionAction session_cancel_all_paused = 13;
+    SessionTraySessionAction session_undo_cancel = 14;
+    SessionRetryLoadAction session_retry_load = 15;
+    SessionImageViewerOpenAction session_image_viewer_open = 16;
+    SessionImageViewerNavigateAction session_image_viewer_navigate = 17;
+    SessionImageViewerCloseAction session_image_viewer_close = 18;
+    SessionEditApprovalDenyAction session_edit_approval_deny = 19;
+    SessionResolveApprovalAction session_resolve_approval = 20;
+    SessionToggleQuestionOptionAction session_toggle_question_option = 21;
+    SessionAnswerQuestionAction session_answer_question = 22;
+    SessionAnswerPlanAction session_answer_plan = 23;
+    SessionSimpleCommandAction session_simple_command = 24;
+    SessionRenameAction session_rename = 25;
+    SessionSetApprovalModeAction session_set_approval_mode = 26;
+    SessionSetModelAction session_set_model = 27;
+    SessionRetryCommandAction session_retry_command = 28;
+  }
+}
+
+message MediaEvent {
+  oneof event {
+    SessionFetchImageAction session_fetch_image = 1;
+    SharedFileConfigEvent shared_file_config = 2;
+    SharedFileLocalScannedEvent shared_file_local_scanned = 3;
+    SharedFileStartDownloadAction shared_file_start_download = 4;
+    SharedFilePauseDownloadAction shared_file_pause_download = 5;
+    SharedFileCancelDownloadAction shared_file_cancel_download = 6;
+    SharedFileDeleteLocalAction shared_file_delete_local = 7;
+    SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8;
+    SharedFileForgetSessionAction shared_file_forget_session = 9;
+    SharedFileDurationProbedEvent shared_file_duration_probed = 10;
+    SharedFileLocalMissingEvent shared_file_local_missing = 11;
+    SharedFileClearAllAction shared_file_clear_all = 12;
+    SharedFileDiskInspectedEvent shared_file_disk_inspected = 13;
+    SharedFileWriteChunkResultEvent shared_file_write_chunk_result = 14;
+    SharedFileVerifyAndCommitResultEvent shared_file_verify_and_commit_result = 15;
+    AttachmentConfigEvent attachment_config = 16;
+    DraftStorageListedEvent draft_storage_listed = 17;
+    DraftStorageReadResultEvent draft_storage_read_result = 18;
+    DraftStorageWriteResultEvent draft_storage_write_result = 19;
+    DraftOpenAction draft_open = 20;
+    DraftSetTextAction draft_set_text = 21;
+    DraftSetTargetMachineAction draft_set_target_machine = 22;
+    DraftReserveSlotsAction draft_reserve_slots = 23;
+    DraftReleaseSlotsAction draft_release_slots = 24;
+    DraftAddItemsAction draft_add_items = 25;
+    DraftRemoveItemAction draft_remove_item = 26;
+    DraftRetryItemAction draft_retry_item = 27;
+    DraftSetOriginalAction draft_set_original = 28;
+    DraftClearAction draft_clear = 29;
+    DraftForgetSessionAction draft_forget_session = 30;
+    DraftClearAllAction draft_clear_all = 31;
+    DraftDismissNoticeAction draft_dismiss_notice = 32;
+    AttachmentPauseUploadAction attachment_pause_upload = 33;
+    AttachmentResumeUploadAction attachment_resume_upload = 34;
+    AttachmentPrepareImageResultEvent attachment_prepare_image_result = 35;
+    AttachmentHashFileResultEvent attachment_hash_file_result = 36;
+    AttachmentReadChunkResultEvent attachment_read_chunk_result = 37;
+    DraftSendSessionAction draft_send_session = 38;
+    DraftPutBackInputAction draft_put_back_input = 39;
+    DraftImageViewerOpenAction draft_image_viewer_open = 40;
+    DraftImageViewerNavigateAction draft_image_viewer_navigate = 41;
+    DraftImageViewerCloseAction draft_image_viewer_close = 42;
+    DraftAppendTextAction draft_append_text = 43;
+  }
+}
+
+message ScheduleEvent {
+  oneof event {
+    ScheduleCacheLoadedEvent schedule_cache_loaded = 1;
+    ScheduleCacheWrittenEvent schedule_cache_written = 2;
+    ScheduleSeenLoadedEvent schedule_seen_loaded = 3;
+    ScheduleLocalContextEvent schedule_local_context = 4;
+    ScheduleStringAction schedule_refresh = 5;
+    ScheduleStringAction schedule_set_visible_session = 6;
+    ScheduleBoolAction schedule_list_open = 7;
+    ScheduleTaskRef schedule_select_task = 8;
+    ScheduleBoolAction schedule_toggle_ended = 9;
+    ScheduleMarkReadAction schedule_mark_read = 10;
+    ScheduleTaskBoolAction schedule_mark_unread = 11;
+    ScheduleTaskRef schedule_detail_open = 12;
+    ScheduleTaskRef schedule_detail_hide = 13;
+    ScheduleTaskRef schedule_detail_close = 14;
+    ScheduleTaskRef schedule_detail_show_latest_result = 15;
+    ScheduleTaskStringAction schedule_detail_toggle_quiet_group = 16;
+    ScheduleTaskBoolAction schedule_detail_show_all_runs = 17;
+    ScheduleTaskStringAction schedule_detail_open_run = 18;
+    ScheduleOperateAction schedule_operate = 19;
+    ScheduleTaskStringAction schedule_rename = 20;
+    ScheduleTaskBoolAction schedule_set_notify = 21;
+    ScheduleTaskStringAction schedule_update_message = 22;
+    ScheduleMutationRef schedule_abandon_mutation = 23;
+    ScheduleMutationRef schedule_retry_mutation = 24;
+    ScheduleFormOpenAction schedule_form_open = 25;
+    ScheduleFormBoolAction schedule_form_close = 26;
+    ScheduleFormStringAction schedule_form_set_message = 27;
+    ScheduleFormStringAction schedule_form_set_title = 28;
+    ScheduleFormBoolAction schedule_form_set_notify = 29;
+    ScheduleFormSelectProjectAction schedule_form_select_project = 30;
+    ScheduleFormStringAction schedule_form_select_machine = 31;
+    ScheduleFormSelectAgentAction schedule_form_select_agent = 32;
+    ScheduleFormSelectModelAction schedule_form_select_model = 33;
+    ScheduleFormUpdateTimingAction schedule_form_update_timing = 34;
+    ScheduleFormBoolAction schedule_form_submit = 35;
+    ScheduleFormStringAction schedule_form_retry_models = 36;
+  }
+}
+
+message SettingsEvent {
+  oneof event {
+    MachineStatusWatchEvent machine_status_watch = 1;
+    MachineStatusRetryEvent machine_status_retry = 2;
+    MachineStatusTabEvent machine_status_tab = 3;
+    MachineStatusScrubEvent machine_status_scrub = 4;
+    MachineStatusCleanupEvent machine_status_cleanup = 5;
+    MachineStatusPollTickEvent machine_status_poll_tick = 6;
+    MachineSettingsOpenEvent machine_settings_open = 7;
+    MachineSettingsSelectAgentEvent machine_settings_select_agent = 8;
+    UpdateMachineAgentDefaultsEvent update_machine_agent_defaults = 9;
+    UpdateMachineDaemonSettingsEvent update_machine_daemon_settings = 10;
+    UpdateDirectPreferenceEvent update_direct_preference = 11;
+    ToggleMachineAgentEvent toggle_machine_agent = 12;
+    UsageScreenOpenEvent usage_screen_open = 13;
+    UsageScreenRetryEvent usage_screen_retry = 14;
+    UsageCacheLoadedEvent usage_cache_loaded = 15;
+    UsageScreenSelectSortEvent usage_screen_select_sort = 16;
+    UsageScreenSelectSeriesEvent usage_screen_select_series = 17;
+    UsageScreenScrubEvent usage_screen_scrub = 18;
+    UsageCacheWrittenEvent usage_cache_written = 19;
+    ConnCheckStartEvent conn_check_start = 20;
+    ConnCheckStopEvent conn_check_stop = 21;
+    ConnCheckStatusEvent conn_check_status = 22;
+    UpdateClientNameEvent update_client_name = 23;
+    SetNotificationPrefEvent set_notification_pref = 24;
+    SetAppearancePrefEvent set_appearance_pref = 25;
+    ClientUpdateStateEvent client_update_state = 26;
+    CheckForUpdatesEvent check_for_updates = 27;
+  }
+}
+
+message TransportEvent {
+  oneof event {
+    StreamReadyEvent stream_ready = 1;
+    StreamClosedEvent stream_closed = 2;
+    StreamRawFrameEvent stream_raw_frame = 3;
+    CommandOutcomeEvent command_outcome = 4;
+    RelayRpcResultEvent relay_rpc_result = 5;
+    RefreshDevicesAction refresh_devices = 6;
+    PushRpcAction push_rpc = 7;
+    TransportConfigEvent transport_config = 8;
+    DirectPreferencesLoadedEvent direct_preferences_loaded = 9;
+    DirectEventsReceivedEvent direct_events_received = 10;
+    DirectSignalReceivedEvent direct_signal_received = 11;
+    DirectSignalDeliveryEvent direct_signal_delivery = 12;
+    DirectPcCreatedEvent direct_pc_created = 13;
+    DirectPcDescriptionEvent direct_pc_description = 14;
+    DirectPcRemoteSetEvent direct_pc_remote_set = 15;
+    DirectPcCandidatesAddedEvent direct_pc_candidates_added = 16;
+    DirectPcLocalCandidateEvent direct_pc_local_candidate = 17;
+    DirectPcStateEvent direct_pc_state = 18;
+    DirectPcStunErrorEvent direct_pc_stun_error = 19;
+    DirectPcClosedEvent direct_pc_closed = 20;
+    DirectPcProbeReceivedEvent direct_pc_probe_received = 21;
+    DirectDcStateEvent direct_dc_state = 22;
+    DirectDcStatsEvent direct_dc_stats = 23;
+    DirectRetryNowAction direct_retry_now = 24;
+    DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25;
+    TerminalStreamEvent terminal_stream = 26;
+    TerminalHistoryEvent terminal_history = 27;
+    TerminalOpenAction terminal_open = 28;
+    TerminalCloseAction terminal_close = 29;
+    TerminalSocketEvent terminal_socket = 30;
+    TerminalInboundBytesEvent terminal_inbound_bytes = 31;
+    TerminalInputAction terminal_input = 32;
+    TerminalConfirmRebuildAction terminal_confirm_rebuild = 33;
+  }
+}
+
+message SecurityEvent {
+  oneof event {
+    SecurityConfigEvent security_config = 1;
+    SecurityKeySignedEvent security_key_signed = 2;
+    SecurityKeyAgreedEvent security_key_agreed = 3;
+    SecurityCryptoBatchDoneEvent security_crypto_batch_done = 4;
+    SeedDemoWorldEvent seed_demo_world = 5;
+    SecurityKeyGeneratedEvent security_key_generated = 6;
+    SecurityKeyEncapsulatedEvent security_key_encapsulated = 7;
+    SecurityStorageResultEvent security_storage_result = 8;
+    SecurityForegroundEvent security_foreground = 9;
+    SecurityWorkflowActionEvent security_action = 10;
+    SecurityOpenNotifyEvent security_open_notify = 11;
+    ClientInitEvent client_init = 12;
+    StoragePersistResultEvent storage_persist_result = 13;
+    PushUnregisteredEvent push_unregistered = 14;
+    AccountCachesClearedEvent account_caches_cleared = 15;
+    AppRootRetryBootstrapAction app_root_retry_bootstrap = 16;
+    AppRootVerifyPendingOpAction app_root_verify_pending_op = 17;
+    AppRootDismissUpgradeNoticeAction app_root_dismiss_upgrade_notice = 18;
+    OnboardingSetModeAction onboarding_set_mode = 19;
+    OnboardingCreateEditAction onboarding_create_edit = 20;
+    OnboardingCreateSubmitAction onboarding_create_submit = 21;
+    OnboardingJoinEditAction onboarding_join_edit = 22;
+    OnboardingJoinSubmitAction onboarding_join_submit = 23;
+    OnboardingJoinConfirmSasAction onboarding_join_confirm_sas = 24;
+    OnboardingJoinCancelAction onboarding_join_cancel = 25;
+    OnboardingJoinBannerAction onboarding_join_banner_action = 26;
+    OnboardingRecoveryEditAction onboarding_recovery_edit = 27;
+    OnboardingRecoveryAction onboarding_recovery_action = 28;
+    AddDeviceOpenAction add_device_open = 29;
+    AddDeviceCloseAction add_device_close = 30;
+    AddDeviceAction add_device_action = 31;
+    AccountSecurityOpenAction account_security_open = 32;
+    AccountSecurityAction account_security_action = 33;
+    AccountSecurityCloseAction account_security_close = 34;
+    HandoffAction handoff_action = 35;
+    ExternalLogoutEvent external_logout = 36;
+    ExitRequestAction exit_request = 37;
+    ExitConfirmAction exit_confirm = 38;
+  }
+}
+
+message Event {
+  int64 now_ms = 1;
+  repeated string random_ids = 2;
+  repeated double unit_floats = 3;
+  int64 mono_ms = 4;
+
+  oneof domain {
+    LifecycleEvent lifecycle = 10;
+    NavigationEvent navigation = 11;
+    SessionEvent session = 12;
+    MediaEvent media = 13;
+    ScheduleEvent schedules = 14;
+    SettingsEvent settings = 15;
+    TransportEvent transport = 16;
+    SecurityEvent security = 17;
+  }
 }
 
 enum ScreenTarget {
@@ -777,102 +817,126 @@ message RequestEntropyEffect {
   int32 min_random_bytes = 3;
 }
 
-message Effect {
-  reserved 4, 5, 12, 16, 18, 41, 90, 111, 118, 119, 120, 136, 141;
-  reserved "ensure_token", "discard_token", "rpc", "attachments_settled", "run_machine_command_result", "session_resend_attachments", "ping_machine_result", "direct_bulk_route", "terminal_direct_deliver", "terminal_direct_attach_relay", "terminal_direct_state", "security_op_result", "security_rpc";
+message LifecycleEffect {
   oneof effect {
     RenderEffect render = 1;
-    OpenStreamEffect open_stream = 2;
-    CloseStreamEffect close_stream = 3;
-    ScheduleTimerEffect schedule_timer = 7;
-    CancelTimerEffect cancel_timer = 8;
-    CacheReadEffect cache_read = 9;
-    CacheWriteEffect cache_write = 10;
-    CacheDeleteEffect cache_delete = 11;
-    DispatchCommandEffect dispatch_command = 13;
-    SaveHomeScopeEffect save_home_scope = 14;
-    NavigateEffect navigate = 15;
-    RequestEntropyEffect request_entropy = 17;
-    CancelDispatchEffect cancel_dispatch = 19;
-    // Unified relay byte-pipe effects (20-29 reserved for P2-5).
-    RelayRpcEffect relay_rpc = 20;
-    RelayRpcCancelEffect relay_rpc_cancel = 21;
-    PushRpcResultEffect push_rpc_result = 22;
-    SessionImageLoadedEffect session_image_loaded = 23;
-    TerminalOpenSocketEffect terminal_open_socket = 24;
-    TerminalCloseSocketEffect terminal_close_socket = 25;
-    TerminalDeliverOutputEffect terminal_deliver_output = 26;
-    TerminalStateChangedEffect terminal_state_changed = 27;
-    ScheduleMachinePollEffect schedule_machine_poll = 70;
-    DirectPreferenceEffect direct_preference = 71;
-    RenameClientEffect rename_client = 72;
-    CheckUpdatesEffect check_updates = 73;
-    PersistClientPrefsEffect persist_client_prefs = 74;
-    PrepareCleanupSessionEffect prepare_cleanup_session = 75;
-    UsageCacheWriteEffect usage_cache_write = 76;
-    // P2-4 housekeeping & cache gates (77-79, 89; 80-88 used by drafts/attachments).
-    WatchedSessionsEffect watched_sessions = 77;
-    UsageCacheRequestEffect usage_cache_request = 78;
-    SyncPushSubscriptionEffect sync_push_subscription = 79;
-    DraftStorageListEffect draft_storage_list = 80;
-    DraftStorageReadEffect draft_storage_read = 81;
-    DraftStorageWriteEffect draft_storage_write = 82;
-    DraftStorageDeleteEffect draft_storage_delete = 83;
-    DraftStorageClearAllEffect draft_storage_clear_all = 84;
-    AttachmentPrepareImageEffect attachment_prepare_image = 85;
-    AttachmentHashFileEffect attachment_hash_file = 86;
-    AttachmentReadChunkEffect attachment_read_chunk = 87;
-    AttachmentReleaseLocalEffect attachment_release_local = 88;
-    ScheduleWriteCacheEffect schedule_write_cache = 89;
-    SessionRestoreComposerEffect session_restore_composer = 40;
-    SharedFileScanLocalEffect shared_file_scan_local = 42;
-    SharedFileInspectDiskEffect shared_file_inspect_disk = 43;
-    SharedFileWriteChunkEffect shared_file_write_chunk = 44;
-    SharedFileVerifyAndCommitEffect shared_file_verify_and_commit = 45;
-    SharedFileDeletePartialEffect shared_file_delete_partial = 46;
-    SharedFileDeleteLocalEffect shared_file_delete_local = 47;
-    SharedFileDeleteSessionEffect shared_file_delete_session = 48;
-    SharedFileClearAllEffect shared_file_clear_all = 49;
-    SharedFileCompletedEffect shared_file_completed = 50;
-    ScheduleReadCacheEffect schedule_read_cache = 60;
-    ScheduleDeleteCacheEffect schedule_delete_cache = 61;
-    ScheduleLoadSeenEffect schedule_load_seen = 62;
-    ScheduleSaveSeenEffect schedule_save_seen = 63;
-    ScheduleDismissNotificationsEffect schedule_dismiss_notifications = 64;
-    ScheduleNavigateEffect schedule_navigate = 65;
-    DirectSignalSendEffect direct_signal_send = 102;
-    DirectPcCreateEffect direct_pc_create = 103;
-    DirectPcDescribeEffect direct_pc_describe = 104;
-    DirectPcSetRemoteEffect direct_pc_set_remote = 105;
-    DirectPcAddCandidatesEffect direct_pc_add_candidates = 106;
-    DirectPcConfirmEffect direct_pc_confirm = 107;
-    DirectPcCloseEffect direct_pc_close = 108;
-    DirectDcReadStatsEffect direct_dc_read_stats = 109;
-    TerminalReopenEffect terminal_reopen = 112;
-    DirectRetryNowResultEffect direct_retry_now_result = 113;
-    TerminalHistorySendRequestEffect terminal_history_send_request = 114;
-    TerminalHistoryUpdatedEffect terminal_history_updated = 115;
-    DirectPcSendProbeEffect direct_pc_send_probe = 116;
-    TerminalDirectSendEffect terminal_direct_send = 117;
+    ScheduleTimerEffect schedule_timer = 2;
+    CancelTimerEffect cancel_timer = 3;
+    NavigateEffect navigate = 4;
+    RequestEntropyEffect request_entropy = 5;
+  }
+}
 
-    // Security engine (130-159 reserved for security).
-    SecurityKeySignEffect security_key_sign = 130;
-    SecurityKeyAgreeEffect security_key_agree = 131;
-    SecurityCryptoBatchEffect security_crypto_batch = 135;
-    SecurityKeyGenerateEffect security_key_generate = 137;
-    SecurityKeyEncapsulateEffect security_key_encapsulate = 138;
-    SecurityKeyDiscardEffect security_key_discard = 139;
-    SecurityStorageEffect security_storage = 140;
-    SecurityWorkflowResultEffect security_workflow_result = 142;
-    SecurityStatusChangedEffect security_status_changed = 143;
-    SecurityNotifyOpenedEffect security_notify_opened = 144;
-    SecurityTokenUpdatedEffect security_token_updated = 145;
-    RequestStoragePersistEffect request_storage_persist = 146;
-    UnregisterPushOnExitEffect unregister_push_on_exit = 147;
-    ClearAccountCachesEffect clear_account_caches = 148;
-    AccountRuntimeChangedEffect account_runtime_changed = 149;
-    DismissUpgradeNoticeEffect dismiss_upgrade_notice = 150;
-    PersistLastServerEffect persist_last_server = 151;
+message StorageEffect {
+  oneof effect {
+    CacheReadEffect cache_read = 1;
+    CacheWriteEffect cache_write = 2;
+    CacheDeleteEffect cache_delete = 3;
+    SaveHomeScopeEffect save_home_scope = 4;
+    RenameClientEffect rename_client = 5;
+    CheckUpdatesEffect check_updates = 6;
+    PersistClientPrefsEffect persist_client_prefs = 7;
+    UsageCacheWriteEffect usage_cache_write = 8;
+    UsageCacheRequestEffect usage_cache_request = 9;
+    SyncPushSubscriptionEffect sync_push_subscription = 10;
+    ScheduleReadCacheEffect schedule_read_cache = 11;
+    ScheduleWriteCacheEffect schedule_write_cache = 12;
+    ScheduleDeleteCacheEffect schedule_delete_cache = 13;
+    ScheduleLoadSeenEffect schedule_load_seen = 14;
+    ScheduleSaveSeenEffect schedule_save_seen = 15;
+    ScheduleDismissNotificationsEffect schedule_dismiss_notifications = 16;
+    ScheduleNavigateEffect schedule_navigate = 17;
+  }
+}
+
+message MediaEffect {
+  oneof effect {
+    SessionImageLoadedEffect session_image_loaded = 1;
+    SessionRestoreComposerEffect session_restore_composer = 2;
+    SharedFileScanLocalEffect shared_file_scan_local = 3;
+    SharedFileInspectDiskEffect shared_file_inspect_disk = 4;
+    SharedFileWriteChunkEffect shared_file_write_chunk = 5;
+    SharedFileVerifyAndCommitEffect shared_file_verify_and_commit = 6;
+    SharedFileDeletePartialEffect shared_file_delete_partial = 7;
+    SharedFileDeleteLocalEffect shared_file_delete_local = 8;
+    SharedFileDeleteSessionEffect shared_file_delete_session = 9;
+    SharedFileClearAllEffect shared_file_clear_all = 10;
+    SharedFileCompletedEffect shared_file_completed = 11;
+    DraftStorageListEffect draft_storage_list = 12;
+    DraftStorageReadEffect draft_storage_read = 13;
+    DraftStorageWriteEffect draft_storage_write = 14;
+    DraftStorageDeleteEffect draft_storage_delete = 15;
+    DraftStorageClearAllEffect draft_storage_clear_all = 16;
+    AttachmentPrepareImageEffect attachment_prepare_image = 17;
+    AttachmentHashFileEffect attachment_hash_file = 18;
+    AttachmentReadChunkEffect attachment_read_chunk = 19;
+    AttachmentReleaseLocalEffect attachment_release_local = 20;
+  }
+}
+
+message TransportEffect {
+  oneof effect {
+    OpenStreamEffect open_stream = 1;
+    CloseStreamEffect close_stream = 2;
+    DispatchCommandEffect dispatch_command = 3;
+    CancelDispatchEffect cancel_dispatch = 4;
+    RelayRpcEffect relay_rpc = 5;
+    RelayRpcCancelEffect relay_rpc_cancel = 6;
+    PushRpcResultEffect push_rpc_result = 7;
+    WatchedSessionsEffect watched_sessions = 8;
+    ScheduleMachinePollEffect schedule_machine_poll = 9;
+    PrepareCleanupSessionEffect prepare_cleanup_session = 10;
+    DirectPreferenceEffect direct_preference = 11;
+    DirectSignalSendEffect direct_signal_send = 12;
+    DirectPcCreateEffect direct_pc_create = 13;
+    DirectPcDescribeEffect direct_pc_describe = 14;
+    DirectPcSetRemoteEffect direct_pc_set_remote = 15;
+    DirectPcAddCandidatesEffect direct_pc_add_candidates = 16;
+    DirectPcConfirmEffect direct_pc_confirm = 17;
+    DirectPcCloseEffect direct_pc_close = 18;
+    DirectPcSendProbeEffect direct_pc_send_probe = 19;
+    DirectDcReadStatsEffect direct_dc_read_stats = 20;
+    DirectRetryNowResultEffect direct_retry_now_result = 21;
+    TerminalReopenEffect terminal_reopen = 22;
+    TerminalHistorySendRequestEffect terminal_history_send_request = 23;
+    TerminalHistoryUpdatedEffect terminal_history_updated = 24;
+    TerminalDirectSendEffect terminal_direct_send = 25;
+    TerminalOpenSocketEffect terminal_open_socket = 26;
+    TerminalCloseSocketEffect terminal_close_socket = 27;
+    TerminalDeliverOutputEffect terminal_deliver_output = 28;
+    TerminalStateChangedEffect terminal_state_changed = 29;
+  }
+}
+
+message SecurityEffect {
+  oneof effect {
+    SecurityKeySignEffect security_key_sign = 1;
+    SecurityKeyAgreeEffect security_key_agree = 2;
+    SecurityCryptoBatchEffect security_crypto_batch = 3;
+    SecurityKeyGenerateEffect security_key_generate = 4;
+    SecurityKeyEncapsulateEffect security_key_encapsulate = 5;
+    SecurityKeyDiscardEffect security_key_discard = 6;
+    SecurityStorageEffect security_storage = 7;
+    SecurityWorkflowResultEffect security_workflow_result = 8;
+    SecurityStatusChangedEffect security_status_changed = 9;
+    SecurityNotifyOpenedEffect security_notify_opened = 10;
+    SecurityTokenUpdatedEffect security_token_updated = 11;
+    RequestStoragePersistEffect request_storage_persist = 12;
+    UnregisterPushOnExitEffect unregister_push_on_exit = 13;
+    ClearAccountCachesEffect clear_account_caches = 14;
+    AccountRuntimeChangedEffect account_runtime_changed = 15;
+    DismissUpgradeNoticeEffect dismiss_upgrade_notice = 16;
+    PersistLastServerEffect persist_last_server = 17;
+  }
+}
+
+message Effect {
+  oneof domain {
+    LifecycleEffect lifecycle = 1;
+    StorageEffect storage = 2;
+    MediaEffect media = 3;
+    TransportEffect transport = 4;
+    SecurityEffect security = 5;
   }
 }
 

@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -62,9 +71,6 @@
           "r-28",
           "r-29"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -84,18 +90,20 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedClientIds": [
-              "dev-1"
-            ],
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedClientIds": [
+                "dev-1"
+              ],
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -103,55 +111,61 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "devices": [
-            {
-              "createdMs": "1791000000000",
-              "deviceId": "dev-1",
-              "kind": "DEVICE_KIND_CLIENT",
-              "rawMeta": "CgVQaG9uZRIDaU9T"
-            }
-          ],
-          "machines": [
-            {
-              "lastSeenMs": "1791078060000",
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CglNYWNTdHVkaW8yCS9Vc2Vycy9tZUoECAEgAUoECAIgAVINEAEYBlABYAFoAYABAWAR"
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "lastSeq": "2",
-              "machineId": "m1",
-              "rawCheckpoint": "ElsIApIBVgoEYXAtMRIEQmFzaBoVSW5zcGVjdCBnaXQgd29ya3NwYWNlIidnaXQgc3RhdHVzICYmIGxzIC9Vc2Vycy9tZS9Db2RlL2FwcC9zcmM6CGRpZ2VzdC0xMAE=",
-              "rawMeta": "CgRzLWFwEhIvVXNlcnMvbWUvQ29kZS9hcHAgA0IGCJDKhtYGUhFjbGF1ZGUtc29ubmV0LTQtNnoNQXBwcm92YWwgdGVzdMgBAg==",
-              "sessionId": "s-ap",
-              "updatedMs": "1791078060000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "devices": [
+              {
+                "createdMs": "1791000000000",
+                "deviceId": "dev-1",
+                "kind": "DEVICE_KIND_CLIENT",
+                "rawMeta": "CgVQaG9uZRIDaU9T"
+              }
+            ],
+            "machines": [
+              {
+                "lastSeenMs": "1791078060000",
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CglNYWNTdHVkaW8yCS9Vc2Vycy9tZUoECAEgAUoECAIgAVINEAEYBlABYAFoAYABAWAR"
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "lastSeq": "2",
+                "machineId": "m1",
+                "rawCheckpoint": "ElsIApIBVgoEYXAtMRIEQmFzaBoVSW5zcGVjdCBnaXQgd29ya3NwYWNlIidnaXQgc3RhdHVzICYmIGxzIC9Vc2Vycy9tZS9Db2RlL2FwcC9zcmM6CGRpZ2VzdC0xMAE=",
+                "rawMeta": "CgRzLWFwEhIvVXNlcnMvbWUvQ29kZS9hcHAgA0IGCJDKhtYGUhFjbGF1ZGUtc29ubmV0LTQtNnoNQXBwcm92YWwgdGVzdMgBAg==",
+                "sessionId": "s-ap",
+                "updatedMs": "1791078060000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060050",
-        "seedDemoWorld": {
-          "prefsRevision": "1",
-          "rawPrefs": "CAE="
+        "security": {
+          "seedDemoWorld": {
+            "prefsRevision": "1",
+            "rawPrefs": "CAE="
+          }
         }
       }
     },
@@ -159,8 +173,10 @@
       "event": {
         "monoMs": "1100",
         "nowMs": "1791078060060",
-        "sessionOpen": {
-          "sessionId": "s-ap"
+        "session": {
+          "sessionOpen": {
+            "sessionId": "s-ap"
+          }
         }
       }
     },
@@ -168,9 +184,11 @@
       "event": {
         "monoMs": "1150",
         "nowMs": "1791078060070",
-        "sessionWatch": {
-          "sessionId": "s-ap",
-          "watched": true
+        "session": {
+          "sessionWatch": {
+            "sessionId": "s-ap",
+            "watched": true
+          }
         }
       }
     },
@@ -178,16 +196,18 @@
       "event": {
         "monoMs": "1200",
         "nowMs": "1791078060080",
-        "seedDemoWorld": {
-          "sessionEvents": [
-            {
-              "rawEvents": [
-                "CAESBHMtYXAaBgjpzobWBlIOCgxjaGVjayBzdGF0dXM=",
-                "CAISBHMtYXAaBgjqzobWBpIBPwoEYXAtMRIEQmFzaCInZ2l0IHN0YXR1cyAmJiBscyAvVXNlcnMvbWUvQ29kZS9hcHAvc3JjOghkaWdlc3QtMQ=="
-              ],
-              "sessionId": "s-ap"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "sessionEvents": [
+              {
+                "rawEvents": [
+                  "CAESBHMtYXAaBgjpzobWBlIOCgxjaGVjayBzdGF0dXM=",
+                  "CAISBHMtYXAaBgjqzobWBpIBPwoEYXAtMRIEQmFzaCInZ2l0IHN0YXR1cyAmJiBscyAvVXNlcnMvbWUvQ29kZS9hcHAvc3JjOghkaWdlc3QtMQ=="
+                ],
+                "sessionId": "s-ap"
+              }
+            ]
+          }
         }
       },
       "views": [
@@ -205,11 +225,13 @@
       "event": {
         "monoMs": "1250",
         "nowMs": "1791078060090",
-        "sessionResolveApproval": {
-          "allow": true,
-          "always": true,
-          "approvalId": "ap-1",
-          "sessionId": "s-ap"
+        "session": {
+          "sessionResolveApproval": {
+            "allow": true,
+            "always": true,
+            "approvalId": "ap-1",
+            "sessionId": "s-ap"
+          }
         }
       },
       "views": [
@@ -225,36 +247,40 @@
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "r-8",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAWIA",
-          "requestId": "r-7",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
         "monoMs": "1300",
-        "nowMs": "1791078060100"
+        "nowMs": "1791078060100",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "r-8",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAWIA",
+            "requestId": "r-7",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
         "monoMs": "1350",
         "nowMs": "1791078060110",
-        "seedDemoWorld": {
-          "sessionEvents": [
-            {
-              "rawEvents": [
-                "CAMSBHMtYXAaBgjrzobWBpoBFAoEYXAtMRAGGgpnaXQgc3RhdHVz",
-                "CAQSBHMtYXAaBgjszobWBmovCgR0Yy0xEAEaCmdpdCBzdGF0dXM6CWNvbXBsZXRlZFIEQmFzaFoIZGlnZXN0LTE="
-              ],
-              "sessionId": "s-ap"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "sessionEvents": [
+              {
+                "rawEvents": [
+                  "CAMSBHMtYXAaBgjrzobWBpoBFAoEYXAtMRAGGgpnaXQgc3RhdHVz",
+                  "CAQSBHMtYXAaBgjszobWBmovCgR0Yy0xEAEaCmdpdCBzdGF0dXM6CWNvbXBsZXRlZFIEQmFzaFoIZGlnZXN0LTE="
+                ],
+                "sessionId": "s-ap"
+              }
+            ]
+          }
         }
       }
     },
@@ -262,17 +288,19 @@
       "event": {
         "monoMs": "1400",
         "nowMs": "1791078060120",
-        "seedDemoWorld": {
-          "sessions": [
-            {
-              "lastSeq": "4",
-              "machineId": "m1",
-              "rawCheckpoint": "CggKBHMtYXAgAg==",
-              "rawMeta": "CgRzLWFwEhIvVXNlcnMvbWUvQ29kZS9hcHAgAlIRY2xhdWRlLXNvbm5ldC00LTZ6DUFwcHJvdmFsIHRlc3TIAQI=",
-              "sessionId": "s-ap",
-              "updatedMs": "1791078060120"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "sessions": [
+              {
+                "lastSeq": "4",
+                "machineId": "m1",
+                "rawCheckpoint": "CggKBHMtYXAgAg==",
+                "rawMeta": "CgRzLWFwEhIvVXNlcnMvbWUvQ29kZS9hcHAgAlIRY2xhdWRlLXNvbm5ldC00LTZ6DUFwcHJvdmFsIHRlc3TIAQI=",
+                "sessionId": "s-ap",
+                "updatedMs": "1791078060120"
+              }
+            ]
+          }
         }
       },
       "views": [

@@ -17,7 +17,7 @@ struct ScheduleDetailScreen: View {
 
     private var taskRef: PBScheduleTaskRef { .with { $0.machineID = machine; $0.taskID = id } }
     private func operate(_ op: PBScheduleOperationKind) {
-        context.dispatch { $0.scheduleOperate = .with { $0.machineID = machine; $0.taskID = id; $0.operation = op } }
+        context.dispatch { $0.schedules.scheduleOperate = .with { $0.machineID = machine; $0.taskID = id; $0.operation = op } }
     }
     private func openEdit(_ kind: ScheduleDetailEditor, mode: PBScheduleFormMode) {
         editor = kind; Task { await context.coreHost.openScheduleForm(mode: mode, machineID: machine, taskID: id) }
@@ -29,7 +29,7 @@ struct ScheduleDetailScreen: View {
     }
     private func markUnreadAndBack() {
         guard nav.showing(page) else { return }
-        context.dispatch { $0.scheduleMarkUnread = .with { $0.machineID = machine; $0.taskID = id; $0.value = true } }
+        context.dispatch { $0.schedules.scheduleMarkUnread = .with { $0.machineID = machine; $0.taskID = id; $0.value = true } }
         nav.back(from: page)
     }
 
@@ -38,23 +38,23 @@ struct ScheduleDetailScreen: View {
         let displayed = (vm.machineID == machine && vm.taskID == id) ? vm : PBScheduleDetailViewModel()
         ScheduleDetailContent(
             vm: displayed, connectionBar: { ConnectionBar() },
-            onRetryMachine: { context.dispatch { $0.scheduleRefresh.value = machine } },
+            onRetryMachine: { context.dispatch { $0.schedules.scheduleRefresh.value = machine } },
             onRecover: { operate(.recover) },
             onEnableCli: { agent in
                 nav.open(.machine(id: machine, initialCliAgent: MachineScreenContent<EmptyView>.agentSlug(agent)))
             },
-            onRetryMutation: { context.dispatch { $0.scheduleRetryMutation = .with { $0.machineID = machine; $0.taskID = id } } },
-            onAbandonMutation: { context.dispatch { $0.scheduleAbandonMutation = .with { $0.machineID = machine; $0.taskID = id } } },
-            onShowLatestResult: { context.dispatch { $0.scheduleDetailShowLatestResult = taskRef } },
+            onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.machineID = machine; $0.taskID = id } } },
+            onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.machineID = machine; $0.taskID = id } } },
+            onShowLatestResult: { context.dispatch { $0.schedules.scheduleDetailShowLatestResult = taskRef } },
             onOpenSession: { sid, runID, seq in
-                if !runID.isEmpty || seq > 0 { context.dispatch { $0.scheduleDetailOpenRun = .with { $0.machineID = machine; $0.taskID = id; $0.value = runID } } }
+                if !runID.isEmpty || seq > 0 { context.dispatch { $0.schedules.scheduleDetailOpenRun = .with { $0.machineID = machine; $0.taskID = id; $0.value = runID } } }
                 openSession(sid, runID: runID, seq: seq)
             },
-            onToggleQuietGroup: { key in context.dispatch { $0.scheduleDetailToggleQuietGroup = .with { $0.machineID = machine; $0.taskID = id; $0.value = key } } },
-            onShowAllRuns: { context.dispatch { $0.scheduleDetailShowAllRuns = .with { $0.machineID = machine; $0.taskID = id; $0.value = true } } },
+            onToggleQuietGroup: { key in context.dispatch { $0.schedules.scheduleDetailToggleQuietGroup = .with { $0.machineID = machine; $0.taskID = id; $0.value = key } } },
+            onShowAllRuns: { context.dispatch { $0.schedules.scheduleDetailShowAllRuns = .with { $0.machineID = machine; $0.taskID = id; $0.value = true } } },
             onEditMessage: { openEdit(.message, mode: .editMessage) },
             onEditTiming: { openEdit(.timing, mode: .editTiming) },
-            onSetNotify: { on in context.dispatch { $0.scheduleSetNotify = .with { $0.machineID = machine; $0.taskID = id; $0.value = on } } },
+            onSetNotify: { on in context.dispatch { $0.schedules.scheduleSetNotify = .with { $0.machineID = machine; $0.taskID = id; $0.value = on } } },
             onEditTarget: { openEdit(.target, mode: .editTarget) },
             onEditMode: { openEdit(.mode, mode: .editMode) },
             onRename: { rename = true }
@@ -70,7 +70,7 @@ struct ScheduleDetailScreen: View {
             }
         }
         .kitSheet(item: $editor, size: .large, onDismiss: {
-            let key = form.formKey; context.dispatch { $0.scheduleFormClose = .with { $0.formKey = key; $0.value = true } }
+            let key = form.formKey; context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = key; $0.value = true } }
         }) { which in
             switch which {
             case .timing: ScheduleTimingSheet(submitOnApply: true, onClose: { editor = nil })
@@ -80,20 +80,20 @@ struct ScheduleDetailScreen: View {
             }
         }
         .fullScreenCover(isPresented: Binding(get: { editor == .message }, set: { if !$0 { editor = nil } }), onDismiss: {
-            let key = form.formKey; context.dispatch { $0.scheduleFormClose = .with { $0.formKey = key; $0.value = true } }
+            let key = form.formKey; context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = key; $0.value = true } }
         }) { ScheduleMessageEditor(onClose: { editor = nil }) }
         .modifier(ScheduleRenameDialog(
             isPresented: $rename, initialTitle: displayed.taskName, mutation: displayed.mutation, enabled: displayed.actions.canRename,
-            onSave: { t in context.dispatch { $0.scheduleRename = .with { $0.machineID = machine; $0.taskID = id; $0.value = t } } }
+            onSave: { t in context.dispatch { $0.schedules.scheduleRename = .with { $0.machineID = machine; $0.taskID = id; $0.value = t } } }
         ))
         .confirm(isPresented: $delete, title: L10n.scheduleIosDeleteThisTask(),
                  text: L10n.scheduleIosStopsFutureAutomaticRunsMessagesAlreadySentAndConversations(),
                  confirm: L10n.scheduleDelete(), danger: true) { operate(.cancel) }
         .onChange(of: form.open) { wasOpen, isOpen in if wasOpen && !isOpen { editor = nil } }
         .debugSignal("schedule.more") { menu = true }
-        .debugSignal("schedule.result.latest") { context.dispatch { $0.scheduleDetailShowLatestResult = taskRef } }
+        .debugSignal("schedule.result.latest") { context.dispatch { $0.schedules.scheduleDetailShowLatestResult = taskRef } }
         .debugSignal("schedule.mark-unread") { markUnreadAndBack() }
-        .debugSignal("schedule.history.all") { context.dispatch { $0.scheduleDetailShowAllRuns = .with { $0.machineID = machine; $0.taskID = id; $0.value = true } } }
+        .debugSignal("schedule.history.all") { context.dispatch { $0.schedules.scheduleDetailShowAllRuns = .with { $0.machineID = machine; $0.taskID = id; $0.value = true } } }
         .debugSignal("schedule.edit-message") { if displayed.found { openEdit(.message, mode: .editMessage) } }
         .debugSignal("schedule.edit-target") { if displayed.found { openEdit(.target, mode: .editTarget) } }
         .debugSignal("schedule.open-run") {

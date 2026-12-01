@@ -16,7 +16,7 @@ func bootConnectedScheduleHost(t *testing.T, caps bool, rev uint64, defaultMode 
 	c := New()
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600000, // 2026-10-10T12:00:00Z
-		Event: &corev1.Event_EntropyProvided{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
 			EntropyProvided: &corev1.EntropyProvided{
 				RandomIds: []string{
 					"id-1", "id-2", "id-3", "id-4", "id-5",
@@ -25,21 +25,21 @@ func bootConnectedScheduleHost(t *testing.T, caps bool, rev uint64, defaultMode 
 				},
 				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5, 0.5, 0.5},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600000,
-		Event: &corev1.Event_ScheduleLocalContext{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleLocalContext{
 			ScheduleLocalContext: &corev1.ScheduleLocalContextEvent{
 				LocalTimezone:           "UTC",
 				TomorrowStartMs:         1791676800000,
 				DayAfterTomorrowStartMs: 1791763200000,
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -49,24 +49,24 @@ func bootConnectedScheduleHost(t *testing.T, caps bool, rev uint64, defaultMode 
 					TrustedMachineIds: []string{"m-1"},
 				},
 			},
-		},
+		}}},
 	})
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600000,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		},
+		}}},
 	})
 	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600030,
-		Event: &corev1.Event_StreamReady{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
 			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 1791633600030},
-		},
+		}}},
 	})
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600040,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
 					testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
@@ -96,7 +96,7 @@ func bootConnectedScheduleHost(t *testing.T, caps bool, rev uint64, defaultMode 
 					}, nil),
 				},
 			},
-		},
+		}}},
 	})
 	return c, batch
 }
@@ -107,7 +107,7 @@ func findScheduleDispatches(batch *corev1.EffectBatch, op string) []*corev1.Disp
 		return nil
 	}
 	for _, eff := range batch.Effects {
-		dc := eff.GetDispatchCommand()
+		dc := eff.GetTransport().GetDispatchCommand()
 		if dc == nil {
 			continue
 		}
@@ -146,7 +146,7 @@ func settleScheduleCommand(t *testing.T, c *Core, dc *corev1.DispatchCommandEffe
 	}
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:         dc.RequestId,
 				AttemptId:         dc.AttemptId,
@@ -159,14 +159,14 @@ func settleScheduleCommand(t *testing.T, c *Core, dc *corev1.DispatchCommandEffe
 				OuterReason:       outerReason,
 				RawResult:         testrelay.MustRaw(res),
 			},
-		},
+		}}},
 	})
 }
 
 func settleUnknownCommand(c *Core, dc *corev1.DispatchCommandEffect, nowMs int64) *corev1.EffectBatch {
 	return c.Dispatch(&corev1.Event{
 		NowMs: nowMs,
-		Event: &corev1.Event_CommandOutcome{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
 			CommandOutcome: &corev1.CommandOutcomeEvent{
 				RequestId:    dc.RequestId,
 				AttemptId:    dc.AttemptId,
@@ -175,7 +175,7 @@ func settleUnknownCommand(c *Core, dc *corev1.DispatchCommandEffect, nowMs int64
 				HashesMatch:  false,
 				AttemptBound: true,
 			},
-		},
+		}}},
 	})
 }
 
@@ -213,10 +213,10 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	var readOp uint64
 	var sawLoadSeen bool
 	for _, eff := range batch.Effects {
-		if eff.GetScheduleLoadSeen() != nil && eff.GetScheduleLoadSeen().MachineId == "m-1" {
+		if eff.GetStorage().GetScheduleLoadSeen() != nil && eff.GetStorage().GetScheduleLoadSeen().MachineId == "m-1" {
 			sawLoadSeen = true
 		}
-		if rc := eff.GetScheduleReadCache(); rc != nil && rc.MachineId == "m-1" {
+		if rc := eff.GetStorage().GetScheduleReadCache(); rc != nil && rc.MachineId == "m-1" {
 			readOp = rc.OpId
 		}
 	}
@@ -232,9 +232,9 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	cachedJSON := []byte(`{"tasks":[{"id":"t-cached","revision":2,"status":"active","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-09T08:00:00Z","spec":{"title":"Cached check","message":"hi","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}]}`)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600050,
-		Event: &corev1.Event_ScheduleCacheLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleCacheLoaded{
 			ScheduleCacheLoaded: &corev1.ScheduleCacheLoadedEvent{OpId: readOp, MachineId: "m-1", ResultJson: cachedJSON},
-		},
+		}}},
 	})
 	vm := viewSchedulesVM(t, c)
 	if len(vm.Others) != 1 || vm.Others[0].Title != "Cached check" {
@@ -252,7 +252,7 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	// Bump ScheduleRevision via SeedDemoWorld -> triggers second list fetch.
 	revBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
-		Event: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
+		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 			Hostname:         "MacStudio",
 			ProtocolVersion:  17,
 			ScheduleRevision: 6,
@@ -270,8 +270,8 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	}
 	// Explicit ScheduleRefresh still retries the list.
 	retryBatch := c.Dispatch(&corev1.Event{
-		NowMs: 1791633600078,
-		Event: &corev1.Event_ScheduleRefresh{ScheduleRefresh: &corev1.ScheduleStringAction{Value: "m-1"}},
+		NowMs:  1791633600078,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleRefresh{ScheduleRefresh: &corev1.ScheduleStringAction{Value: "m-1"}}}},
 	})
 	retryList := findScheduleDispatches(retryBatch, "list")
 	if len(retryList) != 1 {
@@ -282,7 +282,7 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	// Machine loses scheduled_tasks capability -> emits ScheduleDeleteCacheEffect & forgets tasks.
 	unBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600080,
-		Event: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
+		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 			Hostname:        "MacStudio",
 			ProtocolVersion: 17,
 			Capabilities:    &v1.MachineCapabilities{ScheduledTasks: false},
@@ -290,7 +290,7 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	})
 	var deleted bool
 	for _, eff := range unBatch.Effects {
-		if dc := eff.GetScheduleDeleteCache(); dc != nil && dc.MachineId == "m-1" {
+		if dc := eff.GetStorage().GetScheduleDeleteCache(); dc != nil && dc.MachineId == "m-1" {
 			deleted = true
 		}
 	}
@@ -320,9 +320,9 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 	]}`)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600045,
-		Event: &corev1.Event_ScheduleSeenLoaded{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
 			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{MachineId: "m-1", Found: true},
-		},
+		}}},
 	})
 	settleScheduleCommand(t, c, listCmds[0], 1791633600050, listJSON, "", "")
 
@@ -343,13 +343,13 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 	// Opening Detail emits SaveSeen, DismissNotifications, and CacheReadEvents for s-run-1!
 	openBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600060,
-		Event: &corev1.Event_ScheduleDetailOpen{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleDetailOpen{
 			ScheduleDetailOpen: &corev1.ScheduleTaskRef{MachineId: "m-1", TaskId: "t1"},
-		},
+		}}},
 	})
 	var sawDismiss bool
 	for _, eff := range openBatch.Effects {
-		if eff.GetScheduleDismissNotifications() != nil {
+		if eff.GetStorage().GetScheduleDismissNotifications() != nil {
 			sawDismiss = true
 		}
 	}
@@ -360,7 +360,7 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 	// Feed session events with final_answer.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
-		Event: testrelay.DemoEventsEvent("s-run-1",
+		Domain: testrelay.DemoEventsEvent("s-run-1",
 			&v1.Event{Seq: 1, SessionId: "s-run-1", Time: &timestamppb.Timestamp{Seconds: 1791619200}, Origin: &v1.Origin{ScheduledTaskId: "t1", ScheduledRunId: "r1"}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "summarize"}}},
 			&v1.Event{Seq: 2, SessionId: "s-run-1", Time: &timestamppb.Timestamp{Seconds: 1791619210}, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Phase: "final_answer", Text: "Detailed report markdown"}}},
 			&v1.Event{Seq: 3, SessionId: "s-run-1", Time: &timestamppb.Timestamp{Seconds: 1791619220}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{ScheduledTaskId: "t1", ScheduledRunId: "r1", ScheduledNotified: true, Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
@@ -378,19 +378,19 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600050,
-		Event: &corev1.Event_ScheduleFormOpen{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
 			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
 				Mode:       corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
 				MachineId:  "m-1",
 				ProjectKey: "/Users/me/app",
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600055,
-		Event: &corev1.Event_ScheduleFormSetMessage{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetMessage{
 			ScheduleFormSetMessage: &corev1.ScheduleFormStringAction{Value: "Check CI status."},
-		},
+		}}},
 	})
 
 	fvm := viewFormVM(t, c, "")
@@ -402,9 +402,9 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 	auto := v1.ApprovalMode_APPROVAL_MODE_AUTO
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600060,
-		Event: &corev1.Event_ScheduleFormSelectModel{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSelectModel{
 			ScheduleFormSelectModel: &corev1.ScheduleFormSelectModelAction{Mode: &auto},
-		},
+		}}},
 	})
 	fvm = viewFormVM(t, c, "")
 	if !fvm.CanSubmit {
@@ -413,9 +413,9 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 
 	submitBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
-		Event: &corev1.Event_ScheduleFormSubmit{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
 			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{},
-		},
+		}}},
 	})
 	dcs := findScheduleDispatches(submitBatch, "create")
 	if len(dcs) != 1 {
@@ -432,9 +432,9 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 	// Retry resends with identical RequestId.
 	retryBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600090,
-		Event: &corev1.Event_ScheduleRetryMutation{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleRetryMutation{
 			ScheduleRetryMutation: &corev1.ScheduleMutationRef{FormKey: fvm.FormKey},
-		},
+		}}},
 	})
 	retryDCs := findScheduleDispatches(retryBatch, "create")
 	if len(retryDCs) != 1 || retryDCs[0].RequestId != dcs[0].RequestId || !retryDCs[0].RetryOfUnknown {
@@ -446,7 +446,7 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 	execBatch := settleScheduleCommand(t, c, retryDCs[0], 1791633600100, createdJSON, "", "")
 	var navDetail bool
 	for _, eff := range execBatch.Effects {
-		if nav := eff.GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL && nav.TaskId == "t-new" {
+		if nav := eff.GetStorage().GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_DETAIL && nav.TaskId == "t-new" {
 			navDetail = true
 		}
 	}
@@ -469,13 +469,13 @@ func TestScheduleBusinessConflictAndOperate(t *testing.T) {
 	// Open timing edit form and submit -> Conflict(business) closes sub-form, sets updated-to-latest error, and refreshes!
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600060,
-		Event: &corev1.Event_ScheduleFormOpen{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
 			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
 				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
 				MachineId: "m-1",
 				TaskId:    "t1",
 			},
-		},
+		}}},
 	})
 	fvm := viewFormVM(t, c, "")
 	if !fvm.Open {
@@ -483,16 +483,16 @@ func TestScheduleBusinessConflictAndOperate(t *testing.T) {
 	}
 	upBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
-		Event: &corev1.Event_ScheduleFormSubmit{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
 			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: fvm.FormKey},
-		},
+		}}},
 	})
 	upDC := findScheduleDispatches(upBatch, "update")[0]
 	confBatch := settleScheduleCommand(t, c, upDC, 1791633600080, nil, "business", "conflict")
 
 	var closedForm bool
 	for _, eff := range confBatch.Effects {
-		if nav := eff.GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM {
+		if nav := eff.GetStorage().GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM {
 			closedForm = true
 		}
 	}
@@ -507,13 +507,13 @@ func TestScheduleBusinessConflictAndOperate(t *testing.T) {
 	// Run now -> sets RequestedARunNow notice; Cancel -> emits LIST navigation.
 	runBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600090,
-		Event: &corev1.Event_ScheduleOperate{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleOperate{
 			ScheduleOperate: &corev1.ScheduleOperateAction{
 				MachineId: "m-1",
 				TaskId:    "t1",
 				Operation: corev1.ScheduleOperationKind_SCHEDULE_OPERATION_KIND_RUN,
 			},
-		},
+		}}},
 	})
 	runDC := findScheduleDispatches(runBatch, "run")[0]
 	settleScheduleCommand(t, c, runDC, 1791633600100, []byte(`{"id":"t1","revision":4,"status":"active","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T08:00:00Z","spec":{"title":"Daily","message":"msg","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}`), "", "")
@@ -524,19 +524,19 @@ func TestScheduleBusinessConflictAndOperate(t *testing.T) {
 
 	cancelBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600110,
-		Event: &corev1.Event_ScheduleOperate{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleOperate{
 			ScheduleOperate: &corev1.ScheduleOperateAction{
 				MachineId: "m-1",
 				TaskId:    "t1",
 				Operation: corev1.ScheduleOperationKind_SCHEDULE_OPERATION_KIND_CANCEL,
 			},
-		},
+		}}},
 	})
 	cancelDC := findScheduleDispatches(cancelBatch, "cancel")[0]
 	navBatch := settleScheduleCommand(t, c, cancelDC, 1791633600120, nil, "", "")
 	var navList bool
 	for _, eff := range navBatch.Effects {
-		if nav := eff.GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_LIST {
+		if nav := eff.GetStorage().GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_LIST {
 			navList = true
 		}
 	}
@@ -556,28 +556,28 @@ func TestScheduleOfflineDetailResultNotStuckLoading(t *testing.T) {
 	// Go offline before opening detail.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600060,
-		Event: &corev1.Event_SyncLifecycle{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
-		},
+		}}},
 	})
 	openBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
-		Event: &corev1.Event_ScheduleDetailOpen{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleDetailOpen{
 			ScheduleDetailOpen: &corev1.ScheduleTaskRef{MachineId: "m-1", TaskId: "t1"},
-		},
+		}}},
 	})
 	var cacheOp uint64
 	for _, eff := range openBatch.Effects {
-		if cr := eff.GetCacheRead(); cr != nil && cr.GetEvents() != nil && cr.GetEvents().SessionId == "s-run-1" {
+		if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetEvents() != nil && cr.GetEvents().SessionId == "s-run-1" {
 			cacheOp = cr.GetEvents().OpId
 		}
 	}
 	if cacheOp != 0 {
 		c.Dispatch(&corev1.Event{
 			NowMs: 1791633600075,
-			Event: &corev1.Event_CacheEventsLoaded{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
 				CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s-run-1"},
-			},
+			}}},
 		})
 	}
 	dvm := viewDetailVM(t, c, "m-1", "t1")
@@ -595,12 +595,12 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600020,
-		Event: &corev1.Event_ScheduleFormOpen{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
 			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
 				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
 				MachineId: "m-1",
 			},
-		},
+		}}},
 	})
 	fvm := viewFormVM(t, c, "")
 	if !fvm.Timing.ShowJitter || len(fvm.Timing.JitterOptions) != 4 || !fvm.Timing.JitterOptions[0].Selected || fvm.Timing.JitterOptions[0].Minutes != 0 {
@@ -609,12 +609,12 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 	jitter50 := int64(50)
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600025,
-		Event: &corev1.Event_ScheduleFormUpdateTiming{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
 			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
 				FormKey:       fvm.FormKey,
 				JitterMinutes: &jitter50,
 			},
-		},
+		}}},
 	})
 	with50 := viewFormVM(t, c, fvm.FormKey)
 	if len(with50.Timing.JitterOptions) != 5 || with50.Timing.JitterOptions[3].Minutes != 50 || !with50.Timing.JitterOptions[3].Selected {
@@ -625,7 +625,7 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 	everyVal := "3"
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600030,
-		Event: &corev1.Event_ScheduleFormUpdateTiming{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
 			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
 				FormKey:  fvm.FormKey,
 				Kind:     &everyKind,
@@ -633,7 +633,7 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 				Unit:     &everyUnit,
 				Apply:    true,
 			},
-		},
+		}}},
 	})
 	if iv := viewFormVM(t, c, fvm.FormKey); iv.Timing.ShowJitter || len(iv.Timing.JitterOptions) != 0 {
 		t.Fatalf("expected interval timing to hide jitter, got show=%v opts=%+v", iv.Timing.ShowJitter, iv.Timing.JitterOptions)
@@ -642,21 +642,21 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 	badVal := "99"
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600040,
-		Event: &corev1.Event_ScheduleFormUpdateTiming{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
 			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
 				FormKey:  fvm.FormKey,
 				Interval: &badVal,
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600050,
-		Event: &corev1.Event_ScheduleFormUpdateTiming{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
 			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
 				FormKey:    fvm.FormKey,
 				ResetDraft: true,
 			},
-		},
+		}}},
 	})
 	after := viewFormVM(t, c, fvm.FormKey)
 	if after.Timing.Kind != everyKind || after.Timing.Interval != "3" {
@@ -675,7 +675,7 @@ func TestScheduleEditTargetSelectProjectKeepsLockedMachine(t *testing.T) {
 	// Add a second machine with a project at /Users/me/other.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600055,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Security: &corev1.DemoSecurity{
 					IsMember:          true,
@@ -685,11 +685,11 @@ func TestScheduleEditTargetSelectProjectKeepsLockedMachine(t *testing.T) {
 					TrustedMachineIds: []string{"m-1", "m-2"},
 				},
 			},
-		},
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600060,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
 					{
@@ -724,29 +724,29 @@ func TestScheduleEditTargetSelectProjectKeepsLockedMachine(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
-		Event: &corev1.Event_ScheduleFormOpen{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
 			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
 				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TARGET,
 				MachineId: "m-1",
 				TaskId:    "t1",
 			},
-		},
+		}}},
 	})
 	fvm := viewFormVM(t, c, "")
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600080,
-		Event: &corev1.Event_ScheduleFormSelectProject{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSelectProject{
 			ScheduleFormSelectProject: &corev1.ScheduleFormSelectProjectAction{
 				FormKey:    fvm.FormKey,
 				ProjectKey: "/Users/me/other",
 				MachineId:  "m-2",
 			},
-		},
+		}}},
 	})
 	updated := viewFormVM(t, c, fvm.FormKey)
 	if updated.MachineId != "m-1" || updated.ProjectKey != "/Users/me/other" {
@@ -774,7 +774,7 @@ func TestScheduleInitialLoadingBeforeListsAndCache(t *testing.T) {
 	// Even after SeedDemoWorld adds a supported machine, before ScheduleListOpen creates a snapshot it must stay Loading=true.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600000,
-		Event: &corev1.Event_SeedDemoWorld{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
 					{
@@ -788,7 +788,7 @@ func TestScheduleInitialLoadingBeforeListsAndCache(t *testing.T) {
 					},
 				},
 			},
-		},
+		}}},
 	})
 	svm = viewSchedulesVM(t, c)
 	if !svm.Loading || svm.ShowEmptyHint {

@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -43,9 +52,6 @@
           "att-start-2",
           "pref-start-1"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -57,30 +63,34 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "machines": [
-            {
-              "lastSeenMs": "1791000000000",
-              "machineId": "m-off",
-              "rawMeta": "CgZPbGRNYWNKBAgBIAFgEQ=="
-            }
-          ],
-          "sessions": [
-            {
-              "listedEndedMs": "1791000000000",
-              "machineId": "m-off",
-              "rawMeta": "CgVzLW9sZBISL1VzZXJzL21lL0NvZGUvYXBwIAXIAQHyAQYIwPuB1gY=",
-              "sessionId": "s-old",
-              "updatedMs": "1791000000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "machines": [
+              {
+                "lastSeenMs": "1791000000000",
+                "machineId": "m-off",
+                "rawMeta": "CgZPbGRNYWNKBAgBIAFgEQ=="
+              }
+            ],
+            "sessions": [
+              {
+                "listedEndedMs": "1791000000000",
+                "machineId": "m-off",
+                "rawMeta": "CgVzLW9sZBISL1VzZXJzL21lL0NvZGUvYXBwIAXIAQHyAQYIwPuB1gY=",
+                "sessionId": "s-old",
+                "updatedMs": "1791000000000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
-        "newSessionOpen": {
-          "projectKey": "/Users/me/Code/app"
+        "navigation": {
+          "newSessionOpen": {
+            "projectKey": "/Users/me/Code/app"
+          }
         },
         "nowMs": "1791078060020"
       },
@@ -98,16 +108,18 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m-off",
-              "m-on"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m-off",
+                "m-on"
+              ]
+            }
           }
         }
       }
@@ -115,41 +127,45 @@
     {
       "event": {
         "nowMs": "1791078060050",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060050"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060050"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060060",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "lastSeenMs": "1791000000000",
-              "machineId": "m-off",
-              "rawMeta": "CgZPbGRNYWNKBAgBIAFgEQ=="
-            },
-            {
-              "machineId": "m-on",
-              "online": true,
-              "rawMeta": "CgtXb3Jrc3RhdGlvbkoECAEgAUoECAIgAWARahYKEi9Vc2Vycy9tZS9Db2RlL2FwcBAB"
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "listedEndedMs": "1791000000000",
-              "machineId": "m-off",
-              "rawMeta": "CgVzLW9sZBISL1VzZXJzL21lL0NvZGUvYXBwIAXIAQHyAQYIwPuB1gY=",
-              "sessionId": "s-old",
-              "updatedMs": "1791000000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "lastSeenMs": "1791000000000",
+                "machineId": "m-off",
+                "rawMeta": "CgZPbGRNYWNKBAgBIAFgEQ=="
+              },
+              {
+                "machineId": "m-on",
+                "online": true,
+                "rawMeta": "CgtXb3Jrc3RhdGlvbkoECAEgAUoECAIgAWARahYKEi9Vc2Vycy9tZS9Db2RlL2FwcBAB"
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "listedEndedMs": "1791000000000",
+                "machineId": "m-off",
+                "rawMeta": "CgVzLW9sZBISL1VzZXJzL21lL0NvZGUvYXBwIAXIAQHyAQYIwPuB1gY=",
+                "sessionId": "s-old",
+                "updatedMs": "1791000000000"
+              }
+            ]
+          }
         }
       },
       "views": [
@@ -165,64 +181,74 @@
     },
     {
       "event": {
-        "newSessionSelectMachine": {
-          "machineId": "m-on"
+        "navigation": {
+          "newSessionSelectMachine": {
+            "machineId": "m-on"
+          }
         },
         "nowMs": "1791078060070"
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "att-models-1",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAfoBMQomCgdncHQtNS40EgdHUFQtNS40IgZtZWRpdW0iBGhpZ2gqBGhpZ2gSB2dwdC01LjQ=",
-          "requestId": "req-models-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060080"
+        "nowMs": "1791078060080",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "att-models-1",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAfoBMQomCgdncHQtNS40EgdHUFQtNS40IgZtZWRpdW0iBGhpZ2gqBGhpZ2gSB2dwdC01LjQ=",
+            "requestId": "req-models-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "att-settings-1",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAYoCEwoREgdncHQtNS40GgRoaWdoIAE=",
-          "requestId": "req-settings-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060090"
+        "nowMs": "1791078060090",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "att-settings-1",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAYoCEwoREgdncHQtNS40GgRoaWdoIAE=",
+            "requestId": "req-settings-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       }
     },
     {
       "event": {
-        "newSessionSelectModel": {
-          "effort": "high",
-          "mode": "APPROVAL_MODE_AUTO",
-          "model": "gpt-5.4"
+        "navigation": {
+          "newSessionSelectModel": {
+            "effort": "high",
+            "mode": "APPROVAL_MODE_AUTO",
+            "model": "gpt-5.4"
+          }
         },
         "nowMs": "1791078060100"
       }
     },
     {
       "event": {
-        "draftSetText": {
-          "scope": {
-            "id": "/Users/me/Code/app",
-            "kind": "DRAFT_SCOPE_KIND_NEW_SESSION"
-          },
-          "text": "Ship M2 core"
+        "media": {
+          "draftSetText": {
+            "scope": {
+              "id": "/Users/me/Code/app",
+              "kind": "DRAFT_SCOPE_KIND_NEW_SESSION"
+            },
+            "text": "Ship M2 core"
+          }
         },
         "nowMs": "1791078060110"
       },
@@ -239,24 +265,28 @@
     },
     {
       "event": {
-        "newSessionSubmit": {
-          "autoModeSupported": true,
-          "projectKey": "/Users/me/Code/app"
+        "navigation": {
+          "newSessionSubmit": {
+            "autoModeSupported": true,
+            "projectKey": "/Users/me/Code/app"
+          }
         },
         "nowMs": "1791078060120"
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "att-start-1",
-          "hashesMatch": false,
-          "requestId": "req-start-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060130"
+        "nowMs": "1791078060130",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "att-start-1",
+            "hashesMatch": false,
+            "requestId": "req-start-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -271,28 +301,32 @@
     },
     {
       "event": {
-        "newSessionSubmit": {
-          "autoModeSupported": true,
-          "projectKey": "/Users/me/Code/app"
+        "navigation": {
+          "newSessionSubmit": {
+            "autoModeSupported": true,
+            "projectKey": "/Users/me/Code/app"
+          }
         },
         "nowMs": "1791078060200"
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "att-start-2",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAfIBMAouCgVzLW5ldxISL1VzZXJzL21lL0NvZGUvYXBwIAN6DFNoaXAgTTIgY29yZcgBAQ==",
-          "requestId": "req-start-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060250"
+        "nowMs": "1791078060250",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "att-start-2",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAfIBMAouCgVzLW5ldxISL1VzZXJzL21lL0NvZGUvYXBwIAN6DFNoaXAgTTIgY29yZcgBAQ==",
+            "requestId": "req-start-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -307,19 +341,21 @@
     },
     {
       "event": {
-        "entropyProvided": {
-          "randomIds": [
-            "pref-extra-1",
-            "pref-extra-2",
-            "req-models-2",
-            "att-models-2",
-            "req-extra-1",
-            "req-extra-2"
-          ],
-          "unitFloats": [
-            0.5,
-            0.5
-          ]
+        "lifecycle": {
+          "entropyProvided": {
+            "randomIds": [
+              "pref-extra-1",
+              "pref-extra-2",
+              "req-models-2",
+              "att-models-2",
+              "req-extra-1",
+              "req-extra-2"
+            ],
+            "unitFloats": [
+              0.5,
+              0.5
+            ]
+          }
         },
         "nowMs": "1791078060295"
       }
@@ -327,13 +363,17 @@
     {
       "event": {
         "nowMs": "1791078060300",
-        "seedDemoWorld": {}
+        "security": {
+          "seedDemoWorld": {}
+        }
       }
     },
     {
       "event": {
-        "newSessionOpen": {
-          "projectKey": "/Users/me/Code/app"
+        "navigation": {
+          "newSessionOpen": {
+            "projectKey": "/Users/me/Code/app"
+          }
         },
         "nowMs": "1791078060310"
       },
@@ -350,27 +390,31 @@
     },
     {
       "event": {
-        "newSessionOpen": {
-          "projectKey": "/Users/me/Code/pref"
+        "navigation": {
+          "newSessionOpen": {
+            "projectKey": "/Users/me/Code/pref"
+          }
         },
         "nowMs": "1791078060320"
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "pref-extra-2",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAfoBTwobCg9jbGF1ZGUtb3B1cy01LTUSCE9wdXMgNS41Ch8KEWNsYXVkZS1zb25uZXQtNS01EgpTb25uZXQgNS41Eg9jbGF1ZGUtb3B1cy01LTU=",
-          "requestId": "pref-extra-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060330"
+        "nowMs": "1791078060330",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "pref-extra-2",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAfoBTwobCg9jbGF1ZGUtb3B1cy01LTUSCE9wdXMgNS41Ch8KEWNsYXVkZS1zb25uZXQtNS01EgpTb25uZXQgNS41Eg9jbGF1ZGUtb3B1cy01LTU=",
+            "requestId": "pref-extra-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {

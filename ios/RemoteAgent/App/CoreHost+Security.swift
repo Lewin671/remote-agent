@@ -183,7 +183,7 @@ extension CoreHost {
         randomIdPool.removeAll(keepingCapacity: true)
         unitFloatPool.removeAll(keepingCapacity: true)
         await dispatch {
-            $0.entropyProvided = .with {
+            $0.lifecycle.entropyProvided = .with {
                 $0.randomIds = initIds
                 $0.unitFloats = initFloats
                 $0.randomBytes = Self.randomBytes(4096)
@@ -192,7 +192,7 @@ extension CoreHost {
         await dispatchClockUpdated()
         let locale = MessageLocale.current
         await dispatch {
-            $0.clientInit = .with {
+            $0.security.clientInit = .with {
                 $0.uiLocale = locale
                 $0.platform = platform
                 $0.deviceDescription = deviceDescription
@@ -209,35 +209,35 @@ extension CoreHost {
 
     func setSecurityForeground(_ foreground: Bool) async {
         foregrounded = foreground
-        await dispatch { $0.securityForeground = .with { $0.foreground = foreground } }
+        await dispatch { $0.security.securityForeground = .with { $0.foreground = foreground } }
     }
 
     func storagePersistResult(opID: UInt64, persisted: Bool) async {
-        await dispatch { $0.storagePersistResult = .with { $0.opID = opID; $0.persisted = persisted } }
+        await dispatch { $0.security.storagePersistResult = .with { $0.opID = opID; $0.persisted = persisted } }
     }
 
     func pushUnregistered(opID: UInt64) async {
-        await dispatch { $0.pushUnregistered = .with { $0.opID = opID } }
+        await dispatch { $0.security.pushUnregistered = .with { $0.opID = opID } }
     }
 
     func accountCachesCleared(opID: UInt64, error: String = "") async {
-        await dispatch { $0.accountCachesCleared = .with { $0.opID = opID; $0.error = error } }
+        await dispatch { $0.security.accountCachesCleared = .with { $0.opID = opID; $0.error = error } }
     }
 
     func externalLogout() async {
-        await dispatch { $0.externalLogout = PBExternalLogoutEvent() }
+        await dispatch { $0.security.externalLogout = PBExternalLogoutEvent() }
     }
 
     func appRootRetryBootstrap() async {
-        await dispatch { $0.appRootRetryBootstrap = PBAppRootRetryBootstrapAction() }
+        await dispatch { $0.security.appRootRetryBootstrap = PBAppRootRetryBootstrapAction() }
     }
 
     func appRootVerifyPendingOp() async {
-        await dispatch { $0.appRootVerifyPendingOp = PBAppRootVerifyPendingOpAction() }
+        await dispatch { $0.security.appRootVerifyPendingOp = PBAppRootVerifyPendingOpAction() }
     }
 
     func appRootDismissUpgradeNotice() async {
-        await dispatch { $0.appRootDismissUpgradeNotice = PBAppRootDismissUpgradeNoticeAction() }
+        await dispatch { $0.security.appRootDismissUpgradeNotice = PBAppRootDismissUpgradeNoticeAction() }
     }
 
     nonisolated func nextOnboardingEditSeq() -> UInt64 {
@@ -263,7 +263,7 @@ extension CoreHost {
         existingServer: String = ""
     ) async {
         await dispatch {
-            $0.onboardingSetMode = .with {
+            $0.security.onboardingSetMode = .with {
                 $0.mode = mode
                 $0.initialURL = initialURL
                 $0.existingRepair = existingRepair
@@ -274,7 +274,7 @@ extension CoreHost {
 
     func onboardingCreateEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
         await dispatch {
-            $0.onboardingCreateEdit = .with {
+            $0.security.onboardingCreateEdit = .with {
                 if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
                 if let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
             }
@@ -288,7 +288,7 @@ extension CoreHost {
         confirmCodeSaved: Bool = false
     ) async {
         await dispatch {
-            $0.onboardingCreateSubmit = .with {
+            $0.security.onboardingCreateSubmit = .with {
                 $0.serverInput = serverInput
                 $0.setupToken = setupToken
                 $0.confirmCodeSaved = confirmCodeSaved
@@ -298,7 +298,7 @@ extension CoreHost {
 
     func onboardingJoinEdit(codeInput: String? = nil, serverInput: String? = nil, seq: UInt64 = 0) async {
         await dispatch {
-            $0.onboardingJoinEdit = .with {
+            $0.security.onboardingJoinEdit = .with {
                 if let codeInput { $0.hasCodeInput_p = true; $0.codeInput = codeInput }
                 if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
             }
@@ -308,7 +308,7 @@ extension CoreHost {
 
     func onboardingJoinSubmit(rawLink: String = "", serverInput: String = "", codeInput: String = "") async {
         await dispatch {
-            $0.onboardingJoinSubmit = .with {
+            $0.security.onboardingJoinSubmit = .with {
                 $0.rawLink = rawLink
                 $0.serverInput = serverInput
                 $0.codeInput = codeInput
@@ -317,20 +317,20 @@ extension CoreHost {
     }
 
     func onboardingJoinConfirmSAS() async {
-        await dispatch { $0.onboardingJoinConfirmSas = PBOnboardingJoinConfirmSasAction() }
+        await dispatch { $0.security.onboardingJoinConfirmSas = PBOnboardingJoinConfirmSasAction() }
     }
 
     func onboardingJoinCancel() async {
-        await dispatch { $0.onboardingJoinCancel = PBOnboardingJoinCancelAction() }
+        await dispatch { $0.security.onboardingJoinCancel = PBOnboardingJoinCancelAction() }
     }
 
     func onboardingJoinBannerAction() async {
-        await dispatch { $0.onboardingJoinBannerAction = PBOnboardingJoinBannerAction() }
+        await dispatch { $0.security.onboardingJoinBannerAction = PBOnboardingJoinBannerAction() }
     }
 
     func onboardingRecoveryEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
         await dispatch {
-            $0.onboardingRecoveryEdit = .with {
+            $0.security.onboardingRecoveryEdit = .with {
                 if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
                 if let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
             }
@@ -344,7 +344,7 @@ extension CoreHost {
         oldCode: String = ""
     ) async {
         await dispatch {
-            $0.onboardingRecoveryAction = .with {
+            $0.security.onboardingRecoveryAction = .with {
                 $0.kind = kind
                 $0.serverInput = serverInput
                 $0.oldCode = oldCode
@@ -354,7 +354,7 @@ extension CoreHost {
 
     func addDeviceOpen(replacesDeviceID: String = "", webOrigin: String = "", autoStart: Bool = true) async {
         await dispatch {
-            $0.addDeviceOpen = .with {
+            $0.security.addDeviceOpen = .with {
                 $0.replacesDeviceID = replacesDeviceID
                 $0.webOrigin = webOrigin
                 $0.autoStart = autoStart
@@ -363,12 +363,12 @@ extension CoreHost {
     }
 
     func addDeviceClose(replacesDeviceID: String = "") async {
-        await dispatch { $0.addDeviceClose = .with { $0.replacesDeviceID = replacesDeviceID } }
+        await dispatch { $0.security.addDeviceClose = .with { $0.replacesDeviceID = replacesDeviceID } }
     }
 
     func addDeviceAction(_ kind: PBAddDeviceActionKind, flag: Bool = false, deviceID: String = "") async {
         await dispatch {
-            $0.addDeviceAction = .with {
+            $0.security.addDeviceAction = .with {
                 $0.kind = kind
                 $0.flag = flag
                 $0.deviceID = deviceID
@@ -377,11 +377,11 @@ extension CoreHost {
     }
 
     func accountSecurityOpen(subpage: PBAccountSecuritySubpage = .overview) async {
-        await dispatch { $0.accountSecurityOpen = .with { $0.subpage = subpage } }
+        await dispatch { $0.security.accountSecurityOpen = .with { $0.subpage = subpage } }
     }
 
     func accountSecurityClose() async {
-        await dispatch { $0.accountSecurityClose = PBAccountSecurityCloseAction() }
+        await dispatch { $0.security.accountSecurityClose = PBAccountSecurityCloseAction() }
     }
 
     func accountSecurityAction(
@@ -390,7 +390,7 @@ extension CoreHost {
         flag: Bool = false
     ) async {
         await dispatch {
-            $0.accountSecurityAction = .with {
+            $0.security.accountSecurityAction = .with {
                 $0.kind = kind
                 $0.subpage = subpage
                 $0.flag = flag
@@ -405,7 +405,7 @@ extension CoreHost {
         recoveryCode: String = ""
     ) async {
         await dispatch {
-            $0.handoffAction = .with {
+            $0.security.handoffAction = .with {
                 $0.kind = kind
                 $0.targetDeviceID = targetDeviceID
                 $0.flag = flag
@@ -415,30 +415,28 @@ extension CoreHost {
     }
 
     func exitRequest(intent: PBExitIntentKind, server: String = "") async {
-        await dispatch { $0.exitRequest = .with { $0.intent = intent; $0.server = server } }
+        await dispatch { $0.security.exitRequest = .with { $0.intent = intent; $0.server = server } }
     }
 
     func exitConfirm(_ confirm: Bool) async {
-        await dispatch { $0.exitConfirm = .with { $0.confirm = confirm } }
+        await dispatch { $0.security.exitConfirm = .with { $0.confirm = confirm } }
     }
 
     // MARK: - Security & Account Lifecycle Effect Handler
 
-    func handleSecurityEffect(_ eff: PBCoreEffect) async -> Bool {
-        switch eff.effect {
+    func handleSecurityEffect(_ outer: PBCoreEffect) async -> Bool {
+        switch outer.security.effect {
         case .securityNotifyOpened:
             return true
 
-        case .relayRpc,
-             .relayRpcCancel,
-             .securityKeyGenerate,
+        case .securityKeyGenerate,
              .securityKeySign,
              .securityKeyAgree,
              .securityKeyEncapsulate,
              .securityKeyDiscard,
              .securityStorage:
             guard !demoMode else { return true }
-            _ = sharedSecurityExecutor?.handleEffect(eff)
+            _ = sharedSecurityExecutor?.handleEffect(outer)
             return true
 
         case .securityTokenUpdated(let tokenEff):
@@ -474,14 +472,11 @@ extension CoreHost {
 
         case .securityCryptoBatch(let batchEff):
             await dispatch {
-                $0.securityCryptoBatchDone = .with {
+                $0.security.securityCryptoBatchDone = .with {
                     $0.opID = batchEff.opID
                     $0.error = "crypto batch unavailable on iOS"
                 }
             }
-            return true
-
-        case .pushRpcResult:
             return true
 
         case .requestStoragePersist(let persistEff):

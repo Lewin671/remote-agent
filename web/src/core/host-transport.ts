@@ -18,9 +18,13 @@ import {
   type CacheWriteEffect,
   type CommandOutcomeEvent,
   type DispatchCommandEffect,
-  type Effect,
   type Event,
+  type NavigationEvent,
+  type SecurityEffect,
+  type SettingsEvent,
   type StreamClosedEvent,
+  type TransportEffect,
+  type TransportEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
   ConnBannerKind,
@@ -194,7 +198,7 @@ export interface CoreExecutor {
   saveScheduleSeen?(machineId: string, tokens: ScheduleSeenToken[]): Promise<void>;
   dismissScheduleNotifications?(runs: ScheduleNotificationRef[]): void;
   setWatchedSessions?(routes: WatchedSessionRoute[]): void;
-  securityEffect?(eff: Effect["effect"]): void;
+  securityEffect?(eff: SecurityEffect["effect"] | TransportEffect["effect"]): void;
   securityTokenUpdated?(eff: SecurityTokenUpdatedEffect): void;
   securityStatusChanged?(eff: SecurityStatusChangedEffect): void;
   directSignalSend?(eff: DirectSignalSendEffect): void;
@@ -221,7 +225,9 @@ export interface HostTransportContext {
   getOwnSecExec(): WebSecurityExecutor | undefined;
   getSecurityClient(): SecurityClient;
   getGo(): Go | undefined;
-  emit(event: Event["event"], onProcessed?: () => void): void;
+  dispatchTransport(event: TransportEvent["event"], onProcessed?: () => void): void;
+  dispatchSettings(event: SettingsEvent["event"], onProcessed?: () => void): void;
+  dispatchNavigation(event: NavigationEvent["event"], onProcessed?: () => void): void;
   dispatch(ev: Event, onProcessed?: () => void): void;
   subscribe(target: ScreenTarget, fn: () => void): () => void;
   ensureSecurityConfigured(): void;
@@ -291,23 +297,23 @@ export class HostTransportBridge {
       fetchSessionImage: (sid, imageId, machineId, cachedEnvelope) =>
         this.ctx.fetchSessionImage(sid, imageId, machineId, cachedEnvelope),
       terminalOpen: (opId, sessionId, machineId, terminalId) =>
-        this.ctx.emit({
+        this.ctx.dispatchTransport({
           case: "terminalOpen",
           value: create(TerminalOpenActionSchema, { opId, sessionId, machineId, terminalId }),
         }),
       terminalClose: (streamId, opId = 0n) =>
-        this.ctx.emit({ case: "terminalClose", value: create(TerminalCloseActionSchema, { streamId, opId }) }),
+        this.ctx.dispatchTransport({ case: "terminalClose", value: create(TerminalCloseActionSchema, { streamId, opId }) }),
       terminalSocket: (ev) =>
-        this.ctx.emit({ case: "terminalSocket", value: create(TerminalSocketEventSchema, ev) }),
+        this.ctx.dispatchTransport({ case: "terminalSocket", value: create(TerminalSocketEventSchema, ev) }),
       terminalInboundBytes: (streamId, rawEnvelope, fromDirect, pcId) =>
-        this.ctx.emit({
+        this.ctx.dispatchTransport({
           case: "terminalInboundBytes",
           value: create(TerminalInboundBytesEventSchema, { streamId, rawEnvelope, fromDirect, pcId }),
         }),
       terminalInput: (req) =>
-        this.ctx.emit({ case: "terminalInput", value: create(TerminalInputActionSchema, req) }),
+        this.ctx.dispatchTransport({ case: "terminalInput", value: create(TerminalInputActionSchema, req) }),
       terminalConfirmRebuild: (streamId) =>
-        this.ctx.emit({
+        this.ctx.dispatchTransport({
           case: "terminalConfirmRebuild",
           value: create(TerminalConfirmRebuildActionSchema, { streamId }),
         }),
@@ -316,7 +322,7 @@ export class HostTransportBridge {
       dispatchDirectSignalDelivery: (frameId, status, retryAfterMs) =>
         this.dispatchDirectSignalDelivery(frameId, status, retryAfterMs),
       changeProjectPref: (kind, path) =>
-        this.ctx.emit({
+        this.ctx.dispatchNavigation({
           case: kind === "pin" || kind === "unpin" ? "projectTogglePin" : "projectToggleHide",
           value: create(ProjectKeyActionSchema, { projectKey: path }),
         }),
@@ -331,7 +337,7 @@ export class HostTransportBridge {
   emitStartupTransportConfig(): void {
     const storedPrefs = this.readStoredDirectPreferences();
     if (storedPrefs.length > 0) {
-      this.ctx.emit({
+      this.ctx.dispatchTransport({
         case: "directPreferencesLoaded",
         value: create(DirectPreferencesLoadedEventSchema, { entries: storedPrefs }),
       });
@@ -339,7 +345,7 @@ export class HostTransportBridge {
     const remote = this.ctx.getRemote();
     const serverHost = remote ? new URL(remote.account.server).hostname : "localhost";
     const configuredStun = import.meta.env.VITE_DIRECT_STUN_URL ?? "";
-    this.ctx.emit({
+    this.ctx.dispatchTransport({
       case: "transportConfig",
       value: create(TransportConfigEventSchema, {
         supported: typeof RTCPeerConnection !== "undefined",
@@ -410,7 +416,7 @@ export class HostTransportBridge {
       };
       const unsub = this.ctx.subscribe(ScreenTarget.DEVICES, finish);
       const timer = setTimeout(finish, 15_000);
-      this.ctx.emit({ case: "refreshDevices", value: create(RefreshDevicesActionSchema) });
+      this.ctx.dispatchTransport({ case: "refreshDevices", value: create(RefreshDevicesActionSchema) });
     });
   }
 
@@ -419,7 +425,7 @@ export class HostTransportBridge {
     const opId = this.nextPushRpcOpId++;
     return new Promise<PushRpcResultEffect>((resolve, reject) => {
       this.pushRpcWaiters.set(opId, { resolve, reject });
-      this.ctx.emit({
+      this.ctx.dispatchTransport({
         case: "pushRpc",
         value: create(PushRpcActionSchema, { ...req, opId } as MessageInitShape<typeof PushRpcActionSchema>),
       });
@@ -449,7 +455,7 @@ export class HostTransportBridge {
     if ((prev && prev.visible === visible && prev.mode === mode) || (!visible && !prev)) return;
     if (visible) this.machineWatchActive.set(machineId, { visible, mode });
     else this.machineWatchActive.delete(machineId);
-    this.ctx.emit({
+    this.ctx.dispatchSettings({
       case: "machineStatusWatch",
       value: create(MachineStatusWatchEventSchema, { machineId, visible, mode }),
     });
@@ -480,19 +486,19 @@ export class HostTransportBridge {
 
   retryMachineStatus(machineId: string): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({ case: "machineStatusRetry", value: create(MachineStatusRetryEventSchema, { machineId }) });
+      this.ctx.dispatchSettings({ case: "machineStatusRetry", value: create(MachineStatusRetryEventSchema, { machineId }) });
     }
   }
 
   selectMachineStatusTab(machineId: string, tab: MachineUsageTab): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({ case: "machineStatusTab", value: create(MachineStatusTabEventSchema, { machineId, tab }) });
+      this.ctx.dispatchSettings({ case: "machineStatusTab", value: create(MachineStatusTabEventSchema, { machineId, tab }) });
     }
   }
 
   scrubMachineStatus(machineId: string, kind: MachineChartKind, pointIndex: number, clear = false): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchSettings({
         case: "machineStatusScrub",
         value: create(MachineStatusScrubEventSchema, { machineId, kind, pointIndex, clear }),
       });
@@ -501,19 +507,19 @@ export class HostTransportBridge {
 
   cleanupMachineStatus(machineId: string): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) });
+      this.ctx.dispatchSettings({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) });
     }
   }
 
   machineSettingsOpen(machineId: string): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) });
+      this.ctx.dispatchSettings({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) });
     }
   }
 
   machineSettingsSelectAgent(machineId: string, agent: Agent): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchSettings({
         case: "machineSettingsSelectAgent",
         value: create(MachineSettingsSelectAgentEventSchema, { machineId, agent }),
       });
@@ -522,7 +528,7 @@ export class HostTransportBridge {
 
   toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchSettings({
         case: "toggleMachineAgent",
         value: create(ToggleMachineAgentEventSchema, { machineId, agent, enabled }),
       });
@@ -535,7 +541,7 @@ export class HostTransportBridge {
     patch: { model?: string; effort?: string; mode?: ApprovalMode },
   ): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchSettings({
         case: "updateMachineAgentDefaults",
         value: create(UpdateMachineAgentDefaultsEventSchema, { machineId, agent, ...patch }),
       });
@@ -552,7 +558,7 @@ export class HostTransportBridge {
     },
   ): void {
     if (machineId && !this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchSettings({
         case: "updateMachineDaemonSettings",
         value: create(UpdateMachineDaemonSettingsEventSchema, {
           machineId,
@@ -565,7 +571,7 @@ export class HostTransportBridge {
 
   reportConnCheckStatus(serverState: ConnProbeState, latencyMs = 0, lastFailure = ""): void {
     if (!this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchSettings({
         case: "connCheckStatus",
         value: create(ConnCheckStatusEventSchema, { serverState, latencyMs, lastFailure }),
       });
@@ -573,11 +579,11 @@ export class HostTransportBridge {
   }
 
   startConnCheck(): void {
-    if (!this.ctx.isClosed()) this.ctx.emit({ case: "connCheckStart", value: create(ConnCheckStartEventSchema) });
+    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "connCheckStart", value: create(ConnCheckStartEventSchema) });
   }
 
   stopConnCheck(): void {
-    if (!this.ctx.isClosed()) this.ctx.emit({ case: "connCheckStop", value: create(ConnCheckStopEventSchema) });
+    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "connCheckStop", value: create(ConnCheckStopEventSchema) });
   }
 
   // --- WebRTC Direct & Terminal Pipe ---
@@ -628,7 +634,7 @@ export class HostTransportBridge {
   updateDirectPreference(machineId: string, enabled: boolean): void {
     if (!machineId || this.ctx.isClosed()) return;
     this.setDirectError(machineId, "");
-    this.ctx.emit({
+    this.ctx.dispatchSettings({
       case: "updateDirectPreference",
       value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled }),
     });
@@ -643,13 +649,13 @@ export class HostTransportBridge {
         this.retryNowWaiters.set(machineId, list);
       }
       list.push(resolve);
-      this.ctx.emit({ case: "directRetryNow", value: create(DirectRetryNowActionSchema, { machineId }) });
+      this.ctx.dispatchTransport({ case: "directRetryNow", value: create(DirectRetryNowActionSchema, { machineId }) });
     });
   }
 
   refreshDirectDiagnostics(machineId: string): void {
     if (machineId && !this.ctx.isClosed() && this.ctx.isStarted()) {
-      this.ctx.emit({
+      this.ctx.dispatchTransport({
         case: "directRefreshDiagnostics",
         value: create(DirectRefreshDiagnosticsActionSchema, { machineId }),
       });
@@ -658,7 +664,7 @@ export class HostTransportBridge {
 
   sendTerminalStream(terminalId: string, kind: TerminalStreamEventKind, opened: boolean): void {
     if (terminalId && !this.ctx.isClosed()) {
-      this.ctx.emit({ case: "terminalStream", value: create(TerminalStreamEventSchema, { terminalId, kind, opened }) });
+      this.ctx.dispatchTransport({ case: "terminalStream", value: create(TerminalStreamEventSchema, { terminalId, kind, opened }) });
     }
   }
 
@@ -671,7 +677,7 @@ export class HostTransportBridge {
 
   sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void {
     if (terminalId && !this.ctx.isClosed()) {
-      this.ctx.emit({
+      this.ctx.dispatchTransport({
         case: "terminalHistory",
         value: create(TerminalHistoryEventSchema, { terminalId, kind, rawPage }),
       });
@@ -701,13 +707,13 @@ export class HostTransportBridge {
 
   dispatchDirectSignal(raw: Uint8Array<ArrayBuffer>): void {
     if (!this.ctx.isClosed() && raw.byteLength > 0) {
-      this.ctx.emit({ case: "directSignalReceived", value: create(DirectSignalReceivedEventSchema, { raw }) });
+      this.ctx.dispatchTransport({ case: "directSignalReceived", value: create(DirectSignalReceivedEventSchema, { raw }) });
     }
   }
 
   dispatchDirectSignalDelivery(frameId: Uint8Array<ArrayBuffer>, status: number, retryAfterMs: number): void {
     if (!this.ctx.isClosed() && frameId.byteLength > 0) {
-      this.ctx.emit({
+      this.ctx.dispatchTransport({
         case: "directSignalDelivery",
         value: create(DirectSignalDeliveryEventSchema, {
           frameId,
@@ -720,7 +726,8 @@ export class HostTransportBridge {
 
   // --- Transport Effect Handler ---
 
-  handleEffect(val: Effect["effect"]): boolean {
+  handleEffect(transport: TransportEffect): boolean {
+    const val = transport.effect;
     const exec = this.ctx.getExecutor();
     switch (val.case) {
       case "openStream":
@@ -730,16 +737,16 @@ export class HostTransportBridge {
           {
             onReady: (id, serverTimeMs) =>
               !this.ctx.isClosed() &&
-              this.ctx.emit({ case: "streamReady", value: create(StreamReadyEventSchema, { legId: id, serverTimeMs }) }),
+              this.ctx.dispatchTransport({ case: "streamReady", value: create(StreamReadyEventSchema, { legId: id, serverTimeMs }) }),
             onRawFrame: (id, rawServerFrame) =>
               !this.ctx.isClosed() &&
-              this.ctx.emit({
+              this.ctx.dispatchTransport({
                 case: "streamRawFrame",
                 value: create(StreamRawFrameEventSchema, { legId: id, rawServerFrame }),
               }),
             onClosed: (id, info) =>
               !this.ctx.isClosed() &&
-              this.ctx.emit({ case: "streamClosed", value: create(StreamClosedEventSchema, { legId: id, ...info }) }),
+              this.ctx.dispatchTransport({ case: "streamClosed", value: create(StreamClosedEventSchema, { legId: id, ...info }) }),
           },
           val.value.helloFrame.byteLength > 0 ? new Uint8Array(val.value.helloFrame) : undefined,
         );
@@ -796,7 +803,7 @@ export class HostTransportBridge {
         void exec.executeCommandAttempt(cmdEff, ac.signal).then(
           (value) => {
             cleanup();
-            if (!this.ctx.isClosed() && !ac.signal.aborted) this.ctx.emit({ case: "commandOutcome", value });
+            if (!this.ctx.isClosed() && !ac.signal.aborted) this.ctx.dispatchTransport({ case: "commandOutcome", value });
           },
           (err) => {
             cleanup();
@@ -830,7 +837,7 @@ export class HostTransportBridge {
                   transportCode: c?.code || "failed_precondition",
                   transportDetail: errorMessage(err),
                 });
-            this.ctx.emit({ case: "commandOutcome", value });
+            this.ctx.dispatchTransport({ case: "commandOutcome", value });
           },
         );
         return true;
@@ -862,7 +869,7 @@ export class HostTransportBridge {
             if (!cur || cur.generation !== generation) return;
             this.machinePollTimers.delete(machineId);
             if (!this.ctx.isClosed()) {
-              this.ctx.emit({
+              this.ctx.dispatchSettings({
                 case: "machineStatusPollTick",
                 value: create(MachineStatusPollTickEventSchema, { machineId, generation }),
               });
@@ -898,7 +905,7 @@ export class HostTransportBridge {
           if (this.ctx.isClosed()) return;
           this.setDirectError(machineId, errorMessage(err));
           this.revertingDirect.add(machineId);
-          this.ctx.emit({
+          this.ctx.dispatchSettings({
             case: "updateDirectPreference",
             value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled: !enabled }),
           });

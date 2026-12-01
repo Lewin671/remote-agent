@@ -9,11 +9,11 @@ struct ScheduleMessageEditor: View {
         let vm = context.core.scheduleForm
         ScheduleMessageEditorContent(
             vm: vm,
-            onSetMessage: { text in context.dispatch { $0.scheduleFormSetMessage = .with { $0.formKey = vm.formKey; $0.value = text } } },
-            onSave: { context.dispatch { $0.scheduleFormSubmit = .with { $0.formKey = vm.formKey; $0.value = false } } },
-            onRetryMutation: { context.dispatch { $0.scheduleRetryMutation = .with { $0.formKey = vm.formKey } } },
-            onAbandonMutation: { context.dispatch { $0.scheduleAbandonMutation = .with { $0.formKey = vm.formKey } } },
-            onClose: { context.dispatch { $0.scheduleFormClose = .with { $0.formKey = vm.formKey; $0.value = true } }; onClose() }
+            onSetMessage: { text in context.dispatch { $0.schedules.scheduleFormSetMessage = .with { $0.formKey = vm.formKey; $0.value = text } } },
+            onSave: { context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = vm.formKey; $0.value = false } } },
+            onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = vm.formKey } } },
+            onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = vm.formKey } } },
+            onClose: { context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = vm.formKey; $0.value = true } }; onClose() }
         )
     }
 }

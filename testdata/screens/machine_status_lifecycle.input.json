@@ -2,19 +2,21 @@
   "steps": [
     {
       "event": {
-        "clockUpdated": {
-          "months": [
-            {
-              "month": 10,
-              "startMs": "1790812800000",
-              "year": 2026
-            }
-          ],
-          "nowMs": "1791078060000",
-          "nowYear": 2026,
-          "todayStartMs": "1791043200000",
-          "weekStartMs": "1790524800000",
-          "yesterdayStartMs": "1790956800000"
+        "lifecycle": {
+          "clockUpdated": {
+            "months": [
+              {
+                "month": 10,
+                "startMs": "1790812800000",
+                "year": 2026
+              }
+            ],
+            "nowMs": "1791078060000",
+            "nowYear": 2026,
+            "todayStartMs": "1791043200000",
+            "weekStartMs": "1790524800000",
+            "yesterdayStartMs": "1790956800000"
+          }
         },
         "nowMs": "1791078060000"
       }
@@ -22,13 +24,20 @@
     {
       "event": {
         "nowMs": "1791078060000",
-        "seedDemoWorld": {
-          "clearDirectReports": true
+        "security": {
+          "seedDemoWorld": {
+            "clearDirectReports": true
+          }
         }
       }
     },
     {
       "event": {
+        "lifecycle": {
+          "syncLifecycle": {
+            "kind": "SYNC_LIFECYCLE_KIND_START"
+          }
+        },
         "monoMs": "1000",
         "nowMs": "1791078060000",
         "randomIds": [
@@ -47,9 +56,6 @@
           "ms-req-7",
           "ms-att-7"
         ],
-        "syncLifecycle": {
-          "kind": "SYNC_LIFECYCLE_KIND_START"
-        },
         "unitFloats": [
           0.5,
           0.5,
@@ -61,15 +67,17 @@
     {
       "event": {
         "nowMs": "1791078060010",
-        "seedDemoWorld": {
-          "security": {
-            "authorityDeviceId": "dev-1",
-            "isMember": true,
-            "leaseEndMs": "1791164460000",
-            "selfDeviceId": "dev-1",
-            "trustedMachineIds": [
-              "m1"
-            ]
+        "security": {
+          "seedDemoWorld": {
+            "security": {
+              "authorityDeviceId": "dev-1",
+              "isMember": true,
+              "leaseEndMs": "1791164460000",
+              "selfDeviceId": "dev-1",
+              "trustedMachineIds": [
+                "m1"
+              ]
+            }
           }
         }
       }
@@ -77,46 +85,52 @@
     {
       "event": {
         "nowMs": "1791078060030",
-        "streamReady": {
-          "legId": "1",
-          "serverTimeMs": "1791078060030"
+        "transport": {
+          "streamReady": {
+            "legId": "1",
+            "serverTimeMs": "1791078060030"
+          }
         }
       }
     },
     {
       "event": {
         "nowMs": "1791078060040",
-        "seedDemoWorld": {
-          "clearListError": true,
-          "machines": [
-            {
-              "machineId": "m1",
-              "online": true,
-              "rawMeta": "CglNYWNTdHVkaW9SA5gBAWARaiQKFC9Vc2Vycy9tZS9Db2RlL2FscGhhGICn3aCQNCDAvY6jkDQ="
-            }
-          ],
-          "replaceDevices": true,
-          "replaceMachines": true,
-          "replaceSessions": true,
-          "sessions": [
-            {
-              "machineId": "m1",
-              "rawMeta": "CgNzLTESFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAN6EUJ1aWxkIHN0YXR1cyB2aWV3yAEB",
-              "sessionId": "s-1",
-              "updatedMs": "1791077000000"
-            }
-          ]
+        "security": {
+          "seedDemoWorld": {
+            "clearListError": true,
+            "machines": [
+              {
+                "machineId": "m1",
+                "online": true,
+                "rawMeta": "CglNYWNTdHVkaW9SA5gBAWARaiQKFC9Vc2Vycy9tZS9Db2RlL2FscGhhGICn3aCQNCDAvY6jkDQ="
+              }
+            ],
+            "replaceDevices": true,
+            "replaceMachines": true,
+            "replaceSessions": true,
+            "sessions": [
+              {
+                "machineId": "m1",
+                "rawMeta": "CgNzLTESFC9Vc2Vycy9tZS9Db2RlL2FscGhhIAN6EUJ1aWxkIHN0YXR1cyB2aWV3yAEB",
+                "sessionId": "s-1",
+                "updatedMs": "1791077000000"
+              }
+            ]
+          }
         }
       }
     },
     {
       "event": {
-        "machineStatusWatch": {
-          "machineId": "m1",
-          "mode": "MACHINE_POLL_MODE_LIVE",
-          "visible": true
-        },
-        "nowMs": "1791078060050"
+        "nowMs": "1791078060050",
+        "settings": {
+          "machineStatusWatch": {
+            "machineId": "m1",
+            "mode": "MACHINE_POLL_MODE_LIVE",
+            "visible": true
+          }
+        }
       },
       "views": [
         {
@@ -131,19 +145,21 @@
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "ms-att-1",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAdoChgII8KLJpJA0EWZmZmZmZjhAGAohmpmZmZmZCUAozJmz5iwwgICAgIABOAJBzczMzMzM3D9IgICAigVSFgjwosmkkDQQgJDK0sYOGIDeoMsFIANYgODo8BFiIAoDdS0xEgVjb2RleBoDcy0xIQAAAAAAAC5AKIDSk60DYicKA3UtMhIGY2xhdWRlGglzLXVua25vd24hAAAAAAAAIEAogIjevgFqHwoDcC0xEgRub2RlGgNzLTEhAAAAAAAAKEAogIyNngJwwJMGegsJAAAAAACAVEAQAYIBFgjQg8mkkDQRAAAAAAAAMkAYgKbQ6yqCARYI8KLJpJA0EWZmZmZmZjhAGMyZs+Ys",
-          "requestId": "ms-req-1",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078060500"
+        "nowMs": "1791078060500",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "ms-att-1",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAdoChgII8KLJpJA0EWZmZmZmZjhAGAohmpmZmZmZCUAozJmz5iwwgICAgIABOAJBzczMzMzM3D9IgICAigVSFgjwosmkkDQQgJDK0sYOGIDeoMsFIANYgODo8BFiIAoDdS0xEgVjb2RleBoDcy0xIQAAAAAAAC5AKIDSk60DYicKA3UtMhIGY2xhdWRlGglzLXVua25vd24hAAAAAAAAIEAogIjevgFqHwoDcC0xEgRub2RlGgNzLTEhAAAAAAAAKEAogIyNngJwwJMGegsJAAAAAACAVEAQAYIBFgjQg8mkkDQRAAAAAAAAMkAYgKbQ6yqCARYI8KLJpJA0EWZmZmZmZjhAGMyZs+Ys",
+            "requestId": "ms-req-1",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
@@ -158,21 +174,25 @@
     },
     {
       "event": {
-        "machineStatusScrub": {
-          "kind": "MACHINE_CHART_KIND_CPU",
-          "machineId": "m1",
-          "pointIndex": 0
-        },
-        "nowMs": "1791078060600"
+        "nowMs": "1791078060600",
+        "settings": {
+          "machineStatusScrub": {
+            "kind": "MACHINE_CHART_KIND_CPU",
+            "machineId": "m1",
+            "pointIndex": 0
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusTab": {
-          "machineId": "m1",
-          "tab": "MACHINE_USAGE_TAB_PROCESSES"
-        },
-        "nowMs": "1791078060650"
+        "nowMs": "1791078060650",
+        "settings": {
+          "machineStatusTab": {
+            "machineId": "m1",
+            "tab": "MACHINE_USAGE_TAB_PROCESSES"
+          }
+        }
       },
       "views": [
         {
@@ -187,64 +207,78 @@
     },
     {
       "event": {
-        "machineStatusCleanup": {
-          "machineId": "m1"
-        },
-        "nowMs": "1791078060700"
+        "nowMs": "1791078060700",
+        "settings": {
+          "machineStatusCleanup": {
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078062050"
+        "nowMs": "1791078062050",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078077050"
+        "nowMs": "1791078077050",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078077060"
+        "nowMs": "1791078077060",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078092060"
+        "nowMs": "1791078092060",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078092070"
+        "nowMs": "1791078092070",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078107070"
+        "nowMs": "1791078107070",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       },
       "views": [
         {
@@ -259,28 +293,32 @@
     },
     {
       "event": {
-        "machineStatusPollTick": {
-          "generation": "1",
-          "machineId": "m1"
-        },
-        "nowMs": "1791078107100"
+        "nowMs": "1791078107100",
+        "settings": {
+          "machineStatusPollTick": {
+            "generation": "1",
+            "machineId": "m1"
+          }
+        }
       }
     },
     {
       "event": {
-        "commandOutcome": {
-          "attemptBound": true,
-          "attemptId": "ms-att-5",
-          "hashesMatch": true,
-          "outerMatchesInner": true,
-          "outerOutcome": "executed",
-          "outerReason": "ok",
-          "rawResult": "GghleGVjdXRlZCICb2tAAdoCbAjAkMykkDQRAAAAAAAAJkAYCiiAgICAKDCAgICAgAE4AVIXCMCQzKSQNBCAkMrSxg4YgMiUu5wBIAGCARYI8KLJpJA0EWZmZmZmZjhAGMyZs+YsggEWCMCQzKSQNBEAAAAAAAAmQBiAgICAKA==",
-          "requestId": "ms-req-5",
-          "signed": true,
-          "source": "OUTCOME_SOURCE_DAEMON"
-        },
-        "nowMs": "1791078107300"
+        "nowMs": "1791078107300",
+        "transport": {
+          "commandOutcome": {
+            "attemptBound": true,
+            "attemptId": "ms-att-5",
+            "hashesMatch": true,
+            "outerMatchesInner": true,
+            "outerOutcome": "executed",
+            "outerReason": "ok",
+            "rawResult": "GghleGVjdXRlZCICb2tAAdoCbAjAkMykkDQRAAAAAAAAJkAYCiiAgICAKDCAgICAgAE4AVIXCMCQzKSQNBCAkMrSxg4YgMiUu5wBIAGCARYI8KLJpJA0EWZmZmZmZjhAGMyZs+YsggEWCMCQzKSQNBEAAAAAAAAmQBiAgICAKA==",
+            "requestId": "ms-req-5",
+            "signed": true,
+            "source": "OUTCOME_SOURCE_DAEMON"
+          }
+        }
       },
       "views": [
         {
