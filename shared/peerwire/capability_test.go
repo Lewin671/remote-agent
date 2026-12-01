@@ -1,12 +1,17 @@
 package peerwire
 
 import (
+	"cmp"
 	"encoding/hex"
 	"encoding/json"
+	"os"
+	"slices"
+	"strconv"
+	"testing"
+
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
-	"os"
-	"testing"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 type snapshotVector struct {
@@ -130,5 +135,195 @@ func TestDirectEventSubscriptionSchemaBounds(t *testing.T) {
 	}
 	if _, err := KnownPayload(2, 15, emptyID); err == nil {
 		t.Fatal("empty session id should be rejected")
+	}
+}
+
+func schemaNameForDescriptor(md protoreflect.MessageDescriptor) string {
+	name := string(md.Name())
+	if name == "PeerInputStatus" {
+		return "InputStatus"
+	}
+	return name
+}
+
+func expectedSchemaKind(t *testing.T, fd protoreflect.FieldDescriptor) string {
+	t.Helper()
+	switch fd.Kind() {
+	case protoreflect.BoolKind:
+		return "bool"
+	case protoreflect.Uint32Kind:
+		return "u32"
+	case protoreflect.Uint64Kind:
+		return "u64"
+	case protoreflect.Int32Kind:
+		return "i32"
+	case protoreflect.Int64Kind:
+		return "i64"
+	case protoreflect.BytesKind, protoreflect.StringKind:
+		return "b"
+	case protoreflect.EnumKind:
+		vals := fd.Enum().Values()
+		if vals.Len() == 0 {
+			t.Fatalf("%s: empty enum %s", fd.FullName(), fd.Enum().FullName())
+		}
+		maxNum := int32(0)
+		for i := 0; i < vals.Len(); i++ {
+			num := int32(vals.Get(i).Number())
+			if num > maxNum {
+				maxNum = num
+			}
+		}
+		return "e" + strconv.Itoa(int(maxNum))
+	case protoreflect.MessageKind:
+		return "m" + schemaNameForDescriptor(fd.Message())
+	default:
+		t.Fatalf("%s: unsupported protoreflect kind %v in peerwire schema", fd.FullName(), fd.Kind())
+		return ""
+	}
+}
+
+func TestSchemaDataDescriptorParity(t *testing.T) {
+	visited := map[string]protoreflect.MessageDescriptor{}
+	var walk func(md protoreflect.MessageDescriptor)
+	walk = func(md protoreflect.MessageDescriptor) {
+		name := schemaNameForDescriptor(md)
+		if prev, ok := visited[name]; ok {
+			if prev.FullName() != md.FullName() {
+				t.Fatalf("duplicate schema name %q: %s vs %s", name, prev.FullName(), md.FullName())
+			}
+			return
+		}
+		visited[name] = md
+		fields := md.Fields()
+		for i := 0; i < fields.Len(); i++ {
+			fd := fields.Get(i)
+			if fd.Kind() == protoreflect.MessageKind {
+				walk(fd.Message())
+			}
+		}
+	}
+
+	walk((&pb.MachineCapabilities{}).ProtoReflect().Descriptor())
+	walk((&pb.PeerSignal{}).ProtoReflect().Descriptor())
+	walk((&pb.TransportControl{}).ProtoReflect().Descriptor())
+	transportMsgs := pb.File_remoteagent_v1_transport_proto.Messages()
+	for i := 0; i < transportMsgs.Len(); i++ {
+		walk(transportMsgs.Get(i))
+	}
+
+	for typ, name := range signalSchemas {
+		if _, ok := visited[name]; !ok {
+			t.Fatalf("signalSchemas[%d]=%q has no matching proto MessageDescriptor", typ, name)
+		}
+	}
+	for typ, name := range controlSchemas {
+		if _, ok := visited[name]; !ok {
+			t.Fatalf("controlSchemas[%d]=%q has no matching proto MessageDescriptor", typ, name)
+		}
+	}
+
+	for name, md := range visited {
+		got, ok := schemaRules[name]
+		if !ok {
+			t.Fatalf("proto message %s (schema %q) is missing from schema_data.go", md.FullName(), name)
+		}
+		fields := md.Fields()
+		want := make([]schemaRule, 0, fields.Len())
+		for i := 0; i < fields.Len(); i++ {
+			fd := fields.Get(i)
+			want = append(want, schemaRule{
+				N:        uint64(fd.Number()),
+				Kind:     expectedSchemaKind(t, fd),
+				Repeated: fd.IsList(),
+			})
+		}
+		slices.SortFunc(want, func(a, b schemaRule) int {
+			return cmp.Compare(a.N, b.N)
+		})
+		if !slices.Equal(got, want) {
+			t.Fatalf("schema_data.go drift for %s (schema %q):\n got: %+v\nwant: %+v", md.FullName(), name, got, want)
+		}
+	}
+
+	for name := range schemaRules {
+		if _, ok := visited[name]; !ok {
+			t.Fatalf("schema_data.go contains orphan message %q with no proto descriptor", name)
+		}
+	}
+}
+
+func TestCapabilitySnapshotAllFieldsRoundTrip(t *testing.T) {
+	const now = uint64(1700000000000)
+	a, b := fixture("machine", 2), fixture("client", 1)
+	codec := fixtureCodec()
+
+	caps := &pb.MachineCapabilities{}
+	rm := caps.ProtoReflect()
+	fields := rm.Descriptor().Fields()
+	if fields.Len() == 0 {
+		t.Fatal("MachineCapabilities has no fields")
+	}
+	for i := 0; i < fields.Len(); i++ {
+		fd := fields.Get(i)
+		if fd.IsList() {
+			list := rm.Mutable(fd).List()
+			if fd.Kind() != protoreflect.EnumKind {
+				t.Fatalf("unexpected repeated kind %v on %s", fd.Kind(), fd.FullName())
+			}
+			vals := fd.Enum().Values()
+			for j := 0; j < vals.Len(); j++ {
+				if num := vals.Get(j).Number(); num != 0 {
+					list.Append(protoreflect.ValueOfEnum(num))
+				}
+			}
+			if list.Len() == 0 {
+				t.Fatalf("repeated enum %s populated zero values", fd.FullName())
+			}
+			continue
+		}
+		switch fd.Kind() {
+		case protoreflect.BoolKind:
+			rm.Set(fd, protoreflect.ValueOfBool(true))
+		case protoreflect.Int32Kind:
+			rm.Set(fd, protoreflect.ValueOfInt32(int32(fd.Number())*8))
+		case protoreflect.Int64Kind:
+			rm.Set(fd, protoreflect.ValueOfInt64(int64(fd.Number())<<20))
+		default:
+			t.Fatalf("unexpected scalar kind %v on %s", fd.Kind(), fd.FullName())
+		}
+		if !rm.Has(fd) {
+			t.Fatalf("field %s was not populated to a non-zero value", fd.FullName())
+		}
+	}
+
+	msg := &pb.CapabilitySnapshot{
+		CapabilityId: Hash([]byte("all-fields-snapshot"))[:16],
+		Capabilities: caps,
+		ExpiresAtMs:  int64(now + 60000),
+	}
+	body, err := proto.Marshal(msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := NewContext(a.Public, b.Public, Hash([]byte("all-fields-conn"))[:16], 0, 1, 14, now, 2, false)
+	entropy := append(append(Hash([]byte("f1"))[:16:16], Hash([]byte("n1"))[:12]...), Hash([]byte("n2"))[:12]...)
+	sealed, err := codec.seal(a, b.Public, ctx, 14, body, entropy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened, err := codec.open(sealed, a.Public, b, now)
+	if err != nil {
+		t.Fatalf("codec.open rejected CapabilitySnapshot with all MachineCapabilities fields populated: %v", err)
+	}
+	until, err := CapabilityExpiry(opened, now)
+	if err != nil || until != now+60000 {
+		t.Fatalf("CapabilityExpiry(%+v) = (%d, %v), want (%d, nil)", opened.Type, until, err, now+60000)
+	}
+	var decoded pb.CapabilitySnapshot
+	if err := proto.Unmarshal(opened.Payload, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if !proto.Equal(decoded.GetCapabilities(), caps) {
+		t.Fatalf("round-tripped MachineCapabilities mismatch:\n got: %v\nwant: %v", decoded.GetCapabilities(), caps)
 	}
 }
