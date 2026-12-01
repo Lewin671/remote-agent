@@ -1614,3 +1614,335 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 		t.Fatal("schedules list stuck loading on an untrusted machine with no snapshot")
 	}
 }
+
+func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing.T) {
+	const baseMs = int64(1_791_078_000_100)
+	fx := bootConnectedCore(t, baseMs, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, true, baseMs, &v1.MachineMeta{
+			Hostname:        "MacBook-Pro",
+			Home:            "/Users/me",
+			Os:              "darwin",
+			ProtocolVersion: sync.PeerVersion,
+			Agents: []*v1.AgentInfo{
+				{Agent: v1.Agent_AGENT_CODEX},
+				{Agent: v1.Agent_AGENT_CLAUDE},
+			},
+			Projects: []*v1.ProjectSummary{
+				{Path: "/Users/me/Code/foo", LatestEndedMs: baseMs - 60_000},
+				{Path: "/Users/me/Code/bar", LatestEndedMs: baseMs - 120_000},
+			},
+		})
+		s1 := r.SessionWire("s1", r.M1, 1, baseMs, 0, &v1.Session{
+			Id:     "s1",
+			Cwd:    "/Users/me/Code/foo",
+			Title:  "Fix parser",
+			Agent:  v1.Agent_AGENT_CODEX,
+			Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+		}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s1}, nil
+	})
+	c := fx.core
+	r := fx.relay
+	pump := func(nowMs int64, init []*corev1.Effect) []*corev1.Effect {
+		return r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs, init)
+	}
+	pump(baseMs+30, fx.listsBatch.GetEffects())
+
+	if prefsOp := testrelay.FindRefreshOps(fx.streamBatch.GetEffects()).Prefs; prefsOp != 0 {
+		b := c.Dispatch(&corev1.Event{
+			NowMs: baseMs + 35,
+			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          prefsOp,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(r.PrefsWire(1, &v1.ProjectPrefs{Schema: 1})),
+			}},
+		})
+		pump(baseMs+35, b.GetEffects())
+	}
+
+	openSealedCmd := func(fwd *corev1.RelayRpcEffect) (*v1.ForwardRequest, devicesec.Header, *v1.Command, []byte) {
+		var req v1.ForwardRequest
+		if err := proto.Unmarshal(fwd.RequestBytes, &req); err != nil || req.Command == nil {
+			t.Fatalf("invalid ForwardRequest: %v", err)
+		}
+		ct, err := security.FromProtoEnvelope(req.Command)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hdr, pub, msg, err := ct.OriginVerifyInput(r.State, r.State, true, uint64(baseMs))
+		if err != nil || !ed25519.Verify(pub[:], msg, ct.Origin) {
+			t.Fatalf("command signature verify failed: %v", err)
+		}
+		_, plain, err := devicesec.OpenCipher(r.Secret, nil, ct)
+		if err != nil {
+			t.Fatalf("OpenCipher(command): %v", err)
+		}
+		var cmd v1.Command
+		if err := proto.Unmarshal(plain, &cmd); err != nil {
+			t.Fatal(err)
+		}
+		return &req, hdr, &cmd, plain
+	}
+	settleForwardOK := func(nowMs int64, fwd *corev1.RelayRpcEffect, res *v1.CommandResult) []*corev1.Effect {
+		req, hdr, _, plain := openSealedCmd(fwd)
+		resCopy := proto.CloneOf(res)
+		rk := devicesec.RequestIdentity(hdr)
+		ph, err := devicesec.AuthorizedPayloadHash(hdr, plain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resCopy.Outcome = "executed"
+		resCopy.Reason = "ok"
+		resCopy.ResultAvailable = true
+		resCopy.RequestKeyHash = rk[:]
+		resCopy.PayloadHash = ph[:]
+		sealedRes := r.Seal(r.Machines[0], nil, testrelay.MarshalStd(resCopy), devicesec.Result, hdr.Machine, hdr.Session, hdr.Request, 0)
+		b := c.Dispatch(&corev1.Event{
+			NowMs: nowMs,
+			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          fwd.OpId,
+				ResponseBytes: testrelay.MarshalForwardResp(req.AttemptId, "executed", "ok", sealedRes),
+			}},
+		})
+		return pump(nowMs, b.GetEffects())
+	}
+
+	homeVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{EndedLimit: 30}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !homeVM.GetHome().GetCanStart() || len(homeVM.GetHome().GetRunning()) != 1 || len(homeVM.GetHome().GetScopeMenu()) < 2 {
+		t.Fatalf("unexpected initial HomeViewModel: canStart=%v running=%d scopeMenu=%d",
+			homeVM.GetHome().GetCanStart(), len(homeVM.GetHome().GetRunning()), len(homeVM.GetHome().GetScopeMenu()))
+	}
+
+	// 1. HomeSetScope emits SaveHomeScopeEffect and updates HomeViewModel.ScopeKey.
+	scopeBatch := c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 40,
+		Event: &corev1.Event_HomeSetScope{HomeSetScope: &corev1.HomeSetScopeAction{ScopeKey: "/Users/me/Code/foo"}},
+	})
+	var savedScope *corev1.SaveHomeScopeEffect
+	for _, eff := range scopeBatch.GetEffects() {
+		if s := eff.GetSaveHomeScope(); s != nil {
+			savedScope = s
+		}
+	}
+	if savedScope == nil || savedScope.ScopeKey != "/Users/me/Code/foo" || savedScope.ScopeToken == "" {
+		t.Fatalf("expected SaveHomeScopeEffect for /Users/me/Code/foo, got %+v", savedScope)
+	}
+	homeVM, _ = c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{EndedLimit: 30}}})
+	if homeVM.GetHome().GetScopeKey() != "/Users/me/Code/foo" {
+		t.Fatalf("ScopeKey = %q, want /Users/me/Code/foo", homeVM.GetHome().GetScopeKey())
+	}
+
+	// 2. ProjectTogglePin seals and sends PutAccountPrefsRequest over the v4 wire.
+	pinBatch := c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 50,
+		Event: &corev1.Event_ProjectTogglePin{ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/Users/me/Code/foo"}},
+	})
+	pinAll := pump(baseMs+50, pinBatch.GetEffects())
+	if getPrefs := testrelay.FindRelayRpc(pinAll, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS); getPrefs != nil {
+		b := c.Dispatch(&corev1.Event{
+			NowMs: baseMs + 51,
+			Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          getPrefs.OpId,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(r.PrefsWire(1, &v1.ProjectPrefs{Schema: 1})),
+			}},
+		})
+		pinAll = append(pinAll, pump(baseMs+51, b.GetEffects())...)
+	}
+	putPrefs := testrelay.FindRelayRpc(pinAll, corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS)
+	if putPrefs == nil {
+		t.Fatal("expected PUT_ACCOUNT_PREFS RelayRpcEffect on ProjectTogglePin")
+	}
+	var putReq v1.PutAccountPrefsRequest
+	if err := proto.Unmarshal(putPrefs.RequestBytes, &putReq); err != nil || putReq.Envelope == nil {
+		t.Fatalf("invalid PutAccountPrefsRequest: %v", err)
+	}
+	ct, err := security.FromProtoEnvelope(putReq.Envelope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdrPrefs, pubPrefs, msgPrefs, err := ct.OriginVerifyInput(r.State, r.State, false, uint64(baseMs))
+	if err != nil || !ed25519.Verify(pubPrefs[:], msgPrefs, ct.Origin) || hdrPrefs.Purpose != devicesec.Prefs {
+		t.Fatalf("PutAccountPrefs signature/header invalid: err=%v hdr=%+v", err, hdrPrefs)
+	}
+	_, plainPrefs, err := devicesec.OpenCipher(r.Secret, nil, ct)
+	if err != nil {
+		t.Fatalf("OpenCipher(PutAccountPrefs): %v", err)
+	}
+	var savedPrefs v1.ProjectPrefs
+	if err := proto.Unmarshal(plainPrefs, &savedPrefs); err != nil {
+		t.Fatal(err)
+	}
+	if len(savedPrefs.Pinned) != 1 || savedPrefs.Pinned[0].GetPath() != "/Users/me/Code/foo" {
+		t.Fatalf("expected /Users/me/Code/foo pinned in sealed prefs, got %+v", savedPrefs.Pinned)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 55,
+		Event: &corev1.Event_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			OpId: putPrefs.OpId,
+			ResponseBytes: testrelay.MarshalPutPrefsResp(true, &v1.AccountPrefsObject{
+				ObjectId: testrelay.ProjectPrefsObjectID,
+				Revision: putReq.ExpectedRevision + 1,
+				Envelope: putReq.Envelope,
+			}),
+		}},
+	})
+
+	// 3. NewSession loads models, enables draft send, forwards CreateSession, and emits NavigateEffect.
+	nsOpen := c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 60,
+		Event: &corev1.Event_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/Users/me/Code/foo"}},
+	})
+	var listModelsFwd *corev1.RelayRpcEffect
+	for _, eff := range pump(baseMs+60, nsOpen.GetEffects()) {
+		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			_, _, cmd, _ := openSealedCmd(rpc)
+			if cmd.GetListModels() != nil {
+				listModelsFwd = rpc
+			}
+		}
+	}
+	if listModelsFwd == nil {
+		t.Fatal("expected ListModels FORWARD RelayRpcEffect on NewSessionOpen")
+	}
+	settleForwardOK(baseMs+65, listModelsFwd, &v1.CommandResult{
+		Kind: &v1.CommandResult_ListModels{ListModels: &v1.ListModelsResponse{
+			DefaultModel: "gpt-5",
+			Models:       []*v1.ModelInfo{{Slug: "gpt-5", DisplayName: "GPT-5", Efforts: []string{"medium"}}},
+		}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 70,
+		Event: &corev1.Event_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{
+			Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/Users/me/Code/foo"},
+			Text:  "Run checks",
+		}},
+	})
+	submitBatch := c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 75,
+		Event: &corev1.Event_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: "/Users/me/Code/foo"}},
+	})
+	var createFwd *corev1.RelayRpcEffect
+	for _, eff := range pump(baseMs+75, submitBatch.GetEffects()) {
+		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			_, _, cmd, _ := openSealedCmd(rpc)
+			if cs := cmd.GetCreateSession(); cs != nil {
+				if cs.GetPrompt() != "Run checks" || cs.GetCwd() != "/Users/me/Code/foo" {
+					t.Fatalf("unexpected CreateSessionRequest: %+v", cs)
+				}
+				createFwd = rpc
+			}
+		}
+	}
+	if createFwd == nil {
+		t.Fatal("expected CreateSession FORWARD RelayRpcEffect")
+	}
+	navEffs := settleForwardOK(baseMs+80, createFwd, &v1.CommandResult{
+		Kind: &v1.CommandResult_CreateSession{CreateSession: &v1.CreateSessionResponse{
+			Session: &v1.Session{Id: "sess-created"},
+		}},
+	})
+	sawNav := false
+	for _, eff := range navEffs {
+		if nav := eff.GetNavigate(); nav != nil && nav.Route == corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION && nav.SessionId == "sess-created" {
+			sawNav = true
+		}
+	}
+	if !sawNav {
+		t.Fatalf("expected NavigateEffect(SESSION, sess-created), got %+v", navEffs)
+	}
+
+	// 4. ConnCheckStart + ConnCheckStop emits RelayRpcCancelEffect for the in-flight FORWARD opId.
+	c.Dispatch(&corev1.Event{NowMs: baseMs + 85, Event: &corev1.Event_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}})
+	probeBatch := c.Dispatch(&corev1.Event{
+		NowMs: baseMs + 86,
+		Event: &corev1.Event_ConnCheckStatus{ConnCheckStatus: &corev1.ConnCheckStatusEvent{
+			ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
+			LatencyMs:   10,
+		}},
+	})
+	var probeOpID uint64
+	for _, eff := range pump(baseMs+86, probeBatch.GetEffects()) {
+		if rpc := eff.GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			probeOpID = rpc.OpId
+		}
+	}
+	if probeOpID == 0 {
+		t.Fatal("expected in-flight probe_latency FORWARD RelayRpcEffect")
+	}
+	stopBatch := c.Dispatch(&corev1.Event{NowMs: baseMs + 87, Event: &corev1.Event_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}})
+	sawCancel := false
+	for _, eff := range stopBatch.GetEffects() {
+		if rc := eff.GetRelayRpcCancel(); rc != nil && rc.OpId == probeOpID {
+			sawCancel = true
+		}
+	}
+	if !sawCancel {
+		t.Fatalf("expected RelayRpcCancelEffect(%d) on ConnCheckStop, got %+v", probeOpID, stopBatch.GetEffects())
+	}
+
+	// 5. StreamClosed -> disconnected -> reconnect OpenStream + StreamReady -> catch-up list delivers s3.
+	dropBatch := c.Dispatch(&corev1.Event{
+		NowMs:  baseMs + 90,
+		MonoMs: baseMs + 90,
+		Event: &corev1.Event_StreamClosed{StreamClosed: &corev1.StreamClosedEvent{
+			LegId:     fx.legID,
+			ErrorCode: "unavailable",
+			Error:     "server restarting",
+		}},
+	})
+	connVM, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Connection{Connection: &corev1.ConnectionScreenRequest{}}})
+	if connVM.GetConnection().GetConnected() {
+		t.Fatal("expected ConnectionViewModel.Connected=false after StreamClosed")
+	}
+	leg2 := testrelay.FindOpenStreamLeg(pump(baseMs+90, dropBatch.GetEffects()))
+	if leg2 == 0 {
+		reconnBatch := c.Dispatch(&corev1.Event{
+			NowMs:  baseMs + 2_000,
+			MonoMs: baseMs + 2_000,
+			Event: &corev1.Event_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{
+				Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW,
+			}},
+		})
+		leg2 = testrelay.FindOpenStreamLeg(pump(baseMs+2_000, reconnBatch.GetEffects()))
+	}
+	if leg2 == 0 {
+		t.Fatal("expected replacement OpenStreamEffect on reconnect")
+	}
+	ready2 := c.Dispatch(&corev1.Event{
+		NowMs:  baseMs + 2_020,
+		MonoMs: baseMs + 2_020,
+		Event:  &corev1.Event_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: leg2, ServerTimeMs: baseMs + 2_020}},
+	})
+	ops2 := testrelay.MustFindRefreshOps(t, ready2.GetEffects())
+	m := r.MachineWire(r.M1, true, baseMs+2_020, &v1.MachineMeta{
+		Hostname:        "MacBook-Pro",
+		Home:            "/Users/me",
+		Os:              "darwin",
+		ProtocolVersion: sync.PeerVersion,
+		Agents: []*v1.AgentInfo{
+			{Agent: v1.Agent_AGENT_CODEX},
+			{Agent: v1.Agent_AGENT_CLAUDE},
+		},
+	})
+	s1 := r.SessionWire("s1", r.M1, 1, baseMs, 0, &v1.Session{
+		Id: "s1", Cwd: "/Users/me/Code/foo", Title: "Fix parser", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+	}, nil)
+	s3 := r.SessionWire("s3", r.M1, 1, baseMs+2_010, 0, &v1.Session{
+		Id: "s3", Cwd: "/Users/me/Code/foo", Title: "Catch-up task", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_IDLE,
+	}, nil)
+	catchupBatch := deliverAppRefresh(c, baseMs+2_030, ops2, []*v1.Machine{m}, []*v1.RemoteSession{s1, s3}, nil, nil)
+	pump(baseMs+2_030, catchupBatch.GetEffects())
+
+	homeAfter, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{EndedLimit: 30}}})
+	foundS3 := false
+	for _, row := range homeAfter.GetHome().GetRunning() {
+		if row.GetSessionId() == "s3" {
+			foundS3 = true
+		}
+	}
+	if !foundS3 {
+		t.Fatalf("expected s3 caught up in HomeViewModel after reconnect, got %+v", homeAfter.GetHome().GetRunning())
+	}
+}

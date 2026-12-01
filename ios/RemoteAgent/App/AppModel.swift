@@ -71,7 +71,8 @@ final class AccountContext {
             draftStorageQueue: draftStorageQueue,
             demoDirectories: demoDirectories,
             demoModels: demoModels,
-            demoMode: demoMode
+            demoMode: demoMode,
+            scopeHmacKey: RACore.scopeHmacKey(localKey: account.localKey)
         ))
     }
 
