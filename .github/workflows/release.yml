@@ -261,8 +261,8 @@ jobs:
   # scripts/install.sh, so macOS keeps permissions across both kinds of build.
   dist-macos:
     needs: dist
-    # Only needs codesign and notarytool; keep it off the smaller xcode-27 pool.
-    runs-on: macos-26
+    # Only needs codesign and notarytool; use the general macos-15 pool.
+    runs-on: macos-15
     timeout-minutes: 30
     outputs:
       commit: ${{ steps.source.outputs.commit }}
@@ -504,9 +504,7 @@ jobs:
 
   ios-checks:
     needs: source
-    # Package tests and gomobile run on macOS without needing an iOS 27 simulator,
-    # keeping publish off the smaller xcode-27 pool.
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 25
     outputs:
       commit: ${{ steps.source.outputs.commit }}
