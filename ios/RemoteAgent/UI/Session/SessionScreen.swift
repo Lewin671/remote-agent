@@ -194,6 +194,17 @@ struct SessionScreen: View {
                 chatPane(vm: vm)
             }
         }
+        .onChange(of: id) { _, _ in loadEarlierInFlight = false }
+        .onChange(of: term) { _, _ in
+            if !vm.loadingEarlierMessages && !vm.timeline.fetching {
+                loadEarlierInFlight = false
+            }
+        }
+        .onChange(of: vm) { _, next in
+            if !next.loadingEarlierMessages && !next.timeline.fetching {
+                loadEarlierInFlight = false
+            }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background((term ? TermColors.bg : DS.paper).ignoresSafeArea())
         .markdownTheme(DS.markdown)
@@ -425,8 +436,6 @@ struct SessionScreen: View {
                     windowLimit += 200
                     Task { await context.coreHost.loadEarlierSessionHistory(id) }
                 } else if vm.timeline.hasGap_p && !vm.timeline.backfilling && !vm.timeline.fetching {
-                    guard !loadEarlierInFlight else { return }
-                    loadEarlierInFlight = true
                     Task { await context.coreHost.retryLoadSession(id) }
                 }
             },
@@ -438,12 +447,6 @@ struct SessionScreen: View {
                 }
             }
         )
-        .onChange(of: id) { _, _ in loadEarlierInFlight = false }
-        .onChange(of: vm) { _, next in
-            if !next.loadingEarlierMessages && !next.timeline.fetching {
-                loadEarlierInFlight = false
-            }
-        }
     }
 
     private func groups(actions: PBSessionActionsView) -> [[SheetAction]] {

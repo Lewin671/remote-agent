@@ -61,7 +61,7 @@ it("preserves concurrent project edits through server CAS", async () => {
   ]);
   const { fromBinary } = await import("@bufbuild/protobuf");
   const { ProjectPrefsSchema } = await import("./gen/remoteagent/v1/remote_pb");
-  expect(stored.revision).toBe(3n);
+  await vi.waitFor(() => expect(stored.revision).toBe(3n));
   const opened = await a.world.fixture.open(a.account.deviceId, stored.envelope!);
   const prefs = fromBinary(ProjectPrefsSchema, opened.plaintext);
   expect(prefs.pinned.map((p) => p.path)).toEqual([

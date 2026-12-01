@@ -1957,7 +1957,7 @@ const ChatBody = memo(function ChatBody({
             markTailSeen();
             setUnseen(0);
           }
-          if (el.scrollTop <= 40 && !loadingEarlier && (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== rows.length) {
+          if (el.scrollTop <= 40 && !loadingEarlier && !fetchError && !historyError && (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== rows.length) {
             loadedTopAt.current = rows.length;
             onLoadEarlier();
           }
