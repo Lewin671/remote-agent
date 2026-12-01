@@ -1152,6 +1152,7 @@ h1, h2, h3 { font-weight: var(--w7); }
    state graphic of a row. */
 .side { overflow: hidden; display: flex; flex-direction: column; min-height: 0; position: relative; padding: 0 8px; font-size: 13px; line-height: 1.4; }
 .side-top { display: flex; align-items: center; gap: 8px; padding: 4px 0 0; flex: none; min-height: 40px; }
+.side-top .sp { flex: 1; }
 /* The sidebar's button for what it makes, 新任务 and 新定时: level 3 with a
    hairline, ink words; the ink fill is left to the main action in view. */
 .mini { height: 32px; border-radius: 16px; padding: 0 12px 0 10px; background: var(--s3); color: var(--ink); box-shadow: 0 0 0 .5px var(--rim); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: var(--w6); margin-left: auto; flex: none; position: relative; white-space: nowrap; }
@@ -1171,7 +1172,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* Without the line under it, the headline keeps its own distance from what follows. */
 .whl:not(:has(+ .wsub)) { padding-bottom: 32px; }
 .wsub button { color: var(--blue); margin-left: 8px; min-height: 28px; }
-.side .find { margin: 0 0 8px; height: 32px; border-radius: 10px; font-size: 13px; padding: 0 4px 0 12px; }
+.side .find { margin: 6px 0 8px; height: 32px; border-radius: 10px; font-size: 13px; padding: 0 4px 0 12px; }
 .side .find .x { width: 28px; height: 28px; }
 /* The list reaches the sidebar's edges so that a row's focus ring is not
    cut; its rows are inset by the padding. */
