@@ -91,6 +91,8 @@ export function TerminalView({
   const waitingPeerRef = useRef(waitingPeer);
   waitingPeerRef.current = waitingPeer;
   const heldForWaitingRef = useRef(false);
+  const reconnectingRef = useRef(false);
+  const endDisconnectedRef = useRef(() => {});
   const fine = usePointerFine();
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -352,8 +354,13 @@ export function TerminalView({
         return;
       }
     }
+    if (!online && !waitingPeer) {
+      endDisconnectedRef.current();
+    }
   }, [online, waitingPeer, hostBridge, terminalId, session.id]);
   useEffect(() => {
+    reconnectingRef.current = false;
+    endDisconnectedRef.current = () => undefined;
     const allowOpen = attempt !== 0 && allowedAttemptRef.current >= attempt;
     if (attempt === allowedAttemptRef.current) allowedAttemptRef.current = 0;
     if (!onlineRef.current && !allowOpen) {
@@ -374,6 +381,19 @@ export function TerminalView({
     heldForWaitingRef.current = false;
     let alive = true, opened = false, ended = false;
     const opening = new AbortController();
+    const closeDisconnected = () => {
+      if (!alive || ended || stateRef.current === "confirm") return;
+      ended = true;
+      reconnectingRef.current = false;
+      const active = conn.current;
+      conn.current = null;
+      active?.close();
+      hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
+      setTerminalState("closed");
+      setLinked(false);
+      hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+    };
+    endDisconnectedRef.current = closeDisconnected;
     hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
     setTerminalState("connecting");
     setReason("");
@@ -396,6 +416,7 @@ export function TerminalView({
           if (!t) return;
           switch (f.kind.case) {
             case "snapshot": {
+              reconnectingRef.current = false;
               if (historyRef.current.phase === TerminalHistoryPhase.OPEN) setNewOutput(true);
               const next = { cols: f.kind.value.cols, rows: f.kind.value.rows };
               const was = size.current;
@@ -438,6 +459,7 @@ export function TerminalView({
         (why) => {
           if (!alive || ended) return;
           ended = true;
+          reconnectingRef.current = false;
           conn.current = null;
           hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
           setTerminalState("closed");
@@ -448,14 +470,28 @@ export function TerminalView({
         (ev) => {
           if (!alive || ended) return;
           if (ev.kind === "confirm") {
+            reconnectingRef.current = false;
             setConfirmKind(ev.confirmKind);
             setTerminalState("confirm");
           } else if (ev.kind === "rebuild") {
             ended = true;
+            reconnectingRef.current = false;
             conn.current = null;
             const next = ++nextAttemptRef.current;
             allowedAttemptRef.current = next;
             setAttempt(next);
+          } else if (ev.kind === "reconnecting") {
+            reconnectingRef.current = true;
+            if (!onlineRef.current && !waitingPeerRef.current) {
+              closeDisconnected();
+            } else if (stateRef.current === "live") {
+              setTerminalState("connecting");
+            }
+          } else if (ev.kind === "live") {
+            reconnectingRef.current = false;
+            if (pictured.current && conn.current && stateRef.current === "connecting") {
+              setTerminalState("live");
+            }
           }
         },
         terminalId,
@@ -467,7 +503,7 @@ export function TerminalView({
           conn.current = c;
           setLinked(true);
           // The snapshot can be here before the opening command has answered: live once both are.
-          if (pictured.current && stateRef.current === "connecting") {
+          if (pictured.current && !reconnectingRef.current && stateRef.current === "connecting") {
             setTerminalState("live");
             hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
           }
@@ -475,6 +511,7 @@ export function TerminalView({
         (e) => {
           if (!alive || ended) return;
           ended = true;
+          reconnectingRef.current = false;
           conn.current = null;
           hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
           setTerminalState("closed");
@@ -484,6 +521,8 @@ export function TerminalView({
       );
     return () => {
       alive = false;
+      reconnectingRef.current = false;
+      endDisconnectedRef.current = () => undefined;
       opening.abort();
       conn.current?.close();
       conn.current = null;

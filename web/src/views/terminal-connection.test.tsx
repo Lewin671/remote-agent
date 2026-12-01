@@ -383,3 +383,45 @@ it("renders Core-driven rebuild confirmation without auto-closing and dispatches
   await act(async () => { closeBtn2.click(); });
   expect(vm.close).toHaveBeenCalledTimes(1);
 });
+
+it("updates active DirectPath terminal immediately on relay disconnect without switching tabs", async () => {
+  const vm = await mount();
+  expect(host.querySelector(".tstate")).toBeNull();
+  expect(host.querySelector<HTMLButtonElement>(".keys button")?.disabled).toBe(false);
+
+  // Case 1: Transient Phase 3 full-disconnect while session is still online/waiting ->
+  // immediately flips capsule to connecting and disables keys, then restores live on reconciliation.
+  await act(async () => {
+    vm.onStateChange?.({ kind: "reconnecting" });
+  });
+  expect(vm.close).not.toHaveBeenCalled();
+  expect(host.querySelector(".tstate")).toBeNull();
+  expect(host.querySelector<HTMLButtonElement>(".keys button")?.disabled).toBe(true);
+
+  await act(async () => {
+    vm.onStateChange?.({ kind: "live" });
+  });
+  expect(host.querySelector<HTMLButtonElement>(".keys button")?.disabled).toBe(false);
+
+  // Case 2: Main relay disconnects and DirectPath terminal enters reconnecting ->
+  // enters connecting during display grace, then immediately shows disconnected once grace expires
+  // without requiring a tab switch, and reopens when online returns.
+  await act(async () => {
+    setMainOnline(vm.remote, false);
+    vm.onStateChange?.({ kind: "reconnecting" });
+  });
+  expect(vm.close).not.toHaveBeenCalled();
+  expect(host.querySelector<HTMLButtonElement>(".keys button")?.disabled).toBe(true);
+
+  await act(async () => {
+    getCoreHost(vm.remote).fireActiveTimer(TimerKind.LINK_GRACE, "display");
+  });
+  expect(vm.close).toHaveBeenCalledTimes(1);
+  expect(host.querySelector(".tstate")).not.toBeNull();
+  expect(host.querySelector(".tpan > div")?.classList.contains("stale")).toBe(true);
+
+  await act(async () => {
+    setMainOnline(vm.remote, true);
+  });
+  expect(vm.open).toHaveBeenCalledTimes(2);
+});

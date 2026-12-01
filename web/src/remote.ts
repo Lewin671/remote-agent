@@ -128,7 +128,11 @@ export function apiBase(server: string): string {
 
 export const TermConfirmKind = { Input: 1, Restart: 2 } as const;
 export type TermConfirmKind = (typeof TermConfirmKind)[keyof typeof TermConfirmKind];
-export type TermStateEvent = { kind: "confirm"; confirmKind: TermConfirmKind } | { kind: "rebuild" };
+export type TermStateEvent =
+  | { kind: "confirm"; confirmKind: TermConfirmKind }
+  | { kind: "rebuild" }
+  | { kind: "reconnecting" }
+  | { kind: "live" };
 export interface TermConn { send(frame: MessageInitShape<typeof TerminalFrameSchema>): void; close(): void; confirmRebuild?: () => void; }
 
 const IMAGE_CACHE = 40;
@@ -926,6 +930,10 @@ export class Remote implements CoreExecutor {
         onStateChange?.({ kind: "rebuild" });
       } else if (eff.state === TerminalLifecycleState.CLOSED) {
         finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_dropped"));
+      } else if (eff.reasonCode === "reconnecting") {
+        onStateChange?.({ kind: "reconnecting" });
+      } else if (eff.reasonCode === "reconciled") {
+        onStateChange?.({ kind: "live" });
       }
     };
 

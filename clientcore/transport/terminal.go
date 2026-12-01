@@ -250,10 +250,15 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 			}
 			ct.relayGen++
 			_ = ct.stream.AttachLeg("relay", ct.relayLegID, string(c.instance), ct.relayGen)
+			wasDisconnected := ct.disconnectedAll || ct.stream.NetworkRecovery
 			ct.disconnectedAll = false
 			ct.stream.NetworkRecovery = false
 			c.maybeAttachDirectTerminal(now, ct)
-			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateLive})
+			reason := ""
+			if wasDisconnected {
+				reason = "reconciled"
+			}
+			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateLive, Reason: reason})
 			return c.take()
 		}
 		// N5: replacement relay dial failed -> schedule bounded retry with a new generation.

@@ -38,6 +38,7 @@ type activeTerminal struct {
 	initialLegOpened bool
 	openReqID        string
 	openConfirmed    bool
+	reconnecting     bool
 	closed           bool
 	lastSocketErr    string
 	legTokens        map[string]string
@@ -769,6 +770,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 		return true
 	}
 	if eff.NeedsConfirmation {
+		ts.reconnecting = false
 		nextState := corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
 		if eff.State == transport.TermStateInstanceChange {
 			nextState = corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART
@@ -779,6 +781,28 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			State:      nextState,
 			ReasonCode: eff.Reason,
 		})
+		return true
+	}
+	if eff.State == transport.TermStateReconnecting {
+		if ts.openConfirmed && !ts.reconnecting {
+			ts.reconnecting = true
+			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
+				OpId:       ts.opID,
+				StreamId:   eff.StreamID,
+				ReasonCode: "reconnecting",
+			})
+		}
+		return true
+	}
+	if eff.State == transport.TermStateLive {
+		if ts.reconnecting {
+			ts.reconnecting = false
+			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
+				OpId:       ts.opID,
+				StreamId:   eff.StreamID,
+				ReasonCode: "reconciled",
+			})
+		}
 		return true
 	}
 	if eff.State == transport.TermStateClosed && eff.Reason == "rebuild_confirmed" {

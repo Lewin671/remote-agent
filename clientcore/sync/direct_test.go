@@ -1407,3 +1407,77 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 		t.Fatalf("expected TERMINAL_LIFECYCLE_STATE_REBUILD(rebuild_confirmed), got %+v", gotRebuild)
 	}
 }
+
+func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	sid := "sess-term-reconn"
+	h.connectMainAndList(sid)
+	h.driveDirectHandshake()
+
+	streamID := "reconn0123456789abcdef0123456789"
+	relayLeg := []byte("relay00000000101")
+	h.eng.activeTerminals = map[string]*activeTerminal{
+		streamID: {
+			opID:             101,
+			streamID:         streamID,
+			sessionID:        sid,
+			machineID:        h.daemon.id,
+			initialLegID:     relayLeg,
+			initialLegOpened: true,
+			openConfirmed:    true,
+		},
+	}
+	h.eng.Run(func(ctx *StepContext) {
+		h.eng.emitCoordEffects(ctx, h.eng.ensureTransportCoord().TerminalDirectOpen(
+			h.eng.nowMs, streamID, h.daemon.id, sid, relayLeg,
+		))
+		h.eng.emitCoordEffects(ctx, h.eng.ensureTransportCoord().TerminalDirectLeg(
+			h.eng.nowMs, streamID, relayLeg, false, true, 0,
+		))
+	})
+
+	// Drop relay leg while DirectPath stays open -> terminal stays live on DirectPath (no reconnecting state).
+	dropRelay := h.step(&corev1.Event{
+		Event: &corev1.Event_TerminalSocket{
+			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: relayLeg, Closed: true},
+		},
+	})
+	for _, eff := range dropRelay.Effects {
+		if st := eff.GetTerminalStateChanged(); st != nil {
+			t.Fatalf("expected no TerminalStateChangedEffect while DirectPath leg remains open, got %+v", st)
+		}
+	}
+
+	// Main relay disconnects and DirectPath round closes (e.g. network change / proof expiry) -> emits reconnecting immediately.
+	dropBoth := h.step(&corev1.Event{
+		Event: &corev1.Event_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+		},
+	})
+	var gotReconnecting *corev1.TerminalStateChangedEffect
+	for _, eff := range dropBoth.Effects {
+		if st := eff.GetTerminalStateChanged(); st != nil {
+			gotReconnecting = st
+		}
+	}
+	if gotReconnecting == nil || gotReconnecting.OpId != 101 || gotReconnecting.ReasonCode != "reconnecting" {
+		t.Fatalf("expected immediate reconnecting TerminalStateChangedEffect when both legs drop, got %+v", gotReconnecting)
+	}
+
+	// Replacement relay leg opens -> emits reconciled so the shell restores live state without reopening tmux.
+	replLeg := []byte("relay00000000102")
+	reattach := h.step(&corev1.Event{
+		Event: &corev1.Event_TerminalSocket{
+			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: replLeg, Opened: true},
+		},
+	})
+	var gotReconciled *corev1.TerminalStateChangedEffect
+	for _, eff := range reattach.Effects {
+		if st := eff.GetTerminalStateChanged(); st != nil {
+			gotReconciled = st
+		}
+	}
+	if gotReconciled == nil || gotReconciled.OpId != 101 || gotReconciled.ReasonCode != "reconciled" {
+		t.Fatalf("expected reconciled TerminalStateChangedEffect on leg recovery, got %+v", gotReconciled)
+	}
+}

@@ -342,7 +342,7 @@ func (c *endpoint) openTerminal(ctx context.Context, sessionID, streamID string)
 		relayLegID:      streamID,
 		relayGen:        1,
 		relayAttachGen:  1,
-		inbound:         make(chan inboundTermFrame, 128),
+		inbound:         make(chan inboundTermFrame, 2*linkcore.TermGapMaxFrames),
 		historyRequests: make(chan *pb.TerminalHistoryRequest, 1),
 		historyPages:    make(chan *pb.TerminalHistoryPage, 1),
 	}

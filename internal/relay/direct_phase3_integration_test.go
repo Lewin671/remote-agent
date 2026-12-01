@@ -5,8 +5,11 @@ import (
 	"context"
 	"crypto/ecdh"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	mrand "math/rand/v2"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -778,5 +781,247 @@ func TestPhase3PionLegacyClientReceivesLargeTerminalOutputOverRelay(t *testing.T
 	seq, tf := h.openTermOutput(raw, streamID)
 	if seq != 2 || !bytes.Equal(tf.GetOutput(), large) {
 		t.Fatalf("expected seq=2 16KiB output on relay WS, got seq=%d len=%d", seq, len(tf.GetOutput()))
+	}
+}
+
+// TestPhase3Loss3PercentAndSingleLegCutoverZeroFailStop verifies the Phase 3
+// acceptance gate (docs/plan.md:81): under deterministic 3% packet loss and
+// single-leg cutovers (dual-path -> direct-only -> replacement relay-only),
+// non-daemon-injection input_fail_stop count is 0 and all inputs arrive once in order.
+func TestPhase3Loss3PercentAndSingleLegCutoverZeroFailStop(t *testing.T) {
+	h := startPhase3PionHarness(t)
+	h.advertisePhase3ClientCapabilities()
+	streamID := "33334444555566667777888899990000"
+	termWS := h.openTerminal(streamID)
+	defer termWS.CloseNow()
+
+	// Drain initial snapshot (seq=1).
+	if _, raw, err := termWS.Read(h.ctx); err != nil {
+		t.Fatal(err)
+	} else if seq, tf := h.openTermOutput(raw, streamID); seq != 1 || tf.GetSnapshot() == nil {
+		t.Fatalf("expected seq 1 snapshot, got seq=%d", seq)
+	}
+
+	legDirect := "d:00000000000303"
+	if !h.link.SendControl(linkcore.ControlAttachPath, linkcore.EncodeAttachPath(linkcore.AttachPathMsg{
+		Stream:         streamID,
+		Session:        h.session,
+		Sender:         h.e.authority.Member.ID,
+		LegID:          legDirect,
+		PathGeneration: 1,
+	})) {
+		t.Fatal("failed to queue AttachPath")
+	}
+	h.waitCond("direct leg attached", func() bool {
+		return relay.TerminalHasDirectLegForTest(h.running, streamID)
+	})
+
+	nowMs := uint64(time.Now().UnixMilli())
+	clientStream := linkcore.NewTerminalStream(streamID, h.session, h.e.acct.DeviceID, "client-inst", nowMs)
+	_ = clientStream.AttachLeg("relay", streamID, "client-inst", 1)
+	_ = clientStream.AttachLeg("direct", legDirect, "client-inst", 1)
+
+	rng := mrand.New(mrand.NewPCG(0x504833, 0x3033))
+	var wantInput []byte
+
+	makeFrame := func(seq uint64) ([]byte, linkcore.TermFrame) {
+		isResize := seq%17 == 0
+		var tf *pb.TerminalFrame
+		if isResize {
+			tf = &pb.TerminalFrame{Kind: &pb.TerminalFrame_Resize{Resize: &pb.TerminalResize{Cols: 90, Rows: 28}}}
+		} else {
+			chunk := []byte(fmt.Sprintf("[%03d]", seq))
+			wantInput = append(wantInput, chunk...)
+			tf = &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: chunk}}
+		}
+		plain, _ := proto.Marshal(tf)
+		sum := sha256.Sum256(plain)
+		sealed := h.sealTermFrame(streamID, seq, tf)
+		return sealed, linkcore.TermFrame{
+			Seq:         seq,
+			PayloadHash: sum,
+			DeadlineMs:  nowMs + 60_000,
+			RawBytes:    len(sealed),
+			IsInput:     !isResize,
+			RawEnvelope: sealed,
+		}
+	}
+
+	reconcileAndFlush := func(qTag byte, sendFn func([]byte)) linkcore.TermWatermark {
+		qid := bytes.Repeat([]byte{qTag}, 16)
+		if !h.link.SendControl(linkcore.ControlInputStatus, linkcore.EncodeInputStatus(linkcore.InputStatusMsg{
+			Stream:  streamID,
+			QueryID: qid,
+			FromSeq: 1,
+			Limit:   128,
+		})) {
+			t.Fatal("failed to send InputStatus")
+		}
+		for {
+			o := h.waitControl(linkcore.ControlInputStatusReply)
+			rep, err := linkcore.DecodeInputStatusReply(o.Payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(rep.QueryID, qid) {
+				continue
+			}
+			if !rep.Available {
+				t.Fatalf("daemon reported Available=false during 3%% loss test: %+v", rep)
+			}
+			if rep.State.ToDaemon.FailedInputSeq != 0 {
+				t.Fatalf("unexpected non-daemon-injection fail-stop at seq %d", rep.State.ToDaemon.FailedInputSeq)
+			}
+			var tok [32]byte
+			copy(tok[:], rep.SnapshotToken)
+			toResend, needBarrier, needConfirm := clientStream.ReconcileStatus(nowMs, linkcore.TermStatusSnapshot{
+				Available: true,
+				Token:     tok,
+				State:     rep.State,
+			})
+			if needConfirm || needBarrier {
+				t.Fatalf("unexpected fail-stop/barrier during 3%% loss reconciliation: confirm=%v barrier=%v state=%+v", needConfirm, needBarrier, rep.State)
+			}
+			for _, f := range toResend {
+				sendFn(f.RawEnvelope)
+			}
+			return rep.State.ToDaemon
+		}
+	}
+
+	// Stage 1: Dual-path hot standby (seqs 1..80) with 3% independent packet loss per leg + out-of-order jitter.
+	var delayedDirect []byte
+	for seq := uint64(1); seq <= 80; seq++ {
+		sealed, cf := makeFrame(seq)
+		if err := clientStream.CacheInput(nowMs, cf); err != nil {
+			t.Fatalf("CacheInput(%d): %v", seq, err)
+		}
+		dropRelay := rng.IntN(100) < 3 || seq == 19
+		dropDirect := rng.IntN(100) < 3 || seq == 19 || seq == 42 // seq=19 dropped on BOTH legs; recovered via InputStatus!
+		if !dropDirect {
+			if seq%11 == 0 && delayedDirect == nil {
+				delayedDirect = sealed
+			} else {
+				if err := h.readPath.Write(h.ctx, sealed); err != nil {
+					t.Fatal(err)
+				}
+				if delayedDirect != nil {
+					if err := h.readPath.Write(h.ctx, delayedDirect); err != nil {
+						t.Fatal(err)
+					}
+					delayedDirect = nil
+				}
+			}
+		}
+		if !dropRelay {
+			if err := termWS.Write(h.ctx, websocket.MessageBinary, sealed); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if seq%25 == 0 {
+			wm := reconcileAndFlush(byte(seq), func(raw []byte) {
+				_ = h.readPath.Write(h.ctx, raw)
+				_ = termWS.Write(h.ctx, websocket.MessageBinary, raw)
+			})
+			_ = clientStream.ApplyInputAck(wm)
+		}
+	}
+	if delayedDirect != nil {
+		if err := h.readPath.Write(h.ctx, delayedDirect); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for {
+		wm := reconcileAndFlush(0xa1, func(raw []byte) {
+			_ = h.readPath.Write(h.ctx, raw)
+		})
+		_ = clientStream.ApplyInputAck(wm)
+		if wm.Processed == 80 {
+			break
+		}
+	}
+
+	// Stage 2: Single-leg cutover #1 — drop Relay WS, continue seqs 81..140 over Direct-only under 3% loss.
+	termWS.CloseNow()
+	h.waitCond("relay leg detached", func() bool {
+		return !relay.TerminalHasRelayLegForTest(h.running, streamID)
+	})
+	for seq := uint64(81); seq <= 140; seq++ {
+		sealed, cf := makeFrame(seq)
+		if err := clientStream.CacheInput(nowMs, cf); err != nil {
+			t.Fatalf("CacheInput(%d): %v", seq, err)
+		}
+		if !(rng.IntN(100) < 3 || seq == 105) {
+			if err := h.readPath.Write(h.ctx, sealed); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if seq%20 == 0 {
+			wm := reconcileAndFlush(byte(seq), func(raw []byte) {
+				_ = h.readPath.Write(h.ctx, raw)
+			})
+			_ = clientStream.ApplyInputAck(wm)
+		}
+	}
+	for {
+		wm := reconcileAndFlush(0xb2, func(raw []byte) {
+			_ = h.readPath.Write(h.ctx, raw)
+		})
+		_ = clientStream.ApplyInputAck(wm)
+		if wm.Processed == 140 {
+			break
+		}
+	}
+
+	// Stage 3: Attach replacement Relay leg (PathGeneration=2) without reopening tmux, then cut over Direct -> Relay-only (seqs 141..180).
+	replRelayRaw := []byte{0x10, 0x21, 0x32, 0x43, 0x54, 0x65, 0x76, 0x87, 0x98, 0xa9, 0xba, 0xcb, 0xdc, 0xed, 0xfe, 0x0f}
+	replTermWS := h.dialTermWS(hex.EncodeToString(replRelayRaw))
+	defer replTermWS.CloseNow()
+	if !h.link.SendControl(linkcore.ControlAttachPath, linkcore.EncodeAttachPath(linkcore.AttachPathMsg{
+		Stream:         streamID,
+		Session:        h.session,
+		Sender:         h.e.authority.Member.ID,
+		LegID:          string(replRelayRaw),
+		PathGeneration: 2,
+	})) {
+		t.Fatal("failed to queue replacement relay AttachPath")
+	}
+	h.waitCond("replacement relay leg attached", func() bool {
+		return relay.TerminalHasRelayLegForTest(h.running, streamID)
+	})
+
+	h.readPath.Close()
+	for seq := uint64(141); seq <= 180; seq++ {
+		sealed, cf := makeFrame(seq)
+		if err := clientStream.CacheInput(nowMs, cf); err != nil {
+			t.Fatalf("CacheInput(%d): %v", seq, err)
+		}
+		if err := replTermWS.Write(h.ctx, websocket.MessageBinary, sealed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.waitInputs(wantInput)
+
+	// Gate check: 0 ControlStreamFailed frames emitted and OpenTerminal called exactly once.
+	for {
+		select {
+		case o := <-h.controls:
+			if o.Type == linkcore.ControlStreamFailed {
+				t.Fatalf("non-daemon-injection fail-stop emitted under 3%% loss + single-leg cutover")
+			}
+			if o.Type == linkcore.ControlAck {
+				if ack, isStream, err := linkcore.DecodeTermAck(o.Payload); err == nil && isStream && ack.Direction == linkcore.TermDirToDaemon {
+					if ack.State.FailedInputSeq != 0 {
+						t.Fatalf("daemon reported FailedInputSeq=%d under 3%% loss", ack.State.FailedInputSeq)
+					}
+				}
+			}
+		default:
+			goto drainedControls
+		}
+	}
+drainedControls:
+	if calls := h.backend.openTermCalls.Load(); calls != 1 {
+		t.Fatalf("expected OpenTerminal called once across 3%% loss + cutovers, got %d", calls)
 	}
 }
