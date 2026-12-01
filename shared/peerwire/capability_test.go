@@ -327,3 +327,81 @@ func TestCapabilitySnapshotAllFieldsRoundTrip(t *testing.T) {
 		t.Fatalf("round-tripped MachineCapabilities mismatch:\n got: %v\nwant: %v", decoded.GetCapabilities(), caps)
 	}
 }
+
+func TestCapabilitySnapshotForwardCompatibleUnknownFields(t *testing.T) {
+	const now = uint64(1700000000000)
+	a, b := fixture("machine", 2), fixture("client", 1)
+	codec := fixtureCodec()
+	entropy := append(append(Hash([]byte("fc-f"))[:16:16], Hash([]byte("fc-n1"))[:12]...), Hash([]byte("fc-n2"))[:12]...)
+
+	baseCaps := &pb.MachineCapabilities{
+		ImageUpload:         true,
+		MaxImagesPerMessage: 8,
+		UploadFormats:       []pb.ImageFormat{pb.ImageFormat_IMAGE_FORMAT_JPEG, pb.ImageFormat_IMAGE_FORMAT_PNG},
+		FileUpload:          true,
+		MachineStatus:       true,
+	}
+	capsBytes, err := proto.Marshal(baseCaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Append forward-compatible future fields (> maxKnownTag 14):
+	// tag 99 varint 1, and tag 100 length-delimited "v18x".
+	capsWithFuture := append([]byte(nil), capsBytes...)
+	capsWithFuture = append(capsWithFuture, PB(U(99, 1), B(100, []byte("v18x")))...)
+
+	snapID := Hash([]byte("fc-snapshot"))[:16]
+	snapBytes := PB(B(1, snapID), B(2, capsWithFuture), U(3, now+60000))
+
+	ctx14 := NewContext(a.Public, b.Public, Hash([]byte("fc-conn"))[:16], 0, 1, 14, now, 2, false)
+	sealed, err := codec.seal(a, b.Public, ctx14, 14, snapBytes, entropy)
+	if err != nil {
+		t.Fatalf("codec.seal CapabilitySnapshot with future MachineCapabilities fields: %v", err)
+	}
+	opened, err := codec.open(sealed, a.Public, b, now)
+	if err != nil {
+		t.Fatalf("codec.open rejected CapabilitySnapshot with future MachineCapabilities fields: %v", err)
+	}
+	until, err := CapabilityExpiry(opened, now)
+	if err != nil || until != now+60000 {
+		t.Fatalf("CapabilityExpiry = (%d, %v), want (%d, nil)", until, err, now+60000)
+	}
+	var gotSnap pb.CapabilitySnapshot
+	if err := proto.Unmarshal(opened.Payload, &gotSnap); err != nil {
+		t.Fatalf("proto.Unmarshal CapabilitySnapshot: %v", err)
+	}
+	gotCaps := gotSnap.GetCapabilities()
+	if gotCaps == nil || !gotCaps.GetImageUpload() || gotCaps.GetMaxImagesPerMessage() != 8 || !gotCaps.GetFileUpload() || !gotCaps.GetMachineStatus() || len(gotCaps.GetUploadFormats()) != 2 {
+		t.Fatalf("known MachineCapabilities fields were not preserved: %+v", gotCaps)
+	}
+	if len(gotCaps.ProtoReflect().GetUnknown()) == 0 {
+		t.Fatal("expected unknown bytes to remain intact in opened CapabilitySnapshot payload")
+	}
+
+	// Negative 1: outer CapabilitySnapshot (Control 14 top-level) MUST remain strictly closed.
+	outerUnknownSnap := append(append([]byte(nil), snapBytes...), PB(U(99, 1))...)
+	if _, err := KnownPayload(2, 14, outerUnknownSnap); err != ErrPacket {
+		t.Fatalf("outer CapabilitySnapshot unknown field err = %v, want ErrPacket", err)
+	}
+
+	// Negative 2: other TransportControl / PeerSignal schemas MUST remain strictly closed.
+	ctrl1Unknown := PB(B(1, make([]byte, 16)), U(2, 1), U(3, 1), U(4, now+60000), U(99, 1))
+	if _, err := KnownPayload(2, 1, ctrl1Unknown); err != ErrPacket {
+		t.Fatalf("Control 1 Capabilities unknown field err = %v, want ErrPacket", err)
+	}
+
+	// Negative 3: reserved protobuf tag range 19000..19999 or out-of-order unknown tags inside MachineCapabilities MUST fail with ErrPacket.
+	capsReserved := append(append([]byte(nil), capsBytes...), PB(U(19000, 1))...)
+	if _, err := KnownPayload(2, 14, PB(B(1, snapID), B(2, capsReserved), U(3, now+60000))); err != ErrPacket {
+		t.Fatalf("reserved tag 19000 in MachineCapabilities err = %v, want ErrPacket", err)
+	}
+	capsOutOfOrder := append(append([]byte(nil), capsBytes...), append(PB(U(100, 1)), PB(U(99, 1))...)...)
+	if _, err := KnownPayload(2, 14, PB(B(1, snapID), B(2, capsOutOfOrder), U(3, now+60000))); err != ErrPacket {
+		t.Fatalf("out-of-order unknown tags in MachineCapabilities err = %v, want ErrPacket", err)
+	}
+	// Truncated length-delimited unknown field inside MachineCapabilities MUST fail with ErrPacket.
+	capsTruncated := append(append([]byte(nil), capsBytes...), 0xa2, 0x06, 0x05, 'x') // tag 100 bytes len=5 with only 1 byte
+	if _, err := KnownPayload(2, 14, PB(B(1, snapID), B(2, capsTruncated), U(3, now+60000))); err != ErrPacket {
+		t.Fatalf("truncated unknown field in MachineCapabilities err = %v, want ErrPacket", err)
+	}
+}
