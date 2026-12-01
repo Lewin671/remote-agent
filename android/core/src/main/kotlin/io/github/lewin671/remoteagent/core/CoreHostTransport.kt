@@ -12,6 +12,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** Any live watcher wins; no watcher means off. */
+internal fun mergedMachinePollMode(watches: Collection<Pair<String, MachinePollMode>>, machineId: String): MachinePollMode {
+    val modes = watches.filter { it.first == machineId }.map { it.second }
+    return when {
+        MachinePollMode.MACHINE_POLL_MODE_LIVE in modes -> MachinePollMode.MACHINE_POLL_MODE_LIVE
+        modes.isNotEmpty() -> MachinePollMode.MACHINE_POLL_MODE_OVERVIEW
+        else -> MachinePollMode.MACHINE_POLL_MODE_OFF
+    }
+}
+
 private inline val CoreHostTransportOps.host: CoreHost get() = this as CoreHost
 
 sealed interface CoreHostTransportOps {
@@ -167,20 +177,37 @@ sealed interface CoreHostTransportOps {
 
     // --- Machine Status, Machine Settings & ConnCheck Actions ---
 
-    fun watchMachineStatus(machineId: String, visible: Boolean, mode: MachinePollMode) = host.dispatchAction {
-        if (visible && mode == MachinePollMode.MACHINE_POLL_MODE_LIVE && machineId.isNotEmpty()) {
+    /**
+     * Registers whether the screen identified by [owner] is watching [machineId]. Calls are
+     * idempotent per owner. Watches are merged per machine (any live watcher wins), so the
+     * next screen's start and the previous screen's stop can arrive in either order.
+     */
+    fun watchMachineStatus(owner: Any, machineId: String, visible: Boolean, mode: MachinePollMode) = host.dispatchAction {
+        if (machineId.isEmpty()) return@dispatchAction
+        val prevMachine = host.machineStatusWatches[owner]?.first
+        if (visible) host.machineStatusWatches[owner] = machineId to mode else host.machineStatusWatches.remove(owner)
+        if (prevMachine != null && prevMachine != machineId) syncMachineStatusWatchOnWorker(prevMachine)
+        syncMachineStatusWatchOnWorker(machineId)
+        if (visible && mode == MachinePollMode.MACHINE_POLL_MODE_LIVE) {
             host.machineStatusId = machineId
+            host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_MACHINE_STATUS)
         }
+    }
+
+    private fun syncMachineStatusWatchOnWorker(machineId: String) {
+        val mode = mergedMachinePollMode(host.machineStatusWatches.values, machineId)
+        val prev = host.machineStatusWatchSent[machineId] ?: MachinePollMode.MACHINE_POLL_MODE_OFF
+        if (prev == mode) return
+        if (mode == MachinePollMode.MACHINE_POLL_MODE_OFF) host.machineStatusWatchSent.remove(machineId) else host.machineStatusWatchSent[machineId] = mode
+        val visible = mode != MachinePollMode.MACHINE_POLL_MODE_OFF
         host.sendOnWorker {
             setSettings(SettingsEvent.newBuilder().setMachineStatusWatch(
                 MachineStatusWatchEvent.newBuilder()
                     .setMachineId(machineId)
                     .setVisible(visible)
-                    .setMode(mode),
+                    // Core keeps the last mode on hide; send the mode being released.
+                    .setMode(if (visible) mode else prev),
             ))
-        }
-        if (visible && mode == MachinePollMode.MACHINE_POLL_MODE_LIVE && machineId.isNotEmpty()) {
-            host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_MACHINE_STATUS)
         }
     }
 

@@ -973,24 +973,25 @@ fun DeviceScreen(
     val remove = rememberAction(authority = true)
     LaunchedEffect(id) { remote.coreHost.openMachineSettings(id) }
     if (vm.showStatusEntry) {
+        val watchOwner = remember { Any() }
         val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         DisposableEffect(id, owner) {
             val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
                 when (ev) {
                     androidx.lifecycle.Lifecycle.Event.ON_START ->
-                        remote.coreHost.watchMachineStatus(id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                        remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
                     androidx.lifecycle.Lifecycle.Event.ON_STOP ->
-                        remote.coreHost.watchMachineStatus(id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                        remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
                     else -> {}
                 }
             }
             owner.lifecycle.addObserver(obs)
             if (owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-                remote.coreHost.watchMachineStatus(id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
             }
             onDispose {
                 owner.lifecycle.removeObserver(obs)
-                remote.coreHost.watchMachineStatus(id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
             }
         }
     }

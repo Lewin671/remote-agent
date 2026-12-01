@@ -221,6 +221,10 @@ class CoreHost(
     internal var projectMachineId: String = ""
     internal var newSessionProjectKey: String = ""
     internal var machineStatusId: String = ""
+    // Worker-thread only. Screen owner -> (machine, mode); merged per machine so an
+    // overlapping enter/leave during navigation never switches polling off.
+    internal val machineStatusWatches = HashMap<Any, Pair<String, MachinePollMode>>()
+    internal val machineStatusWatchSent = HashMap<String, MachinePollMode>()
     internal var machineSettingsId: String = ""
     internal var directDiagnosticsId: String = ""
     internal var quotaMachineId: String = ""

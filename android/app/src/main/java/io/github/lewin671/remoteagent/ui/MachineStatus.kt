@@ -802,24 +802,25 @@ fun MachineStatusScreen(id: String) {
     val rawView by remote.machineStatusView.collectAsState()
     val view = if (rawView.machineId == id) rawView else initialView
     var main by remember { mutableStateOf(StatusMetric.CPU) }
+    val watchOwner = remember { Any() }
 
     DisposableEffect(id, owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
             when (ev) {
                 androidx.lifecycle.Lifecycle.Event.ON_START ->
-                    remote.coreHost.watchMachineStatus(id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+                    remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
                 androidx.lifecycle.Lifecycle.Event.ON_STOP ->
-                    remote.coreHost.watchMachineStatus(id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+                    remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
                 else -> {}
             }
         }
         owner.lifecycle.addObserver(obs)
         if (owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-            remote.coreHost.watchMachineStatus(id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
         onDispose {
             owner.lifecycle.removeObserver(obs)
-            remote.coreHost.watchMachineStatus(id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
     }
 
