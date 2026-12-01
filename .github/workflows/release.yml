@@ -361,16 +361,18 @@ jobs:
       - name: Refresh cached Android host JNI timestamp
         if: steps.core-android-host-cache.outputs.cache-hit == 'true'
         run: touch build/core/android-host/libgojni.so
-      # Cache only immutable downloaded dependencies and Gradle distributions,
-      # avoiding gigabytes of volatile transform/journal directories that push
-      # the repository over GitHub's 10 GB cache limit.
+      # Cache downloaded dependencies, Maven metadata, and instrumented plugin
+      # jars while excluding volatile transforms/journals and lock files.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/jars-9
             ~/.gradle/wrapper/dists
-          key: gradle-deps-v2-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-deps-v2-
+            !~/.gradle/caches/modules-2/*.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: gradle-deps-v3-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-deps-v3-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
@@ -446,12 +448,15 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/jars-9
             ~/.gradle/wrapper/dists
-          key: gradle-build-deps-v2-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+            !~/.gradle/caches/modules-2/*.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: gradle-build-deps-v3-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
-            gradle-build-deps-v2-
-            gradle-deps-v2-
+            gradle-build-deps-v3-
+            gradle-deps-v3-
       # Task outputs, so a release compiles only the modules it changed: all
       # of them when nothing under android/ did, and R8 alone then runs. Fall
       # back across core changes so unchanged modules such as :terminal still hit.
@@ -567,17 +572,6 @@ jobs:
           ref: ${{ needs.source.outputs.commit }}
       - id: source
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version-file: go.mod
-          cache: false
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/go/pkg/mod
-            ~/Library/Caches/go-build
-          key: go-v2-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
-          restore-keys: go-v2-${{ runner.os }}-
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: core-ios-cache
         with:
@@ -586,6 +580,19 @@ jobs:
       - name: Refresh cached Corebind timestamp
         if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: steps.core-ios-cache.outputs.cache-hit != 'true'
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.core-ios-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: go-v2-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
+          restore-keys: go-v2-${{ runner.os }}-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/SourcePackages
