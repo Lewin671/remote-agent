@@ -2019,6 +2019,7 @@ type CacheWriteStoredEvents struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	RawEvents     [][]byte               `protobuf:"bytes,3,rep,name=raw_events,json=rawEvents,proto3" json:"raw_events,omitempty"`
+	RawSnapshot   []byte                 `protobuf:"bytes,4,opt,name=raw_snapshot,json=rawSnapshot,proto3" json:"raw_snapshot,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2063,6 +2064,13 @@ func (x *CacheWriteStoredEvents) GetSessionId() string {
 func (x *CacheWriteStoredEvents) GetRawEvents() [][]byte {
 	if x != nil {
 		return x.RawEvents
+	}
+	return nil
+}
+
+func (x *CacheWriteStoredEvents) GetRawSnapshot() []byte {
+	if x != nil {
+		return x.RawSnapshot
 	}
 	return nil
 }
@@ -5978,12 +5986,13 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x10replace_sessions\x18\x13 \x01(\bR\x0freplaceSessions\x12'\n" +
 	"\x0freplace_devices\x18\x14 \x01(\bR\x0ereplaceDevices\x12,\n" +
 	"\x0fhold_connecting\x18\x15 \x01(\bH\x00R\x0eholdConnecting\x88\x01\x01B\x12\n" +
-	"\x10_hold_connectingJ\x04\b\x04\x10\x05R\x05prefs\"d\n" +
+	"\x10_hold_connectingJ\x04\b\x04\x10\x05R\x05prefs\"\x87\x01\n" +
 	"\x16CacheWriteStoredEvents\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
 	"\n" +
-	"raw_events\x18\x03 \x03(\fR\trawEventsJ\x04\b\x02\x10\x03R\x06events\"\x9f\x01\n" +
+	"raw_events\x18\x03 \x03(\fR\trawEvents\x12!\n" +
+	"\fraw_snapshot\x18\x04 \x01(\fR\vrawSnapshotJ\x04\b\x02\x10\x03R\x06events\"\x9f\x01\n" +
 	"\x19SecurityKeyGenerateEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12?\n" +
 	"\bkey_kind\x18\x02 \x01(\x0e2$.remoteagent.core.v1.SecurityKeyKindR\akeyKind\x12\x12\n" +

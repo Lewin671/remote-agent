@@ -3,6 +3,7 @@
 relay_version: 17
 additive: optional encrypted joiner_meta envelope on GetPairing for same-device replacement
 additive: attach structured RelayErrorDetail to relay Connect errors
+additive: session history snapshots and upward event pagination
 
 enum remoteagent.v1.Compression.0=COMPRESSION_NONE
 enum remoteagent.v1.Compression.1=COMPRESSION_DEFLATE
@@ -36,6 +37,7 @@ enum remoteagent.v1.PayloadKind.10=PAYLOAD_KIND_NOTIFY
 enum remoteagent.v1.PayloadKind.11=PAYLOAD_KIND_IMAGE
 enum remoteagent.v1.PayloadKind.12=PAYLOAD_KIND_ACCOUNT_PREFS
 enum remoteagent.v1.PayloadKind.13=PAYLOAD_KIND_DEVICE_META
+enum remoteagent.v1.PayloadKind.14=PAYLOAD_KIND_SESSION_SNAPSHOT
 enum remoteagent.v1.PayloadKind.2=PAYLOAD_KIND_SESSION_META
 enum remoteagent.v1.PayloadKind.3=PAYLOAD_KIND_SESSION_KEY
 enum remoteagent.v1.PayloadKind.4=PAYLOAD_KIND_MACHINE_META
@@ -152,8 +154,12 @@ field remoteagent.v1.GetChallengeResponse.1:bytes
 field remoteagent.v1.GetEventsRequest.1:string
 field remoteagent.v1.GetEventsRequest.2:uint64
 field remoteagent.v1.GetEventsRequest.3:uint32
+field remoteagent.v1.GetEventsRequest.4:bool
+field remoteagent.v1.GetEventsRequest.5:int64
 field remoteagent.v1.GetEventsResponse.1:repeated message(remoteagent.v1.StoredEvent)
 field remoteagent.v1.GetEventsResponse.2:bool
+field remoteagent.v1.GetEventsResponse.3:message(remoteagent.v1.Envelope)
+field remoteagent.v1.GetEventsResponse.4:bool
 field remoteagent.v1.GetImageRequest.1:string
 field remoteagent.v1.GetImageRequest.2:string
 field remoteagent.v1.GetImageResponse.1:message(remoteagent.v1.Envelope)
@@ -356,6 +362,7 @@ field remoteagent.v1.TermHello.2:string
 field remoteagent.v1.TermHello.3:string
 field remoteagent.v1.UploadEventsRequest.1:string
 field remoteagent.v1.UploadEventsRequest.2:repeated message(remoteagent.v1.StoredEvent)
+field remoteagent.v1.UploadEventsRequest.4:message(remoteagent.v1.Envelope)
 field remoteagent.v1.UploadEventsResponse.1:uint64
 rpc remoteagent.v1.AuthService.GetChallenge:remoteagent.v1.GetChallengeRequest->remoteagent.v1.GetChallengeResponse
 rpc remoteagent.v1.AuthService.GetSignupChallenge:remoteagent.v1.GetSignupChallengeRequest->remoteagent.v1.GetSignupChallengeResponse

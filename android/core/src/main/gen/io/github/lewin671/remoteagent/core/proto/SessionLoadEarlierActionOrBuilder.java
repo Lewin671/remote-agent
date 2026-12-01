@@ -6,8 +6,8 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 @com.google.protobuf.Generated
-public interface SessionRefreshHistoryActionOrBuilder extends
-    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.SessionRefreshHistoryAction)
+public interface SessionLoadEarlierActionOrBuilder extends
+    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.SessionLoadEarlierAction)
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**

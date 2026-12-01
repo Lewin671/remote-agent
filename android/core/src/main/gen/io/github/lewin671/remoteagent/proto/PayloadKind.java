@@ -129,6 +129,15 @@ public enum PayloadKind
    * <code>PAYLOAD_KIND_DEVICE_META = 13;</code>
    */
   PAYLOAD_KIND_DEVICE_META(13),
+  /**
+   * <pre>
+   * A SessionHistorySnapshot describing reduced session fold state through
+   * Header.seq, sealed with the session key.
+   * </pre>
+   *
+   * <code>PAYLOAD_KIND_SESSION_SNAPSHOT = 14;</code>
+   */
+  PAYLOAD_KIND_SESSION_SNAPSHOT(14),
   UNRECOGNIZED(-1),
   ;
 
@@ -246,6 +255,15 @@ public enum PayloadKind
    * <code>PAYLOAD_KIND_DEVICE_META = 13;</code>
    */
   public static final int PAYLOAD_KIND_DEVICE_META_VALUE = 13;
+  /**
+   * <pre>
+   * A SessionHistorySnapshot describing reduced session fold state through
+   * Header.seq, sealed with the session key.
+   * </pre>
+   *
+   * <code>PAYLOAD_KIND_SESSION_SNAPSHOT = 14;</code>
+   */
+  public static final int PAYLOAD_KIND_SESSION_SNAPSHOT_VALUE = 14;
 
 
   @java.lang.Override
@@ -283,6 +301,7 @@ public enum PayloadKind
       case 11: return PAYLOAD_KIND_IMAGE;
       case 12: return PAYLOAD_KIND_ACCOUNT_PREFS;
       case 13: return PAYLOAD_KIND_DEVICE_META;
+      case 14: return PAYLOAD_KIND_SESSION_SNAPSHOT;
       default: return null;
     }
   }

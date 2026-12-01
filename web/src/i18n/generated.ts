@@ -1192,6 +1192,7 @@ export interface MessageArgs {
   "session.ios_turn_k_tokens": { count: number };
   "session.ios_turn_tokens": { count: number };
   "session.latest": { [name: string]: never };
+  "session.load_earlier_messages": { [name: string]: never };
   "session.loading_earlier": { [name: string]: never };
   "session.max_effort": { effort: string };
   "session.mode_changed": { value: string };
@@ -3522,6 +3523,7 @@ export const messages = {
       "plural": "count"
     },
     "session.latest": "Back to latest",
+    "session.load_earlier_messages": "Load earlier messages",
     "session.loading_earlier": "Loading earlier history…",
     "session.max_effort": "Up to {effort}",
     "session.mode_changed": "Approval mode switched to {value}",
@@ -5880,6 +5882,7 @@ export const messages = {
       "plural": "count"
     },
     "session.latest": "回到最新消息",
+    "session.load_earlier_messages": "查看更早的消息",
     "session.loading_earlier": "正在读取更早的记录…",
     "session.max_effort": "最高 {effort}",
     "session.mode_changed": "模式切换到 {value}",

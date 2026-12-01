@@ -72,7 +72,7 @@ func TestPrepareCompression(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) { checkPreparedCompression(t, machine, c.machineEd, tc.p, tc.body, tc.compressed) })
 	}
-	for _, p := range []devicesec.Purpose{devicesec.Event, devicesec.SessionMeta, devicesec.MachineMeta, devicesec.Result, devicesec.TerminalOutput, devicesec.Notify} {
+	for _, p := range []devicesec.Purpose{devicesec.Event, devicesec.SessionMeta, devicesec.SessionSnapshot, devicesec.MachineMeta, devicesec.Result, devicesec.TerminalOutput, devicesec.Notify} {
 		checkPreparedCompression(t, machine, c.machineEd, p, bytes.Repeat([]byte("payload"), 100), true)
 	}
 	for _, p := range []devicesec.Purpose{devicesec.Command, devicesec.TerminalInput, devicesec.TerminalResize, devicesec.TerminalHistory, devicesec.Prefs, devicesec.DeviceMeta} {

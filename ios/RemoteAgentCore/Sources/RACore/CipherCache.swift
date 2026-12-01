@@ -11,12 +11,14 @@ public protocol CipherCache: Sendable {
     /// Both queries return at most cipherEventPageLimit rows, in sequence order.
     func eventPage(sessionId: String, afterSeq: UInt64) async -> [PBStoredEvent]
     func newestEvents(sessionId: String) async -> [PBStoredEvent]
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent]
     func putMachine(_ m: PBMachine) async
     func putSession(_ s: PBRemoteSession) async
     func putEvents(sessionId: String, events: [PBStoredEvent]) async
 
     /// Forgets a session's events, e.g. when one of them does not open; the session stays listed.
     func dropEvents(sessionId: String) async
+    func dropMachineEventCaches(machineId: String) async
     func removeMachine(id: String) async
 
     /// A session that no longer exists: its entry and its events.
@@ -54,9 +56,12 @@ extension CipherCache {
             after = last.seq
         }
     }
+    public func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] { [] }
+    public func dropMachineEventCaches(machineId: String) async {}
     public func keepOwner(_ s: PBRemoteSession) async {}
     public func image(key: String) async -> Data? { nil }
     public func putImage(key: String, envelope: Data) async {}
     public func blob(name: String) async -> Data? { nil }
     public func putBlob(name: String, data: Data) async {}
+    public func removeBlob(name: String) async {}
 }

@@ -416,7 +416,16 @@ struct SessionScreen: View {
             focusComposerTrigger: focusComposerTrigger,
             onTerminal: { pick(1) },
             onLoadEarlier: {
-                windowLimit += 80
+                if vm.timeline.hasEarlier_p {
+                    windowLimit += 80
+                } else if vm.hasEarlierMessages_p {
+                    windowLimit += 200
+                    if !vm.loadingEarlierMessages {
+                        Task { await context.coreHost.loadEarlierSessionHistory(id) }
+                    }
+                } else {
+                    windowLimit += 80
+                }
                 if vm.timeline.hasGap_p && !vm.timeline.backfilling && !vm.timeline.fetching {
                     Task { await context.coreHost.loadEarlierSessionHistory(id) }
                 }

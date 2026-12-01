@@ -354,7 +354,7 @@ func buildSessionTimeline(
 		UnavailableCount:     in.UnavailableCount,
 		Error:                ReasonText(in.Error),
 		FetchError:           ReasonText(in.FetchError),
-		CanLoadEarlier:       in.HasGap && !in.Backfilling && !in.Fetching,
+		CanLoadEarlier:       (in.HasGap && !in.Backfilling && !in.Fetching) || (in.WindowStartSeq > 1 && !in.LoadingEarlier),
 		TailRequested:        in.TailRequested,
 		Offline:              in.Conn == lists.ConnOffline || in.Conn == lists.ConnNoNetwork,
 	}
@@ -451,9 +451,11 @@ func buildSessionTimeline(
 	callAt := make(map[uint64]*v1.Event, len(p.CompletedAt))
 	placed := make(map[uint64]bool, len(p.CompletedAt))
 	for startSeq, callSeq := range p.CompletedAt {
-		if ce := findEventBySeq(events, callSeq); ce != nil {
-			callAt[startSeq] = ce
-			placed[callSeq] = true
+		if findEventBySeq(events, startSeq) != nil {
+			if ce := findEventBySeq(events, callSeq); ce != nil {
+				callAt[startSeq] = ce
+				placed[callSeq] = true
+			}
 		}
 	}
 
@@ -900,7 +902,10 @@ func buildSessionTimeline(
 				})
 			}
 			var turnTokens int64
-			if hasTurnTokenBase {
+			if tok, ok := p.TurnTokens[e.Seq]; ok {
+				turnTokens = tok
+				hasTurnTokenBase = false
+			} else if hasTurnTokenBase {
 				dIn := prevInputTokens - turnStartInputTokens
 				dOut := prevOutputTokens - turnStartOutputTokens
 				if dIn > 0 {
@@ -1054,9 +1059,11 @@ func CollectSessionViewerAnchors(in world.SessionSnapshot) []ViewerImageAnchor {
 	callAt := make(map[uint64]*v1.Event, len(p.CompletedAt))
 	placed := make(map[uint64]bool, len(p.CompletedAt))
 	for startSeq, callSeq := range p.CompletedAt {
-		if ce := findEventBySeq(events, callSeq); ce != nil {
-			callAt[startSeq] = ce
-			placed[callSeq] = true
+		if findEventBySeq(events, startSeq) != nil {
+			if ce := findEventBySeq(events, callSeq); ce != nil {
+				callAt[startSeq] = ce
+				placed[callSeq] = true
+			}
 		}
 	}
 	var anchors []ViewerImageAnchor

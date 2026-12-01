@@ -824,6 +824,8 @@ const (
 	storedEventsCache storedEventsKind = iota + 1
 	storedEventsPage
 	storedEventsStream
+	storedEventsEarlierCache
+	storedEventsEarlierPage
 )
 
 type dirSessIdx struct {
@@ -868,6 +870,9 @@ type pendingSecOp struct {
 	firstSeq       uint64
 	lastSeq        uint64
 	more           bool
+	hasEarlier     bool
+	snapEnv        *v1.Envelope
+	rawSnapBytes   []byte
 	sid            string
 	machineID      string
 	imageID        string
@@ -1519,7 +1524,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		e.emitWatchedSessionsIfChanged(stepCtx)
 		updated := e.sessions[m.sid]
 		b := e.buffers[m.sid]
-		needGapFill := b != nil && len(b.pending) > 0 && updated != nil && updated.ServerLastSeq > uint64(len(b.prefix))
+		needGapFill := b != nil && len(b.pending) > 0 && updated != nil && updated.ServerLastSeq > b.PrefixLen()
 		if m.ws.LastSeq > prevServerSeq || needGapFill {
 			if e.watchedSessions[m.sid] || b != nil {
 				e.startFetchEvents(stepCtx, m.sid)
@@ -1769,7 +1774,7 @@ func (e *Engine) openWireStoredEventsTag(
 	history bool,
 	op *pendingSecOp,
 ) {
-	if len(stored) == 0 {
+	if len(stored) == 0 && op.snapEnv == nil {
 		e.finishStoredEvents(ctx, op, nil)
 		return
 	}
@@ -1782,17 +1787,29 @@ func (e *Engine) openWireStoredEventsTag(
 			}
 		}
 	}
-	items := make([]security.OpenItem, len(stored))
-	for i, se := range stored {
+	capHint := len(stored)
+	if op.snapEnv != nil {
+		capHint++
+	}
+	items := make([]security.OpenItem, 0, capHint)
+	for _, se := range stored {
 		var env *v1.Envelope
 		var seq uint64
 		if se != nil {
 			env, seq = se.Envelope, se.Seq
 		}
-		items[i] = security.OpenItem{
+		items = append(items, security.OpenItem{
 			Env: env, ExpectedPurpose: devicesec.Event, MachineID: machineID, SessionID: sid,
 			Seq: seq, History: history, Replacements: repls,
-		}
+		})
+	}
+	if op.snapEnv != nil {
+		var h v1.Header
+		_ = proto.Unmarshal(op.snapEnv.GetHeader(), &h)
+		items = append(items, security.OpenItem{
+			Env: op.snapEnv, ExpectedPurpose: devicesec.SessionSnapshot, MachineID: machineID, SessionID: sid,
+			Seq: h.Seq, History: history, Replacements: repls,
+		})
 	}
 	tag := e.allocSecOp(op)
 	effs := e.secEngine.OpenBatchTag(e.nowMs, items, tag)
@@ -1827,12 +1844,30 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 			items = append(items, decodedEventItem{Seq: se.Seq, Event: evMsg, Verified: true, ApproxBytes: max(int64(len(r.Plain)), 64), RawStored: se})
 		}
 	}
+	var decodedSnap *v1.SessionHistorySnapshot
+	var snapBroken, snapRetired bool
+	if op.snapEnv != nil && len(results) > len(op.stored) {
+		sr := results[len(op.stored)]
+		if sr.Err != nil {
+			if !errors.Is(sr.Err, security.ErrRecoveryHistoryUnavailable) {
+				snapBroken = true
+				snapRetired = errors.Is(sr.Err, security.ErrUnsupportedHistory)
+			}
+		} else {
+			snapMsg, ok := sr.Body.(*v1.SessionHistorySnapshot)
+			if !ok || snapMsg == nil || snapMsg.ThroughSeq == 0 || snapMsg.ThroughSeq != sr.Header.Seq || sr.Header.Session != op.sid {
+				snapBroken = true
+			} else {
+				decodedSnap = snapMsg
+			}
+		}
+	}
 	switch op.eventsKind {
 	case storedEventsCache:
 		if e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
 			return
 		}
-		e.finishCacheEventsLoaded(stepCtx, op.sid, op.b, e.sessions[op.sid], op.agent, op.wasBackfilling, op.rawCount, op.firstSeq, op.lastSeq, items)
+		e.finishCacheEventsLoaded(stepCtx, op.sid, op.b, e.sessions[op.sid], op.agent, op.wasBackfilling, op.rawCount, op.firstSeq, op.lastSeq, items, decodedSnap, snapBroken, snapRetired)
 	case storedEventsPage:
 		if !e.running || op.b.fetchGen != op.lifeGen || e.buffers[op.sid] != op.b {
 			return
@@ -1842,7 +1877,22 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 			op.b.fetching = false
 			return
 		}
-		e.finishEventsPageFetched(stepCtx, op.sid, op.b, curS, op.more, op.lastSeq, items)
+		e.finishEventsPageFetched(stepCtx, op.sid, op.b, curS, op.more, op.lastSeq, items, decodedSnap, snapBroken, snapRetired, op.rawSnapBytes)
+	case storedEventsEarlierCache:
+		if e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
+			return
+		}
+		e.finishEarlierCacheLoaded(stepCtx, op.sid, op.b, e.sessions[op.sid], op.agent, items)
+	case storedEventsEarlierPage:
+		if !e.running || op.b.earlierFetchGen != op.lifeGen || e.buffers[op.sid] != op.b {
+			return
+		}
+		curS := e.sessions[op.sid]
+		if curS == nil {
+			op.b.loadingEarlier = false
+			return
+		}
+		e.finishEarlierPageFetched(stepCtx, op.sid, op.b, curS, items)
 	case storedEventsStream:
 		if !e.running || e.lifecycleGen != op.lifeGen || e.buffers[op.sid] != op.b {
 			return
@@ -1860,7 +1910,7 @@ func (e *Engine) finishDirectEventsOpen(stepCtx *StepContext, op *pendingSecOp, 
 	if !curOK || curMachineID != op.machineID {
 		return
 	}
-	expected := uint64(len(op.b.prefix)) + 1
+	expected := op.b.expectedNextSeq()
 	var clean []decodedEventItem
 	for _, r := range results {
 		if r.Err != nil {

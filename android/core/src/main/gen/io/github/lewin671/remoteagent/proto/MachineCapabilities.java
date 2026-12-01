@@ -702,6 +702,44 @@ public  final class MachineCapabilities extends
     cliSwitches_ = false;
   }
 
+  public static final int SESSION_SNAPSHOTS_FIELD_NUMBER = 22;
+  private boolean sessionSnapshots_;
+  /**
+   * <pre>
+   * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+   * </pre>
+   *
+   * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+   * @return The sessionSnapshots.
+   */
+  @java.lang.Override
+  public boolean getSessionSnapshots() {
+    return sessionSnapshots_;
+  }
+  /**
+   * <pre>
+   * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+   * </pre>
+   *
+   * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+   * @param value The sessionSnapshots to set.
+   */
+  private void setSessionSnapshots(boolean value) {
+    
+    sessionSnapshots_ = value;
+  }
+  /**
+   * <pre>
+   * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+   * </pre>
+   *
+   * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+   */
+  private void clearSessionSnapshots() {
+
+    sessionSnapshots_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.proto.MachineCapabilities parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1500,6 +1538,46 @@ public  final class MachineCapabilities extends
       return this;
     }
 
+    /**
+     * <pre>
+     * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+     * </pre>
+     *
+     * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+     * @return The sessionSnapshots.
+     */
+    @java.lang.Override
+    public boolean getSessionSnapshots() {
+      return instance.getSessionSnapshots();
+    }
+    /**
+     * <pre>
+     * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+     * </pre>
+     *
+     * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+     * @param value The sessionSnapshots to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionSnapshots(boolean value) {
+      copyOnWrite();
+      instance.setSessionSnapshots(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+     * </pre>
+     *
+     * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSessionSnapshots() {
+      copyOnWrite();
+      instance.clearSessionSnapshots();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.MachineCapabilities)
   }
   @java.lang.Override
@@ -1532,11 +1610,12 @@ public  final class MachineCapabilities extends
             "machineStatus_",
             "usageStats_",
             "cliSwitches_",
+            "sessionSnapshots_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0000\u0002\u0015\u0010\u0000\u0001\u0000\u0002\u0007\u0003\u0004" +
+              "\u0000\u0011\u0000\u0000\u0002\u0016\u0011\u0000\u0001\u0000\u0002\u0007\u0003\u0004" +
               "\u0004\u0002\u0005\u0004\u0006,\n\u0007\f\u0007\r\u0007\u000e\u0002\u000f\u0004\u0010" +
-              "\u0007\u0011\u0002\u0012\u0004\u0013\u0007\u0014\u0007\u0015\u0007";
+              "\u0007\u0011\u0002\u0012\u0004\u0013\u0007\u0014\u0007\u0015\u0007\u0016\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

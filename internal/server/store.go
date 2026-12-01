@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -163,6 +164,13 @@ CREATE TABLE IF NOT EXISTS events (
 	seq INTEGER NOT NULL,
 	envelope BLOB NOT NULL,
 	PRIMARY KEY (account_id, session_id, seq)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS session_snapshots (
+	account_id TEXT NOT NULL,
+	session_id TEXT NOT NULL,
+	seq INTEGER NOT NULL,
+	envelope BLOB NOT NULL,
+	PRIMARY KEY (account_id, session_id)
 ) WITHOUT ROWID;
 -- The authority-signed membership chain. The server stores public signed states
 -- only; it validates signatures and membership, never content keys.
@@ -357,7 +365,7 @@ func (s *store) setAccountStatus(ctx context.Context, id string, status int) err
 
 // accountTables are the tables holding an account's data, in the order
 // its rows are deleted.
-var accountTables = []string{"security_leases", "security_recovery_completed", "security_recovery", "security_states", "pairing_admissions", "events", "images", "task_owned_sessions", "sessions", "account_prefs", "push_subs", "fcm_targets", "tokens", "machines", "devices"}
+var accountTables = []string{"security_leases", "security_recovery_completed", "security_recovery", "security_states", "pairing_admissions", "session_snapshots", "events", "images", "task_owned_sessions", "sessions", "account_prefs", "push_subs", "fcm_targets", "tokens", "machines", "devices"}
 
 // deleteAccount deletes an account and everything stored for it. Its
 // device keys stay revoked, so that its registrations cannot come back.
@@ -966,10 +974,14 @@ func (e *gapError) Error() string {
 }
 
 // appendEvents stores the events that follow the stored ones and skips
-// those already stored. It returns the newly stored events and the new
-// last seq. limit, if not nil, is checked against the account's event bytes
-// with the new events counted.
+// those already stored, and optionally upserts a monotonic session_snapshot.
+// It returns the newly stored events and the updated session. limit, if not
+// nil, is checked against the account's event bytes with the new events counted.
 func (t *tstore) appendEvents(ctx context.Context, machineID, sessionID string, evs []*pb.StoredEvent, limit func(int64) error) ([]*pb.StoredEvent, *pb.RemoteSession, error) {
+	return t.appendEventsWithSnapshot(ctx, machineID, sessionID, evs, 0, nil, limit)
+}
+
+func (t *tstore) appendEventsWithSnapshot(ctx context.Context, machineID, sessionID string, evs []*pb.StoredEvent, snapSeq uint64, snapBytes []byte, limit func(int64) error) ([]*pb.StoredEvent, *pb.RemoteSession, error) {
 	tx, err := t.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, nil, err
@@ -1004,6 +1016,19 @@ func (t *tstore) appendEvents(ctx context.Context, machineID, sessionID string, 
 		bytes += int64(len(b))
 		added = append(added, e)
 	}
+	if len(snapBytes) > 0 {
+		if snapSeq > last {
+			return nil, nil, invalid("snapshot seq %d exceeds session last_seq %d", snapSeq, last)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO session_snapshots (account_id, session_id, seq, envelope)
+			VALUES (?, ?, ?, ?)
+			ON CONFLICT (account_id, session_id) DO UPDATE SET
+				seq = excluded.seq,
+				envelope = excluded.envelope
+			WHERE excluded.seq >= session_snapshots.seq`, t.acct, sessionID, snapSeq, snapBytes); err != nil {
+			return nil, nil, err
+		}
+	}
 	if len(added) > 0 {
 		if limit != nil {
 			// Event writes grow only event storage. Do not aggregate images
@@ -1031,16 +1056,22 @@ func (t *tstore) appendEvents(ctx context.Context, machineID, sessionID string, 
 }
 
 func (t *tstore) events(ctx context.Context, sessionID string, after uint64, limit int) ([]*pb.StoredEvent, bool, error) {
+	evs, more, _, err := t.eventsAfter(ctx, sessionID, after, limit)
+	return evs, more, err
+}
+
+func (t *tstore) eventsAfter(ctx context.Context, sessionID string, after uint64, limit int) ([]*pb.StoredEvent, bool, bool, error) {
 	rows, err := t.reader.QueryContext(ctx, `SELECT seq, envelope FROM events WHERE account_id = ? AND session_id = ? AND seq > ? ORDER BY seq LIMIT ?`,
 		t.acct, sessionID, after, limit+1)
 	if err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
 	defer rows.Close()
 	var out []*pb.StoredEvent
-	// Reserve the two bytes used by the More flag. Stop while reading rows,
-	// rather than accumulating up to 1000 potentially 1 MiB envelopes first.
-	size, more := 2, false
+	// Reserve four bytes used by the More and HasEarlier flags. Stop while
+	// reading rows, rather than accumulating up to 1000 potentially 1 MiB
+	// envelopes first.
+	size, more := 4, false
 	for rows.Next() {
 		if len(out) >= limit {
 			more = true
@@ -1049,7 +1080,7 @@ func (t *tstore) events(ctx context.Context, sessionID string, after uint64, lim
 		e := &pb.StoredEvent{}
 		var b []byte
 		if err := rows.Scan(&e.Seq, &b); err != nil {
-			return nil, false, err
+			return nil, false, false, err
 		}
 		e.Envelope = unmarshalEnv(b)
 		n := protowire.SizeTag(1) + protowire.SizeBytes(proto.Size(e))
@@ -1061,9 +1092,98 @@ func (t *tstore) events(ctx context.Context, sessionID string, after uint64, lim
 		out = append(out, e)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, false, err
+		return nil, false, false, err
 	}
-	return out, more, nil
+	hasEarlier := false
+	if after > 0 {
+		floor := after + 1
+		if len(out) > 0 {
+			floor = out[0].Seq
+		}
+		if err := t.reader.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM events WHERE account_id = ? AND session_id = ? AND seq < ?)`,
+			t.acct, sessionID, floor).Scan(&hasEarlier); err != nil {
+			return nil, false, false, err
+		}
+	}
+	return out, more, hasEarlier, nil
+}
+
+func (t *tstore) eventsBefore(ctx context.Context, sessionID string, after, before uint64, limit int) ([]*pb.StoredEvent, bool, bool, error) {
+	rows, err := t.reader.QueryContext(ctx, `SELECT seq, envelope FROM events WHERE account_id = ? AND session_id = ? AND seq > ? AND seq < ? ORDER BY seq DESC LIMIT ?`,
+		t.acct, sessionID, after, before, limit+1)
+	if err != nil {
+		return nil, false, false, err
+	}
+	defer rows.Close()
+	var out []*pb.StoredEvent
+	size, truncated := 4, false
+	for rows.Next() {
+		if len(out) >= limit {
+			truncated = true
+			break
+		}
+		e := &pb.StoredEvent{}
+		var b []byte
+		if err := rows.Scan(&e.Seq, &b); err != nil {
+			return nil, false, false, err
+		}
+		e.Envelope = unmarshalEnv(b)
+		n := protowire.SizeTag(1) + protowire.SizeBytes(proto.Size(e))
+		if len(out) > 0 && size+n > maxEventPageBytes {
+			truncated = true
+			break
+		}
+		size += n
+		out = append(out, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, false, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, false, false, err
+	}
+	slices.Reverse(out)
+
+	hasEarlier := false
+	if after == 0 && truncated {
+		hasEarlier = true
+	} else {
+		floor := before
+		if len(out) > 0 {
+			floor = out[0].Seq
+		}
+		if floor > 1 {
+			if err := t.reader.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM events WHERE account_id = ? AND session_id = ? AND seq < ?)`,
+				t.acct, sessionID, floor).Scan(&hasEarlier); err != nil {
+				return nil, false, false, err
+			}
+		}
+	}
+
+	var more bool
+	afterReturned := before
+	if len(out) > 0 {
+		afterReturned = out[len(out)-1].Seq + 1
+	}
+	if err := t.reader.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM events WHERE account_id = ? AND session_id = ? AND seq >= ?)`,
+		t.acct, sessionID, afterReturned).Scan(&more); err != nil {
+		return nil, false, false, err
+	}
+
+	return out, more, hasEarlier, nil
+}
+
+func (t *tstore) sessionSnapshot(ctx context.Context, sessionID string) (*pb.Envelope, error) {
+	var raw []byte
+	err := t.reader.QueryRowContext(ctx, `SELECT envelope FROM session_snapshots WHERE account_id = ? AND session_id = ?`,
+		t.acct, sessionID).Scan(&raw)
+	if errors.Is(err, errNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return unmarshalEnv(raw), nil
 }
 
 // removeDevice deletes a device of the account and its logins, retaining

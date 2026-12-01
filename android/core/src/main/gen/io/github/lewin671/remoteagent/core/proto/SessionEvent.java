@@ -373,40 +373,40 @@ public  final class SessionEvent extends
 
   public static final int SESSION_LOAD_EARLIER_FIELD_NUMBER = 6;
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    */
   @java.lang.Override
   public boolean hasSessionLoadEarlier() {
     return eventCase_ == 6;
   }
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction getSessionLoadEarlier() {
+  public io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction getSessionLoadEarlier() {
     if (eventCase_ == 6) {
-       return (io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction) event_;
+       return (io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction) event_;
     }
-    return io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.getDefaultInstance();
+    return io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.getDefaultInstance();
   }
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction value) {
+  private void setSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction value) {
     value.getClass();  // minimal bytecode null check
     event_ = value;
     eventCase_ = 6;
   }
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction value) {
+  private void mergeSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction value) {
     value.getClass();  // minimal bytecode null check
     if (eventCase_ == 6 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction) event_)
+        event_ != io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction) event_)
           .mergeFrom(value).buildPartial();
     } else {
       event_ = value;
@@ -414,7 +414,7 @@ public  final class SessionEvent extends
     eventCase_ = 6;
   }
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    */
   private void clearSessionLoadEarlier() {
     if (eventCase_ == 6) {
@@ -1917,46 +1917,46 @@ public  final class SessionEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+     * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
      */
     @java.lang.Override
     public boolean hasSessionLoadEarlier() {
       return instance.hasSessionLoadEarlier();
     }
     /**
-     * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+     * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction getSessionLoadEarlier() {
+    public io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction getSessionLoadEarlier() {
       return instance.getSessionLoadEarlier();
     }
     /**
-     * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+     * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
      */
-    public Builder setSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction value) {
+    public Builder setSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction value) {
       copyOnWrite();
       instance.setSessionLoadEarlier(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+     * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
      */
     public Builder setSessionLoadEarlier(
-        io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.Builder builderForValue) {
+        io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.Builder builderForValue) {
       copyOnWrite();
       instance.setSessionLoadEarlier(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+     * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
      */
-    public Builder mergeSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction value) {
+    public Builder mergeSessionLoadEarlier(io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction value) {
       copyOnWrite();
       instance.mergeSessionLoadEarlier(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+     * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
      */
     public Builder clearSessionLoadEarlier() {
       copyOnWrite();
@@ -3043,7 +3043,7 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionSlotAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionOpenAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionQuestionStepAction.class,
-            io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.class,
+            io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemAction.class,

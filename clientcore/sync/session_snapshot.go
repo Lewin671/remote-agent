@@ -85,12 +85,16 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		out.RetryingCorruptCache = buf.retryingCorruptCache
 		out.Error = buf.errorReason
 		out.FetchError = buf.fetchErrorReason
-		out.PrefixLen = uint64(len(buf.prefix))
+		out.PrefixLen = buf.PrefixLen()
+		out.WindowStartSeq = buf.WindowStartSeq()
+		out.WindowEndSeq = buf.WindowEndSeq()
+		out.AnchorSeq = buf.AnchorSeq()
+		out.LoadingEarlier = buf.loadingEarlier
 		out.PendingCount = int32(len(buf.pending))
 		out.UnavailableCount = uint32(len(buf.unavailableSeqs))
 		out.EventRev = buf.rev
 
-		if len(buf.prefix) > 0 {
+		if buf.hasProjectedHistory() {
 			if buf.reducer == nil {
 				buf.rebuildReducer(agent)
 			}
@@ -98,7 +102,7 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 				buf.cachedSnap = buf.reducer.Snapshot()
 			}
 			if liveSnap != nil {
-				out.Projection = projection.CurrentActions(buf.cachedSnap, liveSnap, buf.prefix)
+				out.Projection = projection.CurrentActions(buf.cachedSnap, liveSnap, buf.events)
 			} else {
 				out.Projection = buf.cachedSnap
 			}
@@ -129,6 +133,17 @@ func (e *Engine) LookupSessionIfMissing(ctx *StepContext, sessionID string) {
 
 // RetrySessionHistory retries loading/catching up session events after an error or gap.
 func (e *Engine) RetrySessionHistory(ctx *StepContext, sessionID string) {
+	e.retryEvents(ctx, sessionID)
+}
+
+// LoadEarlierSessionHistory paginates upward before WindowStartSeq when anchored,
+// or retries event catch-up when unanchored / gapped.
+func (e *Engine) LoadEarlierSessionHistory(ctx *StepContext, sessionID string) {
+	b := e.buffers[sessionID]
+	if b != nil && b.WindowStartSeq() > 1 && b.errorReason.IsZero() && !b.retired {
+		e.startLoadEarlierEvents(ctx, sessionID)
+		return
+	}
 	e.retryEvents(ctx, sessionID)
 }
 

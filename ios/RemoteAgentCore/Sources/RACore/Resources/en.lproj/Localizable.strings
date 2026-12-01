@@ -1260,6 +1260,7 @@
 "session_ios_title_field" = "Title";
 "session_ios_your_message" = "Your message";
 "session_latest" = "Back to latest";
+"session_load_earlier_messages" = "Load earlier messages";
 "session_loading_earlier" = "Loading earlier history…";
 "session_max_effort" = "Up to %1$@";
 "session_mode_changed" = "Approval mode switched to %1$@";

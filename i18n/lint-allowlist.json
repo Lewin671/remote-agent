@@ -1390,7 +1390,7 @@
     "reason": "Developer contract exception; never rendered as a product message."
   },
   {
-    "path": "clientcore/domain/projection/helpers.go",
+    "path": "shared/sessionproj/helpers.go",
     "literal": "\\n…（remote-agent：内容过大，请在终端查看/回答）",
     "reason": "Relay wire marker suffix checked when classifying skeleton events; never emitted as UI copy."
   },

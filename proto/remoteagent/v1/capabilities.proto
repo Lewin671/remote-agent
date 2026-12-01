@@ -32,4 +32,6 @@ message MachineCapabilities {
   bool usage_stats = 20;
   // Per-machine CLI enable/disable configuration with revision conflict checks.
   bool cli_switches = 21;
+  // End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+  bool session_snapshots = 22;
 }

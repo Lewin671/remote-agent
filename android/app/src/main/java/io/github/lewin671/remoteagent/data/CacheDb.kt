@@ -83,6 +83,10 @@ interface CacheDao {
     suspend fun pageHigh(sid: String, after: Long, limit: Int): List<EventRow>
     @Query("SELECT * FROM events WHERE sessionId = :sid AND seq < 0 ORDER BY seq LIMIT :limit")
     suspend fun firstHigh(sid: String, limit: Int): List<EventRow>
+    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq >= 0 AND seq < :before ORDER BY seq DESC LIMIT :limit")
+    suspend fun beforeLow(sid: String, before: Long, limit: Int): List<EventRow>
+    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq < 0 AND seq < :before ORDER BY seq DESC LIMIT :limit")
+    suspend fun beforeHigh(sid: String, before: Long, limit: Int): List<EventRow>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(m: MachineRow)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(s: SessionRow)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun putIfAbsent(s: SessionRow)
@@ -105,6 +109,7 @@ interface CacheDao {
             if (total <= budget) break
             if (session.sessionId in open) continue
             deleteEvents(session.sessionId)
+            deleteBlob("snapshot:${session.sessionId}")
             total -= session.bytes
             evicted = true
         }
@@ -117,6 +122,7 @@ interface CacheDao {
     suspend fun removeMachine(id: String) {
         for (sid in sessionsOf(id)) {
             deleteEvents(sid)
+            deleteBlob("snapshot:$sid")
             deleteSession(sid)
         }
         deleteMachine(id)
@@ -129,6 +135,7 @@ interface CacheDao {
     @Transaction
     suspend fun removeSession(id: String) {
         deleteEvents(id)
+        deleteBlob("snapshot:$id")
         deleteSession(id)
     }
 }
@@ -272,6 +279,25 @@ class RoomCache(
         }
         rows.map { StoredEvent.parseFrom(it.data) }
     }
+    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<StoredEvent> = lock.withLock {
+        if (java.lang.Long.compareUnsigned(beforeSeq, 1L) <= 0 || limit <= 0) return@withLock emptyList()
+        val rows = if (beforeSeq > 0L) {
+            dao.beforeLow(sessionId, beforeSeq, limit)
+        } else {
+            val high = dao.beforeHigh(sessionId, beforeSeq, limit)
+            if (high.size < limit) high + dao.newestLow(sessionId, limit - high.size) else high
+        }
+        var expected = beforeSeq - 1L
+        val out = ArrayList<StoredEvent>(rows.size)
+        for (row in rows) {
+            if (row.seq != expected) break
+            out.add(StoredEvent.parseFrom(row.data))
+            if (expected == 1L) break
+            expected -= 1L
+        }
+        out.reverse()
+        out
+    }
     override suspend fun putMachine(m: Machine) = dao.put(MachineRow(m.id, m.toByteArray()))
     override suspend fun putSession(s: RemoteSession) = dao.put(SessionRow(s.sessionId, s.machineId, s.toByteArray()))
     override suspend fun putEvents(sessionId: String, events: List<StoredEvent>) = lock.withLock {
@@ -281,7 +307,17 @@ class RoomCache(
         }
         Unit
     }
-    override suspend fun dropEvents(sessionId: String) = lock.withLock { dao.deleteEvents(sessionId) }
+    override suspend fun dropEvents(sessionId: String) = lock.withLock {
+        dao.deleteEvents(sessionId)
+        dao.deleteBlob("snapshot:$sessionId")
+    }
+    override suspend fun dropMachineEventCaches(machineId: String) = lock.withLock {
+        for (sid in dao.sessionsOf(machineId)) {
+            dao.deleteEvents(sid)
+            dao.deleteBlob("snapshot:$sid")
+            access.remove(sid)
+        }
+    }
     override suspend fun removeMachine(id: String) = lock.withLock {
         val sessions = dao.sessionsOf(id)
         dao.removeMachine(id)

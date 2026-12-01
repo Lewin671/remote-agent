@@ -1640,6 +1640,693 @@ public struct PBLiveSnapshot: Sendable {
   fileprivate var _session: PBSession? = nil
 }
 
+/// SessionHistorySnapshot is the content of a SESSION_SNAPSHOT envelope: the
+/// complete canonical Reducer fold state at through_seq, sealed with the
+/// session key so folding (through_seq+1 .. N] reproduces folding 1..N.
+public struct PBSessionHistorySnapshot: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var throughSeq: UInt64 {
+    get {return _storage._throughSeq}
+    set {_uniqueStorage()._throughSeq = newValue}
+  }
+
+  /// Tool lifecycle & cross-K completion state.
+  public var runningTools: [PBSnapshotRunningTool] {
+    get {return _storage._runningTools}
+    set {_uniqueStorage()._runningTools = newValue}
+  }
+
+  public var unfinishedByID: [PBSnapshotRunningTool] {
+    get {return _storage._unfinishedByID}
+    set {_uniqueStorage()._unfinishedByID = newValue}
+  }
+
+  public var backgroundTools: [PBSnapshotBackgroundTool] {
+    get {return _storage._backgroundTools}
+    set {_uniqueStorage()._backgroundTools = newValue}
+  }
+
+  public var completedAt: Dictionary<UInt64,UInt64> {
+    get {return _storage._completedAt}
+    set {_uniqueStorage()._completedAt = newValue}
+  }
+
+  public var unfinishedSeqs: [UInt64] {
+    get {return _storage._unfinishedSeqs}
+    set {_uniqueStorage()._unfinishedSeqs = newValue}
+  }
+
+  public var noResultSeqs: [UInt64] {
+    get {return _storage._noResultSeqs}
+    set {_uniqueStorage()._noResultSeqs = newValue}
+  }
+
+  /// Approval state & cross-K digest matching index.
+  public var pendingApprovals: [PBSnapshotPendingApproval] {
+    get {return _storage._pendingApprovals}
+    set {_uniqueStorage()._pendingApprovals = newValue}
+  }
+
+  public var resolvedApprovals: Dictionary<String,PBSnapshotResolvedApproval> {
+    get {return _storage._resolvedApprovals}
+    set {_uniqueStorage()._resolvedApprovals = newValue}
+  }
+
+  public var approvalReqsByDigest: [PBSnapshotApprovalDigestEntry] {
+    get {return _storage._approvalReqsByDigest}
+    set {_uniqueStorage()._approvalReqsByDigest = newValue}
+  }
+
+  public var toolCallsByDigest: [PBSnapshotToolDigestEntry] {
+    get {return _storage._toolCallsByDigest}
+    set {_uniqueStorage()._toolCallsByDigest = newValue}
+  }
+
+  /// Question state.
+  public var pendingQuestions: [PBSnapshotPendingQuestion] {
+    get {return _storage._pendingQuestions}
+    set {_uniqueStorage()._pendingQuestions = newValue}
+  }
+
+  public var answeredQuestions: Dictionary<String,PBSnapshotAnsweredQuestion> {
+    get {return _storage._answeredQuestions}
+    set {_uniqueStorage()._answeredQuestions = newValue}
+  }
+
+  /// Plan fallback state.
+  public var activePlan: PBPlanProposed {
+    get {return _storage._activePlan ?? PBPlanProposed()}
+    set {_uniqueStorage()._activePlan = newValue}
+  }
+  /// Returns true if `activePlan` has been explicitly set.
+  public var hasActivePlan: Bool {return _storage._activePlan != nil}
+  /// Clears the value of `activePlan`. Subsequent reads from it will return its default value.
+  public mutating func clearActivePlan() {_uniqueStorage()._activePlan = nil}
+
+  public var activePlanSeq: UInt64 {
+    get {return _storage._activePlanSeq}
+    set {_uniqueStorage()._activePlanSeq = newValue}
+  }
+
+  public var activePlanMarkdown: String {
+    get {return _storage._activePlanMarkdown}
+    set {_uniqueStorage()._activePlanMarkdown = newValue}
+  }
+
+  public var plansBySeq: Dictionary<UInt64,String> {
+    get {return _storage._plansBySeq}
+    set {_uniqueStorage()._plansBySeq = newValue}
+  }
+
+  /// Turn & session baseline at through_seq.
+  public var running: Bool {
+    get {return _storage._running}
+    set {_uniqueStorage()._running = newValue}
+  }
+
+  public var runningSeq: UInt64 {
+    get {return _storage._runningSeq}
+    set {_uniqueStorage()._runningSeq = newValue}
+  }
+
+  public var scheduledClosed: Bool {
+    get {return _storage._scheduledClosed}
+    set {_uniqueStorage()._scheduledClosed = newValue}
+  }
+
+  public var idleClosed: Bool {
+    get {return _storage._idleClosed}
+    set {_uniqueStorage()._idleClosed = newValue}
+  }
+
+  public var modeKnown: PBApprovalMode {
+    get {return _storage._modeKnown}
+    set {_uniqueStorage()._modeKnown = newValue}
+  }
+
+  public var modeRaw: String {
+    get {return _storage._modeRaw}
+    set {_uniqueStorage()._modeRaw = newValue}
+  }
+
+  public var model: String {
+    get {return _storage._model}
+    set {_uniqueStorage()._model = newValue}
+  }
+
+  public var hasExpected_p: Bool {
+    get {return _storage._hasExpected_p}
+    set {_uniqueStorage()._hasExpected_p = newValue}
+  }
+
+  public var expectedModel: String {
+    get {return _storage._expectedModel}
+    set {_uniqueStorage()._expectedModel = newValue}
+  }
+
+  public var expectedEffort: String {
+    get {return _storage._expectedEffort}
+    set {_uniqueStorage()._expectedEffort = newValue}
+  }
+
+  public var planned: Bool {
+    get {return _storage._planned}
+    set {_uniqueStorage()._planned = newValue}
+  }
+
+  /// Token & compaction baseline at through_seq.
+  public var latestUsage: PBTokenUsage {
+    get {return _storage._latestUsage ?? PBTokenUsage()}
+    set {_uniqueStorage()._latestUsage = newValue}
+  }
+  /// Returns true if `latestUsage` has been explicitly set.
+  public var hasLatestUsage: Bool {return _storage._latestUsage != nil}
+  /// Clears the value of `latestUsage`. Subsequent reads from it will return its default value.
+  public mutating func clearLatestUsage() {_uniqueStorage()._latestUsage = nil}
+
+  public var prevInputTokens: Int64 {
+    get {return _storage._prevInputTokens}
+    set {_uniqueStorage()._prevInputTokens = newValue}
+  }
+
+  public var prevOutputTokens: Int64 {
+    get {return _storage._prevOutputTokens}
+    set {_uniqueStorage()._prevOutputTokens = newValue}
+  }
+
+  public var hasTurnTokenBase_p: Bool {
+    get {return _storage._hasTurnTokenBase_p}
+    set {_uniqueStorage()._hasTurnTokenBase_p = newValue}
+  }
+
+  public var turnStartInputTokens: Int64 {
+    get {return _storage._turnStartInputTokens}
+    set {_uniqueStorage()._turnStartInputTokens = newValue}
+  }
+
+  public var turnStartOutputTokens: Int64 {
+    get {return _storage._turnStartOutputTokens}
+    set {_uniqueStorage()._turnStartOutputTokens = newValue}
+  }
+
+  public var turnTokens: Dictionary<UInt64,Int64> {
+    get {return _storage._turnTokens}
+    set {_uniqueStorage()._turnTokens = newValue}
+  }
+
+  public var hasCompacting_p: Bool {
+    get {return _storage._hasCompacting_p}
+    set {_uniqueStorage()._hasCompacting_p = newValue}
+  }
+
+  public var compactingSeq: UInt64 {
+    get {return _storage._compactingSeq}
+    set {_uniqueStorage()._compactingSeq = newValue}
+  }
+
+  public var compactions: [PBSnapshotCompaction] {
+    get {return _storage._compactions}
+    set {_uniqueStorage()._compactions = newValue}
+  }
+
+  /// Input attribution & terminal/failed input state.
+  public var submitted: Int32 {
+    get {return _storage._submitted}
+    set {_uniqueStorage()._submitted = newValue}
+  }
+
+  public var hasUnclaimed_p: Bool {
+    get {return _storage._hasUnclaimed_p}
+    set {_uniqueStorage()._hasUnclaimed_p = newValue}
+  }
+
+  public var unclaimedSeq: UInt64 {
+    get {return _storage._unclaimedSeq}
+    set {_uniqueStorage()._unclaimedSeq = newValue}
+  }
+
+  public var typedLocallySeqs: [UInt64] {
+    get {return _storage._typedLocallySeqs}
+    set {_uniqueStorage()._typedLocallySeqs = newValue}
+  }
+
+  public var queuedAt: Dictionary<String,UInt64> {
+    get {return _storage._queuedAt}
+    set {_uniqueStorage()._queuedAt = newValue}
+  }
+
+  public var inputs: [PBSnapshotInputRecord] {
+    get {return _storage._inputs}
+    set {_uniqueStorage()._inputs = newValue}
+  }
+
+  public var unsent: [PBSnapshotUnsentInput] {
+    get {return _storage._unsent}
+    set {_uniqueStorage()._unsent = newValue}
+  }
+
+  /// Terminal overrides & session header/tray helpers.
+  public var terminalChanges: [PBSnapshotTerminalChangeEntry] {
+    get {return _storage._terminalChanges}
+    set {_uniqueStorage()._terminalChanges = newValue}
+  }
+
+  public var forkedSourceTitles: Dictionary<String,String> {
+    get {return _storage._forkedSourceTitles}
+    set {_uniqueStorage()._forkedSourceTitles = newValue}
+  }
+
+  public var seenUserMessage: Bool {
+    get {return _storage._seenUserMessage}
+    set {_uniqueStorage()._seenUserMessage = newValue}
+  }
+
+  public var compactingBeforeTokens: Int64 {
+    get {return _storage._compactingBeforeTokens ?? 0}
+    set {_uniqueStorage()._compactingBeforeTokens = newValue}
+  }
+  /// Returns true if `compactingBeforeTokens` has been explicitly set.
+  public var hasCompactingBeforeTokens: Bool {return _storage._compactingBeforeTokens != nil}
+  /// Clears the value of `compactingBeforeTokens`. Subsequent reads from it will return its default value.
+  public mutating func clearCompactingBeforeTokens() {_uniqueStorage()._compactingBeforeTokens = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+public struct PBSnapshotRunningTool: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var title: String = String()
+
+  public var callID: String = String()
+
+  public var sinceMs: Int64 = 0
+
+  public var kind: PBToolKind = .unspecified
+
+  public var itemType: String = String()
+
+  public var seq: UInt64 = 0
+
+  public var input: String = String()
+
+  public var inputDigest: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotBackgroundTool: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var tool: PBSnapshotRunningTool {
+    get {return _tool ?? PBSnapshotRunningTool()}
+    set {_tool = newValue}
+  }
+  /// Returns true if `tool` has been explicitly set.
+  public var hasTool: Bool {return self._tool != nil}
+  /// Clears the value of `tool`. Subsequent reads from it will return its default value.
+  public mutating func clearTool() {self._tool = nil}
+
+  public var returned: Bool = false
+
+  public var background: PBToolBackground = .unspecified
+
+  public var backgroundID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _tool: PBSnapshotRunningTool? = nil
+}
+
+public struct PBSnapshotPendingApproval: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var approvalID: String = String()
+
+  public var request: PBApprovalRequested {
+    get {return _request ?? PBApprovalRequested()}
+    set {_request = newValue}
+  }
+  /// Returns true if `request` has been explicitly set.
+  public var hasRequest: Bool {return self._request != nil}
+  /// Clears the value of `request`. Subsequent reads from it will return its default value.
+  public mutating func clearRequest() {self._request = nil}
+
+  public var seq: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _request: PBApprovalRequested? = nil
+}
+
+public struct PBSnapshotResolvedApproval: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var decision: PBApprovalDecision = .unspecified
+
+  public var message: String = String()
+
+  public var origin: PBOrigin {
+    get {return _origin ?? PBOrigin()}
+    set {_origin = newValue}
+  }
+  /// Returns true if `origin` has been explicitly set.
+  public var hasOrigin: Bool {return self._origin != nil}
+  /// Clears the value of `origin`. Subsequent reads from it will return its default value.
+  public mutating func clearOrigin() {self._origin = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _origin: PBOrigin? = nil
+}
+
+public struct PBSnapshotApprovalReqRecord: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var seq: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotApprovalDigestEntry: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var digest: String = String()
+
+  public var records: [PBSnapshotApprovalReqRecord] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotToolDigestEntry: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var digest: String = String()
+
+  public var seqs: [UInt64] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotPendingQuestion: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var questionID: String = String()
+
+  public var request: PBQuestionAsked {
+    get {return _request ?? PBQuestionAsked()}
+    set {_request = newValue}
+  }
+  /// Returns true if `request` has been explicitly set.
+  public var hasRequest: Bool {return self._request != nil}
+  /// Clears the value of `request`. Subsequent reads from it will return its default value.
+  public mutating func clearRequest() {self._request = nil}
+
+  public var seq: UInt64 = 0
+
+  public var askedAtMs: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _request: PBQuestionAsked? = nil
+}
+
+public struct PBSnapshotAnsweredQuestion: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var answers: [String] = []
+
+  public var origin: PBOrigin {
+    get {return _origin ?? PBOrigin()}
+    set {_origin = newValue}
+  }
+  /// Returns true if `origin` has been explicitly set.
+  public var hasOrigin: Bool {return self._origin != nil}
+  /// Clears the value of `origin`. Subsequent reads from it will return its default value.
+  public mutating func clearOrigin() {self._origin = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _origin: PBOrigin? = nil
+}
+
+public struct PBSnapshotCompaction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var seq: UInt64 = 0
+
+  public var beforePercent: Int32 {
+    get {return _beforePercent ?? 0}
+    set {_beforePercent = newValue}
+  }
+  /// Returns true if `beforePercent` has been explicitly set.
+  public var hasBeforePercent: Bool {return self._beforePercent != nil}
+  /// Clears the value of `beforePercent`. Subsequent reads from it will return its default value.
+  public mutating func clearBeforePercent() {self._beforePercent = nil}
+
+  public var afterPercent: Int32 {
+    get {return _afterPercent ?? 0}
+    set {_afterPercent = newValue}
+  }
+  /// Returns true if `afterPercent` has been explicitly set.
+  public var hasAfterPercent: Bool {return self._afterPercent != nil}
+  /// Clears the value of `afterPercent`. Subsequent reads from it will return its default value.
+  public mutating func clearAfterPercent() {self._afterPercent = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _beforePercent: Int32? = nil
+  fileprivate var _afterPercent: Int32? = nil
+}
+
+public struct PBSnapshotAcceptedInput: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var text: String = String()
+
+  public var imageIds: [String] = []
+
+  public var origin: PBOrigin {
+    get {return _origin ?? PBOrigin()}
+    set {_origin = newValue}
+  }
+  /// Returns true if `origin` has been explicitly set.
+  public var hasOrigin: Bool {return self._origin != nil}
+  /// Clears the value of `origin`. Subsequent reads from it will return its default value.
+  public mutating func clearOrigin() {self._origin = nil}
+
+  public var stage: PBInputStage = .unspecified
+
+  public var files: [PBSentFile] = []
+
+  public var timeMs: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _origin: PBOrigin? = nil
+}
+
+public struct PBSnapshotInputRecord: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var requestID: String {
+    get {return _storage._requestID}
+    set {_uniqueStorage()._requestID = newValue}
+  }
+
+  public var status: PBInputStatus {
+    get {return _storage._status}
+    set {_uniqueStorage()._status = newValue}
+  }
+
+  public var lastSeq: UInt64 {
+    get {return _storage._lastSeq}
+    set {_uniqueStorage()._lastSeq = newValue}
+  }
+
+  public var detail: PBInputState {
+    get {return _storage._detail ?? PBInputState()}
+    set {_uniqueStorage()._detail = newValue}
+  }
+  /// Returns true if `detail` has been explicitly set.
+  public var hasDetail: Bool {return _storage._detail != nil}
+  /// Clears the value of `detail`. Subsequent reads from it will return its default value.
+  public mutating func clearDetail() {_uniqueStorage()._detail = nil}
+
+  public var accepted: PBSnapshotAcceptedInput {
+    get {return _storage._accepted ?? PBSnapshotAcceptedInput()}
+    set {_uniqueStorage()._accepted = newValue}
+  }
+  /// Returns true if `accepted` has been explicitly set.
+  public var hasAccepted: Bool {return _storage._accepted != nil}
+  /// Clears the value of `accepted`. Subsequent reads from it will return its default value.
+  public mutating func clearAccepted() {_uniqueStorage()._accepted = nil}
+
+  public var failureReason: String {
+    get {return _storage._failureReason ?? String()}
+    set {_uniqueStorage()._failureReason = newValue}
+  }
+  /// Returns true if `failureReason` has been explicitly set.
+  public var hasFailureReason: Bool {return _storage._failureReason != nil}
+  /// Clears the value of `failureReason`. Subsequent reads from it will return its default value.
+  public mutating func clearFailureReason() {_uniqueStorage()._failureReason = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+public struct PBSnapshotUnsentInput: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var requestID: String = String()
+
+  public var seq: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotTerminalModeChange: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var mode: PBApprovalMode = .unspecified
+
+  public var rawMode: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotTerminalModelChange: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var model: String = String()
+
+  public var effort: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSnapshotTerminalChange: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var kind: PBSnapshotTerminalChange.OneOf_Kind? = nil
+
+  public var mode: PBSnapshotTerminalModeChange {
+    get {
+      if case .mode(let v)? = kind {return v}
+      return PBSnapshotTerminalModeChange()
+    }
+    set {kind = .mode(newValue)}
+  }
+
+  public var model: PBSnapshotTerminalModelChange {
+    get {
+      if case .model(let v)? = kind {return v}
+      return PBSnapshotTerminalModelChange()
+    }
+    set {kind = .model(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum OneOf_Kind: Equatable, Sendable {
+    case mode(PBSnapshotTerminalModeChange)
+    case model(PBSnapshotTerminalModelChange)
+
+  }
+
+  public init() {}
+}
+
+public struct PBSnapshotTerminalChangeEntry: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var seq: UInt64 = 0
+
+  public var changes: [PBSnapshotTerminalChange] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate let _protobuf_package = "remoteagent.v1"
@@ -4297,6 +4984,1232 @@ extension PBLiveSnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
     if lhs.planScreenHash != rhs.planScreenHash {return false}
     if lhs.planScreen != rhs.planScreen {return false}
     if lhs.running != rhs.running {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSessionHistorySnapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionHistorySnapshot"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}through_seq\0\u{3}running_tools\0\u{3}unfinished_by_id\0\u{3}background_tools\0\u{3}completed_at\0\u{3}unfinished_seqs\0\u{3}no_result_seqs\0\u{3}pending_approvals\0\u{3}resolved_approvals\0\u{3}approval_reqs_by_digest\0\u{3}tool_calls_by_digest\0\u{3}pending_questions\0\u{3}answered_questions\0\u{3}active_plan\0\u{3}active_plan_seq\0\u{3}active_plan_markdown\0\u{3}plans_by_seq\0\u{1}running\0\u{3}running_seq\0\u{3}scheduled_closed\0\u{3}idle_closed\0\u{3}mode_known\0\u{3}mode_raw\0\u{1}model\0\u{3}has_expected\0\u{3}expected_model\0\u{3}expected_effort\0\u{1}planned\0\u{3}latest_usage\0\u{3}prev_input_tokens\0\u{3}prev_output_tokens\0\u{3}has_turn_token_base\0\u{3}turn_start_input_tokens\0\u{3}turn_start_output_tokens\0\u{3}turn_tokens\0\u{3}has_compacting\0\u{3}compacting_seq\0\u{1}compactions\0\u{1}submitted\0\u{3}has_unclaimed\0\u{3}unclaimed_seq\0\u{3}typed_locally_seqs\0\u{3}queued_at\0\u{1}inputs\0\u{1}unsent\0\u{3}terminal_changes\0\u{3}forked_source_titles\0\u{3}seen_user_message\0\u{3}compacting_before_tokens\0")
+
+  fileprivate class _StorageClass {
+    var _throughSeq: UInt64 = 0
+    var _runningTools: [PBSnapshotRunningTool] = []
+    var _unfinishedByID: [PBSnapshotRunningTool] = []
+    var _backgroundTools: [PBSnapshotBackgroundTool] = []
+    var _completedAt: Dictionary<UInt64,UInt64> = [:]
+    var _unfinishedSeqs: [UInt64] = []
+    var _noResultSeqs: [UInt64] = []
+    var _pendingApprovals: [PBSnapshotPendingApproval] = []
+    var _resolvedApprovals: Dictionary<String,PBSnapshotResolvedApproval> = [:]
+    var _approvalReqsByDigest: [PBSnapshotApprovalDigestEntry] = []
+    var _toolCallsByDigest: [PBSnapshotToolDigestEntry] = []
+    var _pendingQuestions: [PBSnapshotPendingQuestion] = []
+    var _answeredQuestions: Dictionary<String,PBSnapshotAnsweredQuestion> = [:]
+    var _activePlan: PBPlanProposed? = nil
+    var _activePlanSeq: UInt64 = 0
+    var _activePlanMarkdown: String = String()
+    var _plansBySeq: Dictionary<UInt64,String> = [:]
+    var _running: Bool = false
+    var _runningSeq: UInt64 = 0
+    var _scheduledClosed: Bool = false
+    var _idleClosed: Bool = false
+    var _modeKnown: PBApprovalMode = .unspecified
+    var _modeRaw: String = String()
+    var _model: String = String()
+    var _hasExpected_p: Bool = false
+    var _expectedModel: String = String()
+    var _expectedEffort: String = String()
+    var _planned: Bool = false
+    var _latestUsage: PBTokenUsage? = nil
+    var _prevInputTokens: Int64 = 0
+    var _prevOutputTokens: Int64 = 0
+    var _hasTurnTokenBase_p: Bool = false
+    var _turnStartInputTokens: Int64 = 0
+    var _turnStartOutputTokens: Int64 = 0
+    var _turnTokens: Dictionary<UInt64,Int64> = [:]
+    var _hasCompacting_p: Bool = false
+    var _compactingSeq: UInt64 = 0
+    var _compactions: [PBSnapshotCompaction] = []
+    var _submitted: Int32 = 0
+    var _hasUnclaimed_p: Bool = false
+    var _unclaimedSeq: UInt64 = 0
+    var _typedLocallySeqs: [UInt64] = []
+    var _queuedAt: Dictionary<String,UInt64> = [:]
+    var _inputs: [PBSnapshotInputRecord] = []
+    var _unsent: [PBSnapshotUnsentInput] = []
+    var _terminalChanges: [PBSnapshotTerminalChangeEntry] = []
+    var _forkedSourceTitles: Dictionary<String,String> = [:]
+    var _seenUserMessage: Bool = false
+    var _compactingBeforeTokens: Int64? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _throughSeq = source._throughSeq
+      _runningTools = source._runningTools
+      _unfinishedByID = source._unfinishedByID
+      _backgroundTools = source._backgroundTools
+      _completedAt = source._completedAt
+      _unfinishedSeqs = source._unfinishedSeqs
+      _noResultSeqs = source._noResultSeqs
+      _pendingApprovals = source._pendingApprovals
+      _resolvedApprovals = source._resolvedApprovals
+      _approvalReqsByDigest = source._approvalReqsByDigest
+      _toolCallsByDigest = source._toolCallsByDigest
+      _pendingQuestions = source._pendingQuestions
+      _answeredQuestions = source._answeredQuestions
+      _activePlan = source._activePlan
+      _activePlanSeq = source._activePlanSeq
+      _activePlanMarkdown = source._activePlanMarkdown
+      _plansBySeq = source._plansBySeq
+      _running = source._running
+      _runningSeq = source._runningSeq
+      _scheduledClosed = source._scheduledClosed
+      _idleClosed = source._idleClosed
+      _modeKnown = source._modeKnown
+      _modeRaw = source._modeRaw
+      _model = source._model
+      _hasExpected_p = source._hasExpected_p
+      _expectedModel = source._expectedModel
+      _expectedEffort = source._expectedEffort
+      _planned = source._planned
+      _latestUsage = source._latestUsage
+      _prevInputTokens = source._prevInputTokens
+      _prevOutputTokens = source._prevOutputTokens
+      _hasTurnTokenBase_p = source._hasTurnTokenBase_p
+      _turnStartInputTokens = source._turnStartInputTokens
+      _turnStartOutputTokens = source._turnStartOutputTokens
+      _turnTokens = source._turnTokens
+      _hasCompacting_p = source._hasCompacting_p
+      _compactingSeq = source._compactingSeq
+      _compactions = source._compactions
+      _submitted = source._submitted
+      _hasUnclaimed_p = source._hasUnclaimed_p
+      _unclaimedSeq = source._unclaimedSeq
+      _typedLocallySeqs = source._typedLocallySeqs
+      _queuedAt = source._queuedAt
+      _inputs = source._inputs
+      _unsent = source._unsent
+      _terminalChanges = source._terminalChanges
+      _forkedSourceTitles = source._forkedSourceTitles
+      _seenUserMessage = source._seenUserMessage
+      _compactingBeforeTokens = source._compactingBeforeTokens
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._throughSeq) }()
+        case 2: try { try decoder.decodeRepeatedMessageField(value: &_storage._runningTools) }()
+        case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._unfinishedByID) }()
+        case 4: try { try decoder.decodeRepeatedMessageField(value: &_storage._backgroundTools) }()
+        case 5: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufUInt64,SwiftProtobuf.ProtobufUInt64>.self, value: &_storage._completedAt) }()
+        case 6: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._unfinishedSeqs) }()
+        case 7: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._noResultSeqs) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._pendingApprovals) }()
+        case 9: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMessageMap<SwiftProtobuf.ProtobufString,PBSnapshotResolvedApproval>.self, value: &_storage._resolvedApprovals) }()
+        case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._approvalReqsByDigest) }()
+        case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._toolCallsByDigest) }()
+        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._pendingQuestions) }()
+        case 13: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMessageMap<SwiftProtobuf.ProtobufString,PBSnapshotAnsweredQuestion>.self, value: &_storage._answeredQuestions) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._activePlan) }()
+        case 15: try { try decoder.decodeSingularUInt64Field(value: &_storage._activePlanSeq) }()
+        case 16: try { try decoder.decodeSingularStringField(value: &_storage._activePlanMarkdown) }()
+        case 17: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufUInt64,SwiftProtobuf.ProtobufString>.self, value: &_storage._plansBySeq) }()
+        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._running) }()
+        case 19: try { try decoder.decodeSingularUInt64Field(value: &_storage._runningSeq) }()
+        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._scheduledClosed) }()
+        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._idleClosed) }()
+        case 22: try { try decoder.decodeSingularEnumField(value: &_storage._modeKnown) }()
+        case 23: try { try decoder.decodeSingularStringField(value: &_storage._modeRaw) }()
+        case 24: try { try decoder.decodeSingularStringField(value: &_storage._model) }()
+        case 25: try { try decoder.decodeSingularBoolField(value: &_storage._hasExpected_p) }()
+        case 26: try { try decoder.decodeSingularStringField(value: &_storage._expectedModel) }()
+        case 27: try { try decoder.decodeSingularStringField(value: &_storage._expectedEffort) }()
+        case 28: try { try decoder.decodeSingularBoolField(value: &_storage._planned) }()
+        case 29: try { try decoder.decodeSingularMessageField(value: &_storage._latestUsage) }()
+        case 30: try { try decoder.decodeSingularInt64Field(value: &_storage._prevInputTokens) }()
+        case 31: try { try decoder.decodeSingularInt64Field(value: &_storage._prevOutputTokens) }()
+        case 32: try { try decoder.decodeSingularBoolField(value: &_storage._hasTurnTokenBase_p) }()
+        case 33: try { try decoder.decodeSingularInt64Field(value: &_storage._turnStartInputTokens) }()
+        case 34: try { try decoder.decodeSingularInt64Field(value: &_storage._turnStartOutputTokens) }()
+        case 35: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufUInt64,SwiftProtobuf.ProtobufInt64>.self, value: &_storage._turnTokens) }()
+        case 36: try { try decoder.decodeSingularBoolField(value: &_storage._hasCompacting_p) }()
+        case 37: try { try decoder.decodeSingularUInt64Field(value: &_storage._compactingSeq) }()
+        case 38: try { try decoder.decodeRepeatedMessageField(value: &_storage._compactions) }()
+        case 39: try { try decoder.decodeSingularInt32Field(value: &_storage._submitted) }()
+        case 40: try { try decoder.decodeSingularBoolField(value: &_storage._hasUnclaimed_p) }()
+        case 41: try { try decoder.decodeSingularUInt64Field(value: &_storage._unclaimedSeq) }()
+        case 42: try { try decoder.decodeRepeatedUInt64Field(value: &_storage._typedLocallySeqs) }()
+        case 43: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufUInt64>.self, value: &_storage._queuedAt) }()
+        case 44: try { try decoder.decodeRepeatedMessageField(value: &_storage._inputs) }()
+        case 45: try { try decoder.decodeRepeatedMessageField(value: &_storage._unsent) }()
+        case 46: try { try decoder.decodeRepeatedMessageField(value: &_storage._terminalChanges) }()
+        case 47: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &_storage._forkedSourceTitles) }()
+        case 48: try { try decoder.decodeSingularBoolField(value: &_storage._seenUserMessage) }()
+        case 49: try { try decoder.decodeSingularInt64Field(value: &_storage._compactingBeforeTokens) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._throughSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._throughSeq, fieldNumber: 1)
+      }
+      if !_storage._runningTools.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._runningTools, fieldNumber: 2)
+      }
+      if !_storage._unfinishedByID.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._unfinishedByID, fieldNumber: 3)
+      }
+      if !_storage._backgroundTools.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._backgroundTools, fieldNumber: 4)
+      }
+      if !_storage._completedAt.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufUInt64,SwiftProtobuf.ProtobufUInt64>.self, value: _storage._completedAt, fieldNumber: 5)
+      }
+      if !_storage._unfinishedSeqs.isEmpty {
+        try visitor.visitPackedUInt64Field(value: _storage._unfinishedSeqs, fieldNumber: 6)
+      }
+      if !_storage._noResultSeqs.isEmpty {
+        try visitor.visitPackedUInt64Field(value: _storage._noResultSeqs, fieldNumber: 7)
+      }
+      if !_storage._pendingApprovals.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._pendingApprovals, fieldNumber: 8)
+      }
+      if !_storage._resolvedApprovals.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMessageMap<SwiftProtobuf.ProtobufString,PBSnapshotResolvedApproval>.self, value: _storage._resolvedApprovals, fieldNumber: 9)
+      }
+      if !_storage._approvalReqsByDigest.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._approvalReqsByDigest, fieldNumber: 10)
+      }
+      if !_storage._toolCallsByDigest.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._toolCallsByDigest, fieldNumber: 11)
+      }
+      if !_storage._pendingQuestions.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._pendingQuestions, fieldNumber: 12)
+      }
+      if !_storage._answeredQuestions.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMessageMap<SwiftProtobuf.ProtobufString,PBSnapshotAnsweredQuestion>.self, value: _storage._answeredQuestions, fieldNumber: 13)
+      }
+      try { if let v = _storage._activePlan {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      if _storage._activePlanSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._activePlanSeq, fieldNumber: 15)
+      }
+      if !_storage._activePlanMarkdown.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._activePlanMarkdown, fieldNumber: 16)
+      }
+      if !_storage._plansBySeq.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufUInt64,SwiftProtobuf.ProtobufString>.self, value: _storage._plansBySeq, fieldNumber: 17)
+      }
+      if _storage._running != false {
+        try visitor.visitSingularBoolField(value: _storage._running, fieldNumber: 18)
+      }
+      if _storage._runningSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._runningSeq, fieldNumber: 19)
+      }
+      if _storage._scheduledClosed != false {
+        try visitor.visitSingularBoolField(value: _storage._scheduledClosed, fieldNumber: 20)
+      }
+      if _storage._idleClosed != false {
+        try visitor.visitSingularBoolField(value: _storage._idleClosed, fieldNumber: 21)
+      }
+      if _storage._modeKnown != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._modeKnown, fieldNumber: 22)
+      }
+      if !_storage._modeRaw.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._modeRaw, fieldNumber: 23)
+      }
+      if !_storage._model.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._model, fieldNumber: 24)
+      }
+      if _storage._hasExpected_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasExpected_p, fieldNumber: 25)
+      }
+      if !_storage._expectedModel.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._expectedModel, fieldNumber: 26)
+      }
+      if !_storage._expectedEffort.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._expectedEffort, fieldNumber: 27)
+      }
+      if _storage._planned != false {
+        try visitor.visitSingularBoolField(value: _storage._planned, fieldNumber: 28)
+      }
+      try { if let v = _storage._latestUsage {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+      } }()
+      if _storage._prevInputTokens != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._prevInputTokens, fieldNumber: 30)
+      }
+      if _storage._prevOutputTokens != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._prevOutputTokens, fieldNumber: 31)
+      }
+      if _storage._hasTurnTokenBase_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasTurnTokenBase_p, fieldNumber: 32)
+      }
+      if _storage._turnStartInputTokens != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._turnStartInputTokens, fieldNumber: 33)
+      }
+      if _storage._turnStartOutputTokens != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._turnStartOutputTokens, fieldNumber: 34)
+      }
+      if !_storage._turnTokens.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufUInt64,SwiftProtobuf.ProtobufInt64>.self, value: _storage._turnTokens, fieldNumber: 35)
+      }
+      if _storage._hasCompacting_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasCompacting_p, fieldNumber: 36)
+      }
+      if _storage._compactingSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._compactingSeq, fieldNumber: 37)
+      }
+      if !_storage._compactions.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._compactions, fieldNumber: 38)
+      }
+      if _storage._submitted != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._submitted, fieldNumber: 39)
+      }
+      if _storage._hasUnclaimed_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasUnclaimed_p, fieldNumber: 40)
+      }
+      if _storage._unclaimedSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._unclaimedSeq, fieldNumber: 41)
+      }
+      if !_storage._typedLocallySeqs.isEmpty {
+        try visitor.visitPackedUInt64Field(value: _storage._typedLocallySeqs, fieldNumber: 42)
+      }
+      if !_storage._queuedAt.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufUInt64>.self, value: _storage._queuedAt, fieldNumber: 43)
+      }
+      if !_storage._inputs.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._inputs, fieldNumber: 44)
+      }
+      if !_storage._unsent.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._unsent, fieldNumber: 45)
+      }
+      if !_storage._terminalChanges.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._terminalChanges, fieldNumber: 46)
+      }
+      if !_storage._forkedSourceTitles.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: _storage._forkedSourceTitles, fieldNumber: 47)
+      }
+      if _storage._seenUserMessage != false {
+        try visitor.visitSingularBoolField(value: _storage._seenUserMessage, fieldNumber: 48)
+      }
+      try { if let v = _storage._compactingBeforeTokens {
+        try visitor.visitSingularInt64Field(value: v, fieldNumber: 49)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSessionHistorySnapshot, rhs: PBSessionHistorySnapshot) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._throughSeq != rhs_storage._throughSeq {return false}
+        if _storage._runningTools != rhs_storage._runningTools {return false}
+        if _storage._unfinishedByID != rhs_storage._unfinishedByID {return false}
+        if _storage._backgroundTools != rhs_storage._backgroundTools {return false}
+        if _storage._completedAt != rhs_storage._completedAt {return false}
+        if _storage._unfinishedSeqs != rhs_storage._unfinishedSeqs {return false}
+        if _storage._noResultSeqs != rhs_storage._noResultSeqs {return false}
+        if _storage._pendingApprovals != rhs_storage._pendingApprovals {return false}
+        if _storage._resolvedApprovals != rhs_storage._resolvedApprovals {return false}
+        if _storage._approvalReqsByDigest != rhs_storage._approvalReqsByDigest {return false}
+        if _storage._toolCallsByDigest != rhs_storage._toolCallsByDigest {return false}
+        if _storage._pendingQuestions != rhs_storage._pendingQuestions {return false}
+        if _storage._answeredQuestions != rhs_storage._answeredQuestions {return false}
+        if _storage._activePlan != rhs_storage._activePlan {return false}
+        if _storage._activePlanSeq != rhs_storage._activePlanSeq {return false}
+        if _storage._activePlanMarkdown != rhs_storage._activePlanMarkdown {return false}
+        if _storage._plansBySeq != rhs_storage._plansBySeq {return false}
+        if _storage._running != rhs_storage._running {return false}
+        if _storage._runningSeq != rhs_storage._runningSeq {return false}
+        if _storage._scheduledClosed != rhs_storage._scheduledClosed {return false}
+        if _storage._idleClosed != rhs_storage._idleClosed {return false}
+        if _storage._modeKnown != rhs_storage._modeKnown {return false}
+        if _storage._modeRaw != rhs_storage._modeRaw {return false}
+        if _storage._model != rhs_storage._model {return false}
+        if _storage._hasExpected_p != rhs_storage._hasExpected_p {return false}
+        if _storage._expectedModel != rhs_storage._expectedModel {return false}
+        if _storage._expectedEffort != rhs_storage._expectedEffort {return false}
+        if _storage._planned != rhs_storage._planned {return false}
+        if _storage._latestUsage != rhs_storage._latestUsage {return false}
+        if _storage._prevInputTokens != rhs_storage._prevInputTokens {return false}
+        if _storage._prevOutputTokens != rhs_storage._prevOutputTokens {return false}
+        if _storage._hasTurnTokenBase_p != rhs_storage._hasTurnTokenBase_p {return false}
+        if _storage._turnStartInputTokens != rhs_storage._turnStartInputTokens {return false}
+        if _storage._turnStartOutputTokens != rhs_storage._turnStartOutputTokens {return false}
+        if _storage._turnTokens != rhs_storage._turnTokens {return false}
+        if _storage._hasCompacting_p != rhs_storage._hasCompacting_p {return false}
+        if _storage._compactingSeq != rhs_storage._compactingSeq {return false}
+        if _storage._compactions != rhs_storage._compactions {return false}
+        if _storage._submitted != rhs_storage._submitted {return false}
+        if _storage._hasUnclaimed_p != rhs_storage._hasUnclaimed_p {return false}
+        if _storage._unclaimedSeq != rhs_storage._unclaimedSeq {return false}
+        if _storage._typedLocallySeqs != rhs_storage._typedLocallySeqs {return false}
+        if _storage._queuedAt != rhs_storage._queuedAt {return false}
+        if _storage._inputs != rhs_storage._inputs {return false}
+        if _storage._unsent != rhs_storage._unsent {return false}
+        if _storage._terminalChanges != rhs_storage._terminalChanges {return false}
+        if _storage._forkedSourceTitles != rhs_storage._forkedSourceTitles {return false}
+        if _storage._seenUserMessage != rhs_storage._seenUserMessage {return false}
+        if _storage._compactingBeforeTokens != rhs_storage._compactingBeforeTokens {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotRunningTool: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotRunningTool"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}title\0\u{3}call_id\0\u{3}since_ms\0\u{1}kind\0\u{3}item_type\0\u{1}seq\0\u{1}input\0\u{3}input_digest\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.callID) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.sinceMs) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.itemType) }()
+      case 6: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.input) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.inputDigest) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 1)
+    }
+    if !self.callID.isEmpty {
+      try visitor.visitSingularStringField(value: self.callID, fieldNumber: 2)
+    }
+    if self.sinceMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.sinceMs, fieldNumber: 3)
+    }
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 4)
+    }
+    if !self.itemType.isEmpty {
+      try visitor.visitSingularStringField(value: self.itemType, fieldNumber: 5)
+    }
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 6)
+    }
+    if !self.input.isEmpty {
+      try visitor.visitSingularStringField(value: self.input, fieldNumber: 7)
+    }
+    if !self.inputDigest.isEmpty {
+      try visitor.visitSingularStringField(value: self.inputDigest, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotRunningTool, rhs: PBSnapshotRunningTool) -> Bool {
+    if lhs.title != rhs.title {return false}
+    if lhs.callID != rhs.callID {return false}
+    if lhs.sinceMs != rhs.sinceMs {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.itemType != rhs.itemType {return false}
+    if lhs.seq != rhs.seq {return false}
+    if lhs.input != rhs.input {return false}
+    if lhs.inputDigest != rhs.inputDigest {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotBackgroundTool: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotBackgroundTool"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}tool\0\u{1}returned\0\u{1}background\0\u{3}background_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._tool) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.returned) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.background) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.backgroundID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._tool {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.returned != false {
+      try visitor.visitSingularBoolField(value: self.returned, fieldNumber: 2)
+    }
+    if self.background != .unspecified {
+      try visitor.visitSingularEnumField(value: self.background, fieldNumber: 3)
+    }
+    if !self.backgroundID.isEmpty {
+      try visitor.visitSingularStringField(value: self.backgroundID, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotBackgroundTool, rhs: PBSnapshotBackgroundTool) -> Bool {
+    if lhs._tool != rhs._tool {return false}
+    if lhs.returned != rhs.returned {return false}
+    if lhs.background != rhs.background {return false}
+    if lhs.backgroundID != rhs.backgroundID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotPendingApproval: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotPendingApproval"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}approval_id\0\u{1}request\0\u{1}seq\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.approvalID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._request) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.approvalID.isEmpty {
+      try visitor.visitSingularStringField(value: self.approvalID, fieldNumber: 1)
+    }
+    try { if let v = self._request {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotPendingApproval, rhs: PBSnapshotPendingApproval) -> Bool {
+    if lhs.approvalID != rhs.approvalID {return false}
+    if lhs._request != rhs._request {return false}
+    if lhs.seq != rhs.seq {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotResolvedApproval: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotResolvedApproval"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}decision\0\u{1}message\0\u{1}origin\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.decision) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.message) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._origin) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.decision != .unspecified {
+      try visitor.visitSingularEnumField(value: self.decision, fieldNumber: 1)
+    }
+    if !self.message.isEmpty {
+      try visitor.visitSingularStringField(value: self.message, fieldNumber: 2)
+    }
+    try { if let v = self._origin {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotResolvedApproval, rhs: PBSnapshotResolvedApproval) -> Bool {
+    if lhs.decision != rhs.decision {return false}
+    if lhs.message != rhs.message {return false}
+    if lhs._origin != rhs._origin {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotApprovalReqRecord: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotApprovalReqRecord"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}seq\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotApprovalReqRecord, rhs: PBSnapshotApprovalReqRecord) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.seq != rhs.seq {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotApprovalDigestEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotApprovalDigestEntry"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}digest\0\u{1}records\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.digest) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.records) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.digest.isEmpty {
+      try visitor.visitSingularStringField(value: self.digest, fieldNumber: 2)
+    }
+    if !self.records.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.records, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotApprovalDigestEntry, rhs: PBSnapshotApprovalDigestEntry) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.digest != rhs.digest {return false}
+    if lhs.records != rhs.records {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotToolDigestEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotToolDigestEntry"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}digest\0\u{1}seqs\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.digest) }()
+      case 3: try { try decoder.decodeRepeatedUInt64Field(value: &self.seqs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.digest.isEmpty {
+      try visitor.visitSingularStringField(value: self.digest, fieldNumber: 2)
+    }
+    if !self.seqs.isEmpty {
+      try visitor.visitPackedUInt64Field(value: self.seqs, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotToolDigestEntry, rhs: PBSnapshotToolDigestEntry) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.digest != rhs.digest {return false}
+    if lhs.seqs != rhs.seqs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotPendingQuestion: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotPendingQuestion"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}question_id\0\u{1}request\0\u{1}seq\0\u{3}asked_at_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.questionID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._request) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.askedAtMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.questionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.questionID, fieldNumber: 1)
+    }
+    try { if let v = self._request {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 3)
+    }
+    if self.askedAtMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.askedAtMs, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotPendingQuestion, rhs: PBSnapshotPendingQuestion) -> Bool {
+    if lhs.questionID != rhs.questionID {return false}
+    if lhs._request != rhs._request {return false}
+    if lhs.seq != rhs.seq {return false}
+    if lhs.askedAtMs != rhs.askedAtMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotAnsweredQuestion: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotAnsweredQuestion"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}answers\0\u{1}origin\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedStringField(value: &self.answers) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._origin) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.answers.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.answers, fieldNumber: 1)
+    }
+    try { if let v = self._origin {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotAnsweredQuestion, rhs: PBSnapshotAnsweredQuestion) -> Bool {
+    if lhs.answers != rhs.answers {return false}
+    if lhs._origin != rhs._origin {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotCompaction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotCompaction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}seq\0\u{3}before_percent\0\u{3}after_percent\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self._beforePercent) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self._afterPercent) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 1)
+    }
+    try { if let v = self._beforePercent {
+      try visitor.visitSingularInt32Field(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._afterPercent {
+      try visitor.visitSingularInt32Field(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotCompaction, rhs: PBSnapshotCompaction) -> Bool {
+    if lhs.seq != rhs.seq {return false}
+    if lhs._beforePercent != rhs._beforePercent {return false}
+    if lhs._afterPercent != rhs._afterPercent {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotAcceptedInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotAcceptedInput"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{3}image_ids\0\u{1}origin\0\u{1}stage\0\u{1}files\0\u{3}time_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.imageIds) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._origin) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.stage) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.files) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.timeMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 1)
+    }
+    if !self.imageIds.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.imageIds, fieldNumber: 2)
+    }
+    try { if let v = self._origin {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    if self.stage != .unspecified {
+      try visitor.visitSingularEnumField(value: self.stage, fieldNumber: 4)
+    }
+    if !self.files.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.files, fieldNumber: 5)
+    }
+    if self.timeMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.timeMs, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotAcceptedInput, rhs: PBSnapshotAcceptedInput) -> Bool {
+    if lhs.text != rhs.text {return false}
+    if lhs.imageIds != rhs.imageIds {return false}
+    if lhs._origin != rhs._origin {return false}
+    if lhs.stage != rhs.stage {return false}
+    if lhs.files != rhs.files {return false}
+    if lhs.timeMs != rhs.timeMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotInputRecord: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotInputRecord"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{1}status\0\u{3}last_seq\0\u{1}detail\0\u{1}accepted\0\u{3}failure_reason\0")
+
+  fileprivate class _StorageClass {
+    var _requestID: String = String()
+    var _status: PBInputStatus = .unspecified
+    var _lastSeq: UInt64 = 0
+    var _detail: PBInputState? = nil
+    var _accepted: PBSnapshotAcceptedInput? = nil
+    var _failureReason: String? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _requestID = source._requestID
+      _status = source._status
+      _lastSeq = source._lastSeq
+      _detail = source._detail
+      _accepted = source._accepted
+      _failureReason = source._failureReason
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._requestID) }()
+        case 2: try { try decoder.decodeSingularEnumField(value: &_storage._status) }()
+        case 3: try { try decoder.decodeSingularUInt64Field(value: &_storage._lastSeq) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._detail) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._accepted) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._failureReason) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._requestID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._requestID, fieldNumber: 1)
+      }
+      if _storage._status != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._status, fieldNumber: 2)
+      }
+      if _storage._lastSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._lastSeq, fieldNumber: 3)
+      }
+      try { if let v = _storage._detail {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      try { if let v = _storage._accepted {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._failureReason {
+        try visitor.visitSingularStringField(value: v, fieldNumber: 6)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotInputRecord, rhs: PBSnapshotInputRecord) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._requestID != rhs_storage._requestID {return false}
+        if _storage._status != rhs_storage._status {return false}
+        if _storage._lastSeq != rhs_storage._lastSeq {return false}
+        if _storage._detail != rhs_storage._detail {return false}
+        if _storage._accepted != rhs_storage._accepted {return false}
+        if _storage._failureReason != rhs_storage._failureReason {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotUnsentInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotUnsentInput"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{1}seq\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.requestID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.requestID.isEmpty {
+      try visitor.visitSingularStringField(value: self.requestID, fieldNumber: 1)
+    }
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotUnsentInput, rhs: PBSnapshotUnsentInput) -> Bool {
+    if lhs.requestID != rhs.requestID {return false}
+    if lhs.seq != rhs.seq {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotTerminalModeChange: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotTerminalModeChange"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{3}raw_mode\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.rawMode) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.mode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+    }
+    if !self.rawMode.isEmpty {
+      try visitor.visitSingularStringField(value: self.rawMode, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotTerminalModeChange, rhs: PBSnapshotTerminalModeChange) -> Bool {
+    if lhs.mode != rhs.mode {return false}
+    if lhs.rawMode != rhs.rawMode {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotTerminalModelChange: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotTerminalModelChange"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}effort\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.model) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.effort) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.model.isEmpty {
+      try visitor.visitSingularStringField(value: self.model, fieldNumber: 1)
+    }
+    if !self.effort.isEmpty {
+      try visitor.visitSingularStringField(value: self.effort, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotTerminalModelChange, rhs: PBSnapshotTerminalModelChange) -> Bool {
+    if lhs.model != rhs.model {return false}
+    if lhs.effort != rhs.effort {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotTerminalChange: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotTerminalChange"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}model\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: PBSnapshotTerminalModeChange?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .mode(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .mode(v)
+        }
+      }()
+      case 2: try {
+        var v: PBSnapshotTerminalModelChange?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .model(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .model(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.kind {
+    case .mode?: try {
+      guard case .mode(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .model?: try {
+      guard case .model(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotTerminalChange, rhs: PBSnapshotTerminalChange) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSnapshotTerminalChangeEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SnapshotTerminalChangeEntry"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}seq\0\u{1}changes\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.changes) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 1)
+    }
+    if !self.changes.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.changes, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSnapshotTerminalChangeEntry, rhs: PBSnapshotTerminalChangeEntry) -> Bool {
+    if lhs.seq != rhs.seq {return false}
+    if lhs.changes != rhs.changes {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -17,6 +17,7 @@ public  final class GetEventsResponse extends
   private GetEventsResponse() {
     events_ = emptyProtobufList();
   }
+  private int bitField0_;
   public static final int EVENTS_FIELD_NUMBER = 1;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.proto.StoredEvent> events_;
   /**
@@ -150,6 +151,112 @@ public  final class GetEventsResponse extends
   private void clearMore() {
 
     more_ = false;
+  }
+
+  public static final int SESSION_SNAPSHOT_FIELD_NUMBER = 3;
+  private io.github.lewin671.remoteagent.proto.Envelope sessionSnapshot_;
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSessionSnapshot() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.Envelope getSessionSnapshot() {
+    return sessionSnapshot_ == null ? io.github.lewin671.remoteagent.proto.Envelope.getDefaultInstance() : sessionSnapshot_;
+  }
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+    value.getClass();  // minimal bytecode null check
+    sessionSnapshot_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+    value.getClass();  // minimal bytecode null check
+    if (sessionSnapshot_ != null &&
+        sessionSnapshot_ != io.github.lewin671.remoteagent.proto.Envelope.getDefaultInstance()) {
+      sessionSnapshot_ =
+        io.github.lewin671.remoteagent.proto.Envelope.newBuilder(sessionSnapshot_).mergeFrom(value).buildPartial();
+    } else {
+      sessionSnapshot_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   */
+  private void clearSessionSnapshot() {
+    sessionSnapshot_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
+  }
+
+  public static final int HAS_EARLIER_FIELD_NUMBER = 4;
+  private boolean hasEarlier_;
+  /**
+   * <pre>
+   * Earlier events exist strictly before the first event returned (or before the query bound).
+   * </pre>
+   *
+   * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+   * @return The hasEarlier.
+   */
+  @java.lang.Override
+  public boolean getHasEarlier() {
+    return hasEarlier_;
+  }
+  /**
+   * <pre>
+   * Earlier events exist strictly before the first event returned (or before the query bound).
+   * </pre>
+   *
+   * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+   * @param value The hasEarlier to set.
+   */
+  private void setHasEarlier(boolean value) {
+    
+    hasEarlier_ = value;
+  }
+  /**
+   * <pre>
+   * Earlier events exist strictly before the first event returned (or before the query bound).
+   * </pre>
+   *
+   * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+   */
+  private void clearHasEarlier() {
+
+    hasEarlier_ = false;
   }
 
   public static io.github.lewin671.remoteagent.proto.GetEventsResponse parseFrom(
@@ -391,6 +498,117 @@ public  final class GetEventsResponse extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSessionSnapshot() {
+      return instance.hasSessionSnapshot();
+    }
+    /**
+     * <pre>
+     * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.Envelope getSessionSnapshot() {
+      return instance.getSessionSnapshot();
+    }
+    /**
+     * <pre>
+     * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder setSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+      copyOnWrite();
+      instance.setSessionSnapshot(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder setSessionSnapshot(
+        io.github.lewin671.remoteagent.proto.Envelope.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSessionSnapshot(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder mergeSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+      copyOnWrite();
+      instance.mergeSessionSnapshot(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder clearSessionSnapshot() {  copyOnWrite();
+      instance.clearSessionSnapshot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Earlier events exist strictly before the first event returned (or before the query bound).
+     * </pre>
+     *
+     * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+     * @return The hasEarlier.
+     */
+    @java.lang.Override
+    public boolean getHasEarlier() {
+      return instance.getHasEarlier();
+    }
+    /**
+     * <pre>
+     * Earlier events exist strictly before the first event returned (or before the query bound).
+     * </pre>
+     *
+     * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+     * @param value The hasEarlier to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasEarlier(boolean value) {
+      copyOnWrite();
+      instance.setHasEarlier(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Earlier events exist strictly before the first event returned (or before the query bound).
+     * </pre>
+     *
+     * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasEarlier() {
+      copyOnWrite();
+      instance.clearHasEarlier();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.GetEventsResponse)
   }
   @java.lang.Override
@@ -407,13 +625,16 @@ public  final class GetEventsResponse extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "events_",
             io.github.lewin671.remoteagent.proto.StoredEvent.class,
             "more_",
+            "sessionSnapshot_",
+            "hasEarlier_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u001b\u0002\u0007" +
-              "";
+              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0001\u0000\u0001\u001b\u0002\u0007" +
+              "\u0003\u1009\u0000\u0004\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

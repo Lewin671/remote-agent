@@ -885,6 +885,8 @@ public struct PBCacheWriteStoredEvents: Sendable {
 
   public var rawEvents: [Data] = []
 
+  public var rawSnapshot: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3638,7 +3640,7 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheWriteStoredEvents"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{2}raw_events\0\u{b}events\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{2}raw_events\0\u{3}raw_snapshot\0\u{b}events\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3648,6 +3650,7 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 3: try { try decoder.decodeRepeatedBytesField(value: &self.rawEvents) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.rawSnapshot) }()
       default: break
       }
     }
@@ -3660,12 +3663,16 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.rawEvents.isEmpty {
       try visitor.visitRepeatedBytesField(value: self.rawEvents, fieldNumber: 3)
     }
+    if !self.rawSnapshot.isEmpty {
+      try visitor.visitSingularBytesField(value: self.rawSnapshot, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCacheWriteStoredEvents, rhs: PBCacheWriteStoredEvents) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.rawEvents != rhs.rawEvents {return false}
+    if lhs.rawSnapshot != rhs.rawSnapshot {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

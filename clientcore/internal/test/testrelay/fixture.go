@@ -787,6 +787,22 @@ func (f *Fixture) StoredEventWireForMachine(sid, mid string, seq uint64, ev *v1.
 	return &v1.StoredEvent{Seq: seq, Envelope: env}
 }
 
+func (f *Fixture) SessionSnapshotWire(sid string, snap *v1.SessionHistorySnapshot) *v1.Envelope {
+	mid := f.sessionMach[sid]
+	if mid == "" {
+		mid = f.M1
+	}
+	return f.SessionSnapshotWireForMachine(sid, mid, snap)
+}
+
+func (f *Fixture) SessionSnapshotWireForMachine(sid, mid string, snap *v1.SessionHistorySnapshot) *v1.Envelope {
+	return f.Seal(f.actorFor(mid), f.sessionSeed(sid), MarshalStd(snap), devicesec.SessionSnapshot, mid, sid, "", snap.GetThroughSeq())
+}
+
+func (f *Fixture) SessionSeed(sid string) []byte {
+	return f.sessionSeed(sid)
+}
+
 // ---- Standard wire marshaling helpers (shared by sync and app tests) ----
 
 func MarshalStd(m proto.Message) []byte {

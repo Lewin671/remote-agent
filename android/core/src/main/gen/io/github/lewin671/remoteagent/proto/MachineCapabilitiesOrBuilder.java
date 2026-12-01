@@ -186,4 +186,14 @@ public interface MachineCapabilitiesOrBuilder extends
    * @return The cliSwitches.
    */
   boolean getCliSwitches();
+
+  /**
+   * <pre>
+   * End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+   * </pre>
+   *
+   * <code>bool session_snapshots = 22 [json_name = "sessionSnapshots"];</code>
+   * @return The sessionSnapshots.
+   */
+  boolean getSessionSnapshots();
 }

@@ -26,6 +26,9 @@ const (
 	DeviceMeta      Purpose = 13
 	TerminalResize  Purpose = 14
 	TerminalHistory Purpose = 15
+	SessionSnapshot Purpose = 16
+
+	PurposeSessionSnapshot = SessionSnapshot
 )
 
 // Kind is the payload kind a header with this purpose must carry.
@@ -33,6 +36,8 @@ func (p Purpose) Kind() uint32 {
 	switch p {
 	case TerminalResize, TerminalHistory:
 		return 8
+	case SessionSnapshot:
+		return 14
 	case Event, SessionMeta, SessionKey, MachineMeta, Command, Result, TerminalOutput, TerminalInput, Notify, Image, Prefs, DeviceMeta:
 		return uint32(p)
 	}
@@ -45,7 +50,10 @@ func (p Purpose) Control() bool {
 	return p == Command || p == TerminalInput || p == TerminalResize || p == TerminalHistory
 }
 func (p Purpose) sessionKey() bool {
-	return p == Event || p == Image || p == TerminalOutput || p == TerminalInput || p == TerminalResize || p == TerminalHistory
+	return p == Event || p == Image || p == TerminalOutput || p == TerminalInput || p == TerminalResize || p == TerminalHistory || p == SessionSnapshot
+}
+func (p Purpose) UsesSessionSeed() bool {
+	return p.sessionKey()
 }
 
 type Header struct {
@@ -82,7 +90,7 @@ func (h Header) validate() error {
 		if h.Machine == "" || h.Session != "" || h.Request != "" || h.Seq == 0 {
 			return ErrInvalid
 		}
-	case SessionMeta, SessionKey, Event:
+	case SessionMeta, SessionKey, Event, SessionSnapshot:
 		if h.Machine == "" || h.Session == "" || h.Request != "" || h.Seq == 0 {
 			return ErrInvalid
 		}

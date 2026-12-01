@@ -169,6 +169,58 @@ public  final class CacheReadEvents extends
     limit_ = 0;
   }
 
+  public static final int INCLUDE_SNAPSHOT_FIELD_NUMBER = 6;
+  private boolean includeSnapshot_;
+  /**
+   * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+   * @return The includeSnapshot.
+   */
+  @java.lang.Override
+  public boolean getIncludeSnapshot() {
+    return includeSnapshot_;
+  }
+  /**
+   * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+   * @param value The includeSnapshot to set.
+   */
+  private void setIncludeSnapshot(boolean value) {
+    
+    includeSnapshot_ = value;
+  }
+  /**
+   * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+   */
+  private void clearIncludeSnapshot() {
+
+    includeSnapshot_ = false;
+  }
+
+  public static final int BEFORE_SEQ_FIELD_NUMBER = 7;
+  private long beforeSeq_;
+  /**
+   * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+   * @return The beforeSeq.
+   */
+  @java.lang.Override
+  public long getBeforeSeq() {
+    return beforeSeq_;
+  }
+  /**
+   * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+   * @param value The beforeSeq to set.
+   */
+  private void setBeforeSeq(long value) {
+    
+    beforeSeq_ = value;
+  }
+  /**
+   * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+   */
+  private void clearBeforeSeq() {
+
+    beforeSeq_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.CacheReadEvents parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -427,6 +479,62 @@ public  final class CacheReadEvents extends
       return this;
     }
 
+    /**
+     * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+     * @return The includeSnapshot.
+     */
+    @java.lang.Override
+    public boolean getIncludeSnapshot() {
+      return instance.getIncludeSnapshot();
+    }
+    /**
+     * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+     * @param value The includeSnapshot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIncludeSnapshot(boolean value) {
+      copyOnWrite();
+      instance.setIncludeSnapshot(value);
+      return this;
+    }
+    /**
+     * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIncludeSnapshot() {
+      copyOnWrite();
+      instance.clearIncludeSnapshot();
+      return this;
+    }
+
+    /**
+     * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+     * @return The beforeSeq.
+     */
+    @java.lang.Override
+    public long getBeforeSeq() {
+      return instance.getBeforeSeq();
+    }
+    /**
+     * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+     * @param value The beforeSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBeforeSeq(long value) {
+      copyOnWrite();
+      instance.setBeforeSeq(value);
+      return this;
+    }
+    /**
+     * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBeforeSeq() {
+      copyOnWrite();
+      instance.clearBeforeSeq();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CacheReadEvents)
   }
   @java.lang.Override
@@ -448,10 +556,12 @@ public  final class CacheReadEvents extends
             "newest_",
             "afterSeq_",
             "limit_",
+            "includeSnapshot_",
+            "beforeSeq_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
-              "\u0003\u0007\u0004\u0003\u0005\u0004";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
+              "\u0003\u0007\u0004\u0003\u0005\u0004\u0006\u0007\u0007\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

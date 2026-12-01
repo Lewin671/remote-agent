@@ -554,7 +554,7 @@ func (e *Engine) refreshSessionPending(s *SessionEntry) {
 		agent = s.Info.Agent
 	}
 	var ps *projection.State
-	if buf := e.buffers[s.ID]; buf != nil && len(buf.prefix) > 0 {
+	if buf := e.buffers[s.ID]; buf != nil && buf.hasProjectedHistory() {
 		if buf.reducer == nil {
 			buf.rebuildReducer(agent)
 		}
@@ -562,7 +562,7 @@ func (e *Engine) refreshSessionPending(s *SessionEntry) {
 			buf.cachedSnap = buf.reducer.Snapshot()
 		}
 		if s.Checkpoint != nil {
-			ps = projection.CurrentActions(buf.cachedSnap, s.Checkpoint, buf.prefix)
+			ps = projection.CurrentActions(buf.cachedSnap, s.Checkpoint, buf.events)
 		} else {
 			ps = buf.cachedSnap
 		}

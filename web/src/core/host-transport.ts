@@ -183,6 +183,8 @@ export interface CoreExecutor {
     newest: boolean,
     afterSeq: bigint,
     limit: number,
+    includeSnapshot?: boolean,
+    beforeSeq?: bigint,
   ): Promise<CacheEventsLoadedEvent>;
   prepareCacheWrite?(eff: CacheWriteEffect): (() => Promise<void>) | undefined;
   releaseEventRefs?(ev: Event): void;

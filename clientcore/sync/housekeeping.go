@@ -115,6 +115,14 @@ func (e *Engine) pruneUntrustedCaches(ctx *StepContext) {
 			},
 		}}),
 		)
+		if pruneAll || !e.security.ArchiveMachines[mid] {
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+				CacheDelete: &corev1.CacheDeleteEffect{
+					Kind: &corev1.CacheDeleteEffect_DropMachineEventCachesId{DropMachineEventCachesId: mid},
+				},
+			}}),
+			)
+		}
 	}
 }
 

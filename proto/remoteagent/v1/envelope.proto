@@ -64,6 +64,9 @@ enum PayloadKind {
   // key; the header's request_id is the ID of the device described and
   // seq the metadata's revision.
   PAYLOAD_KIND_DEVICE_META = 13;
+  // A SessionHistorySnapshot describing reduced session fold state through
+  // Header.seq, sealed with the session key.
+  PAYLOAD_KIND_SESSION_SNAPSHOT = 14;
 }
 
 // Compression says how an envelope's plaintext was packed before it was

@@ -156,6 +156,39 @@ final class CipherStore: CipherCache {
         }
     }
 
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] {
+        guard beforeSeq > 1, limit > 0 else { return [] }
+        return await read([]) { db in
+            let before = Int64(bitPattern: beforeSeq)
+            var data: [Data]
+            if before > 0 {
+                data = try Data.fetchAll(db,
+                    sql: "SELECT data FROM events WHERE sessionId = ? AND seq >= 0 AND seq < ? ORDER BY seq DESC LIMIT ?",
+                    arguments: [sessionId, before, limit])
+            } else {
+                data = try Data.fetchAll(db,
+                    sql: "SELECT data FROM events WHERE sessionId = ? AND seq < 0 AND seq < ? ORDER BY seq DESC LIMIT ?",
+                    arguments: [sessionId, before, limit])
+                if data.count < limit {
+                    data += try Data.fetchAll(db,
+                        sql: "SELECT data FROM events WHERE sessionId = ? AND seq >= 0 ORDER BY seq DESC LIMIT ?",
+                        arguments: [sessionId, limit - data.count])
+                }
+            }
+            var expected = beforeSeq - 1
+            var out: [PBStoredEvent] = []
+            out.reserveCapacity(data.count)
+            for raw in data {
+                guard let ev = try? PBStoredEvent(serializedBytes: raw), ev.seq == expected else { break }
+                out.append(ev)
+                if expected == 1 { break }
+                expected -= 1
+            }
+            out.reverse()
+            return out
+        }
+    }
+
     func putMachine(_ m: PBMachine) async {
         guard let data = try? m.serializedData() else { return }
         let id = m.id
@@ -186,6 +219,18 @@ final class CipherStore: CipherCache {
         await write { db in
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [sessionId])
             try db.execute(sql: "DELETE FROM cursors WHERE sessionId = ?", arguments: [sessionId])
+            try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + sessionId])
+        }
+    }
+
+    func dropMachineEventCaches(machineId: String) async {
+        await write { db in
+            try db.execute(
+                sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
+            try db.execute(
+                sql: "DELETE FROM cursors WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
+            try db.execute(
+                sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [machineId])
         }
     }
 
@@ -196,6 +241,8 @@ final class CipherStore: CipherCache {
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
             try db.execute(
                 sql: "DELETE FROM cursors WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
+            try db.execute(
+                sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [id])
             try db.execute(sql: "DELETE FROM sessions WHERE machineId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM machines WHERE id = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["schedules/" + id])
@@ -206,6 +253,7 @@ final class CipherStore: CipherCache {
         await write { db in
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM cursors WHERE sessionId = ?", arguments: [id])
+            try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + id])
             try db.execute(sql: "DELETE FROM sessions WHERE id = ?", arguments: [id])
         }
     }

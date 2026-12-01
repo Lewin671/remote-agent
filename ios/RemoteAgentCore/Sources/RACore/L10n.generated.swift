@@ -5417,6 +5417,10 @@ public enum L10n {
         let key = "session_latest"
         return format(key, locale: locale, args: [])
     }
+    public static func sessionLoadEarlierMessages(locale: String = MessageLocale.current) -> String {
+        let key = "session_load_earlier_messages"
+        return format(key, locale: locale, args: [])
+    }
     public static func sessionLoadingEarlier(locale: String = MessageLocale.current) -> String {
         let key = "session_loading_earlier"
         return format(key, locale: locale, args: [])
@@ -13741,6 +13745,10 @@ public enum L10nMessage {
         let key = "session_latest"
         return LocalizedMessage(key: key, arguments: [])
     }
+    public static func sessionLoadEarlierMessages() -> LocalizedMessage {
+        let key = "session_load_earlier_messages"
+        return LocalizedMessage(key: key, arguments: [])
+    }
     public static func sessionLoadingEarlier() -> LocalizedMessage {
         let key = "session_loading_earlier"
         return LocalizedMessage(key: key, arguments: [])
@@ -18130,6 +18138,7 @@ public enum L10nText {
     private static func resolve9(_ key: String, args: [String: L10nTextValue], locale: String) -> String? {
         switch key {
         case "session.latest": return L10n.format("session_latest", locale: locale, args: [])
+        case "session.load_earlier_messages": return L10n.format("session_load_earlier_messages", locale: locale, args: [])
         case "session.loading_earlier": return L10n.format("session_loading_earlier", locale: locale, args: [])
         case "session.max_effort": return L10n.format("session_max_effort", locale: locale, args: [strArg(args["effort"])])
         case "session.mode_changed": return L10n.format("session_mode_changed", locale: locale, args: [strArg(args["value"])])
@@ -18278,12 +18287,12 @@ public enum L10nText {
         case "settings.ios_default_model_for_new_sessions": return L10n.format("settings_ios_default_model_for_new_sessions", locale: locale, args: [strArg(args["value"])])
         case "settings.ios_delete_entire_account": return L10n.format("settings_ios_delete_entire_account", locale: locale, args: [])
         case "settings.ios_event_projection_core": return L10n.format("settings_ios_event_projection_core", locale: locale, args: [])
-        case "settings.ios_exit_and_delete_local_keys_from_settings": return L10n.format("settings_ios_exit_and_delete_local_keys_from_settings", locale: locale, args: [])
         default: return nil
         }
     }
     private static func resolve10(_ key: String, args: [String: L10nTextValue], locale: String) -> String? {
         switch key {
+        case "settings.ios_exit_and_delete_local_keys_from_settings": return L10n.format("settings_ios_exit_and_delete_local_keys_from_settings", locale: locale, args: [])
         case "settings.ios_fonts_use_the_system_s_sf_pro_pingfang_and": return L10n.format("settings_ios_fonts_use_the_system_s_sf_pro_pingfang_and", locale: locale, args: [])
         case "settings.ios_for_unverified_versions_run_remote_agent_doctor_on_the": return L10n.format("settings_ios_for_unverified_versions_run_remote_agent_doctor_on_the", locale: locale, args: [])
         case "settings.ios_how_many_sessions_are_waiting_for_you": return L10n.format("settings_ios_how_many_sessions_are_waiting_for_you", locale: locale, args: [])
@@ -18433,12 +18442,12 @@ public enum L10nText {
         case "settings.version_unverified_run_remote_agent_doctor_on_this_computer": return L10n.format("settings_version_unverified_run_remote_agent_doctor_on_this_computer", locale: locale, args: [])
         case "settings.view_usage_in_the_local_cli": return L10n.format("settings_view_usage_in_the_local_cli", locale: locale, args: [])
         case "settings.when_a_turn_ends": return L10n.format("settings_when_a_turn_ends", locale: locale, args: [])
-        case "settings.when_i_need_to_act": return L10n.format("settings_when_i_need_to_act", locale: locale, args: [])
         default: return nil
         }
     }
     private static func resolve11(_ key: String, args: [String: L10nTextValue], locale: String) -> String? {
         switch key {
+        case "settings.when_i_need_to_act": return L10n.format("settings_when_i_need_to_act", locale: locale, args: [])
         case "shared_file.a11y_card": return L10n.format("shared_file_a11y_card", locale: locale, args: [strArg(args["kind"]), strArg(args["name"]), strArg(args["size"]), strArg(args["state"])])
         case "shared_file.a11y_downloaded_announce": return L10n.format("shared_file_a11y_downloaded_announce", locale: locale, args: [strArg(args["name"])])
         case "shared_file.a11y_state_available": return L10n.format("shared_file_a11y_state_available", locale: locale, args: [])
@@ -18600,12 +18609,12 @@ public enum L10nText {
         case "transport.detail_daemon_disabled": return L10n.format("transport_detail_daemon_disabled", locale: locale, args: [])
         case "transport.detail_relay_only": return L10n.format("transport_detail_relay_only", locale: locale, args: [])
         case "transport.diag_active_path": return L10n.format("transport_diag_active_path", locale: locale, args: [])
-        case "transport.diag_active_path_switches": return L10n.format("transport_diag_active_path_switches", locale: locale, args: [intArg(args["count"])])
         default: return nil
         }
     }
     private static func resolve12(_ key: String, args: [String: L10nTextValue], locale: String) -> String? {
         switch key {
+        case "transport.diag_active_path_switches": return L10n.format("transport_diag_active_path_switches", locale: locale, args: [intArg(args["count"])])
         case "transport.diag_active_path_value": return L10n.format("transport_diag_active_path_value", locale: locale, args: [strArg(args["localFamily"]), strArg(args["localType"]), strArg(args["remoteFamily"]), strArg(args["remoteType"])])
         case "transport.diag_at": return L10n.format("transport_diag_at", locale: locale, args: [strArg(args["seconds"]), strArg(args["state"])])
         case "transport.diag_cand": return L10n.format("transport_diag_cand", locale: locale, args: [intArg(args["count"]), strArg(args["kind"]), strArg(args["scope"])])
@@ -18755,12 +18764,12 @@ public enum L10nText {
         case "transport.diag_verdict_cancelled": return L10n.format("transport_diag_verdict_cancelled", locale: locale, args: [])
         case "transport.diag_verdict_channel": return L10n.format("transport_diag_verdict_channel", locale: locale, args: [])
         case "transport.diag_verdict_confirm": return L10n.format("transport_diag_verdict_confirm", locale: locale, args: [])
-        case "transport.diag_verdict_connected": return L10n.format("transport_diag_verdict_connected", locale: locale, args: [])
         default: return nil
         }
     }
     private static func resolve13(_ key: String, args: [String: L10nTextValue], locale: String) -> String? {
         switch key {
+        case "transport.diag_verdict_connected": return L10n.format("transport_diag_verdict_connected", locale: locale, args: [])
         case "transport.diag_verdict_create_failed": return L10n.format("transport_diag_verdict_create_failed", locale: locale, args: [])
         case "transport.diag_verdict_dtls": return L10n.format("transport_diag_verdict_dtls", locale: locale, args: [])
         case "transport.diag_verdict_ipv6_silent": return L10n.format("transport_diag_verdict_ipv6_silent", locale: locale, args: [])

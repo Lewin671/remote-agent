@@ -45,4 +45,16 @@ public interface CacheReadEventsOrBuilder extends
    * @return The limit.
    */
   int getLimit();
+
+  /**
+   * <code>bool include_snapshot = 6 [json_name = "includeSnapshot"];</code>
+   * @return The includeSnapshot.
+   */
+  boolean getIncludeSnapshot();
+
+  /**
+   * <code>uint64 before_seq = 7 [json_name = "beforeSeq"];</code>
+   * @return The beforeSeq.
+   */
+  long getBeforeSeq();
 }

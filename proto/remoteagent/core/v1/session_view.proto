@@ -41,6 +41,10 @@ message SessionViewModel {
   SessionComposerView composer = 5;
   SessionTimelineView timeline = 6;
   SessionImageViewerView image_viewer = 7;
+  bool has_earlier_messages = 8;
+  bool loading_earlier_messages = 9;
+  Text load_earlier_label = 10;
+  Text loading_earlier_label = 11;
 }
 
 message SessionCapabilitiesView {
@@ -996,8 +1000,8 @@ message SessionQuestionStepAction {
   int32 question_index = 3;
 }
 
-// SessionRefreshHistoryAction requests earlier session history backfill when available.
-message SessionRefreshHistoryAction {
+// SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
+message SessionLoadEarlierAction {
   string session_id = 1;
 }
 

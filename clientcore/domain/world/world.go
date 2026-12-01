@@ -88,6 +88,10 @@ type SessionSnapshot struct {
 	Error                Reason
 	FetchError           Reason
 	PrefixLen            uint64
+	WindowStartSeq       uint64
+	WindowEndSeq         uint64
+	AnchorSeq            uint64
+	LoadingEarlier       bool
 	PendingCount         int32
 	UnavailableCount     uint32
 	LastSeq              uint64

@@ -146,7 +146,11 @@ const SCOPE_HMAC_KEY_VALUE = "scope-hmac-key";
 
 export type ImageResult = { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat } | { kind: "expired" } | { kind: "missing" } | { kind: "bad"; why?: string };
 
-type CacheWritePayload = { kind: "machine"; raw: RemoteMachine } | { kind: "session"; raw: RemoteSession } | { kind: "events"; sessionId: string; raw: CachedEvent[] } | { kind: "prefs"; raw: Uint8Array };
+type CacheWritePayload =
+  | { kind: "machine"; raw: RemoteMachine }
+  | { kind: "session"; raw: RemoteSession }
+  | { kind: "events"; sessionId: string; raw: CachedEvent[]; rawSnapshot?: Uint8Array }
+  | { kind: "prefs"; raw: Uint8Array };
 
 function readStoredScopeToken(): string {
   try {
@@ -551,15 +555,42 @@ export class Remote implements CoreExecutor {
     }
   }
 
-  async readEventsCache(opId: bigint, sessionId: string, newest: boolean, afterSeq: bigint, limit: number): Promise<CacheEventsLoadedEvent> {
+  async readEventsCache(
+    opId: bigint,
+    sessionId: string,
+    newest: boolean,
+    afterSeq: bigint,
+    limit: number,
+    includeSnapshot = false,
+    beforeSeq = 0n,
+  ): Promise<CacheEventsLoadedEvent> {
     if (!this.cache) return create(CacheEventsLoadedEventSchema, { opId, sessionId });
     try {
       const cap = limit > 0 ? limit : CACHE_PAGE_SIZE;
-      const rows = newest && this.cache.readNewest ? await this.cache.readNewest(sessionId, cap) : await this.cache.read(sessionId, afterSeq, cap);
+      const rows =
+        beforeSeq > 0n
+          ? this.cache.readBefore
+            ? await this.cache.readBefore(sessionId, beforeSeq, cap)
+            : []
+          : newest && this.cache.readNewest
+            ? await this.cache.readNewest(sessionId, cap)
+            : await this.cache.read(sessionId, afterSeq, cap);
       const rawEvents = rows.map((row) =>
         toBinary(StoredEventSchema, create(StoredEventSchema, { seq: row.seq, ...(row.envelope ? { envelope: row.envelope } : {}) })),
       );
-      return create(CacheEventsLoadedEventSchema, { opId, sessionId, rawEvents });
+      let rawSnapshot: Uint8Array<ArrayBuffer> | undefined;
+      if (includeSnapshot) {
+        const snap = await this.cache.get("snapshot:" + sessionId);
+        if (snap instanceof Uint8Array && snap.length > 0) {
+          rawSnapshot = new Uint8Array(snap);
+        }
+      }
+      return create(CacheEventsLoadedEventSchema, {
+        opId,
+        sessionId,
+        rawEvents,
+        ...(rawSnapshot ? { rawSnapshot } : {}),
+      });
     } catch (e) {
       return create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorText(e) });
     }
@@ -577,7 +608,8 @@ export class Remote implements CoreExecutor {
           const se = fromBinary(StoredEventSchema, b);
           return se.envelope ? [{ seq: se.seq, envelope: se.envelope }] : [];
         });
-        return raw.length > 0 ? { kind: "events", sessionId: eff.kind.value.sessionId, raw } : undefined;
+        const rawSnapshot = eff.kind.value.rawSnapshot.length > 0 ? new Uint8Array(eff.kind.value.rawSnapshot) : undefined;
+        return raw.length > 0 || rawSnapshot ? { kind: "events", sessionId: eff.kind.value.sessionId, raw, rawSnapshot } : undefined;
       }
       case "rawWritePrefs": return eff.kind.value.length > 0 ? { kind: "prefs", raw: eff.kind.value } : undefined;
       default: return undefined;
@@ -598,22 +630,46 @@ export class Remote implements CoreExecutor {
     switch (payload.kind) {
       case "machine": this.persistedMachines.set(payload.raw.id, payload.raw); await this.persistMachinesList(); break;
       case "session": this.persistedSessions.set(payload.raw.sessionId, payload.raw); await this.persistSessionsList(); break;
-      case "events": await this.cache?.append(payload.sessionId, payload.raw); break;
+      case "events":
+        if (payload.raw.length > 0) await this.cache?.append(payload.sessionId, payload.raw);
+        if (payload.rawSnapshot) await this.cache?.set("snapshot:" + payload.sessionId, payload.rawSnapshot);
+        break;
       case "prefs": await this.keepValue("prefs", { bytes: payload.raw }); break;
+    }
+  }
+
+  private async dropMachineEventCaches(machineId: string): Promise<void> {
+    if (!machineId || !this.cache) return;
+    for (const [sid, rs] of this.persistedSessions.entries()) {
+      if (rs.machineId === machineId) {
+        await this.cache.drop(sid);
+        await this.cache.set("snapshot:" + sid, undefined);
+      }
     }
   }
 
   async deleteCache(eff: CacheDeleteEffect): Promise<void> {
     switch (eff.kind.case) {
-      case "dropEventsSessionId": await this.cache?.drop(eff.kind.value); break;
+      case "dropEventsSessionId":
+        await this.cache?.drop(eff.kind.value);
+        await this.cache?.set("snapshot:" + eff.kind.value, undefined);
+        break;
       case "removeSessionId":
         await this.cache?.drop(eff.kind.value);
+        await this.cache?.set("snapshot:" + eff.kind.value, undefined);
         this.persistedSessions.delete(eff.kind.value);
         this.scroll.delete(eff.kind.value);
         await this.persistSessionsList();
         break;
       case "unlistSessionId": this.persistedSessions.delete(eff.kind.value); await this.persistSessionsList(); break;
-      case "removeMachineId": this.persistedMachines.delete(eff.kind.value); await this.persistMachinesList(); break;
+      case "removeMachineId":
+        await this.dropMachineEventCaches(eff.kind.value);
+        this.persistedMachines.delete(eff.kind.value);
+        await this.persistMachinesList();
+        break;
+      case "dropMachineEventCachesId":
+        await this.dropMachineEventCaches(eff.kind.value);
+        break;
     }
   }
 

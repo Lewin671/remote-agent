@@ -1481,3 +1481,46 @@ func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
 		t.Fatalf("expected reconciled TerminalStateChangedEffect on leg recovery, got %+v", gotReconciled)
 	}
 }
+
+func TestDirectEventsAppendImmediatelyWhenAnchoredBySnapshot(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	const sid = "sess-anchored-direct"
+	h.connectMainAndList(sid)
+	h.driveDirectHandshake()
+
+	buf := newEventBuffer(sid, v1.Agent_AGENT_CLAUDE, h.eng.monoMs)
+	h.eng.buffers[sid] = buf
+	buf.windowStartSeq = 701
+	buf.events = make([]*v1.Event, 500)
+	for i := 0; i < 500; i++ {
+		seq := uint64(701 + i)
+		buf.events[i] = &v1.Event{
+			SessionId: sid,
+			Seq:       seq,
+			Kind:      &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "anchored"}},
+		}
+		buf.verifiedSeqs[seq] = true
+	}
+	if !buf.applyVerifiedSnapshot(&v1.SessionHistorySnapshot{ThroughSeq: 1000}, v1.Agent_AGENT_CLAUDE) {
+		t.Fatal("expected applyVerifiedSnapshot(1000) to anchor buffer [701..1200]")
+	}
+	if buf.AnchorSeq() != 1000 || buf.WindowEndSeq() != 1200 {
+		t.Fatalf("expected anchored window [701..1200], got anchor=%d end=%d", buf.AnchorSeq(), buf.WindowEndSeq())
+	}
+
+	ev1201 := h.sealDirectEvent(sid, 1201, h.daemon)
+	h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
+			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
+				MachineId:    h.daemon.id,
+				SessionId:    sid,
+				PcId:         h.readPCID,
+				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{ev1201}),
+			},
+		}}},
+	})
+	if buf.WindowStartSeq() != 701 || buf.WindowEndSeq() != 1201 || len(buf.ShownEvents()) != 501 {
+		t.Fatalf("expected DirectEventsReceived to append seq=1201 immediately onto anchored [701..1200], got start=%d end=%d len=%d",
+			buf.WindowStartSeq(), buf.WindowEndSeq(), len(buf.ShownEvents()))
+	}
+}

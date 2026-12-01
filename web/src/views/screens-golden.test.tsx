@@ -393,14 +393,14 @@ describe("golden SessionScreenView layout and interaction", () => {
     expect(host.textContent).toContain("Long session");
     const moreBtn = host.querySelector<HTMLButtonElement>(".load-earlier .more-row")!;
     expect(moreBtn).toBeTruthy();
-    expect(moreBtn.textContent).toBe(t("schedule.earlier"));
+    expect(moreBtn.textContent).toBe(t("session.load_earlier_messages"));
     act(() => moreBtn.click());
     expect(onLoadEarlier).toHaveBeenCalledTimes(1);
 
     const earlierVm = sessionGoldenView(sessionLongWindowGolden as GoldenDoc, "earlierBefore109");
     renderSessionGolden(earlierVm, { onLoadEarlier });
     expect([...host.querySelectorAll(".me")].length).toBeGreaterThanOrEqual(3);
-    expect(host.textContent).toContain(t("schedule.earlier"));
+    expect(host.textContent).toContain(t("session.load_earlier_messages"));
   });
 
   it("renders question steps, plan dock, unknown frozen retry & abandon from session_question_plan.golden.pb", () => {

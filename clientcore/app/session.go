@@ -989,7 +989,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		if k.SessionLoadEarlier == nil || k.SessionLoadEarlier.SessionId == "" {
 			return nil
 		}
-		c.m.sync.RetrySessionHistory(ctx, k.SessionLoadEarlier.SessionId)
+		c.m.sync.LoadEarlierSessionHistory(ctx, k.SessionLoadEarlier.SessionId)
 		store.pendingDirty = true
 		return nil
 

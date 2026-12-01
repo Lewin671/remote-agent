@@ -38,6 +38,7 @@ var allowed = map[string][]string{
 	"sort":                                            nil,
 	"strconv":                                         nil,
 	"strings":                                         nil,
+	"unicode":                                         nil,
 	"unicode/utf8":                                    nil,
 	"crypto/aes":                                      nil,
 	"crypto/cipher":                                   nil,
@@ -47,9 +48,9 @@ var allowed = map[string][]string{
 	"crypto/sha256":                                   nil,
 	"compress/flate":                                  {"shared/devicesec"},
 	"google.golang.org/protobuf/encoding/protowire":   nil,
-	"google.golang.org/protobuf/proto":                {"shared/devicesec"},
+	"google.golang.org/protobuf/proto":                {"shared/devicesec", "shared/sessionproj"},
 	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
-	module + "gen/remoteagent/v1":                     {"shared/devicesec"},
+	module + "gen/remoteagent/v1":                     {"shared/devicesec", "shared/sessionproj"},
 }
 
 // forbidden documents why the sans-IO / ambient-authority candidates are excluded;
@@ -81,9 +82,9 @@ var gateways = map[string][]string{
 	"crypto/ed25519":                                  nil,
 	"compress/flate":                                  {"shared/devicesec"},
 	"google.golang.org/protobuf/encoding/protowire":   nil,
-	"google.golang.org/protobuf/proto":                {"shared/devicesec"},
+	"google.golang.org/protobuf/proto":                {"shared/devicesec", "shared/sessionproj"},
 	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
-	module + "gen/remoteagent/v1":                     {"shared/devicesec"},
+	module + "gen/remoteagent/v1":                     {"shared/devicesec", "shared/sessionproj"},
 }
 
 // disallowedCalls read the process-global random source or allocate stateful
@@ -161,7 +162,7 @@ func TestSharedImportsOnlyAllowedPackages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"shared/peerwire", "shared/linkcore", "shared/devicesec"} {
+	for _, want := range []string{"shared/peerwire", "shared/linkcore", "shared/devicesec", "shared/sessionproj"} {
 		if !packages[want] {
 			t.Errorf("guard did not see %s", want)
 		}

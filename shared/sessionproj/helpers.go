@@ -1,4 +1,4 @@
-package projection
+package sessionproj
 
 import (
 	"slices"
@@ -401,11 +401,22 @@ func cloneAccepted(a *AcceptedInput) *AcceptedInput {
 	return &AcceptedInput{
 		Text:     a.Text,
 		ImageIds: slices.Clone(a.ImageIds),
-		Origin:   a.Origin,
+		Origin:   proto.CloneOf(a.Origin),
 		Stage:    a.Stage,
-		Files:    slices.Clone(a.Files),
+		Files:    cloneSentFiles(a.Files),
 		TimeMs:   a.TimeMs,
 	}
+}
+
+func cloneSentFiles(files []*v1.SentFile) []*v1.SentFile {
+	if len(files) == 0 {
+		return nil
+	}
+	out := make([]*v1.SentFile, len(files))
+	for i, f := range files {
+		out[i] = proto.CloneOf(f)
+	}
+	return out
 }
 
 func cloneRunningTool(t *RunningTool) *RunningTool {

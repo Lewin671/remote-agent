@@ -61,6 +61,9 @@ const (
 	// key; the header's request_id is the ID of the device described and
 	// seq the metadata's revision.
 	PayloadKind_PAYLOAD_KIND_DEVICE_META PayloadKind = 13
+	// A SessionHistorySnapshot describing reduced session fold state through
+	// Header.seq, sealed with the session key.
+	PayloadKind_PAYLOAD_KIND_SESSION_SNAPSHOT PayloadKind = 14
 )
 
 // Enum value maps for PayloadKind.
@@ -80,22 +83,24 @@ var (
 		11: "PAYLOAD_KIND_IMAGE",
 		12: "PAYLOAD_KIND_ACCOUNT_PREFS",
 		13: "PAYLOAD_KIND_DEVICE_META",
+		14: "PAYLOAD_KIND_SESSION_SNAPSHOT",
 	}
 	PayloadKind_value = map[string]int32{
-		"PAYLOAD_KIND_UNSPECIFIED":     0,
-		"PAYLOAD_KIND_EVENT":           1,
-		"PAYLOAD_KIND_SESSION_META":    2,
-		"PAYLOAD_KIND_SESSION_KEY":     3,
-		"PAYLOAD_KIND_MACHINE_META":    4,
-		"PAYLOAD_KIND_COMMAND":         5,
-		"PAYLOAD_KIND_COMMAND_RESULT":  6,
-		"PAYLOAD_KIND_TERMINAL_OUTPUT": 7,
-		"PAYLOAD_KIND_TERMINAL_INPUT":  8,
-		"PAYLOAD_KIND_PAIRING":         9,
-		"PAYLOAD_KIND_NOTIFY":          10,
-		"PAYLOAD_KIND_IMAGE":           11,
-		"PAYLOAD_KIND_ACCOUNT_PREFS":   12,
-		"PAYLOAD_KIND_DEVICE_META":     13,
+		"PAYLOAD_KIND_UNSPECIFIED":      0,
+		"PAYLOAD_KIND_EVENT":            1,
+		"PAYLOAD_KIND_SESSION_META":     2,
+		"PAYLOAD_KIND_SESSION_KEY":      3,
+		"PAYLOAD_KIND_MACHINE_META":     4,
+		"PAYLOAD_KIND_COMMAND":          5,
+		"PAYLOAD_KIND_COMMAND_RESULT":   6,
+		"PAYLOAD_KIND_TERMINAL_OUTPUT":  7,
+		"PAYLOAD_KIND_TERMINAL_INPUT":   8,
+		"PAYLOAD_KIND_PAIRING":          9,
+		"PAYLOAD_KIND_NOTIFY":           10,
+		"PAYLOAD_KIND_IMAGE":            11,
+		"PAYLOAD_KIND_ACCOUNT_PREFS":    12,
+		"PAYLOAD_KIND_DEVICE_META":      13,
+		"PAYLOAD_KIND_SESSION_SNAPSHOT": 14,
 	}
 )
 
@@ -419,7 +424,7 @@ const file_remoteagent_v1_envelope_proto_rawDesc = "" +
 	"\vdeadline_ms\x18\a \x01(\x03R\n" +
 	"deadlineMs\x12\x16\n" +
 	"\x06sender\x18\b \x01(\tR\x06sender\x12=\n" +
-	"\vcompression\x18\t \x01(\x0e2\x1b.remoteagent.v1.CompressionR\vcompression*\xa6\x03\n" +
+	"\vcompression\x18\t \x01(\x0e2\x1b.remoteagent.v1.CompressionR\vcompression*\xc9\x03\n" +
 	"\vPayloadKind\x12\x1c\n" +
 	"\x18PAYLOAD_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12PAYLOAD_KIND_EVENT\x10\x01\x12\x1d\n" +
@@ -435,7 +440,8 @@ const file_remoteagent_v1_envelope_proto_rawDesc = "" +
 	"\x12\x16\n" +
 	"\x12PAYLOAD_KIND_IMAGE\x10\v\x12\x1e\n" +
 	"\x1aPAYLOAD_KIND_ACCOUNT_PREFS\x10\f\x12\x1c\n" +
-	"\x18PAYLOAD_KIND_DEVICE_META\x10\r*<\n" +
+	"\x18PAYLOAD_KIND_DEVICE_META\x10\r\x12!\n" +
+	"\x1dPAYLOAD_KIND_SESSION_SNAPSHOT\x10\x0e*<\n" +
 	"\vCompression\x12\x14\n" +
 	"\x10COMPRESSION_NONE\x10\x00\x12\x17\n" +
 	"\x13COMPRESSION_DEFLATE\x10\x01B\xbf\x01\n" +

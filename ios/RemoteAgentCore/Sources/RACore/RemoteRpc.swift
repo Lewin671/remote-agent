@@ -29,10 +29,23 @@ extension Remote {
             loaded.opID = req.opID
             loaded.sessionID = req.sessionID
             if let cache {
-                let evs = req.newest
-                    ? await cache.newestEvents(sessionId: req.sessionID)
-                    : await cache.eventPage(sessionId: req.sessionID, afterSeq: req.afterSeq)
-                loaded.rawEvents = evs.compactMap { try? $0.serializedData() }
+                let raw: [PBStoredEvent]
+                if req.beforeSeq > 0 {
+                    raw = await cache.eventsBefore(
+                        sessionId: req.sessionID,
+                        beforeSeq: req.beforeSeq,
+                        limit: req.limit > 0 ? Int(req.limit) : 200
+                    )
+                } else if req.newest {
+                    raw = await cache.newestEvents(sessionId: req.sessionID)
+                } else {
+                    raw = await cache.eventPage(sessionId: req.sessionID, afterSeq: req.afterSeq)
+                }
+                let limited = req.limit > 0 && raw.count > Int(req.limit) ? Array(raw.prefix(Int(req.limit))) : raw
+                loaded.rawEvents = limited.compactMap { try? $0.serializedData() }
+                if req.includeSnapshot, let snap = await cache.blob(name: "snapshot/" + req.sessionID), !snap.isEmpty {
+                    loaded.rawSnapshot = snap
+                }
             }
             event.lifecycle.cacheEventsLoaded = loaded
         case nil:
@@ -61,6 +74,9 @@ extension Remote {
             if !parsed.isEmpty {
                 await cache.putEvents(sessionId: batch.sessionID, events: parsed)
             }
+            if !batch.rawSnapshot.isEmpty {
+                await cache.putBlob(name: "snapshot/" + batch.sessionID, data: batch.rawSnapshot)
+            }
         case .rawWritePrefs(let data):
             if !data.isEmpty {
                 await cache.putBlob(name: projectPrefsID, data: data)
@@ -76,15 +92,20 @@ extension Remote {
     ) async {
         switch effect.kind {
         case .dropEventsSessionID(let sid):
+            await cache?.removeBlob(name: "snapshot/" + sid)
             await cache?.dropEvents(sessionId: sid)
         case .removeSessionID(let sid):
+            await cache?.removeBlob(name: "snapshot/" + sid)
             await cache?.removeSession(id: sid)
             await onSessionRemoved?(sid)
         case .unlistSessionID(let sid):
             await cache?.unlistSession(id: sid)
         case .removeMachineID(let mid):
+            await cache?.dropMachineEventCaches(machineId: mid)
             await cache?.removeMachine(id: mid)
             await cache?.removeBlob(name: "schedules/" + mid)
+        case .dropMachineEventCachesID(let mid):
+            await cache?.dropMachineEventCaches(machineId: mid)
         case nil:
             break
         }

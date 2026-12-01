@@ -18,6 +18,7 @@ public  final class UploadEventsRequest extends
     sessionId_ = "";
     events_ = emptyProtobufList();
   }
+  private int bitField0_;
   public static final int SESSION_ID_FIELD_NUMBER = 1;
   private java.lang.String sessionId_;
   /**
@@ -161,6 +162,54 @@ public  final class UploadEventsRequest extends
   private void removeEvents(int index) {
     ensureEventsIsMutable();
     events_.remove(index);
+  }
+
+  public static final int SESSION_SNAPSHOT_FIELD_NUMBER = 4;
+  private io.github.lewin671.remoteagent.proto.Envelope sessionSnapshot_;
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSessionSnapshot() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.Envelope getSessionSnapshot() {
+    return sessionSnapshot_ == null ? io.github.lewin671.remoteagent.proto.Envelope.getDefaultInstance() : sessionSnapshot_;
+  }
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+    value.getClass();  // minimal bytecode null check
+    sessionSnapshot_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+    value.getClass();  // minimal bytecode null check
+    if (sessionSnapshot_ != null &&
+        sessionSnapshot_ != io.github.lewin671.remoteagent.proto.Envelope.getDefaultInstance()) {
+      sessionSnapshot_ =
+        io.github.lewin671.remoteagent.proto.Envelope.newBuilder(sessionSnapshot_).mergeFrom(value).buildPartial();
+    } else {
+      sessionSnapshot_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   */
+  private void clearSessionSnapshot() {
+    sessionSnapshot_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.proto.UploadEventsRequest parseFrom(
@@ -411,6 +460,53 @@ public  final class UploadEventsRequest extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSessionSnapshot() {
+      return instance.hasSessionSnapshot();
+    }
+    /**
+     * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.Envelope getSessionSnapshot() {
+      return instance.getSessionSnapshot();
+    }
+    /**
+     * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder setSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+      copyOnWrite();
+      instance.setSessionSnapshot(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder setSessionSnapshot(
+        io.github.lewin671.remoteagent.proto.Envelope.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSessionSnapshot(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder mergeSessionSnapshot(io.github.lewin671.remoteagent.proto.Envelope value) {
+      copyOnWrite();
+      instance.mergeSessionSnapshot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+     */
+    public Builder clearSessionSnapshot() {  copyOnWrite();
+      instance.clearSessionSnapshot();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.UploadEventsRequest)
   }
   @java.lang.Override
@@ -427,13 +523,15 @@ public  final class UploadEventsRequest extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "sessionId_",
             "events_",
             io.github.lewin671.remoteagent.proto.StoredEvent.class,
+            "sessionSnapshot_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u0208\u0002\u001b" +
-              "";
+              "\u0000\u0003\u0000\u0001\u0001\u0004\u0003\u0000\u0001\u0000\u0001\u0208\u0002\u001b" +
+              "\u0004\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

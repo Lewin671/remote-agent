@@ -35,4 +35,15 @@ public interface UploadEventsRequestOrBuilder extends
    * <code>repeated .remoteagent.v1.StoredEvent events = 2 [json_name = "events"];</code>
    */
   int getEventsCount();
+
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   * @return Whether the sessionSnapshot field is set.
+   */
+  boolean hasSessionSnapshot();
+  /**
+   * <code>.remoteagent.v1.Envelope session_snapshot = 4 [json_name = "sessionSnapshot"];</code>
+   * @return The sessionSnapshot.
+   */
+  io.github.lewin671.remoteagent.proto.Envelope getSessionSnapshot();
 }

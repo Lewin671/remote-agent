@@ -50,6 +50,7 @@ func TestAccountDeletionProofs(t *testing.T) {
 				for _, sql := range []string{
 					`INSERT INTO sessions(account_id,session_id,machine_id,key,updated_ms) VALUES (?,'session','computer',X'01',1)`,
 					`INSERT INTO events(account_id,session_id,seq,envelope) VALUES (?,'session',1,X'02')`,
+					`INSERT INTO session_snapshots(account_id,session_id,seq,envelope) VALUES (?,'session',1,X'05')`,
 					`INSERT INTO images(account_id,session_id,image_id,machine_id,envelope,bytes,created_ms,expires_ms) VALUES (?,'session','image','computer',X'03',1,1,2)`,
 					`INSERT INTO account_prefs(account_id,object_id,revision,envelope,updated_ms) VALUES (?,'prefs',1,X'04',1)`,
 					`INSERT INTO task_owned_sessions(account_id,session_id) VALUES (?,'session')`,

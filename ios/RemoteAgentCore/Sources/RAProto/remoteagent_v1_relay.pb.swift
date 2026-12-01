@@ -1129,6 +1129,12 @@ public struct PBGetEventsRequest: Sendable {
   /// At most this many events; the server caps it.
   public var limit: UInt32 = 0
 
+  /// Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+  public var includeSnapshot: Bool = false
+
+  /// When > 0, return a contiguous ascending slice ending strictly before before_seq.
+  public var beforeSeq: Int64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1144,9 +1150,24 @@ public struct PBGetEventsResponse: Sendable {
   /// More events follow the last one returned.
   public var more: Bool = false
 
+  /// Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+  public var sessionSnapshot: PBEnvelope {
+    get {return _sessionSnapshot ?? PBEnvelope()}
+    set {_sessionSnapshot = newValue}
+  }
+  /// Returns true if `sessionSnapshot` has been explicitly set.
+  public var hasSessionSnapshot: Bool {return self._sessionSnapshot != nil}
+  /// Clears the value of `sessionSnapshot`. Subsequent reads from it will return its default value.
+  public mutating func clearSessionSnapshot() {self._sessionSnapshot = nil}
+
+  /// Earlier events exist strictly before the first event returned (or before the query bound).
+  public var hasEarlier_p: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _sessionSnapshot: PBEnvelope? = nil
 }
 
 public struct PBForwardRequest: Sendable {
@@ -1317,9 +1338,20 @@ public struct PBUploadEventsRequest: Sendable {
 
   public var events: [PBStoredEvent] = []
 
+  public var sessionSnapshot: PBEnvelope {
+    get {return _sessionSnapshot ?? PBEnvelope()}
+    set {_sessionSnapshot = newValue}
+  }
+  /// Returns true if `sessionSnapshot` has been explicitly set.
+  public var hasSessionSnapshot: Bool {return self._sessionSnapshot != nil}
+  /// Clears the value of `sessionSnapshot`. Subsequent reads from it will return its default value.
+  public mutating func clearSessionSnapshot() {self._sessionSnapshot = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _sessionSnapshot: PBEnvelope? = nil
 }
 
 public struct PBUploadEventsResponse: Sendable {
@@ -4002,7 +4034,7 @@ extension PBListRemoteSessionsResponse: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBGetEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetEventsRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}after_seq\0\u{1}limit\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}after_seq\0\u{1}limit\0\u{3}include_snapshot\0\u{3}before_seq\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4013,6 +4045,8 @@ extension PBGetEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 2: try { try decoder.decodeSingularUInt64Field(value: &self.afterSeq) }()
       case 3: try { try decoder.decodeSingularUInt32Field(value: &self.limit) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.includeSnapshot) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.beforeSeq) }()
       default: break
       }
     }
@@ -4028,6 +4062,12 @@ extension PBGetEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if self.limit != 0 {
       try visitor.visitSingularUInt32Field(value: self.limit, fieldNumber: 3)
     }
+    if self.includeSnapshot != false {
+      try visitor.visitSingularBoolField(value: self.includeSnapshot, fieldNumber: 4)
+    }
+    if self.beforeSeq != 0 {
+      try visitor.visitSingularInt64Field(value: self.beforeSeq, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4035,6 +4075,8 @@ extension PBGetEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.afterSeq != rhs.afterSeq {return false}
     if lhs.limit != rhs.limit {return false}
+    if lhs.includeSnapshot != rhs.includeSnapshot {return false}
+    if lhs.beforeSeq != rhs.beforeSeq {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4042,7 +4084,7 @@ extension PBGetEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBGetEventsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetEventsResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}events\0\u{1}more\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}events\0\u{1}more\0\u{3}session_snapshot\0\u{3}has_earlier\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4052,17 +4094,29 @@ extension PBGetEventsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.events) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.more) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._sessionSnapshot) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.hasEarlier_p) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.events.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.events, fieldNumber: 1)
     }
     if self.more != false {
       try visitor.visitSingularBoolField(value: self.more, fieldNumber: 2)
+    }
+    try { if let v = self._sessionSnapshot {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    if self.hasEarlier_p != false {
+      try visitor.visitSingularBoolField(value: self.hasEarlier_p, fieldNumber: 4)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4070,6 +4124,8 @@ extension PBGetEventsResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
   public static func ==(lhs: PBGetEventsResponse, rhs: PBGetEventsResponse) -> Bool {
     if lhs.events != rhs.events {return false}
     if lhs.more != rhs.more {return false}
+    if lhs._sessionSnapshot != rhs._sessionSnapshot {return false}
+    if lhs.hasEarlier_p != rhs.hasEarlier_p {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4341,7 +4397,7 @@ extension PBPutSessionResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBUploadEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UploadEventsRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{1}events\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{1}events\0\u{4}\u{2}session_snapshot\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4351,24 +4407,33 @@ extension PBUploadEventsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.events) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._sessionSnapshot) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.sessionID.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
     }
     if !self.events.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.events, fieldNumber: 2)
     }
+    try { if let v = self._sessionSnapshot {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBUploadEventsRequest, rhs: PBUploadEventsRequest) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.events != rhs.events {return false}
+    if lhs._sessionSnapshot != rhs._sessionSnapshot {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

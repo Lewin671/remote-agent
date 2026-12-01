@@ -202,6 +202,7 @@ message CacheEventsLoadedEvent {
   bool retired = 5;
   string error = 6;
   repeated bytes raw_events = 11;
+  bytes raw_snapshot = 12;
 }
 
 message StreamReadyEvent {
@@ -408,7 +409,7 @@ message SessionEvent {
     SessionSlotAction session_abandon_command = 3;
     SessionOpenAction session_open = 4;
     SessionQuestionStepAction session_set_question_index = 5;
-    SessionRefreshHistoryAction session_load_earlier = 6;
+    SessionLoadEarlierAction session_load_earlier = 6;
     SessionTrayItemAction session_cancel_tray_item = 7;
     SessionTrayItemAction session_ignore_tray_item = 8;
     SessionTrayItemAction session_promote_tray_item = 9;
@@ -722,6 +723,8 @@ message CacheReadEvents {
   bool newest = 3;
   uint64 after_seq = 4;
   int32 limit = 5;
+  bool include_snapshot = 6;
+  uint64 before_seq = 7;
 }
 
 message CacheReadEffect {
@@ -755,6 +758,7 @@ message CacheDeleteEffect {
     string remove_session_id = 2;
     string unlist_session_id = 3;
     string remove_machine_id = 4;
+    string drop_machine_event_caches_id = 5;
   }
 }
 

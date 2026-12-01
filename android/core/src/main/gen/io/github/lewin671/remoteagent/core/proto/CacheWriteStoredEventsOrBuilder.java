@@ -38,4 +38,10 @@ public interface CacheWriteStoredEventsOrBuilder extends
    * @return The rawEvents at the given index.
    */
   com.google.protobuf.ByteString getRawEvents(int index);
+
+  /**
+   * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+   * @return The rawSnapshot.
+   */
+  com.google.protobuf.ByteString getRawSnapshot();
 }

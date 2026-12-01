@@ -87,4 +87,38 @@ public interface SessionViewModelOrBuilder extends
    * @return The imageViewer.
    */
   io.github.lewin671.remoteagent.core.proto.SessionImageViewerView getImageViewer();
+
+  /**
+   * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
+   * @return The hasEarlierMessages.
+   */
+  boolean getHasEarlierMessages();
+
+  /**
+   * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
+   * @return The loadingEarlierMessages.
+   */
+  boolean getLoadingEarlierMessages();
+
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
+   * @return Whether the loadEarlierLabel field is set.
+   */
+  boolean hasLoadEarlierLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
+   * @return The loadEarlierLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLoadEarlierLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
+   * @return Whether the loadingEarlierLabel field is set.
+   */
+  boolean hasLoadingEarlierLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
+   * @return The loadingEarlierLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel();
 }

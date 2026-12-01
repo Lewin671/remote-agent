@@ -257,14 +257,26 @@ func BuildSessionView(
 		timeline.Loaded,
 	)
 
+	hasEarlierMessages := in.WindowStartSeq > 1
+	loadingEarlierMessages := in.LoadingEarlier
+	var loadEarlierLabel, loadingEarlierLabel *corev1.Text
+	if hasEarlierMessages || loadingEarlierMessages {
+		loadEarlierLabel = text.Msg(text.KeySessionLoadEarlierMessages)
+		loadingEarlierLabel = text.Msg(text.KeySessionLoadingEarlier)
+	}
+
 	return &corev1.SessionViewModel{
-		SessionId:   sid,
-		Header:      header,
-		Actions:     actions,
-		Dock:        dock,
-		Composer:    composer,
-		Timeline:    timeline,
-		ImageViewer: imageViewer,
+		SessionId:              sid,
+		Header:                 header,
+		Actions:                actions,
+		Dock:                   dock,
+		Composer:               composer,
+		Timeline:               timeline,
+		ImageViewer:            imageViewer,
+		HasEarlierMessages:     hasEarlierMessages,
+		LoadingEarlierMessages: loadingEarlierMessages,
+		LoadEarlierLabel:       loadEarlierLabel,
+		LoadingEarlierLabel:    loadingEarlierLabel,
 	}
 }
 
@@ -546,6 +558,11 @@ func buildSessionHeader(
 			if ev != nil && ev.GetSessionForked() != nil && ev.GetSessionForked().SourceSessionId == out.ForkedFromId {
 				out.ForkedFromTitle = text.Plain(ev.GetSessionForked().SourceTitle)
 				break
+			}
+		}
+		if out.ForkedFromTitle == nil && in.Projection != nil {
+			if title := in.Projection.ForkSourceTitles[out.ForkedFromId]; title != "" {
+				out.ForkedFromTitle = text.Plain(title)
 			}
 		}
 	}
@@ -1740,6 +1757,13 @@ func findApprovalSeq(in world.SessionSnapshot, id string) (uint64, bool) {
 			}
 		}
 	}
+	if in.Projection != nil {
+		for _, pa := range in.Projection.Approvals {
+			if pa != nil && pa.ApprovalId == id && pa.Seq > 0 {
+				return pa.Seq, true
+			}
+		}
+	}
 	for i := len(in.Events) - 1; i >= 0; i-- {
 		if e := in.Events[i]; e != nil && e.GetApprovalRequested() != nil && e.GetApprovalRequested().ApprovalId == id {
 			return e.Seq, true
@@ -1753,6 +1777,13 @@ func findQuestionSeq(in world.SessionSnapshot, id string) (uint64, bool) {
 		for _, a := range in.Checkpoint.Actions {
 			if a != nil && a.GetQuestionAsked() != nil && a.GetQuestionAsked().QuestionId == id {
 				return a.Seq, true
+			}
+		}
+	}
+	if in.Projection != nil {
+		for _, pq := range in.Projection.Questions {
+			if pq != nil && pq.QuestionId == id && pq.Seq > 0 {
+				return pq.Seq, true
 			}
 		}
 	}
@@ -2345,6 +2376,9 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 
 func buildStartPromptTrayItem(p trayBuildParams) *corev1.SessionTrayItemView {
 	if p.ui == nil || p.ui.PendingStartPrompt == nil || p.exited || p.ui.PendingStartPrompt.Text == "" {
+		return nil
+	}
+	if p.in.Projection != nil && p.in.Projection.SeenUserMessage {
 		return nil
 	}
 	for _, ev := range p.in.Events {

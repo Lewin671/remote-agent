@@ -1130,6 +1130,8 @@ public struct PBCoreCacheEventsLoadedEvent: Sendable {
 
   public var rawEvents: [Data] = []
 
+  public var rawSnapshot: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1997,10 +1999,10 @@ public struct PBCoreSessionEvent: Sendable {
     set {event = .sessionSetQuestionIndex(newValue)}
   }
 
-  public var sessionLoadEarlier: PBSessionRefreshHistoryAction {
+  public var sessionLoadEarlier: PBSessionLoadEarlierAction {
     get {
       if case .sessionLoadEarlier(let v)? = event {return v}
-      return PBSessionRefreshHistoryAction()
+      return PBSessionLoadEarlierAction()
     }
     set {event = .sessionLoadEarlier(newValue)}
   }
@@ -2189,7 +2191,7 @@ public struct PBCoreSessionEvent: Sendable {
     case sessionAbandonCommand(PBSessionSlotAction)
     case sessionOpen(PBSessionOpenAction)
     case sessionSetQuestionIndex(PBSessionQuestionStepAction)
-    case sessionLoadEarlier(PBSessionRefreshHistoryAction)
+    case sessionLoadEarlier(PBSessionLoadEarlierAction)
     case sessionCancelTrayItem(PBSessionTrayItemAction)
     case sessionIgnoreTrayItem(PBSessionTrayItemAction)
     case sessionPromoteTrayItem(PBSessionTrayItemAction)
@@ -4107,6 +4109,10 @@ public struct PBCoreCacheReadEvents: Sendable {
 
   public var limit: Int32 = 0
 
+  public var includeSnapshot: Bool = false
+
+  public var beforeSeq: UInt64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4269,6 +4275,14 @@ public struct PBCoreCacheDeleteEffect: Sendable {
     set {kind = .removeMachineID(newValue)}
   }
 
+  public var dropMachineEventCachesID: String {
+    get {
+      if case .dropMachineEventCachesID(let v)? = kind {return v}
+      return String()
+    }
+    set {kind = .dropMachineEventCachesID(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Kind: Equatable, Sendable {
@@ -4276,6 +4290,7 @@ public struct PBCoreCacheDeleteEffect: Sendable {
     case removeSessionID(String)
     case unlistSessionID(String)
     case removeMachineID(String)
+    case dropMachineEventCachesID(String)
 
   }
 
@@ -6780,7 +6795,7 @@ extension PBCoreCacheBootstrapLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf.
 
 extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheEventsLoadedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{2}\u{2}broken\0\u{1}retired\0\u{1}error\0\u{4}\u{5}raw_events\0\u{b}events\0\u{b}wire_events\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{2}\u{2}broken\0\u{1}retired\0\u{1}error\0\u{4}\u{5}raw_events\0\u{3}raw_snapshot\0\u{b}events\0\u{b}wire_events\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6794,6 +6809,7 @@ extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 5: try { try decoder.decodeSingularBoolField(value: &self.retired) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.error) }()
       case 11: try { try decoder.decodeRepeatedBytesField(value: &self.rawEvents) }()
+      case 12: try { try decoder.decodeSingularBytesField(value: &self.rawSnapshot) }()
       default: break
       }
     }
@@ -6818,6 +6834,9 @@ extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
     if !self.rawEvents.isEmpty {
       try visitor.visitRepeatedBytesField(value: self.rawEvents, fieldNumber: 11)
     }
+    if !self.rawSnapshot.isEmpty {
+      try visitor.visitSingularBytesField(value: self.rawSnapshot, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -6828,6 +6847,7 @@ extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.retired != rhs.retired {return false}
     if lhs.error != rhs.error {return false}
     if lhs.rawEvents != rhs.rawEvents {return false}
+    if lhs.rawSnapshot != rhs.rawSnapshot {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8609,7 +8629,7 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         }
       }()
       case 6: try {
-        var v: PBSessionRefreshHistoryAction?
+        var v: PBSessionLoadEarlierAction?
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
@@ -12671,7 +12691,7 @@ extension PBCoreCacheReadBootstrap: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBCoreCacheReadEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheReadEvents"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{1}newest\0\u{3}after_seq\0\u{1}limit\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{1}newest\0\u{3}after_seq\0\u{1}limit\0\u{3}include_snapshot\0\u{3}before_seq\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12684,6 +12704,8 @@ extension PBCoreCacheReadEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 3: try { try decoder.decodeSingularBoolField(value: &self.newest) }()
       case 4: try { try decoder.decodeSingularUInt64Field(value: &self.afterSeq) }()
       case 5: try { try decoder.decodeSingularInt32Field(value: &self.limit) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.includeSnapshot) }()
+      case 7: try { try decoder.decodeSingularUInt64Field(value: &self.beforeSeq) }()
       default: break
       }
     }
@@ -12705,6 +12727,12 @@ extension PBCoreCacheReadEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if self.limit != 0 {
       try visitor.visitSingularInt32Field(value: self.limit, fieldNumber: 5)
     }
+    if self.includeSnapshot != false {
+      try visitor.visitSingularBoolField(value: self.includeSnapshot, fieldNumber: 6)
+    }
+    if self.beforeSeq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.beforeSeq, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -12714,6 +12742,8 @@ extension PBCoreCacheReadEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.newest != rhs.newest {return false}
     if lhs.afterSeq != rhs.afterSeq {return false}
     if lhs.limit != rhs.limit {return false}
+    if lhs.includeSnapshot != rhs.includeSnapshot {return false}
+    if lhs.beforeSeq != rhs.beforeSeq {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -12938,7 +12968,7 @@ extension PBCoreCacheWriteEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreCacheDeleteEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheDeleteEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}drop_events_session_id\0\u{3}remove_session_id\0\u{3}unlist_session_id\0\u{3}remove_machine_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}drop_events_session_id\0\u{3}remove_session_id\0\u{3}unlist_session_id\0\u{3}remove_machine_id\0\u{3}drop_machine_event_caches_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12978,6 +13008,14 @@ extension PBCoreCacheDeleteEffect: SwiftProtobuf.Message, SwiftProtobuf._Message
           self.kind = .removeMachineID(v)
         }
       }()
+      case 5: try {
+        var v: String?
+        try decoder.decodeSingularStringField(value: &v)
+        if let v = v {
+          if self.kind != nil {try decoder.handleConflictingOneOf()}
+          self.kind = .dropMachineEventCachesID(v)
+        }
+      }()
       default: break
       }
     }
@@ -13004,6 +13042,10 @@ extension PBCoreCacheDeleteEffect: SwiftProtobuf.Message, SwiftProtobuf._Message
     case .removeMachineID?: try {
       guard case .removeMachineID(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularStringField(value: v, fieldNumber: 4)
+    }()
+    case .dropMachineEventCachesID?: try {
+      guard case .dropMachineEventCachesID(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularStringField(value: v, fieldNumber: 5)
     }()
     case nil: break
     }

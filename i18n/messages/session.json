@@ -1291,6 +1291,22 @@
     "zh-CN": "回到最新消息"
   },
   {
+    "en": "Load earlier messages",
+    "key": "session.load_earlier_messages",
+    "notes": "会话页消息列表顶部按需向上翻页按钮文字。按钮紧凑标签，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "查看更早的消息"
+  },
+  {
     "en": "Loading earlier history…",
     "key": "session.loading_earlier",
     "notes": "会话页的可视状态、历史提示或操作标签。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

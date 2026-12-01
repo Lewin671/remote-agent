@@ -1587,6 +1587,7 @@
         <item quantity="other">"%1$d tokens"</item>
     </plurals>
     <string name="session_latest" formatted="false">"Back to latest"</string>
+    <string name="session_load_earlier_messages" formatted="false">"Load earlier messages"</string>
     <string name="session_loading_earlier" formatted="false">"Loading earlier history…"</string>
     <string name="session_max_effort">"Up to %1$s"</string>
     <string name="session_mode_changed">"Approval mode switched to %1$s"</string>

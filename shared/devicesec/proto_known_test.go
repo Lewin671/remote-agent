@@ -450,4 +450,15 @@ func TestValidateAndDecodeBodyForwardCompatibleUnknownFields(t *testing.T) {
 	if _, _, err := devicesec.ValidateAndDecodeBody(dmHdr, appendUnknownVarint(mustBytes(&v1.DeviceMeta{Name: "Pixel"}), 999, 1)); err != nil {
 		t.Fatalf("DeviceMeta with unknown field err = %v", err)
 	}
+
+	snapHdr := devicesec.Header{Purpose: devicesec.PurposeSessionSnapshot, Machine: "0123456789abcdef0123456789abcdef", Session: "s-1", Seq: 250}
+	if _, _, err := devicesec.ValidateAndDecodeBody(snapHdr, appendUnknownVarint(mustBytes(&v1.SessionHistorySnapshot{ThroughSeq: 250}), 999, 1)); err != nil {
+		t.Fatalf("SessionHistorySnapshot with unknown field err = %v", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(snapHdr, mustBytes(&v1.SessionHistorySnapshot{ThroughSeq: 251})); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("SessionHistorySnapshot mismatched ThroughSeq err = %v, want ErrInvalid", err)
+	}
+	if _, _, err := devicesec.ValidateAndDecodeBody(devicesec.Header{Purpose: devicesec.PurposeSessionSnapshot, Machine: "0123456789abcdef0123456789abcdef", Session: "", Seq: 250}, mustBytes(&v1.SessionHistorySnapshot{ThroughSeq: 250})); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("SessionHistorySnapshot empty Session err = %v, want ErrInvalid", err)
+	}
 }

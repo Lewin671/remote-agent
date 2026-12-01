@@ -1,4 +1,4 @@
-package projection
+package sessionproj
 
 import (
 	"slices"
@@ -40,8 +40,9 @@ type Reducer struct {
 	agent               v1.Agent
 	reconcilesUnclaimed bool
 
-	approvals orderedMap[string, *v1.ApprovalRequested]
-	resolved  map[string]*ResolvedApproval
+	approvals    orderedMap[string, *v1.ApprovalRequested]
+	approvalSeqs map[string]uint64
+	resolved     map[string]*ResolvedApproval
 
 	questions     orderedMap[string, *v1.QuestionAsked]
 	questionSeqs  map[string]uint64
@@ -60,18 +61,30 @@ type Reducer struct {
 	scheduledClosed bool
 	idleClosed      bool
 
-	usage       *v1.TokenUsage
-	compactions map[uint64]compactionState
-	plan        *v1.PlanProposed
-	plansBySeq  map[uint64]string
+	usage              *v1.TokenUsage
+	compactions        map[uint64]compactionState
+	plan               *v1.PlanProposed
+	activePlanSeq      uint64
+	activePlanMarkdown string
+	plansBySeq         map[uint64]string
 
-	tools           []*RunningTool
-	background      []*BackgroundTool
-	completedAt     map[uint64]uint64
-	unfinished      map[uint64]struct{}
-	noResult        map[uint64]struct{}
-	typedLocally    map[uint64]struct{}
-	terminalChanges map[uint64][]*TerminalChange
+	prevInputTokens        int64
+	prevOutputTokens       int64
+	hasTurnTokenBase       bool
+	turnStartInputTokens   int64
+	turnStartOutputTokens  int64
+	turnTokens             map[uint64]int64
+	compactingBeforeTokens *int64
+
+	tools            []*RunningTool
+	background       []*BackgroundTool
+	completedAt      map[uint64]uint64
+	unfinished       map[uint64]struct{}
+	noResult         map[uint64]struct{}
+	typedLocally     map[uint64]struct{}
+	terminalChanges  map[uint64][]*TerminalChange
+	forkSourceTitles map[string]string
+	seenUserMessage  bool
 
 	// Continuation state across batches.
 	mode           modeValue
@@ -109,6 +122,7 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.reconcilesUnclaimed = ReconcilesUnclaimedInput(agent)
 
 	r.approvals.clear()
+	r.approvalSeqs = make(map[string]uint64)
 	r.resolved = make(map[string]*ResolvedApproval)
 	r.questions.clear()
 	r.questionSeqs = make(map[string]uint64)
@@ -129,7 +143,17 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.usage = nil
 	r.compactions = make(map[uint64]compactionState)
 	r.plan = nil
+	r.activePlanSeq = 0
+	r.activePlanMarkdown = ""
 	r.plansBySeq = make(map[uint64]string)
+
+	r.prevInputTokens = 0
+	r.prevOutputTokens = 0
+	r.hasTurnTokenBase = false
+	r.turnStartInputTokens = 0
+	r.turnStartOutputTokens = 0
+	r.turnTokens = make(map[uint64]int64)
+	r.compactingBeforeTokens = nil
 
 	r.tools = nil
 	r.background = nil
@@ -138,6 +162,8 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.noResult = make(map[uint64]struct{})
 	r.typedLocally = make(map[uint64]struct{})
 	r.terminalChanges = make(map[uint64][]*TerminalChange)
+	r.forkSourceTitles = make(map[string]string)
+	r.seenUserMessage = false
 
 	r.mode = modeValue{}
 	r.model = ""
@@ -166,10 +192,15 @@ func (r *Reducer) Append(events []*v1.Event) {
 }
 
 func (r *Reducer) reduceOne(e *v1.Event) {
+	skeleton := IsSkeleton(e)
 	switch k := e.Kind.(type) {
 	case *v1.Event_ApprovalRequested:
 		a := k.ApprovalRequested
+		if a == nil {
+			return
+		}
 		r.approvals.set(a.ApprovalId, a)
+		r.approvalSeqs[a.ApprovalId] = e.Seq
 		if a.InputDigest != "" {
 			dk := digestKey{a.ToolName, a.InputDigest}
 			r.approvalReqsByDigest[dk] = append(r.approvalReqsByDigest[dk], approvalReqRecord{
@@ -180,7 +211,11 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_ApprovalResolved:
 		ar := k.ApprovalResolved
+		if ar == nil {
+			return
+		}
 		r.approvals.delete(ar.ApprovalId)
+		delete(r.approvalSeqs, ar.ApprovalId)
 		r.resolved[ar.ApprovalId] = &ResolvedApproval{
 			Decision: ar.Decision,
 			Message:  ar.Message,
@@ -189,6 +224,9 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_QuestionAsked:
 		q := k.QuestionAsked
+		if q == nil {
+			return
+		}
 		if !q.Async {
 			r.questions.set(q.QuestionId, q)
 			r.questionSeqs[q.QuestionId] = e.Seq
@@ -197,12 +235,17 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_QuestionAnswered:
 		qa := k.QuestionAnswered
+		if qa == nil {
+			return
+		}
 		r.questions.delete(qa.QuestionId)
 		delete(r.questionSeqs, qa.QuestionId)
 		delete(r.questionTimes, qa.QuestionId)
 		var flat []string
 		for _, ans := range qa.Answers {
-			flat = append(flat, ans.Answers...)
+			if ans != nil {
+				flat = append(flat, ans.Answers...)
+			}
 		}
 		r.answered[qa.QuestionId] = &AnsweredQuestion{
 			Answers: flat,
@@ -213,8 +256,16 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		r.running = true
 		r.runningSeq = e.Seq
 		r.background = nil
+		if !skeleton {
+			r.turnStartInputTokens = r.prevInputTokens
+			r.turnStartOutputTokens = r.prevOutputTokens
+			r.hasTurnTokenBase = true
+		}
 
 	case *v1.Event_TurnEnded:
+		if k.TurnEnded == nil {
+			return
+		}
 		r.running = false
 		r.runningSeq = e.Seq
 		r.questions.clear()
@@ -236,9 +287,25 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			}
 		}
 		r.tools = nil
+		if !skeleton && r.hasTurnTokenBase {
+			var delta int64
+			if dIn := r.prevInputTokens - r.turnStartInputTokens; dIn > 0 {
+				delta += dIn
+			}
+			if dOut := r.prevOutputTokens - r.turnStartOutputTokens; dOut > 0 {
+				delta += dOut
+			}
+			if delta > 0 {
+				r.turnTokens[e.Seq] = delta
+			}
+			r.hasTurnTokenBase = false
+		}
 
 	case *v1.Event_InputState:
 		st := k.InputState
+		if st == nil {
+			return
+		}
 		prevStatus, hasPrevStatus := r.inputs.get(st.RequestId)
 		late := hasPrevStatus && prevStatus == v1.InputStatus_INPUT_STATUS_UNCONFIRMED
 		r.inputs.set(st.RequestId, st.Status)
@@ -291,6 +358,12 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_UserMessage:
 		um := k.UserMessage
+		if um == nil {
+			return
+		}
+		if !skeleton {
+			r.seenUserMessage = true
+		}
 		if e.Origin != nil && e.Origin.Kind != v1.OriginKind_ORIGIN_KIND_UNSPECIFIED {
 			if e.Origin.Kind == v1.OriginKind_ORIGIN_KIND_LOCAL {
 				r.typedLocally[e.Seq] = struct{}{}
@@ -310,6 +383,9 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_ToolStarted:
 		ts := k.ToolStarted
+		if ts == nil {
+			return
+		}
 		r.tools = append(r.tools, &RunningTool{
 			Title:       ts.Title,
 			CallId:      ts.CallId,
@@ -323,6 +399,9 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_ToolCall:
 		c := k.ToolCall
+		if c == nil {
+			return
+		}
 		if c.InputDigest != "" {
 			dk := digestKey{c.ItemType, c.InputDigest}
 			r.toolCallsByDigest[dk] = append(r.toolCallsByDigest[dk], e.Seq)
@@ -384,6 +463,10 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_TokenUsage:
 		r.usage = k.TokenUsage
+		if !skeleton && k.TokenUsage != nil {
+			r.prevInputTokens = k.TokenUsage.InputTokens
+			r.prevOutputTokens = k.TokenUsage.OutputTokens
+		}
 		if r.hasCompacting {
 			if c, ok := r.compactions[r.compactingSeq]; ok {
 				c.after = UsagePercent(k.TokenUsage)
@@ -391,19 +474,34 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			}
 			r.hasCompacting = false
 			r.compactingSeq = 0
+			r.compactingBeforeTokens = nil
 		}
 
 	case *v1.Event_PlanProposed:
+		if k.PlanProposed == nil {
+			return
+		}
 		r.plan = k.PlanProposed
+		r.activePlanSeq = e.Seq
+		r.activePlanMarkdown = k.PlanProposed.Text
 		r.plansBySeq[e.Seq] = k.PlanProposed.Text
 		r.planned = true
 
 	case *v1.Event_SettingsChanged:
 		c := k.SettingsChanged
+		if c == nil {
+			return
+		}
 		if c.Compacted {
 			r.compactions[e.Seq] = compactionState{before: UsagePercent(r.usage)}
 			r.compactingSeq = e.Seq
 			r.hasCompacting = true
+			if r.usage != nil {
+				tok := r.usage.LastTotalTokens
+				r.compactingBeforeTokens = &tok
+			} else {
+				r.compactingBeforeTokens = nil
+			}
 		}
 		if c.Model != "" {
 			r.hasExpected = true
@@ -416,6 +514,9 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_TurnContext:
 		c := k.TurnContext
+		if c == nil {
+			return
+		}
 		var m modeValue
 		if c.PermissionMode != "" {
 			if km := PermissionMode(c.PermissionMode); km != v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {
@@ -476,6 +577,9 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 
 	case *v1.Event_SessionState:
 		s := k.SessionState
+		if s == nil {
+			return
+		}
 		r.scheduledClosed = s.Status == v1.SessionStatus_SESSION_STATUS_EXITED && s.ScheduledClosed
 		r.idleClosed = s.Status == v1.SessionStatus_SESSION_STATUS_EXITED && s.IdleClosed
 		if s.Status == v1.SessionStatus_SESSION_STATUS_EXITED {
@@ -483,6 +587,11 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 		}
 
 	case *v1.Event_SessionForked:
+		if sf := k.SessionForked; sf != nil && !skeleton && sf.SourceSessionId != "" && sf.SourceTitle != "" {
+			if _, exists := r.forkSourceTitles[sf.SourceSessionId]; !exists {
+				r.forkSourceTitles[sf.SourceSessionId] = sf.SourceTitle
+			}
+		}
 		r.endOpenState(e.Seq)
 		r.submitted = 0
 		r.hasUnclaimed = false
@@ -495,9 +604,13 @@ func (r *Reducer) endOpenState(seq uint64) {
 	r.running = false
 	r.runningSeq = seq
 	r.approvals.clear()
+	clear(r.approvalSeqs)
 	r.questions.clear()
 	clear(r.questionSeqs)
 	clear(r.questionTimes)
+	r.plan = nil
+	r.activePlanSeq = 0
+	r.activePlanMarkdown = ""
 	for _, t := range r.tools {
 		r.unfinished[t.Seq] = struct{}{}
 		r.noResult[t.Seq] = struct{}{}
@@ -512,15 +625,43 @@ func (r *Reducer) endOpenState(seq uint64) {
 // Snapshot returns an immutable ProjectionState representing the reducer's current state.
 func (r *Reducer) Snapshot() *State {
 	out := &State{
-		Running:          r.running,
-		RunningSeq:       r.runningSeq,
-		ScheduledClosed:  r.scheduledClosed,
-		IdleClosed:       r.idleClosed,
-		Usage:            r.usage,
-		Plan:             r.plan,
-		UnfinishedSeqs:   sortedSeqs(r.unfinished),
-		NoResultSeqs:     sortedSeqs(r.noResult),
-		TypedLocallySeqs: sortedSeqs(r.typedLocally),
+		Running:            r.running,
+		RunningSeq:         r.runningSeq,
+		ScheduledClosed:    r.scheduledClosed,
+		IdleClosed:         r.idleClosed,
+		Usage:              r.usage,
+		Plan:               r.plan,
+		ActivePlanSeq:      r.activePlanSeq,
+		ActivePlanMarkdown: r.activePlanMarkdown,
+		SeenUserMessage:    r.seenUserMessage,
+		UnfinishedSeqs:     sortedSeqs(r.unfinished),
+		NoResultSeqs:       sortedSeqs(r.noResult),
+		TypedLocallySeqs:   sortedSeqs(r.typedLocally),
+	}
+
+	if len(r.plansBySeq) > 0 {
+		out.PlansBySeq = make(map[uint64]string, len(r.plansBySeq))
+		for seq, txt := range r.plansBySeq {
+			out.PlansBySeq[seq] = txt
+		}
+	}
+	if len(r.turnTokens) > 0 {
+		out.TurnTokens = make(map[uint64]int64, len(r.turnTokens))
+		for seq, tok := range r.turnTokens {
+			out.TurnTokens[seq] = tok
+		}
+	}
+	if len(r.queuedAt) > 0 {
+		out.QueuedAt = make(map[string]uint64, len(r.queuedAt))
+		for id, seq := range r.queuedAt {
+			out.QueuedAt[id] = seq
+		}
+	}
+	if len(r.forkSourceTitles) > 0 {
+		out.ForkSourceTitles = make(map[string]string, len(r.forkSourceTitles))
+		for sid, title := range r.forkSourceTitles {
+			out.ForkSourceTitles[sid] = title
+		}
 	}
 
 	if len(r.approvals.keys) > 0 {
@@ -529,6 +670,7 @@ func (r *Reducer) Snapshot() *State {
 			out.Approvals[i] = &PendingApproval{
 				ApprovalId: id,
 				Request:    r.approvals.vals[i],
+				Seq:        r.approvalSeqs[id],
 			}
 		}
 	}
@@ -681,7 +823,7 @@ func Derive(events []*v1.Event, agent v1.Agent) *State {
 	return r.Snapshot()
 }
 
-// CurrentActions overlays live onto a historical ProjectionState, looking up plan text from events.
+// CurrentActions overlays live onto a historical ProjectionState, looking up plan text from events or snapshot state.
 func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *State {
 	return applyLiveSnapshot(cloneStateShallowForActions(history), live, func(seq uint64) (string, bool) {
 		if seq > 0 && int(seq-1) < len(events) {
@@ -700,6 +842,14 @@ func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *
 				return "", false
 			}
 		}
+		if history != nil {
+			if txt, ok := history.PlansBySeq[seq]; ok {
+				return txt, true
+			}
+			if seq > 0 && seq == history.ActivePlanSeq && history.ActivePlanMarkdown != "" {
+				return history.ActivePlanMarkdown, true
+			}
+		}
 		return "", false
 	})
 }
@@ -709,22 +859,29 @@ func cloneStateShallowForActions(s *State) *State {
 		return &State{}
 	}
 	out := &State{
-		Resolved:         s.Resolved,
-		Answered:         s.Answered,
-		Unsent:           s.Unsent,
-		Running:          s.Running,
-		RunningSeq:       s.RunningSeq,
-		ScheduledClosed:  s.ScheduledClosed,
-		IdleClosed:       s.IdleClosed,
-		Usage:            s.Usage,
-		Compactions:      s.Compactions,
-		Background:       s.Background,
-		CompletedAt:      s.CompletedAt,
-		UnfinishedSeqs:   s.UnfinishedSeqs,
-		NoResultSeqs:     s.NoResultSeqs,
-		TypedLocallySeqs: s.TypedLocallySeqs,
-		TerminalChanges:  s.TerminalChanges,
-		ApprovalCallIds:  s.ApprovalCallIds,
+		Resolved:           s.Resolved,
+		Answered:           s.Answered,
+		Unsent:             s.Unsent,
+		Running:            s.Running,
+		RunningSeq:         s.RunningSeq,
+		ScheduledClosed:    s.ScheduledClosed,
+		IdleClosed:         s.IdleClosed,
+		Usage:              s.Usage,
+		Compactions:        s.Compactions,
+		ActivePlanSeq:      s.ActivePlanSeq,
+		ActivePlanMarkdown: s.ActivePlanMarkdown,
+		PlansBySeq:         s.PlansBySeq,
+		TurnTokens:         s.TurnTokens,
+		QueuedAt:           s.QueuedAt,
+		ForkSourceTitles:   s.ForkSourceTitles,
+		SeenUserMessage:    s.SeenUserMessage,
+		Background:         s.Background,
+		CompletedAt:        s.CompletedAt,
+		UnfinishedSeqs:     s.UnfinishedSeqs,
+		NoResultSeqs:       s.NoResultSeqs,
+		TypedLocallySeqs:   s.TypedLocallySeqs,
+		TerminalChanges:    s.TerminalChanges,
+		ApprovalCallIds:    s.ApprovalCallIds,
 	}
 	if len(s.Inputs) > 0 {
 		out.Inputs = make([]*InputProjection, len(s.Inputs))
@@ -825,6 +982,7 @@ func applyLiveSnapshot(out *State, live *v1.LiveSnapshot, planText func(seq uint
 	}
 
 	var approvals orderedMap[string, *v1.ApprovalRequested]
+	approvalSeqs := make(map[string]uint64)
 	var questions orderedMap[string, *v1.QuestionAsked]
 	questionSeqs := make(map[string]uint64)
 	questionTimes := make(map[string]int64)
@@ -834,9 +992,12 @@ func applyLiveSnapshot(out *State, live *v1.LiveSnapshot, planText func(seq uint
 		}
 		switch k := e.Kind.(type) {
 		case *v1.Event_ApprovalRequested:
-			approvals.set(k.ApprovalRequested.ApprovalId, k.ApprovalRequested)
+			if k.ApprovalRequested != nil {
+				approvals.set(k.ApprovalRequested.ApprovalId, k.ApprovalRequested)
+				approvalSeqs[k.ApprovalRequested.ApprovalId] = e.Seq
+			}
 		case *v1.Event_QuestionAsked:
-			if !k.QuestionAsked.Async {
+			if k.QuestionAsked != nil && !k.QuestionAsked.Async {
 				questions.set(k.QuestionAsked.QuestionId, k.QuestionAsked)
 				questionSeqs[k.QuestionAsked.QuestionId] = e.Seq
 				questionTimes[k.QuestionAsked.QuestionId] = EventTimeMs(e)
@@ -849,6 +1010,7 @@ func applyLiveSnapshot(out *State, live *v1.LiveSnapshot, planText func(seq uint
 			out.Approvals[i] = &PendingApproval{
 				ApprovalId: id,
 				Request:    approvals.vals[i],
+				Seq:        approvalSeqs[id],
 			}
 		}
 	}

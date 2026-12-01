@@ -1486,12 +1486,19 @@ export function SessionPage({
     [host, sessionId],
   );
   const onDraft = useCallback((text: string) => host.draftSetText(scope, text), [host, scope]);
+  const vmRef = useRef(vm);
+  vmRef.current = vm;
   const onLoadEarlier = useCallback(() => {
     const tl = timelineRef.current;
+    const curVm = vmRef.current;
     if (!tl) return;
-    if (tl.hasGap || tl.canLoadEarlier) host.sessionLoadEarlier(sessionId);
     if (tl.hasEarlier) {
       setWindowLimit((n) => Math.max(n, tl.items.length) + DEFAULT_WINDOW_LIMIT);
+      return;
+    }
+    if (curVm.hasEarlierMessages || tl.hasGap || tl.canLoadEarlier) {
+      setWindowLimit((n) => Math.max(n, tl.items.length) + 200);
+      host.sessionLoadEarlier(sessionId);
     }
   }, [host, sessionId]);
   const onRetrySession = useCallback(() => host.retrySession(sessionId), [host, sessionId]);
@@ -1788,15 +1795,16 @@ const ChatBody = memo(function ChatBody({
     }
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadingEarlier = !!(timeline?.backfilling || (timeline?.tailRequested && timeline?.fetching));
+  const loadingEarlier = !!(vm.loadingEarlierMessages || timeline?.backfilling || (timeline?.tailRequested && timeline?.fetching));
+  const hasEarlierTrigger = !!(vm.hasEarlierMessages || vm.loadingEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier || timeline?.backfilling || timeline?.tailRequested);
   useEffect(() => {
     const el = scroller.current;
     if (!el || el.classList.contains("mo-hold") || stick.current) return;
-    if (el.scrollTop <= 40 && !loadingEarlier && (timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== count) {
+    if (el.scrollTop <= 40 && !loadingEarlier && (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== count) {
       loadedTopAt.current = count;
       onLoadEarlier();
     }
-  }, [loadingEarlier, timeline?.hasEarlier, timeline?.canLoadEarlier, count, onLoadEarlier]);
+  }, [loadingEarlier, vm.hasEarlierMessages, timeline?.hasEarlier, timeline?.canLoadEarlier, count, onLoadEarlier]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -1817,13 +1825,13 @@ const ChatBody = memo(function ChatBody({
 
   const listHeader = (
     <>
-      {(timeline?.hasEarlier || timeline?.canLoadEarlier || timeline?.backfilling || timeline?.tailRequested) && (
+      {hasEarlierTrigger && (
         <div className="load-earlier">
           {loadingEarlier ? (
             <div className="muted small">{i18n.t("session.loading_earlier")}</div>
           ) : (
             <button className="more-row" onClick={onLoadEarlier}>
-              {i18n.t("schedule.earlier")}
+              {i18n.t("session.load_earlier_messages")}
             </button>
           )}
         </div>
@@ -1930,7 +1938,7 @@ const ChatBody = memo(function ChatBody({
             markTailSeen();
             setUnseen(0);
           }
-          if (el.scrollTop <= 40 && !loadingEarlier && (timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== rows.length) {
+          if (el.scrollTop <= 40 && !loadingEarlier && (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== rows.length) {
             loadedTopAt.current = rows.length;
             onLoadEarlier();
           }
@@ -1945,7 +1953,7 @@ const ChatBody = memo(function ChatBody({
             sid={sid}
             follow={() => stick.current}
             rowClass={rowClass}
-            long={!!timeline?.hasEarlier || !!timeline?.backfilling || !!timeline?.tailRequested || rows.length > 100}
+            long={!!vm.hasEarlierMessages || !!timeline?.hasEarlier || !!timeline?.backfilling || !!timeline?.tailRequested || rows.length > 100}
             loaded={ready}
             ready={ready}
             header={listHeader}

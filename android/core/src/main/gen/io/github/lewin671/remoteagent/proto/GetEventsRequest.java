@@ -141,6 +141,82 @@ public  final class GetEventsRequest extends
     limit_ = 0;
   }
 
+  public static final int INCLUDE_SNAPSHOT_FIELD_NUMBER = 4;
+  private boolean includeSnapshot_;
+  /**
+   * <pre>
+   * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+   * </pre>
+   *
+   * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+   * @return The includeSnapshot.
+   */
+  @java.lang.Override
+  public boolean getIncludeSnapshot() {
+    return includeSnapshot_;
+  }
+  /**
+   * <pre>
+   * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+   * </pre>
+   *
+   * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+   * @param value The includeSnapshot to set.
+   */
+  private void setIncludeSnapshot(boolean value) {
+    
+    includeSnapshot_ = value;
+  }
+  /**
+   * <pre>
+   * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+   * </pre>
+   *
+   * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+   */
+  private void clearIncludeSnapshot() {
+
+    includeSnapshot_ = false;
+  }
+
+  public static final int BEFORE_SEQ_FIELD_NUMBER = 5;
+  private long beforeSeq_;
+  /**
+   * <pre>
+   * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+   * </pre>
+   *
+   * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+   * @return The beforeSeq.
+   */
+  @java.lang.Override
+  public long getBeforeSeq() {
+    return beforeSeq_;
+  }
+  /**
+   * <pre>
+   * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+   * </pre>
+   *
+   * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+   * @param value The beforeSeq to set.
+   */
+  private void setBeforeSeq(long value) {
+    
+    beforeSeq_ = value;
+  }
+  /**
+   * <pre>
+   * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+   * </pre>
+   *
+   * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+   */
+  private void clearBeforeSeq() {
+
+    beforeSeq_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.proto.GetEventsRequest parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -367,6 +443,86 @@ public  final class GetEventsRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+     * </pre>
+     *
+     * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+     * @return The includeSnapshot.
+     */
+    @java.lang.Override
+    public boolean getIncludeSnapshot() {
+      return instance.getIncludeSnapshot();
+    }
+    /**
+     * <pre>
+     * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+     * </pre>
+     *
+     * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+     * @param value The includeSnapshot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIncludeSnapshot(boolean value) {
+      copyOnWrite();
+      instance.setIncludeSnapshot(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+     * </pre>
+     *
+     * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIncludeSnapshot() {
+      copyOnWrite();
+      instance.clearIncludeSnapshot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+     * </pre>
+     *
+     * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+     * @return The beforeSeq.
+     */
+    @java.lang.Override
+    public long getBeforeSeq() {
+      return instance.getBeforeSeq();
+    }
+    /**
+     * <pre>
+     * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+     * </pre>
+     *
+     * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+     * @param value The beforeSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setBeforeSeq(long value) {
+      copyOnWrite();
+      instance.setBeforeSeq(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+     * </pre>
+     *
+     * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearBeforeSeq() {
+      copyOnWrite();
+      instance.clearBeforeSeq();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.GetEventsRequest)
   }
   @java.lang.Override
@@ -386,10 +542,12 @@ public  final class GetEventsRequest extends
             "sessionId_",
             "afterSeq_",
             "limit_",
+            "includeSnapshot_",
+            "beforeSeq_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0003" +
-              "\u0003\u000b";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0003" +
+              "\u0003\u000b\u0004\u0007\u0005\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

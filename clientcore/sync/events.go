@@ -21,12 +21,22 @@ const (
 	eventFetchNewer
 	eventFetchTail
 	eventFetchPrefix
+
+	EarlierEventsPageLimit = 200
 )
 
-// EventBuffer holds the contiguous prefix + out-of-order pending events and reducer state for one session.
+// EventBuffer holds the contiguous verified window [windowStartSeq .. windowEndSeq]
+// (anchored either at seq=1 when anchorSeq==0, or at a SessionHistorySnapshot with
+// ThroughSeq == anchorSeq), out-of-order pending events, and incremental reducer state.
 type EventBuffer struct {
 	SessionID        string
-	prefix           []*v1.Event
+	windowStartSeq   uint64
+	events           []*v1.Event
+	anchorSeq        uint64
+	anchorSnap       *v1.SessionHistorySnapshot
+	pendingSnap      *v1.SessionHistorySnapshot
+	cachedRawSnapSeq uint64
+
 	pending          map[uint64]*v1.Event
 	verifiedSeqs     map[uint64]bool
 	unavailableSeqs  map[uint64]bool
@@ -44,6 +54,11 @@ type EventBuffer struct {
 	refetch              bool
 	loaded               bool
 	retryingCorruptCache bool
+
+	loadingEarlier         bool
+	activeEarlierCacheOpID uint64
+	activeEarlierFetchOpID uint64
+	earlierFetchGen        uint64
 
 	activeCacheOpID uint64
 	activeFetchOpID uint64
@@ -72,13 +87,21 @@ func newEventBuffer(sid string, agent v1.Agent, monoMs int64) *EventBuffer {
 }
 
 func (b *EventBuffer) resetContent(agent v1.Agent) {
-	b.prefix = nil
+	b.windowStartSeq = 0
+	b.events = nil
+	b.anchorSeq = 0
+	b.anchorSnap = nil
+	b.pendingSnap = nil
+	b.cachedRawSnapSeq = 0
 	clear(b.pending)
 	clear(b.verifiedSeqs)
 	clear(b.unavailableSeqs)
 	clear(b.approxBytesBySeq)
 	b.approxBytes = 0
 	b.tailRequested = false
+	b.loadingEarlier = false
+	b.activeEarlierCacheOpID = 0
+	b.activeEarlierFetchOpID = 0
 	b.errorReason = world.Reason{}
 	b.fetchErrorReason = world.Reason{}
 	b.loaded = false
@@ -87,18 +110,67 @@ func (b *EventBuffer) resetContent(agent v1.Agent) {
 }
 
 func (b *EventBuffer) rebuildReducer(agent v1.Agent) {
-	b.reducer = projection.NewReducer(agent)
-	if len(b.prefix) > 0 {
-		b.reducer.Append(b.prefix)
+	if b.anchorSnap != nil && b.anchorSeq > 0 {
+		b.reducer = projection.FromSnapshot(agent, b.anchorSnap)
+		for _, ev := range b.events {
+			if ev != nil && ev.Seq > b.anchorSeq {
+				b.reducer.Append([]*v1.Event{ev})
+			}
+		}
+	} else {
+		b.reducer = projection.NewReducer(agent)
+		if len(b.events) > 0 {
+			b.reducer.Append(b.events)
+		}
 	}
 	b.cachedSnap = nil
 }
 
-func (b *EventBuffer) hasSeq(seq uint64) bool {
-	if seq == 0 {
+func (b *EventBuffer) hasProjectedHistory() bool {
+	if b == nil {
 		return false
 	}
-	if seq <= uint64(len(b.prefix)) {
+	return len(b.events) > 0 || (b.anchorSnap != nil && !b.tailRequested)
+}
+
+func (b *EventBuffer) windowEndSeq() uint64 {
+	if b == nil || len(b.events) == 0 {
+		return 0
+	}
+	return b.windowStartSeq + uint64(len(b.events)) - 1
+}
+
+func (b *EventBuffer) effectiveEndSeq() uint64 {
+	if b == nil {
+		return 0
+	}
+	if len(b.events) > 0 {
+		return b.windowEndSeq()
+	}
+	if b.anchorSnap != nil && !b.tailRequested {
+		return b.anchorSeq
+	}
+	return 0
+}
+
+func (b *EventBuffer) expectedNextSeq() uint64 {
+	if b == nil {
+		return 1
+	}
+	if len(b.events) > 0 {
+		return b.windowEndSeq() + 1
+	}
+	if b.anchorSnap != nil && b.anchorSeq > 0 {
+		return b.anchorSeq + 1
+	}
+	return 1
+}
+
+func (b *EventBuffer) hasSeq(seq uint64) bool {
+	if b == nil || seq == 0 {
+		return false
+	}
+	if len(b.events) > 0 && seq >= b.windowStartSeq && seq <= b.windowEndSeq() {
 		return true
 	}
 	_, ok := b.pending[seq]
@@ -106,7 +178,7 @@ func (b *EventBuffer) hasSeq(seq uint64) bool {
 }
 
 func (b *EventBuffer) highestHeldSeq() uint64 {
-	best := uint64(len(b.prefix))
+	best := b.effectiveEndSeq()
 	for seq := range b.pending {
 		if seq > best {
 			best = seq
@@ -119,26 +191,45 @@ func (b *EventBuffer) hasServerGap(serverLastSeq uint64) bool {
 	if b == nil {
 		return false
 	}
-	if uint64(len(b.prefix)) < serverLastSeq {
+	end := b.effectiveEndSeq()
+	if end < serverLastSeq {
 		return true
 	}
 	for seq := range b.pending {
-		if seq <= serverLastSeq {
+		if seq <= serverLastSeq && seq > end {
 			return true
 		}
 	}
 	return false
 }
 
-// PrefixLen returns the contiguous verified/placeholder prefix length for session.
+// PrefixLen returns the highest contiguous anchored sequence number held for session.
 func (b *EventBuffer) PrefixLen() uint64 {
+	return b.effectiveEndSeq()
+}
+
+// WindowStartSeq returns the first sequence number in the contiguous window (0 when empty).
+func (b *EventBuffer) WindowStartSeq() uint64 {
+	if b == nil || len(b.events) == 0 {
+		return 0
+	}
+	return b.windowStartSeq
+}
+
+// WindowEndSeq returns the last sequence number in the contiguous window (0 when empty).
+func (b *EventBuffer) WindowEndSeq() uint64 {
+	return b.windowEndSeq()
+}
+
+// AnchorSeq returns the snapshot through_seq anchoring this buffer (0 for un-snapshotted sessions).
+func (b *EventBuffer) AnchorSeq() uint64 {
 	if b == nil {
 		return 0
 	}
-	return uint64(len(b.prefix))
+	return b.anchorSeq
 }
 
-// PendingCount returns the number of buffered out-of-order events beyond the contiguous prefix.
+// PendingCount returns the number of buffered out-of-order events beyond the contiguous window.
 func (b *EventBuffer) PendingCount() int {
 	if b == nil {
 		return 0
@@ -146,7 +237,7 @@ func (b *EventBuffer) PendingCount() int {
 	return len(b.pending)
 }
 
-// IsLoaded reports whether the buffer has the full prefix with no gaps or errors.
+// IsLoaded reports whether the buffer has an anchored contiguous window up to server last_seq with no errors.
 func (b *EventBuffer) IsLoaded() bool {
 	return b != nil && b.loaded
 }
@@ -156,19 +247,33 @@ func (b *EventBuffer) IsRetired() bool {
 	return b != nil && b.retired
 }
 
-// HasPending reports whether seq exists in either prefix or pending map.
+// HasSeq reports whether seq exists in either the contiguous window or pending map.
 func (b *EventBuffer) HasSeq(seq uint64) bool {
 	return b != nil && b.hasSeq(seq)
 }
 
-// ShownEvents returns the events currently displayable for this session (the contiguous tail during tail-first fetch, or the contiguous prefix).
+// ShownEvents returns the events currently displayable for this session.
 func (b *EventBuffer) ShownEvents() []*v1.Event {
 	if b == nil {
 		return nil
 	}
 	if !b.tailRequested || len(b.pending) == 0 {
-		return b.prefix
+		return b.events
 	}
+	tailStart, tailEnd := b.pendingContiguousTail()
+	if tailEnd == 0 {
+		return b.events
+	}
+	out := make([]*v1.Event, 0, int(tailEnd-tailStart+1))
+	for seq := tailStart; seq <= tailEnd; seq++ {
+		if ev := b.pending[seq]; ev != nil {
+			out = append(out, ev)
+		}
+	}
+	return out
+}
+
+func (b *EventBuffer) pendingContiguousTail() (uint64, uint64) {
 	var maxSeq uint64
 	for seq := range b.pending {
 		if seq > maxSeq {
@@ -176,7 +281,7 @@ func (b *EventBuffer) ShownEvents() []*v1.Event {
 		}
 	}
 	if maxSeq == 0 {
-		return b.prefix
+		return 0, 0
 	}
 	start := maxSeq
 	for start > 1 {
@@ -185,13 +290,123 @@ func (b *EventBuffer) ShownEvents() []*v1.Event {
 		}
 		start--
 	}
-	out := make([]*v1.Event, 0, int(maxSeq-start+1))
-	for seq := start; seq <= maxSeq; seq++ {
-		if ev := b.pending[seq]; ev != nil {
-			out = append(out, ev)
+	return start, maxSeq
+}
+
+func (b *EventBuffer) dropApproxRange(evs []*v1.Event) {
+	for _, ev := range evs {
+		if ev == nil {
+			continue
+		}
+		if prev, ok := b.approxBytesBySeq[ev.Seq]; ok {
+			b.approxBytes -= prev
+			delete(b.approxBytesBySeq, ev.Seq)
+		}
+		delete(b.verifiedSeqs, ev.Seq)
+		delete(b.unavailableSeqs, ev.Seq)
+	}
+}
+
+// applyVerifiedSnapshot anchors b at snap.ThroughSeq when pending/held events allow,
+// returning true if b's projected window or reducer changed.
+func (b *EventBuffer) applyVerifiedSnapshot(snap *v1.SessionHistorySnapshot, agent v1.Agent) bool {
+	if b == nil || snap == nil || snap.ThroughSeq == 0 {
+		return false
+	}
+	k := snap.ThroughSeq
+
+	// Already anchored with a contiguous window covering up to windowEndSeq >= k: keep current window.
+	if len(b.events) > 0 && !b.tailRequested && b.windowEndSeq() >= k && b.windowStartSeq <= k+1 {
+		if b.anchorSnap == nil && b.windowStartSeq == 1 {
+			// Full [1..N] prefix already held; keep anchorSeq = 0 or record k without truncating events.
+			return false
+		}
+		if k > b.anchorSeq {
+			b.anchorSeq = k
+			b.anchorSnap = snap
+			b.rebuildReducer(agent)
+			return true
+		}
+		return false
+	}
+
+	tailStart, tailEnd := b.pendingContiguousTail()
+	if tailEnd > 0 {
+		switch {
+		case tailStart <= k+1 && k <= tailEnd:
+			// Pending contiguous tail covers (k .. tailEnd]: promote directly into b.events!
+			if len(b.events) > 0 {
+				b.dropApproxRange(b.events)
+			}
+			promoted := make([]*v1.Event, int(tailEnd-tailStart+1))
+			for seq := tailStart; seq <= tailEnd; seq++ {
+				promoted[seq-tailStart] = b.pending[seq]
+				delete(b.pending, seq)
+			}
+			for seq := range b.pending {
+				if seq < tailStart {
+					if prev, ok := b.approxBytesBySeq[seq]; ok {
+						b.approxBytes -= prev
+						delete(b.approxBytesBySeq, seq)
+					}
+					delete(b.verifiedSeqs, seq)
+					delete(b.unavailableSeqs, seq)
+					delete(b.pending, seq)
+				}
+			}
+			b.windowStartSeq = tailStart
+			b.events = promoted
+			b.anchorSeq = k
+			b.anchorSnap = snap
+			b.pendingSnap = nil
+			if len(b.pending) == 0 {
+				b.tailRequested = false
+			}
+			b.rebuildReducer(agent)
+			return true
+
+		case k > tailEnd:
+			// Snapshot is ahead of the partial tail received so far; promote once newer tail pages arrive.
+			if b.pendingSnap == nil || k >= b.pendingSnap.ThroughSeq {
+				b.pendingSnap = snap
+			}
+			return false
+
+		case k < tailStart-1:
+			// Gap (k .. tailStart-1] remains; anchor at k so backfill starts at after_seq = k instead of 0!
+			if k > b.anchorSeq {
+				if len(b.events) > 0 && b.windowEndSeq() < k {
+					b.dropApproxRange(b.events)
+					b.events = nil
+					b.windowStartSeq = 0
+				}
+				b.anchorSeq = k
+				b.anchorSnap = snap
+				b.pendingSnap = nil
+				b.rebuildReducer(agent)
+				return true
+			}
+			return false
 		}
 	}
-	return out
+
+	// No pending events (e.g. after_seq == k == ServerLastSeq).
+	if len(b.events) == 0 && k > b.anchorSeq {
+		b.anchorSeq = k
+		b.anchorSnap = snap
+		b.pendingSnap = nil
+		b.tailRequested = false
+		b.rebuildReducer(agent)
+		return true
+	}
+	return false
+}
+
+func (b *EventBuffer) tryPromotePendingSnapshot(agent v1.Agent) bool {
+	if b == nil || b.pendingSnap == nil {
+		return false
+	}
+	return b.applyVerifiedSnapshot(b.pendingSnap, agent)
 }
 
 // Buffer returns the active EventBuffer for sid, if cached in memory.
@@ -256,8 +471,22 @@ func (e *Engine) markSessionRetired(sid string) {
 		return
 	}
 	b.retired = true
+	b.loadingEarlier = false
 	b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
 	e.bumpRev(b)
+}
+
+func (e *Engine) canUseSessionSnapshotCache(machineID string) bool {
+	if e.removed {
+		return false
+	}
+	if machineID == "" || !e.security.Loaded {
+		return true
+	}
+	if !e.security.IsMember {
+		return false
+	}
+	return e.security.TrustedMachines[machineID] || e.security.ArchiveMachines[machineID]
 }
 
 func (e *Engine) startLoadEvents(ctx *StepContext, sid string) {
@@ -298,10 +527,11 @@ func (e *Engine) startLoadEvents(ctx *StepContext, sid string) {
 		CacheRead: &corev1.CacheReadEffect{
 			Kind: &corev1.CacheReadEffect_Events{
 				Events: &corev1.CacheReadEvents{
-					OpId:      b.activeCacheOpID,
-					SessionId: sid,
-					Newest:    true,
-					Limit:     CacheEventPageSize,
+					OpId:            b.activeCacheOpID,
+					SessionId:       sid,
+					Newest:          true,
+					Limit:           CacheEventPageSize,
+					IncludeSnapshot: true,
 				},
 			},
 		},
@@ -316,7 +546,14 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 		return
 	}
 	b := e.buffers[ev.SessionId]
-	if b == nil || ev.OpId != b.activeCacheOpID {
+	if b == nil {
+		return
+	}
+	if ev.OpId != 0 && ev.OpId == b.activeEarlierCacheOpID {
+		e.handleEarlierCacheLoaded(ctx, ev, b)
+		return
+	}
+	if ev.OpId != b.activeCacheOpID {
 		return
 	}
 	b.activeCacheOpID = 0
@@ -373,9 +610,19 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 		e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
 		return
 	}
+	var snapEnv *v1.Envelope
+	if !wasBackfilling && len(ev.RawSnapshot) > 0 && e.canUseSessionSnapshotCache(machineID) {
+		var parsed v1.Envelope
+		if err := proto.Unmarshal(ev.RawSnapshot, &parsed); err != nil {
+			e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
+			return
+		}
+		snapEnv = &parsed
+	}
 	e.openWireStoredEventsTag(ctx, ev.SessionId, machineID, wireEvents, true, &pendingSecOp{
 		kind: secOpStoredEvents, eventsKind: storedEventsCache, sid: ev.SessionId,
-		stored: wireEvents, lifeGen: e.lifecycleGen, b: b, agent: agent,
+		stored: wireEvents, snapEnv: snapEnv, rawSnapBytes: ev.RawSnapshot,
+		lifeGen: e.lifecycleGen, b: b, agent: agent,
 		wasBackfilling: wasBackfilling, rawCount: rawLen, firstSeq: firstSeq, lastSeq: lastSeq,
 	})
 }
@@ -390,7 +637,26 @@ func (e *Engine) finishCacheEventsLoaded(
 	rawCount int,
 	firstSeq, lastSeq uint64,
 	items []decodedEventItem,
+	decodedSnap *v1.SessionHistorySnapshot,
+	snapBroken, snapRetired bool,
 ) {
+	if snapRetired {
+		b.retired = true
+		b.awaitingCache = false
+		b.backfilling = false
+		b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
+		if s != nil {
+			s.RetiredHistory = true
+		}
+		e.bumpRev(b)
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	if snapBroken {
+		e.dropCorruptCacheAndRefetch(ctx, sid, b, agent)
+		return
+	}
+
 	ok := e.ingestDecodedEvents(ctx, sid, b, items, false, false, true, !wasBackfilling)
 	if b.retired {
 		b.awaitingCache = false
@@ -404,8 +670,48 @@ func (e *Engine) finishCacheEventsLoaded(
 		return
 	}
 
+	if decodedSnap != nil && decodedSnap.ThroughSeq > 0 {
+		var mid string
+		if s != nil {
+			mid = s.MachineID
+		}
+		if e.canUseSessionSnapshotCache(mid) {
+			b.cachedRawSnapSeq = max(b.cachedRawSnapSeq, decodedSnap.ThroughSeq)
+			if b.applyVerifiedSnapshot(decodedSnap, agent) {
+				e.bumpRev(b)
+				if s != nil {
+					e.refreshSessionPending(s)
+					ctx.Dirty.Add(true, true, false)
+				}
+			}
+		}
+	}
+
 	if !wasBackfilling {
 		b.awaitingCache = false
+		if b.anchorSnap != nil {
+			if len(b.events) == 0 && firstSeq > b.anchorSeq+1 {
+				b.tailRequested = true
+				b.backfilling = true
+				b.cacheFirstSeq = firstSeq
+				b.cacheAfterSeq = b.anchorSeq
+				e.requestNextCacheBackfill(ctx, sid, b)
+				if e.running && e.w.World.Connection == lists.ConnConnected {
+					e.startFetchEvents(ctx, sid)
+				}
+				ctx.Dirty.MarkSessionData()
+				return
+			}
+			if s != nil && !b.hasServerGap(s.ServerLastSeq) && b.errorReason.IsZero() {
+				b.loaded = true
+			}
+			if e.running && e.w.World.Connection == lists.ConnConnected {
+				e.startFetchEvents(ctx, sid)
+			}
+			e.trimHistory(ctx)
+			ctx.Dirty.MarkSessionData()
+			return
+		}
 		if rawCount >= int(CacheEventPageSize) && firstSeq > 1 {
 			b.tailRequested = true
 			b.backfilling = true
@@ -418,6 +724,9 @@ func (e *Engine) finishCacheEventsLoaded(
 			ctx.Dirty.MarkSessionData()
 			return
 		}
+		if s != nil && len(b.events) > 0 && !b.hasServerGap(s.ServerLastSeq) && b.errorReason.IsZero() {
+			b.loaded = true
+		}
 		if e.running && e.w.World.Connection == lists.ConnConnected {
 			e.startFetchEvents(ctx, sid)
 		}
@@ -429,6 +738,9 @@ func (e *Engine) finishCacheEventsLoaded(
 	if rawCount < int(CacheEventPageSize) || lastSeq <= b.cacheAfterSeq || lastSeq+1 >= b.cacheFirstSeq {
 		b.backfilling = false
 		b.awaitingCache = false
+		if s != nil && !b.hasServerGap(s.ServerLastSeq) && b.errorReason.IsZero() {
+			b.loaded = true
+		}
 		if e.running && e.w.World.Connection == lists.ConnConnected {
 			e.startFetchEvents(ctx, sid)
 		}
@@ -526,39 +838,43 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 			return
 		}
 		cursor := held
+		includeSnap := false
 		if latest > held+uint64(EventsPageLimit) {
 			cursor = latest - uint64(EventsPageLimit)
 			b.tailRequested = true
+			includeSnap = b.anchorSnap == nil && b.pendingSnap == nil
 		}
 		b.fetchPhase = eventFetchNewer
 		b.fetchCursor = cursor
-		e.emitGetEvents(ctx, sid, b, cursor)
+		e.emitGetEvents(ctx, sid, b, cursor, includeSnap)
 		return
 	}
 
 	latest := s.ServerLastSeq
-	prefix := uint64(len(b.prefix))
-	if latest > prefix+uint64(EventsPageLimit) && b.errorReason.IsZero() {
+	cursorBase := b.expectedNextSeq() - 1
+	if latest > cursorBase+uint64(EventsPageLimit) && b.errorReason.IsZero() {
 		after := latest - uint64(EventsPageLimit)
 		if !allTailHeld(b, after, uint64(EventsPageLimit)) {
 			b.tailRequested = true
 			b.fetchPhase = eventFetchTail
 			b.fetchCursor = after
-			e.emitGetEvents(ctx, sid, b, after)
+			e.emitGetEvents(ctx, sid, b, after, true)
 			return
 		}
 	}
 
 	b.fetchPhase = eventFetchPrefix
-	b.fetchCursor = prefix
-	e.emitGetEvents(ctx, sid, b, prefix)
+	b.fetchCursor = cursorBase
+	includeSnap := latest >= 200 && latest >= b.cachedRawSnapSeq+200
+	e.emitGetEvents(ctx, sid, b, cursorBase, includeSnap)
 }
 
 func allTailHeld(b *EventBuffer, after, pageSize uint64) bool {
-	prefix := uint64(len(b.prefix))
+	end := b.effectiveEndSeq()
+	start := b.WindowStartSeq()
 	for n := uint64(1); n <= pageSize; n++ {
 		seq := after + n
-		if seq <= prefix {
+		if start > 0 && seq >= start && seq <= end {
 			continue
 		}
 		if _, ok := b.pending[seq]; !ok {
@@ -568,7 +884,7 @@ func allTailHeld(b *EventBuffer, after, pageSize uint64) bool {
 	return true
 }
 
-func (e *Engine) emitGetEvents(ctx *StepContext, sid string, b *EventBuffer, after uint64) {
+func (e *Engine) emitGetEvents(ctx *StepContext, sid string, b *EventBuffer, after uint64, includeSnapshot bool) {
 	b.activeFetchOpID = e.allocOpID()
 	e.emitRelayRpc(
 		ctx,
@@ -576,7 +892,12 @@ func (e *Engine) emitGetEvents(ctx *StepContext, sid string, b *EventBuffer, aft
 		e.cachedToken,
 		relayRpcDefaultTimeoutMs,
 		"",
-		mustMarshal((&v1.GetEventsRequest{SessionId: sid, AfterSeq: after, Limit: EventsPageLimit})),
+		mustMarshal((&v1.GetEventsRequest{
+			SessionId:       sid,
+			AfterSeq:        after,
+			Limit:           EventsPageLimit,
+			IncludeSnapshot: includeSnapshot,
+		})),
 		&pendingRelayRpc{kind: relayRpcEvents, opID: b.activeFetchOpID, sid: sid},
 	)
 }
@@ -610,9 +931,14 @@ func (e *Engine) handleEventsPageFetched(ctx *StepContext, ev eventsPageResult) 
 	if len(ev.WireEvents) > 0 && ev.WireEvents[len(ev.WireEvents)-1] != nil {
 		lastSeq = ev.WireEvents[len(ev.WireEvents)-1].Seq
 	}
+	var rawSnapBytes []byte
+	if ev.WireSnapshot != nil {
+		rawSnapBytes, _ = proto.Marshal(ev.WireSnapshot)
+	}
 	e.openWireStoredEventsTag(ctx, ev.SessionID, s.MachineID, ev.WireEvents, true, &pendingSecOp{
 		kind: secOpStoredEvents, eventsKind: storedEventsPage, sid: ev.SessionID,
-		stored: ev.WireEvents, lifeGen: e.lifecycleGen, b: b, more: ev.More, lastSeq: lastSeq,
+		stored: ev.WireEvents, snapEnv: ev.WireSnapshot, rawSnapBytes: rawSnapBytes,
+		lifeGen: e.lifecycleGen, b: b, more: ev.More, hasEarlier: ev.HasEarlier, lastSeq: lastSeq,
 	})
 }
 
@@ -624,10 +950,70 @@ func (e *Engine) finishEventsPageFetched(
 	more bool,
 	lastSeq uint64,
 	items []decodedEventItem,
+	decodedSnap *v1.SessionHistorySnapshot,
+	snapBroken, snapRetired bool,
+	rawSnapBytes []byte,
 ) {
+	if snapRetired {
+		b.retired = true
+		s.RetiredHistory = true
+		b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
+		b.fetching = false
+		b.fetchPhase = eventFetchNone
+		b.retryingCorruptCache = false
+		e.bumpRev(b)
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	if snapBroken {
+		b.errorReason = world.Reason{Kind: world.ReasonInvalidCiphertext}
+		b.fetching = false
+		b.fetchPhase = eventFetchNone
+		b.retryingCorruptCache = false
+		e.bumpRev(b)
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+
 	wasTailPrefix := b.fetchPhase == eventFetchPrefix && b.tailRequested
-	prevPrefix := len(b.prefix)
+	prevEnd := b.expectedNextSeq() - 1
 	e.ingestDecodedEvents(ctx, sid, b, items, false, true, true, !wasTailPrefix)
+
+	var agent v1.Agent
+	if s.Info != nil {
+		agent = s.Info.Agent
+	}
+	if b.errorReason.IsZero() {
+		anchored := false
+		if decodedSnap != nil && decodedSnap.ThroughSeq > 0 {
+			if b.applyVerifiedSnapshot(decodedSnap, agent) {
+				anchored = true
+			}
+			if len(rawSnapBytes) > 0 && decodedSnap.ThroughSeq > b.cachedRawSnapSeq && e.canUseSessionSnapshotCache(s.MachineID) {
+				b.cachedRawSnapSeq = decodedSnap.ThroughSeq
+				ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+					CacheWrite: &corev1.CacheWriteEffect{
+						Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
+							WriteStoredEvents: &corev1.CacheWriteStoredEvents{
+								SessionId:   sid,
+								RawSnapshot: rawSnapBytes,
+							},
+						},
+					},
+				}}),
+				)
+			}
+		} else if b.tryPromotePendingSnapshot(agent) {
+			anchored = true
+		}
+		if anchored {
+			e.bumpRev(b)
+			e.refreshSessionPending(s)
+			ctx.Dirty.Add(true, true, false)
+			ctx.Dirty.MarkSessionData()
+		}
+	}
+
 	if !wasTailPrefix || !b.tailRequested || !b.errorReason.IsZero() {
 		if wasTailPrefix {
 			e.refreshSessionPending(s)
@@ -647,7 +1033,7 @@ func (e *Engine) finishEventsPageFetched(
 	case eventFetchNewer:
 		if more && b.errorReason.IsZero() && lastSeq > b.fetchCursor {
 			b.fetchCursor = lastSeq
-			e.emitGetEvents(ctx, sid, b, lastSeq)
+			e.emitGetEvents(ctx, sid, b, lastSeq, false)
 			return
 		}
 		b.fetching = false
@@ -659,29 +1045,33 @@ func (e *Engine) finishEventsPageFetched(
 	case eventFetchTail:
 		if more && b.errorReason.IsZero() && lastSeq > b.fetchCursor {
 			b.fetchCursor = lastSeq
-			e.emitGetEvents(ctx, sid, b, lastSeq)
+			e.emitGetEvents(ctx, sid, b, lastSeq, false)
 			return
 		}
+		// Tail reached end; if pendingSnap was impossibly beyond endSeq, discard it.
+		if b.pendingSnap != nil {
+			b.pendingSnap = nil
+		}
 		b.fetchPhase = eventFetchPrefix
-		before := uint64(len(b.prefix))
-		if b.endSeq != nil && before >= *b.endSeq && len(b.pending) == 0 {
+		before := b.expectedNextSeq() - 1
+		if !b.errorReason.IsZero() || (b.endSeq != nil && before >= *b.endSeq && len(b.pending) == 0) {
 			e.finishFetchCycle(ctx, sid, b, s)
 			return
 		}
 		b.fetchCursor = before
-		e.emitGetEvents(ctx, sid, b, before)
+		e.emitGetEvents(ctx, sid, b, before, false)
 		return
 
 	case eventFetchPrefix:
-		before := uint64(len(b.prefix))
-		grew := len(b.prefix) > prevPrefix
+		before := b.expectedNextSeq() - 1
+		grew := before > prevEnd
 		doneEnd := b.endSeq != nil && before >= *b.endSeq && len(b.pending) == 0
-		if !more || !grew || doneEnd {
+		if !more || !grew || doneEnd || !b.errorReason.IsZero() {
 			e.finishFetchCycle(ctx, sid, b, s)
 			return
 		}
 		b.fetchCursor = before
-		e.emitGetEvents(ctx, sid, b, before)
+		e.emitGetEvents(ctx, sid, b, before, false)
 	}
 }
 
@@ -700,6 +1090,281 @@ func (e *Engine) finishFetchCycle(ctx *StepContext, sid string, b *EventBuffer, 
 	if b.refetch && e.running && e.w.World.Connection == lists.ConnConnected {
 		e.startFetchEvents(ctx, sid)
 	}
+}
+
+// ---- On-Demand Upward Pagination (session_load_earlier) ----
+
+func (e *Engine) startLoadEarlierEvents(ctx *StepContext, sid string) {
+	b := e.buffers[sid]
+	s := e.sessions[sid]
+	if b == nil || s == nil || b.retired || !b.errorReason.IsZero() || b.WindowStartSeq() <= 1 || b.loadingEarlier || b.awaitingCache {
+		return
+	}
+	if e.demoMode {
+		return
+	}
+	b.loadingEarlier = true
+	b.fetchErrorReason = world.Reason{}
+	b.earlierFetchGen = e.lifecycleGen
+	b.activeEarlierCacheOpID = e.allocOpID()
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheRead{
+		CacheRead: &corev1.CacheReadEffect{
+			Kind: &corev1.CacheReadEffect_Events{
+				Events: &corev1.CacheReadEvents{
+					OpId:      b.activeEarlierCacheOpID,
+					SessionId: sid,
+					BeforeSeq: b.WindowStartSeq(),
+					Limit:     EarlierEventsPageLimit,
+				},
+			},
+		},
+	}}),
+	)
+	ctx.Dirty.MarkSessionData()
+}
+
+func (e *Engine) handleEarlierCacheLoaded(ctx *StepContext, ev *corev1.CacheEventsLoadedEvent, b *EventBuffer) {
+	b.activeEarlierCacheOpID = 0
+	sid := ev.SessionId
+	s := e.sessions[sid]
+	if s == nil || b.WindowStartSeq() <= 1 {
+		b.loadingEarlier = false
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	var agent v1.Agent
+	if s.Info != nil {
+		agent = s.Info.Agent
+	}
+	if ev.Retired {
+		b.retired = true
+		b.loadingEarlier = false
+		b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
+		s.RetiredHistory = true
+		e.bumpRev(b)
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	if ev.Broken || ev.Error != "" || len(ev.RawEvents) == 0 {
+		e.requestEarlierFromRelayOrFinish(ctx, sid, b, EarlierEventsPageLimit, false)
+		return
+	}
+	wireEvents := make([]*v1.StoredEvent, 0, len(ev.RawEvents))
+	for _, raw := range ev.RawEvents {
+		if len(raw) == 0 {
+			continue
+		}
+		var se v1.StoredEvent
+		if err := proto.Unmarshal(raw, &se); err != nil {
+			e.requestEarlierFromRelayOrFinish(ctx, sid, b, EarlierEventsPageLimit, false)
+			return
+		}
+		wireEvents = append(wireEvents, &se)
+	}
+	if len(wireEvents) == 0 {
+		e.requestEarlierFromRelayOrFinish(ctx, sid, b, EarlierEventsPageLimit, false)
+		return
+	}
+	e.openWireStoredEventsTag(ctx, sid, s.MachineID, wireEvents, true, &pendingSecOp{
+		kind: secOpStoredEvents, eventsKind: storedEventsEarlierCache, sid: sid,
+		stored: wireEvents, lifeGen: e.lifecycleGen, b: b, agent: agent,
+	})
+}
+
+func (e *Engine) finishEarlierCacheLoaded(
+	ctx *StepContext,
+	sid string,
+	b *EventBuffer,
+	s *SessionEntry,
+	agent v1.Agent,
+	items []decodedEventItem,
+) {
+	if s == nil || b.WindowStartSeq() <= 1 {
+		b.loadingEarlier = false
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	// Take the contiguous valid suffix ending strictly at WindowStartSeq - 1.
+	wantSeq := b.WindowStartSeq() - 1
+	var suffix []decodedEventItem
+	for i := len(items) - 1; i >= 0; i-- {
+		pe := items[i]
+		if pe.Broken || pe.Retired || pe.Seq != wantSeq {
+			break
+		}
+		suffix = append(suffix, pe)
+		if wantSeq == 1 {
+			break
+		}
+		wantSeq--
+	}
+	slices.Reverse(suffix)
+
+	prepended := 0
+	if len(suffix) > 0 {
+		e.prependDecodedSlice(b, suffix)
+		prepended = len(suffix)
+	}
+
+	if b.WindowStartSeq() <= 1 || prepended >= EarlierEventsPageLimit {
+		b.loadingEarlier = false
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	rem := uint32(EarlierEventsPageLimit - prepended)
+	e.requestEarlierFromRelayOrFinish(ctx, sid, b, rem, prepended > 0)
+}
+
+func (e *Engine) requestEarlierFromRelayOrFinish(ctx *StepContext, sid string, b *EventBuffer, limit uint32, hadPartial bool) {
+	if b.WindowStartSeq() <= 1 || !e.running || e.w.World.Connection != lists.ConnConnected {
+		b.loadingEarlier = false
+		if !hadPartial && b.WindowStartSeq() > 1 {
+			b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryLoadFailed}
+		}
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	b.activeEarlierFetchOpID = e.allocOpID()
+	e.emitRelayRpc(
+		ctx,
+		corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_EVENTS,
+		e.cachedToken,
+		relayRpcDefaultTimeoutMs,
+		"",
+		mustMarshal((&v1.GetEventsRequest{
+			SessionId: sid,
+			BeforeSeq: int64(b.WindowStartSeq()),
+			Limit:     limit,
+		})),
+		&pendingRelayRpc{kind: relayRpcEventsEarlier, opID: b.activeEarlierFetchOpID, sid: sid},
+	)
+}
+
+func (e *Engine) handleEarlierEventsPageFetched(ctx *StepContext, ev eventsPageResult) {
+	if ev.SessionID == "" {
+		return
+	}
+	b := e.buffers[ev.SessionID]
+	s := e.sessions[ev.SessionID]
+	if b == nil || !b.loadingEarlier || ev.OpID != b.activeEarlierFetchOpID {
+		return
+	}
+	b.activeEarlierFetchOpID = 0
+	if !e.running || b.earlierFetchGen != e.lifecycleGen || s == nil {
+		b.loadingEarlier = false
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	if ev.Error != "" {
+		b.loadingEarlier = false
+		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryLoadFailed}
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	e.openWireStoredEventsTag(ctx, ev.SessionID, s.MachineID, ev.WireEvents, true, &pendingSecOp{
+		kind: secOpStoredEvents, eventsKind: storedEventsEarlierPage, sid: ev.SessionID,
+		stored: ev.WireEvents, lifeGen: e.lifecycleGen, b: b, hasEarlier: ev.HasEarlier,
+	})
+}
+
+func (e *Engine) finishEarlierPageFetched(
+	ctx *StepContext,
+	sid string,
+	b *EventBuffer,
+	s *SessionEntry,
+	items []decodedEventItem,
+) {
+	b.loadingEarlier = false
+	if b.WindowStartSeq() <= 1 {
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	for _, pe := range items {
+		if pe.Retired {
+			b.retired = true
+			s.RetiredHistory = true
+			b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
+			e.bumpRev(b)
+			ctx.Dirty.MarkSessionData()
+			return
+		}
+		if pe.Broken {
+			b.errorReason = world.Reason{Kind: world.ReasonInvalidCiphertext}
+			e.bumpRev(b)
+			ctx.Dirty.MarkSessionData()
+			return
+		}
+	}
+	if len(items) == 0 {
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	// Enforce contiguous ascending seq ending strictly at WindowStartSeq - 1.
+	if items[0].Seq == 0 || items[len(items)-1].Seq != b.WindowStartSeq()-1 {
+		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
+		ctx.Dirty.MarkSessionData()
+		return
+	}
+	for i := 1; i < len(items); i++ {
+		if items[i].Seq != items[i-1].Seq+1 {
+			b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
+			ctx.Dirty.MarkSessionData()
+			return
+		}
+	}
+
+	rawBytes := e.prependDecodedSlice(b, items)
+	if len(rawBytes) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+			CacheWrite: &corev1.CacheWriteEffect{
+				Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
+					WriteStoredEvents: &corev1.CacheWriteStoredEvents{
+						SessionId: sid,
+						RawEvents: rawBytes,
+					},
+				},
+			},
+		}}),
+		)
+	}
+	ctx.Dirty.MarkSessionData()
+}
+
+func (e *Engine) prependDecodedSlice(b *EventBuffer, items []decodedEventItem) [][]byte {
+	if len(items) == 0 {
+		return nil
+	}
+	prepended := make([]*v1.Event, len(items))
+	rawBytes := make([][]byte, 0, len(items))
+	for i, pe := range items {
+		ev := pe.Event
+		if ev == nil {
+			ev = &v1.Event{Seq: pe.Seq}
+		} else if ev.Seq == 0 {
+			ev = proto.CloneOf(ev)
+			ev.Seq = pe.Seq
+		}
+		prepended[i] = ev
+		if pe.Verified {
+			b.verifiedSeqs[pe.Seq] = true
+			delete(b.unavailableSeqs, pe.Seq)
+		} else if pe.Unavailable {
+			b.unavailableSeqs[pe.Seq] = true
+		}
+		b.addApproxBytes(pe.Seq, pe.ApproxBytes)
+		if (pe.Verified || pe.Unavailable) && pe.RawStored != nil {
+			if raw, err := proto.Marshal(pe.RawStored); err == nil && len(raw) > 0 {
+				rawBytes = append(rawBytes, raw)
+			}
+		}
+	}
+	next := make([]*v1.Event, 0, len(prepended)+len(b.events))
+	next = append(next, prepended...)
+	next = append(next, b.events...)
+	b.events = next
+	b.windowStartSeq = items[0].Seq
+	e.bumpRev(b)
+	return rawBytes
 }
 
 func (e *Engine) handleEventsAppended(ctx *StepContext, sid string, wireEvents []*v1.StoredEvent) {
@@ -826,7 +1491,7 @@ func (e *Engine) ingestDecodedEvents(
 			break
 		}
 
-		expected := uint64(len(b.prefix)) + 1
+		expected := b.expectedNextSeq()
 		if pe.Seq > maxSeq {
 			maxSeq = pe.Seq
 		}
@@ -856,29 +1521,32 @@ func (e *Engine) ingestDecodedEvents(
 
 		switch {
 		case pe.Seq == expected:
-			b.prefix = append(b.prefix, ev)
-			if b.reducer != nil {
+			if len(b.events) == 0 {
+				b.windowStartSeq = pe.Seq
+			}
+			b.events = append(b.events, ev)
+			if b.reducer != nil && pe.Seq > b.anchorSeq {
 				b.reducer.Append([]*v1.Event{ev})
 				b.cachedSnap = nil
 			}
 			advancedPrefix = true
 			changedEvents = true
 			for {
-				next := uint64(len(b.prefix)) + 1
+				next := b.expectedNextSeq()
 				nxtEv, found := b.pending[next]
 				if !found {
 					break
 				}
 				delete(b.pending, next)
-				b.prefix = append(b.prefix, nxtEv)
-				if b.reducer != nil {
+				b.events = append(b.events, nxtEv)
+				if b.reducer != nil && next > b.anchorSeq {
 					b.reducer.Append([]*v1.Event{nxtEv})
 					b.cachedSnap = nil
 				}
 			}
 			if len(b.pending) == 0 {
-				// The prefix has caught up with the tail it was showing; a later
-				// out-of-order live event must not switch the display back to it.
+				// The window has caught up with the tail it was showing; a later
+				// out-of-order live event must not switch the display back to pending.
 				b.tailRequested = false
 			}
 		case pe.Seq > expected:
@@ -887,17 +1555,19 @@ func (e *Engine) ingestDecodedEvents(
 				changedEvents = true
 			}
 		default:
-			// seq <= len(b.prefix): keep existing verified event; replace skeleton/unavailable placeholder if incoming verified.
-			idx := int(pe.Seq - 1)
-			if pe.Verified && idx < len(b.prefix) && projection.IsSkeleton(b.prefix[idx]) && !projection.IsSkeleton(ev) {
-				b.prefix[idx] = ev
-				var agent v1.Agent
-				if s.Info != nil {
-					agent = s.Info.Agent
+			// seq < expected: if inside [windowStartSeq .. windowEndSeq], replace skeleton/unavailable placeholder if incoming verified.
+			if len(b.events) > 0 && pe.Seq >= b.windowStartSeq {
+				idx := int(pe.Seq - b.windowStartSeq)
+				if pe.Verified && idx < len(b.events) && projection.IsSkeleton(b.events[idx]) && !projection.IsSkeleton(ev) {
+					b.events[idx] = ev
+					var agent v1.Agent
+					if s.Info != nil {
+						agent = s.Info.Agent
+					}
+					b.rebuildReducer(agent)
+					advancedPrefix = true
+					changedEvents = true
 				}
-				b.rebuildReducer(agent)
-				advancedPrefix = true
-				changedEvents = true
 			}
 		}
 
@@ -921,7 +1591,7 @@ func (e *Engine) ingestDecodedEvents(
 			b.loaded = true
 		}
 	}
-	if len(rawStored) > 0 {
+	if len(rawStored) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
 		rawBytes := make([][]byte, 0, len(rawStored))
 		for _, se := range rawStored {
 			if se == nil {

@@ -22,6 +22,8 @@ export interface EventCache {
   read(sid: string, afterSeq?: bigint, limit?: number): Promise<CachedEvent[]>;
   /** At most `limit` newest contiguous events ending at the highest stored seq, ordered ascending. */
   readNewest(sid: string, limit?: number): Promise<CachedEvent[]>;
+  /** At most `limit` contiguous events ending strictly at `beforeSeq - 1`, ordered ascending. */
+  readBefore?(sid: string, beforeSeq: bigint, limit?: number): Promise<CachedEvent[]>;
   append(sid: string, events: CachedEvent[]): Promise<void>;
   drop(sid: string): Promise<void>;
   /** Forgets the least recently opened sessions until the rest fits the
@@ -101,6 +103,9 @@ const of = (sid: string) => IDBKeyRange.bound([sid, 0], [sid, Infinity]);
 function forget(tx: IDBTransaction, sid: string) {
   tx.objectStore(EVENTS).delete(of(sid));
   tx.objectStore(SESSIONS).delete(sid);
+  if (tx.objectStoreNames.contains(VALUES)) {
+    tx.objectStore(VALUES).delete("snapshot:" + sid);
+  }
 }
 
 const idbCache: EventCache = {
@@ -158,6 +163,42 @@ const idbCache: EventCache = {
     out.reverse();
     return out;
   },
+  async readBefore(sid, beforeSeq, limit = 200) {
+    if (beforeSeq <= 1n) return [];
+    const cap = limit > 0 ? limit : 200;
+    const upper = Number(beforeSeq) - 1;
+    const tx = (await db()).transaction([EVENTS], "readonly");
+    const rows = await new Promise<Array<{ seq: bigint; bytes: Uint8Array }>>((resolve, reject) => {
+      const out: Array<{ seq: bigint; bytes: Uint8Array }> = [];
+      const req = tx.objectStore(EVENTS).openCursor(IDBKeyRange.bound([sid, 1], [sid, upper]), "prev");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor || out.length === cap) {
+          resolve(out);
+          return;
+        }
+        const seq = (cursor.key as [string, number])[1];
+        const want = out.length === 0 ? upper : Number(out[out.length - 1].seq) - 1;
+        if (seq !== want) {
+          resolve(out);
+          return;
+        }
+        out.push({ seq: BigInt(seq), bytes: cursor.value as Uint8Array });
+        cursor.continue();
+      };
+    });
+    const out: CachedEvent[] = [];
+    for (const row of rows) {
+      try {
+        out.push({ seq: row.seq, envelope: fromBinary(EnvelopeSchema, row.bytes) });
+      } catch {
+        break;
+      }
+    }
+    out.reverse();
+    return out;
+  },
   async append(sid, events) {
     const rows = events.map((e) => [Number(e.seq), toBinary(EnvelopeSchema, e.envelope)] as const);
     const tx = (await db()).transaction([EVENTS, SESSIONS], "readwrite");
@@ -168,7 +209,7 @@ const idbCache: EventCache = {
     scheduleTrim();
   },
   async drop(sid) {
-    const tx = (await db()).transaction([EVENTS, SESSIONS], "readwrite");
+    const tx = (await db()).transaction([EVENTS, SESSIONS, VALUES], "readwrite");
     forget(tx, sid);
     await done(tx);
   },
@@ -189,7 +230,7 @@ const idbCache: EventCache = {
 };
 
 async function trimCache() {
-  const tx = (await db()).transaction([EVENTS, SESSIONS], "readwrite");
+  const tx = (await db()).transaction([EVENTS, SESSIONS, VALUES], "readwrite");
   const ids = result(tx.objectStore(SESSIONS).getAllKeys() as IDBRequest<string[]>);
   const usages = await result(tx.objectStore(SESSIONS).getAll() as IDBRequest<Usage[]>);
   const kept = (await ids).map((sid, i) => ({ sid, ...usages[i] }));

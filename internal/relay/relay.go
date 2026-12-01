@@ -126,6 +126,7 @@ type Relay struct {
 	// server had no capacity for or never answered. Their upload is not
 	// repeated, so nothing else would bring them up again.
 	owedNotify map[string][]*pb.Event
+	snapStates map[string]*sessionSnapshotState
 }
 
 const defaultPublishSessionTimeout = 15 * time.Second

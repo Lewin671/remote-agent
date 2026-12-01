@@ -4456,6 +4456,9 @@ private fun resolveUiMessage8(resources: android.content.res.Resources, message:
         "session.latest" -> {
             resources.getString(R.string.session_latest)
         }
+        "session.load_earlier_messages" -> {
+            resources.getString(R.string.session_load_earlier_messages)
+        }
         "session.loading_earlier" -> {
             resources.getString(R.string.session_loading_earlier)
         }
@@ -4524,15 +4527,15 @@ private fun resolveUiMessage8(resources: android.content.res.Resources, message:
             val name = message.args.getValue("name") as String
             resources.getString(R.string.session_offline_resume, name)
         }
-        "session.only_current" -> {
-            resources.getString(R.string.session_only_current)
-        }
         else -> null
     }
 }
 
 private fun resolveUiMessage9(resources: android.content.res.Resources, message: UiMessage): String? {
     return when (message.key) {
+        "session.only_current" -> {
+            resources.getString(R.string.session_only_current)
+        }
         "session.origin_elsewhere" -> {
             resources.getString(R.string.session_origin_elsewhere)
         }
@@ -5015,17 +5018,17 @@ private fun resolveUiMessage9(resources: android.content.res.Resources, message:
         "settings.cli_sheet_model" -> {
             resources.getString(R.string.settings_cli_sheet_model)
         }
-        "settings.cli_switches_a11y_locked" -> {
-            val name = message.args.getValue("name") as String
-            val version = message.args.getValue("version") as String
-            resources.getString(R.string.settings_cli_switches_a11y_locked, name, version)
-        }
         else -> null
     }
 }
 
 private fun resolveUiMessage10(resources: android.content.res.Resources, message: UiMessage): String? {
     return when (message.key) {
+        "settings.cli_switches_a11y_locked" -> {
+            val name = message.args.getValue("name") as String
+            val version = message.args.getValue("version") as String
+            resources.getString(R.string.settings_cli_switches_a11y_locked, name, version)
+        }
         "settings.cli_switches_a11y_row" -> {
             val name = message.args.getValue("name") as String
             val state = message.args.getValue("state") as String
@@ -5506,15 +5509,15 @@ private fun resolveUiMessage10(resources: android.content.res.Resources, message
         "settings.times_are_shown_in_beijing_time_quotas_belong_to" -> {
             resources.getString(R.string.settings_times_are_shown_in_beijing_time_quotas_belong_to)
         }
-        "settings.unanswered_approvals_are_denied_after_this_time" -> {
-            resources.getString(R.string.settings_unanswered_approvals_are_denied_after_this_time)
-        }
         else -> null
     }
 }
 
 private fun resolveUiMessage11(resources: android.content.res.Resources, message: UiMessage): String? {
     return when (message.key) {
+        "settings.unanswered_approvals_are_denied_after_this_time" -> {
+            resources.getString(R.string.settings_unanswered_approvals_are_denied_after_this_time)
+        }
         "settings.unfinished_pairing" -> {
             resources.getString(R.string.settings_unfinished_pairing)
         }
@@ -6031,15 +6034,15 @@ private fun resolveUiMessage11(resources: android.content.res.Resources, message
         "tools.background_agent" -> {
             resources.getString(R.string.tools_background_agent)
         }
-        "tools.background_returned" -> {
-            resources.getString(R.string.tools_background_returned)
-        }
         else -> null
     }
 }
 
 private fun resolveUiMessage12(resources: android.content.res.Resources, message: UiMessage): String? {
     return when (message.key) {
+        "tools.background_returned" -> {
+            resources.getString(R.string.tools_background_returned)
+        }
         "tools.background_terminal" -> {
             resources.getString(R.string.tools_background_terminal)
         }
@@ -6542,15 +6545,15 @@ private fun resolveUiMessage12(resources: android.content.res.Resources, message
         "transport.diag_status_peer_old" -> {
             resources.getString(R.string.transport_diag_status_peer_old)
         }
-        "transport.diag_status_wait_update" -> {
-            resources.getString(R.string.transport_diag_status_wait_update)
-        }
         else -> null
     }
 }
 
 private fun resolveUiMessage13(resources: android.content.res.Resources, message: UiMessage): String? {
     return when (message.key) {
+        "transport.diag_status_wait_update" -> {
+            resources.getString(R.string.transport_diag_status_wait_update)
+        }
         "transport.diag_stun_error" -> {
             val code = message.args.getValue("code") as Int
             val count = message.args.getValue("count") as Int

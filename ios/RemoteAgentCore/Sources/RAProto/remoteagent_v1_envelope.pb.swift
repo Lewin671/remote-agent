@@ -72,6 +72,10 @@ public enum PBPayloadKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   /// key; the header's request_id is the ID of the device described and
   /// seq the metadata's revision.
   case deviceMeta // = 13
+
+  /// A SessionHistorySnapshot describing reduced session fold state through
+  /// Header.seq, sealed with the session key.
+  case sessionSnapshot // = 14
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -94,6 +98,7 @@ public enum PBPayloadKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 11: self = .image
     case 12: self = .accountPrefs
     case 13: self = .deviceMeta
+    case 14: self = .sessionSnapshot
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -114,6 +119,7 @@ public enum PBPayloadKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .image: return 11
     case .accountPrefs: return 12
     case .deviceMeta: return 13
+    case .sessionSnapshot: return 14
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -134,6 +140,7 @@ public enum PBPayloadKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .image,
     .accountPrefs,
     .deviceMeta,
+    .sessionSnapshot,
   ]
 
 }
@@ -263,7 +270,7 @@ public struct PBHeader: Sendable {
 fileprivate let _protobuf_package = "remoteagent.v1"
 
 extension PBPayloadKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYLOAD_KIND_UNSPECIFIED\0\u{1}PAYLOAD_KIND_EVENT\0\u{1}PAYLOAD_KIND_SESSION_META\0\u{1}PAYLOAD_KIND_SESSION_KEY\0\u{1}PAYLOAD_KIND_MACHINE_META\0\u{1}PAYLOAD_KIND_COMMAND\0\u{1}PAYLOAD_KIND_COMMAND_RESULT\0\u{1}PAYLOAD_KIND_TERMINAL_OUTPUT\0\u{1}PAYLOAD_KIND_TERMINAL_INPUT\0\u{1}PAYLOAD_KIND_PAIRING\0\u{1}PAYLOAD_KIND_NOTIFY\0\u{1}PAYLOAD_KIND_IMAGE\0\u{1}PAYLOAD_KIND_ACCOUNT_PREFS\0\u{1}PAYLOAD_KIND_DEVICE_META\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PAYLOAD_KIND_UNSPECIFIED\0\u{1}PAYLOAD_KIND_EVENT\0\u{1}PAYLOAD_KIND_SESSION_META\0\u{1}PAYLOAD_KIND_SESSION_KEY\0\u{1}PAYLOAD_KIND_MACHINE_META\0\u{1}PAYLOAD_KIND_COMMAND\0\u{1}PAYLOAD_KIND_COMMAND_RESULT\0\u{1}PAYLOAD_KIND_TERMINAL_OUTPUT\0\u{1}PAYLOAD_KIND_TERMINAL_INPUT\0\u{1}PAYLOAD_KIND_PAIRING\0\u{1}PAYLOAD_KIND_NOTIFY\0\u{1}PAYLOAD_KIND_IMAGE\0\u{1}PAYLOAD_KIND_ACCOUNT_PREFS\0\u{1}PAYLOAD_KIND_DEVICE_META\0\u{1}PAYLOAD_KIND_SESSION_SNAPSHOT\0")
 }
 
 extension PBCompression: SwiftProtobuf._ProtoNameProviding {

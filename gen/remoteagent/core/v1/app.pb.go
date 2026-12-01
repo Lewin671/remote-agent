@@ -2052,6 +2052,7 @@ type CacheEventsLoadedEvent struct {
 	Retired       bool                   `protobuf:"varint,5,opt,name=retired,proto3" json:"retired,omitempty"`
 	Error         string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
 	RawEvents     [][]byte               `protobuf:"bytes,11,rep,name=raw_events,json=rawEvents,proto3" json:"raw_events,omitempty"`
+	RawSnapshot   []byte                 `protobuf:"bytes,12,opt,name=raw_snapshot,json=rawSnapshot,proto3" json:"raw_snapshot,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2124,6 +2125,13 @@ func (x *CacheEventsLoadedEvent) GetError() string {
 func (x *CacheEventsLoadedEvent) GetRawEvents() [][]byte {
 	if x != nil {
 		return x.RawEvents
+	}
+	return nil
+}
+
+func (x *CacheEventsLoadedEvent) GetRawSnapshot() []byte {
+	if x != nil {
+		return x.RawSnapshot
 	}
 	return nil
 }
@@ -4335,7 +4343,7 @@ func (x *SessionEvent) GetSessionSetQuestionIndex() *SessionQuestionStepAction {
 	return nil
 }
 
-func (x *SessionEvent) GetSessionLoadEarlier() *SessionRefreshHistoryAction {
+func (x *SessionEvent) GetSessionLoadEarlier() *SessionLoadEarlierAction {
 	if x != nil {
 		if x, ok := x.Event.(*SessionEvent_SessionLoadEarlier); ok {
 			return x.SessionLoadEarlier
@@ -4567,7 +4575,7 @@ type SessionEvent_SessionSetQuestionIndex struct {
 }
 
 type SessionEvent_SessionLoadEarlier struct {
-	SessionLoadEarlier *SessionRefreshHistoryAction `protobuf:"bytes,6,opt,name=session_load_earlier,json=sessionLoadEarlier,proto3,oneof"`
+	SessionLoadEarlier *SessionLoadEarlierAction `protobuf:"bytes,6,opt,name=session_load_earlier,json=sessionLoadEarlier,proto3,oneof"`
 }
 
 type SessionEvent_SessionCancelTrayItem struct {
@@ -8335,14 +8343,16 @@ func (x *CacheReadBootstrap) GetOpId() uint64 {
 }
 
 type CacheReadEvents struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Newest        bool                   `protobuf:"varint,3,opt,name=newest,proto3" json:"newest,omitempty"`
-	AfterSeq      uint64                 `protobuf:"varint,4,opt,name=after_seq,json=afterSeq,proto3" json:"after_seq,omitempty"`
-	Limit         int32                  `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	OpId            uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	SessionId       string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Newest          bool                   `protobuf:"varint,3,opt,name=newest,proto3" json:"newest,omitempty"`
+	AfterSeq        uint64                 `protobuf:"varint,4,opt,name=after_seq,json=afterSeq,proto3" json:"after_seq,omitempty"`
+	Limit           int32                  `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
+	IncludeSnapshot bool                   `protobuf:"varint,6,opt,name=include_snapshot,json=includeSnapshot,proto3" json:"include_snapshot,omitempty"`
+	BeforeSeq       uint64                 `protobuf:"varint,7,opt,name=before_seq,json=beforeSeq,proto3" json:"before_seq,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CacheReadEvents) Reset() {
@@ -8406,6 +8416,20 @@ func (x *CacheReadEvents) GetAfterSeq() uint64 {
 func (x *CacheReadEvents) GetLimit() int32 {
 	if x != nil {
 		return x.Limit
+	}
+	return 0
+}
+
+func (x *CacheReadEvents) GetIncludeSnapshot() bool {
+	if x != nil {
+		return x.IncludeSnapshot
+	}
+	return false
+}
+
+func (x *CacheReadEvents) GetBeforeSeq() uint64 {
+	if x != nil {
+		return x.BeforeSeq
 	}
 	return 0
 }
@@ -8698,6 +8722,7 @@ type CacheDeleteEffect struct {
 	//	*CacheDeleteEffect_RemoveSessionId
 	//	*CacheDeleteEffect_UnlistSessionId
 	//	*CacheDeleteEffect_RemoveMachineId
+	//	*CacheDeleteEffect_DropMachineEventCachesId
 	Kind          isCacheDeleteEffect_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -8776,6 +8801,15 @@ func (x *CacheDeleteEffect) GetRemoveMachineId() string {
 	return ""
 }
 
+func (x *CacheDeleteEffect) GetDropMachineEventCachesId() string {
+	if x != nil {
+		if x, ok := x.Kind.(*CacheDeleteEffect_DropMachineEventCachesId); ok {
+			return x.DropMachineEventCachesId
+		}
+	}
+	return ""
+}
+
 type isCacheDeleteEffect_Kind interface {
 	isCacheDeleteEffect_Kind()
 }
@@ -8796,6 +8830,10 @@ type CacheDeleteEffect_RemoveMachineId struct {
 	RemoveMachineId string `protobuf:"bytes,4,opt,name=remove_machine_id,json=removeMachineId,proto3,oneof"`
 }
 
+type CacheDeleteEffect_DropMachineEventCachesId struct {
+	DropMachineEventCachesId string `protobuf:"bytes,5,opt,name=drop_machine_event_caches_id,json=dropMachineEventCachesId,proto3,oneof"`
+}
+
 func (*CacheDeleteEffect_DropEventsSessionId) isCacheDeleteEffect_Kind() {}
 
 func (*CacheDeleteEffect_RemoveSessionId) isCacheDeleteEffect_Kind() {}
@@ -8803,6 +8841,8 @@ func (*CacheDeleteEffect_RemoveSessionId) isCacheDeleteEffect_Kind() {}
 func (*CacheDeleteEffect_UnlistSessionId) isCacheDeleteEffect_Kind() {}
 
 func (*CacheDeleteEffect_RemoveMachineId) isCacheDeleteEffect_Kind() {}
+
+func (*CacheDeleteEffect_DropMachineEventCachesId) isCacheDeleteEffect_Kind() {}
 
 type DispatchCommandEffect struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
@@ -11163,7 +11203,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\fraw_sessions\x18\x0e \x03(\fR\vrawSessions\x12\x1b\n" +
 	"\traw_prefs\x18\x0f \x01(\fR\brawPrefsJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rR\bmachinesR\bsessionsR\x05prefsR\rwire_machinesR\rwire_sessionsR\n" +
-	"wire_prefs\"\xd4\x01\n" +
+	"wire_prefs\"\xf7\x01\n" +
 	"\x16CacheEventsLoadedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
@@ -11172,7 +11212,8 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\aretired\x18\x05 \x01(\bR\aretired\x12\x14\n" +
 	"\x05error\x18\x06 \x01(\tR\x05error\x12\x1d\n" +
 	"\n" +
-	"raw_events\x18\v \x03(\fR\trawEventsJ\x04\b\x03\x10\x04J\x04\b\n" +
+	"raw_events\x18\v \x03(\fR\trawEvents\x12!\n" +
+	"\fraw_snapshot\x18\f \x01(\fR\vrawSnapshotJ\x04\b\x03\x10\x04J\x04\b\n" +
 	"\x10\vR\x06eventsR\vwire_events\"O\n" +
 	"\x10StreamReadyEvent\x12\x15\n" +
 	"\x06leg_id\x18\x01 \x01(\x04R\x05legId\x12$\n" +
@@ -11333,14 +11374,14 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x1dnew_session_retry_save_config\x18\x1a \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x19newSessionRetrySaveConfig\x12[\n" +
 	"\x12new_session_submit\x18\x1b \x01(\v2+.remoteagent.core.v1.NewSessionSubmitActionH\x00R\x10newSessionSubmit\x12i\n" +
 	"\x19new_session_abandon_start\x18\x1c \x01(\v2,.remoteagent.core.v1.NewSessionProjectActionH\x00R\x16newSessionAbandonStartB\a\n" +
-	"\x05event\"\xc8\x16\n" +
+	"\x05event\"\xc5\x16\n" +
 	"\fSessionEvent\x12M\n" +
 	"\rsession_watch\x18\x01 \x01(\v2&.remoteagent.core.v1.SessionWatchEventH\x00R\fsessionWatch\x12N\n" +
 	"\rfetch_session\x18\x02 \x01(\v2'.remoteagent.core.v1.FetchSessionActionH\x00R\ffetchSession\x12`\n" +
 	"\x17session_abandon_command\x18\x03 \x01(\v2&.remoteagent.core.v1.SessionSlotActionH\x00R\x15sessionAbandonCommand\x12K\n" +
 	"\fsession_open\x18\x04 \x01(\v2&.remoteagent.core.v1.SessionOpenActionH\x00R\vsessionOpen\x12m\n" +
-	"\x1asession_set_question_index\x18\x05 \x01(\v2..remoteagent.core.v1.SessionQuestionStepActionH\x00R\x17sessionSetQuestionIndex\x12d\n" +
-	"\x14session_load_earlier\x18\x06 \x01(\v20.remoteagent.core.v1.SessionRefreshHistoryActionH\x00R\x12sessionLoadEarlier\x12e\n" +
+	"\x1asession_set_question_index\x18\x05 \x01(\v2..remoteagent.core.v1.SessionQuestionStepActionH\x00R\x17sessionSetQuestionIndex\x12a\n" +
+	"\x14session_load_earlier\x18\x06 \x01(\v2-.remoteagent.core.v1.SessionLoadEarlierActionH\x00R\x12sessionLoadEarlier\x12e\n" +
 	"\x18session_cancel_tray_item\x18\a \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionCancelTrayItem\x12e\n" +
 	"\x18session_ignore_tray_item\x18\b \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionIgnoreTrayItem\x12g\n" +
 	"\x19session_promote_tray_item\x18\t \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x16sessionPromoteTrayItem\x12g\n" +
@@ -11601,14 +11642,17 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1e.remoteagent.core.v1.TimerKindR\x04kind\x12\x10\n" +
 	"\x03key\x18\x03 \x01(\tR\x03key\")\n" +
 	"\x12CacheReadBootstrap\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\x90\x01\n" +
+	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xda\x01\n" +
 	"\x0fCacheReadEvents\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x16\n" +
 	"\x06newest\x18\x03 \x01(\bR\x06newest\x12\x1b\n" +
 	"\tafter_seq\x18\x04 \x01(\x04R\bafterSeq\x12\x14\n" +
-	"\x05limit\x18\x05 \x01(\x05R\x05limit\"\xa2\x01\n" +
+	"\x05limit\x18\x05 \x01(\x05R\x05limit\x12)\n" +
+	"\x10include_snapshot\x18\x06 \x01(\bR\x0fincludeSnapshot\x12\x1d\n" +
+	"\n" +
+	"before_seq\x18\a \x01(\x04R\tbeforeSeq\"\xa2\x01\n" +
 	"\x0fCacheReadEffect\x12G\n" +
 	"\tbootstrap\x18\x01 \x01(\v2'.remoteagent.core.v1.CacheReadBootstrapH\x00R\tbootstrap\x12>\n" +
 	"\x06events\x18\x02 \x01(\v2$.remoteagent.core.v1.CacheReadEventsH\x00R\x06eventsB\x06\n" +
@@ -11626,12 +11670,13 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x16raw_keep_session_owner\x18\x0e \x01(\fH\x00R\x13rawKeepSessionOwner\x12(\n" +
 	"\x0fraw_write_prefs\x18\x0f \x01(\fH\x00R\rrawWritePrefsB\x06\n" +
 	"\x04kindJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"J\x04\b\v\x10\fR\rwrite_machineR\rwrite_sessionR\x12keep_session_ownerR\vwrite_prefs\"\xdc\x01\n" +
+	"J\x04\b\v\x10\fR\rwrite_machineR\rwrite_sessionR\x12keep_session_ownerR\vwrite_prefs\"\x9e\x02\n" +
 	"\x11CacheDeleteEffect\x125\n" +
 	"\x16drop_events_session_id\x18\x01 \x01(\tH\x00R\x13dropEventsSessionId\x12,\n" +
 	"\x11remove_session_id\x18\x02 \x01(\tH\x00R\x0fremoveSessionId\x12,\n" +
 	"\x11unlist_session_id\x18\x03 \x01(\tH\x00R\x0funlistSessionId\x12,\n" +
-	"\x11remove_machine_id\x18\x04 \x01(\tH\x00R\x0fremoveMachineIdB\x06\n" +
+	"\x11remove_machine_id\x18\x04 \x01(\tH\x00R\x0fremoveMachineId\x12@\n" +
+	"\x1cdrop_machine_event_caches_id\x18\x05 \x01(\tH\x00R\x18dropMachineEventCachesIdB\x06\n" +
 	"\x04kind\"\xd0\x05\n" +
 	"\x15DispatchCommandEffect\x12\x1d\n" +
 	"\n" +
@@ -12024,7 +12069,7 @@ var file_remoteagent_core_v1_app_proto_goTypes = []any{
 	(*SessionSlotAction)(nil),                    // 132: remoteagent.core.v1.SessionSlotAction
 	(*SessionOpenAction)(nil),                    // 133: remoteagent.core.v1.SessionOpenAction
 	(*SessionQuestionStepAction)(nil),            // 134: remoteagent.core.v1.SessionQuestionStepAction
-	(*SessionRefreshHistoryAction)(nil),          // 135: remoteagent.core.v1.SessionRefreshHistoryAction
+	(*SessionLoadEarlierAction)(nil),             // 135: remoteagent.core.v1.SessionLoadEarlierAction
 	(*SessionTrayItemAction)(nil),                // 136: remoteagent.core.v1.SessionTrayItemAction
 	(*SessionTraySessionAction)(nil),             // 137: remoteagent.core.v1.SessionTraySessionAction
 	(*SessionRetryLoadAction)(nil),               // 138: remoteagent.core.v1.SessionRetryLoadAction
@@ -12374,7 +12419,7 @@ var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	132, // 95: remoteagent.core.v1.SessionEvent.session_abandon_command:type_name -> remoteagent.core.v1.SessionSlotAction
 	133, // 96: remoteagent.core.v1.SessionEvent.session_open:type_name -> remoteagent.core.v1.SessionOpenAction
 	134, // 97: remoteagent.core.v1.SessionEvent.session_set_question_index:type_name -> remoteagent.core.v1.SessionQuestionStepAction
-	135, // 98: remoteagent.core.v1.SessionEvent.session_load_earlier:type_name -> remoteagent.core.v1.SessionRefreshHistoryAction
+	135, // 98: remoteagent.core.v1.SessionEvent.session_load_earlier:type_name -> remoteagent.core.v1.SessionLoadEarlierAction
 	136, // 99: remoteagent.core.v1.SessionEvent.session_cancel_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
 	136, // 100: remoteagent.core.v1.SessionEvent.session_ignore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
 	136, // 101: remoteagent.core.v1.SessionEvent.session_promote_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
@@ -13056,6 +13101,7 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*CacheDeleteEffect_RemoveSessionId)(nil),
 		(*CacheDeleteEffect_UnlistSessionId)(nil),
 		(*CacheDeleteEffect_RemoveMachineId)(nil),
+		(*CacheDeleteEffect_DropMachineEventCachesId)(nil),
 	}
 	file_remoteagent_core_v1_app_proto_msgTypes[64].OneofWrappers = []any{
 		(*LifecycleEffect_Render)(nil),

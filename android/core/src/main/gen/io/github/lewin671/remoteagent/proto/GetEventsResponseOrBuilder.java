@@ -33,4 +33,33 @@ public interface GetEventsResponseOrBuilder extends
    * @return The more.
    */
   boolean getMore();
+
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   * @return Whether the sessionSnapshot field is set.
+   */
+  boolean hasSessionSnapshot();
+  /**
+   * <pre>
+   * Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.Envelope session_snapshot = 3 [json_name = "sessionSnapshot"];</code>
+   * @return The sessionSnapshot.
+   */
+  io.github.lewin671.remoteagent.proto.Envelope getSessionSnapshot();
+
+  /**
+   * <pre>
+   * Earlier events exist strictly before the first event returned (or before the query bound).
+   * </pre>
+   *
+   * <code>bool has_earlier = 4 [json_name = "hasEarlier"];</code>
+   * @return The hasEarlier.
+   */
+  boolean getHasEarlier();
 }

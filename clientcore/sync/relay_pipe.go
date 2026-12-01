@@ -54,11 +54,13 @@ type devicesFetchedResult struct {
 }
 
 type eventsPageResult struct {
-	OpID       uint64
-	SessionID  string
-	WireEvents []*v1.StoredEvent
-	More       bool
-	Error      string
+	OpID         uint64
+	SessionID    string
+	WireEvents   []*v1.StoredEvent
+	WireSnapshot *v1.Envelope
+	More         bool
+	HasEarlier   bool
+	Error        string
 }
 
 type accountPrefsResult struct {
@@ -96,6 +98,7 @@ const (
 	relayRpcSessionByID
 	relayRpcDevices
 	relayRpcEvents
+	relayRpcEventsEarlier
 	relayRpcPrefsGet
 	relayRpcPrefsPut
 	relayRpcHealthz
@@ -881,6 +884,8 @@ func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, e
 		e.handleDevicesRelayResult(ctx, op, ev)
 	case relayRpcEvents:
 		e.handleEventsRelayResult(ctx, op, ev)
+	case relayRpcEventsEarlier:
+		e.handleEarlierEventsRelayResult(ctx, op, ev)
 	case relayRpcPrefsGet:
 		e.handlePrefsGetRelayResult(ctx, op, ev)
 	case relayRpcPrefsPut:
@@ -1082,10 +1087,39 @@ func (e *Engine) handleEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, 
 		return
 	}
 	e.handleEventsPageFetched(ctx, eventsPageResult{
+		OpID:         op.opID,
+		SessionID:    op.sid,
+		WireEvents:   resp.Events,
+		WireSnapshot: resp.SessionSnapshot,
+		More:         resp.More,
+		HasEarlier:   resp.HasEarlier,
+	})
+}
+
+func (e *Engine) handleEarlierEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+	if isRelayRpcError(ev) {
+		e.handleEarlierEventsPageFetched(ctx, eventsPageResult{
+			OpID:      op.opID,
+			SessionID: op.sid,
+			Error:     relayRpcErrorText(ev),
+		})
+		return
+	}
+	var resp v1.GetEventsResponse
+	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
+		e.handleEarlierEventsPageFetched(ctx, eventsPageResult{
+			OpID:      op.opID,
+			SessionID: op.sid,
+			Error:     err.Error(),
+		})
+		return
+	}
+	e.handleEarlierEventsPageFetched(ctx, eventsPageResult{
 		OpID:       op.opID,
 		SessionID:  op.sid,
 		WireEvents: resp.Events,
 		More:       resp.More,
+		HasEarlier: resp.HasEarlier,
 	})
 }
 

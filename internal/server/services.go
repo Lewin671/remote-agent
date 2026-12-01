@@ -264,16 +264,48 @@ func sessionListError(err error) error {
 }
 
 func (c *clientService) GetEvents(ctx context.Context, req *connect.Request[pb.GetEventsRequest]) (*connect.Response[pb.GetEventsResponse], error) {
+	if req.Msg.BeforeSeq < 0 {
+		return nil, invalid("before_seq must not be negative")
+	}
 	limit := int(req.Msg.Limit)
 	if limit <= 0 {
 		limit = defaultEventPage
 	}
 	limit = min(limit, maxEventPage)
-	evs, more, err := c.s.tenantFrom(ctx).store.events(ctx, req.Msg.SessionId, req.Msg.AfterSeq, limit)
+	st := c.s.tenantFrom(ctx).store
+
+	var (
+		evs        []*pb.StoredEvent
+		more       bool
+		hasEarlier bool
+		err        error
+	)
+	if req.Msg.BeforeSeq > 0 {
+		before := uint64(req.Msg.BeforeSeq)
+		if req.Msg.AfterSeq > 0 && req.Msg.AfterSeq >= before {
+			return nil, invalid("after_seq must be less than before_seq")
+		}
+		evs, more, hasEarlier, err = st.eventsBefore(ctx, req.Msg.SessionId, req.Msg.AfterSeq, before, limit)
+	} else {
+		evs, more, hasEarlier, err = st.eventsAfter(ctx, req.Msg.SessionId, req.Msg.AfterSeq, limit)
+	}
 	if err != nil {
 		return nil, internal(err)
 	}
-	return connect.NewResponse(&pb.GetEventsResponse{Events: evs, More: more}), nil
+
+	resp := &pb.GetEventsResponse{
+		Events:     evs,
+		More:       more,
+		HasEarlier: hasEarlier,
+	}
+	if req.Msg.IncludeSnapshot {
+		snap, err := st.sessionSnapshot(ctx, req.Msg.SessionId)
+		if err != nil {
+			return nil, internal(err)
+		}
+		resp.SessionSnapshot = snap
+	}
+	return connect.NewResponse(resp), nil
 }
 
 func (c *clientService) Forward(ctx context.Context, req *connect.Request[pb.ForwardRequest]) (*connect.Response[pb.ForwardResponse], error) {
@@ -410,9 +442,30 @@ func (m *machineService) UploadEvents(ctx context.Context, req *connect.Request[
 			return nil, invalid("event seq must start at 1")
 		}
 	}
+	var snapSeq uint64
+	var snapBytes []byte
+	if req.Msg.SessionSnapshot != nil {
+		snapHdr, err := checkEnvelope(req.Msg.SessionSnapshot, &pb.Header{
+			Kind: pb.PayloadKind_PAYLOAD_KIND_SESSION_SNAPSHOT, MachineId: id, SessionId: sid,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if snapHdr.Seq == 0 {
+			return nil, invalid("snapshot seq must start at 1")
+		}
+		if snapHdr.RequestId != "" {
+			return nil, invalid("snapshot request_id must be empty")
+		}
+		snapBytes, err = proto.Marshal(req.Msg.SessionSnapshot)
+		if err != nil {
+			return nil, internal(err)
+		}
+		snapSeq = snapHdr.Seq
+	}
 	t := m.s.tenantFrom(ctx)
 	limit := t.limit(m.s, growsEvents)
-	added, rs, err := t.store.appendEvents(ctx, id, sid, req.Msg.Events, func(bytes int64) error {
+	added, rs, err := t.store.appendEventsWithSnapshot(ctx, id, sid, req.Msg.Events, snapSeq, snapBytes, func(bytes int64) error {
 		return limit(accountUsage{eventBytes: bytes})
 	})
 	var gap *gapError

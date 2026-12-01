@@ -1260,6 +1260,7 @@
 "session_ios_title_field" = "会话标题";
 "session_ios_your_message" = "你发的消息";
 "session_latest" = "回到最新消息";
+"session_load_earlier_messages" = "查看更早的消息";
 "session_loading_earlier" = "正在读取更早的记录…";
 "session_max_effort" = "最高 %1$@";
 "session_mode_changed" = "模式切换到 %1$@";

@@ -20,58 +20,114 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
-public struct PBMachineCapabilities: Sendable {
+public struct PBMachineCapabilities: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// Images can be uploaded here: not when the remote-agent folder's path
   /// has spaces, which the CLIs do not take in image paths.
-  public var imageUpload: Bool = false
+  public var imageUpload: Bool {
+    get {return _storage._imageUpload}
+    set {_uniqueStorage()._imageUpload = newValue}
+  }
 
-  public var maxImagesPerMessage: Int32 = 0
+  public var maxImagesPerMessage: Int32 {
+    get {return _storage._maxImagesPerMessage}
+    set {_uniqueStorage()._maxImagesPerMessage = newValue}
+  }
 
   /// Largest image BeginImageUpload accepts.
-  public var maxUploadBytes: Int64 = 0
+  public var maxUploadBytes: Int64 {
+    get {return _storage._maxUploadBytes}
+    set {_uniqueStorage()._maxUploadBytes = newValue}
+  }
 
   /// Largest data in one PutImageChunk.
-  public var maxChunkBytes: Int32 = 0
+  public var maxChunkBytes: Int32 {
+    get {return _storage._maxChunkBytes}
+    set {_uniqueStorage()._maxChunkBytes = newValue}
+  }
 
   /// Formats BeginImageUpload accepts.
-  public var uploadFormats: [PBImageFormat] = []
+  public var uploadFormats: [PBImageFormat] {
+    get {return _storage._uploadFormats}
+    set {_uniqueStorage()._uploadFormats = newValue}
+  }
 
   /// ResolveApprovalRequest.always.
-  public var approvalAlways: Bool = false
+  public var approvalAlways: Bool {
+    get {return _storage._approvalAlways}
+    set {_uniqueStorage()._approvalAlways = newValue}
+  }
 
-  public var scheduledTasks: Bool = false
+  public var scheduledTasks: Bool {
+    get {return _storage._scheduledTasks}
+    set {_uniqueStorage()._scheduledTasks = newValue}
+  }
 
   /// Arbitrary files, as-is; requires an upload root without whitespace.
-  public var fileUpload: Bool = false
+  public var fileUpload: Bool {
+    get {return _storage._fileUpload}
+    set {_uniqueStorage()._fileUpload = newValue}
+  }
 
-  public var maxFileUploadBytes: Int64 = 0
+  public var maxFileUploadBytes: Int64 {
+    get {return _storage._maxFileUploadBytes}
+    set {_uniqueStorage()._maxFileUploadBytes = newValue}
+  }
 
-  public var maxFilesPerMessage: Int32 = 0
+  public var maxFilesPerMessage: Int32 {
+    get {return _storage._maxFilesPerMessage}
+    set {_uniqueStorage()._maxFilesPerMessage = newValue}
+  }
 
   /// Files the agent offers (ToolCall.shared_files) can be fetched with
   /// GetSharedFileChunk.
-  public var sharedFiles: Bool = false
+  public var sharedFiles: Bool {
+    get {return _storage._sharedFiles}
+    set {_uniqueStorage()._sharedFiles = newValue}
+  }
 
-  public var maxSharedFileBytes: Int64 = 0
+  public var maxSharedFileBytes: Int64 {
+    get {return _storage._maxSharedFileBytes}
+    set {_uniqueStorage()._maxSharedFileBytes = newValue}
+  }
 
   /// Every GetSharedFileChunkResponse.data is exactly this long.
-  public var sharedFileChunkBytes: Int32 = 0
+  public var sharedFileChunkBytes: Int32 {
+    get {return _storage._sharedFileChunkBytes}
+    set {_uniqueStorage()._sharedFileChunkBytes = newValue}
+  }
 
-  public var machineStatus: Bool = false
+  public var machineStatus: Bool {
+    get {return _storage._machineStatus}
+    set {_uniqueStorage()._machineStatus = newValue}
+  }
 
   /// Passive local model token usage, cache hit rate, speed and TTFT statistics.
-  public var usageStats: Bool = false
+  public var usageStats: Bool {
+    get {return _storage._usageStats}
+    set {_uniqueStorage()._usageStats = newValue}
+  }
 
   /// Per-machine CLI enable/disable configuration with revision conflict checks.
-  public var cliSwitches: Bool = false
+  public var cliSwitches: Bool {
+    get {return _storage._cliSwitches}
+    set {_uniqueStorage()._cliSwitches = newValue}
+  }
+
+  /// End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+  public var sessionSnapshots: Bool {
+    get {return _storage._sessionSnapshots}
+    set {_uniqueStorage()._sessionSnapshots = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -80,104 +136,177 @@ fileprivate let _protobuf_package = "remoteagent.v1"
 
 extension PBMachineCapabilities: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineCapabilities"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}image_upload\0\u{3}max_images_per_message\0\u{3}max_upload_bytes\0\u{3}max_chunk_bytes\0\u{3}upload_formats\0\u{4}\u{4}approval_always\0\u{4}\u{2}scheduled_tasks\0\u{3}file_upload\0\u{3}max_file_upload_bytes\0\u{3}max_files_per_message\0\u{3}shared_files\0\u{3}max_shared_file_bytes\0\u{3}shared_file_chunk_bytes\0\u{3}machine_status\0\u{3}usage_stats\0\u{3}cli_switches\0\u{c}\u{1}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}image_upload\0\u{3}max_images_per_message\0\u{3}max_upload_bytes\0\u{3}max_chunk_bytes\0\u{3}upload_formats\0\u{4}\u{4}approval_always\0\u{4}\u{2}scheduled_tasks\0\u{3}file_upload\0\u{3}max_file_upload_bytes\0\u{3}max_files_per_message\0\u{3}shared_files\0\u{3}max_shared_file_bytes\0\u{3}shared_file_chunk_bytes\0\u{3}machine_status\0\u{3}usage_stats\0\u{3}cli_switches\0\u{3}session_snapshots\0\u{c}\u{1}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
+
+  fileprivate class _StorageClass {
+    var _imageUpload: Bool = false
+    var _maxImagesPerMessage: Int32 = 0
+    var _maxUploadBytes: Int64 = 0
+    var _maxChunkBytes: Int32 = 0
+    var _uploadFormats: [PBImageFormat] = []
+    var _approvalAlways: Bool = false
+    var _scheduledTasks: Bool = false
+    var _fileUpload: Bool = false
+    var _maxFileUploadBytes: Int64 = 0
+    var _maxFilesPerMessage: Int32 = 0
+    var _sharedFiles: Bool = false
+    var _maxSharedFileBytes: Int64 = 0
+    var _sharedFileChunkBytes: Int32 = 0
+    var _machineStatus: Bool = false
+    var _usageStats: Bool = false
+    var _cliSwitches: Bool = false
+    var _sessionSnapshots: Bool = false
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _imageUpload = source._imageUpload
+      _maxImagesPerMessage = source._maxImagesPerMessage
+      _maxUploadBytes = source._maxUploadBytes
+      _maxChunkBytes = source._maxChunkBytes
+      _uploadFormats = source._uploadFormats
+      _approvalAlways = source._approvalAlways
+      _scheduledTasks = source._scheduledTasks
+      _fileUpload = source._fileUpload
+      _maxFileUploadBytes = source._maxFileUploadBytes
+      _maxFilesPerMessage = source._maxFilesPerMessage
+      _sharedFiles = source._sharedFiles
+      _maxSharedFileBytes = source._maxSharedFileBytes
+      _sharedFileChunkBytes = source._sharedFileChunkBytes
+      _machineStatus = source._machineStatus
+      _usageStats = source._usageStats
+      _cliSwitches = source._cliSwitches
+      _sessionSnapshots = source._sessionSnapshots
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.imageUpload) }()
-      case 3: try { try decoder.decodeSingularInt32Field(value: &self.maxImagesPerMessage) }()
-      case 4: try { try decoder.decodeSingularInt64Field(value: &self.maxUploadBytes) }()
-      case 5: try { try decoder.decodeSingularInt32Field(value: &self.maxChunkBytes) }()
-      case 6: try { try decoder.decodeRepeatedEnumField(value: &self.uploadFormats) }()
-      case 10: try { try decoder.decodeSingularBoolField(value: &self.approvalAlways) }()
-      case 12: try { try decoder.decodeSingularBoolField(value: &self.scheduledTasks) }()
-      case 13: try { try decoder.decodeSingularBoolField(value: &self.fileUpload) }()
-      case 14: try { try decoder.decodeSingularInt64Field(value: &self.maxFileUploadBytes) }()
-      case 15: try { try decoder.decodeSingularInt32Field(value: &self.maxFilesPerMessage) }()
-      case 16: try { try decoder.decodeSingularBoolField(value: &self.sharedFiles) }()
-      case 17: try { try decoder.decodeSingularInt64Field(value: &self.maxSharedFileBytes) }()
-      case 18: try { try decoder.decodeSingularInt32Field(value: &self.sharedFileChunkBytes) }()
-      case 19: try { try decoder.decodeSingularBoolField(value: &self.machineStatus) }()
-      case 20: try { try decoder.decodeSingularBoolField(value: &self.usageStats) }()
-      case 21: try { try decoder.decodeSingularBoolField(value: &self.cliSwitches) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._imageUpload) }()
+        case 3: try { try decoder.decodeSingularInt32Field(value: &_storage._maxImagesPerMessage) }()
+        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._maxUploadBytes) }()
+        case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._maxChunkBytes) }()
+        case 6: try { try decoder.decodeRepeatedEnumField(value: &_storage._uploadFormats) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._approvalAlways) }()
+        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._scheduledTasks) }()
+        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._fileUpload) }()
+        case 14: try { try decoder.decodeSingularInt64Field(value: &_storage._maxFileUploadBytes) }()
+        case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFilesPerMessage) }()
+        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._sharedFiles) }()
+        case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._maxSharedFileBytes) }()
+        case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._sharedFileChunkBytes) }()
+        case 19: try { try decoder.decodeSingularBoolField(value: &_storage._machineStatus) }()
+        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._usageStats) }()
+        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._cliSwitches) }()
+        case 22: try { try decoder.decodeSingularBoolField(value: &_storage._sessionSnapshots) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.imageUpload != false {
-      try visitor.visitSingularBoolField(value: self.imageUpload, fieldNumber: 2)
-    }
-    if self.maxImagesPerMessage != 0 {
-      try visitor.visitSingularInt32Field(value: self.maxImagesPerMessage, fieldNumber: 3)
-    }
-    if self.maxUploadBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.maxUploadBytes, fieldNumber: 4)
-    }
-    if self.maxChunkBytes != 0 {
-      try visitor.visitSingularInt32Field(value: self.maxChunkBytes, fieldNumber: 5)
-    }
-    if !self.uploadFormats.isEmpty {
-      try visitor.visitPackedEnumField(value: self.uploadFormats, fieldNumber: 6)
-    }
-    if self.approvalAlways != false {
-      try visitor.visitSingularBoolField(value: self.approvalAlways, fieldNumber: 10)
-    }
-    if self.scheduledTasks != false {
-      try visitor.visitSingularBoolField(value: self.scheduledTasks, fieldNumber: 12)
-    }
-    if self.fileUpload != false {
-      try visitor.visitSingularBoolField(value: self.fileUpload, fieldNumber: 13)
-    }
-    if self.maxFileUploadBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.maxFileUploadBytes, fieldNumber: 14)
-    }
-    if self.maxFilesPerMessage != 0 {
-      try visitor.visitSingularInt32Field(value: self.maxFilesPerMessage, fieldNumber: 15)
-    }
-    if self.sharedFiles != false {
-      try visitor.visitSingularBoolField(value: self.sharedFiles, fieldNumber: 16)
-    }
-    if self.maxSharedFileBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.maxSharedFileBytes, fieldNumber: 17)
-    }
-    if self.sharedFileChunkBytes != 0 {
-      try visitor.visitSingularInt32Field(value: self.sharedFileChunkBytes, fieldNumber: 18)
-    }
-    if self.machineStatus != false {
-      try visitor.visitSingularBoolField(value: self.machineStatus, fieldNumber: 19)
-    }
-    if self.usageStats != false {
-      try visitor.visitSingularBoolField(value: self.usageStats, fieldNumber: 20)
-    }
-    if self.cliSwitches != false {
-      try visitor.visitSingularBoolField(value: self.cliSwitches, fieldNumber: 21)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      if _storage._imageUpload != false {
+        try visitor.visitSingularBoolField(value: _storage._imageUpload, fieldNumber: 2)
+      }
+      if _storage._maxImagesPerMessage != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._maxImagesPerMessage, fieldNumber: 3)
+      }
+      if _storage._maxUploadBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxUploadBytes, fieldNumber: 4)
+      }
+      if _storage._maxChunkBytes != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._maxChunkBytes, fieldNumber: 5)
+      }
+      if !_storage._uploadFormats.isEmpty {
+        try visitor.visitPackedEnumField(value: _storage._uploadFormats, fieldNumber: 6)
+      }
+      if _storage._approvalAlways != false {
+        try visitor.visitSingularBoolField(value: _storage._approvalAlways, fieldNumber: 10)
+      }
+      if _storage._scheduledTasks != false {
+        try visitor.visitSingularBoolField(value: _storage._scheduledTasks, fieldNumber: 12)
+      }
+      if _storage._fileUpload != false {
+        try visitor.visitSingularBoolField(value: _storage._fileUpload, fieldNumber: 13)
+      }
+      if _storage._maxFileUploadBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxFileUploadBytes, fieldNumber: 14)
+      }
+      if _storage._maxFilesPerMessage != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._maxFilesPerMessage, fieldNumber: 15)
+      }
+      if _storage._sharedFiles != false {
+        try visitor.visitSingularBoolField(value: _storage._sharedFiles, fieldNumber: 16)
+      }
+      if _storage._maxSharedFileBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxSharedFileBytes, fieldNumber: 17)
+      }
+      if _storage._sharedFileChunkBytes != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._sharedFileChunkBytes, fieldNumber: 18)
+      }
+      if _storage._machineStatus != false {
+        try visitor.visitSingularBoolField(value: _storage._machineStatus, fieldNumber: 19)
+      }
+      if _storage._usageStats != false {
+        try visitor.visitSingularBoolField(value: _storage._usageStats, fieldNumber: 20)
+      }
+      if _storage._cliSwitches != false {
+        try visitor.visitSingularBoolField(value: _storage._cliSwitches, fieldNumber: 21)
+      }
+      if _storage._sessionSnapshots != false {
+        try visitor.visitSingularBoolField(value: _storage._sessionSnapshots, fieldNumber: 22)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBMachineCapabilities, rhs: PBMachineCapabilities) -> Bool {
-    if lhs.imageUpload != rhs.imageUpload {return false}
-    if lhs.maxImagesPerMessage != rhs.maxImagesPerMessage {return false}
-    if lhs.maxUploadBytes != rhs.maxUploadBytes {return false}
-    if lhs.maxChunkBytes != rhs.maxChunkBytes {return false}
-    if lhs.uploadFormats != rhs.uploadFormats {return false}
-    if lhs.approvalAlways != rhs.approvalAlways {return false}
-    if lhs.scheduledTasks != rhs.scheduledTasks {return false}
-    if lhs.fileUpload != rhs.fileUpload {return false}
-    if lhs.maxFileUploadBytes != rhs.maxFileUploadBytes {return false}
-    if lhs.maxFilesPerMessage != rhs.maxFilesPerMessage {return false}
-    if lhs.sharedFiles != rhs.sharedFiles {return false}
-    if lhs.maxSharedFileBytes != rhs.maxSharedFileBytes {return false}
-    if lhs.sharedFileChunkBytes != rhs.sharedFileChunkBytes {return false}
-    if lhs.machineStatus != rhs.machineStatus {return false}
-    if lhs.usageStats != rhs.usageStats {return false}
-    if lhs.cliSwitches != rhs.cliSwitches {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._imageUpload != rhs_storage._imageUpload {return false}
+        if _storage._maxImagesPerMessage != rhs_storage._maxImagesPerMessage {return false}
+        if _storage._maxUploadBytes != rhs_storage._maxUploadBytes {return false}
+        if _storage._maxChunkBytes != rhs_storage._maxChunkBytes {return false}
+        if _storage._uploadFormats != rhs_storage._uploadFormats {return false}
+        if _storage._approvalAlways != rhs_storage._approvalAlways {return false}
+        if _storage._scheduledTasks != rhs_storage._scheduledTasks {return false}
+        if _storage._fileUpload != rhs_storage._fileUpload {return false}
+        if _storage._maxFileUploadBytes != rhs_storage._maxFileUploadBytes {return false}
+        if _storage._maxFilesPerMessage != rhs_storage._maxFilesPerMessage {return false}
+        if _storage._sharedFiles != rhs_storage._sharedFiles {return false}
+        if _storage._maxSharedFileBytes != rhs_storage._maxSharedFileBytes {return false}
+        if _storage._sharedFileChunkBytes != rhs_storage._sharedFileChunkBytes {return false}
+        if _storage._machineStatus != rhs_storage._machineStatus {return false}
+        if _storage._usageStats != rhs_storage._usageStats {return false}
+        if _storage._cliSwitches != rhs_storage._cliSwitches {return false}
+        if _storage._sessionSnapshots != rhs_storage._sessionSnapshots {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

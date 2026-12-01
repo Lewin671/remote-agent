@@ -119,6 +119,12 @@ func ValidateAndDecodeBody(h Header, p []byte) (any, []byte, error) {
 			return nil, nil, ErrInvalid
 		}
 		return &m, plain, nil
+	case SessionSnapshot:
+		var m v1.SessionHistorySnapshot
+		if proto.Unmarshal(plain, &m) != nil || m.ThroughSeq != h.Seq || h.Seq == 0 || h.Session == "" || h.Machine == "" {
+			return nil, nil, ErrInvalid
+		}
+		return &m, plain, nil
 	default:
 		return nil, nil, ErrInvalid
 	}

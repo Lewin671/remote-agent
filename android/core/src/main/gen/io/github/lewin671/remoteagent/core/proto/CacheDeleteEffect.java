@@ -23,6 +23,7 @@ public  final class CacheDeleteEffect extends
     REMOVE_SESSION_ID(2),
     UNLIST_SESSION_ID(3),
     REMOVE_MACHINE_ID(4),
+    DROP_MACHINE_EVENT_CACHES_ID(5),
     KIND_NOT_SET(0);
     private final int value;
     private KindCase(int value) {
@@ -42,6 +43,7 @@ public  final class CacheDeleteEffect extends
         case 2: return REMOVE_SESSION_ID;
         case 3: return UNLIST_SESSION_ID;
         case 4: return REMOVE_MACHINE_ID;
+        case 5: return DROP_MACHINE_EVENT_CACHES_ID;
         case 0: return KIND_NOT_SET;
         default: return null;
       }
@@ -321,6 +323,71 @@ public  final class CacheDeleteEffect extends
     checkByteStringIsUtf8(value);
     kind_ = value.toStringUtf8();
     kindCase_ = 4;
+  }
+
+  public static final int DROP_MACHINE_EVENT_CACHES_ID_FIELD_NUMBER = 5;
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @return Whether the dropMachineEventCachesId field is set.
+   */
+  @java.lang.Override
+  public boolean hasDropMachineEventCachesId() {
+    return kindCase_ == 5;
+  }
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @return The dropMachineEventCachesId.
+   */
+  @java.lang.Override
+  public java.lang.String getDropMachineEventCachesId() {
+    java.lang.String ref = "";
+    if (kindCase_ == 5) {
+      ref = (java.lang.String) kind_;
+    }
+    return ref;
+  }
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @return The bytes for dropMachineEventCachesId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getDropMachineEventCachesIdBytes() {
+    java.lang.String ref = "";
+    if (kindCase_ == 5) {
+      ref = (java.lang.String) kind_;
+    }
+    return com.google.protobuf.ByteString.copyFromUtf8(ref);
+  }
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @param value The dropMachineEventCachesId to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDropMachineEventCachesId(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    kindCase_ = 5;
+    kind_ = value;
+  }
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   */
+  private void clearDropMachineEventCachesId() {
+    if (kindCase_ == 5) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @param value The bytes for dropMachineEventCachesId to set.
+   */
+  private void setDropMachineEventCachesIdBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    kind_ = value.toStringUtf8();
+    kindCase_ = 5;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.CacheDeleteEffect parseFrom(
@@ -660,6 +727,63 @@ public  final class CacheDeleteEffect extends
       return this;
     }
 
+    /**
+     * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+     * @return Whether the dropMachineEventCachesId field is set.
+     */
+    @java.lang.Override
+    public boolean hasDropMachineEventCachesId() {
+      return instance.hasDropMachineEventCachesId();
+    }
+    /**
+     * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+     * @return The dropMachineEventCachesId.
+     */
+    @java.lang.Override
+    public java.lang.String getDropMachineEventCachesId() {
+      return instance.getDropMachineEventCachesId();
+    }
+    /**
+     * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+     * @return The bytes for dropMachineEventCachesId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getDropMachineEventCachesIdBytes() {
+      return instance.getDropMachineEventCachesIdBytes();
+    }
+    /**
+     * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+     * @param value The dropMachineEventCachesId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDropMachineEventCachesId(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setDropMachineEventCachesId(value);
+      return this;
+    }
+    /**
+     * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDropMachineEventCachesId() {
+      copyOnWrite();
+      instance.clearDropMachineEventCachesId();
+      return this;
+    }
+    /**
+     * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+     * @param value The bytes for dropMachineEventCachesId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDropMachineEventCachesIdBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setDropMachineEventCachesIdBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CacheDeleteEffect)
   }
   @java.lang.Override
@@ -680,8 +804,8 @@ public  final class CacheDeleteEffect extends
             "kindCase_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0001\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u023b\u0000\u0002" +
-              "\u023b\u0000\u0003\u023b\u0000\u0004\u023b\u0000";
+              "\u0000\u0005\u0001\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u023b\u0000\u0002" +
+              "\u023b\u0000\u0003\u023b\u0000\u0004\u023b\u0000\u0005\u023b\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -186,6 +186,39 @@ func (c *Client) OpenEvent(s Session, se *pb.StoredEvent) (*pb.Event, error) {
 	return e, nil
 }
 
+// OpenSnapshot opens and validates a session history snapshot envelope for s.
+func (c *Client) OpenSnapshot(s Session, env *pb.Envelope) (*pb.SessionHistorySnapshot, error) {
+	if env == nil || len(env.SecurityHeader) == 0 {
+		return nil, devicesec.ErrInvalid
+	}
+	sh, err := devicesec.ParseHeader(env.SecurityHeader)
+	if err != nil {
+		return nil, err
+	}
+	source := s.MachineID
+	if c.endpoint != nil && s.Info != nil && sh.Machine != source {
+		pin, _, _ := c.endpoint.Snapshot()
+		origins, err := e2e.MachineReplacementOrigins(pin.Account, source, c.endpoint.VerifiedStates(), s.Info.MachineReplacements)
+		if err != nil || !origins[sh.Machine] {
+			return nil, e2e.ErrPlace
+		}
+		source = sh.Machine
+	}
+	snap := &pb.SessionHistorySnapshot{}
+	if _, err := c.openMessage(context.Background(), s.Key, env, &pb.Header{
+		Kind:      pb.PayloadKind_PAYLOAD_KIND_SESSION_SNAPSHOT,
+		MachineId: source,
+		SessionId: s.ID,
+		Seq:       sh.Seq,
+	}, snap); err != nil {
+		return nil, err
+	}
+	if snap.ThroughSeq != sh.Seq {
+		return nil, devicesec.ErrInvalid
+	}
+	return snap, nil
+}
+
 // NewRequestID returns a random request ID.
 func NewRequestID() string {
 	b := make([]byte, 16)

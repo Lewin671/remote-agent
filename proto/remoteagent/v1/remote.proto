@@ -468,3 +468,184 @@ message LiveSnapshot {
   string plan_screen = 5;
   bool running = 6;
 }
+
+// SessionHistorySnapshot is the content of a SESSION_SNAPSHOT envelope: the
+// complete canonical Reducer fold state at through_seq, sealed with the
+// session key so folding (through_seq+1 .. N] reproduces folding 1..N.
+message SessionHistorySnapshot {
+  uint64 through_seq = 1;
+
+  // Tool lifecycle & cross-K completion state.
+  repeated SnapshotRunningTool running_tools = 2;
+  repeated SnapshotRunningTool unfinished_by_id = 3;
+  repeated SnapshotBackgroundTool background_tools = 4;
+  map<uint64, uint64> completed_at = 5;
+  repeated uint64 unfinished_seqs = 6;
+  repeated uint64 no_result_seqs = 7;
+
+  // Approval state & cross-K digest matching index.
+  repeated SnapshotPendingApproval pending_approvals = 8;
+  map<string, SnapshotResolvedApproval> resolved_approvals = 9;
+  repeated SnapshotApprovalDigestEntry approval_reqs_by_digest = 10;
+  repeated SnapshotToolDigestEntry tool_calls_by_digest = 11;
+
+  // Question state.
+  repeated SnapshotPendingQuestion pending_questions = 12;
+  map<string, SnapshotAnsweredQuestion> answered_questions = 13;
+
+  // Plan fallback state.
+  PlanProposed active_plan = 14;
+  uint64 active_plan_seq = 15;
+  string active_plan_markdown = 16;
+  map<uint64, string> plans_by_seq = 17;
+
+  // Turn & session baseline at through_seq.
+  bool running = 18;
+  uint64 running_seq = 19;
+  bool scheduled_closed = 20;
+  bool idle_closed = 21;
+  ApprovalMode mode_known = 22;
+  string mode_raw = 23;
+  string model = 24;
+  bool has_expected = 25;
+  string expected_model = 26;
+  string expected_effort = 27;
+  bool planned = 28;
+
+  // Token & compaction baseline at through_seq.
+  TokenUsage latest_usage = 29;
+  int64 prev_input_tokens = 30;
+  int64 prev_output_tokens = 31;
+  bool has_turn_token_base = 32;
+  int64 turn_start_input_tokens = 33;
+  int64 turn_start_output_tokens = 34;
+  map<uint64, int64> turn_tokens = 35;
+  bool has_compacting = 36;
+  uint64 compacting_seq = 37;
+  repeated SnapshotCompaction compactions = 38;
+
+  // Input attribution & terminal/failed input state.
+  int32 submitted = 39;
+  bool has_unclaimed = 40;
+  uint64 unclaimed_seq = 41;
+  repeated uint64 typed_locally_seqs = 42;
+  map<string, uint64> queued_at = 43;
+  repeated SnapshotInputRecord inputs = 44;
+  repeated SnapshotUnsentInput unsent = 45;
+
+  // Terminal overrides & session header/tray helpers.
+  repeated SnapshotTerminalChangeEntry terminal_changes = 46;
+  map<string, string> forked_source_titles = 47;
+  bool seen_user_message = 48;
+  optional int64 compacting_before_tokens = 49;
+}
+
+message SnapshotRunningTool {
+  string title = 1;
+  string call_id = 2;
+  int64 since_ms = 3;
+  ToolKind kind = 4;
+  string item_type = 5;
+  uint64 seq = 6;
+  string input = 7;
+  string input_digest = 8;
+}
+
+message SnapshotBackgroundTool {
+  SnapshotRunningTool tool = 1;
+  bool returned = 2;
+  ToolBackground background = 3;
+  string background_id = 4;
+}
+
+message SnapshotPendingApproval {
+  string approval_id = 1;
+  ApprovalRequested request = 2;
+  uint64 seq = 3;
+}
+
+message SnapshotResolvedApproval {
+  ApprovalDecision decision = 1;
+  string message = 2;
+  Origin origin = 3;
+}
+
+message SnapshotApprovalReqRecord {
+  string id = 1;
+  uint64 seq = 2;
+}
+
+message SnapshotApprovalDigestEntry {
+  string name = 1;
+  string digest = 2;
+  repeated SnapshotApprovalReqRecord records = 3;
+}
+
+message SnapshotToolDigestEntry {
+  string name = 1;
+  string digest = 2;
+  repeated uint64 seqs = 3;
+}
+
+message SnapshotPendingQuestion {
+  string question_id = 1;
+  QuestionAsked request = 2;
+  uint64 seq = 3;
+  int64 asked_at_ms = 4;
+}
+
+message SnapshotAnsweredQuestion {
+  repeated string answers = 1;
+  Origin origin = 2;
+}
+
+message SnapshotCompaction {
+  uint64 seq = 1;
+  optional int32 before_percent = 2;
+  optional int32 after_percent = 3;
+}
+
+message SnapshotAcceptedInput {
+  string text = 1;
+  repeated string image_ids = 2;
+  Origin origin = 3;
+  InputStage stage = 4;
+  repeated SentFile files = 5;
+  int64 time_ms = 6;
+}
+
+message SnapshotInputRecord {
+  string request_id = 1;
+  InputStatus status = 2;
+  uint64 last_seq = 3;
+  InputState detail = 4;
+  SnapshotAcceptedInput accepted = 5;
+  optional string failure_reason = 6;
+}
+
+message SnapshotUnsentInput {
+  string request_id = 1;
+  uint64 seq = 2;
+}
+
+message SnapshotTerminalModeChange {
+  ApprovalMode mode = 1;
+  string raw_mode = 2;
+}
+
+message SnapshotTerminalModelChange {
+  string model = 1;
+  string effort = 2;
+}
+
+message SnapshotTerminalChange {
+  oneof kind {
+    SnapshotTerminalModeChange mode = 1;
+    SnapshotTerminalModelChange model = 2;
+  }
+}
+
+message SnapshotTerminalChangeEntry {
+  uint64 seq = 1;
+  repeated SnapshotTerminalChange changes = 2;
+}

@@ -1333,9 +1333,7 @@ func (t *openBatchTask) decryptVerified(e *Engine, verified []preparedOpen) {
 			continue
 		}
 		var seed []byte
-		if p.header.Purpose == devicesec.Event || p.header.Purpose == devicesec.Image ||
-			p.header.Purpose == devicesec.TerminalOutput || p.header.Purpose == devicesec.TerminalInput ||
-			p.header.Purpose == devicesec.TerminalResize || p.header.Purpose == devicesec.TerminalHistory {
+		if p.header.Purpose.UsesSessionSeed() {
 			if len(p.item.OverrideSeed) == 32 {
 				seed = p.item.OverrideSeed
 			} else if cachedSeed, ok := e.sessionSeeds[p.header.Session]; ok {
@@ -1482,9 +1480,7 @@ func (t *sealEnvelopeTask) step(e *Engine, ev *secEvent) error {
 			seed = slices.Clone(t.overrideSeed)
 		} else if len(t.overrideSeed) != 0 {
 			return t.fail(e, devicesec.ErrInvalid)
-		} else if t.useSessionSeed || t.purpose == devicesec.Event || t.purpose == devicesec.Image ||
-			t.purpose == devicesec.TerminalInput || t.purpose == devicesec.TerminalResize ||
-			t.purpose == devicesec.TerminalHistory || t.purpose == devicesec.TerminalOutput {
+		} else if t.useSessionSeed || t.purpose.UsesSessionSeed() {
 			cachedSeed, ok := e.sessionSeeds[t.sessionID]
 			if !ok {
 				return t.fail(e, devicesec.ErrInvalid)

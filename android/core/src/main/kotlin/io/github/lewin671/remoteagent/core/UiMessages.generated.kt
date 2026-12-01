@@ -1335,6 +1335,7 @@ object UiMessages {
     fun sessionIosTurnKTokens(count: Int): UiMessage = UiMessage("session.ios_turn_k_tokens", mapOf("count" to count))
     fun sessionIosTurnTokens(count: Int): UiMessage = UiMessage("session.ios_turn_tokens", mapOf("count" to count))
     fun sessionLatest(): UiMessage = UiMessage("session.latest", emptyMap())
+    fun sessionLoadEarlierMessages(): UiMessage = UiMessage("session.load_earlier_messages", emptyMap())
     fun sessionLoadingEarlier(): UiMessage = UiMessage("session.loading_earlier", emptyMap())
     fun sessionMaxEffort(effort: String): UiMessage = UiMessage("session.max_effort", mapOf("effort" to effort))
     fun sessionModeChanged(value: String): UiMessage = UiMessage("session.mode_changed", mapOf("value" to value))

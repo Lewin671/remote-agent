@@ -20,6 +20,7 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/eventview"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/sessionproj"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -28,7 +29,43 @@ import (
 const (
 	uploadEvents = 200
 	uploadBytes  = 1 << 20
+
+	snapshotMinSeq       = 200
+	snapshotEventStride  = 200
+	snapshotTurnEndFloor = 50
 )
+
+type stopSnapshotScan struct{}
+
+func (stopSnapshotScan) Error() string { return "" }
+
+var errStopSnapshotScan error = stopSnapshotScan{}
+
+type sessionSnapshotState struct {
+	mu              sync.Mutex
+	reducer         *sessionproj.Reducer
+	reducedThrough  uint64
+	lastSnapshotSeq uint64
+	pendingTurnEnd  bool
+	agent           pb.Agent
+}
+
+func (r *Relay) snapshotState(id string, agent pb.Agent) *sessionSnapshotState {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.snapStates == nil {
+		r.snapStates = make(map[string]*sessionSnapshotState)
+	}
+	st, ok := r.snapStates[id]
+	if !ok {
+		st = &sessionSnapshotState{
+			reducer: sessionproj.NewReducer(agent),
+			agent:   agent,
+		}
+		r.snapStates[id] = st
+	}
+	return st
+}
 
 // syncLoop uploads sessions and reconciles completed sessions periodically.
 // Only live sessions keep a worker; an exited session's worker stops once it
@@ -262,6 +299,18 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 				return after, nil, false, err
 			}
 		}
+		var sessionAgent pb.Agent
+		if sent != nil {
+			sessionAgent = sent.Agent
+		}
+		snapSt := c.r.snapshotState(id, sessionAgent)
+		snapSt.mu.Lock()
+		if sessionAgent != pb.Agent_AGENT_UNSPECIFIED && snapSt.agent != sessionAgent && snapSt.reducedThrough == 0 {
+			snapSt.agent = sessionAgent
+			snapSt.reducer.Reset(sessionAgent)
+		}
+		snapSt.mu.Unlock()
+
 		owed := c.r.takeOwedNotify(id)
 		attemptedOwed := false
 		var batch []*pb.StoredEvent
@@ -272,11 +321,25 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 				return nil
 			}
 			if len(batch) > 0 {
-				res, err := c.machine.UploadEvents(ctx, connect.NewRequest(&pb.UploadEventsRequest{SessionId: id, Events: batch}))
+				uploadedLastSeq := batch[len(batch)-1].Seq
+				snapEnv, attachedSnapSeq := c.maybeBuildSessionSnapshot(key, id, snapSt, uploadedLastSeq)
+				res, err := c.machine.UploadEvents(ctx, connect.NewRequest(&pb.UploadEventsRequest{
+					SessionId:       id,
+					Events:          batch,
+					SessionSnapshot: snapEnv,
+				}))
 				if err != nil {
 					return rpcSyncError("upload_events", err)
 				}
 				after = res.Msg.LastSeq
+				if attachedSnapSeq > 0 {
+					snapSt.mu.Lock()
+					if attachedSnapSeq > snapSt.lastSnapshotSeq {
+						snapSt.lastSnapshotSeq = attachedSnapSeq
+					}
+					snapSt.pendingTurnEnd = false
+					snapSt.mu.Unlock()
+				}
 				batch, batchBytes = nil, 0
 			}
 			info, err := put()
@@ -307,6 +370,7 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 				return err
 			}
 			fitted := eventview.Fit(c.withImageStates(id, e))
+			c.advanceSnapshotState(id, snapSt, fitted)
 			env, err := c.sealFittedEvent(ctx, key, id, fitted)
 			if err != nil {
 				return err
@@ -488,6 +552,82 @@ func (c *conn) sealFittedEvent(ctx context.Context, key []byte, sessionID string
 		return nil, localSyncError("encryption", err)
 	}
 	return env, nil
+}
+
+func (c *conn) advanceSnapshotState(sessionID string, st *sessionSnapshotState, fitted *pb.Event) {
+	if st == nil || fitted == nil || fitted.Seq == 0 {
+		return
+	}
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if fitted.Seq <= st.reducedThrough {
+		return
+	}
+	if fitted.Seq > st.reducedThrough+1 {
+		// Daemon restarted with existing history on server; only replay from
+		// local eventlog once the session has reached snapshotMinSeq.
+		if fitted.Seq < snapshotMinSeq {
+			return
+		}
+		target := fitted.Seq - 1
+		_, scanErr := c.r.backend.EachEvents(sessionID, st.reducedThrough, func(ev *pb.Event) error {
+			if ev == nil || ev.Seq <= st.reducedThrough {
+				return nil
+			}
+			if ev.Seq > target {
+				return errStopSnapshotScan
+			}
+			if ev.Seq != st.reducedThrough+1 {
+				return errStopSnapshotScan
+			}
+			f := eventview.Fit(c.withImageStates(sessionID, ev))
+			st.reducer.Append([]*pb.Event{f})
+			st.reducedThrough = ev.Seq
+			if ev.Seq == target {
+				return errStopSnapshotScan
+			}
+			return nil
+		})
+		if scanErr != nil && !errors.Is(scanErr, errStopSnapshotScan) {
+			return
+		}
+	}
+	if fitted.Seq == st.reducedThrough+1 {
+		st.reducer.Append([]*pb.Event{fitted})
+		st.reducedThrough = fitted.Seq
+		if fitted.GetTurnEnded() != nil {
+			st.pendingTurnEnd = true
+		}
+	}
+}
+
+func (c *conn) maybeBuildSessionSnapshot(key []byte, sessionID string, st *sessionSnapshotState, uploadedLastSeq uint64) (*pb.Envelope, uint64) {
+	if st == nil || uploadedLastSeq < snapshotMinSeq {
+		return nil, 0
+	}
+	st.mu.Lock()
+	var snap *pb.SessionHistorySnapshot
+	if st.reducedThrough == uploadedLastSeq && uploadedLastSeq > st.lastSnapshotSeq {
+		delta := uploadedLastSeq - st.lastSnapshotSeq
+		if delta >= snapshotEventStride || (st.pendingTurnEnd && delta >= snapshotTurnEndFloor) {
+			snap = st.reducer.ExportSnapshot(uploadedLastSeq)
+		}
+	}
+	st.mu.Unlock()
+	if snap == nil {
+		return nil, 0
+	}
+	env, err := c.security.sealMessage(&pb.Header{
+		Kind:      pb.PayloadKind_PAYLOAD_KIND_SESSION_SNAPSHOT,
+		MachineId: c.acct.DeviceID,
+		SessionId: sessionID,
+		Seq:       uploadedLastSeq,
+		Sender:    c.acct.DeviceID,
+	}, devicesec.SessionSnapshot, key, snap)
+	if err != nil || proto.Size(env) > uploadBytes {
+		return nil, 0
+	}
+	return env, uploadedLastSeq
 }
 
 // EndedMs is when a session ended as the server is told in the clear, 0

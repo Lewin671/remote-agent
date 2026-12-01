@@ -1045,77 +1045,103 @@ public struct PBSessionWindowRequest: Sendable {
 }
 
 /// SessionViewModel is the complete screen state for a single session across Web, Android, and iOS.
-public struct PBSessionViewModel: Sendable {
+public struct PBSessionViewModel: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var sessionID: String = String()
+  public var sessionID: String {
+    get {return _storage._sessionID}
+    set {_uniqueStorage()._sessionID = newValue}
+  }
 
   public var header: PBSessionHeaderView {
-    get {return _header ?? PBSessionHeaderView()}
-    set {_header = newValue}
+    get {return _storage._header ?? PBSessionHeaderView()}
+    set {_uniqueStorage()._header = newValue}
   }
   /// Returns true if `header` has been explicitly set.
-  public var hasHeader: Bool {return self._header != nil}
+  public var hasHeader: Bool {return _storage._header != nil}
   /// Clears the value of `header`. Subsequent reads from it will return its default value.
-  public mutating func clearHeader() {self._header = nil}
+  public mutating func clearHeader() {_uniqueStorage()._header = nil}
 
   public var actions: PBSessionActionsView {
-    get {return _actions ?? PBSessionActionsView()}
-    set {_actions = newValue}
+    get {return _storage._actions ?? PBSessionActionsView()}
+    set {_uniqueStorage()._actions = newValue}
   }
   /// Returns true if `actions` has been explicitly set.
-  public var hasActions: Bool {return self._actions != nil}
+  public var hasActions: Bool {return _storage._actions != nil}
   /// Clears the value of `actions`. Subsequent reads from it will return its default value.
-  public mutating func clearActions() {self._actions = nil}
+  public mutating func clearActions() {_uniqueStorage()._actions = nil}
 
   public var dock: PBSessionDockView {
-    get {return _dock ?? PBSessionDockView()}
-    set {_dock = newValue}
+    get {return _storage._dock ?? PBSessionDockView()}
+    set {_uniqueStorage()._dock = newValue}
   }
   /// Returns true if `dock` has been explicitly set.
-  public var hasDock: Bool {return self._dock != nil}
+  public var hasDock: Bool {return _storage._dock != nil}
   /// Clears the value of `dock`. Subsequent reads from it will return its default value.
-  public mutating func clearDock() {self._dock = nil}
+  public mutating func clearDock() {_uniqueStorage()._dock = nil}
 
   public var composer: PBSessionComposerView {
-    get {return _composer ?? PBSessionComposerView()}
-    set {_composer = newValue}
+    get {return _storage._composer ?? PBSessionComposerView()}
+    set {_uniqueStorage()._composer = newValue}
   }
   /// Returns true if `composer` has been explicitly set.
-  public var hasComposer: Bool {return self._composer != nil}
+  public var hasComposer: Bool {return _storage._composer != nil}
   /// Clears the value of `composer`. Subsequent reads from it will return its default value.
-  public mutating func clearComposer() {self._composer = nil}
+  public mutating func clearComposer() {_uniqueStorage()._composer = nil}
 
   public var timeline: PBSessionTimelineView {
-    get {return _timeline ?? PBSessionTimelineView()}
-    set {_timeline = newValue}
+    get {return _storage._timeline ?? PBSessionTimelineView()}
+    set {_uniqueStorage()._timeline = newValue}
   }
   /// Returns true if `timeline` has been explicitly set.
-  public var hasTimeline: Bool {return self._timeline != nil}
+  public var hasTimeline: Bool {return _storage._timeline != nil}
   /// Clears the value of `timeline`. Subsequent reads from it will return its default value.
-  public mutating func clearTimeline() {self._timeline = nil}
+  public mutating func clearTimeline() {_uniqueStorage()._timeline = nil}
 
   public var imageViewer: PBSessionImageViewerView {
-    get {return _imageViewer ?? PBSessionImageViewerView()}
-    set {_imageViewer = newValue}
+    get {return _storage._imageViewer ?? PBSessionImageViewerView()}
+    set {_uniqueStorage()._imageViewer = newValue}
   }
   /// Returns true if `imageViewer` has been explicitly set.
-  public var hasImageViewer: Bool {return self._imageViewer != nil}
+  public var hasImageViewer: Bool {return _storage._imageViewer != nil}
   /// Clears the value of `imageViewer`. Subsequent reads from it will return its default value.
-  public mutating func clearImageViewer() {self._imageViewer = nil}
+  public mutating func clearImageViewer() {_uniqueStorage()._imageViewer = nil}
+
+  public var hasEarlierMessages_p: Bool {
+    get {return _storage._hasEarlierMessages_p}
+    set {_uniqueStorage()._hasEarlierMessages_p = newValue}
+  }
+
+  public var loadingEarlierMessages: Bool {
+    get {return _storage._loadingEarlierMessages}
+    set {_uniqueStorage()._loadingEarlierMessages = newValue}
+  }
+
+  public var loadEarlierLabel: PBCoreText {
+    get {return _storage._loadEarlierLabel ?? PBCoreText()}
+    set {_uniqueStorage()._loadEarlierLabel = newValue}
+  }
+  /// Returns true if `loadEarlierLabel` has been explicitly set.
+  public var hasLoadEarlierLabel: Bool {return _storage._loadEarlierLabel != nil}
+  /// Clears the value of `loadEarlierLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearLoadEarlierLabel() {_uniqueStorage()._loadEarlierLabel = nil}
+
+  public var loadingEarlierLabel: PBCoreText {
+    get {return _storage._loadingEarlierLabel ?? PBCoreText()}
+    set {_uniqueStorage()._loadingEarlierLabel = newValue}
+  }
+  /// Returns true if `loadingEarlierLabel` has been explicitly set.
+  public var hasLoadingEarlierLabel: Bool {return _storage._loadingEarlierLabel != nil}
+  /// Clears the value of `loadingEarlierLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearLoadingEarlierLabel() {_uniqueStorage()._loadingEarlierLabel = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _header: PBSessionHeaderView? = nil
-  fileprivate var _actions: PBSessionActionsView? = nil
-  fileprivate var _dock: PBSessionDockView? = nil
-  fileprivate var _composer: PBSessionComposerView? = nil
-  fileprivate var _timeline: PBSessionTimelineView? = nil
-  fileprivate var _imageViewer: PBSessionImageViewerView? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBSessionCapabilitiesView: @unchecked Sendable {
@@ -4944,8 +4970,8 @@ public struct PBSessionQuestionStepAction: Sendable {
   public init() {}
 }
 
-/// SessionRefreshHistoryAction requests earlier session history backfill when available.
-public struct PBSessionRefreshHistoryAction: Sendable {
+/// SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
+public struct PBSessionLoadEarlierAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -5381,63 +5407,139 @@ extension PBSessionWindowRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{1}header\0\u{1}actions\0\u{1}dock\0\u{1}composer\0\u{1}timeline\0\u{3}image_viewer\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{1}header\0\u{1}actions\0\u{1}dock\0\u{1}composer\0\u{1}timeline\0\u{3}image_viewer\0\u{3}has_earlier_messages\0\u{3}loading_earlier_messages\0\u{3}load_earlier_label\0\u{3}loading_earlier_label\0")
+
+  fileprivate class _StorageClass {
+    var _sessionID: String = String()
+    var _header: PBSessionHeaderView? = nil
+    var _actions: PBSessionActionsView? = nil
+    var _dock: PBSessionDockView? = nil
+    var _composer: PBSessionComposerView? = nil
+    var _timeline: PBSessionTimelineView? = nil
+    var _imageViewer: PBSessionImageViewerView? = nil
+    var _hasEarlierMessages_p: Bool = false
+    var _loadingEarlierMessages: Bool = false
+    var _loadEarlierLabel: PBCoreText? = nil
+    var _loadingEarlierLabel: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _sessionID = source._sessionID
+      _header = source._header
+      _actions = source._actions
+      _dock = source._dock
+      _composer = source._composer
+      _timeline = source._timeline
+      _imageViewer = source._imageViewer
+      _hasEarlierMessages_p = source._hasEarlierMessages_p
+      _loadingEarlierMessages = source._loadingEarlierMessages
+      _loadEarlierLabel = source._loadEarlierLabel
+      _loadingEarlierLabel = source._loadingEarlierLabel
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._header) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._actions) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._dock) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._composer) }()
-      case 6: try { try decoder.decodeSingularMessageField(value: &self._timeline) }()
-      case 7: try { try decoder.decodeSingularMessageField(value: &self._imageViewer) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._sessionID) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._header) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._actions) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._dock) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._composer) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._timeline) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._imageViewer) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._hasEarlierMessages_p) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._loadingEarlierMessages) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._loadEarlierLabel) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._loadingEarlierLabel) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.sessionID.isEmpty {
-      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._sessionID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._sessionID, fieldNumber: 1)
+      }
+      try { if let v = _storage._header {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      try { if let v = _storage._actions {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+      try { if let v = _storage._dock {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      try { if let v = _storage._composer {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._timeline {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      try { if let v = _storage._imageViewer {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      if _storage._hasEarlierMessages_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasEarlierMessages_p, fieldNumber: 8)
+      }
+      if _storage._loadingEarlierMessages != false {
+        try visitor.visitSingularBoolField(value: _storage._loadingEarlierMessages, fieldNumber: 9)
+      }
+      try { if let v = _storage._loadEarlierLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
+      try { if let v = _storage._loadingEarlierLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      } }()
     }
-    try { if let v = self._header {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    try { if let v = self._actions {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
-    try { if let v = self._dock {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    try { if let v = self._composer {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    } }()
-    try { if let v = self._timeline {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    } }()
-    try { if let v = self._imageViewer {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSessionViewModel, rhs: PBSessionViewModel) -> Bool {
-    if lhs.sessionID != rhs.sessionID {return false}
-    if lhs._header != rhs._header {return false}
-    if lhs._actions != rhs._actions {return false}
-    if lhs._dock != rhs._dock {return false}
-    if lhs._composer != rhs._composer {return false}
-    if lhs._timeline != rhs._timeline {return false}
-    if lhs._imageViewer != rhs._imageViewer {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._sessionID != rhs_storage._sessionID {return false}
+        if _storage._header != rhs_storage._header {return false}
+        if _storage._actions != rhs_storage._actions {return false}
+        if _storage._dock != rhs_storage._dock {return false}
+        if _storage._composer != rhs_storage._composer {return false}
+        if _storage._timeline != rhs_storage._timeline {return false}
+        if _storage._imageViewer != rhs_storage._imageViewer {return false}
+        if _storage._hasEarlierMessages_p != rhs_storage._hasEarlierMessages_p {return false}
+        if _storage._loadingEarlierMessages != rhs_storage._loadingEarlierMessages {return false}
+        if _storage._loadEarlierLabel != rhs_storage._loadEarlierLabel {return false}
+        if _storage._loadingEarlierLabel != rhs_storage._loadingEarlierLabel {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11891,8 +11993,8 @@ extension PBSessionQuestionStepAction: SwiftProtobuf.Message, SwiftProtobuf._Mes
   }
 }
 
-extension PBSessionRefreshHistoryAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SessionRefreshHistoryAction"
+extension PBSessionLoadEarlierAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionLoadEarlierAction"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -11914,7 +12016,7 @@ extension PBSessionRefreshHistoryAction: SwiftProtobuf.Message, SwiftProtobuf._M
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBSessionRefreshHistoryAction, rhs: PBSessionRefreshHistoryAction) -> Bool {
+  public static func ==(lhs: PBSessionLoadEarlierAction, rhs: PBSessionLoadEarlierAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

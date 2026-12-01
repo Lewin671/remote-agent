@@ -266,7 +266,7 @@ fun SessionScreen(sid: String) {
                     if (tl.hasHistoryNotice()) {
                         Hint(uiText(tl.historyNotice), note, inset = 0.dp)
                     }
-                    val showTopEarlierError = isLoadEarlierFailed(tl) && (tl.itemsCount > 0 || !tl.loading)
+                    val showTopEarlierError = isLoadEarlierFailed(vm) && (tl.itemsCount > 0 || !tl.loading)
                     if (tl.hasFetchError() && !showTopEarlierError) {
                         Hint(uiText(tl.fetchError), note, inset = 0.dp)
                     }
@@ -277,7 +277,12 @@ fun SessionScreen(sid: String) {
                         onTerminal = { tab = 1 },
                         onLoadEarlierWindow = {
                             if (tl.hasGap) remote.loadEarlierSessionHistory(sid)
-                            if (tl.hasEarlier) windowLimit += CORE_SESSION_WINDOW_LIMIT
+                            if (tl.hasEarlier) {
+                                windowLimit += CORE_SESSION_WINDOW_LIMIT
+                            } else if (vm.hasEarlierMessages) {
+                                windowLimit += 200
+                                if (!tl.hasGap) remote.loadEarlierSessionHistory(sid)
+                            }
                         },
                         onScheduleRevealed = {
                             if (ScheduleJump.requested[sid] != null) ScheduleJump.requested.remove(sid)
@@ -611,11 +616,13 @@ internal fun ChatPane(
     val entrances = remember { RowEntrances() }
 
     val items = tl.itemsList
-    val loadingEarlier = isLoadingEarlier(tl)
-    val loadEarlierFailed = isLoadEarlierFailed(tl, loadingEarlier)
-    val showTopEarlierRow = (loadingEarlier || loadEarlierFailed) && (items.isNotEmpty() || !tl.loading)
+    val loadingEarlier = isLoadingEarlier(vm)
+    val loadEarlierFailed = isLoadEarlierFailed(vm, loadingEarlier)
+    val canClickLoadEarlier = !loadingEarlier && !loadEarlierFailed && (vm.hasEarlierMessages || tl.hasEarlier || tl.canLoadEarlier) && items.isNotEmpty()
+    val showTopEarlierRow = ((loadingEarlier || loadEarlierFailed) && (items.isNotEmpty() || !tl.loading)) || canClickLoadEarlier
     val canAutoLoadEarlier =
-        (tl.hasEarlier || tl.canLoadEarlier) &&
+        (tl.hasEarlier || tl.canLoadEarlier || vm.hasEarlierMessages) &&
+            !loadingEarlier &&
             !tl.backfilling &&
             !tl.fetching &&
             !tl.hasFetchError() &&
@@ -675,8 +682,9 @@ internal fun ChatPane(
     val canAutoLoadState = rememberUpdatedState(canAutoLoadEarlier)
     val itemCountState = rememberUpdatedState(items.size)
     val totalItemsState = rememberUpdatedState(tl.totalItems)
-    val hasEarlierState = rememberUpdatedState(tl.hasEarlier)
+    val hasEarlierState = rememberUpdatedState(tl.hasEarlier || vm.hasEarlierMessages)
     val hasGapState = rememberUpdatedState(tl.hasGap)
+    val firstSeqState = rememberUpdatedState(tl.windowFirstSeq)
     val topRowCountState = rememberUpdatedState(if (showTopEarlierRow) 1 else 0)
     val onLoadEarlierState = rememberUpdatedState(onLoadEarlierWindow)
     var loadedTopKey by remember(sid) { mutableStateOf<AutoLoadTopKey?>(null) }
@@ -698,6 +706,7 @@ internal fun ChatPane(
                     totalItems = totalItemsState.value,
                     hasEarlier = hasEarlierState.value,
                     hasGap = hasGapState.value,
+                    firstSeq = firstSeqState.value,
                 ),
             )
         }.collect { snap ->
@@ -782,7 +791,7 @@ internal fun ChatPane(
                                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                                         Text(copy(UiMessages.sessionLoadingEarlier()), style = T.s13, color = p.ink2)
                                     }
-                                } else {
+                                } else if (loadEarlierFailed) {
                                     Notice(
                                         uiText(tl.fetchError),
                                         Modifier.padding(horizontal = ChatSide, vertical = 8.dp),
@@ -792,12 +801,32 @@ internal fun ChatPane(
                                             loadedTopKey = AutoLoadTopKey(
                                                 itemCount = items.size,
                                                 totalItems = tl.totalItems,
-                                                hasEarlier = tl.hasEarlier,
+                                                hasEarlier = tl.hasEarlier || vm.hasEarlierMessages,
                                                 hasGap = tl.hasGap,
+                                                firstSeq = tl.windowFirstSeq,
                                             )
                                             onLoadEarlierWindow()
                                         },
                                     )
+                                } else {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                loadedTopKey = AutoLoadTopKey(
+                                                    itemCount = items.size,
+                                                    totalItems = tl.totalItems,
+                                                    hasEarlier = tl.hasEarlier || vm.hasEarlierMessages,
+                                                    hasGap = tl.hasGap,
+                                                    firstSeq = tl.windowFirstSeq,
+                                                )
+                                                onLoadEarlierWindow()
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(copy(UiMessages.sessionLoadEarlierMessages()), style = T.s13, color = p.ink2)
+                                    }
                                 }
                             }
                         }
@@ -1120,11 +1149,13 @@ fun rowsInFront(before: List<String>, after: List<String>): Int {
     return maxOf(0, after.size - before.size - maxOf(0, behind))
 }
 
-private fun isLoadingEarlier(tl: SessionTimelineView): Boolean =
-    tl.backfilling || (tl.fetching && (tl.hasGap || tl.tailRequested))
+private fun isLoadingEarlier(vm: SessionViewModel, tl: SessionTimelineView = vm.timeline): Boolean =
+    vm.loadingEarlierMessages || tl.backfilling || (tl.fetching && (tl.hasGap || tl.tailRequested))
 
-private fun isLoadEarlierFailed(tl: SessionTimelineView, loadingEarlier: Boolean = isLoadingEarlier(tl)): Boolean =
-    tl.hasFetchError() && (tl.hasGap || tl.hasEarlier || tl.canLoadEarlier) && !loadingEarlier
+private fun isLoadEarlierFailed(vm: SessionViewModel, loadingEarlier: Boolean = isLoadingEarlier(vm)): Boolean {
+    val tl = vm.timeline
+    return tl.hasFetchError() && (vm.hasEarlierMessages || tl.hasGap || tl.hasEarlier || tl.canLoadEarlier) && !loadingEarlier
+}
 
 private class TimelineScrollTracker {
     var lastTimeline: SessionTimelineView? = null
@@ -1137,6 +1168,7 @@ private data class AutoLoadTopKey(
     val totalItems: Int,
     val hasEarlier: Boolean,
     val hasGap: Boolean,
+    val firstSeq: Long = 0L,
 )
 
 private data class AutoLoadTopSnapshot(

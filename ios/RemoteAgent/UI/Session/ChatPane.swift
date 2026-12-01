@@ -390,7 +390,11 @@ struct ChatPane: View {
             count: rows.count,
             interaction: { _ in },
             onNearTop: {
-                if !tl.backfilling && !tl.fetching && (tl.hasEarlier_p || tl.canLoadEarlier) {
+                let vmLoading = vm?.loadingEarlierMessages == true
+                let vmHasEarlier = vm?.hasEarlierMessages_p == true
+                let loadingEarlier = tl.backfilling || tl.fetching || vmLoading
+                let canLoad = tl.hasEarlier_p || tl.canLoadEarlier || vmHasEarlier
+                if !loadingEarlier && canLoad {
                     onLoadEarlier()
                 }
             }
@@ -484,14 +488,16 @@ struct ChatPane: View {
         online: Bool
     ) -> [ChatCollectionItem] {
         var items = [ChatCollectionItem("chat-top") { Color.clear.frame(height: 6) }]
-        if tl.backfilling {
+        let vmLoading = vm?.loadingEarlierMessages == true
+        let vmHasEarlier = vm?.hasEarlierMessages_p == true
+        if tl.backfilling || vmLoading {
             items.append(ChatCollectionItem("chat-earlier-loading") {
                 Text(L10n.sessionLoadingEarlier()).font(.footnote).ink(DS.ink2)
                     .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)
             })
-        } else if tl.hasEarlier_p || tl.canLoadEarlier {
+        } else if tl.hasEarlier_p || tl.canLoadEarlier || vmHasEarlier {
             items.append(ChatCollectionItem("chat-earlier") {
-                TextAction(L10n.scheduleEarlier(), style: .footnote.weight(.semibold), alignment: .center) {
+                TextAction(L10n.sessionLoadEarlierMessages(), style: .footnote.weight(.semibold), alignment: .center) {
                     onLoadEarlier()
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)

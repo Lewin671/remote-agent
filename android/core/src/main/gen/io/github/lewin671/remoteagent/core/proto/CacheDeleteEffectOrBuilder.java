@@ -78,5 +78,22 @@ public interface CacheDeleteEffectOrBuilder extends
   com.google.protobuf.ByteString
       getRemoveMachineIdBytes();
 
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @return Whether the dropMachineEventCachesId field is set.
+   */
+  boolean hasDropMachineEventCachesId();
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @return The dropMachineEventCachesId.
+   */
+  java.lang.String getDropMachineEventCachesId();
+  /**
+   * <code>string drop_machine_event_caches_id = 5 [json_name = "dropMachineEventCachesId"];</code>
+   * @return The bytes for dropMachineEventCachesId.
+   */
+  com.google.protobuf.ByteString
+      getDropMachineEventCachesIdBytes();
+
   public io.github.lewin671.remoteagent.core.proto.CacheDeleteEffect.KindCase getKindCase();
 }

@@ -658,6 +658,21 @@ final class MemoryCache: CipherCache, @unchecked Sendable {
             Array((eventStore[sessionId] ?? [:]).values.sorted { $0.seq < $1.seq }.suffix(cipherEventPageLimit))
         }
     }
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] {
+        guard beforeSeq > 1, limit > 0 else { return [] }
+        return lock.withLock {
+            guard let m = eventStore[sessionId] else { return [] }
+            var expected = beforeSeq - 1
+            var out: [PBStoredEvent] = []
+            while out.count < limit, let ev = m[expected] {
+                out.append(ev)
+                if expected == 1 { break }
+                expected -= 1
+            }
+            out.reverse()
+            return out
+        }
+    }
     func putMachine(_ m: PBMachine) async { lock.withLock { machineStore[m.id] = m } }
     func putSession(_ s: PBRemoteSession) async { lock.withLock { sessionStore[s.sessionID] = s } }
     func putEvents(sessionId: String, events: [PBStoredEvent]) async {
@@ -668,7 +683,20 @@ final class MemoryCache: CipherCache, @unchecked Sendable {
             }
         }
     }
-    func dropEvents(sessionId: String) async { lock.withLock { eventStore[sessionId] = nil } }
+    func dropEvents(sessionId: String) async {
+        lock.withLock {
+            eventStore[sessionId] = nil
+            blobs["snapshot/" + sessionId] = nil
+        }
+    }
+    func dropMachineEventCaches(machineId: String) async {
+        lock.withLock {
+            for s in sessionStore.values where s.machineID == machineId {
+                eventStore[s.sessionID] = nil
+                blobs["snapshot/" + s.sessionID] = nil
+            }
+        }
+    }
 
     /// Changes a stored event behind the cache's back, as a damaged row would be.
     func damage(sessionId: String, seq: UInt64, _ change: (inout PBStoredEvent) -> Void) {
@@ -686,6 +714,7 @@ final class MemoryCache: CipherCache, @unchecked Sendable {
             for s in sessionStore.values where s.machineID == id {
                 sessionStore[s.sessionID] = nil
                 eventStore[s.sessionID] = nil
+                blobs["snapshot/" + s.sessionID] = nil
             }
         }
     }
@@ -694,6 +723,7 @@ final class MemoryCache: CipherCache, @unchecked Sendable {
         lock.withLock {
             sessionStore[id] = nil
             eventStore[id] = nil
+            blobs["snapshot/" + id] = nil
         }
     }
 
@@ -755,6 +785,9 @@ final class HookedCache: CipherCache, @unchecked Sendable {
         }
         return await inner.newestEvents(sessionId: sessionId)
     }
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] {
+        await inner.eventsBefore(sessionId: sessionId, beforeSeq: beforeSeq, limit: limit)
+    }
     func putMachine(_ m: PBMachine) async {
         if let f = lock.withLock({ _putMachine }) { await f(m) }
         await inner.putMachine(m)
@@ -765,6 +798,7 @@ final class HookedCache: CipherCache, @unchecked Sendable {
         await inner.putEvents(sessionId: sessionId, events: events)
     }
     func dropEvents(sessionId: String) async { await inner.dropEvents(sessionId: sessionId) }
+    func dropMachineEventCaches(machineId: String) async { await inner.dropMachineEventCaches(machineId: machineId) }
     func removeMachine(id: String) async { await inner.removeMachine(id: id) }
     func removeSession(id: String) async { await inner.removeSession(id: id) }
     func unlistSession(id: String) async { await inner.unlistSession(id: id) }

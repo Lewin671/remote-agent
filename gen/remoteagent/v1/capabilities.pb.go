@@ -50,9 +50,11 @@ type MachineCapabilities struct {
 	// Passive local model token usage, cache hit rate, speed and TTFT statistics.
 	UsageStats bool `protobuf:"varint,20,opt,name=usage_stats,json=usageStats,proto3" json:"usage_stats,omitempty"`
 	// Per-machine CLI enable/disable configuration with revision conflict checks.
-	CliSwitches   bool `protobuf:"varint,21,opt,name=cli_switches,json=cliSwitches,proto3" json:"cli_switches,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CliSwitches bool `protobuf:"varint,21,opt,name=cli_switches,json=cliSwitches,proto3" json:"cli_switches,omitempty"`
+	// End-to-end encrypted SessionHistorySnapshot uploads for long-session cold open.
+	SessionSnapshots bool `protobuf:"varint,22,opt,name=session_snapshots,json=sessionSnapshots,proto3" json:"session_snapshots,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *MachineCapabilities) Reset() {
@@ -197,11 +199,18 @@ func (x *MachineCapabilities) GetCliSwitches() bool {
 	return false
 }
 
+func (x *MachineCapabilities) GetSessionSnapshots() bool {
+	if x != nil {
+		return x.SessionSnapshots
+	}
+	return false
+}
+
 var File_remoteagent_v1_capabilities_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"!remoteagent/v1/capabilities.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\"\xf2\x05\n" +
+	"!remoteagent/v1/capabilities.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\"\x9f\x06\n" +
 	"\x13MachineCapabilities\x12!\n" +
 	"\fimage_upload\x18\x02 \x01(\bR\vimageUpload\x123\n" +
 	"\x16max_images_per_message\x18\x03 \x01(\x05R\x13maxImagesPerMessage\x12(\n" +
@@ -221,7 +230,8 @@ const file_remoteagent_v1_capabilities_proto_rawDesc = "" +
 	"\x0emachine_status\x18\x13 \x01(\bR\rmachineStatus\x12\x1f\n" +
 	"\vusage_stats\x18\x14 \x01(\bR\n" +
 	"usageStats\x12!\n" +
-	"\fcli_switches\x18\x15 \x01(\bR\vcliSwitchesJ\x04\b\x01\x10\x02J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\fcli_switches\x18\x15 \x01(\bR\vcliSwitches\x12+\n" +
+	"\x11session_snapshots\x18\x16 \x01(\bR\x10sessionSnapshotsJ\x04\b\x01\x10\x02J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\v\x10\fB\xc3\x01\n" +
 	"\x12com.remoteagent.v1B\x11CapabilitiesProtoP\x01ZAgithub.com/Lewin671/remote-agent/gen/remoteagent/v1;remoteagentv1\xa2\x02\x03RXX\xaa\x02\x0eRemoteagent.V1\xca\x02\x0eRemoteagent\\V1\xe2\x02\x1aRemoteagent\\V1\\GPBMetadata\xea\x02\x0fRemoteagent::V1b\x06proto3"
 

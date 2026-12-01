@@ -897,6 +897,23 @@ class MemoryCache : CipherCache {
             synchronized(m) { m.tailMap(afterSeq, false).values.take(CACHE_EVENT_PAGE) }
         }.orEmpty()
 
+    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<StoredEvent> {
+        if (java.lang.Long.compareUnsigned(beforeSeq, 1L) <= 0 || limit <= 0) return emptyList()
+        val m = events[sessionId] ?: return emptyList()
+        return synchronized(m) {
+            val out = ArrayList<StoredEvent>()
+            var expected = beforeSeq - 1L
+            for (e in m.headMap(beforeSeq, false).descendingMap().values) {
+                if (out.size >= limit || e.seq != expected) break
+                out.add(e)
+                if (expected == 1L) break
+                expected -= 1L
+            }
+            out.reverse()
+            out
+        }
+    }
+
     override suspend fun putMachine(m: Machine) {
         machines[m.id] = m
     }
@@ -913,6 +930,16 @@ class MemoryCache : CipherCache {
 
     override suspend fun dropEvents(sessionId: String) {
         events.remove(sessionId)
+        blobs.remove("snapshot:$sessionId")
+    }
+
+    override suspend fun dropMachineEventCaches(machineId: String) {
+        sessions.values
+            .filter { it.machineId == machineId }
+            .forEach {
+                events.remove(it.sessionId)
+                blobs.remove("snapshot:${it.sessionId}")
+            }
     }
 
     /** Changes a stored event behind the cache's back, as a damaged row would be. */
@@ -929,12 +956,14 @@ class MemoryCache : CipherCache {
             .forEach {
                 sessions.remove(it.sessionId)
                 events.remove(it.sessionId)
+                blobs.remove("snapshot:${it.sessionId}")
             }
     }
 
     override suspend fun removeSession(id: String) {
         sessions.remove(id)
         events.remove(id)
+        blobs.remove("snapshot:$id")
     }
 
     override suspend fun unlistSession(id: String) {

@@ -51,8 +51,8 @@ import {
   SessionImageViewerCloseActionSchema,
   SessionImageViewerNavigateActionSchema,
   SessionImageViewerOpenActionSchema,
+  SessionLoadEarlierActionSchema,
   SessionOpenActionSchema,
-  SessionRefreshHistoryActionSchema,
   SessionRenameActionSchema,
   SessionResolveApprovalActionSchema,
   SessionRetryCommandActionSchema,
@@ -772,7 +772,7 @@ export class HostMediaBridge {
     if (!sessionId) return;
     this.ctx.dispatchSession({
       case: "sessionLoadEarlier",
-      value: create(SessionRefreshHistoryActionSchema, { sessionId }),
+      value: create(SessionLoadEarlierActionSchema, { sessionId }),
     });
   }
 

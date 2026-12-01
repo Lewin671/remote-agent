@@ -135,6 +135,11 @@ func TestScreenInputFixturesDaemonContract(t *testing.T) {
 					CommandOutcome *struct {
 						RawResult string `json:"rawResult"`
 					} `json:"commandOutcome"`
+					Transport *struct {
+						CommandOutcome *struct {
+							RawResult string `json:"rawResult"`
+						} `json:"commandOutcome"`
+					} `json:"transport"`
 					ListsFetched *struct {
 						Machines []struct {
 							Meta json.RawMessage `json:"meta"`
@@ -173,10 +178,14 @@ func TestScreenInputFixturesDaemonContract(t *testing.T) {
 				}
 			}
 
-			if step.Event.CommandOutcome == nil || step.Event.CommandOutcome.RawResult == "" {
+			co := step.Event.CommandOutcome
+			if co == nil && step.Event.Transport != nil {
+				co = step.Event.Transport.CommandOutcome
+			}
+			if co == nil || co.RawResult == "" {
 				continue
 			}
-			rawBytes, err := base64.StdEncoding.DecodeString(step.Event.CommandOutcome.RawResult)
+			rawBytes, err := base64.StdEncoding.DecodeString(co.RawResult)
 			if err != nil {
 				t.Errorf("%s step %d commandOutcome.rawResult invalid base64: %v", base, idx, err)
 				continue

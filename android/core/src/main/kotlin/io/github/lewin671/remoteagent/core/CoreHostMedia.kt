@@ -341,7 +341,7 @@ sealed interface CoreHostMediaOps {
     }
 
     fun loadEarlierSessionHistory(sessionId: String) = host.send {
-        setSession(SessionEvent.newBuilder().setSessionLoadEarlier(SessionRefreshHistoryAction.newBuilder().setSessionId(sessionId)))
+        setSession(SessionEvent.newBuilder().setSessionLoadEarlier(SessionLoadEarlierAction.newBuilder().setSessionId(sessionId)))
     }
 
     fun editApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {

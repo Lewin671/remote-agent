@@ -17,6 +17,7 @@ public  final class CacheWriteStoredEvents extends
   private CacheWriteStoredEvents() {
     sessionId_ = "";
     rawEvents_ = emptyProtobufList();
+    rawSnapshot_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int SESSION_ID_FIELD_NUMBER = 1;
   private java.lang.String sessionId_;
@@ -136,6 +137,33 @@ public  final class CacheWriteStoredEvents extends
    */
   private void clearRawEvents() {
     rawEvents_ = emptyProtobufList();
+  }
+
+  public static final int RAW_SNAPSHOT_FIELD_NUMBER = 4;
+  private com.google.protobuf.ByteString rawSnapshot_;
+  /**
+   * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+   * @return The rawSnapshot.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getRawSnapshot() {
+    return rawSnapshot_;
+  }
+  /**
+   * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+   * @param value The rawSnapshot to set.
+   */
+  private void setRawSnapshot(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    rawSnapshot_ = value;
+  }
+  /**
+   * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+   */
+  private void clearRawSnapshot() {
+
+    rawSnapshot_ = getDefaultInstance().getRawSnapshot();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents parseFrom(
@@ -353,6 +381,34 @@ public  final class CacheWriteStoredEvents extends
       return this;
     }
 
+    /**
+     * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+     * @return The rawSnapshot.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getRawSnapshot() {
+      return instance.getRawSnapshot();
+    }
+    /**
+     * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+     * @param value The rawSnapshot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRawSnapshot(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setRawSnapshot(value);
+      return this;
+    }
+    /**
+     * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRawSnapshot() {
+      copyOnWrite();
+      instance.clearRawSnapshot();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CacheWriteStoredEvents)
   }
   @java.lang.Override
@@ -371,10 +427,11 @@ public  final class CacheWriteStoredEvents extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "sessionId_",
             "rawEvents_",
+            "rawSnapshot_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0003\u0002\u0000\u0001\u0000\u0001\u0208\u0003\u001c" +
-              "";
+              "\u0000\u0003\u0000\u0000\u0001\u0004\u0003\u0000\u0001\u0000\u0001\u0208\u0003\u001c" +
+              "\u0004\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -66,15 +66,15 @@ public interface SessionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionQuestionStepAction getSessionSetQuestionIndex();
 
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    * @return Whether the sessionLoadEarlier field is set.
    */
   boolean hasSessionLoadEarlier();
   /**
-   * <code>.remoteagent.core.v1.SessionRefreshHistoryAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
+   * <code>.remoteagent.core.v1.SessionLoadEarlierAction session_load_earlier = 6 [json_name = "sessionLoadEarlier"];</code>
    * @return The sessionLoadEarlier.
    */
-  io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction getSessionLoadEarlier();
+  io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction getSessionLoadEarlier();
 
   /**
    * <code>.remoteagent.core.v1.SessionTrayItemAction session_cancel_tray_item = 7 [json_name = "sessionCancelTrayItem"];</code>

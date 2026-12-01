@@ -41,4 +41,24 @@ public interface GetEventsRequestOrBuilder extends
    * @return The limit.
    */
   int getLimit();
+
+  /**
+   * <pre>
+   * Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+   * </pre>
+   *
+   * <code>bool include_snapshot = 4 [json_name = "includeSnapshot"];</code>
+   * @return The includeSnapshot.
+   */
+  boolean getIncludeSnapshot();
+
+  /**
+   * <pre>
+   * When &gt; 0, return a contiguous ascending slice ending strictly before before_seq.
+   * </pre>
+   *
+   * <code>int64 before_seq = 5 [json_name = "beforeSeq"];</code>
+   * @return The beforeSeq.
+   */
+  long getBeforeSeq();
 }

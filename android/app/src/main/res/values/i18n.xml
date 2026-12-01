@@ -1502,6 +1502,7 @@
         <item quantity="other">"%1$d tokens"</item>
     </plurals>
     <string name="session_latest" formatted="false">"回到最新消息"</string>
+    <string name="session_load_earlier_messages" formatted="false">"查看更早的消息"</string>
     <string name="session_loading_earlier" formatted="false">"正在读取更早的记录…"</string>
     <string name="session_max_effort">"最高 %1$s"</string>
     <string name="session_mode_changed">"模式切换到 %1$s"</string>

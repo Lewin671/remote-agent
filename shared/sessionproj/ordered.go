@@ -1,4 +1,4 @@
-package projection
+package sessionproj
 
 // orderedMap preserves key insertion order while supporting O(1) key lookup.
 type orderedMap[K comparable, V any] struct {

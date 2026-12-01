@@ -27,10 +27,12 @@ interface CipherCache {
     suspend fun sessions(): List<RemoteSession>
     suspend fun newestEvents(sessionId: String): List<StoredEvent>
     suspend fun eventPage(sessionId: String, afterSeq: Long): List<StoredEvent>
+    suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<StoredEvent> = emptyList()
     suspend fun putMachine(m: Machine)
     suspend fun putSession(s: RemoteSession)
     suspend fun putEvents(sessionId: String, events: List<StoredEvent>)
     suspend fun dropEvents(sessionId: String)
+    suspend fun dropMachineEventCaches(machineId: String) {}
     suspend fun removeMachine(id: String)
     suspend fun removeSession(id: String)
     suspend fun unlistSession(id: String)
@@ -135,7 +137,7 @@ class Remote(
         class MachineWrite(val m: Machine) : CacheWritePayload
         class SessionWrite(val s: RemoteSession) : CacheWritePayload
         class KeepOwnerWrite(val s: RemoteSession) : CacheWritePayload
-        class EventsWrite(val sessionId: String, val events: List<StoredEvent>) : CacheWritePayload
+        class EventsWrite(val sessionId: String, val events: List<StoredEvent>, val rawSnapshot: ByteArray? = null) : CacheWritePayload
         class PrefsWrite(val raw: ByteArray) : CacheWritePayload
         class SessionOpenWrite(val sessionId: String, val open: Boolean) : CacheWritePayload
     }
@@ -800,9 +802,20 @@ class Remote(
                 val sid = req.sessionId
                 val b = CacheEventsLoadedEvent.newBuilder().setOpId(req.opId).setSessionId(sid)
                 try {
-                    val raw = if (req.newest) cache?.newestEvents(sid).orEmpty() else cache?.eventPage(sid, req.afterSeq).orEmpty()
+                    val raw = if (req.beforeSeq != 0L) {
+                        cache?.eventsBefore(sid, req.beforeSeq, if (req.limit > 0) req.limit else 200).orEmpty()
+                    } else if (req.newest) {
+                        cache?.newestEvents(sid).orEmpty()
+                    } else {
+                        cache?.eventPage(sid, req.afterSeq).orEmpty()
+                    }
                     val limited = if (req.limit > 0 && raw.size > req.limit) raw.take(req.limit) else raw
                     b.addAllRawEvents(limited.map { it.toByteString() })
+                    if (req.includeSnapshot) {
+                        cache?.blob("snapshot:$sid")?.takeIf { it.isNotEmpty() }?.let {
+                            b.setRawSnapshot(ByteString.copyFrom(it))
+                        }
+                    }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     report(e)
@@ -828,7 +841,8 @@ class Remote(
                 val parsed = we.rawEventsList.mapNotNull { raw ->
                     if (raw.isEmpty) null else StoredEvent.parseFrom(raw)
                 }
-                if (parsed.isNotEmpty()) CacheWritePayload.EventsWrite(we.sessionId, parsed) else null
+                val rawSnap = we.rawSnapshot.takeIf { !it.isEmpty }?.toByteArray()
+                if (parsed.isNotEmpty() || rawSnap != null) CacheWritePayload.EventsWrite(we.sessionId, parsed, rawSnap) else null
             }
             eff.hasRawWritePrefs() && !eff.rawWritePrefs.isEmpty ->
                 CacheWritePayload.PrefsWrite(eff.rawWritePrefs.toByteArray())
@@ -842,7 +856,10 @@ class Remote(
             is CacheWritePayload.MachineWrite -> cache?.putMachine(payload.m)
             is CacheWritePayload.SessionWrite -> cache?.putSession(payload.s)
             is CacheWritePayload.KeepOwnerWrite -> cache?.keepOwner(payload.s)
-            is CacheWritePayload.EventsWrite -> cache?.putEvents(payload.sessionId, payload.events)
+            is CacheWritePayload.EventsWrite -> {
+                if (payload.events.isNotEmpty()) cache?.putEvents(payload.sessionId, payload.events)
+                if (payload.rawSnapshot != null) cache?.putBlob("snapshot:${payload.sessionId}", payload.rawSnapshot)
+            }
             is CacheWritePayload.PrefsWrite -> cache?.putBlob(PROJECT_PREFS, payload.raw)
             is CacheWritePayload.SessionOpenWrite -> cache?.setSessionOpen(payload.sessionId, payload.open)
         }
@@ -851,10 +868,14 @@ class Remote(
     private suspend fun executeCacheDelete(eff: CacheDeleteEffect) {
         try {
             when (eff.kindCase) {
-                CacheDeleteEffect.KindCase.DROP_EVENTS_SESSION_ID ->
-                    cache?.dropEvents(eff.dropEventsSessionId)
+                CacheDeleteEffect.KindCase.DROP_EVENTS_SESSION_ID -> {
+                    val sid = eff.dropEventsSessionId
+                    cache?.removeBlob("snapshot:$sid")
+                    cache?.dropEvents(sid)
+                }
                 CacheDeleteEffect.KindCase.REMOVE_SESSION_ID -> {
                     val sid = eff.removeSessionId
+                    cache?.removeBlob("snapshot:$sid")
                     cache?.removeSession(sid)
                     runCatching { onSessionRemoved(sid) }
                 }
@@ -862,10 +883,13 @@ class Remote(
                     cache?.unlistSession(eff.unlistSessionId)
                 CacheDeleteEffect.KindCase.REMOVE_MACHINE_ID -> {
                     val mid = eff.removeMachineId
+                    cache?.dropMachineEventCaches(mid)
                     cache?.removeBlob("schedule:$mid")
                     removeUsageBlobs(mid)
                     cache?.removeMachine(mid)
                 }
+                CacheDeleteEffect.KindCase.DROP_MACHINE_EVENT_CACHES_ID ->
+                    cache?.dropMachineEventCaches(eff.dropMachineEventCachesId)
                 else -> {}
             }
         } catch (e: Exception) {

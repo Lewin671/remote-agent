@@ -360,12 +360,20 @@ message GetEventsRequest {
   uint64 after_seq = 2;
   // At most this many events; the server caps it.
   uint32 limit = 3;
+  // Attach the latest stored SESSION_SNAPSHOT envelope for this session, if any.
+  bool include_snapshot = 4;
+  // When > 0, return a contiguous ascending slice ending strictly before before_seq.
+  int64 before_seq = 5;
 }
 
 message GetEventsResponse {
   repeated StoredEvent events = 1;
   // More events follow the last one returned.
   bool more = 2;
+  // Latest stored SESSION_SNAPSHOT envelope when include_snapshot was requested.
+  Envelope session_snapshot = 3;
+  // Earlier events exist strictly before the first event returned (or before the query bound).
+  bool has_earlier = 4;
 }
 
 message ForwardRequest {
@@ -434,6 +442,7 @@ message PutSessionResponse {}
 message UploadEventsRequest {
   string session_id = 1;
   repeated StoredEvent events = 2;
+  Envelope session_snapshot = 4;
 }
 
 message UploadEventsResponse {

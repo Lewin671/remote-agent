@@ -7,18 +7,18 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * SessionRefreshHistoryAction requests earlier session history backfill when available.
+ * SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
  * </pre>
  *
- * Protobuf type {@code remoteagent.core.v1.SessionRefreshHistoryAction}
+ * Protobuf type {@code remoteagent.core.v1.SessionLoadEarlierAction}
  */
 @com.google.protobuf.Generated
-public  final class SessionRefreshHistoryAction extends
+public  final class SessionLoadEarlierAction extends
     com.google.protobuf.GeneratedMessageLite<
-        SessionRefreshHistoryAction, SessionRefreshHistoryAction.Builder> implements
-    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.SessionRefreshHistoryAction)
-    SessionRefreshHistoryActionOrBuilder {
-  private SessionRefreshHistoryAction() {
+        SessionLoadEarlierAction, SessionLoadEarlierAction.Builder> implements
+    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.SessionLoadEarlierAction)
+    SessionLoadEarlierActionOrBuilder {
+  private SessionLoadEarlierAction() {
     sessionId_ = "";
   }
   public static final int SESSION_ID_FIELD_NUMBER = 1;
@@ -69,50 +69,50 @@ public  final class SessionRefreshHistoryAction extends
 
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       java.nio.ByteBuffer data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       com.google.protobuf.ByteString data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       com.google.protobuf.ByteString data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(byte[] data)
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(byte[] data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       byte[] data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -120,24 +120,24 @@ public  final class SessionRefreshHistoryAction extends
         DEFAULT_INSTANCE, input, extensionRegistry);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseDelimitedFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseDelimitedFrom(java.io.InputStream input)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseDelimitedFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseDelimitedFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       com.google.protobuf.CodedInputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
       com.google.protobuf.CodedInputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -148,23 +148,23 @@ public  final class SessionRefreshHistoryAction extends
   public static Builder newBuilder() {
     return (Builder) DEFAULT_INSTANCE.createBuilder();
   }
-  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction prototype) {
+  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction prototype) {
     return DEFAULT_INSTANCE.createBuilder(prototype);
   }
 
   /**
    * <pre>
-   * SessionRefreshHistoryAction requests earlier session history backfill when available.
+   * SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
    * </pre>
    *
-   * Protobuf type {@code remoteagent.core.v1.SessionRefreshHistoryAction}
+   * Protobuf type {@code remoteagent.core.v1.SessionLoadEarlierAction}
    */
   public static final class Builder extends
       com.google.protobuf.GeneratedMessageLite.Builder<
-        io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction, Builder> implements
-      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.SessionRefreshHistoryAction)
-      io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryActionOrBuilder {
-    // Construct using io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.newBuilder()
+        io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction, Builder> implements
+      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.SessionLoadEarlierAction)
+      io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierActionOrBuilder {
+    // Construct using io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.newBuilder()
     private Builder() {
       super(DEFAULT_INSTANCE);
     }
@@ -219,7 +219,7 @@ public  final class SessionRefreshHistoryAction extends
       return this;
     }
 
-    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionRefreshHistoryAction)
+    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionLoadEarlierAction)
   }
   @java.lang.Override
   @java.lang.SuppressWarnings({"ThrowNull"})
@@ -228,7 +228,7 @@ public  final class SessionRefreshHistoryAction extends
       java.lang.Object arg0, java.lang.Object arg1) {
     switch (method) {
       case NEW_MUTABLE_INSTANCE: {
-        return new io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction();
+        return new io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction();
       }
       case NEW_BUILDER: {
         return new Builder();
@@ -245,13 +245,13 @@ public  final class SessionRefreshHistoryAction extends
         return DEFAULT_INSTANCE;
       }
       case GET_PARSER: {
-        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction> parser = PARSER;
+        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction> parser = PARSER;
         if (parser == null) {
-          synchronized (io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction.class) {
+          synchronized (io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction.class) {
             parser = PARSER;
             if (parser == null) {
               parser =
-                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction>(
+                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction>(
                       DEFAULT_INSTANCE);
               PARSER = parser;
             }
@@ -271,24 +271,24 @@ public  final class SessionRefreshHistoryAction extends
   }
 
 
-  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.SessionRefreshHistoryAction)
-  private static final io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction DEFAULT_INSTANCE;
+  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.SessionLoadEarlierAction)
+  private static final io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction DEFAULT_INSTANCE;
   static {
-    SessionRefreshHistoryAction defaultInstance = new SessionRefreshHistoryAction();
+    SessionLoadEarlierAction defaultInstance = new SessionLoadEarlierAction();
     // New instances are implicitly immutable so no need to make
     // immutable.
     DEFAULT_INSTANCE = defaultInstance;
     com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
-      SessionRefreshHistoryAction.class, defaultInstance);
+      SessionLoadEarlierAction.class, defaultInstance);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.SessionRefreshHistoryAction getDefaultInstance() {
+  public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction getDefaultInstance() {
     return DEFAULT_INSTANCE;
   }
 
-  private static volatile com.google.protobuf.Parser<SessionRefreshHistoryAction> PARSER;
+  private static volatile com.google.protobuf.Parser<SessionLoadEarlierAction> PARSER;
 
-  public static com.google.protobuf.Parser<SessionRefreshHistoryAction> parser() {
+  public static com.google.protobuf.Parser<SessionLoadEarlierAction> parser() {
     return DEFAULT_INSTANCE.getParserForType();
   }
 }

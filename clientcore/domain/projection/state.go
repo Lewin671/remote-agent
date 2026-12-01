@@ -1,203 +1,118 @@
+// Package projection re-exports the canonical sans-IO session event reducer
+// and snapshot codec from shared/sessionproj so daemon and clientcore execute
+// identical folding rules with zero drift.
 package projection
 
 import (
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/sessionproj"
 )
 
-// PendingApproval is an unresolved approval request, preserved in request order.
-type PendingApproval struct {
-	ApprovalId string
-	Request    *v1.ApprovalRequested
+const (
+	DefaultAgent = sessionproj.DefaultAgent
+	SkeletonNote = sessionproj.SkeletonNote
+)
+
+type (
+	PendingApproval     = sessionproj.PendingApproval
+	ResolvedApproval    = sessionproj.ResolvedApproval
+	PendingQuestion     = sessionproj.PendingQuestion
+	AnsweredQuestion    = sessionproj.AnsweredQuestion
+	AcceptedInput       = sessionproj.AcceptedInput
+	InputProjection     = sessionproj.InputProjection
+	PendingInput        = sessionproj.PendingInput
+	UnsentInput         = sessionproj.UnsentInput
+	RunningTool         = sessionproj.RunningTool
+	BackgroundTool      = sessionproj.BackgroundTool
+	ContextCompaction   = sessionproj.ContextCompaction
+	TerminalChangeKind  = sessionproj.TerminalChangeKind
+	TerminalChange      = sessionproj.TerminalChange
+	TerminalChangeMode  = sessionproj.TerminalChangeMode
+	TerminalChangeModel = sessionproj.TerminalChangeModel
+	TerminalModeChange  = sessionproj.TerminalModeChange
+	TerminalModelChange = sessionproj.TerminalModelChange
+	TerminalChangeList  = sessionproj.TerminalChangeList
+	State               = sessionproj.State
+	Reducer             = sessionproj.Reducer
+	Projection          = sessionproj.Projection
+)
+
+func NewReducer(agent v1.Agent) *Reducer {
+	return sessionproj.NewReducer(agent)
 }
 
-// ResolvedApproval records how an approval request was resolved and by whom.
-type ResolvedApproval struct {
-	Decision v1.ApprovalDecision
-	Message  string
-	Origin   *v1.Origin
+func FromSnapshot(agent v1.Agent, snap *v1.SessionHistorySnapshot) *Reducer {
+	return sessionproj.FromSnapshot(agent, snap)
 }
 
-// PendingQuestion is an unanswered synchronous question, preserved in request order.
-type PendingQuestion struct {
-	QuestionId string
-	Request    *v1.QuestionAsked
-	Seq        uint64
-	AskedAtMs  int64
+func NewProjection() *Projection {
+	return sessionproj.NewProjection()
 }
 
-// AnsweredQuestion records the flattened answer strings for a question and who answered it.
-type AnsweredQuestion struct {
-	Answers []string
-	Origin  *v1.Origin
+func Derive(events []*v1.Event, agent v1.Agent) *State {
+	return sessionproj.Derive(events, agent)
 }
 
-// AcceptedInput is what the daemon accepted for a client message, shared across clients.
-type AcceptedInput struct {
-	Text     string
-	ImageIds []string
-	Origin   *v1.Origin
-	Stage    v1.InputStage
-	Files    []*v1.SentFile
-	TimeMs   int64
+func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *State {
+	return sessionproj.CurrentActions(history, live, events)
 }
 
-// InputProjection is the per-request input state in acceptance order.
-type InputProjection struct {
-	RequestId     string
-	Status        v1.InputStatus
-	LastSeq       uint64
-	Detail        *v1.InputState
-	Accepted      *AcceptedInput
-	FailureReason *string
+func IsSkeletonText(text string) bool {
+	return sessionproj.IsSkeletonText(text)
 }
 
-func (x *InputProjection) GetFailureReason() string {
-	if x != nil && x.FailureReason != nil {
-		return *x.FailureReason
-	}
-	return ""
+func IsQuestionSkeleton(q *v1.QuestionAsked) bool {
+	return sessionproj.IsQuestionSkeleton(q)
 }
 
-// PendingInput is an input the model has not received yet (QUEUED or HELD_BY_CLI), in acceptance order.
-type PendingInput struct {
-	RequestId string
-	Text      string
-	Mode      v1.SendMode
-	Paused    bool
-	Held      bool
-	Origin    *v1.Origin
-	Files     []*v1.SentFile
+func IsSkeleton(e *v1.Event) bool {
+	return sessionproj.IsSkeleton(e)
 }
 
-// UnsentInput records a message canceled with reason "exited" in the order it became unsent.
-type UnsentInput struct {
-	RequestId string
-	Seq       uint64
+func EventTimeMs(e *v1.Event) int64 {
+	return sessionproj.EventTimeMs(e)
 }
 
-// RunningTool is a tool started and not yet completed, or the start metadata for a background tool.
-type RunningTool struct {
-	Title            string
-	CallId           string
-	SinceMs          int64
-	Kind             v1.ToolKind
-	ItemType         string
-	Seq              uint64
-	Input            string
-	InputDigest      string
-	AwaitingApproval bool
+func WentToBackground(c *v1.ToolCall) bool {
+	return sessionproj.WentToBackground(c)
 }
 
-// BackgroundTool is a tool whose completion is unknown in the current or last turn.
-type BackgroundTool struct {
-	Tool         *RunningTool
-	Returned     bool
-	Background   v1.ToolBackground
-	BackgroundId string
+func UsagePercent(u *v1.TokenUsage) *int32 {
+	return sessionproj.UsagePercent(u)
 }
 
-// ContextCompaction records context occupancy percentages (nil means unknown) around compaction.
-type ContextCompaction struct {
-	BeforePercent *int32
-	AfterPercent  *int32
+func ModeOf(m v1.ApprovalMode) v1.ApprovalMode {
+	return sessionproj.ModeOf(m)
 }
 
-func (x *ContextCompaction) GetBeforePercent() int32 {
-	if x != nil && x.BeforePercent != nil {
-		return *x.BeforePercent
-	}
-	return 0
+func PermissionMode(pm string) v1.ApprovalMode {
+	return sessionproj.PermissionMode(pm)
 }
 
-func (x *ContextCompaction) GetAfterPercent() int32 {
-	if x != nil && x.AfterPercent != nil {
-		return *x.AfterPercent
-	}
-	return 0
+func ContextMode(reviewer, policy, sandbox, collaboration string) v1.ApprovalMode {
+	return sessionproj.ContextMode(reviewer, policy, sandbox, collaboration)
 }
 
-// TerminalChangeKind marks variants of TerminalChange.Kind.
-type TerminalChangeKind interface {
-	isTerminalChangeKind()
+func ModelIs(id, slug string) bool {
+	return sessionproj.ModelIs(id, slug)
 }
 
-// TerminalChange records a mode or model change made in the terminal at a TurnContext.
-type TerminalChange struct {
-	Kind TerminalChangeKind
+func ReconcilesUnclaimedInput(agent v1.Agent) bool {
+	return sessionproj.ReconcilesUnclaimedInput(agent)
 }
 
-func (x *TerminalChange) GetMode() *TerminalModeChange {
-	if x != nil {
-		if m, ok := x.Kind.(*TerminalChangeMode); ok {
-			return m.Mode
-		}
-	}
-	return nil
+func AwaitingApproval(t *RunningTool, approvals []*PendingApproval) bool {
+	return sessionproj.AwaitingApproval(t, approvals)
 }
 
-func (x *TerminalChange) GetModel() *TerminalModelChange {
-	if x != nil {
-		if m, ok := x.Kind.(*TerminalChangeModel); ok {
-			return m.Model
-		}
-	}
-	return nil
+func PendingInputs(inputs []*InputProjection) []*PendingInput {
+	return sessionproj.PendingInputs(inputs)
 }
 
-type TerminalChangeMode struct {
-	Mode *TerminalModeChange
+func LivePlanText(live *v1.LiveSnapshot, events []*v1.Event) string {
+	return sessionproj.LivePlanText(live, events)
 }
 
-func (*TerminalChangeMode) isTerminalChangeKind() {}
-
-type TerminalChangeModel struct {
-	Model *TerminalModelChange
-}
-
-func (*TerminalChangeModel) isTerminalChangeKind() {}
-
-// TerminalModeChange records a terminal approval mode change.
-type TerminalModeChange struct {
-	Mode    v1.ApprovalMode
-	RawMode string
-}
-
-// TerminalModelChange records a terminal model or effort change.
-type TerminalModelChange struct {
-	Model  string
-	Effort string
-}
-
-// TerminalChangeList wraps the terminal changes observed at a single TurnContext sequence number.
-type TerminalChangeList struct {
-	Changes []*TerminalChange
-}
-
-// State is the reduced domain state of a session's event stream.
-type State struct {
-	Approvals     []*PendingApproval
-	Resolved      map[string]*ResolvedApproval
-	Questions     []*PendingQuestion
-	Answered      map[string]*AnsweredQuestion
-	Inputs        []*InputProjection
-	PendingInputs []*PendingInput
-	Unsent        []*UnsentInput
-
-	Running         bool
-	RunningSeq      uint64
-	ScheduledClosed bool
-	IdleClosed      bool
-
-	Usage       *v1.TokenUsage
-	Compactions map[uint64]*ContextCompaction
-	Plan        *v1.PlanProposed
-
-	Tools            []*RunningTool
-	Background       []*BackgroundTool
-	CompletedAt      map[uint64]uint64
-	UnfinishedSeqs   []uint64
-	NoResultSeqs     []uint64
-	TypedLocallySeqs []uint64
-	TerminalChanges  map[uint64]*TerminalChangeList
-	ApprovalCallIds  map[uint64]string
+func ApprovalCallIDs(events []*v1.Event, resolved map[string]*ResolvedApproval) map[uint64]string {
+	return sessionproj.ApprovalCallIDs(events, resolved)
 }

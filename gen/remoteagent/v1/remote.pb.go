@@ -3462,6 +3462,1543 @@ func (x *LiveSnapshot) GetRunning() bool {
 	return false
 }
 
+// SessionHistorySnapshot is the content of a SESSION_SNAPSHOT envelope: the
+// complete canonical Reducer fold state at through_seq, sealed with the
+// session key so folding (through_seq+1 .. N] reproduces folding 1..N.
+type SessionHistorySnapshot struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ThroughSeq uint64                 `protobuf:"varint,1,opt,name=through_seq,json=throughSeq,proto3" json:"through_seq,omitempty"`
+	// Tool lifecycle & cross-K completion state.
+	RunningTools    []*SnapshotRunningTool    `protobuf:"bytes,2,rep,name=running_tools,json=runningTools,proto3" json:"running_tools,omitempty"`
+	UnfinishedById  []*SnapshotRunningTool    `protobuf:"bytes,3,rep,name=unfinished_by_id,json=unfinishedById,proto3" json:"unfinished_by_id,omitempty"`
+	BackgroundTools []*SnapshotBackgroundTool `protobuf:"bytes,4,rep,name=background_tools,json=backgroundTools,proto3" json:"background_tools,omitempty"`
+	CompletedAt     map[uint64]uint64         `protobuf:"bytes,5,rep,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	UnfinishedSeqs  []uint64                  `protobuf:"varint,6,rep,packed,name=unfinished_seqs,json=unfinishedSeqs,proto3" json:"unfinished_seqs,omitempty"`
+	NoResultSeqs    []uint64                  `protobuf:"varint,7,rep,packed,name=no_result_seqs,json=noResultSeqs,proto3" json:"no_result_seqs,omitempty"`
+	// Approval state & cross-K digest matching index.
+	PendingApprovals     []*SnapshotPendingApproval           `protobuf:"bytes,8,rep,name=pending_approvals,json=pendingApprovals,proto3" json:"pending_approvals,omitempty"`
+	ResolvedApprovals    map[string]*SnapshotResolvedApproval `protobuf:"bytes,9,rep,name=resolved_approvals,json=resolvedApprovals,proto3" json:"resolved_approvals,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ApprovalReqsByDigest []*SnapshotApprovalDigestEntry       `protobuf:"bytes,10,rep,name=approval_reqs_by_digest,json=approvalReqsByDigest,proto3" json:"approval_reqs_by_digest,omitempty"`
+	ToolCallsByDigest    []*SnapshotToolDigestEntry           `protobuf:"bytes,11,rep,name=tool_calls_by_digest,json=toolCallsByDigest,proto3" json:"tool_calls_by_digest,omitempty"`
+	// Question state.
+	PendingQuestions  []*SnapshotPendingQuestion           `protobuf:"bytes,12,rep,name=pending_questions,json=pendingQuestions,proto3" json:"pending_questions,omitempty"`
+	AnsweredQuestions map[string]*SnapshotAnsweredQuestion `protobuf:"bytes,13,rep,name=answered_questions,json=answeredQuestions,proto3" json:"answered_questions,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Plan fallback state.
+	ActivePlan         *PlanProposed     `protobuf:"bytes,14,opt,name=active_plan,json=activePlan,proto3" json:"active_plan,omitempty"`
+	ActivePlanSeq      uint64            `protobuf:"varint,15,opt,name=active_plan_seq,json=activePlanSeq,proto3" json:"active_plan_seq,omitempty"`
+	ActivePlanMarkdown string            `protobuf:"bytes,16,opt,name=active_plan_markdown,json=activePlanMarkdown,proto3" json:"active_plan_markdown,omitempty"`
+	PlansBySeq         map[uint64]string `protobuf:"bytes,17,rep,name=plans_by_seq,json=plansBySeq,proto3" json:"plans_by_seq,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Turn & session baseline at through_seq.
+	Running         bool         `protobuf:"varint,18,opt,name=running,proto3" json:"running,omitempty"`
+	RunningSeq      uint64       `protobuf:"varint,19,opt,name=running_seq,json=runningSeq,proto3" json:"running_seq,omitempty"`
+	ScheduledClosed bool         `protobuf:"varint,20,opt,name=scheduled_closed,json=scheduledClosed,proto3" json:"scheduled_closed,omitempty"`
+	IdleClosed      bool         `protobuf:"varint,21,opt,name=idle_closed,json=idleClosed,proto3" json:"idle_closed,omitempty"`
+	ModeKnown       ApprovalMode `protobuf:"varint,22,opt,name=mode_known,json=modeKnown,proto3,enum=remoteagent.v1.ApprovalMode" json:"mode_known,omitempty"`
+	ModeRaw         string       `protobuf:"bytes,23,opt,name=mode_raw,json=modeRaw,proto3" json:"mode_raw,omitempty"`
+	Model           string       `protobuf:"bytes,24,opt,name=model,proto3" json:"model,omitempty"`
+	HasExpected     bool         `protobuf:"varint,25,opt,name=has_expected,json=hasExpected,proto3" json:"has_expected,omitempty"`
+	ExpectedModel   string       `protobuf:"bytes,26,opt,name=expected_model,json=expectedModel,proto3" json:"expected_model,omitempty"`
+	ExpectedEffort  string       `protobuf:"bytes,27,opt,name=expected_effort,json=expectedEffort,proto3" json:"expected_effort,omitempty"`
+	Planned         bool         `protobuf:"varint,28,opt,name=planned,proto3" json:"planned,omitempty"`
+	// Token & compaction baseline at through_seq.
+	LatestUsage           *TokenUsage           `protobuf:"bytes,29,opt,name=latest_usage,json=latestUsage,proto3" json:"latest_usage,omitempty"`
+	PrevInputTokens       int64                 `protobuf:"varint,30,opt,name=prev_input_tokens,json=prevInputTokens,proto3" json:"prev_input_tokens,omitempty"`
+	PrevOutputTokens      int64                 `protobuf:"varint,31,opt,name=prev_output_tokens,json=prevOutputTokens,proto3" json:"prev_output_tokens,omitempty"`
+	HasTurnTokenBase      bool                  `protobuf:"varint,32,opt,name=has_turn_token_base,json=hasTurnTokenBase,proto3" json:"has_turn_token_base,omitempty"`
+	TurnStartInputTokens  int64                 `protobuf:"varint,33,opt,name=turn_start_input_tokens,json=turnStartInputTokens,proto3" json:"turn_start_input_tokens,omitempty"`
+	TurnStartOutputTokens int64                 `protobuf:"varint,34,opt,name=turn_start_output_tokens,json=turnStartOutputTokens,proto3" json:"turn_start_output_tokens,omitempty"`
+	TurnTokens            map[uint64]int64      `protobuf:"bytes,35,rep,name=turn_tokens,json=turnTokens,proto3" json:"turn_tokens,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	HasCompacting         bool                  `protobuf:"varint,36,opt,name=has_compacting,json=hasCompacting,proto3" json:"has_compacting,omitempty"`
+	CompactingSeq         uint64                `protobuf:"varint,37,opt,name=compacting_seq,json=compactingSeq,proto3" json:"compacting_seq,omitempty"`
+	Compactions           []*SnapshotCompaction `protobuf:"bytes,38,rep,name=compactions,proto3" json:"compactions,omitempty"`
+	// Input attribution & terminal/failed input state.
+	Submitted        int32                  `protobuf:"varint,39,opt,name=submitted,proto3" json:"submitted,omitempty"`
+	HasUnclaimed     bool                   `protobuf:"varint,40,opt,name=has_unclaimed,json=hasUnclaimed,proto3" json:"has_unclaimed,omitempty"`
+	UnclaimedSeq     uint64                 `protobuf:"varint,41,opt,name=unclaimed_seq,json=unclaimedSeq,proto3" json:"unclaimed_seq,omitempty"`
+	TypedLocallySeqs []uint64               `protobuf:"varint,42,rep,packed,name=typed_locally_seqs,json=typedLocallySeqs,proto3" json:"typed_locally_seqs,omitempty"`
+	QueuedAt         map[string]uint64      `protobuf:"bytes,43,rep,name=queued_at,json=queuedAt,proto3" json:"queued_at,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	Inputs           []*SnapshotInputRecord `protobuf:"bytes,44,rep,name=inputs,proto3" json:"inputs,omitempty"`
+	Unsent           []*SnapshotUnsentInput `protobuf:"bytes,45,rep,name=unsent,proto3" json:"unsent,omitempty"`
+	// Terminal overrides & session header/tray helpers.
+	TerminalChanges        []*SnapshotTerminalChangeEntry `protobuf:"bytes,46,rep,name=terminal_changes,json=terminalChanges,proto3" json:"terminal_changes,omitempty"`
+	ForkedSourceTitles     map[string]string              `protobuf:"bytes,47,rep,name=forked_source_titles,json=forkedSourceTitles,proto3" json:"forked_source_titles,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	SeenUserMessage        bool                           `protobuf:"varint,48,opt,name=seen_user_message,json=seenUserMessage,proto3" json:"seen_user_message,omitempty"`
+	CompactingBeforeTokens *int64                         `protobuf:"varint,49,opt,name=compacting_before_tokens,json=compactingBeforeTokens,proto3,oneof" json:"compacting_before_tokens,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *SessionHistorySnapshot) Reset() {
+	*x = SessionHistorySnapshot{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionHistorySnapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionHistorySnapshot) ProtoMessage() {}
+
+func (x *SessionHistorySnapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionHistorySnapshot.ProtoReflect.Descriptor instead.
+func (*SessionHistorySnapshot) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *SessionHistorySnapshot) GetThroughSeq() uint64 {
+	if x != nil {
+		return x.ThroughSeq
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetRunningTools() []*SnapshotRunningTool {
+	if x != nil {
+		return x.RunningTools
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetUnfinishedById() []*SnapshotRunningTool {
+	if x != nil {
+		return x.UnfinishedById
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetBackgroundTools() []*SnapshotBackgroundTool {
+	if x != nil {
+		return x.BackgroundTools
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetCompletedAt() map[uint64]uint64 {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetUnfinishedSeqs() []uint64 {
+	if x != nil {
+		return x.UnfinishedSeqs
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetNoResultSeqs() []uint64 {
+	if x != nil {
+		return x.NoResultSeqs
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetPendingApprovals() []*SnapshotPendingApproval {
+	if x != nil {
+		return x.PendingApprovals
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetResolvedApprovals() map[string]*SnapshotResolvedApproval {
+	if x != nil {
+		return x.ResolvedApprovals
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetApprovalReqsByDigest() []*SnapshotApprovalDigestEntry {
+	if x != nil {
+		return x.ApprovalReqsByDigest
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetToolCallsByDigest() []*SnapshotToolDigestEntry {
+	if x != nil {
+		return x.ToolCallsByDigest
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetPendingQuestions() []*SnapshotPendingQuestion {
+	if x != nil {
+		return x.PendingQuestions
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetAnsweredQuestions() map[string]*SnapshotAnsweredQuestion {
+	if x != nil {
+		return x.AnsweredQuestions
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetActivePlan() *PlanProposed {
+	if x != nil {
+		return x.ActivePlan
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetActivePlanSeq() uint64 {
+	if x != nil {
+		return x.ActivePlanSeq
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetActivePlanMarkdown() string {
+	if x != nil {
+		return x.ActivePlanMarkdown
+	}
+	return ""
+}
+
+func (x *SessionHistorySnapshot) GetPlansBySeq() map[uint64]string {
+	if x != nil {
+		return x.PlansBySeq
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetRunning() bool {
+	if x != nil {
+		return x.Running
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetRunningSeq() uint64 {
+	if x != nil {
+		return x.RunningSeq
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetScheduledClosed() bool {
+	if x != nil {
+		return x.ScheduledClosed
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetIdleClosed() bool {
+	if x != nil {
+		return x.IdleClosed
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetModeKnown() ApprovalMode {
+	if x != nil {
+		return x.ModeKnown
+	}
+	return ApprovalMode_APPROVAL_MODE_UNSPECIFIED
+}
+
+func (x *SessionHistorySnapshot) GetModeRaw() string {
+	if x != nil {
+		return x.ModeRaw
+	}
+	return ""
+}
+
+func (x *SessionHistorySnapshot) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *SessionHistorySnapshot) GetHasExpected() bool {
+	if x != nil {
+		return x.HasExpected
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetExpectedModel() string {
+	if x != nil {
+		return x.ExpectedModel
+	}
+	return ""
+}
+
+func (x *SessionHistorySnapshot) GetExpectedEffort() string {
+	if x != nil {
+		return x.ExpectedEffort
+	}
+	return ""
+}
+
+func (x *SessionHistorySnapshot) GetPlanned() bool {
+	if x != nil {
+		return x.Planned
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetLatestUsage() *TokenUsage {
+	if x != nil {
+		return x.LatestUsage
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetPrevInputTokens() int64 {
+	if x != nil {
+		return x.PrevInputTokens
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetPrevOutputTokens() int64 {
+	if x != nil {
+		return x.PrevOutputTokens
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetHasTurnTokenBase() bool {
+	if x != nil {
+		return x.HasTurnTokenBase
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetTurnStartInputTokens() int64 {
+	if x != nil {
+		return x.TurnStartInputTokens
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetTurnStartOutputTokens() int64 {
+	if x != nil {
+		return x.TurnStartOutputTokens
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetTurnTokens() map[uint64]int64 {
+	if x != nil {
+		return x.TurnTokens
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetHasCompacting() bool {
+	if x != nil {
+		return x.HasCompacting
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetCompactingSeq() uint64 {
+	if x != nil {
+		return x.CompactingSeq
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetCompactions() []*SnapshotCompaction {
+	if x != nil {
+		return x.Compactions
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetSubmitted() int32 {
+	if x != nil {
+		return x.Submitted
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetHasUnclaimed() bool {
+	if x != nil {
+		return x.HasUnclaimed
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetUnclaimedSeq() uint64 {
+	if x != nil {
+		return x.UnclaimedSeq
+	}
+	return 0
+}
+
+func (x *SessionHistorySnapshot) GetTypedLocallySeqs() []uint64 {
+	if x != nil {
+		return x.TypedLocallySeqs
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetQueuedAt() map[string]uint64 {
+	if x != nil {
+		return x.QueuedAt
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetInputs() []*SnapshotInputRecord {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetUnsent() []*SnapshotUnsentInput {
+	if x != nil {
+		return x.Unsent
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetTerminalChanges() []*SnapshotTerminalChangeEntry {
+	if x != nil {
+		return x.TerminalChanges
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetForkedSourceTitles() map[string]string {
+	if x != nil {
+		return x.ForkedSourceTitles
+	}
+	return nil
+}
+
+func (x *SessionHistorySnapshot) GetSeenUserMessage() bool {
+	if x != nil {
+		return x.SeenUserMessage
+	}
+	return false
+}
+
+func (x *SessionHistorySnapshot) GetCompactingBeforeTokens() int64 {
+	if x != nil && x.CompactingBeforeTokens != nil {
+		return *x.CompactingBeforeTokens
+	}
+	return 0
+}
+
+type SnapshotRunningTool struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	CallId        string                 `protobuf:"bytes,2,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	SinceMs       int64                  `protobuf:"varint,3,opt,name=since_ms,json=sinceMs,proto3" json:"since_ms,omitempty"`
+	Kind          ToolKind               `protobuf:"varint,4,opt,name=kind,proto3,enum=remoteagent.v1.ToolKind" json:"kind,omitempty"`
+	ItemType      string                 `protobuf:"bytes,5,opt,name=item_type,json=itemType,proto3" json:"item_type,omitempty"`
+	Seq           uint64                 `protobuf:"varint,6,opt,name=seq,proto3" json:"seq,omitempty"`
+	Input         string                 `protobuf:"bytes,7,opt,name=input,proto3" json:"input,omitempty"`
+	InputDigest   string                 `protobuf:"bytes,8,opt,name=input_digest,json=inputDigest,proto3" json:"input_digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotRunningTool) Reset() {
+	*x = SnapshotRunningTool{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotRunningTool) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotRunningTool) ProtoMessage() {}
+
+func (x *SnapshotRunningTool) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotRunningTool.ProtoReflect.Descriptor instead.
+func (*SnapshotRunningTool) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *SnapshotRunningTool) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SnapshotRunningTool) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+func (x *SnapshotRunningTool) GetSinceMs() int64 {
+	if x != nil {
+		return x.SinceMs
+	}
+	return 0
+}
+
+func (x *SnapshotRunningTool) GetKind() ToolKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ToolKind_TOOL_KIND_UNSPECIFIED
+}
+
+func (x *SnapshotRunningTool) GetItemType() string {
+	if x != nil {
+		return x.ItemType
+	}
+	return ""
+}
+
+func (x *SnapshotRunningTool) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *SnapshotRunningTool) GetInput() string {
+	if x != nil {
+		return x.Input
+	}
+	return ""
+}
+
+func (x *SnapshotRunningTool) GetInputDigest() string {
+	if x != nil {
+		return x.InputDigest
+	}
+	return ""
+}
+
+type SnapshotBackgroundTool struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tool          *SnapshotRunningTool   `protobuf:"bytes,1,opt,name=tool,proto3" json:"tool,omitempty"`
+	Returned      bool                   `protobuf:"varint,2,opt,name=returned,proto3" json:"returned,omitempty"`
+	Background    ToolBackground         `protobuf:"varint,3,opt,name=background,proto3,enum=remoteagent.v1.ToolBackground" json:"background,omitempty"`
+	BackgroundId  string                 `protobuf:"bytes,4,opt,name=background_id,json=backgroundId,proto3" json:"background_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotBackgroundTool) Reset() {
+	*x = SnapshotBackgroundTool{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotBackgroundTool) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotBackgroundTool) ProtoMessage() {}
+
+func (x *SnapshotBackgroundTool) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotBackgroundTool.ProtoReflect.Descriptor instead.
+func (*SnapshotBackgroundTool) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *SnapshotBackgroundTool) GetTool() *SnapshotRunningTool {
+	if x != nil {
+		return x.Tool
+	}
+	return nil
+}
+
+func (x *SnapshotBackgroundTool) GetReturned() bool {
+	if x != nil {
+		return x.Returned
+	}
+	return false
+}
+
+func (x *SnapshotBackgroundTool) GetBackground() ToolBackground {
+	if x != nil {
+		return x.Background
+	}
+	return ToolBackground_TOOL_BACKGROUND_UNSPECIFIED
+}
+
+func (x *SnapshotBackgroundTool) GetBackgroundId() string {
+	if x != nil {
+		return x.BackgroundId
+	}
+	return ""
+}
+
+type SnapshotPendingApproval struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ApprovalId    string                 `protobuf:"bytes,1,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
+	Request       *ApprovalRequested     `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
+	Seq           uint64                 `protobuf:"varint,3,opt,name=seq,proto3" json:"seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotPendingApproval) Reset() {
+	*x = SnapshotPendingApproval{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotPendingApproval) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotPendingApproval) ProtoMessage() {}
+
+func (x *SnapshotPendingApproval) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotPendingApproval.ProtoReflect.Descriptor instead.
+func (*SnapshotPendingApproval) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *SnapshotPendingApproval) GetApprovalId() string {
+	if x != nil {
+		return x.ApprovalId
+	}
+	return ""
+}
+
+func (x *SnapshotPendingApproval) GetRequest() *ApprovalRequested {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *SnapshotPendingApproval) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+type SnapshotResolvedApproval struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Decision      ApprovalDecision       `protobuf:"varint,1,opt,name=decision,proto3,enum=remoteagent.v1.ApprovalDecision" json:"decision,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	Origin        *Origin                `protobuf:"bytes,3,opt,name=origin,proto3" json:"origin,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotResolvedApproval) Reset() {
+	*x = SnapshotResolvedApproval{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotResolvedApproval) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotResolvedApproval) ProtoMessage() {}
+
+func (x *SnapshotResolvedApproval) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotResolvedApproval.ProtoReflect.Descriptor instead.
+func (*SnapshotResolvedApproval) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SnapshotResolvedApproval) GetDecision() ApprovalDecision {
+	if x != nil {
+		return x.Decision
+	}
+	return ApprovalDecision_APPROVAL_DECISION_UNSPECIFIED
+}
+
+func (x *SnapshotResolvedApproval) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *SnapshotResolvedApproval) GetOrigin() *Origin {
+	if x != nil {
+		return x.Origin
+	}
+	return nil
+}
+
+type SnapshotApprovalReqRecord struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Seq           uint64                 `protobuf:"varint,2,opt,name=seq,proto3" json:"seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotApprovalReqRecord) Reset() {
+	*x = SnapshotApprovalReqRecord{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotApprovalReqRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotApprovalReqRecord) ProtoMessage() {}
+
+func (x *SnapshotApprovalReqRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotApprovalReqRecord.ProtoReflect.Descriptor instead.
+func (*SnapshotApprovalReqRecord) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SnapshotApprovalReqRecord) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SnapshotApprovalReqRecord) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+type SnapshotApprovalDigestEntry struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Name          string                       `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Digest        string                       `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
+	Records       []*SnapshotApprovalReqRecord `protobuf:"bytes,3,rep,name=records,proto3" json:"records,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotApprovalDigestEntry) Reset() {
+	*x = SnapshotApprovalDigestEntry{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotApprovalDigestEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotApprovalDigestEntry) ProtoMessage() {}
+
+func (x *SnapshotApprovalDigestEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotApprovalDigestEntry.ProtoReflect.Descriptor instead.
+func (*SnapshotApprovalDigestEntry) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *SnapshotApprovalDigestEntry) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SnapshotApprovalDigestEntry) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *SnapshotApprovalDigestEntry) GetRecords() []*SnapshotApprovalReqRecord {
+	if x != nil {
+		return x.Records
+	}
+	return nil
+}
+
+type SnapshotToolDigestEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Digest        string                 `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
+	Seqs          []uint64               `protobuf:"varint,3,rep,packed,name=seqs,proto3" json:"seqs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotToolDigestEntry) Reset() {
+	*x = SnapshotToolDigestEntry{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotToolDigestEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotToolDigestEntry) ProtoMessage() {}
+
+func (x *SnapshotToolDigestEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotToolDigestEntry.ProtoReflect.Descriptor instead.
+func (*SnapshotToolDigestEntry) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *SnapshotToolDigestEntry) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SnapshotToolDigestEntry) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *SnapshotToolDigestEntry) GetSeqs() []uint64 {
+	if x != nil {
+		return x.Seqs
+	}
+	return nil
+}
+
+type SnapshotPendingQuestion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QuestionId    string                 `protobuf:"bytes,1,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	Request       *QuestionAsked         `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
+	Seq           uint64                 `protobuf:"varint,3,opt,name=seq,proto3" json:"seq,omitempty"`
+	AskedAtMs     int64                  `protobuf:"varint,4,opt,name=asked_at_ms,json=askedAtMs,proto3" json:"asked_at_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotPendingQuestion) Reset() {
+	*x = SnapshotPendingQuestion{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotPendingQuestion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotPendingQuestion) ProtoMessage() {}
+
+func (x *SnapshotPendingQuestion) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotPendingQuestion.ProtoReflect.Descriptor instead.
+func (*SnapshotPendingQuestion) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *SnapshotPendingQuestion) GetQuestionId() string {
+	if x != nil {
+		return x.QuestionId
+	}
+	return ""
+}
+
+func (x *SnapshotPendingQuestion) GetRequest() *QuestionAsked {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *SnapshotPendingQuestion) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *SnapshotPendingQuestion) GetAskedAtMs() int64 {
+	if x != nil {
+		return x.AskedAtMs
+	}
+	return 0
+}
+
+type SnapshotAnsweredQuestion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Answers       []string               `protobuf:"bytes,1,rep,name=answers,proto3" json:"answers,omitempty"`
+	Origin        *Origin                `protobuf:"bytes,2,opt,name=origin,proto3" json:"origin,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotAnsweredQuestion) Reset() {
+	*x = SnapshotAnsweredQuestion{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotAnsweredQuestion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotAnsweredQuestion) ProtoMessage() {}
+
+func (x *SnapshotAnsweredQuestion) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotAnsweredQuestion.ProtoReflect.Descriptor instead.
+func (*SnapshotAnsweredQuestion) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *SnapshotAnsweredQuestion) GetAnswers() []string {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
+func (x *SnapshotAnsweredQuestion) GetOrigin() *Origin {
+	if x != nil {
+		return x.Origin
+	}
+	return nil
+}
+
+type SnapshotCompaction struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Seq           uint64                 `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
+	BeforePercent *int32                 `protobuf:"varint,2,opt,name=before_percent,json=beforePercent,proto3,oneof" json:"before_percent,omitempty"`
+	AfterPercent  *int32                 `protobuf:"varint,3,opt,name=after_percent,json=afterPercent,proto3,oneof" json:"after_percent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotCompaction) Reset() {
+	*x = SnapshotCompaction{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotCompaction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotCompaction) ProtoMessage() {}
+
+func (x *SnapshotCompaction) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotCompaction.ProtoReflect.Descriptor instead.
+func (*SnapshotCompaction) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *SnapshotCompaction) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *SnapshotCompaction) GetBeforePercent() int32 {
+	if x != nil && x.BeforePercent != nil {
+		return *x.BeforePercent
+	}
+	return 0
+}
+
+func (x *SnapshotCompaction) GetAfterPercent() int32 {
+	if x != nil && x.AfterPercent != nil {
+		return *x.AfterPercent
+	}
+	return 0
+}
+
+type SnapshotAcceptedInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	ImageIds      []string               `protobuf:"bytes,2,rep,name=image_ids,json=imageIds,proto3" json:"image_ids,omitempty"`
+	Origin        *Origin                `protobuf:"bytes,3,opt,name=origin,proto3" json:"origin,omitempty"`
+	Stage         InputStage             `protobuf:"varint,4,opt,name=stage,proto3,enum=remoteagent.v1.InputStage" json:"stage,omitempty"`
+	Files         []*SentFile            `protobuf:"bytes,5,rep,name=files,proto3" json:"files,omitempty"`
+	TimeMs        int64                  `protobuf:"varint,6,opt,name=time_ms,json=timeMs,proto3" json:"time_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotAcceptedInput) Reset() {
+	*x = SnapshotAcceptedInput{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotAcceptedInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotAcceptedInput) ProtoMessage() {}
+
+func (x *SnapshotAcceptedInput) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotAcceptedInput.ProtoReflect.Descriptor instead.
+func (*SnapshotAcceptedInput) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *SnapshotAcceptedInput) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SnapshotAcceptedInput) GetImageIds() []string {
+	if x != nil {
+		return x.ImageIds
+	}
+	return nil
+}
+
+func (x *SnapshotAcceptedInput) GetOrigin() *Origin {
+	if x != nil {
+		return x.Origin
+	}
+	return nil
+}
+
+func (x *SnapshotAcceptedInput) GetStage() InputStage {
+	if x != nil {
+		return x.Stage
+	}
+	return InputStage_INPUT_STAGE_UNSPECIFIED
+}
+
+func (x *SnapshotAcceptedInput) GetFiles() []*SentFile {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+func (x *SnapshotAcceptedInput) GetTimeMs() int64 {
+	if x != nil {
+		return x.TimeMs
+	}
+	return 0
+}
+
+type SnapshotInputRecord struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Status        InputStatus            `protobuf:"varint,2,opt,name=status,proto3,enum=remoteagent.v1.InputStatus" json:"status,omitempty"`
+	LastSeq       uint64                 `protobuf:"varint,3,opt,name=last_seq,json=lastSeq,proto3" json:"last_seq,omitempty"`
+	Detail        *InputState            `protobuf:"bytes,4,opt,name=detail,proto3" json:"detail,omitempty"`
+	Accepted      *SnapshotAcceptedInput `protobuf:"bytes,5,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	FailureReason *string                `protobuf:"bytes,6,opt,name=failure_reason,json=failureReason,proto3,oneof" json:"failure_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotInputRecord) Reset() {
+	*x = SnapshotInputRecord{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotInputRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotInputRecord) ProtoMessage() {}
+
+func (x *SnapshotInputRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotInputRecord.ProtoReflect.Descriptor instead.
+func (*SnapshotInputRecord) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *SnapshotInputRecord) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *SnapshotInputRecord) GetStatus() InputStatus {
+	if x != nil {
+		return x.Status
+	}
+	return InputStatus_INPUT_STATUS_UNSPECIFIED
+}
+
+func (x *SnapshotInputRecord) GetLastSeq() uint64 {
+	if x != nil {
+		return x.LastSeq
+	}
+	return 0
+}
+
+func (x *SnapshotInputRecord) GetDetail() *InputState {
+	if x != nil {
+		return x.Detail
+	}
+	return nil
+}
+
+func (x *SnapshotInputRecord) GetAccepted() *SnapshotAcceptedInput {
+	if x != nil {
+		return x.Accepted
+	}
+	return nil
+}
+
+func (x *SnapshotInputRecord) GetFailureReason() string {
+	if x != nil && x.FailureReason != nil {
+		return *x.FailureReason
+	}
+	return ""
+}
+
+type SnapshotUnsentInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	Seq           uint64                 `protobuf:"varint,2,opt,name=seq,proto3" json:"seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotUnsentInput) Reset() {
+	*x = SnapshotUnsentInput{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotUnsentInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotUnsentInput) ProtoMessage() {}
+
+func (x *SnapshotUnsentInput) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotUnsentInput.ProtoReflect.Descriptor instead.
+func (*SnapshotUnsentInput) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *SnapshotUnsentInput) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *SnapshotUnsentInput) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+type SnapshotTerminalModeChange struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mode          ApprovalMode           `protobuf:"varint,1,opt,name=mode,proto3,enum=remoteagent.v1.ApprovalMode" json:"mode,omitempty"`
+	RawMode       string                 `protobuf:"bytes,2,opt,name=raw_mode,json=rawMode,proto3" json:"raw_mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotTerminalModeChange) Reset() {
+	*x = SnapshotTerminalModeChange{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotTerminalModeChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotTerminalModeChange) ProtoMessage() {}
+
+func (x *SnapshotTerminalModeChange) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotTerminalModeChange.ProtoReflect.Descriptor instead.
+func (*SnapshotTerminalModeChange) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *SnapshotTerminalModeChange) GetMode() ApprovalMode {
+	if x != nil {
+		return x.Mode
+	}
+	return ApprovalMode_APPROVAL_MODE_UNSPECIFIED
+}
+
+func (x *SnapshotTerminalModeChange) GetRawMode() string {
+	if x != nil {
+		return x.RawMode
+	}
+	return ""
+}
+
+type SnapshotTerminalModelChange struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Model         string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	Effort        string                 `protobuf:"bytes,2,opt,name=effort,proto3" json:"effort,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotTerminalModelChange) Reset() {
+	*x = SnapshotTerminalModelChange{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotTerminalModelChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotTerminalModelChange) ProtoMessage() {}
+
+func (x *SnapshotTerminalModelChange) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotTerminalModelChange.ProtoReflect.Descriptor instead.
+func (*SnapshotTerminalModelChange) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *SnapshotTerminalModelChange) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *SnapshotTerminalModelChange) GetEffort() string {
+	if x != nil {
+		return x.Effort
+	}
+	return ""
+}
+
+type SnapshotTerminalChange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Kind:
+	//
+	//	*SnapshotTerminalChange_Mode
+	//	*SnapshotTerminalChange_Model
+	Kind          isSnapshotTerminalChange_Kind `protobuf_oneof:"kind"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotTerminalChange) Reset() {
+	*x = SnapshotTerminalChange{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotTerminalChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotTerminalChange) ProtoMessage() {}
+
+func (x *SnapshotTerminalChange) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotTerminalChange.ProtoReflect.Descriptor instead.
+func (*SnapshotTerminalChange) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *SnapshotTerminalChange) GetKind() isSnapshotTerminalChange_Kind {
+	if x != nil {
+		return x.Kind
+	}
+	return nil
+}
+
+func (x *SnapshotTerminalChange) GetMode() *SnapshotTerminalModeChange {
+	if x != nil {
+		if x, ok := x.Kind.(*SnapshotTerminalChange_Mode); ok {
+			return x.Mode
+		}
+	}
+	return nil
+}
+
+func (x *SnapshotTerminalChange) GetModel() *SnapshotTerminalModelChange {
+	if x != nil {
+		if x, ok := x.Kind.(*SnapshotTerminalChange_Model); ok {
+			return x.Model
+		}
+	}
+	return nil
+}
+
+type isSnapshotTerminalChange_Kind interface {
+	isSnapshotTerminalChange_Kind()
+}
+
+type SnapshotTerminalChange_Mode struct {
+	Mode *SnapshotTerminalModeChange `protobuf:"bytes,1,opt,name=mode,proto3,oneof"`
+}
+
+type SnapshotTerminalChange_Model struct {
+	Model *SnapshotTerminalModelChange `protobuf:"bytes,2,opt,name=model,proto3,oneof"`
+}
+
+func (*SnapshotTerminalChange_Mode) isSnapshotTerminalChange_Kind() {}
+
+func (*SnapshotTerminalChange_Model) isSnapshotTerminalChange_Kind() {}
+
+type SnapshotTerminalChangeEntry struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Seq           uint64                    `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
+	Changes       []*SnapshotTerminalChange `protobuf:"bytes,2,rep,name=changes,proto3" json:"changes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotTerminalChangeEntry) Reset() {
+	*x = SnapshotTerminalChangeEntry{}
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotTerminalChangeEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotTerminalChangeEntry) ProtoMessage() {}
+
+func (x *SnapshotTerminalChangeEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_v1_remote_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotTerminalChangeEntry.ProtoReflect.Descriptor instead.
+func (*SnapshotTerminalChangeEntry) Descriptor() ([]byte, []int) {
+	return file_remoteagent_v1_remote_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *SnapshotTerminalChangeEntry) GetSeq() uint64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *SnapshotTerminalChangeEntry) GetChanges() []*SnapshotTerminalChange {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
 var File_remoteagent_v1_remote_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_remote_proto_rawDesc = "" +
@@ -3721,7 +5258,171 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\x10plan_screen_hash\x18\x04 \x01(\fR\x0eplanScreenHash\x12\x1f\n" +
 	"\vplan_screen\x18\x05 \x01(\tR\n" +
 	"planScreen\x12\x18\n" +
-	"\arunning\x18\x06 \x01(\bR\arunning*\x8b\x01\n" +
+	"\arunning\x18\x06 \x01(\bR\arunning\"\x87\x1b\n" +
+	"\x16SessionHistorySnapshot\x12\x1f\n" +
+	"\vthrough_seq\x18\x01 \x01(\x04R\n" +
+	"throughSeq\x12H\n" +
+	"\rrunning_tools\x18\x02 \x03(\v2#.remoteagent.v1.SnapshotRunningToolR\frunningTools\x12M\n" +
+	"\x10unfinished_by_id\x18\x03 \x03(\v2#.remoteagent.v1.SnapshotRunningToolR\x0eunfinishedById\x12Q\n" +
+	"\x10background_tools\x18\x04 \x03(\v2&.remoteagent.v1.SnapshotBackgroundToolR\x0fbackgroundTools\x12Z\n" +
+	"\fcompleted_at\x18\x05 \x03(\v27.remoteagent.v1.SessionHistorySnapshot.CompletedAtEntryR\vcompletedAt\x12'\n" +
+	"\x0funfinished_seqs\x18\x06 \x03(\x04R\x0eunfinishedSeqs\x12$\n" +
+	"\x0eno_result_seqs\x18\a \x03(\x04R\fnoResultSeqs\x12T\n" +
+	"\x11pending_approvals\x18\b \x03(\v2'.remoteagent.v1.SnapshotPendingApprovalR\x10pendingApprovals\x12l\n" +
+	"\x12resolved_approvals\x18\t \x03(\v2=.remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntryR\x11resolvedApprovals\x12b\n" +
+	"\x17approval_reqs_by_digest\x18\n" +
+	" \x03(\v2+.remoteagent.v1.SnapshotApprovalDigestEntryR\x14approvalReqsByDigest\x12X\n" +
+	"\x14tool_calls_by_digest\x18\v \x03(\v2'.remoteagent.v1.SnapshotToolDigestEntryR\x11toolCallsByDigest\x12T\n" +
+	"\x11pending_questions\x18\f \x03(\v2'.remoteagent.v1.SnapshotPendingQuestionR\x10pendingQuestions\x12l\n" +
+	"\x12answered_questions\x18\r \x03(\v2=.remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntryR\x11answeredQuestions\x12=\n" +
+	"\vactive_plan\x18\x0e \x01(\v2\x1c.remoteagent.v1.PlanProposedR\n" +
+	"activePlan\x12&\n" +
+	"\x0factive_plan_seq\x18\x0f \x01(\x04R\ractivePlanSeq\x120\n" +
+	"\x14active_plan_markdown\x18\x10 \x01(\tR\x12activePlanMarkdown\x12X\n" +
+	"\fplans_by_seq\x18\x11 \x03(\v26.remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntryR\n" +
+	"plansBySeq\x12\x18\n" +
+	"\arunning\x18\x12 \x01(\bR\arunning\x12\x1f\n" +
+	"\vrunning_seq\x18\x13 \x01(\x04R\n" +
+	"runningSeq\x12)\n" +
+	"\x10scheduled_closed\x18\x14 \x01(\bR\x0fscheduledClosed\x12\x1f\n" +
+	"\vidle_closed\x18\x15 \x01(\bR\n" +
+	"idleClosed\x12;\n" +
+	"\n" +
+	"mode_known\x18\x16 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\tmodeKnown\x12\x19\n" +
+	"\bmode_raw\x18\x17 \x01(\tR\amodeRaw\x12\x14\n" +
+	"\x05model\x18\x18 \x01(\tR\x05model\x12!\n" +
+	"\fhas_expected\x18\x19 \x01(\bR\vhasExpected\x12%\n" +
+	"\x0eexpected_model\x18\x1a \x01(\tR\rexpectedModel\x12'\n" +
+	"\x0fexpected_effort\x18\x1b \x01(\tR\x0eexpectedEffort\x12\x18\n" +
+	"\aplanned\x18\x1c \x01(\bR\aplanned\x12=\n" +
+	"\flatest_usage\x18\x1d \x01(\v2\x1a.remoteagent.v1.TokenUsageR\vlatestUsage\x12*\n" +
+	"\x11prev_input_tokens\x18\x1e \x01(\x03R\x0fprevInputTokens\x12,\n" +
+	"\x12prev_output_tokens\x18\x1f \x01(\x03R\x10prevOutputTokens\x12-\n" +
+	"\x13has_turn_token_base\x18  \x01(\bR\x10hasTurnTokenBase\x125\n" +
+	"\x17turn_start_input_tokens\x18! \x01(\x03R\x14turnStartInputTokens\x127\n" +
+	"\x18turn_start_output_tokens\x18\" \x01(\x03R\x15turnStartOutputTokens\x12W\n" +
+	"\vturn_tokens\x18# \x03(\v26.remoteagent.v1.SessionHistorySnapshot.TurnTokensEntryR\n" +
+	"turnTokens\x12%\n" +
+	"\x0ehas_compacting\x18$ \x01(\bR\rhasCompacting\x12%\n" +
+	"\x0ecompacting_seq\x18% \x01(\x04R\rcompactingSeq\x12D\n" +
+	"\vcompactions\x18& \x03(\v2\".remoteagent.v1.SnapshotCompactionR\vcompactions\x12\x1c\n" +
+	"\tsubmitted\x18' \x01(\x05R\tsubmitted\x12#\n" +
+	"\rhas_unclaimed\x18( \x01(\bR\fhasUnclaimed\x12#\n" +
+	"\runclaimed_seq\x18) \x01(\x04R\funclaimedSeq\x12,\n" +
+	"\x12typed_locally_seqs\x18* \x03(\x04R\x10typedLocallySeqs\x12Q\n" +
+	"\tqueued_at\x18+ \x03(\v24.remoteagent.v1.SessionHistorySnapshot.QueuedAtEntryR\bqueuedAt\x12;\n" +
+	"\x06inputs\x18, \x03(\v2#.remoteagent.v1.SnapshotInputRecordR\x06inputs\x12;\n" +
+	"\x06unsent\x18- \x03(\v2#.remoteagent.v1.SnapshotUnsentInputR\x06unsent\x12V\n" +
+	"\x10terminal_changes\x18. \x03(\v2+.remoteagent.v1.SnapshotTerminalChangeEntryR\x0fterminalChanges\x12p\n" +
+	"\x14forked_source_titles\x18/ \x03(\v2>.remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntryR\x12forkedSourceTitles\x12*\n" +
+	"\x11seen_user_message\x180 \x01(\bR\x0fseenUserMessage\x12=\n" +
+	"\x18compacting_before_tokens\x181 \x01(\x03H\x00R\x16compactingBeforeTokens\x88\x01\x01\x1a>\n" +
+	"\x10CompletedAtEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x04R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x04R\x05value:\x028\x01\x1an\n" +
+	"\x16ResolvedApprovalsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12>\n" +
+	"\x05value\x18\x02 \x01(\v2(.remoteagent.v1.SnapshotResolvedApprovalR\x05value:\x028\x01\x1an\n" +
+	"\x16AnsweredQuestionsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12>\n" +
+	"\x05value\x18\x02 \x01(\v2(.remoteagent.v1.SnapshotAnsweredQuestionR\x05value:\x028\x01\x1a=\n" +
+	"\x0fPlansBySeqEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x04R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a=\n" +
+	"\x0fTurnTokensEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x04R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\x1a;\n" +
+	"\rQueuedAtEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x04R\x05value:\x028\x01\x1aE\n" +
+	"\x17ForkedSourceTitlesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x1b\n" +
+	"\x19_compacting_before_tokens\"\xf5\x01\n" +
+	"\x13SnapshotRunningTool\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x17\n" +
+	"\acall_id\x18\x02 \x01(\tR\x06callId\x12\x19\n" +
+	"\bsince_ms\x18\x03 \x01(\x03R\asinceMs\x12,\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x18.remoteagent.v1.ToolKindR\x04kind\x12\x1b\n" +
+	"\titem_type\x18\x05 \x01(\tR\bitemType\x12\x10\n" +
+	"\x03seq\x18\x06 \x01(\x04R\x03seq\x12\x14\n" +
+	"\x05input\x18\a \x01(\tR\x05input\x12!\n" +
+	"\finput_digest\x18\b \x01(\tR\vinputDigest\"\xd2\x01\n" +
+	"\x16SnapshotBackgroundTool\x127\n" +
+	"\x04tool\x18\x01 \x01(\v2#.remoteagent.v1.SnapshotRunningToolR\x04tool\x12\x1a\n" +
+	"\breturned\x18\x02 \x01(\bR\breturned\x12>\n" +
+	"\n" +
+	"background\x18\x03 \x01(\x0e2\x1e.remoteagent.v1.ToolBackgroundR\n" +
+	"background\x12#\n" +
+	"\rbackground_id\x18\x04 \x01(\tR\fbackgroundId\"\x89\x01\n" +
+	"\x17SnapshotPendingApproval\x12\x1f\n" +
+	"\vapproval_id\x18\x01 \x01(\tR\n" +
+	"approvalId\x12;\n" +
+	"\arequest\x18\x02 \x01(\v2!.remoteagent.v1.ApprovalRequestedR\arequest\x12\x10\n" +
+	"\x03seq\x18\x03 \x01(\x04R\x03seq\"\xa2\x01\n" +
+	"\x18SnapshotResolvedApproval\x12<\n" +
+	"\bdecision\x18\x01 \x01(\x0e2 .remoteagent.v1.ApprovalDecisionR\bdecision\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x12.\n" +
+	"\x06origin\x18\x03 \x01(\v2\x16.remoteagent.v1.OriginR\x06origin\"=\n" +
+	"\x19SnapshotApprovalReqRecord\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
+	"\x03seq\x18\x02 \x01(\x04R\x03seq\"\x8e\x01\n" +
+	"\x1bSnapshotApprovalDigestEntry\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\x12C\n" +
+	"\arecords\x18\x03 \x03(\v2).remoteagent.v1.SnapshotApprovalReqRecordR\arecords\"Y\n" +
+	"\x17SnapshotToolDigestEntry\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\x12\x12\n" +
+	"\x04seqs\x18\x03 \x03(\x04R\x04seqs\"\xa5\x01\n" +
+	"\x17SnapshotPendingQuestion\x12\x1f\n" +
+	"\vquestion_id\x18\x01 \x01(\tR\n" +
+	"questionId\x127\n" +
+	"\arequest\x18\x02 \x01(\v2\x1d.remoteagent.v1.QuestionAskedR\arequest\x12\x10\n" +
+	"\x03seq\x18\x03 \x01(\x04R\x03seq\x12\x1e\n" +
+	"\vasked_at_ms\x18\x04 \x01(\x03R\taskedAtMs\"d\n" +
+	"\x18SnapshotAnsweredQuestion\x12\x18\n" +
+	"\aanswers\x18\x01 \x03(\tR\aanswers\x12.\n" +
+	"\x06origin\x18\x02 \x01(\v2\x16.remoteagent.v1.OriginR\x06origin\"\xa1\x01\n" +
+	"\x12SnapshotCompaction\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\x04R\x03seq\x12*\n" +
+	"\x0ebefore_percent\x18\x02 \x01(\x05H\x00R\rbeforePercent\x88\x01\x01\x12(\n" +
+	"\rafter_percent\x18\x03 \x01(\x05H\x01R\fafterPercent\x88\x01\x01B\x11\n" +
+	"\x0f_before_percentB\x10\n" +
+	"\x0e_after_percent\"\xf3\x01\n" +
+	"\x15SnapshotAcceptedInput\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1b\n" +
+	"\timage_ids\x18\x02 \x03(\tR\bimageIds\x12.\n" +
+	"\x06origin\x18\x03 \x01(\v2\x16.remoteagent.v1.OriginR\x06origin\x120\n" +
+	"\x05stage\x18\x04 \x01(\x0e2\x1a.remoteagent.v1.InputStageR\x05stage\x12.\n" +
+	"\x05files\x18\x05 \x03(\v2\x18.remoteagent.v1.SentFileR\x05files\x12\x17\n" +
+	"\atime_ms\x18\x06 \x01(\x03R\x06timeMs\"\xba\x02\n" +
+	"\x13SnapshotInputRecord\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x123\n" +
+	"\x06status\x18\x02 \x01(\x0e2\x1b.remoteagent.v1.InputStatusR\x06status\x12\x19\n" +
+	"\blast_seq\x18\x03 \x01(\x04R\alastSeq\x122\n" +
+	"\x06detail\x18\x04 \x01(\v2\x1a.remoteagent.v1.InputStateR\x06detail\x12A\n" +
+	"\baccepted\x18\x05 \x01(\v2%.remoteagent.v1.SnapshotAcceptedInputR\baccepted\x12*\n" +
+	"\x0efailure_reason\x18\x06 \x01(\tH\x00R\rfailureReason\x88\x01\x01B\x11\n" +
+	"\x0f_failure_reason\"F\n" +
+	"\x13SnapshotUnsentInput\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x10\n" +
+	"\x03seq\x18\x02 \x01(\x04R\x03seq\"i\n" +
+	"\x1aSnapshotTerminalModeChange\x120\n" +
+	"\x04mode\x18\x01 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12\x19\n" +
+	"\braw_mode\x18\x02 \x01(\tR\arawMode\"K\n" +
+	"\x1bSnapshotTerminalModelChange\x12\x14\n" +
+	"\x05model\x18\x01 \x01(\tR\x05model\x12\x16\n" +
+	"\x06effort\x18\x02 \x01(\tR\x06effort\"\xa7\x01\n" +
+	"\x16SnapshotTerminalChange\x12@\n" +
+	"\x04mode\x18\x01 \x01(\v2*.remoteagent.v1.SnapshotTerminalModeChangeH\x00R\x04mode\x12C\n" +
+	"\x05model\x18\x02 \x01(\v2+.remoteagent.v1.SnapshotTerminalModelChangeH\x00R\x05modelB\x06\n" +
+	"\x04kind\"q\n" +
+	"\x1bSnapshotTerminalChangeEntry\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\x04R\x03seq\x12@\n" +
+	"\achanges\x18\x02 \x03(\v2&.remoteagent.v1.SnapshotTerminalChangeR\achanges*\x8b\x01\n" +
 	"\n" +
 	"QuotaState\x12\x1b\n" +
 	"\x17QUOTA_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -3756,7 +5457,7 @@ func file_remoteagent_v1_remote_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_v1_remote_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_remoteagent_v1_remote_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_remoteagent_v1_remote_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
 var file_remoteagent_v1_remote_proto_goTypes = []any{
 	(QuotaState)(0),                      // 0: remoteagent.v1.QuotaState
 	(QuotaLogin)(0),                      // 1: remoteagent.v1.QuotaLogin
@@ -3789,172 +5490,251 @@ var file_remoteagent_v1_remote_proto_goTypes = []any{
 	(*ProjectPref)(nil),                  // 28: remoteagent.v1.ProjectPref
 	(*GetLiveSnapshotRequest)(nil),       // 29: remoteagent.v1.GetLiveSnapshotRequest
 	(*LiveSnapshot)(nil),                 // 30: remoteagent.v1.LiveSnapshot
-	(*MachineCapabilities)(nil),          // 31: remoteagent.v1.MachineCapabilities
-	(*DiskStatus)(nil),                   // 32: remoteagent.v1.DiskStatus
-	(Agent)(0),                           // 33: remoteagent.v1.Agent
-	(ApprovalMode)(0),                    // 34: remoteagent.v1.ApprovalMode
-	(*SendRequest)(nil),                  // 35: remoteagent.v1.SendRequest
-	(*InterruptRequest)(nil),             // 36: remoteagent.v1.InterruptRequest
-	(*ResolveApprovalRequest)(nil),       // 37: remoteagent.v1.ResolveApprovalRequest
-	(*AnswerQuestionRequest)(nil),        // 38: remoteagent.v1.AnswerQuestionRequest
-	(*StopSessionRequest)(nil),           // 39: remoteagent.v1.StopSessionRequest
-	(*CancelInputRequest)(nil),           // 40: remoteagent.v1.CancelInputRequest
-	(*SetModelRequest)(nil),              // 41: remoteagent.v1.SetModelRequest
-	(*SetApprovalModeRequest)(nil),       // 42: remoteagent.v1.SetApprovalModeRequest
-	(*CompactRequest)(nil),               // 43: remoteagent.v1.CompactRequest
-	(*AnswerPlanRequest)(nil),            // 44: remoteagent.v1.AnswerPlanRequest
-	(*ResumeSessionRequest)(nil),         // 45: remoteagent.v1.ResumeSessionRequest
-	(*ResumeInputRequest)(nil),           // 46: remoteagent.v1.ResumeInputRequest
-	(*RenameSessionRequest)(nil),         // 47: remoteagent.v1.RenameSessionRequest
-	(*ForkSessionRequest)(nil),           // 48: remoteagent.v1.ForkSessionRequest
-	(*CreateSessionRequest)(nil),         // 49: remoteagent.v1.CreateSessionRequest
-	(*ListModelsRequest)(nil),            // 50: remoteagent.v1.ListModelsRequest
-	(*ListDirectoriesRequest)(nil),       // 51: remoteagent.v1.ListDirectoriesRequest
-	(*GetSettingsRequest)(nil),           // 52: remoteagent.v1.GetSettingsRequest
-	(*UpdateSettingsRequest)(nil),        // 53: remoteagent.v1.UpdateSettingsRequest
-	(*BeginImageUploadRequest)(nil),      // 54: remoteagent.v1.BeginImageUploadRequest
-	(*PutImageChunkRequest)(nil),         // 55: remoteagent.v1.PutImageChunkRequest
-	(*GetImageUploadStatusRequest)(nil),  // 56: remoteagent.v1.GetImageUploadStatusRequest
-	(*CompleteImageUploadRequest)(nil),   // 57: remoteagent.v1.CompleteImageUploadRequest
-	(*AbortImageUploadRequest)(nil),      // 58: remoteagent.v1.AbortImageUploadRequest
-	(*ScheduleRequest)(nil),              // 59: remoteagent.v1.ScheduleRequest
-	(*GetSharedFileChunkRequest)(nil),    // 60: remoteagent.v1.GetSharedFileChunkRequest
-	(*GetMachineStatusRequest)(nil),      // 61: remoteagent.v1.GetMachineStatusRequest
-	(*GetUsageStatsRequest)(nil),         // 62: remoteagent.v1.GetUsageStatsRequest
-	(*SendResponse)(nil),                 // 63: remoteagent.v1.SendResponse
-	(*InterruptResponse)(nil),            // 64: remoteagent.v1.InterruptResponse
-	(*ResolveApprovalResponse)(nil),      // 65: remoteagent.v1.ResolveApprovalResponse
-	(*AnswerQuestionResponse)(nil),       // 66: remoteagent.v1.AnswerQuestionResponse
-	(*StopSessionResponse)(nil),          // 67: remoteagent.v1.StopSessionResponse
-	(*CancelInputResponse)(nil),          // 68: remoteagent.v1.CancelInputResponse
-	(*SetModelResponse)(nil),             // 69: remoteagent.v1.SetModelResponse
-	(*SetApprovalModeResponse)(nil),      // 70: remoteagent.v1.SetApprovalModeResponse
-	(*CompactResponse)(nil),              // 71: remoteagent.v1.CompactResponse
-	(*AnswerPlanResponse)(nil),           // 72: remoteagent.v1.AnswerPlanResponse
-	(*ResumeSessionResponse)(nil),        // 73: remoteagent.v1.ResumeSessionResponse
-	(*ResumeInputResponse)(nil),          // 74: remoteagent.v1.ResumeInputResponse
-	(*RenameSessionResponse)(nil),        // 75: remoteagent.v1.RenameSessionResponse
-	(*ForkSessionResponse)(nil),          // 76: remoteagent.v1.ForkSessionResponse
-	(*CreateSessionResponse)(nil),        // 77: remoteagent.v1.CreateSessionResponse
-	(*ListModelsResponse)(nil),           // 78: remoteagent.v1.ListModelsResponse
-	(*ListDirectoriesResponse)(nil),      // 79: remoteagent.v1.ListDirectoriesResponse
-	(*GetSettingsResponse)(nil),          // 80: remoteagent.v1.GetSettingsResponse
-	(*UpdateSettingsResponse)(nil),       // 81: remoteagent.v1.UpdateSettingsResponse
-	(*BeginImageUploadResponse)(nil),     // 82: remoteagent.v1.BeginImageUploadResponse
-	(*PutImageChunkResponse)(nil),        // 83: remoteagent.v1.PutImageChunkResponse
-	(*GetImageUploadStatusResponse)(nil), // 84: remoteagent.v1.GetImageUploadStatusResponse
-	(*CompleteImageUploadResponse)(nil),  // 85: remoteagent.v1.CompleteImageUploadResponse
-	(*AbortImageUploadResponse)(nil),     // 86: remoteagent.v1.AbortImageUploadResponse
-	(*ScheduleResponse)(nil),             // 87: remoteagent.v1.ScheduleResponse
-	(*GetSharedFileChunkResponse)(nil),   // 88: remoteagent.v1.GetSharedFileChunkResponse
-	(*MachineStatus)(nil),                // 89: remoteagent.v1.MachineStatus
-	(*UsageStatsResponse)(nil),           // 90: remoteagent.v1.UsageStatsResponse
-	(*SecurityState)(nil),                // 91: remoteagent.v1.SecurityState
-	(NotifyKind)(0),                      // 92: remoteagent.v1.NotifyKind
-	(ImageFormat)(0),                     // 93: remoteagent.v1.ImageFormat
-	(*Session)(nil),                      // 94: remoteagent.v1.Session
-	(*Event)(nil),                        // 95: remoteagent.v1.Event
+	(*SessionHistorySnapshot)(nil),       // 31: remoteagent.v1.SessionHistorySnapshot
+	(*SnapshotRunningTool)(nil),          // 32: remoteagent.v1.SnapshotRunningTool
+	(*SnapshotBackgroundTool)(nil),       // 33: remoteagent.v1.SnapshotBackgroundTool
+	(*SnapshotPendingApproval)(nil),      // 34: remoteagent.v1.SnapshotPendingApproval
+	(*SnapshotResolvedApproval)(nil),     // 35: remoteagent.v1.SnapshotResolvedApproval
+	(*SnapshotApprovalReqRecord)(nil),    // 36: remoteagent.v1.SnapshotApprovalReqRecord
+	(*SnapshotApprovalDigestEntry)(nil),  // 37: remoteagent.v1.SnapshotApprovalDigestEntry
+	(*SnapshotToolDigestEntry)(nil),      // 38: remoteagent.v1.SnapshotToolDigestEntry
+	(*SnapshotPendingQuestion)(nil),      // 39: remoteagent.v1.SnapshotPendingQuestion
+	(*SnapshotAnsweredQuestion)(nil),     // 40: remoteagent.v1.SnapshotAnsweredQuestion
+	(*SnapshotCompaction)(nil),           // 41: remoteagent.v1.SnapshotCompaction
+	(*SnapshotAcceptedInput)(nil),        // 42: remoteagent.v1.SnapshotAcceptedInput
+	(*SnapshotInputRecord)(nil),          // 43: remoteagent.v1.SnapshotInputRecord
+	(*SnapshotUnsentInput)(nil),          // 44: remoteagent.v1.SnapshotUnsentInput
+	(*SnapshotTerminalModeChange)(nil),   // 45: remoteagent.v1.SnapshotTerminalModeChange
+	(*SnapshotTerminalModelChange)(nil),  // 46: remoteagent.v1.SnapshotTerminalModelChange
+	(*SnapshotTerminalChange)(nil),       // 47: remoteagent.v1.SnapshotTerminalChange
+	(*SnapshotTerminalChangeEntry)(nil),  // 48: remoteagent.v1.SnapshotTerminalChangeEntry
+	nil,                                  // 49: remoteagent.v1.SessionHistorySnapshot.CompletedAtEntry
+	nil,                                  // 50: remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry
+	nil,                                  // 51: remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry
+	nil,                                  // 52: remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntry
+	nil,                                  // 53: remoteagent.v1.SessionHistorySnapshot.TurnTokensEntry
+	nil,                                  // 54: remoteagent.v1.SessionHistorySnapshot.QueuedAtEntry
+	nil,                                  // 55: remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntry
+	(*MachineCapabilities)(nil),          // 56: remoteagent.v1.MachineCapabilities
+	(*DiskStatus)(nil),                   // 57: remoteagent.v1.DiskStatus
+	(Agent)(0),                           // 58: remoteagent.v1.Agent
+	(ApprovalMode)(0),                    // 59: remoteagent.v1.ApprovalMode
+	(*SendRequest)(nil),                  // 60: remoteagent.v1.SendRequest
+	(*InterruptRequest)(nil),             // 61: remoteagent.v1.InterruptRequest
+	(*ResolveApprovalRequest)(nil),       // 62: remoteagent.v1.ResolveApprovalRequest
+	(*AnswerQuestionRequest)(nil),        // 63: remoteagent.v1.AnswerQuestionRequest
+	(*StopSessionRequest)(nil),           // 64: remoteagent.v1.StopSessionRequest
+	(*CancelInputRequest)(nil),           // 65: remoteagent.v1.CancelInputRequest
+	(*SetModelRequest)(nil),              // 66: remoteagent.v1.SetModelRequest
+	(*SetApprovalModeRequest)(nil),       // 67: remoteagent.v1.SetApprovalModeRequest
+	(*CompactRequest)(nil),               // 68: remoteagent.v1.CompactRequest
+	(*AnswerPlanRequest)(nil),            // 69: remoteagent.v1.AnswerPlanRequest
+	(*ResumeSessionRequest)(nil),         // 70: remoteagent.v1.ResumeSessionRequest
+	(*ResumeInputRequest)(nil),           // 71: remoteagent.v1.ResumeInputRequest
+	(*RenameSessionRequest)(nil),         // 72: remoteagent.v1.RenameSessionRequest
+	(*ForkSessionRequest)(nil),           // 73: remoteagent.v1.ForkSessionRequest
+	(*CreateSessionRequest)(nil),         // 74: remoteagent.v1.CreateSessionRequest
+	(*ListModelsRequest)(nil),            // 75: remoteagent.v1.ListModelsRequest
+	(*ListDirectoriesRequest)(nil),       // 76: remoteagent.v1.ListDirectoriesRequest
+	(*GetSettingsRequest)(nil),           // 77: remoteagent.v1.GetSettingsRequest
+	(*UpdateSettingsRequest)(nil),        // 78: remoteagent.v1.UpdateSettingsRequest
+	(*BeginImageUploadRequest)(nil),      // 79: remoteagent.v1.BeginImageUploadRequest
+	(*PutImageChunkRequest)(nil),         // 80: remoteagent.v1.PutImageChunkRequest
+	(*GetImageUploadStatusRequest)(nil),  // 81: remoteagent.v1.GetImageUploadStatusRequest
+	(*CompleteImageUploadRequest)(nil),   // 82: remoteagent.v1.CompleteImageUploadRequest
+	(*AbortImageUploadRequest)(nil),      // 83: remoteagent.v1.AbortImageUploadRequest
+	(*ScheduleRequest)(nil),              // 84: remoteagent.v1.ScheduleRequest
+	(*GetSharedFileChunkRequest)(nil),    // 85: remoteagent.v1.GetSharedFileChunkRequest
+	(*GetMachineStatusRequest)(nil),      // 86: remoteagent.v1.GetMachineStatusRequest
+	(*GetUsageStatsRequest)(nil),         // 87: remoteagent.v1.GetUsageStatsRequest
+	(*SendResponse)(nil),                 // 88: remoteagent.v1.SendResponse
+	(*InterruptResponse)(nil),            // 89: remoteagent.v1.InterruptResponse
+	(*ResolveApprovalResponse)(nil),      // 90: remoteagent.v1.ResolveApprovalResponse
+	(*AnswerQuestionResponse)(nil),       // 91: remoteagent.v1.AnswerQuestionResponse
+	(*StopSessionResponse)(nil),          // 92: remoteagent.v1.StopSessionResponse
+	(*CancelInputResponse)(nil),          // 93: remoteagent.v1.CancelInputResponse
+	(*SetModelResponse)(nil),             // 94: remoteagent.v1.SetModelResponse
+	(*SetApprovalModeResponse)(nil),      // 95: remoteagent.v1.SetApprovalModeResponse
+	(*CompactResponse)(nil),              // 96: remoteagent.v1.CompactResponse
+	(*AnswerPlanResponse)(nil),           // 97: remoteagent.v1.AnswerPlanResponse
+	(*ResumeSessionResponse)(nil),        // 98: remoteagent.v1.ResumeSessionResponse
+	(*ResumeInputResponse)(nil),          // 99: remoteagent.v1.ResumeInputResponse
+	(*RenameSessionResponse)(nil),        // 100: remoteagent.v1.RenameSessionResponse
+	(*ForkSessionResponse)(nil),          // 101: remoteagent.v1.ForkSessionResponse
+	(*CreateSessionResponse)(nil),        // 102: remoteagent.v1.CreateSessionResponse
+	(*ListModelsResponse)(nil),           // 103: remoteagent.v1.ListModelsResponse
+	(*ListDirectoriesResponse)(nil),      // 104: remoteagent.v1.ListDirectoriesResponse
+	(*GetSettingsResponse)(nil),          // 105: remoteagent.v1.GetSettingsResponse
+	(*UpdateSettingsResponse)(nil),       // 106: remoteagent.v1.UpdateSettingsResponse
+	(*BeginImageUploadResponse)(nil),     // 107: remoteagent.v1.BeginImageUploadResponse
+	(*PutImageChunkResponse)(nil),        // 108: remoteagent.v1.PutImageChunkResponse
+	(*GetImageUploadStatusResponse)(nil), // 109: remoteagent.v1.GetImageUploadStatusResponse
+	(*CompleteImageUploadResponse)(nil),  // 110: remoteagent.v1.CompleteImageUploadResponse
+	(*AbortImageUploadResponse)(nil),     // 111: remoteagent.v1.AbortImageUploadResponse
+	(*ScheduleResponse)(nil),             // 112: remoteagent.v1.ScheduleResponse
+	(*GetSharedFileChunkResponse)(nil),   // 113: remoteagent.v1.GetSharedFileChunkResponse
+	(*MachineStatus)(nil),                // 114: remoteagent.v1.MachineStatus
+	(*UsageStatsResponse)(nil),           // 115: remoteagent.v1.UsageStatsResponse
+	(*SecurityState)(nil),                // 116: remoteagent.v1.SecurityState
+	(NotifyKind)(0),                      // 117: remoteagent.v1.NotifyKind
+	(ImageFormat)(0),                     // 118: remoteagent.v1.ImageFormat
+	(*Session)(nil),                      // 119: remoteagent.v1.Session
+	(*Event)(nil),                        // 120: remoteagent.v1.Event
+	(*PlanProposed)(nil),                 // 121: remoteagent.v1.PlanProposed
+	(*TokenUsage)(nil),                   // 122: remoteagent.v1.TokenUsage
+	(ToolKind)(0),                        // 123: remoteagent.v1.ToolKind
+	(ToolBackground)(0),                  // 124: remoteagent.v1.ToolBackground
+	(*ApprovalRequested)(nil),            // 125: remoteagent.v1.ApprovalRequested
+	(ApprovalDecision)(0),                // 126: remoteagent.v1.ApprovalDecision
+	(*Origin)(nil),                       // 127: remoteagent.v1.Origin
+	(*QuestionAsked)(nil),                // 128: remoteagent.v1.QuestionAsked
+	(InputStage)(0),                      // 129: remoteagent.v1.InputStage
+	(*SentFile)(nil),                     // 130: remoteagent.v1.SentFile
+	(InputStatus)(0),                     // 131: remoteagent.v1.InputStatus
+	(*InputState)(nil),                   // 132: remoteagent.v1.InputState
 }
 var file_remoteagent_v1_remote_proto_depIdxs = []int32{
-	8,  // 0: remoteagent.v1.MachineMeta.agents:type_name -> remoteagent.v1.AgentInfo
-	31, // 1: remoteagent.v1.MachineMeta.capabilities:type_name -> remoteagent.v1.MachineCapabilities
-	6,  // 2: remoteagent.v1.MachineMeta.quotas:type_name -> remoteagent.v1.AgentQuota
-	5,  // 3: remoteagent.v1.MachineMeta.projects:type_name -> remoteagent.v1.ProjectSummary
-	32, // 4: remoteagent.v1.MachineMeta.disk_status:type_name -> remoteagent.v1.DiskStatus
-	33, // 5: remoteagent.v1.MachineMeta.disabled_agents:type_name -> remoteagent.v1.Agent
-	33, // 6: remoteagent.v1.AgentQuota.agent:type_name -> remoteagent.v1.Agent
-	0,  // 7: remoteagent.v1.AgentQuota.state:type_name -> remoteagent.v1.QuotaState
-	7,  // 8: remoteagent.v1.AgentQuota.windows:type_name -> remoteagent.v1.QuotaWindow
-	1,  // 9: remoteagent.v1.AgentQuota.login:type_name -> remoteagent.v1.QuotaLogin
-	33, // 10: remoteagent.v1.AgentInfo.agent:type_name -> remoteagent.v1.Agent
-	34, // 11: remoteagent.v1.AgentInfo.default_mode:type_name -> remoteagent.v1.ApprovalMode
-	2,  // 12: remoteagent.v1.AgentInfo.default_mode_source:type_name -> remoteagent.v1.DefaultModeSource
-	35, // 13: remoteagent.v1.Command.send:type_name -> remoteagent.v1.SendRequest
-	36, // 14: remoteagent.v1.Command.interrupt:type_name -> remoteagent.v1.InterruptRequest
-	37, // 15: remoteagent.v1.Command.resolve_approval:type_name -> remoteagent.v1.ResolveApprovalRequest
-	38, // 16: remoteagent.v1.Command.answer_question:type_name -> remoteagent.v1.AnswerQuestionRequest
-	39, // 17: remoteagent.v1.Command.stop_session:type_name -> remoteagent.v1.StopSessionRequest
-	40, // 18: remoteagent.v1.Command.cancel_input:type_name -> remoteagent.v1.CancelInputRequest
-	41, // 19: remoteagent.v1.Command.set_model:type_name -> remoteagent.v1.SetModelRequest
-	42, // 20: remoteagent.v1.Command.set_approval_mode:type_name -> remoteagent.v1.SetApprovalModeRequest
-	43, // 21: remoteagent.v1.Command.compact:type_name -> remoteagent.v1.CompactRequest
-	44, // 22: remoteagent.v1.Command.answer_plan:type_name -> remoteagent.v1.AnswerPlanRequest
-	13, // 23: remoteagent.v1.Command.open_terminal:type_name -> remoteagent.v1.OpenTerminalRequest
-	45, // 24: remoteagent.v1.Command.resume_session:type_name -> remoteagent.v1.ResumeSessionRequest
-	46, // 25: remoteagent.v1.Command.resume_input:type_name -> remoteagent.v1.ResumeInputRequest
-	47, // 26: remoteagent.v1.Command.rename_session:type_name -> remoteagent.v1.RenameSessionRequest
-	48, // 27: remoteagent.v1.Command.fork_session:type_name -> remoteagent.v1.ForkSessionRequest
-	49, // 28: remoteagent.v1.Command.create_session:type_name -> remoteagent.v1.CreateSessionRequest
-	50, // 29: remoteagent.v1.Command.list_models:type_name -> remoteagent.v1.ListModelsRequest
-	51, // 30: remoteagent.v1.Command.list_directories:type_name -> remoteagent.v1.ListDirectoriesRequest
-	52, // 31: remoteagent.v1.Command.get_settings:type_name -> remoteagent.v1.GetSettingsRequest
-	53, // 32: remoteagent.v1.Command.update_settings:type_name -> remoteagent.v1.UpdateSettingsRequest
-	54, // 33: remoteagent.v1.Command.begin_image_upload:type_name -> remoteagent.v1.BeginImageUploadRequest
-	55, // 34: remoteagent.v1.Command.put_image_chunk:type_name -> remoteagent.v1.PutImageChunkRequest
-	56, // 35: remoteagent.v1.Command.get_image_upload_status:type_name -> remoteagent.v1.GetImageUploadStatusRequest
-	57, // 36: remoteagent.v1.Command.complete_image_upload:type_name -> remoteagent.v1.CompleteImageUploadRequest
-	58, // 37: remoteagent.v1.Command.abort_image_upload:type_name -> remoteagent.v1.AbortImageUploadRequest
-	59, // 38: remoteagent.v1.Command.schedule:type_name -> remoteagent.v1.ScheduleRequest
-	29, // 39: remoteagent.v1.Command.get_live_snapshot:type_name -> remoteagent.v1.GetLiveSnapshotRequest
-	60, // 40: remoteagent.v1.Command.get_shared_file_chunk:type_name -> remoteagent.v1.GetSharedFileChunkRequest
-	61, // 41: remoteagent.v1.Command.get_machine_status:type_name -> remoteagent.v1.GetMachineStatusRequest
-	62, // 42: remoteagent.v1.Command.get_usage_stats:type_name -> remoteagent.v1.GetUsageStatsRequest
-	11, // 43: remoteagent.v1.Command.probe_latency:type_name -> remoteagent.v1.ProbeLatencyRequest
-	63, // 44: remoteagent.v1.CommandResult.send:type_name -> remoteagent.v1.SendResponse
-	64, // 45: remoteagent.v1.CommandResult.interrupt:type_name -> remoteagent.v1.InterruptResponse
-	65, // 46: remoteagent.v1.CommandResult.resolve_approval:type_name -> remoteagent.v1.ResolveApprovalResponse
-	66, // 47: remoteagent.v1.CommandResult.answer_question:type_name -> remoteagent.v1.AnswerQuestionResponse
-	67, // 48: remoteagent.v1.CommandResult.stop_session:type_name -> remoteagent.v1.StopSessionResponse
-	68, // 49: remoteagent.v1.CommandResult.cancel_input:type_name -> remoteagent.v1.CancelInputResponse
-	69, // 50: remoteagent.v1.CommandResult.set_model:type_name -> remoteagent.v1.SetModelResponse
-	70, // 51: remoteagent.v1.CommandResult.set_approval_mode:type_name -> remoteagent.v1.SetApprovalModeResponse
-	71, // 52: remoteagent.v1.CommandResult.compact:type_name -> remoteagent.v1.CompactResponse
-	72, // 53: remoteagent.v1.CommandResult.answer_plan:type_name -> remoteagent.v1.AnswerPlanResponse
-	14, // 54: remoteagent.v1.CommandResult.open_terminal:type_name -> remoteagent.v1.OpenTerminalResponse
-	73, // 55: remoteagent.v1.CommandResult.resume_session:type_name -> remoteagent.v1.ResumeSessionResponse
-	74, // 56: remoteagent.v1.CommandResult.resume_input:type_name -> remoteagent.v1.ResumeInputResponse
-	75, // 57: remoteagent.v1.CommandResult.rename_session:type_name -> remoteagent.v1.RenameSessionResponse
-	76, // 58: remoteagent.v1.CommandResult.fork_session:type_name -> remoteagent.v1.ForkSessionResponse
-	77, // 59: remoteagent.v1.CommandResult.create_session:type_name -> remoteagent.v1.CreateSessionResponse
-	78, // 60: remoteagent.v1.CommandResult.list_models:type_name -> remoteagent.v1.ListModelsResponse
-	79, // 61: remoteagent.v1.CommandResult.list_directories:type_name -> remoteagent.v1.ListDirectoriesResponse
-	80, // 62: remoteagent.v1.CommandResult.get_settings:type_name -> remoteagent.v1.GetSettingsResponse
-	81, // 63: remoteagent.v1.CommandResult.update_settings:type_name -> remoteagent.v1.UpdateSettingsResponse
-	82, // 64: remoteagent.v1.CommandResult.begin_image_upload:type_name -> remoteagent.v1.BeginImageUploadResponse
-	83, // 65: remoteagent.v1.CommandResult.put_image_chunk:type_name -> remoteagent.v1.PutImageChunkResponse
-	84, // 66: remoteagent.v1.CommandResult.get_image_upload_status:type_name -> remoteagent.v1.GetImageUploadStatusResponse
-	85, // 67: remoteagent.v1.CommandResult.complete_image_upload:type_name -> remoteagent.v1.CompleteImageUploadResponse
-	86, // 68: remoteagent.v1.CommandResult.abort_image_upload:type_name -> remoteagent.v1.AbortImageUploadResponse
-	87, // 69: remoteagent.v1.CommandResult.schedule:type_name -> remoteagent.v1.ScheduleResponse
-	30, // 70: remoteagent.v1.CommandResult.live_snapshot:type_name -> remoteagent.v1.LiveSnapshot
-	88, // 71: remoteagent.v1.CommandResult.get_shared_file_chunk:type_name -> remoteagent.v1.GetSharedFileChunkResponse
-	89, // 72: remoteagent.v1.CommandResult.machine_status:type_name -> remoteagent.v1.MachineStatus
-	90, // 73: remoteagent.v1.CommandResult.usage_stats:type_name -> remoteagent.v1.UsageStatsResponse
-	12, // 74: remoteagent.v1.CommandResult.probe_latency:type_name -> remoteagent.v1.ProbeLatencyResponse
-	16, // 75: remoteagent.v1.TerminalFrame.snapshot:type_name -> remoteagent.v1.TerminalSnapshot
-	18, // 76: remoteagent.v1.TerminalFrame.history_page:type_name -> remoteagent.v1.TerminalHistoryPage
-	19, // 77: remoteagent.v1.TerminalFrame.resize:type_name -> remoteagent.v1.TerminalResize
-	17, // 78: remoteagent.v1.TerminalFrame.history_request:type_name -> remoteagent.v1.TerminalHistoryRequest
-	3,  // 79: remoteagent.v1.TerminalHistoryPage.error_code:type_name -> remoteagent.v1.TerminalHistoryErrorCode
-	91, // 80: remoteagent.v1.PairingPayload.security_states:type_name -> remoteagent.v1.SecurityState
-	92, // 81: remoteagent.v1.NotifyContent.kind:type_name -> remoteagent.v1.NotifyKind
-	22, // 82: remoteagent.v1.NotifyContent.approval:type_name -> remoteagent.v1.NotifyApproval
-	32, // 83: remoteagent.v1.NotifyContent.disk_status:type_name -> remoteagent.v1.DiskStatus
-	93, // 84: remoteagent.v1.ImagePayload.format:type_name -> remoteagent.v1.ImageFormat
-	28, // 85: remoteagent.v1.ProjectPrefs.pinned:type_name -> remoteagent.v1.ProjectPref
-	28, // 86: remoteagent.v1.ProjectPrefs.hidden:type_name -> remoteagent.v1.ProjectPref
-	26, // 87: remoteagent.v1.ProjectPrefs.settings:type_name -> remoteagent.v1.ProjectSettings
-	33, // 88: remoteagent.v1.ProjectSettings.agent:type_name -> remoteagent.v1.Agent
-	27, // 89: remoteagent.v1.ProjectSettings.agents:type_name -> remoteagent.v1.AgentSettings
-	33, // 90: remoteagent.v1.AgentSettings.agent:type_name -> remoteagent.v1.Agent
-	34, // 91: remoteagent.v1.AgentSettings.mode:type_name -> remoteagent.v1.ApprovalMode
-	94, // 92: remoteagent.v1.LiveSnapshot.session:type_name -> remoteagent.v1.Session
-	95, // 93: remoteagent.v1.LiveSnapshot.actions:type_name -> remoteagent.v1.Event
-	94, // [94:94] is the sub-list for method output_type
-	94, // [94:94] is the sub-list for method input_type
-	94, // [94:94] is the sub-list for extension type_name
-	94, // [94:94] is the sub-list for extension extendee
-	0,  // [0:94] is the sub-list for field type_name
+	8,   // 0: remoteagent.v1.MachineMeta.agents:type_name -> remoteagent.v1.AgentInfo
+	56,  // 1: remoteagent.v1.MachineMeta.capabilities:type_name -> remoteagent.v1.MachineCapabilities
+	6,   // 2: remoteagent.v1.MachineMeta.quotas:type_name -> remoteagent.v1.AgentQuota
+	5,   // 3: remoteagent.v1.MachineMeta.projects:type_name -> remoteagent.v1.ProjectSummary
+	57,  // 4: remoteagent.v1.MachineMeta.disk_status:type_name -> remoteagent.v1.DiskStatus
+	58,  // 5: remoteagent.v1.MachineMeta.disabled_agents:type_name -> remoteagent.v1.Agent
+	58,  // 6: remoteagent.v1.AgentQuota.agent:type_name -> remoteagent.v1.Agent
+	0,   // 7: remoteagent.v1.AgentQuota.state:type_name -> remoteagent.v1.QuotaState
+	7,   // 8: remoteagent.v1.AgentQuota.windows:type_name -> remoteagent.v1.QuotaWindow
+	1,   // 9: remoteagent.v1.AgentQuota.login:type_name -> remoteagent.v1.QuotaLogin
+	58,  // 10: remoteagent.v1.AgentInfo.agent:type_name -> remoteagent.v1.Agent
+	59,  // 11: remoteagent.v1.AgentInfo.default_mode:type_name -> remoteagent.v1.ApprovalMode
+	2,   // 12: remoteagent.v1.AgentInfo.default_mode_source:type_name -> remoteagent.v1.DefaultModeSource
+	60,  // 13: remoteagent.v1.Command.send:type_name -> remoteagent.v1.SendRequest
+	61,  // 14: remoteagent.v1.Command.interrupt:type_name -> remoteagent.v1.InterruptRequest
+	62,  // 15: remoteagent.v1.Command.resolve_approval:type_name -> remoteagent.v1.ResolveApprovalRequest
+	63,  // 16: remoteagent.v1.Command.answer_question:type_name -> remoteagent.v1.AnswerQuestionRequest
+	64,  // 17: remoteagent.v1.Command.stop_session:type_name -> remoteagent.v1.StopSessionRequest
+	65,  // 18: remoteagent.v1.Command.cancel_input:type_name -> remoteagent.v1.CancelInputRequest
+	66,  // 19: remoteagent.v1.Command.set_model:type_name -> remoteagent.v1.SetModelRequest
+	67,  // 20: remoteagent.v1.Command.set_approval_mode:type_name -> remoteagent.v1.SetApprovalModeRequest
+	68,  // 21: remoteagent.v1.Command.compact:type_name -> remoteagent.v1.CompactRequest
+	69,  // 22: remoteagent.v1.Command.answer_plan:type_name -> remoteagent.v1.AnswerPlanRequest
+	13,  // 23: remoteagent.v1.Command.open_terminal:type_name -> remoteagent.v1.OpenTerminalRequest
+	70,  // 24: remoteagent.v1.Command.resume_session:type_name -> remoteagent.v1.ResumeSessionRequest
+	71,  // 25: remoteagent.v1.Command.resume_input:type_name -> remoteagent.v1.ResumeInputRequest
+	72,  // 26: remoteagent.v1.Command.rename_session:type_name -> remoteagent.v1.RenameSessionRequest
+	73,  // 27: remoteagent.v1.Command.fork_session:type_name -> remoteagent.v1.ForkSessionRequest
+	74,  // 28: remoteagent.v1.Command.create_session:type_name -> remoteagent.v1.CreateSessionRequest
+	75,  // 29: remoteagent.v1.Command.list_models:type_name -> remoteagent.v1.ListModelsRequest
+	76,  // 30: remoteagent.v1.Command.list_directories:type_name -> remoteagent.v1.ListDirectoriesRequest
+	77,  // 31: remoteagent.v1.Command.get_settings:type_name -> remoteagent.v1.GetSettingsRequest
+	78,  // 32: remoteagent.v1.Command.update_settings:type_name -> remoteagent.v1.UpdateSettingsRequest
+	79,  // 33: remoteagent.v1.Command.begin_image_upload:type_name -> remoteagent.v1.BeginImageUploadRequest
+	80,  // 34: remoteagent.v1.Command.put_image_chunk:type_name -> remoteagent.v1.PutImageChunkRequest
+	81,  // 35: remoteagent.v1.Command.get_image_upload_status:type_name -> remoteagent.v1.GetImageUploadStatusRequest
+	82,  // 36: remoteagent.v1.Command.complete_image_upload:type_name -> remoteagent.v1.CompleteImageUploadRequest
+	83,  // 37: remoteagent.v1.Command.abort_image_upload:type_name -> remoteagent.v1.AbortImageUploadRequest
+	84,  // 38: remoteagent.v1.Command.schedule:type_name -> remoteagent.v1.ScheduleRequest
+	29,  // 39: remoteagent.v1.Command.get_live_snapshot:type_name -> remoteagent.v1.GetLiveSnapshotRequest
+	85,  // 40: remoteagent.v1.Command.get_shared_file_chunk:type_name -> remoteagent.v1.GetSharedFileChunkRequest
+	86,  // 41: remoteagent.v1.Command.get_machine_status:type_name -> remoteagent.v1.GetMachineStatusRequest
+	87,  // 42: remoteagent.v1.Command.get_usage_stats:type_name -> remoteagent.v1.GetUsageStatsRequest
+	11,  // 43: remoteagent.v1.Command.probe_latency:type_name -> remoteagent.v1.ProbeLatencyRequest
+	88,  // 44: remoteagent.v1.CommandResult.send:type_name -> remoteagent.v1.SendResponse
+	89,  // 45: remoteagent.v1.CommandResult.interrupt:type_name -> remoteagent.v1.InterruptResponse
+	90,  // 46: remoteagent.v1.CommandResult.resolve_approval:type_name -> remoteagent.v1.ResolveApprovalResponse
+	91,  // 47: remoteagent.v1.CommandResult.answer_question:type_name -> remoteagent.v1.AnswerQuestionResponse
+	92,  // 48: remoteagent.v1.CommandResult.stop_session:type_name -> remoteagent.v1.StopSessionResponse
+	93,  // 49: remoteagent.v1.CommandResult.cancel_input:type_name -> remoteagent.v1.CancelInputResponse
+	94,  // 50: remoteagent.v1.CommandResult.set_model:type_name -> remoteagent.v1.SetModelResponse
+	95,  // 51: remoteagent.v1.CommandResult.set_approval_mode:type_name -> remoteagent.v1.SetApprovalModeResponse
+	96,  // 52: remoteagent.v1.CommandResult.compact:type_name -> remoteagent.v1.CompactResponse
+	97,  // 53: remoteagent.v1.CommandResult.answer_plan:type_name -> remoteagent.v1.AnswerPlanResponse
+	14,  // 54: remoteagent.v1.CommandResult.open_terminal:type_name -> remoteagent.v1.OpenTerminalResponse
+	98,  // 55: remoteagent.v1.CommandResult.resume_session:type_name -> remoteagent.v1.ResumeSessionResponse
+	99,  // 56: remoteagent.v1.CommandResult.resume_input:type_name -> remoteagent.v1.ResumeInputResponse
+	100, // 57: remoteagent.v1.CommandResult.rename_session:type_name -> remoteagent.v1.RenameSessionResponse
+	101, // 58: remoteagent.v1.CommandResult.fork_session:type_name -> remoteagent.v1.ForkSessionResponse
+	102, // 59: remoteagent.v1.CommandResult.create_session:type_name -> remoteagent.v1.CreateSessionResponse
+	103, // 60: remoteagent.v1.CommandResult.list_models:type_name -> remoteagent.v1.ListModelsResponse
+	104, // 61: remoteagent.v1.CommandResult.list_directories:type_name -> remoteagent.v1.ListDirectoriesResponse
+	105, // 62: remoteagent.v1.CommandResult.get_settings:type_name -> remoteagent.v1.GetSettingsResponse
+	106, // 63: remoteagent.v1.CommandResult.update_settings:type_name -> remoteagent.v1.UpdateSettingsResponse
+	107, // 64: remoteagent.v1.CommandResult.begin_image_upload:type_name -> remoteagent.v1.BeginImageUploadResponse
+	108, // 65: remoteagent.v1.CommandResult.put_image_chunk:type_name -> remoteagent.v1.PutImageChunkResponse
+	109, // 66: remoteagent.v1.CommandResult.get_image_upload_status:type_name -> remoteagent.v1.GetImageUploadStatusResponse
+	110, // 67: remoteagent.v1.CommandResult.complete_image_upload:type_name -> remoteagent.v1.CompleteImageUploadResponse
+	111, // 68: remoteagent.v1.CommandResult.abort_image_upload:type_name -> remoteagent.v1.AbortImageUploadResponse
+	112, // 69: remoteagent.v1.CommandResult.schedule:type_name -> remoteagent.v1.ScheduleResponse
+	30,  // 70: remoteagent.v1.CommandResult.live_snapshot:type_name -> remoteagent.v1.LiveSnapshot
+	113, // 71: remoteagent.v1.CommandResult.get_shared_file_chunk:type_name -> remoteagent.v1.GetSharedFileChunkResponse
+	114, // 72: remoteagent.v1.CommandResult.machine_status:type_name -> remoteagent.v1.MachineStatus
+	115, // 73: remoteagent.v1.CommandResult.usage_stats:type_name -> remoteagent.v1.UsageStatsResponse
+	12,  // 74: remoteagent.v1.CommandResult.probe_latency:type_name -> remoteagent.v1.ProbeLatencyResponse
+	16,  // 75: remoteagent.v1.TerminalFrame.snapshot:type_name -> remoteagent.v1.TerminalSnapshot
+	18,  // 76: remoteagent.v1.TerminalFrame.history_page:type_name -> remoteagent.v1.TerminalHistoryPage
+	19,  // 77: remoteagent.v1.TerminalFrame.resize:type_name -> remoteagent.v1.TerminalResize
+	17,  // 78: remoteagent.v1.TerminalFrame.history_request:type_name -> remoteagent.v1.TerminalHistoryRequest
+	3,   // 79: remoteagent.v1.TerminalHistoryPage.error_code:type_name -> remoteagent.v1.TerminalHistoryErrorCode
+	116, // 80: remoteagent.v1.PairingPayload.security_states:type_name -> remoteagent.v1.SecurityState
+	117, // 81: remoteagent.v1.NotifyContent.kind:type_name -> remoteagent.v1.NotifyKind
+	22,  // 82: remoteagent.v1.NotifyContent.approval:type_name -> remoteagent.v1.NotifyApproval
+	57,  // 83: remoteagent.v1.NotifyContent.disk_status:type_name -> remoteagent.v1.DiskStatus
+	118, // 84: remoteagent.v1.ImagePayload.format:type_name -> remoteagent.v1.ImageFormat
+	28,  // 85: remoteagent.v1.ProjectPrefs.pinned:type_name -> remoteagent.v1.ProjectPref
+	28,  // 86: remoteagent.v1.ProjectPrefs.hidden:type_name -> remoteagent.v1.ProjectPref
+	26,  // 87: remoteagent.v1.ProjectPrefs.settings:type_name -> remoteagent.v1.ProjectSettings
+	58,  // 88: remoteagent.v1.ProjectSettings.agent:type_name -> remoteagent.v1.Agent
+	27,  // 89: remoteagent.v1.ProjectSettings.agents:type_name -> remoteagent.v1.AgentSettings
+	58,  // 90: remoteagent.v1.AgentSettings.agent:type_name -> remoteagent.v1.Agent
+	59,  // 91: remoteagent.v1.AgentSettings.mode:type_name -> remoteagent.v1.ApprovalMode
+	119, // 92: remoteagent.v1.LiveSnapshot.session:type_name -> remoteagent.v1.Session
+	120, // 93: remoteagent.v1.LiveSnapshot.actions:type_name -> remoteagent.v1.Event
+	32,  // 94: remoteagent.v1.SessionHistorySnapshot.running_tools:type_name -> remoteagent.v1.SnapshotRunningTool
+	32,  // 95: remoteagent.v1.SessionHistorySnapshot.unfinished_by_id:type_name -> remoteagent.v1.SnapshotRunningTool
+	33,  // 96: remoteagent.v1.SessionHistorySnapshot.background_tools:type_name -> remoteagent.v1.SnapshotBackgroundTool
+	49,  // 97: remoteagent.v1.SessionHistorySnapshot.completed_at:type_name -> remoteagent.v1.SessionHistorySnapshot.CompletedAtEntry
+	34,  // 98: remoteagent.v1.SessionHistorySnapshot.pending_approvals:type_name -> remoteagent.v1.SnapshotPendingApproval
+	50,  // 99: remoteagent.v1.SessionHistorySnapshot.resolved_approvals:type_name -> remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry
+	37,  // 100: remoteagent.v1.SessionHistorySnapshot.approval_reqs_by_digest:type_name -> remoteagent.v1.SnapshotApprovalDigestEntry
+	38,  // 101: remoteagent.v1.SessionHistorySnapshot.tool_calls_by_digest:type_name -> remoteagent.v1.SnapshotToolDigestEntry
+	39,  // 102: remoteagent.v1.SessionHistorySnapshot.pending_questions:type_name -> remoteagent.v1.SnapshotPendingQuestion
+	51,  // 103: remoteagent.v1.SessionHistorySnapshot.answered_questions:type_name -> remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry
+	121, // 104: remoteagent.v1.SessionHistorySnapshot.active_plan:type_name -> remoteagent.v1.PlanProposed
+	52,  // 105: remoteagent.v1.SessionHistorySnapshot.plans_by_seq:type_name -> remoteagent.v1.SessionHistorySnapshot.PlansBySeqEntry
+	59,  // 106: remoteagent.v1.SessionHistorySnapshot.mode_known:type_name -> remoteagent.v1.ApprovalMode
+	122, // 107: remoteagent.v1.SessionHistorySnapshot.latest_usage:type_name -> remoteagent.v1.TokenUsage
+	53,  // 108: remoteagent.v1.SessionHistorySnapshot.turn_tokens:type_name -> remoteagent.v1.SessionHistorySnapshot.TurnTokensEntry
+	41,  // 109: remoteagent.v1.SessionHistorySnapshot.compactions:type_name -> remoteagent.v1.SnapshotCompaction
+	54,  // 110: remoteagent.v1.SessionHistorySnapshot.queued_at:type_name -> remoteagent.v1.SessionHistorySnapshot.QueuedAtEntry
+	43,  // 111: remoteagent.v1.SessionHistorySnapshot.inputs:type_name -> remoteagent.v1.SnapshotInputRecord
+	44,  // 112: remoteagent.v1.SessionHistorySnapshot.unsent:type_name -> remoteagent.v1.SnapshotUnsentInput
+	48,  // 113: remoteagent.v1.SessionHistorySnapshot.terminal_changes:type_name -> remoteagent.v1.SnapshotTerminalChangeEntry
+	55,  // 114: remoteagent.v1.SessionHistorySnapshot.forked_source_titles:type_name -> remoteagent.v1.SessionHistorySnapshot.ForkedSourceTitlesEntry
+	123, // 115: remoteagent.v1.SnapshotRunningTool.kind:type_name -> remoteagent.v1.ToolKind
+	32,  // 116: remoteagent.v1.SnapshotBackgroundTool.tool:type_name -> remoteagent.v1.SnapshotRunningTool
+	124, // 117: remoteagent.v1.SnapshotBackgroundTool.background:type_name -> remoteagent.v1.ToolBackground
+	125, // 118: remoteagent.v1.SnapshotPendingApproval.request:type_name -> remoteagent.v1.ApprovalRequested
+	126, // 119: remoteagent.v1.SnapshotResolvedApproval.decision:type_name -> remoteagent.v1.ApprovalDecision
+	127, // 120: remoteagent.v1.SnapshotResolvedApproval.origin:type_name -> remoteagent.v1.Origin
+	36,  // 121: remoteagent.v1.SnapshotApprovalDigestEntry.records:type_name -> remoteagent.v1.SnapshotApprovalReqRecord
+	128, // 122: remoteagent.v1.SnapshotPendingQuestion.request:type_name -> remoteagent.v1.QuestionAsked
+	127, // 123: remoteagent.v1.SnapshotAnsweredQuestion.origin:type_name -> remoteagent.v1.Origin
+	127, // 124: remoteagent.v1.SnapshotAcceptedInput.origin:type_name -> remoteagent.v1.Origin
+	129, // 125: remoteagent.v1.SnapshotAcceptedInput.stage:type_name -> remoteagent.v1.InputStage
+	130, // 126: remoteagent.v1.SnapshotAcceptedInput.files:type_name -> remoteagent.v1.SentFile
+	131, // 127: remoteagent.v1.SnapshotInputRecord.status:type_name -> remoteagent.v1.InputStatus
+	132, // 128: remoteagent.v1.SnapshotInputRecord.detail:type_name -> remoteagent.v1.InputState
+	42,  // 129: remoteagent.v1.SnapshotInputRecord.accepted:type_name -> remoteagent.v1.SnapshotAcceptedInput
+	59,  // 130: remoteagent.v1.SnapshotTerminalModeChange.mode:type_name -> remoteagent.v1.ApprovalMode
+	45,  // 131: remoteagent.v1.SnapshotTerminalChange.mode:type_name -> remoteagent.v1.SnapshotTerminalModeChange
+	46,  // 132: remoteagent.v1.SnapshotTerminalChange.model:type_name -> remoteagent.v1.SnapshotTerminalModelChange
+	47,  // 133: remoteagent.v1.SnapshotTerminalChangeEntry.changes:type_name -> remoteagent.v1.SnapshotTerminalChange
+	35,  // 134: remoteagent.v1.SessionHistorySnapshot.ResolvedApprovalsEntry.value:type_name -> remoteagent.v1.SnapshotResolvedApproval
+	40,  // 135: remoteagent.v1.SessionHistorySnapshot.AnsweredQuestionsEntry.value:type_name -> remoteagent.v1.SnapshotAnsweredQuestion
+	136, // [136:136] is the sub-list for method output_type
+	136, // [136:136] is the sub-list for method input_type
+	136, // [136:136] is the sub-list for extension type_name
+	136, // [136:136] is the sub-list for extension extendee
+	0,   // [0:136] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_v1_remote_proto_init() }
@@ -4042,13 +5822,20 @@ func file_remoteagent_v1_remote_proto_init() {
 		(*TerminalFrame_Resize)(nil),
 		(*TerminalFrame_HistoryRequest)(nil),
 	}
+	file_remoteagent_v1_remote_proto_msgTypes[27].OneofWrappers = []any{}
+	file_remoteagent_v1_remote_proto_msgTypes[37].OneofWrappers = []any{}
+	file_remoteagent_v1_remote_proto_msgTypes[39].OneofWrappers = []any{}
+	file_remoteagent_v1_remote_proto_msgTypes[43].OneofWrappers = []any{
+		(*SnapshotTerminalChange_Mode)(nil),
+		(*SnapshotTerminalChange_Model)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_v1_remote_proto_rawDesc), len(file_remoteagent_v1_remote_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   27,
+			NumMessages:   52,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

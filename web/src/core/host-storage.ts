@@ -755,9 +755,9 @@ export class HostStorageBridge {
             (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value: create(CacheBootstrapLoadedEventSchema, { opId, error: errorMessage(err) }) }),
           );
         } else if (kind.case === "events") {
-          const { opId, sessionId, newest, afterSeq, limit } = kind.value;
+          const { opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq } = kind.value;
           void this.cacheWriteQueue
-            .then(() => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit))
+            .then(() => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq))
             .then(
               (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value }),
               (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value: create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorMessage(err) }) }),
