@@ -20,6 +20,7 @@ platform :ios do
     # A publishing run archives with its distribution signature in the next lane.
     if options[:archive].to_s != 'false'
       derived_data_args = ENV['IOS_DERIVED_DATA_PATH'].to_s.empty? ? [] : ['-derivedDataPath', ENV['IOS_DERIVED_DATA_PATH']]
+      spm_args = ENV['IOS_CLONED_SOURCE_PACKAGES_PATH'].to_s.empty? ? [] : ['-clonedSourcePackagesDirPath', ENV['IOS_CLONED_SOURCE_PACKAGES_PATH']]
       if options[:beta].to_s == 'true'
         app_version = Publishing.next_patch_version
         build_number = Publishing.beta_build_number
@@ -30,7 +31,7 @@ platform :ios do
           ENV['RA_SOURCE_COMMIT'] = Publishing.git('rev-parse', '--short=12', 'HEAD')
           sh('xcodebuild', '-project', File.join(root, 'ios/RemoteAgent.xcodeproj'),
              '-scheme', 'RemoteAgent', '-configuration', 'Release', '-destination', 'generic/platform=iOS',
-             *derived_data_args,
+             *derived_data_args, *spm_args,
              '-archivePath', File.join(output, 'RemoteAgent.xcarchive'),
              "MARKETING_VERSION=#{app_version}",
              "CURRENT_PROJECT_VERSION=#{build_number}",
@@ -47,7 +48,7 @@ platform :ios do
       else
         sh('xcodebuild', '-project', File.join(root, 'ios/RemoteAgent.xcodeproj'),
            '-scheme', 'RemoteAgent', '-configuration', 'Release', '-destination', 'generic/platform=iOS',
-           *derived_data_args,
+           *derived_data_args, *spm_args,
            '-archivePath', File.join(output, 'RemoteAgent.xcarchive'),
            'CODE_SIGNING_ALLOWED=NO', 'archive')
       end
@@ -79,18 +80,27 @@ platform :ios do
       sh(File.join(Publishing.source, 'scripts/core/build.sh'), 'ios')
       xcargs = ["CURRENT_PROJECT_VERSION=#{build_number}"]
       xcargs << "MARKETING_VERSION=#{marketing_version}" if options[:app_version]
+      build_opts = {
+        project: File.join(Publishing.source, 'ios/RemoteAgent.xcodeproj'),
+        scheme: 'RemoteAgent',
+        configuration: 'Release',
+        clean: true,
+        export_method: 'app-store',
+        output_directory: output,
+        output_name: 'RemoteAgent.ipa',
+        archive_path: File.join(output, 'RemoteAgent.xcarchive'),
+        skip_profile_detection: true,
+        xcargs: xcargs.join(' '),
+        export_options: { signingStyle: 'manual', teamID: signing.fetch('team_id'),
+                          manageAppVersionAndBuildNumber: false,
+                          provisioningProfiles: { Publishing::BUNDLE_ID => profile_info['Name'] } }
+      }
+      spm_path = ENV['IOS_CLONED_SOURCE_PACKAGES_PATH'].to_s
+      build_opts[:cloned_source_packages_path] = spm_path unless spm_path.empty?
       Publishing.with_app_signing(signing.fetch('team_id'), profile_info.fetch('Name'),
                                   require_tag: require_tag,
                                   app_version: options[:app_version]) do
-        build_app(project: File.join(Publishing.source, 'ios/RemoteAgent.xcodeproj'), scheme: 'RemoteAgent',
-                  configuration: 'Release', clean: true, export_method: 'app-store',
-                  output_directory: output, output_name: 'RemoteAgent.ipa',
-                  archive_path: File.join(output, 'RemoteAgent.xcarchive'),
-                  skip_profile_detection: true,
-                  xcargs: xcargs.join(' '),
-                  export_options: { signingStyle: 'manual', teamID: signing.fetch('team_id'),
-                                    manageAppVersionAndBuildNumber: false,
-                                    provisioningProfiles: { Publishing::BUNDLE_ID => profile_info['Name'] } })
+        build_app(**build_opts)
       end
       Publishing.verify_archive!(output,
                                  expected_version: marketing_version,

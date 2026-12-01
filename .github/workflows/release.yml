@@ -75,6 +75,7 @@ jobs:
       - id: source
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        id: setup-go
         with:
           go-version-file: go.mod
           # Cached below under a key sibling jobs and apk.yml can restore.
@@ -86,18 +87,43 @@ jobs:
             ~/.cache/go-build
           key: go-${{ hashFiles('go.mod', 'go.sum') }}
           restore-keys: go-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/go/bin
+          key: go-tools-${{ runner.os }}-go-${{ steps.setup-go.outputs.go-version }}-buf-1.73.0-proto-1.36.12-connect-1.21.0-vuln-1.8.0
       - name: Localized resources and new hardcoded text
         run: |
           python3 scripts/i18n.py generate --check
           python3 scripts/i18n.py lint
       - name: Release policy tests
-        run: python3 -m unittest discover -s scripts -p '*_test.py'
+        run: |
+          PYTHONPATH="$PWD/scripts" python3 - <<'PY'
+          import concurrent.futures, glob, os, subprocess, sys
+
+          paired = ["public_scan_test", "publish_public_test"]
+          all_mods = [os.path.splitext(os.path.basename(p))[0] for p in sorted(glob.glob("scripts/*_test.py"))]
+          groups = [paired] + [[m] for m in all_mods if m not in paired]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(groups))) as pool:
+              results = list(pool.map(
+                  lambda mods: (mods, subprocess.run([sys.executable, "-m", "unittest", *mods], capture_output=True, text=True)),
+                  groups,
+              ))
+          failed = False
+          for mods, res in results:
+              if res.returncode != 0:
+                  failed = True
+                  sys.stderr.write(f"=== {' '.join(mods)} ===\n{res.stdout}{res.stderr}\n")
+          if failed:
+              sys.exit(1)
+          print(f"scripts tests: {len(all_mods)} modules passed")
+          PY
       - name: Protobuf generation drift check
         run: |
-          go install github.com/bufbuild/buf/cmd/buf@v1.73.0
-          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
-          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.0
-          export PATH="$(go env GOPATH)/bin:$PATH"
+          gobin="$(go env GOPATH)/bin"
+          export PATH="$gobin:$PATH"
+          [ -x "$gobin/buf" ] || go install github.com/bufbuild/buf/cmd/buf@v1.73.0
+          [ -x "$gobin/protoc-gen-go" ] || go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          [ -x "$gobin/protoc-gen-connect-go" ] || go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.0
           python3 scripts/core/check_proto_gen.py
       - name: Go tests
         # The restored build cache also holds test results; a release runs them.
@@ -105,7 +131,11 @@ jobs:
           go test -count=1 ./...
           (cd clientcore && go test -count=1 ./...)
       - name: Check reachable Go vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+        run: |
+          gobin="$(go env GOPATH)/bin"
+          export PATH="$gobin:$PATH"
+          [ -x "$gobin/govulncheck" ] || go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
+          govulncheck ./...
 
   web-checks:
     needs: source
@@ -231,7 +261,8 @@ jobs:
   # scripts/install.sh, so macOS keeps permissions across both kinds of build.
   dist-macos:
     needs: dist
-    runs-on: xcode-27
+    # Only needs codesign and notarytool; keep it off the smaller xcode-27 pool.
+    runs-on: macos-26
     timeout-minutes: 30
     outputs:
       commit: ${{ steps.source.outputs.commit }}
@@ -330,21 +361,23 @@ jobs:
       - name: Refresh cached Android host JNI timestamp
         if: steps.core-android-host-cache.outputs.cache-hit == 'true'
         run: touch build/core/android-host/libgojni.so
-      # Each Gradle job keeps its own cache: they resolve different
-      # dependencies, and a shared key would keep only the first one saved.
+      # Cache only immutable downloaded dependencies and Gradle distributions,
+      # avoiding gigabytes of volatile transform/journal directories that push
+      # the repository over GitHub's 10 GB cache limit.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches/*
-            ~/.gradle/wrapper
-            !~/.gradle/caches/build-cache-1
-          key: gradle-checks-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-checks-
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/wrapper/dists
+          key: gradle-deps-v2-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-deps-v2-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-check-outputs-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-${{ needs.source.outputs.commit }}
-          restore-keys: gradle-check-outputs-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-
+          key: gradle-check-outputs-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-${{ hashFiles('android/**', 'clientcore/**', 'shared/**', 'gen/**') }}
+          restore-keys: |
+            gradle-check-outputs-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-
+            gradle-check-outputs-v2-${{ runner.os }}-
       - name: Restore APK configuration
         env:
           ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
@@ -364,7 +397,13 @@ jobs:
         # Compose's test Activity is a debugImplementation dependency, so
         # Robolectric UI tests use debug. Release lint and the signed R8
         # build still check the production variant without that Activity.
-        run: ./gradlew --no-daemon --no-configuration-cache --build-cache --parallel -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC -Dfile.encoding=UTF-8" :core:test --rerun :terminal:testReleaseUnitTest --rerun :app:testDebugUnitTest --rerun :app:lintVitalRelease -PofficialRelease=true -PbuildCommit="$(git rev-parse HEAD)"
+        run: |
+          touch "$RUNNER_TEMP/check-start"
+          ./gradlew --no-daemon --no-configuration-cache --build-cache --parallel -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC -Dfile.encoding=UTF-8" :core:test --rerun :terminal:testReleaseUnitTest --rerun :app:testDebugUnitTest --rerun :app:lintVitalRelease -PofficialRelease=true -PbuildCommit="$(git rev-parse HEAD)"
+          outputs="$HOME/.gradle/caches/build-cache-1"
+          if [ -d "$outputs" ] && [ "$(du -sm "$outputs" | cut -f1)" -gt 150 ]; then
+            find "$outputs" -type f ! -newer "$RUNNER_TEMP/check-start" -delete
+          fi
       - name: Remove signing material
         if: always()
         run: rm -rf "$HOME/.config/remote-agent" android/app/google-services.json
@@ -407,19 +446,22 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches/*
-            ~/.gradle/wrapper
-            !~/.gradle/caches/build-cache-1
-          key: gradle-build-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-build-
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/wrapper/dists
+          key: gradle-build-deps-v2-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-build-deps-v2-
+            gradle-deps-v2-
       # Task outputs, so a release compiles only the modules it changed: all
-      # of them when nothing under android/ did, and R8 alone then runs. The
-      # chain of entries restarts when :core or :terminal change.
+      # of them when nothing under android/ did, and R8 alone then runs. Fall
+      # back across core changes so unchanged modules such as :terminal still hit.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-build-outputs-${{ hashFiles('android/core/**', 'android/terminal/**', 'android/*.kts', 'android/gradle.properties', 'android/gradle/**') }}-${{ hashFiles('android/**') }}
-          restore-keys: gradle-build-outputs-${{ hashFiles('android/core/**', 'android/terminal/**', 'android/*.kts', 'android/gradle.properties', 'android/gradle/**') }}-
+          key: gradle-build-outputs-v2-${{ hashFiles('android/core/**', 'android/terminal/**', 'android/*.kts', 'android/gradle.properties', 'android/gradle/**') }}-${{ hashFiles('android/**') }}
+          restore-keys: |
+            gradle-build-outputs-v2-${{ hashFiles('android/core/**', 'android/terminal/**', 'android/*.kts', 'android/gradle.properties', 'android/gradle/**') }}-
+            gradle-build-outputs-v2-
       - name: Restore APK configuration
         env:
           ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
@@ -462,7 +504,9 @@ jobs:
 
   ios-checks:
     needs: source
-    runs-on: xcode-27
+    # Package tests and gomobile run on macOS without needing an iOS 27 simulator,
+    # keeping publish off the smaller xcode-27 pool.
+    runs-on: macos-26
     timeout-minutes: 25
     outputs:
       commit: ${{ steps.source.outputs.commit }}
@@ -480,9 +524,9 @@ jobs:
         with:
           path: |
             ~/go/pkg/mod
-            ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+            ~/Library/Caches/go-build
+          key: go-v2-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
+          restore-keys: go-v2-${{ runner.os }}-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: core-ios-cache
         with:
@@ -494,8 +538,10 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/RemoteAgentCore/.build
-          key: spm-core-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
-          restore-keys: spm-core-${{ runner.os }}-
+          # Key only on SwiftPM manifests so Go core edits do not create a fresh
+          # ~550 MB .build entry on every release.
+          key: spm-core-v2-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}
+          restore-keys: spm-core-v2-${{ runner.os }}-
       - name: Build Corebind.xcframework and validate localization
         run: |
           set -euo pipefail
@@ -510,11 +556,13 @@ jobs:
   # App-hosted simulator tests gate only the App Store upload (its workflow
   # needs the whole Release run to succeed), not the shared release, which
   # would otherwise wait on the slowest runner.
+  # Depends on ios-checks so Corebind.xcframework is built once and reused,
+  # and so a failing package test does not spend an xcode-27 runner.
   # Do not add secrets to this job: on failure the .xcresult artifact is uploaded publicly.
   ios-app-checks:
-    needs: source
+    needs: [source, ios-checks]
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -525,14 +573,14 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/go/pkg/mod
-            ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            ~/Library/Caches/go-build
+          key: go-v2-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
+          restore-keys: go-v2-${{ runner.os }}-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: core-ios-cache
         with:
           path: build/core/ios
@@ -542,27 +590,16 @@ jobs:
         run: touch build/core/ios/Corebind.xcframework/Info.plist
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ios/RemoteAgentCore/.build
-          key: spm-core-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
-          restore-keys: spm-core-${{ runner.os }}-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
           path: ${{ runner.temp }}/SourcePackages
           key: xcode-spm-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: xcode-spm-${{ runner.os }}-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData
-          key: xcode-dd-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-${{ needs.source.outputs.commit }}
-          restore-keys: xcode-dd-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-
-      - name: Build Corebind.xcframework and validate localization
-        run: |
-          set -euo pipefail
-          python3 scripts/i18n.py generate --check
-          resources=$(mktemp -d)
-          trap 'rm -rf "$resources"' EXIT
-          xcrun xcstringstool compile ios/RemoteAgentCore/Localization/Localizable.xcstrings --output-directory "$resources"
-          scripts/core/build.sh ios
+          key: xcode-dd-v2-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-${{ hashFiles('ios/RemoteAgent/**', 'ios/RemoteAgentCore/Sources/**', 'ios/RemoteAgentTests/**', 'clientcore/**', 'shared/**', 'gen/**') }}
+          restore-keys: xcode-dd-v2-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-
+      - name: Ensure Corebind.xcframework is ready
+        run: scripts/core/build.sh ios
       - name: App build and tests (RemoteAgentTests, excluding performance and UI tests)
         run: |
           set -euo pipefail
@@ -585,7 +622,6 @@ jobs:
           if [ "$status" -ne 0 ]; then
             python3 ios/scripts/xcresult_failures.py "$result_bundle" >&2 || true
           fi
-          rm -rf "$RUNNER_TEMP/DerivedData/Logs"
           exit "$status"
       - name: Upload failed iOS test result bundle
         if: failure()
@@ -597,8 +633,13 @@ jobs:
           if-no-files-found: ignore
       # The App Store archive builds Release, where DEBUG-only code is compiled out;
       # catch a missing Release counterpart here rather than at upload time.
+      # Share the cached DerivedData (Xcode keeps Debug and Release intermediates
+      # separate) and skip dSYM generation, which only the signed archive needs.
       - name: App Release configuration compiles
-        run: xcodebuild -quiet -jobs 4 -project ios/RemoteAgent.xcodeproj -scheme RemoteAgent -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -quiet -jobs 4 -project ios/RemoteAgent.xcodeproj -scheme RemoteAgent -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf build
+      - name: Prune non-cacheable DerivedData files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/DerivedData/Logs" "$RUNNER_TEMP/DerivedData/Index.noindex" "$RUNNER_TEMP/DerivedData/ModuleCache.noindex"
 
   publish:
     needs: [source, go-checks, web-checks, android-checks, android-build, dist, dist-macos, ios-checks]
@@ -634,7 +675,27 @@ jobs:
           path: release-tools
           persist-credentials: false
       - name: Publishing policy tests
-        run: python3 -m unittest discover -s release-tools/scripts -p '*_test.py'
+        run: |
+          PYTHONPATH="$PWD/release-tools/scripts" python3 - <<'PY'
+          import concurrent.futures, glob, os, subprocess, sys
+
+          paired = ["public_scan_test", "publish_public_test"]
+          all_mods = [os.path.splitext(os.path.basename(p))[0] for p in sorted(glob.glob("release-tools/scripts/*_test.py"))]
+          groups = [paired] + [[m] for m in all_mods if m not in paired]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(groups))) as pool:
+              results = list(pool.map(
+                  lambda mods: (mods, subprocess.run([sys.executable, "-m", "unittest", *mods], capture_output=True, text=True)),
+                  groups,
+              ))
+          failed = False
+          for mods, res in results:
+              if res.returncode != 0:
+                  failed = True
+                  sys.stderr.write(f"=== {' '.join(mods)} ===\n{res.stdout}{res.stderr}\n")
+          if failed:
+              sys.exit(1)
+          print(f"scripts tests: {len(all_mods)} modules passed")
+          PY
       - name: Validate shared version, artifact origin and skip published releases
         id: plan
         env:

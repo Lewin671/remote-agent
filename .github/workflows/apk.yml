@@ -27,6 +27,7 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: go-${{ hashFiles('go.mod', 'go.sum') }}
+          restore-keys: go-
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -34,10 +35,26 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-checks-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-checks-
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/wrapper/dists
+          key: gradle-deps-v2-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-deps-v2-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: core-android-cache
+        with:
+          path: build/core/android
+          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+      - name: Refresh cached Android core AAR timestamp
+        if: steps.core-android-cache.outputs.cache-hit == 'true'
+        run: touch build/core/android/corebind.aar
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: core-android-host-cache
+        with:
+          path: build/core/android-host
+          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+      - name: Refresh cached Android host JNI timestamp
+        if: steps.core-android-host-cache.outputs.cache-hit == 'true'
+        run: touch build/core/android-host/libgojni.so
       - name: Restore fixed APK signing configuration
         env:
           ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}

@@ -20,11 +20,13 @@ for (const m of indexHtml.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="(\/as
   urls.add(m[1]);
 }
 
+const brotliQuality = Number(process.env.RA_BROTLI_QUALITY ?? 6);
+
 function brotliSize(filePath) {
   const raw = readFileSync(filePath);
   return brotliCompressSync(raw, {
     params: {
-      [zlibConstants.BROTLI_PARAM_QUALITY]: 11,
+      [zlibConstants.BROTLI_PARAM_QUALITY]: brotliQuality,
       [zlibConstants.BROTLI_PARAM_LGWIN]: 24,
       [zlibConstants.BROTLI_PARAM_SIZE_HINT]: raw.length,
     },

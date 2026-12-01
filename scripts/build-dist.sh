@@ -34,9 +34,33 @@ pack() {
 	COPYFILE_DISABLE=1 tar -C "$stage" $owner -czf "dist/$1.tar.gz" "$1"
 }
 
-for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
-	os=${target%/*}
-	arch=${target#*/}
+# Build and pack Go targets in parallel (bounded so CI runners stay responsive
+# without oversubscribing Go's own per-invocation parallelism).
+jobs=${RA_DIST_JOBS:-4}
+pids=
+running=0
+fail=0
+
+wait_one_or_all() {
+	for pid in $pids; do
+		wait "$pid" || fail=1
+	done
+	pids=
+	running=0
+}
+
+run_bg() {
+	"$@" &
+	pids="$pids $!"
+	running=$((running + 1))
+	if [ "$running" -ge "$jobs" ]; then
+		wait_one_or_all
+	fi
+}
+
+build_daemon_target() {
+	os=$1
+	arch=$2
 	name=remote-agent-$tag-$os-$arch
 	mkdir "$stage/$name"
 	RA_BUILD_CHANNEL=release CGO_ENABLED=0 GOOS=$os GOARCH=$arch scripts/build-go.sh "$stage/$name/remote-agent" ./cmd/remote-agent
@@ -44,9 +68,10 @@ for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
 	chmod 755 "$stage/$name/remote-agent-service"
 	GOOS=$os GOARCH=$arch scripts/notices.py go ./cmd/remote-agent >"$stage/$name/THIRD_PARTY_NOTICES.txt"
 	pack "$name"
-done
+}
 
-for arch in arm64 amd64; do
+build_server_target() {
+	arch=$1
 	name=remote-agent-server-$tag-linux-$arch
 	mkdir "$stage/$name"
 	RA_BUILD_CHANNEL=release CGO_ENABLED=0 GOOS=linux GOARCH=$arch scripts/build-go.sh "$stage/$name/remote-agent-server" ./cmd/remote-agent-server
@@ -55,7 +80,18 @@ for arch in arm64 amd64; do
 	done
 	GOOS=linux GOARCH=$arch scripts/notices.py go ./cmd/remote-agent-server >"$stage/$name/THIRD_PARTY_NOTICES.txt"
 	pack "$name"
+}
+
+for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
+	run_bg build_daemon_target "${target%/*}" "${target#*/}"
 done
+
+for arch in arm64 amd64; do
+	run_bg build_server_target "$arch"
+done
+
+wait_one_or_all
+[ "$fail" -eq 0 ] || exit 1
 
 # Built last: the Go builds above call a checkout with changed files dirty.
 name=remote-agent-web-$tag

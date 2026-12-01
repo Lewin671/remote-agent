@@ -14,6 +14,7 @@ here: those terms come from RA_PUBLIC_DENY, one per line (an Actions secret
 in CI), or when it is unset from ~/.config/remote-agent/public-deny. Without
 them nothing is publishable, and a finding names such a term only by number.
 """
+import concurrent.futures
 import gzip
 import io
 import os
@@ -46,6 +47,23 @@ PATTERNS = [(term, re.compile(term.encode(), re.I)) for term in DENIED]
 PATTERNS += [(term, re.compile(term.encode("utf-16-le"), re.I)) for term in DENIED if term.isascii() and not re.search(r"[\[{]", term)]
 for i, term in enumerate(PRIVATE, 1):
     PATTERNS += [(f"private term {i}", re.compile(re.escape(term.encode(enc)), re.I)) for enc in ("utf-8", "utf-16-le")]
+_PATTERNS_SNAPSHOT = tuple(PATTERNS)
+# Fast ASCII-lowercase substring matchers equivalent to bytes re.I patterns:
+# literal terms use C-level `in` on data.lower(); regex terms gate on their
+# required lowercase literal prefix before running the regex.
+_FAST_LITERALS = []
+_FAST_REGEXES = []
+for _term in DENIED:
+    if re.search(r"[\[{]", _term):
+        _prefix = re.split(r"[\[{]", _term, maxsplit=1)[0].encode().lower()
+        _FAST_REGEXES.append((_term, _prefix, re.compile(_term.encode(), re.I)))
+    else:
+        _FAST_LITERALS.append((_term, _term.encode().lower()))
+        if _term.isascii():
+            _FAST_LITERALS.append((_term, _term.encode("utf-16-le").lower()))
+for _i, _term in enumerate(PRIVATE, 1):
+    for _enc in ("utf-8", "utf-16-le"):
+        _FAST_LITERALS.append((f"private term {_i}", _term.encode(_enc).lower()))
 
 
 # Files that have no place in a release, whatever they contain: settings and
@@ -127,10 +145,89 @@ def blobs(path):
                 yield info.filename, info.filename.encode() + b"\n" + z.read(info)
 
 
+def _check_member_entry(name, plain):
+    if name.startswith("/") or ".." in name.split("/"):
+        return name, "a path outside the archive"
+    if not plain:
+        return name, "a link or special file"
+    if UNWANTED.search(name):
+        return name, "a file that is never published"
+    return None
+
+
+def _match_terms(data, use_fast):
+    seen = set()
+    hits = []
+    if use_fast:
+        low = data.lower()
+        for term, needle in _FAST_LITERALS:
+            if term not in seen and needle in low:
+                seen.add(term)
+                hits.append(term)
+        for term, prefix, pattern in _FAST_REGEXES:
+            if term not in seen and (not prefix or prefix in low) and pattern.search(data):
+                seen.add(term)
+                hits.append(term)
+        return hits
+    for term, pattern in PATTERNS:
+        if term not in seen and pattern.search(data):
+            seen.add(term)
+            hits.append(term)
+    return hits
+
+
+def _scan_file(file, root, use_fast):
+    file_str = str(file)
+    found = []
+    seen = set()
+
+    def add(member, term):
+        item = (file_str, member, term)
+        if item not in seen:
+            seen.add(item)
+            found.append(item)
+
+    # By name first: a file of a deployment is refused whatever it says.
+    if UNWANTED.search(file.name if file == root else file.relative_to(root).as_posix()):
+        add("", "a file that is never published")
+    data = file.read_bytes()
+    region = code_signature(data)
+    top_data = data if not region else data[:region[0]] + bytes(region[1] - region[0]) + data[region[1]:]
+    for term in _match_terms(top_data, use_fast):
+        add("", term)
+    if data[:2] == b"\x1f\x8b":
+        # Single gzip decompression and single tar walk for both member validation
+        # and Mach-O code-signature blanking.
+        raw_tar = gzip.decompress(data)
+        out = bytearray(raw_tar)
+        with tarfile.open(fileobj=io.BytesIO(raw_tar), mode="r:") as t:
+            for m in t.getmembers():
+                issue = _check_member_entry(m.name, m.isfile() or m.isdir())
+                if issue is not None:
+                    add(issue[0], issue[1])
+                if m.isfile():
+                    sig = code_signature(out, m.offset_data)
+                    if sig and sig[1] <= m.offset_data + m.size:
+                        out[sig[0]:sig[1]] = bytes(sig[1] - sig[0])
+        for term in _match_terms(bytes(out), use_fast):
+            add("(unpacked)", term)
+    elif data[:4] == b"PK\x03\x04":
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for info in z.infolist():
+                issue = _check_member_entry(info.filename, True)
+                if issue is not None:
+                    add(issue[0], issue[1])
+                payload = info.filename.encode() + b"\n" + z.read(info)
+                for term in _match_terms(payload, use_fast):
+                    add(info.filename, term)
+    return found
+
+
 def scan(paths):
     """(file, member, term) for everything found under paths."""
     # Without our own terms a scan would pass what it exists to stop.
     found = [] if PRIVATE else [("", "", "no private terms: set RA_PUBLIC_DENY or write ~/.config/remote-agent/public-deny")]
+    use_fast = tuple(PATTERNS) == _PATTERNS_SNAPSHOT
     for root in map(Path, paths):
         entries = [root] if not root.is_dir() else sorted(p for p in root.rglob("*") if ".git" not in p.relative_to(root).parts[:1])
         files = []
@@ -140,15 +237,14 @@ def scan(paths):
                 found.append((str(entry), "", "a link"))
             elif entry.is_file():
                 files.append(entry)
-        for file in files:
-            # By name first: a file of a deployment is refused whatever it says.
-            if UNWANTED.search(file.name if file == root else file.relative_to(root).as_posix()):
-                found.append((str(file), "", "a file that is never published"))
-            found += [(str(file), name, why) for name, why in members(file, file.read_bytes())]
-            for member, data in blobs(file):
-                for term, pattern in PATTERNS:
-                    if pattern.search(data) and (str(file), member, term) not in found:
-                        found.append((str(file), member, term))
+        if len(files) <= 1:
+            for file in files:
+                found.extend(_scan_file(file, root, use_fast))
+        else:
+            workers = min(os.cpu_count() or 4, len(files))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+                for file_hits in pool.map(lambda f: _scan_file(f, root, use_fast), files):
+                    found.extend(file_hits)
     return found
 
 

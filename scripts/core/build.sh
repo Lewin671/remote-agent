@@ -123,12 +123,15 @@ core_output_current() {
   [[ -z "$newer" ]]
 }
 
-# Measure core.wasm after brotli (quality 11, 24-bit window).
+# Measure core.wasm after brotli (default quality 6, 24-bit window; set
+# RA_BROTLI_QUALITY=11 for max-ratio comparison). Quality 11 on a 20+ MB wasm
+# takes over a minute per build on CI runners while quality 6 runs in under a
+# second and tracks size changes monotonically.
 # web/scripts/report-first-paint-size.mjs reports the first-paint JS+CSS+wasm
 # brotli total on every Web build, so moves into Core can be compared with the
 # Web bundle reduction they bring.
 check_wasm_size() {
-  local wasm="$1" size
+  local wasm="$1" size quality="${RA_BROTLI_QUALITY:-6}"
   if ! command -v node >/dev/null 2>&1; then
     echo "node is needed to measure core.wasm" >&2
     rm -f "$wasm"
@@ -137,11 +140,12 @@ check_wasm_size() {
   size="$(node -e '
 const zlib = require("zlib");
 const data = require("fs").readFileSync(process.argv[1]);
+const quality = Number(process.argv[2]);
 const p = zlib.constants;
 process.stdout.write(String(zlib.brotliCompressSync(data, { params: {
-  [p.BROTLI_PARAM_QUALITY]: 11, [p.BROTLI_PARAM_LGWIN]: 24, [p.BROTLI_PARAM_SIZE_HINT]: data.length,
+  [p.BROTLI_PARAM_QUALITY]: quality, [p.BROTLI_PARAM_LGWIN]: 24, [p.BROTLI_PARAM_SIZE_HINT]: data.length,
 } }).length));
-' "$wasm")"
+' "$wasm" "$quality")"
   WASM_BROTLI_SIZE="$size"
 }
 

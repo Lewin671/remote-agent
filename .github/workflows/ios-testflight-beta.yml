@@ -27,17 +27,17 @@ env:
   FASTLANE_OPT_OUT_USAGE: '1'
 
 jobs:
-  beta:
+  # Decide on Linux before reserving a macOS Xcode 27 runner so release tag
+  # pushes never queue on xcode-27 just to skip.
+  decide:
     if: >-
       ${{ github.event_name == 'workflow_dispatch' ||
           vars.IOS_TESTFLIGHT_BETA_ENABLED == 'true' }}
-    # Evaluate the enable condition before canceling an active manual rehearsal.
-    concurrency:
-      group: ios-testflight-beta
-      cancel-in-progress: true
-    # Match the Xcode 27 toolchain used for official App Store releases.
-    runs-on: xcode-27
-    timeout-minutes: 75
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.plan.outputs.skip }}
+      upload: ${{ steps.plan.outputs.upload }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -51,77 +51,97 @@ jobs:
         run: |
           set -euo pipefail
           upload=false
+          skip=false
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             version=$(sed -n 's/^version=//p' version.properties)
             if git rev-parse --verify --quiet "refs/tags/v${version}^{commit}" >/dev/null &&
                [ "$(git rev-parse "refs/tags/v${version}^{commit}")" = "$(git rev-parse HEAD)" ]; then
               echo "Skipping release tag commit v${version} (handled by iOS App Store)"
-              echo 'skip=true' >> "$GITHUB_OUTPUT"
-              exit 0
+              skip=true
+            else
+              changed=$(git diff-tree --no-commit-id --name-only -r HEAD)
+              if [ "$changed" = version.properties ]; then
+                echo "Skipping version.properties-only commit (handled by iOS App Store)"
+                skip=true
+              else
+                upload=true
+              fi
             fi
-            changed=$(git diff-tree --no-commit-id --name-only -r HEAD)
-            if [ "$changed" = version.properties ]; then
-              echo "Skipping version.properties-only commit (handled by iOS App Store)"
-              echo 'skip=true' >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            upload=true
           elif [ "$INPUT_UPLOAD" = true ]; then
             upload=true
           fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "upload=$upload" >> "$GITHUB_OUTPUT"
+
+  beta:
+    needs: decide
+    if: needs.decide.outputs.skip != 'true'
+    # Evaluate the enable/skip conditions before canceling an active manual rehearsal.
+    concurrency:
+      group: ios-testflight-beta
+      cancel-in-progress: true
+    # Match the Xcode 27 toolchain used for official App Store releases.
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199
-        if: steps.plan.outputs.skip != 'true'
         with:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: ios
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        if: steps.plan.outputs.skip != 'true'
         with:
           go-version-file: go.mod
           cache: false
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.plan.outputs.skip != 'true'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/go/pkg/mod
-            ~/.cache/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
-          restore-keys: go-${{ runner.os }}-
+            ~/Library/Caches/go-build
+          key: go-v2-${{ runner.os }}-${{ hashFiles('go.mod', 'go.sum', 'clientcore/go.mod', 'clientcore/go.sum') }}
+          restore-keys: go-v2-${{ runner.os }}-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.plan.outputs.skip != 'true'
         id: core-ios-cache
         with:
           path: build/core/ios
-          key: core-ios-beta-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          # Share the same cache namespace as Release and iOS App Store.
+          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Corebind timestamp
-        if: steps.plan.outputs.skip != 'true' && steps.core-ios-cache.outputs.cache-hit == 'true'
+        if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: xcode-spm-${{ runner.os }}-${{ hashFiles('ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: xcode-spm-${{ runner.os }}-
       - name: Report Xcode toolchain
-        if: steps.plan.outputs.skip != 'true'
         run: |
           xcodebuild -version
           swift --version
       - name: Publishing policy tests
-        if: steps.plan.outputs.skip != 'true'
         working-directory: ios
         run: bundle exec ruby fastlane/publishing_test.rb
       - name: Rehearse unsigned iOS beta archive
-        if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.upload != 'true'
+        if: needs.decide.outputs.upload != 'true'
         working-directory: ios
         env:
           IOS_SOURCE_DIR: ${{ github.workspace }}
           IOS_OUTPUT_DIR: ${{ runner.temp }}/ios-beta-verify
+          IOS_CLONED_SOURCE_PACKAGES_PATH: ${{ runner.temp }}/SourcePackages
         run: |
           mkdir -p "$IOS_OUTPUT_DIR"
           bundle exec fastlane ios verify beta:true tests:false
       - name: Upload internal TestFlight beta build
-        if: steps.plan.outputs.skip != 'true' && steps.plan.outputs.upload == 'true'
+        if: needs.decide.outputs.upload == 'true'
         working-directory: ios
         env:
           IOS_SOURCE_DIR: ${{ github.workspace }}
           IOS_OUTPUT_DIR: ${{ runner.temp }}/ios-beta
+          IOS_CLONED_SOURCE_PACKAGES_PATH: ${{ runner.temp }}/SourcePackages
           IOS_TESTFLIGHT_INTERNAL_GROUP: ${{ vars.IOS_TESTFLIGHT_INTERNAL_GROUP }}
           ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
           IOS_SIGNING: ${{ secrets.IOS_SIGNING }}
