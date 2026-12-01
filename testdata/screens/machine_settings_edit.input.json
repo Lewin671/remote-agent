@@ -103,7 +103,7 @@
               {
                 "machineId": "85d2362959f254ac4ffeeba70d956154",
                 "online": true,
-                "rawMeta": "CglNYWNTdHVkaW9KDggBEgYwLjQyLjAYASABSgsIAhIFMi4xLjAgAVIDmAEBYBFqHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEYwMaIpJA0kgEGMC45NC4w"
+                "rawMeta": "CglNYWNTdHVkaW9KDggBEgYwLjQyLjAYASABSgsIAhIFMi4xLjAgAVIDmAEBYBJqHQoUL1VzZXJzL21lL0NvZGUvYWxwaGEYwMaIpJA0kgEGMC45NC4w"
               }
             ],
             "replaceDevices": true,
@@ -167,7 +167,7 @@
         "transport": {
           "transportConfig": {
             "account": "00000000000000000000000000000001",
-            "protocolVersion": 17,
+            "protocolVersion": 18,
             "supported": true
           }
         }

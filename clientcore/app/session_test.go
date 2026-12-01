@@ -1526,8 +1526,8 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 	agySt := screens.NewState(nil)
 	agySt.World.Connection = lists.ConnConnected
 	agySt.World.Machines = []*lists.Machine{
-		{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: 17, Capabilities: &v1.MachineCapabilities{ImageUpload: true, FileUpload: true, MaxFilesPerMessage: 4, MaxFileUploadBytes: 50 * 1024 * 1024}}},
-		{ID: "m2", Online: false, Meta: &v1.MachineMeta{Hostname: "Linux", ProtocolVersion: 17}},
+		{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: 18, Capabilities: &v1.MachineCapabilities{ImageUpload: true, FileUpload: true, MaxFilesPerMessage: 4, MaxFileUploadBytes: 50 * 1024 * 1024}}},
+		{ID: "m2", Online: false, Meta: &v1.MachineMeta{Hostname: "Linux", ProtocolVersion: 18}},
 	}
 	agySess := &lists.Session{
 		ID:        "s-agy",
@@ -1547,7 +1547,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 			SessionsListed:  true,
 			LiveLoaded:      true,
 			Conn:            lists.ConnConnected,
-			ProtocolVersion: 17,
+			ProtocolVersion: 18,
 			Session:         agySess,
 			Machine:         agySt.World.Machines[0],
 			Projection: &projection.State{
@@ -1596,7 +1596,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 			SessionsListed:  true,
 			LiveLoaded:      true,
 			Conn:            lists.ConnConnected,
-			ProtocolVersion: 17,
+			ProtocolVersion: 18,
 			Session:         claimedSess,
 			Machine:         agySt.World.Machines[0],
 		},
@@ -1799,7 +1799,7 @@ func TestSharedFileDisplayAndLocalLifecycle(t *testing.T) {
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:        "Studio",
 							Home:            "/Users/me",
-							ProtocolVersion: 17,
+							ProtocolVersion: 18,
 							Capabilities: &v1.MachineCapabilities{
 								SharedFiles:          true,
 								SharedFileChunkBytes: chunkBytes,
@@ -2157,7 +2157,7 @@ func TestSessionImageViewerLifecycleAndPlaceholders(t *testing.T) {
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
-					{MachineId: "m1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac", Home: "/Users/me", ProtocolVersion: 17})},
+					{MachineId: "m1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac", Home: "/Users/me", ProtocolVersion: 18})},
 				},
 				Sessions: []*corev1.DemoSession{
 					{SessionId: "s-img", MachineId: "m1", LastSeq: 3, RawMeta: testrelay.MustRaw(&v1.Session{Id: "s-img", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING})},
@@ -2283,7 +2283,7 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{
-					{MachineId: "m1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac", Home: "/Users/me", ProtocolVersion: 17})},
+					{MachineId: "m1", Online: true, RawMeta: testrelay.MustRaw(&v1.MachineMeta{Hostname: "Mac", Home: "/Users/me", ProtocolVersion: 18})},
 				},
 				Sessions: []*corev1.DemoSession{
 					{SessionId: "s-win", MachineId: "m1", LastSeq: 6, RawMeta: testrelay.MustRaw(&v1.Session{Id: "s-win", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING})},

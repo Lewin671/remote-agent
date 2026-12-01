@@ -31,7 +31,7 @@ func TestCoreRoundTrip(t *testing.T) {
 
 	metaBytes, err := proto.Marshal(&stdv1.MachineMeta{
 		Hostname:        "DevBook.local",
-		ProtocolVersion: 17,
+		ProtocolVersion: 18,
 		Agents: []*stdv1.AgentInfo{
 			{Agent: stdv1.Agent_AGENT_CODEX, DefaultMode: stdv1.ApprovalMode_APPROVAL_MODE_ASK, DefaultModeSource: stdv1.DefaultModeSource_DEFAULT_MODE_SOURCE_CLI_CONFIG},
 		},

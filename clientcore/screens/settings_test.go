@@ -204,7 +204,7 @@ func TestSettingsRedesignProjections(t *testing.T) {
 	st := NewState(nil)
 	st.Cal = lists.Calendar{NowMs: now, TodayStartMs: now - 10_800_000}
 	st.World.Connection = lists.ConnConnected
-	st.World.ClientVersion = 17
+	st.World.ClientVersion = 18
 	st.World.MachinesListed = true
 	st.World.Machines = []*lists.Machine{
 		{
@@ -212,7 +212,7 @@ func TestSettingsRedesignProjections(t *testing.T) {
 			Online: true,
 			Meta: &v1.MachineMeta{
 				Hostname:        "BuildBox",
-				ProtocolVersion: 17,
+				ProtocolVersion: 18,
 				Capabilities:    &v1.MachineCapabilities{MachineStatus: true, CliSwitches: true, UsageStats: true},
 				DiskStatus:      &v1.DiskStatus{AvailableBytes: 3_100_000_000, TotalBytes: 500_000_000_000},
 				Agents: []*v1.AgentInfo{
@@ -251,7 +251,7 @@ func TestSettingsRedesignProjections(t *testing.T) {
 			LastSeenMs: now - 7_200_000,
 			Meta: &v1.MachineMeta{
 				Hostname:        "SleepBox",
-				ProtocolVersion: 17,
+				ProtocolVersion: 18,
 				Quotas: []*v1.AgentQuota{
 					{
 						Agent: v1.Agent_AGENT_CODEX, State: v1.QuotaState_QUOTA_STATE_OK, ObservedMs: now - 60_000,
@@ -360,14 +360,14 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	st := NewState(nil)
 	st.Cal = lists.Calendar{NowMs: now}
 	st.World.Connection = lists.ConnConnected
-	st.World.ClientVersion = 17
+	st.World.ClientVersion = 18
 	st.World.Machines = []*lists.Machine{
 		{
 			ID:     "1234567890abcdef",
 			Online: true,
 			Meta: &v1.MachineMeta{
 				Hostname:        "Studio",
-				ProtocolVersion: 17,
+				ProtocolVersion: 18,
 				Capabilities:    &v1.MachineCapabilities{MachineStatus: true, CliSwitches: true, UsageStats: true},
 				DiskStatus:      &v1.DiskStatus{AvailableBytes: 3_000_000_000, TotalBytes: 100_000_000_000},
 				Agents: []*v1.AgentInfo{
@@ -669,14 +669,14 @@ func TestOfflineNetworkDoesNotShowRemovedBannerOrRemovedMachines(t *testing.T) {
 			Unlinked:   &unlinkedTrue,
 			Archived:   false,
 			LastSeenMs: now - 60_000,
-			Meta:       &v1.MachineMeta{Hostname: "WorkMac", ProtocolVersion: 17},
+			Meta:       &v1.MachineMeta{Hostname: "WorkMac", ProtocolVersion: 18},
 		},
 		{
 			ID:       "m-archived",
 			Online:   false,
 			Unlinked: &unlinkedTrue,
 			Archived: true,
-			Meta:     &v1.MachineMeta{Hostname: "OldMac", ProtocolVersion: 17},
+			Meta:     &v1.MachineMeta{Hostname: "OldMac", ProtocolVersion: 18},
 		},
 	}
 	sv := &world.SyncState{
@@ -723,11 +723,11 @@ func TestMachineCardDisambiguatorOnlyForDuplicateNames(t *testing.T) {
 	st := NewState(nil)
 	st.Cal = lists.Calendar{NowMs: now, TodayStartMs: now - 10_800_000}
 	st.World.Connection = lists.ConnConnected
-	st.World.ClientVersion = 17
+	st.World.ClientVersion = 18
 	st.World.MachinesListed = true
 	mk := func(id, host string) *lists.Machine {
 		return &lists.Machine{ID: id, Online: true, Meta: &v1.MachineMeta{
-			Hostname: host, ProtocolVersion: 17,
+			Hostname: host, ProtocolVersion: 18,
 			Quotas: []*v1.AgentQuota{{
 				Agent: v1.Agent_AGENT_CLAUDE, State: v1.QuotaState_QUOTA_STATE_OK, ObservedMs: now - 60_000,
 				Windows: []*v1.QuotaWindow{{Name: "seven_day", UsedPercent: ptrF64(30), ResetsAtMs: now + 3_600_000}},
@@ -769,13 +769,13 @@ func TestMachineCardDisambiguatorOnlyForDuplicateNames(t *testing.T) {
 		st2 := NewState(nil)
 		st2.Cal = lists.Calendar{NowMs: now}
 		st2.World.Connection = lists.ConnConnected
-		st2.World.ClientVersion = 17
+		st2.World.ClientVersion = 18
 		st2.World.Machines = []*lists.Machine{
-			{ID: "aaaa1234", Online: true, Meta: &v1.MachineMeta{Hostname: "MacBook", ProtocolVersion: 17}},
-			{ID: "bbbb1234", Online: true, Meta: &v1.MachineMeta{Hostname: "  macbook  ", ProtocolVersion: 17}},
-			{ID: "xxab9999", Online: true, Meta: &v1.MachineMeta{Hostname: "Studio", ProtocolVersion: 17}},
-			{ID: "yyab9999", Online: true, Meta: &v1.MachineMeta{Hostname: "STUDIO", ProtocolVersion: 17}},
-			{ID: "unique01", Online: true, Meta: &v1.MachineMeta{Hostname: "UniqueBox", ProtocolVersion: 17}},
+			{ID: "aaaa1234", Online: true, Meta: &v1.MachineMeta{Hostname: "MacBook", ProtocolVersion: 18}},
+			{ID: "bbbb1234", Online: true, Meta: &v1.MachineMeta{Hostname: "  macbook  ", ProtocolVersion: 18}},
+			{ID: "xxab9999", Online: true, Meta: &v1.MachineMeta{Hostname: "Studio", ProtocolVersion: 18}},
+			{ID: "yyab9999", Online: true, Meta: &v1.MachineMeta{Hostname: "STUDIO", ProtocolVersion: 18}},
+			{ID: "unique01", Online: true, Meta: &v1.MachineMeta{Hostname: "UniqueBox", ProtocolVersion: 18}},
 		}
 		want := map[string]string{
 			"aaaa1234": "a1234",
@@ -823,7 +823,7 @@ func TestMachineCardPlanBStatesAndConnCheckFooter(t *testing.T) {
 				st := NewState(nil)
 				st.Cal = lists.Calendar{NowMs: now}
 				st.World.Connection = lists.ConnConnected
-				st.World.ClientVersion = 17
+				st.World.ClientVersion = 18
 				st.World.Machines = []*lists.Machine{{
 					ID: "m1", Online: true,
 					Meta: &v1.MachineMeta{Hostname: "Lab", ProtocolVersion: tc.machineVer},
@@ -852,11 +852,11 @@ func TestMachineCardPlanBStatesAndConnCheckFooter(t *testing.T) {
 		st := NewState(nil)
 		st.Cal = lists.Calendar{NowMs: now}
 		st.World.Connection = lists.ConnConnected
-		st.World.ClientVersion = 17
+		st.World.ClientVersion = 18
 		st.World.Machines = []*lists.Machine{{
 			ID: "m-ex", Online: true,
 			Meta: &v1.MachineMeta{
-				Hostname: "Work", ProtocolVersion: 17,
+				Hostname: "Work", ProtocolVersion: 18,
 				Quotas: []*v1.AgentQuota{
 					{
 						Agent: v1.Agent_AGENT_CODEX, State: v1.QuotaState_QUOTA_STATE_OK, ObservedMs: now - 30_000,
@@ -974,15 +974,15 @@ func TestMachineCardPlanBStatesAndConnCheckFooter(t *testing.T) {
 				st := NewState(nil)
 				st.Cal = lists.Calendar{NowMs: now}
 				st.World.Connection = lists.ConnConnected
-				st.World.ClientVersion = 17
+				st.World.ClientVersion = 18
 				m1Ver := tc.m1ProtoVer
 				if m1Ver == 0 {
-					m1Ver = 17
+					m1Ver = 18
 				}
 				st.World.Machines = []*lists.Machine{
 					{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Alpha", ProtocolVersion: m1Ver}},
-					{ID: "m2", Online: true, Meta: &v1.MachineMeta{Hostname: "Beta", ProtocolVersion: 17}},
-					{ID: "m3", Online: false, Meta: &v1.MachineMeta{Hostname: "Gamma", ProtocolVersion: 17}},
+					{ID: "m2", Online: true, Meta: &v1.MachineMeta{Hostname: "Beta", ProtocolVersion: 18}},
+					{ID: "m3", Online: false, Meta: &v1.MachineMeta{Hostname: "Gamma", ProtocolVersion: 18}},
 				}
 				st.DirectReportFn = func(id string) (bool, *corev1.DirectRouteReport, bool) {
 					r, ok := tc.reports[id]
@@ -1040,11 +1040,11 @@ func TestMachineCardPlanBStatesAndConnCheckFooter(t *testing.T) {
 			st := NewState(nil)
 			st.Cal = lists.Calendar{NowMs: now}
 			st.World.Connection = lists.ConnConnected
-			st.World.ClientVersion = 17
+			st.World.ClientVersion = 18
 			st.World.Machines = []*lists.Machine{
-				{ID: "m-on", Online: true, Meta: &v1.MachineMeta{Hostname: "On", ProtocolVersion: 17}},
-				{ID: "m-off", Online: false, LastSeenMs: now - 3_600_000, Meta: &v1.MachineMeta{Hostname: "Off", ProtocolVersion: 17}},
-				{ID: "m-rem", Online: false, Archived: true, Meta: &v1.MachineMeta{Hostname: "Rem", ProtocolVersion: 17}},
+				{ID: "m-on", Online: true, Meta: &v1.MachineMeta{Hostname: "On", ProtocolVersion: 18}},
+				{ID: "m-off", Online: false, LastSeenMs: now - 3_600_000, Meta: &v1.MachineMeta{Hostname: "Off", ProtocolVersion: 18}},
+				{ID: "m-rem", Online: false, Archived: true, Meta: &v1.MachineMeta{Hostname: "Rem", ProtocolVersion: 18}},
 			}
 			st.PlatformAgentFn = func() string { return tc.platform }
 			st.DirectReportFn = func(id string) (bool, *corev1.DirectRouteReport, bool) {
@@ -1078,11 +1078,11 @@ func TestMachineCardPlanBStatesAndConnCheckFooter(t *testing.T) {
 			st := NewState(nil)
 			st.Cal = lists.Calendar{NowMs: now}
 			st.World.Connection = lists.ConnConnected
-			st.World.ClientVersion = 17
+			st.World.ClientVersion = 18
 			st.World.Machines = []*lists.Machine{
-				{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Alpha", ProtocolVersion: 17}},
-				{ID: "m2", Online: true, Meta: &v1.MachineMeta{Hostname: "Beta", ProtocolVersion: 17}},
-				{ID: "m-off", Online: false, Meta: &v1.MachineMeta{Hostname: "Off", ProtocolVersion: 17}},
+				{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Alpha", ProtocolVersion: 18}},
+				{ID: "m2", Online: true, Meta: &v1.MachineMeta{Hostname: "Beta", ProtocolVersion: 18}},
+				{ID: "m-off", Online: false, Meta: &v1.MachineMeta{Hostname: "Off", ProtocolVersion: 18}},
 			}
 			return st
 		}

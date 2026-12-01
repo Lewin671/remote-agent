@@ -34,7 +34,7 @@ func seedDualCLIMachine(t *testing.T, c *Core) {
 				Machines: []*corev1.DemoMachine{
 					testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 						Hostname:        "MacStudio",
-						ProtocolVersion: 17,
+						ProtocolVersion: 18,
 						Capabilities: &v1.MachineCapabilities{
 							MachineStatus:  true,
 							ScheduledTasks: true,
@@ -180,7 +180,7 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	// Stale MachineUpdated snapshot with lower SettingsRevision must not revert disabled Claude.
 	staleM := testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 		Hostname:         "MacStudio",
-		ProtocolVersion:  17,
+		ProtocolVersion:  18,
 		SettingsRevision: 1,
 		Capabilities:     &v1.MachineCapabilities{CliSwitches: true, UsageStats: true},
 		Agents: []*v1.AgentInfo{
@@ -275,7 +275,7 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 	// Codex row must report LockedLastEnabled=true, and trying to toggle it OFF locally must be ignored.
 	onlyCodexM := testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 		Hostname:         "MacStudio",
-		ProtocolVersion:  17,
+		ProtocolVersion:  18,
 		SettingsRevision: 5,
 		DisabledAgents:   []v1.Agent{v1.Agent_AGENT_CLAUDE, v1.Agent_AGENT_ANTIGRAVITY},
 		Capabilities: &v1.MachineCapabilities{
@@ -439,7 +439,7 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 		NowMs: 1_791_633_600_050,
 		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", false, 0, &v1.MachineMeta{
 			Hostname:        "MacStudio",
-			ProtocolVersion: 17,
+			ProtocolVersion: 18,
 			Capabilities: &v1.MachineCapabilities{
 				MachineStatus: true,
 				CliSwitches:   true,

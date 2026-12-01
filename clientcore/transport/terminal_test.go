@@ -170,7 +170,7 @@ func TestCoordinatorPhase3TerminalContinuityAndFailover(t *testing.T) {
 // block or drop typing after >128 frames or >30s idle without direct ACKs.
 func TestCoordinatorPureRelayAndLegacyDaemonInputNeverHitsCacheBudget(t *testing.T) {
 	t.Run("pure_relay", func(t *testing.T) {
-		coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 17})
+		coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 18})
 		now := int64(1_000_000)
 		streamID := "pure0123456789abcdef0123456789ab"
 		_ = coord.TerminalDirectOpen(now, streamID, "machine-pure", "sess-pure", []byte("relay00000000001"))
@@ -319,7 +319,7 @@ func TestCoordinatorPhase3ResizeIdleDoesNotBlockInput(t *testing.T) {
 // TestCoordinatorEarlyOutputBufferedBeforeOpen verifies M6:
 // output frames arriving before TerminalDirectOpen are buffered and delivered in order on open.
 func TestCoordinatorEarlyOutputBufferedBeforeOpen(t *testing.T) {
-	coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 17})
+	coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 18})
 	now := int64(2_000_000)
 	streamID := "earl0123456789abcdef0123456789ab"
 	o1 := []byte("early-1")
@@ -760,7 +760,7 @@ func TestReview2_N3_N5_N7_N8_N9_ClientCore(t *testing.T) {
 // confirmation gate (TermStateFailStop + NeedsConfirmation=true) and keeps that gate open
 // when relay WS EOF follows immediately.
 func TestReview3_C_PureRelayFailStopClosedEntersConfirmationGate(t *testing.T) {
-	coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 17})
+	coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 18})
 	now := int64(2_000_000)
 	streamID := "c3client0123456789abcdef01234567"
 	_ = coord.TerminalDirectOpen(now, streamID, "machine-pure", "sess-pure", []byte("relay00000000031"))

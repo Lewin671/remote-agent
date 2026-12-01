@@ -97,7 +97,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 	daemon := newCoordActor(t, 2, 2)
 	domain := sha256.Sum256([]byte("test-domain"))
 	headHash := sha256.Sum256([]byte("test-head"))
-	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 17)
+	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
-		ProtocolVersion: 17,
+		ProtocolVersion: 18,
 		ServerHost:      "127.0.0.1",
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
@@ -349,10 +349,10 @@ func TestCoordinatorUnsupportedAndTerminalReopen(t *testing.T) {
 	daemon := newCoordActor(t, 4, 2)
 	domain := sha256.Sum256([]byte("d2"))
 	headHash := sha256.Sum256([]byte("h2"))
-	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 17)
+	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18)
 	now := int64(1_700_000_000_000)
 
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 17})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18})
 	// Fixed entropy: reconnect backoff uses full jitter, so random bytes can
 	// draw a delay of ~0 ms and reopen immediately, failing the "backoff before
 	// second reopen" check about once in a few hundred runs.
@@ -425,12 +425,12 @@ func TestCoordinatorEntropyPoolLowWaterExhaustionAndRefill(t *testing.T) {
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
-		ProtocolVersion: 17,
+		ProtocolVersion: 18,
 	})
 	effs := coord.Configure(now, CoordConfig{
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
-		ProtocolVersion: 17,
+		ProtocolVersion: 18,
 	})
 	// Re-check initial low-water request on fresh Coordinator via Configure flip or direct ProvideRandomBytes.
 	effs = append(effs, coord.ProvideRandomBytes(now, testOSRandom(32))...) // < 48 B instance requirement
@@ -512,7 +512,7 @@ func driveEstablishedCoordRound(t *testing.T, serverHost, configuredStun string)
 	domain := sha256.Sum256([]byte("d-helper"))
 	headHash := sha256.Sum256([]byte("h-helper"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 17)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -520,7 +520,7 @@ func driveEstablishedCoordRound(t *testing.T, serverHost, configuredStun string)
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         acct,
-		ProtocolVersion: 17,
+		ProtocolVersion: 18,
 		ServerHost:      serverHost,
 		ConfiguredStun:  configuredStun,
 	})
@@ -733,7 +733,7 @@ func TestCoordinatorNextTimersNoBusyLoopAfterDeadline(t *testing.T) {
 	hh2 := sha256.Sum256([]byte("h-retire"))
 	acct2 := "00000000000000000000000000000001"
 	t2 := int64(1_700_000_000_000)
-	coord2 := NewCoordinator(CoordConfig{Supported: true, Account: acct2, ProtocolVersion: 17, ServerHost: "127.0.0.1"})
+	coord2 := NewCoordinator(CoordConfig{Supported: true, Account: acct2, ProtocolVersion: 18, ServerHost: "127.0.0.1"})
 	coord2.ProvideRandomBytes(t2, testOSRandom(CoordEntropyRefillBytes))
 	coord2.SetMainLeg(t2, true)
 	effs2 := coord2.OnSecuritySnapshot(t2, CoordSecuritySnapshot{
@@ -780,10 +780,10 @@ func TestCoordinatorFiltersNonMachineMembers(t *testing.T) {
 	domain := sha256.Sum256([]byte("filter-domain"))
 	headHash := sha256.Sum256([]byte("filter-head"))
 	acct := "00000000000000000000000000000001"
-	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 17)
+	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 18)
 	now := int64(1_700_000_000_000)
 
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 17, ServerHost: "ra.example.com"})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 18, ServerHost: "ra.example.com"})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
@@ -833,7 +833,7 @@ func TestCoordinatorSecurityInstalledAuthorizeDoneAndStun(t *testing.T) {
 	}
 	// Configure with override STUN caps at 2 and updates CoordPcCreate list.
 	coord.Configure(now+1, CoordConfig{
-		Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 17,
+		Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18,
 		ServerHost: "ignored.example.com", ConfiguredStun: "stun:a:3478, stun:b:3478, stun:c:3478",
 	})
 	if len(coord.stunServers) != 2 || coord.stunServers[0] != "stun:a:3478" || coord.stunServers[1] != "stun:b:3478" {
@@ -1076,7 +1076,7 @@ func TestCoordinatorSentFramesRingTracksPast256(t *testing.T) {
 func TestCoordinatorEarlyReturnEmitsRoundEnded(t *testing.T) {
 	// Audit core B11: early return in onStartRound (codec == nil) must emit
 	// RoundEnded so Engine does not stay stuck in StateConnecting forever.
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: "acct-1", ProtocolVersion: 17})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: "acct-1", ProtocolVersion: 18})
 	now := int64(1_700_000_000_000)
 	coord.ProvideRandomBytes(now, make([]byte, 256))
 	coord.SetMainLeg(now, true)
@@ -1103,7 +1103,7 @@ func TestCoordinatorEarlyReturnEmitsRoundEnded(t *testing.T) {
 func TestCoordinatorInitialEntropyDoesNotWipeFreshness(t *testing.T) {
 	// Audit core B12: ProvideRandomBytes receiving initial 48B entropy must
 	// trigger discovery without calling NetworkChanged{} (which wipes freshUntil).
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: "acct-1", ProtocolVersion: 17})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: "acct-1", ProtocolVersion: 18})
 	now := int64(1_700_000_000_000)
 	coord.SetMainLeg(now, true)
 	snap := CoordSecuritySnapshot{

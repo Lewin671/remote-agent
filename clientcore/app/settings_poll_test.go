@@ -74,7 +74,7 @@ func TestMachineStatusWatchStartsPollOnceMachineBecomesOnline(t *testing.T) {
 		Domain: testrelay.DemoMachineEvent(
 			testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 				Hostname:        "MacBook",
-				ProtocolVersion: 17,
+				ProtocolVersion: 18,
 				Capabilities:    &v1.MachineCapabilities{MachineStatus: true},
 			}),
 		),
@@ -125,7 +125,7 @@ func TestMachineStatusWatchBeforeConnectedStartsPollOnStreamReady(t *testing.T) 
 						Online:    true,
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:        "MacBook",
-							ProtocolVersion: 17,
+							ProtocolVersion: 18,
 							Capabilities:    &v1.MachineCapabilities{MachineStatus: true},
 						}),
 					},

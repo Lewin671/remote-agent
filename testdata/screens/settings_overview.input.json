@@ -136,7 +136,7 @@
                 "lastSeenMs": "1791078060000",
                 "machineId": "m1",
                 "online": true,
-                "rawMeta": "CghCdWlsZEJveFIDmAEBWiYIARACGhkKB3ByaW1hcnkRAAAAAACAVkAY4PykppA0MOC9v6SQNGAReg8QgJDK0sYOGIDeoMsFIAM="
+                "rawMeta": "CghCdWlsZEJveFIDmAEBWiYIARACGhkKB3ByaW1hcnkRAAAAAACAVkAY4PykppA0MOC9v6SQNGASeg8QgJDK0sYOGIDeoMsFIAM="
               },
               {
                 "lastSeenMs": "1791000000000",
@@ -195,7 +195,7 @@
           "clientUpdateState": {
             "channel": "stable",
             "currentVersion": "0.32.0",
-            "protocolVersion": 17,
+            "protocolVersion": 18,
             "releases": [
               {
                 "prerelease": true,
@@ -313,31 +313,31 @@
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-1-ok",
                 "online": true,
-                "rawMeta": "CgdNYWNCb29rYBE="
+                "rawMeta": "CgdNYWNCb29rYBI="
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-2-slow",
                 "online": true,
-                "rawMeta": "CgZTdHVkaW9gEQ=="
+                "rawMeta": "CgZTdHVkaW9gEg=="
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-3-reroute",
                 "online": true,
-                "rawMeta": "CgtXb3Jrc3RhdGlvbmAR"
+                "rawMeta": "CgtXb3Jrc3RhdGlvbmAS"
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-4-outdated",
                 "online": true,
-                "rawMeta": "CgNMYWJgEQ=="
+                "rawMeta": "CgNMYWJgEg=="
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-5-timeout",
                 "online": true,
-                "rawMeta": "CgdWUFMtZGV2YBE="
+                "rawMeta": "CgdWUFMtZGV2YBI="
               }
             ],
             "replaceMachines": true,

@@ -71,7 +71,7 @@ func bootConnectedScheduleHost(t *testing.T, caps bool, rev uint64, defaultMode 
 				Machines: []*corev1.DemoMachine{
 					testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 						Hostname:         "MacStudio",
-						ProtocolVersion:  17,
+						ProtocolVersion:  18,
 						ScheduleRevision: rev,
 						Capabilities:     &v1.MachineCapabilities{ScheduledTasks: caps},
 						Agents: []*v1.AgentInfo{
@@ -254,7 +254,7 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 		NowMs: 1791633600070,
 		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 			Hostname:         "MacStudio",
-			ProtocolVersion:  17,
+			ProtocolVersion:  18,
 			ScheduleRevision: 6,
 			Capabilities:     &v1.MachineCapabilities{ScheduledTasks: true},
 		})),
@@ -284,7 +284,7 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 		NowMs: 1791633600080,
 		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 			Hostname:        "MacStudio",
-			ProtocolVersion: 17,
+			ProtocolVersion: 18,
 			Capabilities:    &v1.MachineCapabilities{ScheduledTasks: false},
 		})),
 	})
@@ -697,7 +697,7 @@ func TestScheduleEditTargetSelectProjectKeepsLockedMachine(t *testing.T) {
 						Online:    true,
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:         "Mac-1",
-							ProtocolVersion:  17,
+							ProtocolVersion:  18,
 							ScheduleRevision: 1,
 							Capabilities:     &v1.MachineCapabilities{ScheduledTasks: true},
 							Agents:           []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK}},
@@ -708,7 +708,7 @@ func TestScheduleEditTargetSelectProjectKeepsLockedMachine(t *testing.T) {
 						Online:    true,
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:         "Mac-2",
-							ProtocolVersion:  17,
+							ProtocolVersion:  18,
 							ScheduleRevision: 1,
 							Capabilities:     &v1.MachineCapabilities{ScheduledTasks: true},
 							Agents:           []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK}},
@@ -782,7 +782,7 @@ func TestScheduleInitialLoadingBeforeListsAndCache(t *testing.T) {
 						Online:    false,
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:        "Mac-1",
-							ProtocolVersion: 17,
+							ProtocolVersion: 18,
 							Capabilities:    &v1.MachineCapabilities{ScheduledTasks: true},
 						}),
 					},

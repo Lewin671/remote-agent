@@ -650,7 +650,7 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 					TrustedClientIds:  []string{"dev-demo"},
 				},
 				Machines: []*corev1.DemoMachine{
-					testrelay.DemoMachine("m-demo", true, 0, &v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: 17}),
+					testrelay.DemoMachine("m-demo", true, 0, &v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: 18}),
 				},
 				Sessions: []*corev1.DemoSession{
 					testrelay.DemoSession("s-demo", "m-demo", 1, now, 0, &v1.Session{Id: "s-demo", Cwd: "/Users/me/demo", Agent: v1.Agent_AGENT_CODEX}, nil),

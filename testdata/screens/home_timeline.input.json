@@ -103,7 +103,7 @@
               {
                 "machineId": "m1",
                 "online": true,
-                "rawMeta": "CgdNYWNCb29rSgQIASABYBFqGAoUL1VzZXJzL21lL0NvZGUvYWxwaGEQAmoXChMvVXNlcnMvbWUvQ29kZS9iZXRhEAE="
+                "rawMeta": "CgdNYWNCb29rSgQIASABYBJqGAoUL1VzZXJzL21lL0NvZGUvYWxwaGEQAmoXChMvVXNlcnMvbWUvQ29kZS9iZXRhEAE="
               }
             ],
             "replaceDevices": true,

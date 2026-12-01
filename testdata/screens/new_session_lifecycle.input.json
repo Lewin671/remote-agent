@@ -69,7 +69,7 @@
               {
                 "lastSeenMs": "1791000000000",
                 "machineId": "m-off",
-                "rawMeta": "CgZPbGRNYWNKBAgBIAFgEQ=="
+                "rawMeta": "CgZPbGRNYWNKBAgBIAFgEg=="
               }
             ],
             "sessions": [
@@ -145,12 +145,12 @@
               {
                 "lastSeenMs": "1791000000000",
                 "machineId": "m-off",
-                "rawMeta": "CgZPbGRNYWNKBAgBIAFgEQ=="
+                "rawMeta": "CgZPbGRNYWNKBAgBIAFgEg=="
               },
               {
                 "machineId": "m-on",
                 "online": true,
-                "rawMeta": "CgtXb3Jrc3RhdGlvbkoECAEgAUoECAIgAWARahYKEi9Vc2Vycy9tZS9Db2RlL2FwcBAB"
+                "rawMeta": "CgtXb3Jrc3RhdGlvbkoECAEgAUoECAIgAWASahYKEi9Vc2Vycy9tZS9Db2RlL2FwcBAB"
               }
             ],
             "replaceDevices": true,
