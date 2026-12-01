@@ -443,8 +443,11 @@ func commandResources(h devicesec.Header, cmd *pb.Command) []string {
 	}
 	if len(resources) == 0 {
 		// Independent read backends must not quarantine the whole machine.
-		kind := cmd.ProtoReflect().WhichOneof(cmd.ProtoReflect().Descriptor().Oneofs().ByName("kind"))
-		resources = append(resources, "machine:"+string(kind.Name()))
+		if kind := cmd.ProtoReflect().WhichOneof(cmd.ProtoReflect().Descriptor().Oneofs().ByName("kind")); kind != nil {
+			resources = append(resources, "machine:"+string(kind.Name()))
+		} else {
+			resources = append(resources, "machine:unknown")
+		}
 	}
 	return resources
 }

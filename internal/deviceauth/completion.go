@@ -22,3 +22,8 @@ func Undetermined() Completion { return Completion{} }
 func FinalBusinessConflict(result []byte) Completion {
 	return Completion{final: true, category: BusinessConflict, result: result}
 }
+
+// FinalRejected records a settled command rejection (such as unsupported_command).
+func FinalRejected(result []byte) Completion {
+	return Completion{final: true, category: Rejected, result: result}
+}

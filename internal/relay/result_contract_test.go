@@ -223,3 +223,38 @@ func TestLostReplyIsRecoveredAfterDeadlineWithoutReexecution(t *testing.T) {
 		t.Fatal("query window extended execution authorization", proof, err)
 	}
 }
+
+func TestUnknownFutureCommandReturnsSignedUnsupportedCommandRejection(t *testing.T) {
+	e := setup(t)
+	e.backend.add(t, "session")
+	e.startRelay()
+	s := e.session(t, "session", 0)
+	e.online(t, true)
+
+	// Build a valid ProtocolVersion=PeerVersion Command whose oneof Kind is an
+	// unknown future tag 999 length-delimited submessage ({1: "future"}).
+	cmd := &pb.Command{}
+	cmd.ProtoReflect().SetUnknown([]byte{0xfa, 0x3e, 0x08, 0x0a, 0x06, 'f', 'u', 't', 'u', 'r', 'e'})
+	reqID := remoteclient.NewRequestID()
+	env, err := e.client.Seal(s.MachineID, s.ID, reqID, time.Now().Add(time.Minute), cmd)
+	if err != nil {
+		t.Fatalf("Seal future Command: %v", err)
+	}
+
+	for attempt := range 2 {
+		res, err := e.client.Forward(context.Background(), s.MachineID, env)
+		var ce *remoteclient.CommandError
+		if !errors.As(err, &ce) {
+			t.Fatalf("attempt %d: expected *remoteclient.CommandError, got %v", attempt, err)
+		}
+		if !ce.FromDaemon || ce.Outcome != outcome.Rejected || ce.Code != "unimplemented" || ce.ResultAvailable {
+			t.Fatalf("attempt %d: unexpected CommandError %+v", attempt, ce)
+		}
+		if res == nil || res.Outcome != "rejected" || res.Reason != "unsupported_command" || res.ErrorCode != "unimplemented" || res.ResultAvailable || res.Kind != nil {
+			t.Fatalf("attempt %d: unexpected CommandResult %+v", attempt, res)
+		}
+	}
+	if e.backend.sendCount() != 0 {
+		t.Fatalf("backend executed %d commands, want 0", e.backend.sendCount())
+	}
+}

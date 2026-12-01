@@ -367,3 +367,83 @@ func TestPublishedResultWinsBeforeLateAbandonment(t *testing.T) {
 		t.Fatalf("published result changed: %q %v", body, err)
 	}
 }
+
+func TestEndpointEnvelopeVsApplicationBodyUnknownFields(t *testing.T) {
+	c := newCurrentChain(t)
+	machine := c.machineEndpoint(t, "")
+	defer machine.Close()
+	client := c.clientEndpoint(t)
+	defer client.Close()
+	now := uint64(time.Now().UnixMilli())
+
+	// MachineMeta with unknown field on body opens cleanly, while outer Envelope / Header projection stay fail-closed.
+	mmPlain, err := proto.Marshal(&pb.MachineMeta{Hostname: "macbook", ProtocolVersion: 18})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mmWithUnknown := append(append([]byte(nil), mmPlain...), 0xb8, 0x3e, 0x01) // tag 999 varint 1
+	wire, err := machine.Prepare(devicesec.Header{Purpose: devicesec.MachineMeta, Kind: 4, Machine: c.machine.ID, Seq: 1}, nil, mmWithUnknown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env, err := Envelope(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotWire, err := FromEnvelope(env)
+	if err != nil {
+		t.Fatalf("clean FromEnvelope: %v", err)
+	}
+	h, opened, err := client.Open(gotWire, nil, true, now)
+	if err != nil {
+		t.Fatalf("Open MachineMeta with unknown field: %v", err)
+	}
+	if err := ValidateBody(h, opened); err != nil {
+		t.Fatalf("ValidateBody MachineMeta with unknown field: %v", err)
+	}
+
+	rawEnv, _ := proto.Marshal(env)
+	var envOuterUnknown pb.Envelope
+	if err := proto.Unmarshal(append(rawEnv, 0xb8, 0x3e, 0x01), &envOuterUnknown); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := FromEnvelope(&envOuterUnknown); !errors.Is(err, devicesec.ErrInvalid) {
+		t.Fatalf("outer Envelope unknown field err = %v, want ErrInvalid", err)
+	}
+
+	envBadProj := proto.CloneOf(env)
+	envBadProj.Header = append(append([]byte(nil), env.Header...), 0xb8, 0x3e, 0x01)
+	if _, err := FromEnvelope(envBadProj); !errors.Is(err, devicesec.ErrUntrusted) {
+		t.Fatalf("Header projection unknown field err = %v, want ErrUntrusted", err)
+	}
+
+	// FinalRejected durable recording in AcceptAuthenticated.
+	futureCmdPlain, err := proto.Marshal(&pb.Command{ProtocolVersion: 18})
+	if err != nil {
+		t.Fatal(err)
+	}
+	futureCmdPlain = append(futureCmdPlain, 0xfa, 0x3e, 0x02, 0x08, 0x01) // tag 999 bytes {1:1}
+	cmdWire, err := client.Prepare(devicesec.Header{Purpose: devicesec.Command, Kind: 5, Machine: c.machine.ID, Request: "future-cmd-0123456789", Deadline: now + 60000}, nil, futureCmdPlain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth, err := machine.Authenticate(cmdWire, nil, now)
+	if err != nil {
+		t.Fatalf("Authenticate future Command: %v", err)
+	}
+	rejResBytes, _ := proto.Marshal(&pb.CommandResult{Outcome: "rejected", Reason: "unsupported_command", ErrorCode: "unimplemented"})
+	gotBytes, err := machine.AcceptAuthenticated(context.Background(), auth, now, AcceptOptions{}, func(devicesec.Header, []byte) (Completion, error) {
+		return FinalRejected(rejResBytes), nil
+	})
+	if err != nil || !bytes.Equal(gotBytes, rejResBytes) {
+		t.Fatalf("AcceptAuthenticated FinalRejected got (%x, %v)", gotBytes, err)
+	}
+	// Replay returns the same durable rejected bytes without re-invoking callback.
+	replayed, err := machine.AcceptAuthenticated(context.Background(), auth, now, AcceptOptions{}, func(devicesec.Header, []byte) (Completion, error) {
+		t.Fatal("replayed FinalRejected re-invoked callback")
+		return Undetermined(), nil
+	})
+	if err != nil || !bytes.Equal(replayed, rejResBytes) {
+		t.Fatalf("replayed FinalRejected got (%x, %v)", replayed, err)
+	}
+}

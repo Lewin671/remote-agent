@@ -785,11 +785,27 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 			return
 		}
 		if res != nil && (res.ErrorCode != "" || cat != outcome.Executed) {
-			errReason := world.PlainReason(res.ErrorMessage)
-			if res.ErrorMessage == "" {
-				errReason = world.PlainReason(res.ErrorCode)
+			code := res.ErrorCode
+			if code == "" {
+				if res.Reason == "unsupported_command" {
+					code = "unimplemented"
+				} else {
+					code = res.Reason
+				}
 			}
-			e.settleCommand(ctx, prep, cat, res, res.ErrorCode, errReason, false)
+			var errReason world.Reason
+			if res.Reason == "unsupported_command" {
+				name := e.MachineDisplayName(prep.MachineID)
+				if name == "" {
+					name = prep.MachineID
+				}
+				errReason = world.Reason{Kind: world.ReasonDaemonOutOfDate, Param: name}
+			} else if res.ErrorMessage != "" {
+				errReason = world.PlainReason(res.ErrorMessage)
+			} else {
+				errReason = world.PlainReason(code)
+			}
+			e.settleCommand(ctx, prep, cat, res, code, errReason, false)
 			return
 		}
 		e.settleCommand(ctx, prep, outcome.Executed, res, "", world.Reason{}, false)

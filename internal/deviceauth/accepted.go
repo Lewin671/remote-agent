@@ -48,6 +48,7 @@ const (
 	NoCategory Category = iota
 	Executed
 	BusinessConflict
+	Rejected
 )
 
 type accepted struct {
@@ -258,7 +259,7 @@ func loadAccepted(db *sql.DB, r *record) error {
 			rows.Close()
 			return ErrStorage
 		}
-		if len(key) != 32 || len(payload) != 32 || len(body) != 32 || a.Deadline == 0 || a.RetainUntil != a.Deadline+acceptedGrace || a.State > endedUnknown || a.Category > BusinessConflict || avail < 0 || avail > 1 {
+		if len(key) != 32 || len(payload) != 32 || len(body) != 32 || a.Deadline == 0 || a.RetainUntil != a.Deadline+acceptedGrace || a.State > endedUnknown || a.Category > Rejected || avail < 0 || avail > 1 {
 			rows.Close()
 			return ErrStorage
 		}

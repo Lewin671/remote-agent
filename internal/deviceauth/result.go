@@ -45,9 +45,13 @@ func CommandResult(body []byte, err error) (*pb.CommandResult, bool) {
 	if errors.As(err, &missing) {
 		r.Outcome = "executed"
 		r.Reason = "result_unavailable"
-		if missing.Category == BusinessConflict {
+		switch missing.Category {
+		case BusinessConflict:
 			r.Outcome = "conflict"
 			r.ConflictKind = "business"
+		case Rejected:
+			r.Outcome = "rejected"
+			r.Reason = "unsupported_command"
 		}
 	}
 	return r, true

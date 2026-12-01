@@ -4998,5 +4998,10 @@
     "path": "internal/relay/sync.go",
     "literal": "stop event scan",
     "reason": "Private loop-termination sentinel error (errStopEventScan) caught inside turnSharedFileCount; never leaves the function."
+  },
+  {
+    "path": "internal/relay/handle.go",
+    "literal": "unsupported_command",
+    "reason": "Protocol-18 wire CommandResult.Reason identifier for unknown future Command oneof branches; presentation maps through structured ReasonDaemonOutOfDate i18n keys."
   }
 ]

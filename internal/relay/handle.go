@@ -65,13 +65,24 @@ func (c *endpoint) probeEchoCompletion(h devicesec.Header, original []byte) (dev
 }
 
 func finalizeCommandResult(h devicesec.Header, original []byte, res *pb.CommandResult, category deviceauth.Category) (deviceauth.Completion, error) {
-	res.Outcome = "executed"
-	if category == deviceauth.BusinessConflict {
+	switch category {
+	case deviceauth.Rejected:
+		res.Outcome = "rejected"
+		if res.Reason == "" {
+			res.Reason = "unsupported_command"
+		}
+		res.ResultAvailable = false
+		res.Kind = nil
+	case deviceauth.BusinessConflict:
 		res.Outcome = "conflict"
 		res.ConflictKind = "business"
+		res.Reason = "completed"
+		res.ResultAvailable = true
+	default:
+		res.Outcome = "executed"
+		res.Reason = "completed"
+		res.ResultAvailable = true
 	}
-	res.Reason = "completed"
-	res.ResultAvailable = true
 	key, payload, err := deviceauth.RequestIdentity(h, original)
 	if err != nil {
 		return deviceauth.Undetermined(), err
@@ -81,10 +92,14 @@ func finalizeCommandResult(h devicesec.Header, original []byte, res *pb.CommandR
 	if err != nil {
 		return deviceauth.Undetermined(), err
 	}
-	if category == deviceauth.BusinessConflict {
+	switch category {
+	case deviceauth.Rejected:
+		return deviceauth.FinalRejected(body), nil
+	case deviceauth.BusinessConflict:
 		return deviceauth.FinalBusinessConflict(body), nil
+	default:
+		return deviceauth.Final(body), nil
 	}
-	return deviceauth.Final(body), nil
 }
 
 func (c *endpoint) admissionNow() time.Time {
@@ -121,6 +136,9 @@ func (c *endpoint) replyResult(route *callRoute, header devicesec.Header, raw bo
 			proof.ErrorMessage = err.Error()
 		case "invalid_body", "invalid_scope":
 			proof.ErrorCode = "invalid_argument"
+			proof.ErrorMessage = err.Error()
+		case "unsupported_command":
+			proof.ErrorCode = connect.CodeUnimplemented.String()
 			proof.ErrorMessage = err.Error()
 		case "busy":
 			proof.ErrorCode = "resource_exhausted"
@@ -384,7 +402,9 @@ func (c *endpoint) executeEvidence(ctx context.Context, sessionID string, cmd *p
 			})
 		})
 	default:
-		err = outcome.FinalError(connect.NewError(connect.CodeUnimplemented, errors.New("this daemon does not know the command; update remote-agent")))
+		out.ErrorCode = connect.CodeUnimplemented.String()
+		out.ErrorMessage = "this daemon does not know the command; update remote-agent"
+		return out, deviceauth.Rejected
 	}
 	if err != nil {
 		out.Kind = nil

@@ -685,7 +685,7 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	leaseRaw, _ := lease.MarshalBinary()
 
 	h.headHash = s2Hash
-	h.codec, err = peerwire.NewCodec(h.account, h.domain, s2Hash, s2.Core.Epoch, 17)
+	h.codec, err = peerwire.NewCodec(h.account, h.domain, s2Hash, s2.Core.Epoch, uint64(PeerVersion))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1898,5 +1898,350 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	pumpSecurityEffects(t, e, phone, nowMs+30, res)
 	if m := e.MachineEntry("evil-unsigned-m"); m != nil && (m.Meta != nil || !m.MetaBroken) {
 		t.Fatalf("unsigned envelope MUST be rejected after SeedDemoWorld -> SecurityConfig -> ClearSecurity, got %+v", m)
+	}
+}
+
+func TestProtocol18PrefsUnknownFieldPreservationCheckpointAndUnsupportedCommand(t *testing.T) {
+	const nowMs int64 = 1_700_000_000_000
+	phone := newSyncTestActor(t, 41)
+	machine := newSyncTestActor(t, 42)
+	rec := newSyncTestActor(t, 43)
+	dom := devicesec.Digest("sync-proto18", []byte{1})
+	sec := bytes.Repeat([]byte{0x5a}, 32)
+
+	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(rec.edP), sec, uint64(nowMs), syncTestHPKE{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb0, _ := u0.SigningBytes()
+	u0.Signature = ed25519.Sign(phone.ed, sb0)
+	s0Raw, _ := u0.MarshalBinary()
+	s0, _ := devicesec.ParseState(s0Raw)
+	gen, _ := s0.Hash()
+
+	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, sec, sec, uint64(nowMs+10), syncTestHPKE{}, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb1, _ := u1.SigningBytes()
+	u1.Signature = ed25519.Sign(phone.ed, sb1)
+	s1Raw, _ := u1.MarshalBinary()
+	s1, _ := devicesec.ParseState(s1Raw)
+	lease, _ := devicesec.NewLease(s1, uint64(nowMs+10))
+	lb, _ := lease.SigningBytes()
+	lease.Signature = ed25519.Sign(phone.ed, lb)
+	leaseRaw, _ := lease.MarshalBinary()
+
+	e := NewEngine()
+	detEntropy := make([]byte, 4096)
+	for off := 0; off < len(detEntropy); off += sha256.Size {
+		var ctr [8]byte
+		binary.LittleEndian.PutUint64(ctr[:], uint64(off/sha256.Size+1))
+		sum := sha256.Sum256(ctr[:])
+		copy(detEntropy[off:], sum[:])
+	}
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 20,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy},
+		}}},
+	})
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 20,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      phone.id,
+				DeviceId:     phone.id,
+				InlineCrypto: false,
+			},
+		}}},
+	})
+	initRes := applyTestSecurityRecord(e, nowMs+20, security.RecordUpdate{
+		NetworkGeneration: 1,
+		Account:           phone.id,
+		Domain:            dom[:],
+		Genesis:           gen[:],
+		States:            [][]byte{s0Raw, s1Raw},
+		RecoveryProofs:    [][]byte{nil, nil},
+		Lease:             leaseRaw,
+	})
+	pumpSecurityEffects(t, e, phone, nowMs+20, initRes)
+	e.secEngine.SetAuthToken("tok", nowMs+3*24*3600_000)
+	e.relayEpoch = "epoch-proto18"
+	_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
+	var legID uint64
+	for _, ef := range startRes.Effects {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
+			legID = os.LegId
+		}
+	}
+	_, readyRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 21, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
+	var machinesOp, sessionsOp, devicesOp uint64
+	for _, ef := range readyRes.Effects {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil {
+			switch r.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
+				machinesOp = r.OpId
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS:
+				sessionsOp = r.OpId
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				devicesOp = r.OpId
+			}
+		}
+	}
+	mmBootRaw := append(mustMarshal(&v1.MachineMeta{Hostname: "mac", ProtocolVersion: PeerVersion}), 0xb8, 0x3e, 0x01)
+	dmBootRaw := append(mustMarshal(&v1.DeviceMeta{Name: "phone"}), 0xb8, 0x3e, 0x01)
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 22,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			OpId: machinesOp,
+			ResponseBytes: testrelay.MarshalListMachinesResp([]*v1.Machine{{
+				Id:     machine.id,
+				Online: true,
+				Meta:   sealWireObj(t, machine, dom, s1, sec, nil, mmBootRaw, devicesec.MachineMeta, machine.id, "", "", 1),
+			}}),
+		}}}},
+	})
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 22,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			OpId:          sessionsOp,
+			ResponseBytes: testrelay.MarshalListSessionsResp(nil, nil),
+		}}}},
+	})
+	_, bootListsRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 22,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
+			OpId: devicesOp,
+			ResponseBytes: testrelay.MarshalListDevicesResp([]*v1.Device{{
+				Id:   phone.id,
+				Kind: v1.DeviceKind_DEVICE_KIND_CLIENT,
+				Meta: sealWireObj(t, phone, dom, s1, sec, nil, dmBootRaw, devicesec.DeviceMeta, "", "", phone.id, 1),
+			}}),
+		}}}},
+	})
+	pumpSecurityEffects(t, e, phone, nowMs+22, bootListsRes)
+
+	// 1. ProjectPrefs read-modify-write preserves unknown fields byte-for-byte across top-level, ProjectPref, ProjectSettings, and AgentSettings.
+	topUnknown := []byte{0xfa, 0x3e, 0x05, 't', 'o', 'p', '-', 'u'}     // tag 999 bytes "top-u"
+	pinUnknown := []byte{0xc2, 0x05, 0x05, 'p', 'i', 'n', '-', 'u'}     // tag 88 bytes "pin-u"
+	projSetUnknown := []byte{0xca, 0x05, 0x05, 's', 'e', 't', '-', 'u'} // tag 89 bytes "set-u"
+	agentUnknown := []byte{0xd2, 0x05, 0x05, 'a', 'g', 't', '-', 'u'}   // tag 90 bytes "agt-u"
+
+	existingPin := &v1.ProjectPref{Path: "/proj/existing", SinceMs: 1000}
+	existingPin.ProtoReflect().SetUnknown(pinUnknown)
+	existingAgent := &v1.AgentSettings{Agent: v1.Agent_AGENT_CLAUDE, Model: "old-model"}
+	existingAgent.ProtoReflect().SetUnknown(agentUnknown)
+	existingSettings := &v1.ProjectSettings{
+		Path:      "/proj/existing",
+		MachineId: machine.id,
+		Agent:     v1.Agent_AGENT_CLAUDE,
+		Agents:    []*v1.AgentSettings{existingAgent},
+	}
+	existingSettings.ProtoReflect().SetUnknown(projSetUnknown)
+	newerPrefs := &v1.ProjectPrefs{
+		Schema:   1,
+		Pinned:   []*v1.ProjectPref{existingPin},
+		Settings: []*v1.ProjectSettings{existingSettings},
+	}
+	newerPrefs.ProtoReflect().SetUnknown(topUnknown)
+	newerPrefsRaw, err := proto.Marshal(newerPrefs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newerPrefsEnv := sealWireObj(t, phone, dom, s1, sec, nil, newerPrefsRaw, devicesec.Prefs, "", "", ProjectPrefsObjectID, 5)
+
+	// Enqueue both a new pin and an update to /proj/existing's CLAUDE AgentSettings.
+	claude := v1.Agent_AGENT_CLAUDE
+	casStep := e.Run(func(ctx *StepContext) {
+		e.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{Kind: lists.PrefsOpPin, Path: "/proj/new"}, false, "/proj/new")
+		e.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{
+			Kind: lists.PrefsOpSetSettings,
+			Path: "/proj/existing",
+			SetSettings: &lists.PrefsSetSettingsOp{
+				Path:  "/proj/existing",
+				Agent: &claude,
+				Sets:  []*v1.AgentSettings{{Agent: v1.Agent_AGENT_CLAUDE, Model: "new-model"}},
+			},
+		}, false, "/proj/existing")
+	})
+	var getOp uint64
+	for _, ef := range casStep.Effects {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+			getOp = rpc.OpId
+		}
+	}
+	if getOp == 0 {
+		t.Fatal("expected GET_ACCOUNT_PREFS RelayRpc")
+	}
+	_, getRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 30,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          getOp,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(&v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 5, Envelope: newerPrefsEnv}),
+			},
+		}}},
+	})
+	casEffs, _ := pumpSecurityEffects(t, e, phone, nowMs+30, getRes)
+	var putOp1 uint64
+	var putReq1 v1.PutAccountPrefsRequest
+	for _, ef := range casEffs {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+			putOp1 = rpc.OpId
+			if err := proto.Unmarshal(rpc.RequestBytes, &putReq1); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if putReq1.Envelope == nil || putReq1.ExpectedRevision != 5 {
+		t.Fatalf("expected first PUT_ACCOUNT_PREFS at ExpectedRevision=5, got %+v", &putReq1)
+	}
+	// Complete first PUT_ACCOUNT_PREFS (Revision 6) -> automatically starts second queued op (PrefsOpSetSettings).
+	putResp1Bytes, _ := proto.Marshal(&v1.PutAccountPrefsResponse{
+		Applied: true,
+		Object:  &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 6, Envelope: putReq1.Envelope},
+	})
+	_, putDone1 := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 32,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: putOp1, ResponseBytes: putResp1Bytes},
+		}}},
+	})
+	nextEffs, _ := pumpSecurityEffects(t, e, phone, nowMs+32, putDone1)
+	var getOp2 uint64
+	for _, ef := range nextEffs {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS {
+			getOp2 = rpc.OpId
+		}
+	}
+	if getOp2 == 0 {
+		t.Fatal("expected second GET_ACCOUNT_PREFS RelayRpc for PrefsOpSetSettings")
+	}
+	_, getRes2 := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 35,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          getOp2,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(&v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 6, Envelope: putReq1.Envelope}),
+			},
+		}}},
+	})
+	casEffs2, _ := pumpSecurityEffects(t, e, phone, nowMs+35, getRes2)
+	var putReq v1.PutAccountPrefsRequest
+	for _, ef := range casEffs2 {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS {
+			if err := proto.Unmarshal(rpc.RequestBytes, &putReq); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if putReq.Envelope == nil || putReq.ExpectedRevision != 6 {
+		t.Fatalf("expected second PUT_ACCOUNT_PREFS at ExpectedRevision=6, got %+v", &putReq)
+	}
+	var openedPrefs *v1.ProjectPrefs
+	openStep := StepResult{Effects: e.secEngine.OpenBatch(nowMs+35, []security.OpenItem{{
+		Env:             putReq.Envelope,
+		ExpectedPurpose: devicesec.Prefs,
+		RequestID:       ProjectPrefsObjectID,
+		Seq:             7,
+		History:         true,
+	}}, func(res []security.OpenResult) {
+		if len(res) != 1 || res[0].Err != nil {
+			t.Fatalf("open re-sealed ProjectPrefs failed: %+v", res)
+		}
+		openedPrefs = res[0].Body.(*v1.ProjectPrefs)
+	})}
+	pumpSecurityEffects(t, e, phone, nowMs+35, openStep)
+	if openedPrefs == nil {
+		t.Fatal("re-sealed ProjectPrefs did not open")
+	}
+	if !bytes.Equal(openedPrefs.ProtoReflect().GetUnknown(), topUnknown) {
+		t.Fatalf("top-level ProjectPrefs unknown bytes lost: got %x, want %x", openedPrefs.ProtoReflect().GetUnknown(), topUnknown)
+	}
+	if len(openedPrefs.Pinned) != 2 || !bytes.Equal(openedPrefs.Pinned[0].ProtoReflect().GetUnknown(), pinUnknown) {
+		t.Fatalf("existing ProjectPref unknown bytes lost: got %+v", openedPrefs.Pinned)
+	}
+	if len(openedPrefs.Settings) != 1 || !bytes.Equal(openedPrefs.Settings[0].ProtoReflect().GetUnknown(), projSetUnknown) {
+		t.Fatalf("ProjectSettings unknown bytes lost: got %+v", openedPrefs.Settings)
+	}
+	if len(openedPrefs.Settings[0].Agents) != 1 || openedPrefs.Settings[0].Agents[0].Model != "new-model" || !bytes.Equal(openedPrefs.Settings[0].Agents[0].ProtoReflect().GetUnknown(), agentUnknown) {
+		t.Fatalf("AgentSettings model or unknown bytes mismatch: got %+v", openedPrefs.Settings[0].Agents)
+	}
+
+	// 2. validateSessionCheckpoint accepts unknown fields on LiveSnapshot while enforcing structural invariants.
+	cpClean := &v1.LiveSnapshot{
+		Session: &v1.Session{Id: "sess-cp", LastSeq: 3},
+	}
+	cpClean.ProtoReflect().SetUnknown([]byte{0xb8, 0x3e, 0x01})
+	cpClean.Session.ProtoReflect().SetUnknown([]byte{0xb8, 0x3e, 0x02})
+	cpRaw, err := proto.Marshal(cpClean)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotCP, bad := validateSessionCheckpoint("sess-cp", &v1.Session{Id: "sess-cp", LastSeq: 3, CurrentCheckpoint: cpRaw})
+	if bad || gotCP == nil || gotCP.GetSession().GetLastSeq() != 3 || !devicesec.HasUnknownFields(gotCP) {
+		t.Fatalf("expected LiveSnapshot with unknown fields to validate cleanly, got (%+v, bad=%v)", gotCP, bad)
+	}
+	if _, bad := validateSessionCheckpoint("sess-cp", &v1.Session{Id: "sess-cp", LastSeq: 2, CurrentCheckpoint: cpRaw}); !bad {
+		t.Fatal("expected LiveSnapshot with LastSeq > meta.LastSeq to fail structural check")
+	}
+	if _, bad := validateSessionCheckpoint("other-sess", &v1.Session{Id: "other-sess", LastSeq: 3, CurrentCheckpoint: cpRaw}); !bad {
+		t.Fatal("expected LiveSnapshot with mismatched Session.Id to fail structural check")
+	}
+
+	// 3. CommandResult{Outcome: "rejected", Reason: "unsupported_command"} settles as Rejected without freezing or retrying.
+	var cmdReqID string
+	cmdStep := e.Run(func(ctx *StepContext) {
+		cmdReqID, _ = e.SubmitCommand(ctx, SubmitCommandParams{
+			MachineID: machine.id,
+			Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+		})
+	})
+	cmdEffs, _ := pumpSecurityEffects(t, e, phone, nowMs+50, cmdStep)
+	var fwd *corev1.RelayRpcEffect
+	for _, ef := range cmdEffs {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			fwd = r
+		}
+	}
+	if fwd == nil {
+		t.Fatalf("expected FORWARD RelayRpcEffect for %s", cmdReqID)
+	}
+	var fwdReq v1.ForwardRequest
+	if err := proto.Unmarshal(fwd.RequestBytes, &fwdReq); err != nil {
+		t.Fatal(err)
+	}
+	prep := e.inFlightCmds[cmdReqID]
+	unsupRaw := mustMarshal(&v1.CommandResult{
+		Outcome:         "rejected",
+		Reason:          "unsupported_command",
+		ErrorCode:       "unimplemented",
+		ErrorMessage:    "this daemon does not know the command; update remote-agent",
+		RequestKeyHash:  prep.RequestKeyHash,
+		PayloadHash:     prep.PayloadHash,
+		ResultAvailable: false,
+	})
+	unsupEnv := sealWireObj(t, machine, dom, s1, sec, nil, unsupRaw, devicesec.Result, machine.id, "", cmdReqID, 0)
+	_, unsupOut := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 60,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          fwd.OpId,
+				ResponseBytes: testrelay.MarshalForwardResp(fwdReq.AttemptId, "rejected", "unsupported_command", unsupEnv),
+			},
+		}}},
+	})
+	unsupEffs, settled := pumpSecurityEffects(t, e, phone, nowMs+60, unsupOut)
+	if len(settled) != 1 || settled[0].Category != outcome.Rejected || settled[0].ErrorCode != "unimplemented" || settled[0].ErrorReason.Kind != world.ReasonDaemonOutOfDate || settled[0].Frozen {
+		t.Fatalf("expected unsupported_command to settle as Rejected/ReasonDaemonOutOfDate without freezing, got %+v", settled)
+	}
+	for _, ef := range unsupEffs {
+		if r := ef.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			t.Fatal("unsupported_command must not trigger automatic retry")
+		}
+	}
+	if _, stillInFlight := e.inFlightCmds[cmdReqID]; stillInFlight {
+		t.Fatal("unsupported_command left command in-flight")
 	}
 }

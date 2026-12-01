@@ -400,7 +400,7 @@ func (c *Core) startConnCheckWork(ctx *sync.StepContext, job *connCheckMachineJo
 }
 
 func isProbeUnsupported(sc sync.SettledCommand) bool {
-	return sc.Category == outcome.Rejected && sc.Result != nil && sc.Result.Reason == "invalid_body"
+	return sc.Category == outcome.Rejected && sc.Result != nil && (sc.Result.Reason == "invalid_body" || sc.Result.Reason == "unsupported_command")
 }
 
 func (c *Core) onConnCheckCommandSettled(sc sync.SettledCommand, meta cmdMeta) []*corev1.Effect {

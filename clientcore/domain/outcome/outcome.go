@@ -48,7 +48,7 @@ func Classify(e Evidence) Category {
 		case Executed:
 			return Executed
 		case Rejected:
-			if !e.Admitted && (e.Reason == "invalid_envelope" || e.Reason == "invalid_body" || e.Reason == "invalid_scope" || e.Reason == "protocol_mismatch" || e.Reason == "member_removed") {
+			if e.Reason == "unsupported_command" || (!e.Admitted && (e.Reason == "invalid_envelope" || e.Reason == "invalid_body" || e.Reason == "invalid_scope" || e.Reason == "protocol_mismatch" || e.Reason == "member_removed")) {
 				return Rejected
 			}
 		case Conflict:

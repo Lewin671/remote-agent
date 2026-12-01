@@ -208,7 +208,10 @@ func (s *securitySession) acceptOptions() deviceauth.AcceptOptions {
 		}
 		kind := cmd.ProtoReflect().WhichOneof(cmd.ProtoReflect().Descriptor().Oneofs().ByName("kind"))
 		if kind == nil {
-			return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
+			if len(cmd.ProtoReflect().GetUnknown()) == 0 {
+				return deviceauth.RejectedEntry("invalid_body", devicesec.ErrInvalid)
+			}
+			return nil
 		}
 		body := cmd.ProtoReflect().Get(kind).Message()
 		session := body.Descriptor().Fields().ByName("session_id")
