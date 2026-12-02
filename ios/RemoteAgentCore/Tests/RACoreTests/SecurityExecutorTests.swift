@@ -133,6 +133,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         stalledExec.relayRpc(.with {
             $0.opID = 77
             $0.method = .getSecurityStates
+            $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
             $0.server = "https://\(stallHost)"
         })
         try await started.wait(timeoutMs: 5_000, label: "stalled security rpc start")
@@ -153,29 +154,13 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         exec.relayRpc(.with {
             $0.opID = 78
             $0.method = .getSecurityStates
+            $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
             $0.server = "https://example.com"
         })
         let rpcRes = try await mailbox.take().transport.relayRpcResult
         #expect(rpcRes.opID == 78)
-        #expect(rpcRes.connectCode == Int32(ConnectCode.deadlineExceeded.rawValue))
+        #expect(rpcRes.connectCode == 4)
         #expect(rpcRes.networkError)
-    }
-
-    @Test func parseConnectErrorBodyForwardsUnpaddedBase64Details() throws {
-        var detail = PBRelayErrorDetail()
-        detail.reason = .protocolMismatch
-        detail.serverRelayVersion = 17
-        let rawBytes = try detail.serializedData()
-        let unpadded = rawBytes.base64EncodedString().replacingOccurrences(of: "=", with: "")
-        let json = """
-        {"code":"failed_precondition","message":"relay version mismatch","details":[{"type":"remoteagent.v1.RelayErrorDetail","value":"\(unpadded)"},{"type":"ignored.bad","value":"!!!"}]}
-        """
-        let parsed = SecurityExecutor.parseConnectErrorBody(Data(json.utf8), fallbackCode: .unknown)
-        #expect(parsed.code == .failedPrecondition)
-        #expect(parsed.message == "relay version mismatch")
-        #expect(parsed.details.count == 1)
-        #expect(parsed.details[0].typeName == "remoteagent.v1.RelayErrorDetail")
-        #expect(parsed.details[0].value == rawBytes)
     }
 
     @Test func relayRpcRoundTripHeadersErrorDetailsCancelAndBootstrapToken() async throws {
@@ -238,6 +223,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         exec.relayRpc(.with {
             $0.opID = 11
             $0.method = .getChallenge
+            $0.path = "/remoteagent.v1.AuthService/GetChallenge"
             $0.authToken = "tok-abc"
             $0.attemptHeader = "att-7"
             $0.requestBytes = reqBody
@@ -256,27 +242,27 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         exec.relayRpc(.with {
             $0.opID = 12
             $0.method = .healthz
+            $0.path = "/healthz"
         })
         let healthRes = try await mailbox.take().transport.relayRpcResult
         #expect(healthRes.opID == 12)
         #expect(healthRes.connectCode == 0)
         #expect(healthRes.relayEpoch == "99")
 
-        // Connect error JSON + unpadded base64 details + relayEpoch passthrough.
+        // Raw HTTP 503 + Content-Type + error JSON body + relayEpoch passthrough to Core.
         exec.relayRpc(.with {
             $0.opID = 13
             $0.method = .forward
+            $0.path = "/remoteagent.v1.ClientService/Forward"
             $0.authToken = "tok-abc"
             $0.requestBytes = Data([1, 2])
         })
         let errRes = try await mailbox.take().transport.relayRpcResult
         #expect(errRes.opID == 13)
-        #expect(errRes.connectCode == Int32(ConnectCode.unavailable.rawValue))
-        #expect(errRes.diagnosticMessage == "offline")
+        #expect(errRes.httpStatus == 503)
+        #expect(errRes.contentType == "application/json")
+        #expect(errRes.rawErrorBody == errJson)
         #expect(errRes.relayEpoch == "77")
-        #expect(errRes.errorDetails.count == 1)
-        #expect(errRes.errorDetails[0].typeName == "remoteagent.v1.NotForwarded")
-        #expect(errRes.errorDetails[0].value == detailBytes)
 
         // Cancel effect aborts an in-flight stalled request without emitting RelayRpcResultEvent.
         let started = TestLatch()
@@ -299,6 +285,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         cancelExec.relayRpc(.with {
             $0.opID = 99
             $0.method = .listMachines
+            $0.path = "/remoteagent.v1.ClientService/ListMachines"
         })
         try await started.wait(timeoutMs: 5_000, label: "stalled relay rpc start")
         cancelExec.cancelRelayRpc(.with { $0.opID = 99 })

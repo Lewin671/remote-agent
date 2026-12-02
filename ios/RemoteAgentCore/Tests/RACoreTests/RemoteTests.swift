@@ -144,7 +144,7 @@ extension Remote {
         let reqBytes = try PBListRemoteSessionsRequest.with { $0.limit = 50 }.serializedData()
         let res = await SecurityExecutor.executeRelayRpcUnary(
             http: http,
-            method: .listRemoteSessions,
+            path: "/remoteagent.v1.ClientService/ListRemoteSessions",
             server: origin.server,
             authToken: tok,
             requestBytes: reqBytes,

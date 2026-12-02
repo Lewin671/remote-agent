@@ -85,13 +85,13 @@ private final class PingGate: @unchecked Sendable {
         ask.deviceID = "test"
         let res = await SecurityExecutor.executeRelayRpcUnary(
             http: HTTP(configuration: .default),
-            method: .getChallenge,
+            path: "/remoteagent.v1.AuthService/GetChallenge",
             server: "http://127.0.0.1:\(listener.port)",
             requestBytes: (try? ask.serializedData()) ?? Data(),
             allowPlainHttp: true,
             opID: 1
         )
-        #expect(res?.connectCode != 0)
+        #expect(res?.httpStatus == 307)
         #expect(requests.value == 1)
     }
 

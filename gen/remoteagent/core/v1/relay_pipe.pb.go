@@ -281,9 +281,9 @@ func (TerminalLifecycleState) EnumDescriptor() ([]byte, []int) {
 }
 
 // Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes
-// verbatim to the path for method (or GET /healthz for RELAY_RPC_METHOD_HEALTHZ)
-// and returns raw response bytes + Connect error metadata without parsing any
-// business protobuf payload.
+// verbatim to `path` (or GET /healthz when path == "/healthz") and returns raw
+// response/error bytes + HTTP status metadata without parsing business or
+// Connect error JSON payloads.
 type RelayRpcEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
@@ -293,6 +293,7 @@ type RelayRpcEffect struct {
 	TimeoutMs     int64                  `protobuf:"varint,5,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
 	AttemptHeader string                 `protobuf:"bytes,6,opt,name=attempt_header,json=attemptHeader,proto3" json:"attempt_header,omitempty"`
 	RequestBytes  []byte                 `protobuf:"bytes,7,opt,name=request_bytes,json=requestBytes,proto3" json:"request_bytes,omitempty"`
+	Path          string                 `protobuf:"bytes,8,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -376,6 +377,13 @@ func (x *RelayRpcEffect) GetRequestBytes() []byte {
 	return nil
 }
 
+func (x *RelayRpcEffect) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
 // Cancels an in-flight RelayRpcEffect with the given op_id.
 type RelayRpcCancelEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -421,7 +429,9 @@ func (x *RelayRpcCancelEffect) GetOpId() uint64 {
 	return 0
 }
 
-// Result of a RelayRpcEffect.
+// Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
+// http_status, content_type, and raw_error_body so clientcore performs unified
+// Connect JSON + HTTP-status + base64 ErrorDetail decoding.
 type RelayRpcResultEvent struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	OpId              uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
@@ -432,6 +442,9 @@ type RelayRpcResultEvent struct {
 	NetworkError      bool                   `protobuf:"varint,6,opt,name=network_error,json=networkError,proto3" json:"network_error,omitempty"`
 	UnresolvedHost    bool                   `protobuf:"varint,7,opt,name=unresolved_host,json=unresolvedHost,proto3" json:"unresolved_host,omitempty"`
 	DiagnosticMessage string                 `protobuf:"bytes,8,opt,name=diagnostic_message,json=diagnosticMessage,proto3" json:"diagnostic_message,omitempty"`
+	HttpStatus        int32                  `protobuf:"varint,9,opt,name=http_status,json=httpStatus,proto3" json:"http_status,omitempty"`
+	RawErrorBody      []byte                 `protobuf:"bytes,10,opt,name=raw_error_body,json=rawErrorBody,proto3" json:"raw_error_body,omitempty"`
+	ContentType       string                 `protobuf:"bytes,11,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -518,6 +531,27 @@ func (x *RelayRpcResultEvent) GetUnresolvedHost() bool {
 func (x *RelayRpcResultEvent) GetDiagnosticMessage() string {
 	if x != nil {
 		return x.DiagnosticMessage
+	}
+	return ""
+}
+
+func (x *RelayRpcResultEvent) GetHttpStatus() int32 {
+	if x != nil {
+		return x.HttpStatus
+	}
+	return 0
+}
+
+func (x *RelayRpcResultEvent) GetRawErrorBody() []byte {
+	if x != nil {
+		return x.RawErrorBody
+	}
+	return nil
+}
+
+func (x *RelayRpcResultEvent) GetContentType() string {
+	if x != nil {
+		return x.ContentType
 	}
 	return ""
 }
@@ -2072,7 +2106,7 @@ var File_remoteagent_core_v1_relay_pipe_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\n" +
-	"$remoteagent/core/v1/relay_pipe.proto\x12\x13remoteagent.core.v1\x1a\"remoteagent/core/v1/security.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\x1a\x1aremoteagent/v1/relay.proto\"\x84\x02\n" +
+	"$remoteagent/core/v1/relay_pipe.proto\x12\x13remoteagent.core.v1\x1a\"remoteagent/core/v1/security.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\x1a\x1aremoteagent/v1/relay.proto\"\x98\x02\n" +
 	"\x0eRelayRpcEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12;\n" +
 	"\x06method\x18\x02 \x01(\x0e2#.remoteagent.core.v1.RelayRpcMethodR\x06method\x12\x16\n" +
@@ -2082,9 +2116,10 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\n" +
 	"timeout_ms\x18\x05 \x01(\x03R\ttimeoutMs\x12%\n" +
 	"\x0eattempt_header\x18\x06 \x01(\tR\rattemptHeader\x12#\n" +
-	"\rrequest_bytes\x18\a \x01(\fR\frequestBytes\"+\n" +
+	"\rrequest_bytes\x18\a \x01(\fR\frequestBytes\x12\x12\n" +
+	"\x04path\x18\b \x01(\tR\x04path\"+\n" +
 	"\x14RelayRpcCancelEffect\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xe1\x02\n" +
+	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xcb\x03\n" +
 	"\x13RelayRpcResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12%\n" +
 	"\x0eresponse_bytes\x18\x02 \x01(\fR\rresponseBytes\x12!\n" +
@@ -2094,7 +2129,12 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\rerror_details\x18\x05 \x03(\v2(.remoteagent.core.v1.RpcErrorDetailBytesR\ferrorDetails\x12#\n" +
 	"\rnetwork_error\x18\x06 \x01(\bR\fnetworkError\x12'\n" +
 	"\x0funresolved_host\x18\a \x01(\bR\x0eunresolvedHost\x12-\n" +
-	"\x12diagnostic_message\x18\b \x01(\tR\x11diagnosticMessage\"V\n" +
+	"\x12diagnostic_message\x18\b \x01(\tR\x11diagnosticMessage\x12\x1f\n" +
+	"\vhttp_status\x18\t \x01(\x05R\n" +
+	"httpStatus\x12$\n" +
+	"\x0eraw_error_body\x18\n" +
+	" \x01(\fR\frawErrorBody\x12!\n" +
+	"\fcontent_type\x18\v \x01(\tR\vcontentType\"V\n" +
 	"\x13StreamRawFrameEvent\x12\x15\n" +
 	"\x06leg_id\x18\x01 \x01(\x04R\x05legId\x12(\n" +
 	"\x10raw_server_frame\x18\x02 \x01(\fR\x0erawServerFrame\"\x16\n" +

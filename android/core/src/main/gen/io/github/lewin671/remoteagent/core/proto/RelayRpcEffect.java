@@ -8,9 +8,9 @@ package io.github.lewin671.remoteagent.core.proto;
 /**
  * <pre>
  * Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes
- * verbatim to the path for method (or GET /healthz for RELAY_RPC_METHOD_HEALTHZ)
- * and returns raw response bytes + Connect error metadata without parsing any
- * business protobuf payload.
+ * verbatim to `path` (or GET /healthz when path == "/healthz") and returns raw
+ * response/error bytes + HTTP status metadata without parsing business or
+ * Connect error JSON payloads.
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.RelayRpcEffect}
@@ -26,6 +26,7 @@ public  final class RelayRpcEffect extends
     authToken_ = "";
     attemptHeader_ = "";
     requestBytes_ = com.google.protobuf.ByteString.EMPTY;
+    path_ = "";
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -292,6 +293,54 @@ public  final class RelayRpcEffect extends
     requestBytes_ = getDefaultInstance().getRequestBytes();
   }
 
+  public static final int PATH_FIELD_NUMBER = 8;
+  private java.lang.String path_;
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   * @return The path.
+   */
+  @java.lang.Override
+  public java.lang.String getPath() {
+    return path_;
+  }
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   * @return The bytes for path.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPathBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(path_);
+  }
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   * @param value The path to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPath(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    path_ = value;
+  }
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   */
+  private void clearPath() {
+
+    path_ = getDefaultInstance().getPath();
+  }
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   * @param value The bytes for path to set.
+   */
+  private void setPathBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    path_ = value.toStringUtf8();
+
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.RelayRpcEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -378,9 +427,9 @@ public  final class RelayRpcEffect extends
   /**
    * <pre>
    * Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes
-   * verbatim to the path for method (or GET /healthz for RELAY_RPC_METHOD_HEALTHZ)
-   * and returns raw response bytes + Connect error metadata without parsing any
-   * business protobuf payload.
+   * verbatim to `path` (or GET /healthz when path == "/healthz") and returns raw
+   * response/error bytes + HTTP status metadata without parsing business or
+   * Connect error JSON payloads.
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.RelayRpcEffect}
@@ -673,6 +722,55 @@ public  final class RelayRpcEffect extends
       return this;
     }
 
+    /**
+     * <code>string path = 8 [json_name = "path"];</code>
+     * @return The path.
+     */
+    @java.lang.Override
+    public java.lang.String getPath() {
+      return instance.getPath();
+    }
+    /**
+     * <code>string path = 8 [json_name = "path"];</code>
+     * @return The bytes for path.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPathBytes() {
+      return instance.getPathBytes();
+    }
+    /**
+     * <code>string path = 8 [json_name = "path"];</code>
+     * @param value The path to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPath(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setPath(value);
+      return this;
+    }
+    /**
+     * <code>string path = 8 [json_name = "path"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPath() {
+      copyOnWrite();
+      instance.clearPath();
+      return this;
+    }
+    /**
+     * <code>string path = 8 [json_name = "path"];</code>
+     * @param value The bytes for path to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPathBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPathBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.RelayRpcEffect)
   }
   @java.lang.Override
@@ -696,10 +794,11 @@ public  final class RelayRpcEffect extends
             "timeoutMs_",
             "attemptHeader_",
             "requestBytes_",
+            "path_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0003\u0002\f" +
-              "\u0003\u0208\u0004\u0208\u0005\u0002\u0006\u0208\u0007\n";
+              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\u0003\u0002\f\u0003\u0208" +
+              "\u0004\u0208\u0005\u0002\u0006\u0208\u0007\n\b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

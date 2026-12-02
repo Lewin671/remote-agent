@@ -2,49 +2,6 @@ import Foundation
 import RAProto
 import SwiftProtobuf
 
-/// ConnectRPC canonical status codes (numeric values match `connectrpc.com/connect`).
-public enum ConnectCode: Int, Sendable, Equatable {
-    case ok = 0
-    case canceled = 1
-    case unknown = 2
-    case invalidArgument = 3
-    case deadlineExceeded = 4
-    case notFound = 5
-    case alreadyExists = 6
-    case permissionDenied = 7
-    case resourceExhausted = 8
-    case failedPrecondition = 9
-    case aborted = 10
-    case outOfRange = 11
-    case unimplemented = 12
-    case internalError = 13
-    case unavailable = 14
-    case dataLoss = 15
-    case unauthenticated = 16
-
-    public var name: String {
-        switch self {
-        case .ok: "ok"
-        case .canceled: "canceled"
-        case .unknown: "unknown"
-        case .invalidArgument: "invalid_argument"
-        case .deadlineExceeded: "deadline_exceeded"
-        case .notFound: "not_found"
-        case .alreadyExists: "already_exists"
-        case .permissionDenied: "permission_denied"
-        case .resourceExhausted: "resource_exhausted"
-        case .failedPrecondition: "failed_precondition"
-        case .aborted: "aborted"
-        case .outOfRange: "out_of_range"
-        case .unimplemented: "unimplemented"
-        case .internalError: "internal"
-        case .unavailable: "unavailable"
-        case .dataLoss: "data_loss"
-        case .unauthenticated: "unauthenticated"
-        }
-    }
-}
-
 /// Executes host-side key generation/agreement/signing, v4 storage transactions, and universal
 /// unary Connect/HTTP byte-pipe RPC calls requested by Go `clientcore`.
 public final class SecurityExecutor: @unchecked Sendable {
@@ -226,7 +183,7 @@ public final class SecurityExecutor: @unchecked Sendable {
         let server = eff.server.isEmpty ? fallbackServer : eff.server
         return await Self.executeRelayRpcUnary(
             http: http,
-            method: eff.method,
+            path: eff.path,
             server: server,
             authToken: eff.authToken,
             timeoutMs: eff.timeoutMs,
@@ -240,7 +197,7 @@ public final class SecurityExecutor: @unchecked Sendable {
     /// Executes a single unary ConnectRPC/HTTP byte-pipe call. Returns `nil` when cancelled via Swift Task cancellation.
     public static func executeRelayRpcUnary(
         http: HTTP?,
-        method: PBRelayRpcMethod,
+        path: String,
         server: String,
         authToken: String = "",
         timeoutMs: Int64 = 0,
@@ -251,9 +208,9 @@ public final class SecurityExecutor: @unchecked Sendable {
     ) async -> PBRelayRpcResultEvent? {
         var out = PBRelayRpcResultEvent()
         out.opID = opID
-        guard let path = relayRpcPaths[method] else {
-            out.connectCode = 12 // unimplemented
-            out.diagnosticMessage = "unknown rpc method: \(method.rawValue)"
+        guard !path.isEmpty else {
+            out.connectCode = 3 // invalid_argument
+            out.diagnosticMessage = "missing relay rpc path"
             return out
         }
         guard let http else {
@@ -275,7 +232,7 @@ public final class SecurityExecutor: @unchecked Sendable {
                 return out
             }
             var req = URLRequest(url: url)
-            if method == .healthz {
+            if path == "/healthz" {
                 req.httpMethod = "GET"
                 req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
             } else {
@@ -290,9 +247,7 @@ public final class SecurityExecutor: @unchecked Sendable {
                     req.setValue(attemptHeader, forHTTPHeaderField: "Remote-Agent-Attempt")
                 }
             }
-            let effectiveTimeout: Int64 = timeoutMs > 0
-                ? timeoutMs
-                : (method == .getSecurityStates ? 5_000 : 15_000)
+            let effectiveTimeout: Int64 = timeoutMs > 0 ? timeoutMs : 15_000
             let finalReq = req
             let (data, response) = try await withTimeout(effectiveTimeout, sleep: realSleep) {
                 try await http.data(for: finalReq)
@@ -304,10 +259,11 @@ public final class SecurityExecutor: @unchecked Sendable {
                 out.responseBytes = data
                 return out
             }
-            let parsed = parseConnectErrorBody(data, fallbackCode: connectCodeFromHttpStatus(response.statusCode))
-            out.connectCode = Int32(parsed.code.rawValue)
-            out.diagnosticMessage = parsed.message
-            out.errorDetails = parsed.details
+            out.httpStatus = Int32(response.statusCode)
+            if let ct = response.value(forHTTPHeaderField: "Content-Type"), !ct.isEmpty {
+                out.contentType = ct
+            }
+            out.rawErrorBody = data
             return out
         } catch is CancellationError {
             return nil
@@ -369,103 +325,6 @@ public final class SecurityExecutor: @unchecked Sendable {
             }
             throw error
         }
-    }
-
-    static func connectCodeFromHttpStatus(_ status: Int) -> ConnectCode {
-        switch status {
-        case 400: .invalidArgument
-        case 401: .unauthenticated
-        case 403: .permissionDenied
-        case 404: .notFound
-        case 408, 504: .deadlineExceeded
-        case 409: .aborted
-        case 412: .failedPrecondition
-        case 429, 502, 503: .unavailable
-        case 500...599: .internalError
-        default: .unknown
-        }
-    }
-
-    private static let relayRpcPaths: [PBRelayRpcMethod: String] = [
-        .getSecurityStates: "/remoteagent.v1.ClientService/GetSecurityStates",
-        .putSecurityState: "/remoteagent.v1.ClientService/PutSecurityState",
-        .pinSecurityDomain: "/remoteagent.v1.ClientService/PinSecurityDomain",
-        .createPairing: "/remoteagent.v1.PairingService/CreatePairing",
-        .peekPairing: "/remoteagent.v1.PairingService/PeekPairing",
-        .joinPairing: "/remoteagent.v1.PairingService/JoinPairing",
-        .revealPairing: "/remoteagent.v1.PairingService/RevealPairing",
-        .approvePairing: "/remoteagent.v1.PairingService/ApprovePairing",
-        .getPairing: "/remoteagent.v1.PairingService/GetPairing",
-        .cancelPairing: "/remoteagent.v1.PairingService/CancelPairing",
-        .getRecoveryChallenge: "/remoteagent.v1.RecoveryService/GetRecoveryChallenge",
-        .getRecoveryContext: "/remoteagent.v1.RecoveryService/GetRecoveryContext",
-        .submitRecovery: "/remoteagent.v1.RecoveryService/SubmitRecovery",
-        .completeRecovery: "/remoteagent.v1.RecoveryService/CompleteRecovery",
-        .deleteMachineRecords: "/remoteagent.v1.ClientService/DeleteMachineRecords",
-        .deleteAccount: "/remoteagent.v1.ClientService/DeleteAccount",
-        .getChallenge: "/remoteagent.v1.AuthService/GetChallenge",
-        .login: "/remoteagent.v1.AuthService/Login",
-        .getSignupChallenge: "/remoteagent.v1.AuthService/GetSignupChallenge",
-        .registerDevice: "/remoteagent.v1.AuthService/RegisterDevice",
-        .putDeviceMeta: "/remoteagent.v1.ClientService/PutDeviceMeta",
-        .listDevices: "/remoteagent.v1.ClientService/ListDevices",
-        .listMachines: "/remoteagent.v1.ClientService/ListMachines",
-        .getAccountPrefs: "/remoteagent.v1.ClientService/GetAccountPrefs",
-        .putAccountPrefs: "/remoteagent.v1.ClientService/PutAccountPrefs",
-        .listRemoteSessions: "/remoteagent.v1.ClientService/ListRemoteSessions",
-        .getEvents: "/remoteagent.v1.ClientService/GetEvents",
-        .forward: "/remoteagent.v1.ClientService/Forward",
-        .getImage: "/remoteagent.v1.ClientService/GetImage",
-        .getPushKey: "/remoteagent.v1.ClientService/GetPushKey",
-        .setPushSubscription: "/remoteagent.v1.ClientService/SetPushSubscription",
-        .setPushTarget: "/remoteagent.v1.ClientService/SetPushTarget",
-        .healthz: "/healthz",
-    ]
-
-    private static let connectCodes: [String: ConnectCode] = [
-        "canceled": .canceled, "unknown": .unknown, "invalid_argument": .invalidArgument,
-        "deadline_exceeded": .deadlineExceeded, "not_found": .notFound, "already_exists": .alreadyExists,
-        "permission_denied": .permissionDenied, "resource_exhausted": .resourceExhausted,
-        "failed_precondition": .failedPrecondition, "aborted": .aborted, "out_of_range": .outOfRange,
-        "unimplemented": .unimplemented, "internal": .internalError, "unavailable": .unavailable,
-        "data_loss": .dataLoss, "unauthenticated": .unauthenticated,
-    ]
-
-    private static func decodeConnectDetailBase64(_ raw: String) -> Data? {
-        let cleaned = raw
-            .filter { !$0.isWhitespace }
-            .replacingOccurrences(of: "-", with: "+")
-            .replacingOccurrences(of: "_", with: "/")
-        guard !cleaned.isEmpty else { return nil }
-        let rem = cleaned.count % 4
-        let padded = rem == 0 ? cleaned : cleaned + String(repeating: "=", count: 4 - rem)
-        return Data(base64Encoded: padded)
-    }
-
-    static func parseConnectErrorBody(_ data: Data?, fallbackCode: ConnectCode) -> (code: ConnectCode, message: String, details: [PBRpcErrorDetailBytes]) {
-        let fallback = "HTTP error (\(fallbackCode.name))"
-        guard let data, !data.isEmpty,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else {
-            return (fallbackCode, fallback, [])
-        }
-        let codeStr = (json["code"] as? String)?.lowercased()
-        let mapped = codeStr.flatMap { connectCodes[$0] } ?? fallbackCode
-        let msg = (json["message"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? fallback
-        var details: [PBRpcErrorDetailBytes] = []
-        if let rawList = json["details"] as? [[String: Any]] {
-            for item in rawList {
-                guard let typeName = item["type"] as? String, !typeName.isEmpty,
-                      let rawVal = item["value"] as? String,
-                      let decoded = decodeConnectDetailBase64(rawVal), !decoded.isEmpty
-                else { continue }
-                details.append(PBRpcErrorDetailBytes.with {
-                    $0.typeName = typeName
-                    $0.value = decoded
-                })
-            }
-        }
-        return (mapped, msg, details)
     }
 }
 

@@ -48,9 +48,9 @@ enum RelayRpcMethod {
 }
 
 // Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes
-// verbatim to the path for method (or GET /healthz for RELAY_RPC_METHOD_HEALTHZ)
-// and returns raw response bytes + Connect error metadata without parsing any
-// business protobuf payload.
+// verbatim to `path` (or GET /healthz when path == "/healthz") and returns raw
+// response/error bytes + HTTP status metadata without parsing business or
+// Connect error JSON payloads.
 message RelayRpcEffect {
   uint64 op_id = 1;
   RelayRpcMethod method = 2;
@@ -59,6 +59,7 @@ message RelayRpcEffect {
   int64 timeout_ms = 5;
   string attempt_header = 6;
   bytes request_bytes = 7;
+  string path = 8;
 }
 
 // Cancels an in-flight RelayRpcEffect with the given op_id.
@@ -66,7 +67,9 @@ message RelayRpcCancelEffect {
   uint64 op_id = 1;
 }
 
-// Result of a RelayRpcEffect.
+// Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
+// http_status, content_type, and raw_error_body so clientcore performs unified
+// Connect JSON + HTTP-status + base64 ErrorDetail decoding.
 message RelayRpcResultEvent {
   uint64 op_id = 1;
   bytes response_bytes = 2;
@@ -76,6 +79,9 @@ message RelayRpcResultEvent {
   bool network_error = 6;
   bool unresolved_host = 7;
   string diagnostic_message = 8;
+  int32 http_status = 9;
+  bytes raw_error_body = 10;
+  string content_type = 11;
 }
 
 // Raw ServerFrame protobuf bytes received on /v1/stream; Core decodes Ready,

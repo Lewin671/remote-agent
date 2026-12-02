@@ -644,6 +644,7 @@ func (e *Engine) HandleStorageResult(nowMs int64, ev *corev1.SecurityStorageResu
 // HandleRelayRpcResult dispatches unified RelayRpcResultEvent completions belonging to security tasks.
 func (e *Engine) HandleRelayRpcResult(nowMs int64, ev *corev1.RelayRpcResultEvent) []*corev1.Effect {
 	e.touchNow(nowMs)
+	ev = NormalizeRelayRpcResult(ev)
 	if ev == nil {
 		return nil
 	}

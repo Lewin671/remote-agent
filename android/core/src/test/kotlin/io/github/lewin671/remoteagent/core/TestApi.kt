@@ -40,8 +40,7 @@ internal class TestApi(
         rpcHttp.newCall(req).execute().use { res ->
             val body = res.body?.bytes() ?: ByteArray(0)
             if (!res.isSuccessful) {
-                val parsed = parseRelayRpcError(0L, res.code, body, causeMsg = res.message)
-                throw TestRpcException(parsed.connectCode, parsed.diagnosticMessage)
+                throw TestRpcException(res.code, "HTTP ${res.code}: ${body.decodeToString()}")
             }
             parse(body)
         }

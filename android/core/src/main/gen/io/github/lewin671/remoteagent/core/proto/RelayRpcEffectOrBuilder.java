@@ -74,4 +74,16 @@ public interface RelayRpcEffectOrBuilder extends
    * @return The requestBytes.
    */
   com.google.protobuf.ByteString getRequestBytes();
+
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   * @return The path.
+   */
+  java.lang.String getPath();
+  /**
+   * <code>string path = 8 [json_name = "path"];</code>
+   * @return The bytes for path.
+   */
+  com.google.protobuf.ByteString
+      getPathBytes();
 }

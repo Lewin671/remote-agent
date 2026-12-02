@@ -220,7 +220,7 @@ describe("WebSecurityExecutor", () => {
     expect(batch2.value.results[1].ok).toBe(false);
   });
 
-  it("forwards Connect JSON error details (unpadded base64) in relayRpcResult", async () => {
+  it("forwards raw HTTP error status, content-type, and error body in relayRpcResult", async () => {
     const detailBytes = toBinary(
       RelayErrorDetailSchema,
       create(RelayErrorDetailSchema, { reason: RelayErrorReason.PROTOCOL_MISMATCH, serverRelayVersion: 17 }),
@@ -228,6 +228,14 @@ describe("WebSecurityExecutor", () => {
     let bin = "";
     for (const b of detailBytes) bin += String.fromCharCode(b);
     const unpadded = btoa(bin).replace(/=+$/, "");
+    const rawBody = JSON.stringify({
+      code: "failed_precondition",
+      message: "relay protocol mismatch",
+      details: [
+        { type: "remoteagent.v1.RelayErrorDetail", value: unpadded },
+        { type: "ignored.bad", value: "!!!" },
+      ],
+    });
 
     const emitted: CoreEvent[] = [];
     const exec = new WebSecurityExecutor({
@@ -235,34 +243,27 @@ describe("WebSecurityExecutor", () => {
       xPrivate: () => undefined,
       emit: (ev) => emitted.push(ev),
       fetch: async () =>
-        new Response(
-          JSON.stringify({
-            code: "failed_precondition",
-            message: "relay protocol mismatch",
-            details: [
-              { type: "remoteagent.v1.RelayErrorDetail", value: unpadded },
-              { type: "ignored.bad", value: "!!!" },
-            ],
-          }),
-          { status: 412, headers: { "Content-Type": "application/json" } },
-        ),
+        new Response(rawBody, {
+          status: 412,
+          headers: { "Content-Type": "application/json", "Remote-Agent-Relay-Epoch": "ep-1" },
+        }),
     });
 
     await exec.relayRpc(
       create(RelayRpcEffectSchema, {
         opId: 99n,
         method: RelayRpcMethod.LOGIN,
+        path: "/remoteagent.v1.AuthService/Login",
         server: "https://example.com",
       }),
     );
 
     const resEv = await waitForEvent(emitted, (e) => e.case === "relayRpcResult" && e.value.opId === 99n);
     if (resEv.case !== "relayRpcResult") throw new Error("unexpected event");
-    expect(resEv.value.connectCode).toBe(9);
-    expect(resEv.value.diagnosticMessage).toBe("relay protocol mismatch");
-    expect(resEv.value.errorDetails).toHaveLength(1);
-    expect(resEv.value.errorDetails[0].typeName).toBe("remoteagent.v1.RelayErrorDetail");
-    expect(new Uint8Array(resEv.value.errorDetails[0].value)).toEqual(detailBytes);
+    expect(resEv.value.httpStatus).toBe(412);
+    expect(resEv.value.contentType).toBe("application/json");
+    expect(resEv.value.relayEpoch).toBe("ep-1");
+    expect(new TextDecoder().decode(resEv.value.rawErrorBody)).toBe(rawBody);
   });
 });
 

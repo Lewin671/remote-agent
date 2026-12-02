@@ -37,11 +37,7 @@ struct TestApi: Sendable {
         req.httpBody = try request.serializedData()
         let (data, response) = try await http.data(for: req)
         guard (200..<300).contains(response.statusCode) else {
-            let parsed = SecurityExecutor.parseConnectErrorBody(
-                data,
-                fallbackCode: SecurityExecutor.connectCodeFromHttpStatus(response.statusCode)
-            )
-            throw TestFailure("RPC \(path) failed (\(parsed.code.name)): \(parsed.message)")
+            throw TestFailure("RPC \(path) failed (HTTP \(response.statusCode)): \(String(decoding: data, as: UTF8.self))")
         }
         return try Resp(serializedBytes: data)
     }

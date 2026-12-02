@@ -7,7 +7,9 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Result of a RelayRpcEffect.
+ * Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
+ * http_status, content_type, and raw_error_body so clientcore performs unified
+ * Connect JSON + HTTP-status + base64 ErrorDetail decoding.
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.RelayRpcResultEvent}
@@ -23,6 +25,8 @@ public  final class RelayRpcResultEvent extends
     relayEpoch_ = "";
     errorDetails_ = emptyProtobufList();
     diagnosticMessage_ = "";
+    rawErrorBody_ = com.google.protobuf.ByteString.EMPTY;
+    contentType_ = "";
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -348,6 +352,107 @@ public  final class RelayRpcResultEvent extends
 
   }
 
+  public static final int HTTP_STATUS_FIELD_NUMBER = 9;
+  private int httpStatus_;
+  /**
+   * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+   * @return The httpStatus.
+   */
+  @java.lang.Override
+  public int getHttpStatus() {
+    return httpStatus_;
+  }
+  /**
+   * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+   * @param value The httpStatus to set.
+   */
+  private void setHttpStatus(int value) {
+    
+    httpStatus_ = value;
+  }
+  /**
+   * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+   */
+  private void clearHttpStatus() {
+
+    httpStatus_ = 0;
+  }
+
+  public static final int RAW_ERROR_BODY_FIELD_NUMBER = 10;
+  private com.google.protobuf.ByteString rawErrorBody_;
+  /**
+   * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+   * @return The rawErrorBody.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getRawErrorBody() {
+    return rawErrorBody_;
+  }
+  /**
+   * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+   * @param value The rawErrorBody to set.
+   */
+  private void setRawErrorBody(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    rawErrorBody_ = value;
+  }
+  /**
+   * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+   */
+  private void clearRawErrorBody() {
+
+    rawErrorBody_ = getDefaultInstance().getRawErrorBody();
+  }
+
+  public static final int CONTENT_TYPE_FIELD_NUMBER = 11;
+  private java.lang.String contentType_;
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   * @return The contentType.
+   */
+  @java.lang.Override
+  public java.lang.String getContentType() {
+    return contentType_;
+  }
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   * @return The bytes for contentType.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getContentTypeBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(contentType_);
+  }
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   * @param value The contentType to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setContentType(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    contentType_ = value;
+  }
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   */
+  private void clearContentType() {
+
+    contentType_ = getDefaultInstance().getContentType();
+  }
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   * @param value The bytes for contentType to set.
+   */
+  private void setContentTypeBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    contentType_ = value.toStringUtf8();
+
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -433,7 +538,9 @@ public  final class RelayRpcResultEvent extends
 
   /**
    * <pre>
-   * Result of a RelayRpcEffect.
+   * Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
+   * http_status, content_type, and raw_error_body so clientcore performs unified
+   * Connect JSON + HTTP-status + base64 ErrorDetail decoding.
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.RelayRpcResultEvent}
@@ -789,6 +896,111 @@ public  final class RelayRpcResultEvent extends
       return this;
     }
 
+    /**
+     * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+     * @return The httpStatus.
+     */
+    @java.lang.Override
+    public int getHttpStatus() {
+      return instance.getHttpStatus();
+    }
+    /**
+     * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+     * @param value The httpStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHttpStatus(int value) {
+      copyOnWrite();
+      instance.setHttpStatus(value);
+      return this;
+    }
+    /**
+     * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHttpStatus() {
+      copyOnWrite();
+      instance.clearHttpStatus();
+      return this;
+    }
+
+    /**
+     * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+     * @return The rawErrorBody.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getRawErrorBody() {
+      return instance.getRawErrorBody();
+    }
+    /**
+     * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+     * @param value The rawErrorBody to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRawErrorBody(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setRawErrorBody(value);
+      return this;
+    }
+    /**
+     * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRawErrorBody() {
+      copyOnWrite();
+      instance.clearRawErrorBody();
+      return this;
+    }
+
+    /**
+     * <code>string content_type = 11 [json_name = "contentType"];</code>
+     * @return The contentType.
+     */
+    @java.lang.Override
+    public java.lang.String getContentType() {
+      return instance.getContentType();
+    }
+    /**
+     * <code>string content_type = 11 [json_name = "contentType"];</code>
+     * @return The bytes for contentType.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getContentTypeBytes() {
+      return instance.getContentTypeBytes();
+    }
+    /**
+     * <code>string content_type = 11 [json_name = "contentType"];</code>
+     * @param value The contentType to set.
+     * @return This builder for chaining.
+     */
+    public Builder setContentType(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setContentType(value);
+      return this;
+    }
+    /**
+     * <code>string content_type = 11 [json_name = "contentType"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearContentType() {
+      copyOnWrite();
+      instance.clearContentType();
+      return this;
+    }
+    /**
+     * <code>string content_type = 11 [json_name = "contentType"];</code>
+     * @param value The bytes for contentType to set.
+     * @return This builder for chaining.
+     */
+    public Builder setContentTypeBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setContentTypeBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.RelayRpcResultEvent)
   }
   @java.lang.Override
@@ -814,10 +1026,14 @@ public  final class RelayRpcResultEvent extends
             "networkError_",
             "unresolvedHost_",
             "diagnosticMessage_",
+            "httpStatus_",
+            "rawErrorBody_",
+            "contentType_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0001\u0000\u0001\u0003\u0002\n\u0003\u0004" +
-              "\u0004\u0208\u0005\u001b\u0006\u0007\u0007\u0007\b\u0208";
+              "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0001\u0000\u0001\u0003\u0002\n" +
+              "\u0003\u0004\u0004\u0208\u0005\u001b\u0006\u0007\u0007\u0007\b\u0208\t\u0004\n\n" +
+              "\u000b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

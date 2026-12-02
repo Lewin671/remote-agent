@@ -369,6 +369,7 @@ func (e *Engine) waitRPCTimeout(method corev1.RelayRpcMethod, server, token stri
 		RelayRpc: &corev1.RelayRpcEffect{
 			OpId:         opID,
 			Method:       method,
+			Path:         RelayRpcPath(method),
 			Server:       server,
 			AuthToken:    token,
 			TimeoutMs:    timeoutMs,

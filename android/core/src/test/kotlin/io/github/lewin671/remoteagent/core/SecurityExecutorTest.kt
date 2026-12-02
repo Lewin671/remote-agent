@@ -139,31 +139,41 @@ class SecurityExecutorTest {
     }
 
     @Test
-    fun parseRpcErrorForwardsUnpaddedBase64ConnectErrorDetails() {
+    fun executeRelayRpcUnaryForwardsRawHttpErrorMetadata() = kotlinx.coroutines.runBlocking {
         val detail = RelayErrorDetail.newBuilder()
             .setReason(RelayErrorReason.RELAY_ERROR_REASON_PROTOCOL_MISMATCH)
             .setServerRelayVersion(17)
             .build()
-        val rawBytes = detail.toByteArray()
-        val unpadded = Base64.getEncoder().withoutPadding().encodeToString(rawBytes)
-        val body = """{"code":"failed_precondition","message":"relay version mismatch","details":[{"type":"remoteagent.v1.RelayErrorDetail","value":"$unpadded"},{"type":"ignored.bad","value":"!!!"}]}"""
+        val unpadded = Base64.getEncoder().withoutPadding().encodeToString(detail.toByteArray())
+        val body = """{"code":"failed_precondition","message":"relay version mismatch","details":[{"type":"remoteagent.v1.RelayErrorDetail","value":"$unpadded"}]}"""
+        val bodyBytes = body.toByteArray()
 
-        val ev = parseRelayRpcError(opId = 42L, httpCode = 412, bodyBytes = body.toByteArray())
-        assertEquals(42L, ev.opId)
-        assertEquals(9, ev.connectCode)
-        assertEquals("relay version mismatch", ev.diagnosticMessage)
-        assertEquals(1, ev.errorDetailsCount)
-        assertEquals("remoteagent.v1.RelayErrorDetail", ev.getErrorDetails(0).typeName)
-        assertArrayEquals(rawBytes, ev.getErrorDetails(0).value.toByteArray())
-
-        // Non-primitive JSON fields (objects/arrays/numbers) must not throw and valid entries still pass through.
-        val malformed = """{"code":{"nested":1},"message":["bad"],"details":["not-an-object",{"type":{},"value":[]},{"type":123,"value":true},{"type":"remoteagent.v1.RelayErrorDetail","value":"$unpadded"}]}"""
-        val evMalformed = parseRelayRpcError(opId = 43L, httpCode = 412, bodyBytes = malformed.toByteArray())
-        assertEquals(43L, evMalformed.opId)
-        assertEquals(9, evMalformed.connectCode)
-        assertEquals("HTTP 412", evMalformed.diagnosticMessage)
-        assertEquals(1, evMalformed.errorDetailsCount)
-        assertEquals("remoteagent.v1.RelayErrorDetail", evMalformed.getErrorDetails(0).typeName)
-        assertArrayEquals(rawBytes, evMalformed.getErrorDetails(0).value.toByteArray())
+        java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress()).use { server ->
+            server.soTimeout = 3000
+            val served = java.util.concurrent.CompletableFuture.runAsync {
+                server.accept().use { sock ->
+                    val reader = sock.getInputStream().bufferedReader()
+                    while (!reader.readLine().isNullOrEmpty()) { }
+                    val resp = "HTTP/1.1 412 Precondition Failed\r\n" +
+                        "Content-Type: application/json\r\n" +
+                        "Remote-Agent-Relay-Epoch: ep-42\r\n" +
+                        "Content-Length: ${bodyBytes.size}\r\n" +
+                        "Connection: close\r\n\r\n"
+                    sock.getOutputStream().write(resp.toByteArray() + bodyBytes)
+                }
+            }
+            val ev = executeRelayRpcUnary(
+                http = okhttp3.OkHttpClient(),
+                path = "/remoteagent.v1.AuthService/Login",
+                server = "http://127.0.0.1:${server.localPort}",
+                opId = 42L,
+            )
+            served.get(5, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(42L, ev.opId)
+            assertEquals(412, ev.httpStatus)
+            assertEquals("application/json", ev.contentType)
+            assertEquals("ep-42", ev.relayEpoch)
+            assertArrayEquals(bodyBytes, ev.rawErrorBody.toByteArray())
+        }
     }
 }

@@ -207,6 +207,7 @@ func (e *Engine) emitRelayRpc(
 		RelayRpc: &corev1.RelayRpcEffect{
 			OpId:          opID,
 			Method:        method,
+			Path:          security.RelayRpcPath(method),
 			Server:        e.relayServer(),
 			AuthToken:     token,
 			TimeoutMs:     timeoutMs,
@@ -797,6 +798,7 @@ func (e *Engine) clearAuthTokenViaPipe(ctx *StepContext) {
 }
 
 func (e *Engine) handleRelayRpcResult(ctx *StepContext, ev *corev1.RelayRpcResultEvent) {
+	ev = security.NormalizeRelayRpcResult(ev)
 	if ev == nil {
 		return
 	}

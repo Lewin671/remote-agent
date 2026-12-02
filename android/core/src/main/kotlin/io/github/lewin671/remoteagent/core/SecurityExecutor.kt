@@ -6,9 +6,7 @@ import io.github.lewin671.remoteagent.core.proto.EffectBatch
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.proto.RelayRpcCancelEffect
 import io.github.lewin671.remoteagent.core.proto.RelayRpcEffect
-import io.github.lewin671.remoteagent.core.proto.RelayRpcMethod
 import io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent
-import io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes
 import io.github.lewin671.remoteagent.core.proto.SecurityEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityKeyAgreeEffect
@@ -38,11 +36,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import okhttp3.Authenticator
 import okhttp3.Call
 import okhttp3.Callback
@@ -54,7 +47,6 @@ import okhttp3.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -62,128 +54,7 @@ import kotlin.coroutines.resume
 
 private val PROTO_MEDIA_TYPE = "application/proto".toMediaType()
 
-private val RELAY_RPC_PATHS: Map<RelayRpcMethod, String> = mapOf(
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_SECURITY_STATES to "/remoteagent.v1.ClientService/GetSecurityStates",
-    RelayRpcMethod.RELAY_RPC_METHOD_PUT_SECURITY_STATE to "/remoteagent.v1.ClientService/PutSecurityState",
-    RelayRpcMethod.RELAY_RPC_METHOD_PIN_SECURITY_DOMAIN to "/remoteagent.v1.ClientService/PinSecurityDomain",
-    RelayRpcMethod.RELAY_RPC_METHOD_CREATE_PAIRING to "/remoteagent.v1.PairingService/CreatePairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_PEEK_PAIRING to "/remoteagent.v1.PairingService/PeekPairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_JOIN_PAIRING to "/remoteagent.v1.PairingService/JoinPairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_REVEAL_PAIRING to "/remoteagent.v1.PairingService/RevealPairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_APPROVE_PAIRING to "/remoteagent.v1.PairingService/ApprovePairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_PAIRING to "/remoteagent.v1.PairingService/GetPairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_CANCEL_PAIRING to "/remoteagent.v1.PairingService/CancelPairing",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_RECOVERY_CHALLENGE to "/remoteagent.v1.RecoveryService/GetRecoveryChallenge",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_RECOVERY_CONTEXT to "/remoteagent.v1.RecoveryService/GetRecoveryContext",
-    RelayRpcMethod.RELAY_RPC_METHOD_SUBMIT_RECOVERY to "/remoteagent.v1.RecoveryService/SubmitRecovery",
-    RelayRpcMethod.RELAY_RPC_METHOD_COMPLETE_RECOVERY to "/remoteagent.v1.RecoveryService/CompleteRecovery",
-    RelayRpcMethod.RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS to "/remoteagent.v1.ClientService/DeleteMachineRecords",
-    RelayRpcMethod.RELAY_RPC_METHOD_DELETE_ACCOUNT to "/remoteagent.v1.ClientService/DeleteAccount",
-    RelayRpcMethod.RELAY_RPC_METHOD_PUT_DEVICE_META to "/remoteagent.v1.ClientService/PutDeviceMeta",
-    RelayRpcMethod.RELAY_RPC_METHOD_LIST_DEVICES to "/remoteagent.v1.ClientService/ListDevices",
-    RelayRpcMethod.RELAY_RPC_METHOD_LIST_MACHINES to "/remoteagent.v1.ClientService/ListMachines",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_ACCOUNT_PREFS to "/remoteagent.v1.ClientService/GetAccountPrefs",
-    RelayRpcMethod.RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS to "/remoteagent.v1.ClientService/PutAccountPrefs",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_CHALLENGE to "/remoteagent.v1.AuthService/GetChallenge",
-    RelayRpcMethod.RELAY_RPC_METHOD_LOGIN to "/remoteagent.v1.AuthService/Login",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_SIGNUP_CHALLENGE to "/remoteagent.v1.AuthService/GetSignupChallenge",
-    RelayRpcMethod.RELAY_RPC_METHOD_REGISTER_DEVICE to "/remoteagent.v1.AuthService/RegisterDevice",
-    RelayRpcMethod.RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS to "/remoteagent.v1.ClientService/ListRemoteSessions",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_EVENTS to "/remoteagent.v1.ClientService/GetEvents",
-    RelayRpcMethod.RELAY_RPC_METHOD_FORWARD to "/remoteagent.v1.ClientService/Forward",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_IMAGE to "/remoteagent.v1.ClientService/GetImage",
-    RelayRpcMethod.RELAY_RPC_METHOD_GET_PUSH_KEY to "/remoteagent.v1.ClientService/GetPushKey",
-    RelayRpcMethod.RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION to "/remoteagent.v1.ClientService/SetPushSubscription",
-    RelayRpcMethod.RELAY_RPC_METHOD_SET_PUSH_TARGET to "/remoteagent.v1.ClientService/SetPushTarget",
-    RelayRpcMethod.RELAY_RPC_METHOD_HEALTHZ to "/healthz",
-)
-
-private val CONNECT_CODE_MAP: Map<String, Int> = mapOf(
-    "canceled" to 1,
-    "unknown" to 2,
-    "invalid_argument" to 3,
-    "deadline_exceeded" to 4,
-    "not_found" to 5,
-    "already_exists" to 6,
-    "permission_denied" to 7,
-    "resource_exhausted" to 8,
-    "failed_precondition" to 9,
-    "aborted" to 10,
-    "out_of_range" to 11,
-    "unimplemented" to 12,
-    "internal" to 13,
-    "unavailable" to 14,
-    "data_loss" to 15,
-    "unauthenticated" to 16,
-)
-
-private fun connectCodeFromHttpStatus(status: Int): Int = when (status) {
-    400 -> 3
-    401 -> 16
-    403 -> 7
-    404 -> 5
-    408, 504 -> 4
-    409 -> 10
-    412 -> 9
-    429, 502, 503 -> 14
-    in 500..599 -> 13
-    else -> 2
-}
-
 private fun errorMessage(t: Throwable): String = t.message?.takeIf { it.isNotEmpty() } ?: t.javaClass.simpleName
-
-private data class ParsedRpcError(
-    val code: Int,
-    val message: String,
-    val details: List<RpcErrorDetailBytes>,
-)
-
-private fun parseConnectErrorBody(
-    httpCode: Int,
-    bodyBytes: ByteArray,
-    causeMsg: String? = null,
-): ParsedRpcError {
-    var code = connectCodeFromHttpStatus(httpCode)
-    var msg = causeMsg?.takeIf { it.isNotEmpty() } ?: "HTTP $httpCode"
-    val details = mutableListOf<RpcErrorDetailBytes>()
-    val text = runCatching { bodyBytes.decodeToString() }.getOrNull()
-    val parsed = if (!text.isNullOrBlank()) runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull() else null
-    if (parsed != null) {
-        (parsed["code"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.let { CONNECT_CODE_MAP[it]?.let { c -> code = c } }
-        (parsed["message"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { msg = it }
-        val rawDetails = parsed["details"] as? JsonArray
-        if (rawDetails != null) {
-            for (elem in rawDetails) {
-                val obj = elem as? JsonObject ?: continue
-                val typeName = (obj["type"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotEmpty() } ?: continue
-                val b64 = (obj["value"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.replace(Regex("\\s+"), "")?.takeIf { it.isNotEmpty() } ?: continue
-                val decoded = runCatching { Base64.getDecoder().decode(b64) }.getOrNull() ?: continue
-                if (decoded.isNotEmpty()) {
-                    details += RpcErrorDetailBytes.newBuilder()
-                        .setTypeName(typeName)
-                        .setValue(ByteString.copyFrom(decoded))
-                        .build()
-                }
-            }
-        }
-    }
-    return ParsedRpcError(code, msg, details)
-}
-
-internal fun parseRelayRpcError(
-    opId: Long,
-    httpCode: Int,
-    bodyBytes: ByteArray,
-    causeMsg: String? = null,
-): RelayRpcResultEvent {
-    val parsed = parseConnectErrorBody(httpCode, bodyBytes, causeMsg)
-    return RelayRpcResultEvent.newBuilder()
-        .setOpId(opId)
-        .setConnectCode(parsed.code)
-        .setDiagnosticMessage(parsed.message)
-        .apply { if (parsed.details.isNotEmpty()) addAllErrorDetails(parsed.details) }
-        .build()
-}
 
 /**
  * Executes all host-side security and universal relay byte-pipe effects emitted by Go `clientcore`:
@@ -334,7 +205,7 @@ class SecurityExecutor(
             val res = try {
                 executeRelayUnary(
                     opId = opId,
-                    method = eff.method,
+                    path = eff.path,
                     server = eff.server,
                     authToken = eff.authToken,
                     timeoutMs = eff.timeoutMs,
@@ -343,7 +214,7 @@ class SecurityExecutor(
                 )
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                relayErr(opId, 2, errorMessage(t))
+                relayRpcErr(opId, 2, errorMessage(t))
             }
             emitIfOpen { setTransport(TransportEvent.newBuilder().setRelayRpcResult(res)) }
         }
@@ -355,22 +226,9 @@ class SecurityExecutor(
         activeRelayJobs.remove(eff.opId)?.cancel()
     }
 
-    private fun relayOk(opId: Long, bodyBytes: ByteArray, relayEpoch: String): RelayRpcResultEvent =
-        relayRpcOk(opId, bodyBytes, relayEpoch)
-
-    private fun relayErr(
-        opId: Long,
-        code: Int,
-        msg: String,
-        relayEpoch: String = "",
-        networkError: Boolean = false,
-        unresolvedHost: Boolean = false,
-        errorDetails: List<RpcErrorDetailBytes> = emptyList(),
-    ): RelayRpcResultEvent = relayRpcErr(opId, code, msg, relayEpoch, networkError, unresolvedHost, errorDetails)
-
     internal suspend fun executeRelayUnary(
         opId: Long,
-        method: RelayRpcMethod,
+        path: String,
         server: String,
         authToken: String = "",
         timeoutMs: Long = 0L,
@@ -378,7 +236,7 @@ class SecurityExecutor(
         requestBytes: ByteArray = ByteArray(0),
     ): RelayRpcResultEvent = executeRelayRpcUnary(
         http = rpcHttp,
-        method = method,
+        path = path,
         server = server.ifEmpty { defaultServer },
         authToken = authToken,
         timeoutMs = timeoutMs,
@@ -404,7 +262,6 @@ private fun relayRpcErr(
     relayEpoch: String = "",
     networkError: Boolean = false,
     unresolvedHost: Boolean = false,
-    errorDetails: List<RpcErrorDetailBytes> = emptyList(),
 ): RelayRpcResultEvent =
     RelayRpcResultEvent.newBuilder()
         .setOpId(opId)
@@ -414,14 +271,13 @@ private fun relayRpcErr(
             if (relayEpoch.isNotEmpty()) setRelayEpoch(relayEpoch)
             if (networkError) setNetworkError(true)
             if (unresolvedHost) setUnresolvedHost(true)
-            if (errorDetails.isNotEmpty()) addAllErrorDetails(errorDetails)
         }
         .build()
 
-/** Executes a single unary relay HTTP+protobuf call reusing [SecurityExecutor]'s path table and redirect/auth hardening. */
+/** Executes a single unary relay HTTP+protobuf call and returns raw response/error bytes to Core. */
 suspend fun executeRelayRpcUnary(
     http: OkHttpClient,
-    method: RelayRpcMethod,
+    path: String,
     server: String,
     authToken: String = "",
     timeoutMs: Long = 15_000L,
@@ -431,13 +287,14 @@ suspend fun executeRelayRpcUnary(
     opId: Long = 0L,
     preconfiguredHttp: Boolean = false,
 ): RelayRpcResultEvent {
-    val path = RELAY_RPC_PATHS[method]
-        ?: return relayRpcErr(opId, 12, "unknown rpc method: ${method.number}")
+    if (path.isEmpty()) {
+        return relayRpcErr(opId, 3, "missing relay rpc path")
+    }
     if (server.isEmpty()) {
         return relayRpcErr(opId, 3, "missing relay server")
     }
     val url = Secret.checkServer(server, allowPlainHttp = allowPlainHttp).trimEnd('/') + path
-    val isHealthz = method == RelayRpcMethod.RELAY_RPC_METHOD_HEALTHZ
+    val isHealthz = path == "/healthz"
     val reqBuilder = Request.Builder().url(url)
     if (isHealthz) {
         reqBuilder.header("Cache-Control", "no-store").get()
@@ -494,8 +351,13 @@ suspend fun executeRelayRpcUnary(
                     if (res.isSuccessful) {
                         relayRpcOk(opId, bodyBytes, epoch)
                     } else {
-                        val parsed = parseConnectErrorBody(res.code, bodyBytes, causeMsg = res.message)
-                        relayRpcErr(opId, parsed.code, parsed.message, relayEpoch = epoch, errorDetails = parsed.details)
+                        RelayRpcResultEvent.newBuilder()
+                            .setOpId(opId)
+                            .setHttpStatus(res.code)
+                            .setContentType(res.header("Content-Type").orEmpty())
+                            .setRawErrorBody(ByteString.copyFrom(bodyBytes))
+                            .apply { if (epoch.isNotEmpty()) setRelayEpoch(epoch) }
+                            .build()
                     }
                 }
                 if (cont.isActive) cont.resume(result)

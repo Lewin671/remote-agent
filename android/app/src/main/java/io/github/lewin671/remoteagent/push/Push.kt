@@ -23,7 +23,6 @@ import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.executeRelayRpcUnary
-import io.github.lewin671.remoteagent.core.proto.RelayRpcMethod
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.proto.PushType
 import io.github.lewin671.remoteagent.proto.SetPushTargetRequest
@@ -79,7 +78,7 @@ object Push {
                 val body = SetPushTargetRequest.newBuilder().setType(PushType.PUSH_TYPE_FCM).build().toByteArray()
                 executeRelayRpcUnary(
                     http = http,
-                    method = RelayRpcMethod.RELAY_RPC_METHOD_SET_PUSH_TARGET,
+                    path = "/remoteagent.v1.ClientService/SetPushTarget",
                     server = server,
                     authToken = token,
                     timeoutMs = 5_000L,

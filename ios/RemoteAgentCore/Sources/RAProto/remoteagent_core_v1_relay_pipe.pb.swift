@@ -283,9 +283,9 @@ public enum PBTerminalLifecycleState: SwiftProtobuf.Enum, Swift.CaseIterable {
 }
 
 /// Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes
-/// verbatim to the path for method (or GET /healthz for RELAY_RPC_METHOD_HEALTHZ)
-/// and returns raw response bytes + Connect error metadata without parsing any
-/// business protobuf payload.
+/// verbatim to `path` (or GET /healthz when path == "/healthz") and returns raw
+/// response/error bytes + HTTP status metadata without parsing business or
+/// Connect error JSON payloads.
 public struct PBRelayRpcEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -305,6 +305,8 @@ public struct PBRelayRpcEffect: Sendable {
 
   public var requestBytes: Data = Data()
 
+  public var path: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -323,7 +325,9 @@ public struct PBRelayRpcCancelEffect: Sendable {
   public init() {}
 }
 
-/// Result of a RelayRpcEffect.
+/// Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
+/// http_status, content_type, and raw_error_body so clientcore performs unified
+/// Connect JSON + HTTP-status + base64 ErrorDetail decoding.
 public struct PBRelayRpcResultEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -344,6 +348,12 @@ public struct PBRelayRpcResultEvent: Sendable {
   public var unresolvedHost: Bool = false
 
   public var diagnosticMessage: String = String()
+
+  public var httpStatus: Int32 = 0
+
+  public var rawErrorBody: Data = Data()
+
+  public var contentType: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -903,7 +913,7 @@ extension PBTerminalLifecycleState: SwiftProtobuf._ProtoNameProviding {
 
 extension PBRelayRpcEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayRpcEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}method\0\u{1}server\0\u{3}auth_token\0\u{3}timeout_ms\0\u{3}attempt_header\0\u{3}request_bytes\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}method\0\u{1}server\0\u{3}auth_token\0\u{3}timeout_ms\0\u{3}attempt_header\0\u{3}request_bytes\0\u{1}path\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -918,6 +928,7 @@ extension PBRelayRpcEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.timeoutMs) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.attemptHeader) }()
       case 7: try { try decoder.decodeSingularBytesField(value: &self.requestBytes) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.path) }()
       default: break
       }
     }
@@ -945,6 +956,9 @@ extension PBRelayRpcEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     if !self.requestBytes.isEmpty {
       try visitor.visitSingularBytesField(value: self.requestBytes, fieldNumber: 7)
     }
+    if !self.path.isEmpty {
+      try visitor.visitSingularStringField(value: self.path, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -956,6 +970,7 @@ extension PBRelayRpcEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     if lhs.timeoutMs != rhs.timeoutMs {return false}
     if lhs.attemptHeader != rhs.attemptHeader {return false}
     if lhs.requestBytes != rhs.requestBytes {return false}
+    if lhs.path != rhs.path {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -993,7 +1008,7 @@ extension PBRelayRpcCancelEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayRpcResultEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}response_bytes\0\u{3}connect_code\0\u{3}relay_epoch\0\u{3}error_details\0\u{3}network_error\0\u{3}unresolved_host\0\u{3}diagnostic_message\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}response_bytes\0\u{3}connect_code\0\u{3}relay_epoch\0\u{3}error_details\0\u{3}network_error\0\u{3}unresolved_host\0\u{3}diagnostic_message\0\u{3}http_status\0\u{3}raw_error_body\0\u{3}content_type\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1009,6 +1024,9 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 6: try { try decoder.decodeSingularBoolField(value: &self.networkError) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.unresolvedHost) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.diagnosticMessage) }()
+      case 9: try { try decoder.decodeSingularInt32Field(value: &self.httpStatus) }()
+      case 10: try { try decoder.decodeSingularBytesField(value: &self.rawErrorBody) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.contentType) }()
       default: break
       }
     }
@@ -1039,6 +1057,15 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if !self.diagnosticMessage.isEmpty {
       try visitor.visitSingularStringField(value: self.diagnosticMessage, fieldNumber: 8)
     }
+    if self.httpStatus != 0 {
+      try visitor.visitSingularInt32Field(value: self.httpStatus, fieldNumber: 9)
+    }
+    if !self.rawErrorBody.isEmpty {
+      try visitor.visitSingularBytesField(value: self.rawErrorBody, fieldNumber: 10)
+    }
+    if !self.contentType.isEmpty {
+      try visitor.visitSingularStringField(value: self.contentType, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1051,6 +1078,9 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.networkError != rhs.networkError {return false}
     if lhs.unresolvedHost != rhs.unresolvedHost {return false}
     if lhs.diagnosticMessage != rhs.diagnosticMessage {return false}
+    if lhs.httpStatus != rhs.httpStatus {return false}
+    if lhs.rawErrorBody != rhs.rawErrorBody {return false}
+    if lhs.contentType != rhs.contentType {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

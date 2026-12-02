@@ -1,26 +1,5 @@
 import { create, type DescMessage, type MessageInitShape, type MessageShape } from "@bufbuild/protobuf";
 import { checkServer } from "../crypto";
-
-const ConnectCode = {
-  Canceled: 1,
-  Unknown: 2,
-  InvalidArgument: 3,
-  DeadlineExceeded: 4,
-  NotFound: 5,
-  AlreadyExists: 6,
-  PermissionDenied: 7,
-  ResourceExhausted: 8,
-  FailedPrecondition: 9,
-  Aborted: 10,
-  OutOfRange: 11,
-  Unimplemented: 12,
-  Internal: 13,
-  Unavailable: 14,
-  DataLoss: 15,
-  Unauthenticated: 16,
-} as const;
-
-type ConnectCode = (typeof ConnectCode)[keyof typeof ConnectCode];
 import {
   EventSchema as CoreEventSchema,
   type Event as CoreEvent,
@@ -29,14 +8,12 @@ import {
   type TransportEffect,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
-  RelayRpcMethod,
   RelayRpcResultEventSchema,
   type RelayRpcCancelEffect,
   type RelayRpcEffect,
   type RelayRpcResultEvent,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import {
-  RpcErrorDetailBytesSchema,
   SecurityCryptoBatchDoneEventSchema,
   SecurityCryptoBatchResultSchema,
   SecurityKeyAgreedEventSchema,
@@ -46,7 +23,6 @@ import {
   SecurityKeySignedEventSchema,
   SecurityStorageOp,
   SecurityStorageResultEventSchema,
-  type RpcErrorDetailBytes,
   type SecurityCryptoBatchEffect,
   type SecurityCryptoBatchResult,
   type SecurityKeyAgreeEffect,
@@ -62,100 +38,14 @@ import { loadLoginToken, SecurityStoreV4, securityStoreV4 } from "./security-sto
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 const RELAY_EPOCH_HEADER = "Remote-Agent-Relay-Epoch";
 
-function decodeConnectDetailBase64(raw: string): Uint8Array | null {
-  const cleaned = raw.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
-  if (!cleaned) return null;
-  const padded = cleaned + "=".repeat((4 - (cleaned.length % 4)) % 4);
-  try {
-    const bin = atob(padded);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  } catch {
-    return null;
-  }
-}
-
 function rpcBase(server: string): string {
   const origin = checkServer(server);
   return import.meta.env?.VITE_SAME_ORIGIN_API && typeof location !== "undefined" ? location.origin : origin;
 }
 
-const RELAY_RPC_PATHS: Partial<Record<RelayRpcMethod, string>> = {
-  [RelayRpcMethod.GET_SECURITY_STATES]: "/remoteagent.v1.ClientService/GetSecurityStates",
-  [RelayRpcMethod.PUT_SECURITY_STATE]: "/remoteagent.v1.ClientService/PutSecurityState",
-  [RelayRpcMethod.PIN_SECURITY_DOMAIN]: "/remoteagent.v1.ClientService/PinSecurityDomain",
-  [RelayRpcMethod.CREATE_PAIRING]: "/remoteagent.v1.PairingService/CreatePairing",
-  [RelayRpcMethod.PEEK_PAIRING]: "/remoteagent.v1.PairingService/PeekPairing",
-  [RelayRpcMethod.JOIN_PAIRING]: "/remoteagent.v1.PairingService/JoinPairing",
-  [RelayRpcMethod.REVEAL_PAIRING]: "/remoteagent.v1.PairingService/RevealPairing",
-  [RelayRpcMethod.APPROVE_PAIRING]: "/remoteagent.v1.PairingService/ApprovePairing",
-  [RelayRpcMethod.GET_PAIRING]: "/remoteagent.v1.PairingService/GetPairing",
-  [RelayRpcMethod.CANCEL_PAIRING]: "/remoteagent.v1.PairingService/CancelPairing",
-  [RelayRpcMethod.GET_RECOVERY_CHALLENGE]: "/remoteagent.v1.RecoveryService/GetRecoveryChallenge",
-  [RelayRpcMethod.GET_RECOVERY_CONTEXT]: "/remoteagent.v1.RecoveryService/GetRecoveryContext",
-  [RelayRpcMethod.SUBMIT_RECOVERY]: "/remoteagent.v1.RecoveryService/SubmitRecovery",
-  [RelayRpcMethod.COMPLETE_RECOVERY]: "/remoteagent.v1.RecoveryService/CompleteRecovery",
-  [RelayRpcMethod.DELETE_MACHINE_RECORDS]: "/remoteagent.v1.ClientService/DeleteMachineRecords",
-  [RelayRpcMethod.DELETE_ACCOUNT]: "/remoteagent.v1.ClientService/DeleteAccount",
-  [RelayRpcMethod.GET_CHALLENGE]: "/remoteagent.v1.AuthService/GetChallenge",
-  [RelayRpcMethod.LOGIN]: "/remoteagent.v1.AuthService/Login",
-  [RelayRpcMethod.GET_SIGNUP_CHALLENGE]: "/remoteagent.v1.AuthService/GetSignupChallenge",
-  [RelayRpcMethod.REGISTER_DEVICE]: "/remoteagent.v1.AuthService/RegisterDevice",
-  [RelayRpcMethod.PUT_DEVICE_META]: "/remoteagent.v1.ClientService/PutDeviceMeta",
-  [RelayRpcMethod.LIST_DEVICES]: "/remoteagent.v1.ClientService/ListDevices",
-  [RelayRpcMethod.LIST_MACHINES]: "/remoteagent.v1.ClientService/ListMachines",
-  [RelayRpcMethod.GET_ACCOUNT_PREFS]: "/remoteagent.v1.ClientService/GetAccountPrefs",
-  [RelayRpcMethod.PUT_ACCOUNT_PREFS]: "/remoteagent.v1.ClientService/PutAccountPrefs",
-  [RelayRpcMethod.LIST_REMOTE_SESSIONS]: "/remoteagent.v1.ClientService/ListRemoteSessions",
-  [RelayRpcMethod.GET_EVENTS]: "/remoteagent.v1.ClientService/GetEvents",
-  [RelayRpcMethod.FORWARD]: "/remoteagent.v1.ClientService/Forward",
-  [RelayRpcMethod.GET_IMAGE]: "/remoteagent.v1.ClientService/GetImage",
-  [RelayRpcMethod.GET_PUSH_KEY]: "/remoteagent.v1.ClientService/GetPushKey",
-  [RelayRpcMethod.SET_PUSH_SUBSCRIPTION]: "/remoteagent.v1.ClientService/SetPushSubscription",
-  [RelayRpcMethod.SET_PUSH_TARGET]: "/remoteagent.v1.ClientService/SetPushTarget",
-  [RelayRpcMethod.HEALTHZ]: "/healthz",
-};
-
-const CONNECT_NAME_TO_CODE: Record<string, ConnectCode> = {
-  canceled: ConnectCode.Canceled,
-  unknown: ConnectCode.Unknown,
-  invalid_argument: ConnectCode.InvalidArgument,
-  deadline_exceeded: ConnectCode.DeadlineExceeded,
-  not_found: ConnectCode.NotFound,
-  already_exists: ConnectCode.AlreadyExists,
-  permission_denied: ConnectCode.PermissionDenied,
-  resource_exhausted: ConnectCode.ResourceExhausted,
-  failed_precondition: ConnectCode.FailedPrecondition,
-  aborted: ConnectCode.Aborted,
-  out_of_range: ConnectCode.OutOfRange,
-  unimplemented: ConnectCode.Unimplemented,
-  internal: ConnectCode.Internal,
-  unavailable: ConnectCode.Unavailable,
-  data_loss: ConnectCode.DataLoss,
-  unauthenticated: ConnectCode.Unauthenticated,
-};
-
-const HTTP_TO_CONNECT: Record<number, ConnectCode> = {
-  400: ConnectCode.InvalidArgument,
-  401: ConnectCode.Unauthenticated,
-  403: ConnectCode.PermissionDenied,
-  404: ConnectCode.NotFound,
-  409: ConnectCode.Aborted,
-  412: ConnectCode.FailedPrecondition,
-  429: ConnectCode.ResourceExhausted,
-  499: ConnectCode.Canceled,
-  502: ConnectCode.Unavailable,
-  503: ConnectCode.Unavailable,
-  504: ConnectCode.Unavailable,
-};
-
-const httpStatusToConnectCode = (status: number): ConnectCode =>
-  HTTP_TO_CONNECT[status] ?? (status >= 500 ? ConnectCode.Internal : ConnectCode.Unknown);
-
 export interface RelayRpcUnaryParams {
   opId?: bigint;
-  method: RelayRpcMethod;
+  path: string;
   server?: string;
   authToken?: string;
   timeoutMs?: number;
@@ -165,22 +55,22 @@ export interface RelayRpcUnaryParams {
   signal?: AbortSignal;
 }
 
-/** Executes a single unary relay ConnectRPC/HTTP call using the shared path table and error parser. */
+/** Executes a single unary relay ConnectRPC/HTTP call and returns raw response/error bytes to Core. */
 export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise<RelayRpcResultEvent> {
   const opId = params.opId ?? 0n;
-  const path = RELAY_RPC_PATHS[params.method];
+  const path = params.path || "";
   if (!path) {
     return create(RelayRpcResultEventSchema, {
       opId,
-      connectCode: ConnectCode.InvalidArgument,
-      diagnosticMessage: "unsupported relay rpc method",
+      connectCode: 3, // invalid_argument
+      diagnosticMessage: "missing relay rpc path",
     });
   }
   const server = params.server || "";
   if (!server) {
     return create(RelayRpcResultEventSchema, {
       opId,
-      connectCode: ConnectCode.InvalidArgument,
+      connectCode: 3, // invalid_argument
       diagnosticMessage: "missing relay server",
     });
   }
@@ -191,15 +81,13 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
     if (params.signal.aborted) ctrl.abort(params.signal.reason);
     else params.signal.addEventListener("abort", onExternalAbort, { once: true });
   }
-  const timeoutMs = params.timeoutMs && params.timeoutMs > 0
-    ? params.timeoutMs
-    : params.method === RelayRpcMethod.GET_SECURITY_STATES ? 5000 : 15000;
+  const timeoutMs = params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 15000;
   const timer = setTimeout(() => {
     timedOut = true;
     ctrl.abort(new Error("timeout"));
   }, timeoutMs);
   try {
-    const isHealthz = params.method === RelayRpcMethod.HEALTHZ;
+    const isHealthz = path === "/healthz";
     const headers: Record<string, string> = isHealthz
       ? {}
       : { "Content-Type": "application/proto", "Connect-Protocol-Version": "1" };
@@ -212,47 +100,26 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
       signal: ctrl.signal,
     });
     const relayEpoch = res.headers?.get(RELAY_EPOCH_HEADER)?.trim() ?? "";
+    const bodyBytes = new Uint8Array(await res.arrayBuffer());
     if (!res.ok) {
-      let code = httpStatusToConnectCode(res.status);
-      let msg = `HTTP ${res.status}`;
-      const errorDetails: RpcErrorDetailBytes[] = [];
-      try {
-        const parsed = JSON.parse(await res.text()) as {
-          code?: string;
-          message?: string;
-          details?: Array<{ type?: unknown; value?: unknown }>;
-        };
-        if (parsed.code && parsed.code in CONNECT_NAME_TO_CODE) code = CONNECT_NAME_TO_CODE[parsed.code];
-        if (parsed.message) msg = parsed.message;
-        if (Array.isArray(parsed.details)) {
-          for (const d of parsed.details) {
-            if (typeof d?.type !== "string" || !d.type || typeof d.value !== "string") continue;
-            const value = decodeConnectDetailBase64(d.value);
-            if (value && value.byteLength > 0) {
-              errorDetails.push(create(RpcErrorDetailBytesSchema, { typeName: d.type, value }));
-            }
-          }
-        }
-      } catch { /* keep HTTP status fallback */ }
       return create(RelayRpcResultEventSchema, {
         opId,
-        connectCode: code,
         relayEpoch,
-        errorDetails,
-        diagnosticMessage: msg,
+        httpStatus: res.status,
+        contentType: res.headers?.get("Content-Type") ?? "",
+        rawErrorBody: bodyBytes,
       });
     }
-    const responseBytes = new Uint8Array(await res.arrayBuffer());
     return create(RelayRpcResultEventSchema, {
       opId,
-      responseBytes,
+      responseBytes: bodyBytes,
       relayEpoch,
     });
   } catch (err) {
     const isAbort = ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError");
     return create(RelayRpcResultEventSchema, {
       opId,
-      connectCode: timedOut ? ConnectCode.DeadlineExceeded : isAbort ? ConnectCode.Canceled : ConnectCode.Unavailable,
+      connectCode: timedOut ? 4 : isAbort ? 1 : 14, // deadline_exceeded / canceled / unavailable
       diagnosticMessage: timedOut ? "connection timed out" : isAbort ? "canceled" : errorMessage(err),
       networkError: !isAbort || timedOut,
     });
@@ -457,7 +324,7 @@ export class WebSecurityExecutor {
 
   async executeUnary(params: {
     opId: bigint;
-    method: RelayRpcMethod;
+    path: string;
     server: string;
     authToken?: string;
     timeoutMs?: number;
@@ -470,7 +337,7 @@ export class WebSecurityExecutor {
     try {
       return await executeRelayRpcUnary({
         opId: params.opId,
-        method: params.method,
+        path: params.path,
         server: params.server || this.defaultServer || "",
         authToken: params.authToken,
         timeoutMs: params.timeoutMs,
@@ -489,7 +356,7 @@ export class WebSecurityExecutor {
   async relayRpc(eff: RelayRpcEffect): Promise<void> {
     const res = await this.executeUnary({
       opId: eff.opId,
-      method: eff.method,
+      path: eff.path,
       server: eff.server,
       authToken: eff.authToken,
       timeoutMs: Number(eff.timeoutMs),

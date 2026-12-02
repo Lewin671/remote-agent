@@ -33,11 +33,11 @@ class TransportSecurityTest {
             }
             val res = executeRelayRpcUnary(
                 http = OkHttpClient(),
-                method = io.github.lewin671.remoteagent.core.proto.RelayRpcMethod.RELAY_RPC_METHOD_GET_CHALLENGE,
+                path = "/remoteagent.v1.AuthService/GetChallenge",
                 server = "http://127.0.0.1:${server.localPort}",
                 requestBytes = GetChallengeRequest.newBuilder().setDeviceId("test").build().toByteArray(),
             )
-            assertNotEquals(0, res.connectCode)
+            assertEquals(307, res.httpStatus)
             assertEquals(1, requests.get(5, TimeUnit.SECONDS))
         }
     }
@@ -49,7 +49,7 @@ class TransportSecurityTest {
             val res = runCatching {
                 executeRelayRpcUnary(
                     http = OkHttpClient(),
-                    method = io.github.lewin671.remoteagent.core.proto.RelayRpcMethod.RELAY_RPC_METHOD_GET_CHALLENGE,
+                    path = "/remoteagent.v1.AuthService/GetChallenge",
                     server = server,
                 )
             }

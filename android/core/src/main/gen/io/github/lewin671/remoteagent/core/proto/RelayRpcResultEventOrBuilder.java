@@ -77,4 +77,28 @@ public interface RelayRpcResultEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getDiagnosticMessageBytes();
+
+  /**
+   * <code>int32 http_status = 9 [json_name = "httpStatus"];</code>
+   * @return The httpStatus.
+   */
+  int getHttpStatus();
+
+  /**
+   * <code>bytes raw_error_body = 10 [json_name = "rawErrorBody"];</code>
+   * @return The rawErrorBody.
+   */
+  com.google.protobuf.ByteString getRawErrorBody();
+
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   * @return The contentType.
+   */
+  java.lang.String getContentType();
+  /**
+   * <code>string content_type = 11 [json_name = "contentType"];</code>
+   * @return The bytes for contentType.
+   */
+  com.google.protobuf.ByteString
+      getContentTypeBytes();
 }
