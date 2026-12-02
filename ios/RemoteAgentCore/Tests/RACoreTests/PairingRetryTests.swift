@@ -19,21 +19,23 @@ extension ServerTests {
                 }.pairing
 
                 let joinStore = MemorySecurityStoreV4()
-                let joinNode = try TestSecurityNode(store: joinStore, http: w.http, allowPlainHttp: true)
+                let joinPosted = TestLatch()
+                let joinHttp = Intercept.http(for: w.server.url, answered: { request in
+                    if request.url?.path.hasSuffix("/JoinPairing") == true {
+                        await joinPosted.open()
+                    }
+                }) { $0 }
+                let joinNode = try TestSecurityNode(store: joinStore, http: joinHttp, allowPlainHttp: true)
                 defer { joinNode.close() }
                 async let joining = joinNode.client.runAction {
                     $0.startJoinPairing = .with { $0.rawLink = started.url }
                 }.pairing
 
-                var polled = try await admin.securityClient.runAction {
+                try await joinPosted.wait(timeoutMs: 5_000, label: "JoinPairing response")
+                let polled = try await admin.securityClient.runAction {
                     $0.pollPairing = .with { $0.value = started.pairingID }
                 }.pairing
-                while !polled.joined {
-                    try await realSleep(10)
-                    polled = try await admin.securityClient.runAction {
-                        $0.pollPairing = .with { $0.value = started.pairingID }
-                    }.pairing
-                }
+                #expect(polled.joined)
                 let joined = try await joining
                 #expect(joined.sasEmoji == polled.sasEmoji)
 
@@ -57,7 +59,12 @@ extension ServerTests {
                     $0.startPairing = .with { $0.webOrigin = "https://app.example.com" }
                 }.pairing
 
-                let faulty = Intercept.http(for: w.server.url) { request in
+                let joinPosted = TestLatch()
+                let faulty = Intercept.http(for: w.server.url, answered: { request in
+                    if request.url?.path.hasSuffix("/JoinPairing") == true {
+                        await joinPosted.open()
+                    }
+                }) { request in
                     if request.url?.path.hasSuffix("/GetPairing") == true,
                        let body = request.httpBody,
                        let req = try? PBGetPairingRequest(serializedBytes: body),
@@ -74,15 +81,11 @@ extension ServerTests {
                     $0.startJoinPairing = .with { $0.rawLink = started.url }
                 }.pairing
 
-                var polled = try await admin.securityClient.runAction {
+                try await joinPosted.wait(timeoutMs: 5_000, label: "JoinPairing response")
+                let polled = try await admin.securityClient.runAction {
                     $0.pollPairing = .with { $0.value = started.pairingID }
                 }.pairing
-                while !polled.joined {
-                    try await realSleep(10)
-                    polled = try await admin.securityClient.runAction {
-                        $0.pollPairing = .with { $0.value = started.pairingID }
-                    }.pairing
-                }
+                #expect(polled.joined)
                 let joined = try await joining
 
                 async let confirmJoin = joinNode.client.runAction { $0.confirmJoinSas = .with { $0.value = joined.pairingID } }
