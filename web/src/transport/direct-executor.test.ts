@@ -134,8 +134,22 @@ describe("DirectExecutor", () => {
       seq: 42n,
     }));
     const pushEnv = toBinary(EnvelopeSchema, create(EnvelopeSchema, { header: pushHeader })) as Uint8Array<ArrayBuffer>;
-    dc.onmessage?.({ data: (await makeDcFragment(pushEnv)).buffer as ArrayBuffer });
-    await new Promise((r) => setTimeout(r, 10));
+    const pushFrag = (await makeDcFragment(pushEnv)).buffer as ArrayBuffer;
+    const realDigest = crypto.subtle.digest.bind(crypto.subtle);
+    let resolveDigestStarted!: (p: Promise<ArrayBuffer>) => void;
+    const digestStarted = new Promise<Promise<ArrayBuffer>>((r) => { resolveDigestStarted = r; });
+    const digestSpy = vi.spyOn(crypto.subtle, "digest").mockImplementation((algo, data) => {
+      const p = realDigest(algo, data);
+      resolveDigestStarted(p);
+      return p;
+    });
+    try {
+      dc.onmessage?.({ data: pushFrag });
+      await (await digestStarted);
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    } finally {
+      digestSpy.mockRestore();
+    }
     expect(pushed).toHaveLength(0);
 
     // Unconfirmed sendRpc must throw PathChanged
@@ -499,14 +513,24 @@ describe("DirectExecutor", () => {
     const unhandled: unknown[] = [];
     const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
     process.on("unhandledRejection", onUnhandled);
+    const realDigest = crypto.subtle.digest.bind(crypto.subtle);
+    let resolveWriteDigest!: (p: Promise<ArrayBuffer>) => void;
+    const writeDigestStarted = new Promise<Promise<ArrayBuffer>>((r) => { resolveWriteDigest = r; });
+    const digestSpy = vi.spyOn(crypto.subtle, "digest").mockImplementation((algo, data) => {
+      const p = realDigest(algo, data);
+      resolveWriteDigest(p);
+      return p;
+    });
     try {
       const rpcPromise = exec.sendRpc(41n, "req-unhandled", Uint8Array.from([1, 2, 3]), 5000n, () => {});
-      await new Promise((r) => setTimeout(r, 10));
+      await (await writeDigestStarted);
+      for (let i = 0; i < 4; i++) await Promise.resolve();
       exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 41n }));
       await expect(rpcPromise).rejects.toThrow(PathChanged);
-      await new Promise((r) => setTimeout(r, 10));
+      await new Promise<void>((r) => setImmediate(r));
       expect(unhandled).toHaveLength(0);
     } finally {
+      digestSpy.mockRestore();
       process.off("unhandledRejection", onUnhandled);
       exec.close();
     }

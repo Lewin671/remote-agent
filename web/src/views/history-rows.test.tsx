@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { VirtuosoMockContext } from "react-virtuoso";
 import type { Remote } from "../remote";
 import { HistoryRows } from "./HistoryRows";
@@ -9,7 +9,26 @@ import { HistoryRows } from "./HistoryRows";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
 let host: HTMLElement;
-afterEach(() => { act(() => root?.unmount()); host?.remove(); root = undefined; });
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { act(() => root?.unmount()); host?.remove(); root = undefined; vi.useRealTimers(); });
+
+const flushFrames = async (ms = 20) => {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+};
+
+const waitUntil = async (check: () => void, { maxSteps = 50, stepMs = 20 } = {}) => {
+  let lastError: unknown;
+  for (let i = 0; i < maxSteps; i++) {
+    await flushFrames(stepMs);
+    try {
+      check();
+      return;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
+};
 
 it("mounts a bounded window of a long history, including the pending footer", async () => {
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
@@ -29,12 +48,12 @@ it("mounts a bounded window of a long history, including the pending footer", as
     }}><HistoryRows items={rows} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s" follow={() => true} loaded ready header={<p>start</p>} footer={<p>pending message</p>} /></div>
   </VirtuosoMockContext.Provider>;
   await act(async () => root!.render(page(items)));
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(host.textContent).toContain("message 10000"); });
+  await waitUntil(() => expect(host.textContent).toContain("message 10000"));
   expect(host.querySelectorAll('[data-item-index]').length).toBeLessThan(40);
   expect(host.textContent).toContain("pending message");
   expect(host.querySelectorAll("p").length).toBeLessThan(40);
   await act(async () => root!.render(page([...items, { key: "10000", text: "message 10001" }])));
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(host.textContent).toContain("message 10001"); });
+  await waitUntil(() => expect(host.textContent).toContain("message 10001"));
   expect(host.querySelectorAll('[data-item-index]').length).toBeLessThan(40);
 });
 
@@ -73,7 +92,7 @@ it("preserves the reading row when a small history crosses the virtual threshold
       : new DOMRect(0, -scroller.current!.scrollTop, 600, scroller.current!.scrollHeight);
   }
   await act(async () => root!.render(page([...rows, { key: "100", text: "row 101" }])));
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(host.textContent).toContain("row 20"); });
+  await waitUntil(() => expect(host.textContent).toContain("row 20"));
   expect(host.textContent).not.toContain("row 101");
   expect(scroller.current!.scrollTop).toBe(1230);
 });
@@ -132,7 +151,7 @@ it("initially reveals the selected row within a virtual history instead of the o
     el.getBoundingClientRect = () => new DOMRect(0, 0, 600, 600);
     el.scrollTo = options => { if (typeof options === "object") el.scrollTop = options.top ?? 0; el.dispatchEvent(new Event("scroll")); };
   }}><HistoryRows items={items} render={it => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s" follow={() => false} loaded ready focusKey="5432" header={null} footer={null} /></div></VirtuosoMockContext.Provider>));
-  await vi.waitFor(async () => { await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); }); expect(host.textContent).toContain("selected row 5432"); });
+  await waitUntil(() => expect(host.textContent).toContain("selected row 5432"));
   expect(host.querySelectorAll('[data-item-index]').length).toBeLessThan(40);
 });
 
@@ -156,12 +175,12 @@ it("shows the list as soon as the latest page is in, without waiting for the old
     }}><HistoryRows items={items} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s" follow={() => true} loaded={loaded} ready={ready} long header={<p>start</p>} footer={<p>end</p>} /></div>
   </VirtuosoMockContext.Provider>;
   await act(async () => root!.render(page(false, false)));
-  await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+  await flushFrames(150);
   // Nothing to end on yet: the placeholder stays.
   expect(scroller.current!.classList.contains("mo-hold")).toBe(true);
   await act(async () => root!.render(page(true, false)));
   // The latest page is here and the rest is not: drawn at once.
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(scroller.current!.classList.contains("mo-hold")).toBe(false); });
+  await waitUntil(() => expect(scroller.current!.classList.contains("mo-hold")).toBe(false));
   height.mockRestore();
 });
 
@@ -183,11 +202,11 @@ it("keeps the rows on screen when older records join above", async () => {
     }}><HistoryRows items={items} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s" follow={() => true} loaded ready long header={<p>start</p>} footer={<p>end</p>} /></div>
   </VirtuosoMockContext.Provider>;
   await act(async () => root!.render(page(all.slice(200))));
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(host.textContent).toContain("message 300"); });
+  await waitUntil(() => expect(host.textContent).toContain("message 300"));
   // The rows are keyed and indexed from the first one: 100 more above change none of their keys.
   const before = [...host.querySelectorAll("p")].map((p) => p.textContent);
   await act(async () => root!.render(page(all.slice(100))));
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(host.textContent).toContain("message 300"); });
+  await waitUntil(() => expect(host.textContent).toContain("message 300"));
   const after = [...host.querySelectorAll("p")].map((p) => p.textContent);
   expect(after.filter((x) => x?.startsWith("message ")).slice(-3)).toEqual(before.filter((x) => x?.startsWith("message ")).slice(-3));
   expect(host.querySelectorAll("[data-item-index]").length).toBeLessThan(40);
@@ -206,7 +225,7 @@ it("shows a short chat in a long session at once: a list no taller than the page
       el.getBoundingClientRect = () => new DOMRect(0, 0, 600, 600);
     }}><HistoryRows items={items} render={(it) => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s" follow={() => true} loaded ready long header={<p>start</p>} footer={<p>end</p>} /></div>
   </VirtuosoMockContext.Provider>));
-  await vi.waitFor(async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); expect(scroller.current!.classList.contains("mo-hold")).toBe(false); }, { timeout: 1500 });
+  await waitUntil(() => expect(scroller.current!.classList.contains("mo-hold")).toBe(false), { maxSteps: 75 });
   height.mockRestore();
 });
 
@@ -230,12 +249,11 @@ it("opens at the latest row when an empty long history first restores a cached p
   </VirtuosoMockContext.Provider>;
   try {
     await act(async () => root!.render(page([], false)));
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+    await flushFrames(100);
     await act(async () => root!.render(page(all.slice(0, 50), false)));
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+    await flushFrames(100);
     await act(async () => root!.render(page(all, true)));
-    await vi.waitFor(async () => {
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    await waitUntil(() => {
       expect(host.textContent).toContain("reply 300");
       expect(scroller.current!.classList.contains("mo-hold")).toBe(false);
     });
@@ -266,7 +284,7 @@ it("restores the reading row after a prepended history is remounted with new hei
       el.scrollTo = options => { if (typeof options === "object") el.scrollTop = options.top ?? 0; el.dispatchEvent(new Event("scroll")); };
     }}><HistoryRows items={items} render={it => <p>{it.text}</p>} scroller={scroller} remote={remote} sid="s" follow={() => following} loaded ready long header={<p>start</p>} footer={<p>end</p>} /></div>
   </VirtuosoMockContext.Provider>;
-  const settle = async () => act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  const settle = () => flushFrames(100);
   try {
     await act(async () => root!.render(page(all.slice(200)))); await settle();
     first -= 200;

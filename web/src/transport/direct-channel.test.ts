@@ -257,6 +257,8 @@ describe("DirectChannel", () => {
 
     // Hold message 1's SHA-256 digest until after message 2 arrives.
     let releaseFirst!: () => void;
+    let firstDigestEntered!: () => void;
+    const firstDigestReady = new Promise<void>((r) => { firstDigestEntered = r; });
     let calls = 0;
     const realDigest = crypto.subtle.digest.bind(crypto.subtle);
     vi.spyOn(crypto.subtle, "digest").mockImplementation((algo, data) => {
@@ -264,6 +266,7 @@ describe("DirectChannel", () => {
       if (calls === 1) {
         return new Promise((resolve) => {
           releaseFirst = () => resolve(realDigest(algo, data));
+          firstDigestEntered();
         });
       }
       return realDigest(algo, data);
@@ -271,7 +274,8 @@ describe("DirectChannel", () => {
 
     dc.onmessage?.({ data: f1.buffer as ArrayBuffer });
     dc.onmessage?.({ data: f2.buffer as ArrayBuffer });
-    await new Promise((r) => setTimeout(r, 15));
+    await firstDigestReady;
+    for (let i = 0; i < 4; i++) await Promise.resolve();
     expect(received).toEqual([]);
     releaseFirst();
     await vi.waitFor(() => expect(received).toEqual([1, 2]));
@@ -329,7 +333,7 @@ describe("DirectChannel", () => {
 
     // Settling the aborted digest must not corrupt the new round's budget.
     resolveDigest(digest.buffer as ArrayBuffer);
-    await new Promise((r) => setTimeout(r, 10));
+    for (let i = 0; i < 6; i++) await Promise.resolve();
     budget.release("peer", 1);
     expect(budget.ownerAvailable("peer", "3")).toBe(true);
   });

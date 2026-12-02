@@ -228,9 +228,14 @@ it("stops and says so once the server no longer knows this device", async () => 
     gone.start();
     await vi.waitFor(() => expect(gone.removed).toBe(true));
     expect(remoteConnState(gone)).toBe("offline");
-    gone.start();
-    await new Promise((r) => setTimeout(r, 50));
-    expect(calls.filter((c) => c === "Login")).toHaveLength(2);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+    try {
+      gone.start();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(calls.filter((c) => c === "Login")).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
 
     // Asked to try again after joining was restored on the server.
     gone.retryLogin();
