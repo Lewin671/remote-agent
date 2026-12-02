@@ -16,9 +16,13 @@ type Answer = Response | "stall" | "fail";
 
 function load(answers: Record<string, Answer[]>) {
   const stored = new Map<string, Response>();
+  const puts: string[] = [];
   const cache = {
-    match: async (key: string) => stored.get(key)?.clone(),
-    put: async (key: string, res: Response) => void stored.set(key, res),
+    match: async (key: string | { url: string }) => stored.get(typeof key === "string" ? key : new URL(key.url).pathname)?.clone(),
+    put: async (key: string, res: Response) => {
+      puts.push(key);
+      stored.set(key, res);
+    },
     keys: async () => [...stored.keys()].map((k) => ({ url: "https://app.example.com" + k })),
     delete: async (key: { url: string }) => stored.delete(new URL(key.url).pathname),
   };
@@ -68,7 +72,17 @@ function load(answers: Record<string, Answer[]>) {
     });
     return { answer, settled: () => Promise.all(work) };
   };
-  return { stored, asked, modes, told, ask, stalled, request };
+  const navigate = () => {
+    const work: Promise<unknown>[] = [];
+    let answer!: Promise<Response>;
+    handlers.fetch({
+      request: { url: "https://app.example.com/", method: "GET", mode: "navigate", cache: "default" },
+      respondWith: (p: Promise<Response>) => (answer = p),
+      waitUntil: (p: Promise<unknown>) => work.push(p),
+    });
+    return { answer, settled: () => Promise.all(work) };
+  };
+  return { stored, puts, asked, modes, told, ask, stalled, request, navigate };
 }
 
 const html = () => new Response(PAGE, { headers: { "content-type": "text/html" } });
@@ -158,6 +172,104 @@ it("fetches the files side by side, and once for checks asked together", async (
   expect(await Promise.all(answers)).toEqual([{ ok: true }, { ok: true }]);
   expect(sw.asked.filter((p) => p === "/")).toHaveLength(1);
   expect(sw.asked.filter((p) => p.startsWith("/assets/"))).toHaveLength(4);
+});
+
+it("skips rewriting cached assets and unchanged html on repeat navigations, while writing newly added assets", async () => {
+  const pageV1 =
+    '<script type="module" src="/assets/index-v1.js"></script><link rel="preload" href="/assets/core-same.wasm">' +
+    '<meta name="on-demand-files" content="/assets/Settings-a.js /assets/Terminal-b.js">';
+  const pageV2 =
+    '<script type="module" src="/assets/index-v2.js"></script><link rel="preload" href="/assets/core-same.wasm">' +
+    '<meta name="on-demand-files" content="/assets/Settings-a.js /assets/Terminal-b.js">';
+  const htmlRes = (body: string) => new Response(body, { headers: { "content-type": "text/html" } });
+  const wasm = () => new Response("wasm-bytes", { headers: { "content-type": "application/wasm" } });
+  const sw = load({
+    "/": [htmlRes(pageV1), htmlRes(pageV1), htmlRes(pageV1), htmlRes(pageV1), htmlRes(pageV2)],
+    "/assets/index-v1.js": [js()],
+    "/assets/core-same.wasm": [wasm()],
+    "/assets/Settings-a.js": [js()],
+    "/assets/Terminal-b.js": ["fail", "fail", "fail", js()],
+    "/assets/index-v2.js": [js()],
+  });
+
+  // First refresh caches v1 required + available on-demand + "/" and broadcasts "shell".
+  expect(await sw.ask()).toEqual({ ok: true });
+  expect(sw.puts).toEqual(["/assets/index-v1.js", "/assets/core-same.wasm", "/assets/Settings-a.js", "/"]);
+  expect(sw.told).toEqual([{ type: "shell" }]);
+
+  // Repeat navigation with unchanged HTML and no new assets: zero cache.put calls and no redundant broadcast.
+  sw.puts.length = 0;
+  sw.told.length = 0;
+  const nav1 = sw.navigate();
+  expect(await (await nav1.answer).text()).toBe(pageV1);
+  await nav1.settled();
+  expect(sw.puts).toEqual([]);
+  expect(sw.told).toEqual([]);
+
+  // Explicit refresh with unchanged HTML still reports { ok: true } so update checks report "latest".
+  expect(await sw.ask()).toEqual({ ok: true });
+  expect(sw.puts).toEqual([]);
+  expect(sw.told).toEqual([]);
+
+  // Repeat navigation when a previously missing on-demand asset becomes available: writes ONLY the new asset.
+  const nav2 = sw.navigate();
+  await nav2.answer;
+  await nav2.settled();
+  expect(sw.puts).toEqual(["/assets/Terminal-b.js"]);
+  expect(sw.told).toEqual([]);
+
+  // New build sharing core-same.wasm: writes only the new JS and new "/", and broadcasts "shell".
+  sw.puts.length = 0;
+  const nav3 = sw.navigate();
+  await nav3.answer;
+  await nav3.settled();
+  expect(sw.puts).toEqual(["/assets/index-v2.js", "/"]);
+  expect(sw.told).toEqual([{ type: "shell" }]);
+});
+
+it("never prunes assets referenced by the current page even if they are older than 120 newer entries", async () => {
+  const page =
+    '<script type="module" src="/assets/index-active.js"></script><link rel="preload" href="/assets/core-active.wasm">' +
+    '<meta name="on-demand-files" content="/assets/Settings-active.js">';
+  const sw = load({
+    "/": [new Response(page, { headers: { "content-type": "text/html" } })],
+    "/assets/lazy-extra.js": [js()],
+  });
+  const kept = (body: string, contentType: string, at: number) =>
+    new Response(body, { headers: { "content-type": contentType, "x-kept-at": String(at) } });
+
+  // Seed current page's assets with very old timestamps (at = 1).
+  sw.stored.set("/assets/index-active.js", kept("js", "text/javascript", 1));
+  sw.stored.set("/assets/core-active.wasm", kept("wasm", "application/wasm", 1));
+  sw.stored.set("/assets/Settings-active.js", kept("settings", "text/javascript", 1));
+  // Seed 125 strictly newer unused assets (at = 1000..1124).
+  for (let i = 0; i < 125; i++) {
+    const id = String(i).padStart(3, "0");
+    sw.stored.set(`/assets/unused-${id}.js`, kept("old", "text/javascript", 1000 + i));
+  }
+
+  expect(await sw.ask()).toEqual({ ok: true });
+  const assetKeys = () => [...sw.stored.keys()].filter((k) => k.startsWith("/assets/"));
+  expect(assetKeys()).toHaveLength(120);
+  expect(sw.stored.has("/assets/index-active.js")).toBe(true);
+  expect(sw.stored.has("/assets/core-active.wasm")).toBe(true);
+  expect(sw.stored.has("/assets/Settings-active.js")).toBe(true);
+  // 3 active + 117 newest unused kept => unused-000..unused-007 (8 oldest) evicted, unused-008..unused-124 kept.
+  expect(sw.stored.has("/assets/unused-007.js")).toBe(false);
+  expect(sw.stored.has("/assets/unused-008.js")).toBe(true);
+  expect(sw.stored.has("/assets/unused-124.js")).toBe(true);
+
+  // Live fetch of a new asset also prunes without evicting active assets referenced by cached "/".
+  const live = sw.request("/assets/lazy-extra.js");
+  await live.answer;
+  await live.settled();
+  expect(assetKeys()).toHaveLength(120);
+  expect(sw.stored.has("/assets/index-active.js")).toBe(true);
+  expect(sw.stored.has("/assets/core-active.wasm")).toBe(true);
+  expect(sw.stored.has("/assets/Settings-active.js")).toBe(true);
+  expect(sw.stored.has("/assets/lazy-extra.js")).toBe(true);
+  expect(sw.stored.has("/assets/unused-008.js")).toBe(false);
+  expect(sw.stored.has("/assets/unused-009.js")).toBe(true);
 });
 
 it("signals foreground security sync with no visible notification and routes background security clicks", async () => {

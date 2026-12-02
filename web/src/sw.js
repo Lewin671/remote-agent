@@ -34,15 +34,27 @@ function found(res, path) {
   return res.ok && (res.type === "basic" || res.type === "default") && (path === "/" || !/text\/html/.test(res.headers.get("content-type") || ""));
 }
 
-async function prune(cache) {
-  const assets = [];
-  for (const req of await cache.keys()) {
-    if (!new URL(req.url).pathname.startsWith("/assets/")) continue;
-    const res = await cache.match(req, any);
-    assets.push({ req, at: Number(res && res.headers.get("x-kept-at")) || 0 });
+async function prune(cache, active) {
+  const assetReqs = (await cache.keys()).filter((req) => new URL(req.url).pathname.startsWith("/assets/"));
+  if (assetReqs.length <= ASSETS) return;
+  if (!active) {
+    const page = await cache.match("/", any);
+    active = new Set(page ? (await page.text()).match(/\/assets\/[\w.-]+/g) || [] : []);
   }
-  assets.sort((a, b) => b.at - a.at);
-  for (const a of assets.slice(ASSETS)) await cache.delete(a.req);
+  let protectedCount = 0;
+  const evictable = [];
+  for (const req of assetReqs) {
+    const path = new URL(req.url).pathname;
+    if (active.has(path)) {
+      protectedCount++;
+      continue;
+    }
+    const res = await cache.match(path, any);
+    evictable.push({ req, at: Number(res && res.headers.get("x-kept-at")) || 0 });
+  }
+  evictable.sort((a, b) => b.at - a.at);
+  const keepExtra = Math.max(0, ASSETS - protectedCount);
+  for (const a of evictable.slice(keepExtra)) await cache.delete(a.req);
 }
 
 // How long one file may take and how many tries it gets: the way to the
@@ -78,14 +90,16 @@ async function get(path, init, tries = TRIES) {
 // terminal): they are kept as well, so that they are there offline, but one
 // that cannot be had is no reason to keep the old page.
 async function adopt(cache, res) {
-  if (!found(res, "/")) return false;
+  if (!found(res, "/")) return { ok: false, changed: false };
   const html = await res.clone().text();
   const listed = /<meta name="on-demand-files" content="([^"]*)">/.exec(html);
   const names = (text) => [...new Set(text.match(/\/assets\/[\w.-]+/g) || [])];
   const required = names(listed ? html.replace(listed[0], "") : html);
   const onDemand = listed ? names(listed[1]).filter((path) => !required.includes(path)) : [];
   const fetchFile = async (path, tries) => {
-    const got = (await cache.match(path, any)) || (await get(path, undefined, tries));
+    const cached = await cache.match(path, any);
+    if (cached && found(cached, path)) return [path, null];
+    const got = await get(path, undefined, tries);
     if (!found(got, path)) throw new Error("not found: " + path);
     return [path, got];
   };
@@ -93,11 +107,14 @@ async function adopt(cache, res) {
     Promise.all(required.map((path) => fetchFile(path, TRIES))),
     Promise.allSettled(onDemand.map((path) => fetchFile(path, 1))),
   ]);
-  for (const [path, got] of files) await keep(cache, path, got);
-  for (const r of more) if (r.status === "fulfilled") await keep(cache, r.value[0], r.value[1]);
-  await keep(cache, "/", res);
-  await prune(cache);
-  return true;
+  for (const [path, got] of files) if (got) await keep(cache, path, got);
+  for (const r of more) if (r.status === "fulfilled" && r.value[1]) await keep(cache, r.value[0], r.value[1]);
+  const cachedPage = await cache.match("/", any);
+  const cachedHtml = cachedPage && found(cachedPage, "/") ? await cachedPage.text() : null;
+  const htmlChanged = cachedHtml !== html;
+  if (htmlChanged) await keep(cache, "/", res);
+  await prune(cache, new Set([...required, ...onDemand]));
+  return { ok: true, changed: htmlChanged };
 }
 
 // Fetches the page again and keeps it for next time; one at a time.
@@ -107,8 +124,11 @@ function refresh() {
   refreshing ||= (async () => {
     try {
       const cache = await caches.open(SHELL);
-      if (!(await adopt(cache, await get("/", { cache: "no-cache" })))) return false;
-      for (const w of await self.clients.matchAll({ type: "window" })) w.postMessage({ type: "shell" });
+      const { ok, changed } = await adopt(cache, await get("/", { cache: "no-cache" }));
+      if (!ok) return false;
+      if (changed) {
+        for (const w of await self.clients.matchAll({ type: "window" })) w.postMessage({ type: "shell" });
+      }
       return true;
     } finally {
       refreshing = null;
