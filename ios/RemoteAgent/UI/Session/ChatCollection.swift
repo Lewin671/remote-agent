@@ -67,7 +67,32 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
     private(set) var collection: ChatCollectionView!
     private var source: UICollectionViewDiffableDataSource<Int, String>!
     private var items: [String: ChatCollectionItem] = [:]
+    private struct EnvironmentSignature: Equatable {
+        let colorScheme: ColorScheme
+        let colorSchemeContrast: ColorSchemeContrast
+        let dynamicTypeSize: DynamicTypeSize
+        let horizontalSizeClass: UserInterfaceSizeClass?
+        let verticalSizeClass: UserInterfaceSizeClass?
+        let layoutDirection: LayoutDirection
+        let legibilityWeight: LegibilityWeight?
+        let reduceMotion: Bool
+        let locale: Locale
+
+        init(_ env: EnvironmentValues) {
+            colorScheme = env.colorScheme
+            colorSchemeContrast = env.colorSchemeContrast
+            dynamicTypeSize = env.dynamicTypeSize
+            horizontalSizeClass = env.horizontalSizeClass
+            verticalSizeClass = env.verticalSizeClass
+            layoutDirection = env.layoutDirection
+            legibilityWeight = env.legibilityWeight
+            reduceMotion = env.accessibilityReduceMotion
+            locale = env.locale
+        }
+    }
+
     private var environment = EnvironmentValues()
+    private var envSignature: EnvironmentSignature?
     private var env: ChatEnv?
     private var entities: [String: UInt64] = [:]
     private var visibleFrames: [String: CGRect] = [:]
@@ -147,8 +172,10 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         interaction = input.interaction
         onNearTop = input.onNearTop
         self.environment = environment
-        let changedEnvironment = env != input.env
+        let nextEnvSignature = EnvironmentSignature(environment)
+        let changedEnvironment = env != input.env || envSignature != nextEnvSignature
         env = input.env
+        envSignature = nextEnvSignature
         rowCount = input.count
         let old = items
         let ids = input.items.map(\.id)
@@ -173,14 +200,13 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
         snapshot.appendSections([0])
         snapshot.appendItems(ids)
-        let visible = Set(collection.indexPathsForVisibleItems.compactMap { source.itemIdentifier(for: $0) })
         snapshot.reconfigureItems(ids.filter { id in
             guard let previous = old[id], let next = new[id] else { return false }
-            // Refresh every visible host's full SwiftUI environment and action
-            // closures. Unchanged offscreen messages retain their size cache;
-            // the few auxiliary rows (pending, outgoing, banners) have no value
-            // to compare, so they are always refreshed.
-            return changedEnvironment || visible.contains(id) || next.row == nil || previous.row != next.row
+            // Only reconfigure rows whose model or rendering environment actually
+            // changed, plus auxiliary rows (pending, outgoing, banners) that have
+            // no comparable row value. Unchanged visible and offscreen cells retain
+            // their hosted views and measured sizes across streaming updates.
+            return changedEnvironment || next.row == nil || previous.row != next.row
         })
         source.apply(snapshot, animatingDifferences: false)
         collection.layoutIfNeeded()

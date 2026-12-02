@@ -2,16 +2,39 @@
 import Foundation
 
 public enum L10n {
+    private final class BundleCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var bundles: [String: Bundle] = [:]
+
+        func bundle(for tag: String) -> Bundle {
+            lock.lock()
+            if let cached = bundles[tag] {
+                lock.unlock()
+                return cached
+            }
+            lock.unlock()
+            guard let path = Bundle.module.path(forResource: tag, ofType: "lproj"),
+                  let loaded = Bundle(path: path) else { preconditionFailure("Missing message bundle") }
+            lock.lock()
+            defer { lock.unlock() }
+            if let cached = bundles[tag] { return cached }
+            bundles[tag] = loaded
+            return loaded
+        }
+    }
+
+    private static let bundleCache = BundleCache()
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+
     fileprivate static func format(_ key: String, locale: String, args: [CVarArg]) -> String {
         let language = MessageLocale.resolve(locale, system: [])
         let tag = MessageLocale.appleTags[language]!
-        guard let path = Bundle.module.path(forResource: tag, ofType: "lproj"),
-              let bundle = Bundle(path: path) else { preconditionFailure("Missing message bundle") }
+        let bundle = bundleCache.bundle(for: tag)
         let text = bundle.localizedString(forKey: key, value: nil, table: "Localizable")
         precondition(text != key, "Unknown UI message key")
         // Keep raw digits identical to Swift interpolation (no grouping). The
         // first two locales use English integer plurals or only `other`.
-        return String(format: text, locale: Locale(identifier: "en_US_POSIX"), arguments: args)
+        return String(format: text, locale: posixLocale, arguments: args)
     }
     public static func approvalAllow(locale: String = MessageLocale.current) -> String {
         let key = "approval_allow"

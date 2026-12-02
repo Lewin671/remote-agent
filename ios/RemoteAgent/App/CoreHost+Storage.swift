@@ -405,6 +405,7 @@ extension CoreHost {
 
     func openDevices() async {
         guard !closed else { return }
+        activeSubscreens.insert(.devices)
         await renderTargets([.devices])
     }
 
@@ -729,6 +730,7 @@ extension CoreHost {
         projectKey: String = ""
     ) async {
         guard !closed else { return }
+        activeSubscreens.insert(.scheduleForm)
         activeScheduleFormKey = ""
         let tz = TimeZone.current.identifier
         await dispatch {

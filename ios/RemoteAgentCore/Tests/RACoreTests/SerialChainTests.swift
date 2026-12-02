@@ -1,0 +1,68 @@
+import Foundation
+import Testing
+import os
+@testable import RACore
+
+@Suite(.timeLimit(.minutes(1))) struct SerialChainTests {
+    @Test func preservesFifoOrderUnderConcurrentEnqueues() async {
+        let chain = SerialChain()
+        let order = OSAllocatedUnfairLock<[Int]>(initialState: [])
+
+        for i in 0..<50 {
+            chain.run {
+                if i % 5 == 0 {
+                    await Task.yield()
+                }
+                order.withLock { $0.append(i) }
+            }
+        }
+        await chain.drain()
+        #expect(order.withLock { $0 } == Array(0..<50))
+    }
+
+    @Test func typedRunReturnsValueAndPropagatesCancellation() async {
+        let chain = SerialChain()
+        let first = chain.run { () -> Int in
+            await Task.yield()
+            return 42
+        }
+        #expect(await first.value == 42)
+
+        // Hold the chain with a gate so a queued typed job can be cancelled before running.
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        chain.run {
+            started.continuation.yield()
+            for await _ in release.stream { break }
+        }
+        for await _ in started.stream { break }
+
+        let cancelledJob = chain.run { () -> Bool in
+            Task.isCancelled
+        }
+        cancelledJob.cancel()
+        release.continuation.yield()
+        release.continuation.finish()
+
+        #expect(await cancelledJob.value == true)
+        await chain.drain()
+    }
+
+    @Test func supportsReEntrantEnqueueAndIdleDrain() async {
+        let chain = SerialChain()
+        // Idle drain returns immediately.
+        await chain.drain()
+
+        let log = OSAllocatedUnfairLock<[String]>(initialState: [])
+        chain.run {
+            log.withLock { $0.append("outer") }
+            chain.run {
+                log.withLock { $0.append("inner") }
+            }
+        }
+        // First drain waits for "outer" (which enqueues "inner"), second waits for "inner".
+        await chain.drain()
+        await chain.drain()
+        #expect(log.withLock { $0 } == ["outer", "inner"])
+    }
+}

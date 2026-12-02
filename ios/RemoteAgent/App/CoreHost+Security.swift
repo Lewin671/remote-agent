@@ -353,6 +353,7 @@ extension CoreHost {
     }
 
     func addDeviceOpen(replacesDeviceID: String = "", webOrigin: String = "", autoStart: Bool = true) async {
+        activeSubscreens.insert(.addDevice)
         await dispatch {
             $0.security.addDeviceOpen = .with {
                 $0.replacesDeviceID = replacesDeviceID
@@ -364,9 +365,11 @@ extension CoreHost {
 
     func addDeviceClose(replacesDeviceID: String = "") async {
         await dispatch { $0.security.addDeviceClose = .with { $0.replacesDeviceID = replacesDeviceID } }
+        activeSubscreens.remove(.addDevice)
     }
 
     func addDeviceAction(_ kind: PBAddDeviceActionKind, flag: Bool = false, deviceID: String = "") async {
+        activeSubscreens.insert(.addDevice)
         await dispatch {
             $0.security.addDeviceAction = .with {
                 $0.kind = kind
@@ -377,11 +380,13 @@ extension CoreHost {
     }
 
     func accountSecurityOpen(subpage: PBAccountSecuritySubpage = .overview) async {
+        activeSubscreens.insert(.accountSecurity)
         await dispatch { $0.security.accountSecurityOpen = .with { $0.subpage = subpage } }
     }
 
     func accountSecurityClose() async {
         await dispatch { $0.security.accountSecurityClose = PBAccountSecurityCloseAction() }
+        activeSubscreens.remove(.accountSecurity)
     }
 
     func accountSecurityAction(
@@ -389,6 +394,7 @@ extension CoreHost {
         subpage: PBAccountSecuritySubpage = .unspecified,
         flag: Bool = false
     ) async {
+        activeSubscreens.insert(.accountSecurity)
         await dispatch {
             $0.security.accountSecurityAction = .with {
                 $0.kind = kind
@@ -404,6 +410,7 @@ extension CoreHost {
         flag: Bool = false,
         recoveryCode: String = ""
     ) async {
+        activeSubscreens.insert(.handoff)
         await dispatch {
             $0.security.handoffAction = .with {
                 $0.kind = kind

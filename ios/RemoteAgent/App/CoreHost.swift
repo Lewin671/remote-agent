@@ -266,6 +266,12 @@ actor CoreHost: SyncEngine {
     var activeDirPickers: [UUID: String] = [:]
     var machineStatusWatches: [UUID: MachineStatusWatchEntry] = [:]
     var activeDirectDiagnosticsID = ""
+    var activeSubscreens: Set<PBCoreScreenTarget> = []
+    var dirtyLazyScreens: Set<PBCoreScreenTarget> = []
+    var hasRenderedSettings = false
+    var pendingRenderTargets: Set<PBCoreScreenTarget> = []
+    var renderInFlight = false
+    var renderWaiters: [CheckedContinuation<Void, Never>] = []
     var hooksInstalled = false
     var retryNowWaiters: [String: [CheckedContinuation<Bool, Never>]] = [:]
     var terminalReopenListeners: [String: (token: UUID, handler: @MainActor @Sendable () -> Void)] = [:]
@@ -400,6 +406,10 @@ actor CoreHost: SyncEngine {
         activeScheduleDetail = nil
         activeScheduleFormKey = ""
         activeDirectDiagnosticsID = ""
+        activeSubscreens.removeAll()
+        dirtyLazyScreens.removeAll()
+        hasRenderedSettings = false
+        pendingRenderTargets.removeAll()
         terminalReopenListeners.removeAll()
         terminalHistoryRequestListeners.removeAll()
         terminalHistoryUpdatedListeners.removeAll()
@@ -632,6 +642,12 @@ actor CoreHost: SyncEngine {
                 continuation.resume(returning: false)
             }
         }
+        pendingRenderTargets.removeAll()
+        let pendingRenders = renderWaiters
+        renderWaiters.removeAll()
+        for continuation in pendingRenders {
+            continuation.resume()
+        }
         terminalReopenListeners.removeAll()
         terminalHistoryRequestListeners.removeAll()
         terminalHistoryUpdatedListeners.removeAll()
@@ -649,6 +665,12 @@ actor CoreHost: SyncEngine {
         var ev = PBCoreEvent()
         build(&ev)
         await dispatch(ev)
+    }
+
+    private func dispatchDeferredRender(_ build: (inout PBCoreEvent) -> Void) async {
+        var ev = PBCoreEvent()
+        build(&ev)
+        await dispatch(ev, flushRenders: false)
     }
 
     #if DEBUG
@@ -673,7 +695,14 @@ actor CoreHost: SyncEngine {
     #endif
 
     func dispatch(_ event: PBCoreEvent) async {
+        await dispatch(event, flushRenders: true)
+    }
+
+    private func dispatch(_ event: PBCoreEvent, flushRenders: Bool) async {
         guard !closed else { return }
+        if case .schedules(let sched)? = event.domain, case .scheduleFormClose? = sched.event {
+            activeSubscreens.remove(.scheduleForm)
+        }
         #if DEBUG
         debugEventObserver?(event)
         #endif
@@ -696,14 +725,13 @@ actor CoreHost: SyncEngine {
             #endif
             enqueueSharedFileStorageEffects(batch.effects)
             enqueueDraftStorageEffects(batch.effects)
-            await handleEffects(batch.effects)
+            await handleEffects(batch.effects, flushRenders: flushRenders)
         } catch {
             // Core rejects malformed events; keep host loop alive.
         }
     }
 
-    func handleEffects(_ effects: [PBCoreEffect]) async {
-        var renderTargets: Set<PBCoreScreenTarget> = []
+    func handleEffects(_ effects: [PBCoreEffect], flushRenders: Bool = true) async {
         var restoredComposers: [PBSessionRestoreComposerEffect] = []
         var completedSharedFiles: [PBSharedFileCompletedEffect] = []
         var demoReplies: [PBCoreEvent] = []
@@ -713,7 +741,7 @@ actor CoreHost: SyncEngine {
             case .lifecycle(let lifecycle):
                 switch lifecycle.effect {
                 case .render(let r):
-                    renderTargets.formUnion(r.screens)
+                    pendingRenderTargets.formUnion(r.screens)
 
                 case .scheduleTimer(let t):
                     guard !demoMode || Self.isDemoAllowedTimer(t.kind) else { continue }
@@ -739,7 +767,7 @@ actor CoreHost: SyncEngine {
                     randomIdPool.removeAll(keepingCapacity: true)
                     unitFloatPool.removeAll(keepingCapacity: true)
                     let randomBytes = req.minRandomBytes > 0 ? Self.randomBytes(max(Int(req.minRandomBytes), 4096)) : Data()
-                    await dispatch {
+                    await dispatchDeferredRender {
                         $0.lifecycle.entropyProvided = .with {
                             $0.randomIds = ids
                             $0.unitFloats = floats
@@ -776,10 +804,10 @@ actor CoreHost: SyncEngine {
         }
         for reply in demoReplies {
             guard !closed else { return }
-            await dispatch(reply)
+            await dispatch(reply, flushRenders: false)
         }
-        if !renderTargets.isEmpty {
-            await self.renderTargets(renderTargets)
+        if flushRenders && !pendingRenderTargets.isEmpty {
+            await flushPendingRenders()
         }
         if !completedSharedFiles.isEmpty, let onCompleted = self.sharedFileHandlers?.onCompleted {
             let visibleSessionID = self.currentVisibleSessionID
@@ -789,6 +817,39 @@ actor CoreHost: SyncEngine {
                 }
             }
         }
+    }
+
+    private func flushPendingRenders() async {
+        guard !closed else { return }
+        if renderInFlight {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                renderWaiters.append(continuation)
+            }
+            return
+        }
+        renderInFlight = true
+        defer {
+            renderInFlight = false
+            let waiters = renderWaiters
+            renderWaiters.removeAll(keepingCapacity: true)
+            for continuation in waiters {
+                continuation.resume()
+            }
+        }
+        while !pendingRenderTargets.isEmpty && !closed {
+            let batch = pendingRenderTargets
+            pendingRenderTargets.removeAll(keepingCapacity: true)
+            await renderTargets(batch, fromRender: true)
+        }
+    }
+
+    private func shouldRenderLazy(_ target: PBCoreScreenTarget, active: Bool, fromRender: Bool) -> Bool {
+        if fromRender && !active {
+            dirtyLazyScreens.insert(target)
+            return false
+        }
+        dirtyLazyScreens.remove(target)
+        return true
     }
 
     private static func isDemoAllowedTimer(_ kind: PBCoreTimerKind) -> Bool {
@@ -807,7 +868,7 @@ actor CoreHost: SyncEngine {
 
     // MARK: - Render & Screen View Fetching
 
-    func renderTargets(_ targets: Set<PBCoreScreenTarget>) async {
+    func renderTargets(_ targets: Set<PBCoreScreenTarget>, fromRender: Bool = false) async {
         guard !closed else { return }
         var homeVM: PBCoreHomeViewModel?
         var projectVM: PBCoreProjectViewModel?
@@ -858,9 +919,11 @@ actor CoreHost: SyncEngine {
             }
         }
         if targets.contains(.newSession) || (targets.contains(.attachmentDraft) && !activeNewSessionProjectKey.isEmpty) {
-            newSessionVM = try? client.view(PBCoreScreen.with {
-                $0.newSession = .with { $0.projectKey = activeNewSessionProjectKey }
-            }).newSession
+            if shouldRenderLazy(.newSession, active: !activeNewSessionProjectKey.isEmpty, fromRender: fromRender) {
+                newSessionVM = try? client.view(PBCoreScreen.with {
+                    $0.newSession = .with { $0.projectKey = activeNewSessionProjectKey }
+                }).newSession
+            }
         }
         if targets.contains(.schedules) {
             schedulesVM = try? client.view(PBCoreScreen.with { $0.schedules = PBSchedulesScreenRequest() }).schedules
@@ -871,9 +934,11 @@ actor CoreHost: SyncEngine {
             }).scheduleDetail
         }
         if targets.contains(.scheduleForm) {
-            scheduleFormVM = try? client.view(PBCoreScreen.with {
-                $0.scheduleForm = .with { $0.formKey = activeScheduleFormKey }
-            }).scheduleForm
+            if shouldRenderLazy(.scheduleForm, active: activeSubscreens.contains(.scheduleForm), fromRender: fromRender) {
+                scheduleFormVM = try? client.view(PBCoreScreen.with {
+                    $0.scheduleForm = .with { $0.formKey = activeScheduleFormKey }
+                }).scheduleForm
+            }
         }
         if targets.contains(.scheduleSessionStrip) {
             for sid in Set(scheduleStripWatches.values) {
@@ -894,22 +959,33 @@ actor CoreHost: SyncEngine {
             onboardingVM = try? client.view(PBCoreScreen.with { $0.onboarding = PBOnboardingScreenRequest() }).onboarding
         }
         if targets.contains(.addDevice) {
-            addDeviceVM = try? client.view(PBCoreScreen.with { $0.addDevice = PBAddDeviceScreenRequest() }).addDevice
+            if shouldRenderLazy(.addDevice, active: activeSubscreens.contains(.addDevice), fromRender: fromRender) {
+                addDeviceVM = try? client.view(PBCoreScreen.with { $0.addDevice = PBAddDeviceScreenRequest() }).addDevice
+            }
         }
         if targets.contains(.accountSecurity) {
-            accountSecurityVM = try? client.view(PBCoreScreen.with { $0.accountSecurity = PBAccountSecurityScreenRequest() }).accountSecurity
+            if shouldRenderLazy(.accountSecurity, active: activeSubscreens.contains(.accountSecurity), fromRender: fromRender) {
+                accountSecurityVM = try? client.view(PBCoreScreen.with { $0.accountSecurity = PBAccountSecurityScreenRequest() }).accountSecurity
+            }
         }
         if targets.contains(.handoff) {
-            handoffVM = try? client.view(PBCoreScreen.with { $0.handoff = PBHandoffScreenRequest() }).handoff
+            if shouldRenderLazy(.handoff, active: activeSubscreens.contains(.handoff), fromRender: fromRender) {
+                handoffVM = try? client.view(PBCoreScreen.with { $0.handoff = PBHandoffScreenRequest() }).handoff
+            }
         }
         if targets.contains(.exitConfirm) {
             exitConfirmVM = try? client.view(PBCoreScreen.with { $0.exitConfirm = PBExitConfirmScreenRequest() }).exitConfirm
         }
-        if targets.contains(.settings) || targets.contains(.home) || targets.contains(.connection) {
+        if targets.contains(.settings) || (!hasRenderedSettings && (targets.contains(.home) || targets.contains(.connection))) {
             settingsVM = try? client.view(PBCoreScreen.with { $0.settings = PBSettingsScreenRequest() }).settings
+            if settingsVM != nil {
+                hasRenderedSettings = true
+            }
         }
         if targets.contains(.devices) {
-            devicesVM = try? client.view(PBCoreScreen.with { $0.devices = PBDevicesScreenRequest() }).devices
+            if shouldRenderLazy(.devices, active: activeSubscreens.contains(.devices), fromRender: fromRender) {
+                devicesVM = try? client.view(PBCoreScreen.with { $0.devices = PBDevicesScreenRequest() }).devices
+            }
         }
         if targets.contains(.machineStatus), !activeMachineStatusID.isEmpty {
             machineStatusVM = try? client.view(PBCoreScreen.with {
@@ -949,7 +1025,6 @@ actor CoreHost: SyncEngine {
         }
         let refreshSessions = targets.contains(.session)
             || (targets.contains(.attachmentDraft) && !sessionWatches.isEmpty)
-            || (targets.contains(.home) && !sessionWatches.isEmpty)
         if refreshSessions {
             let watchedIDs = Set(sessionWatches.values.map(\.sessionID))
             for sid in watchedIDs {
