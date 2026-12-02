@@ -2125,12 +2125,12 @@
     "reason": "CSS class name, never rendered as user-visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "me",
     "reason": "CSS class name, never rendered as user-visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "muted",
     "reason": "CSS class name, never rendered as user-visible text."
   },
@@ -2140,32 +2140,32 @@
     "reason": "Protobuf oneof case discriminant string, never displayed."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "sep",
     "reason": "CSS class name, never rendered as user-visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "errorLine",
     "reason": "Protobuf oneof case discriminant string, never displayed."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "sysline fail",
     "reason": "CSS class name, never rendered as user-visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "forkMarker",
     "reason": "Protobuf oneof case discriminant string, never displayed."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "sep fork",
     "reason": "CSS class name, never rendered as user-visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "skeleton",
     "reason": "Protobuf oneof case discriminant string, never displayed."
   },
@@ -2180,7 +2180,7 @@
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionScreenView.tsx",
     "literal": "; closed: Set",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
@@ -2215,7 +2215,7 @@
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionScreenView.tsx",
     "literal": "()); const resolvedByUs = useRef(new Set",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
@@ -2230,7 +2230,7 @@
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionHeader.tsx",
     "literal": ") : null; const statusText = pending ? t(\"common.loading\") : renderText(header?.statusText); const sub = (",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
@@ -2250,12 +2250,12 @@
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "; retainedReasons?: Array",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "(undefined); const userScrollAt = useRef(0); const [away, setAway] = useState(false); const [unseen, setUnseen] = useState(0); const rowStates = useRef(new Map",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
@@ -2265,22 +2265,22 @@
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "(undefined); const newRowKeys = useRef(new Set",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "); const listFooter = (",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "); case \"toolGroup\": return",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "; return",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
@@ -2950,17 +2950,17 @@
     "reason": "Lexical JSX scanner false positive: JavaScript arrow/comparison '>' and TypeScript/JSX '<', not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "getScrollStore().get(sid), [sid]); const needFullCache = !!(saved && !saved.stick); const stick = useRef(saved ? saved.stick : true); const lastScroll = useRef",
     "reason": "Lexical JSX scanner false positive: TypeScript generic type arguments between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "0 ? itemEndSeq(rows[count - 1].item) : 0n; const focusKey = timeline?.anchorItemId || undefined; const protocolNotice = header?.protocolMismatch ? renderText(header.protocolMismatchText) : \"\"; const historyNotice = renderText(timeline?.historyNotice); const fetchError = renderText(timeline?.fetchError); const historyError = renderText(timeline?.error); const awaitingApprovalTool = !!(dock?.hasItem && dock.kind === SessionDockKind.APPROVAL); const readyRef = useRef",
     "reason": "Lexical JSX scanner false positive: JavaScript comparison '>' and TypeScript generic type arguments between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimeline.tsx",
     "literal": "(undefined); const seenKeys = useRef",
     "reason": "Lexical JSX scanner false positive: TypeScript generic type arguments between angle brackets, not rendered text."
   },
@@ -2985,7 +2985,7 @@
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionHeader.tsx",
     "literal": ") : null; const directChip = showDirectChip ? (",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not rendered text."
   },
@@ -3475,12 +3475,12 @@
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "tx",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "notifyReceipt",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
@@ -3555,22 +3555,22 @@
     "reason": "Lexical JSX scanner false positive: TypeScript generic type brackets around hook code, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionChatColumn.tsx",
     "literal": "()); const prevTraySnapRef = useRef",
     "reason": "Lexical JSX scanner false positive: TypeScript generic type brackets around hook code, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionChatColumn.tsx",
     "literal": "([]); const prevUserIDsRef = useRef",
     "reason": "Lexical JSX scanner false positive: TypeScript generic type brackets around hook code, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionChatColumn.tsx",
     "literal": "(); const newUserMsgs: Array",
     "reason": "Lexical JSX scanner false positive: TypeScript generic type brackets around code, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionChatColumn.tsx",
     "literal": "!activeTrayIDs.has(s.id) && ((msg.reqId && s.id === msg.reqId) || (!msg.reqId && msg.text && s.text === msg.text)), ); if (!snap) continue; const msgEl = colEl.querySelector",
     "reason": "Lexical JSX scanner false positive: TypeScript expression between arrow/generic brackets, not rendered text."
   },
@@ -4300,7 +4300,7 @@
     "reason": "Lexical JSX scanner false positive: TypeScript comparison `> 0;` before JSX `<`, not rendered text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionOverlays.tsx",
     "literal": "big",
     "reason": "CSS class name ('big'), never displayed to users."
   },
@@ -4385,7 +4385,7 @@
     "reason": "Lint false positive: JSX/TypeScript code between `=>`/`<` comparisons, not visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "generatedImages",
     "reason": "Internal state, CSS class, attribute value or React key; never rendered as text."
   },
@@ -4395,7 +4395,7 @@
     "reason": "Lint false positive: JSX/TypeScript code between `=>`/`<` comparisons, not visible text."
   },
   {
-    "path": "web/src/views/Session.tsx",
+    "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "seg.kind.case === \"text\" ? (",
     "reason": "Lint false positive: JSX/TypeScript code between `=>`/`<` comparisons, not visible text."
   },
