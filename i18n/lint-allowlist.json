@@ -5098,5 +5098,10 @@
     "path": "internal/server/store.go",
     "literal": "corrupt stored envelope: %w",
     "reason": "Internal server SQLite envelope unmarshal error logged/wrapped as CodeInternal; never rendered directly as user UI copy."
+  },
+  {
+    "path": "clientcore/screens/settings.go",
+    "literal": "浏览器",
+    "reason": "Device description substring matcher moved from iOS SettingsShared.swift to classify browser ClientIconKind; never displayed."
   }
 ]

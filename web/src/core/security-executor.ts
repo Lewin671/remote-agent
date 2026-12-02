@@ -37,6 +37,7 @@ import { loadLoginToken, SecurityStoreV4, securityStoreV4 } from "./security-sto
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 const RELAY_EPOCH_HEADER = "Remote-Agent-Relay-Epoch";
+const HEALTHZ_PATH = "/healthz";
 
 function rpcBase(server: string): string {
   const origin = checkServer(server);
@@ -87,7 +88,7 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
     ctrl.abort(new Error("timeout"));
   }, timeoutMs);
   try {
-    const isHealthz = path === "/healthz";
+    const isHealthz = path === HEALTHZ_PATH;
     const headers: Record<string, string> = isHealthz
       ? {}
       : { "Content-Type": "application/proto", "Connect-Protocol-Version": "1" };

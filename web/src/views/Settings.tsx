@@ -90,13 +90,15 @@ function bannerKind(sev: QuotaBannerSeverity): "warn" | "err" {
   return sev === QuotaBannerSeverity.FULL ? "err" : "warn";
 }
 
+const CLIENT_ICONS: Partial<Record<ClientIconKind, typeof Globe>> = {
+  [ClientIconKind.TABLET]: Tablet,
+  [ClientIconKind.PHONE]: Smartphone,
+  [ClientIconKind.DESKTOP]: Laptop,
+};
+
 function ClientIcon({ kind }: { kind: ClientIconKind }) {
-  switch (kind) {
-    case ClientIconKind.TABLET: return <Tablet />;
-    case ClientIconKind.PHONE: return <Smartphone />;
-    case ClientIconKind.DESKTOP: return <Laptop />;
-    default: return <Globe />;
-  }
+  const Icon = CLIENT_ICONS[kind] ?? Globe;
+  return <Icon />;
 }
 
 function SyncClientEffects({ remote }: { remote: Remote }) {

@@ -151,7 +151,7 @@ export function createStandalonePushUnsubscriber(opts: {
         fetch: opts.fetch,
       });
       if ((res.httpStatus !== 0 && (res.httpStatus < 200 || res.httpStatus >= 300)) || res.connectCode !== 0 || res.networkError) {
-        throw new Error(res.diagnosticMessage || (res.httpStatus ? `HTTP ${res.httpStatus}` : l10n.t("errors.command_failed")));
+        throw new Error(res.diagnosticMessage || l10n.t("errors.command_failed"));
       }
     },
   };

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -149,7 +149,7 @@ func ParseConnectErrorBody(
 	code = ConnectCodeFromHTTPStatus(httpStatus)
 	msg = fallbackMsg
 	if msg == "" {
-		msg = fmt.Sprintf("HTTP %d", httpStatus)
+		msg = "HTTP " + strconv.Itoa(int(httpStatus))
 	}
 	if len(body) == 0 {
 		return code, msg, nil
