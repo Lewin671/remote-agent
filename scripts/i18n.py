@@ -191,14 +191,23 @@ def build(root):
     def template(name):
         return (ROOT / 'scripts/i18n_templates' / name).read_text(encoding='utf-8')
     metadata = {l['id']: l for l in locales['locales']}
+    default_lang = locales['default']
+    extra_langs = [l for l in metadata if l != default_lang]
     ts = f'// {HEADER}\nexport const localeData = {dump(locales).strip()} as const;\n'
     ts += 'export type Locale = typeof localeData.locales[number]["id"];\nexport interface MessageArgs {\n'
     for key, row in messages.items():
         if 'web' in row['platforms']:
             fields = '; '.join(f'{n}: {TYPES[p["type"]][0]}' for n,p in sorted(row['params'].items())) or '[name: string]: never'
             ts += f'  "{key}": {{ {fields} }};\n'
-    ts += '}\nexport type MessageKey = keyof MessageArgs;\nexport const messages = '+dump({l:{k:r[l] for k,r in messages.items() if 'web' in r['platforms']} for l in metadata}).strip()+' as const;\n'
+    ts += '}\nexport type MessageKey = keyof MessageArgs;\n'
+    ts += f'export const selectionEnabled = {json.dumps(locales["selectionEnabled"])} as const;\n'
+    ts += 'export const defaultMessages = '+dump({k:r[default_lang] for k,r in messages.items() if 'web' in r['platforms']}).strip()+' as const;\n'
+    loaders = ',\n'.join(f'  "{lang}": () => import("./generated-{lang}")' for lang in extra_langs)
+    ts += f'export const localeLoaders = {{\n{loaders}\n}} as const;\n' if extra_langs else 'export const localeLoaders = {} as const;\n'
     put('web/src/i18n/generated.ts', ts)
+    for lang in extra_langs:
+        lang_ts = f'// {HEADER}\nexport const messages = '+dump({k:r[lang] for k,r in messages.items() if 'web' in r['platforms']}).strip()+' as const;\n'
+        put(f'web/src/i18n/generated-{lang}.ts', lang_ts)
     put('web/src/i18n/locale-vectors.json', dump(read(root / 'i18n/locale-vectors.json')))
     # The launch path must remain readable when the main app cannot download.
     startup_keys = [k for k, row in messages.items() if 'web' in row['platforms'] and (k.startswith('startup.') or k == 'common.reload')]
@@ -268,12 +277,36 @@ internal fun localizedResourcesFor(context: Context, language: String): android.
 fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-CN"): String {
     val language = MessageLocale.resolve(locale, emptyList())
     val resources = localizedResourcesFor(context, language)
+    plainUiMessages[message.key]?.let { return resources.getString(it) }
+    val spec = formattedUiMessages[message.key] ?: error("Unknown UI message key")
+    val formatArgs = Array<Any>(spec.params.size) { i -> message.args.getValue(spec.params[i]) }
+    if (spec.pluralParam != null) {
+        val quantity = message.args.getValue(spec.pluralParam) as Int
+        return resources.getQuantityString(spec.resId, quantity, *formatArgs)
+    }
+    if (spec.selectParam != null) {
+        val selected = message.args.getValue(spec.selectParam) as String
+        val id = spec.selectForms?.get(selected) ?: spec.resId
+        return resources.getString(id, *formatArgs)
+    }
+    return resources.getString(spec.resId, *formatArgs)
+}
+
+private class UiMessageSpec(
+    val resId: Int,
+    val params: Array<String>,
+    val pluralParam: String? = null,
+    val selectParam: String? = null,
+    val selectForms: Map<String, Int>? = null,
+)
 '''
-    cases = []
+    plain_entries = []
+    formatted_entries = []
     swift = f'// {HEADER}\nimport Foundation\n\npublic enum L10n {{\n'
-    swift += template('swift-runtime.txt')
+    swift += template('swift-runtime.txt') + '\n'
     deferred = 'public enum L10nMessage {\n'
-    swift_cases = []
+    swift_zero_keys = []
+    swift_param_specs = []
     go = '// '+HEADER+'\npackage i18n\n\nimport (\n\t"embed"\n\t"encoding/json"\n\t"fmt"\n\t"regexp"\n\t"strconv"\n\t"strings"\n)\n\n'
     go += template('go-runtime.txt')
     client_keys = '// ' + HEADER + '\npackage text\n\n'
@@ -284,62 +317,51 @@ fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-
         kind = 'plural' if isinstance(value, dict) and 'plural' in value else 'select' if isinstance(value, dict) else 'text'
         if 'android' in row['platforms']:
             arguments = ', '.join(f'{n}: {TYPES[row["params"][n]["type"]][1]}' for n in params)
-            argmap = 'mapOf('+', '.join(f'"{n}" to {n}' for n in params)+')' if params else 'emptyMap()'
-            core += f'    fun {fn}({arguments}): UiMessage = UiMessage("{key}", {argmap})\n'
-            case = f'        "{key}" -> {{\n'
-            for n in params:
-                case += f'            val {n} = message.args.getValue("{n}") as {TYPES[row["params"][n]["type"]][1]}\n'
-            suffix = (', '+', '.join(params)) if params else ''
-            if kind == 'select':
-                case += f'            val id = when ({value["select"]}) {{\n'
-                for form in sorted(value['forms']):
-                    if form != 'other': case += f'                "{form}" -> R.string.{symbol(key)}_{form}\n'
-                case += f'                else -> R.string.{symbol(key)}_other\n            }}\n            resources.getString(id{suffix})\n'
-            elif kind == 'plural':
-                case += f'            resources.getQuantityString(R.plurals.{symbol(key)}, {value["plural"]}{suffix})\n'
+            if params:
+                argmap = 'mapOf('+', '.join(f'"{n}" to {n}' for n in params)+')'
+                core += f'    fun {fn}({arguments}): UiMessage = UiMessage("{key}", {argmap})\n'
             else:
-                case += f'            resources.getString(R.string.{symbol(key)}{suffix})\n'
-            case += '        }\n'
-            cases.append(case)
+                core += f'    fun {fn}(): UiMessage = UiMessage("{key}")\n'
+            if kind == 'text' and not params:
+                plain_entries.append(f'    m["{key}"] = R.string.{symbol(key)}\n')
+            else:
+                param_array = 'arrayOf(' + ', '.join(f'"{n}"' for n in params) + ')'
+                if kind == 'select':
+                    non_other = [f for f in sorted(value['forms']) if f != 'other']
+                    forms_map = 'mapOf(' + ', '.join(f'"{f}" to R.string.{symbol(key)}_{f}' for f in non_other) + ')' if non_other else 'emptyMap()'
+                    formatted_entries.append(f'    m["{key}"] = UiMessageSpec(R.string.{symbol(key)}_other, {param_array}, selectParam = "{value["select"]}", selectForms = {forms_map})\n')
+                elif kind == 'plural':
+                    formatted_entries.append(f'    m["{key}"] = UiMessageSpec(R.plurals.{symbol(key)}, {param_array}, pluralParam = "{value["plural"]}")\n')
+                else:
+                    formatted_entries.append(f'    m["{key}"] = UiMessageSpec(R.string.{symbol(key)}, {param_array})\n')
         if 'ios' in row['platforms']:
             args = ', '.join([f'{n}: {TYPES[row["params"][n]["type"]][2]}' for n in params]+['locale: String = MessageLocale.current'])
-            swift += f'    public static func {fn}({args}) -> String {{\n'
             deferred_args = ', '.join(f'{n}: {TYPES[row["params"][n]["type"]][2]}' for n in params)
-            deferred += f'    public static func {fn}({deferred_args}) -> LocalizedMessage {{\n'
-            if kind == 'select':
-                deferred += f'        let key: String\n        switch {value["select"]} {{\n'
-                for form in sorted(value['forms']):
-                    if form != 'other': deferred += f'        case "{form}": key = "{symbol(key)}_{form}"\n'
-                deferred += f'        default: key = "{symbol(key)}_other"\n        }}\n'
-                swift += f'        let key: String\n        switch {value["select"]} {{\n'
-                for form in sorted(value['forms']):
-                    if form != 'other': swift += f'        case "{form}": key = "{symbol(key)}_{form}"\n'
-                swift += f'        default: key = "{symbol(key)}_other"\n        }}\n'
-            else:
-                swift += f'        let key = "{symbol(key)}"\n'
-                deferred += f'        let key = "{symbol(key)}"\n'
             deferred_values = ', '.join(f'.integer(Int64({n}))' if row['params'][n]['type']=='integer' else f'.number({n})' if row['params'][n]['type']=='number' else f'.string({n})' for n in params)
-            deferred += f'        return LocalizedMessage(key: key, arguments: [{deferred_values}])\n    }}\n'
             swiftargs = ', '.join(f'Int64({n})' if row['params'][n]['type']=='integer' else n for n in params)
-            swift += f'        return format(key, locale: locale, args: [{swiftargs}])\n    }}\n'
-            dyargs = ', '.join(
-                f'intArg(args["{n}"])' if row['params'][n]['type'] == 'integer'
-                else f'numArg(args["{n}"])' if row['params'][n]['type'] == 'number'
-                else f'strArg(args["{n}"])'
-                for n in params
-            )
             if kind == 'select':
-                sel = value['select']
-                lines = [f'        case "{key}":', '            let resolvedKey: String', f'            switch strArg(args["{sel}"]) {{']
-                for form in sorted(value['forms']):
-                    if form != 'other':
-                        lines.append(f'            case "{form}": resolvedKey = "{symbol(key)}_{form}"')
-                lines.append(f'            default: resolvedKey = "{symbol(key)}_other"')
-                lines.append('            }')
-                lines.append(f'            return L10n.format(resolvedKey, locale: locale, args: [{dyargs}])')
-                swift_cases.append('\n'.join(lines) + '\n')
+                non_other = [f for f in sorted(value['forms']) if f != 'other']
+                forms_lit = '[' + ', '.join(f'"{f}"' for f in non_other) + ']'
+                key_expr = f'selectKey("{symbol(key)}", {value["select"]}, {forms_lit})'
+                swift += f'    public static func {fn}({args}) -> String {{ f({key_expr}, locale, [{swiftargs}]) }}\n'
+                deferred += f'    public static func {fn}({deferred_args}) -> LocalizedMessage {{ .init(key: L10n.{key_expr}, arguments: [{deferred_values}]) }}\n'
+            elif params:
+                swift += f'    public static func {fn}({args}) -> String {{ f("{symbol(key)}", locale, [{swiftargs}]) }}\n'
+                deferred += f'    public static func {fn}({deferred_args}) -> LocalizedMessage {{ .init(key: "{symbol(key)}", arguments: [{deferred_values}]) }}\n'
             else:
-                swift_cases.append(f'        case "{key}": return L10n.format("{symbol(key)}", locale: locale, args: [{dyargs}])\n')
+                swift += f'    public static func {fn}({args}) -> String {{ f("{symbol(key)}", locale) }}\n'
+                deferred += f'    public static func {fn}({deferred_args}) -> LocalizedMessage {{ .init(key: "{symbol(key)}") }}\n'
+            if not params and kind != 'select':
+                swift_zero_keys.append(key)
+            else:
+                p_spec = ','.join(
+                    f'{"i" if row["params"][n]["type"] == "integer" else "n" if row["params"][n]["type"] == "number" else "s"}:{n}'
+                    for n in params
+                )
+                if kind == 'select':
+                    non_other = [f for f in sorted(value['forms']) if f != 'other']
+                    p_spec += f'|{value["select"]}:{",".join(non_other)}'
+                swift_param_specs.append(f'{key}={p_spec}')
         if any(p in row['platforms'] for p in ('web', 'android', 'ios')):
             client_keys += f'const Key{fn[0].upper()+fn[1:]} = "{key}"\n'
         if 'go' in row['platforms']:
@@ -363,14 +385,37 @@ fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-
                     strings[lang].append(f'{json.dumps(leaf)} = {json.dumps(native(text,row,True),ensure_ascii=False)};')
     core += '}\n'
     core += template('kotlin-runtime.txt').replace('APPLE_TAGS', ', '.join(f'"{l}" to "{m["apple"]}"' for l,m in metadata.items())).replace('LANGUAGE_MAP', ', '.join(f'"{a}" to "{l}"' for l,m in metadata.items() for a in m['languages']))
-    # One `when` over every key outgrows the JVM's 64 KB method limit, so the cases are split
-    # across private functions and the public resolver tries each in turn.
-    chunks = [cases[i:i+KOTLIN_CASES_PER_FUNCTION] for i in range(0, len(cases), KOTLIN_CASES_PER_FUNCTION)]
-    app += '    return ' + ' ?: '.join(f'resolveUiMessage{n}(resources, message)' for n in range(len(chunks))) + ' ?: error("Unknown UI message key")\n}\n'
-    for n, chunk in enumerate(chunks):
-        app += f'\nprivate fun resolveUiMessage{n}(resources: android.content.res.Resources, message: UiMessage): String? {{\n    return when (message.key) {{\n' + ''.join(chunk) + '        else -> null\n    }\n}\n'
+    # Chunk HashMap registration so every JVM method stays well below the 64 KB bytecode limit,
+    # while runtime lookup in resolveUiMessage is O(1).
+    plain_chunks = [plain_entries[i:i+KOTLIN_CASES_PER_FUNCTION] for i in range(0, len(plain_entries), KOTLIN_CASES_PER_FUNCTION)]
+    formatted_chunks = [formatted_entries[i:i+KOTLIN_CASES_PER_FUNCTION] for i in range(0, len(formatted_entries), KOTLIN_CASES_PER_FUNCTION)]
+    plain_cap = max(16, (len(plain_entries) * 4) // 3 + 1)
+    formatted_cap = max(16, (len(formatted_entries) * 4) // 3 + 1)
+    app += f'\nprivate val plainUiMessages: HashMap<String, Int> by lazy {{\n    HashMap<String, Int>({plain_cap}).apply {{\n'
+    for n in range(len(plain_chunks)):
+        app += f'        registerPlainUiMessages{n}(this)\n'
+    app += '    }\n}\n'
+    app += f'\nprivate val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {{\n    HashMap<String, UiMessageSpec>({formatted_cap}).apply {{\n'
+    for n in range(len(formatted_chunks)):
+        app += f'        registerFormattedUiMessages{n}(this)\n'
+    app += '    }\n}\n'
+    for n, chunk in enumerate(plain_chunks):
+        app += f'\nprivate fun registerPlainUiMessages{n}(m: HashMap<String, Int>) {{\n' + ''.join(chunk) + '}\n'
+    for n, chunk in enumerate(formatted_chunks):
+        app += f'\nprivate fun registerFormattedUiMessages{n}(m: HashMap<String, UiMessageSpec>) {{\n' + ''.join(chunk) + '}\n'
     swift += '}\n' + deferred + '}\n' + template('swift-message.txt')
-    swift_chunks = [swift_cases[i:i+150] for i in range(0, len(swift_cases), 150)]
+    zero_lines = []
+    cur = ''
+    for k in swift_zero_keys:
+        if cur and len(cur) + 1 + len(k) > 120:
+            zero_lines.append(cur)
+            cur = k
+        else:
+            cur = f'{cur},{k}' if cur else k
+    if cur:
+        zero_lines.append(cur)
+    zero_block = '\n'.join(zero_lines)
+    param_block = '\n'.join(swift_param_specs)
     swift += '''
 public enum L10nTextValue: Equatable, Sendable {
     case string(String)
@@ -379,6 +424,13 @@ public enum L10nTextValue: Equatable, Sendable {
 }
 
 public enum L10nText {
+    private enum ParamKind: Sendable { case string, integer, number }
+    private struct KeySpec: Sendable {
+        let resourceBase: String
+        let params: [(name: String, kind: ParamKind)]
+        let selectParam: String?
+        let selectForms: Set<String>
+    }
     private static func strArg(_ value: L10nTextValue?) -> String {
         switch value {
         case .string(let s): return s
@@ -403,15 +455,72 @@ public enum L10nText {
         case nil: return 0
         }
     }
+    private static let zeroParamKeys: [String: String] = {
+        var map: [String: String] = [:]
+        for raw in zeroParamKeysRaw.split(whereSeparator: { $0 == "," || $0 == "\\n" }) {
+            let key = String(raw)
+            map[key] = key.replacingOccurrences(of: ".", with: "_")
+        }
+        return map
+    }()
+    private static let specs: [String: KeySpec] = {
+        var map: [String: KeySpec] = [:]
+        for line in paramSpecsRaw.split(separator: "\\n") {
+            let eq = line.firstIndex(of: "=")!
+            let key = String(line[..<eq])
+            let rhs = line[line.index(after: eq)...]
+            let pipe = rhs.firstIndex(of: "|")
+            let paramsPart = pipe.map { rhs[..<$0] } ?? rhs
+            var params: [(name: String, kind: ParamKind)] = []
+            for item in paramsPart.split(separator: ",") {
+                let kind: ParamKind = item.first == "i" ? .integer : item.first == "n" ? .number : .string
+                params.append((String(item.dropFirst(2)), kind))
+            }
+            var selectParam: String? = nil
+            var selectForms: Set<String> = []
+            if let pipe {
+                let selPart = rhs[rhs.index(after: pipe)...]
+                let colon = selPart.firstIndex(of: ":")!
+                selectParam = String(selPart[..<colon])
+                for form in selPart[selPart.index(after: colon)...].split(separator: ",") {
+                    selectForms.insert(String(form))
+                }
+            }
+            map[key] = KeySpec(
+                resourceBase: key.replacingOccurrences(of: ".", with: "_"),
+                params: params,
+                selectParam: selectParam,
+                selectForms: selectForms
+            )
+        }
+        return map
+    }()
     public static func resolve(key: String, args: [String: L10nTextValue] = [:], locale: String = MessageLocale.current) -> String {
+        if let resourceKey = zeroParamKeys[key] {
+            return L10n.format(resourceKey, locale: locale, args: [])
+        }
+        guard let spec = specs[key] else {
+            preconditionFailure("Unknown UI message key: \\(key)")
+        }
+        let resolvedKey: String
+        if let selectParam = spec.selectParam {
+            let chosen = strArg(args[selectParam])
+            resolvedKey = "\\(spec.resourceBase)_\\(spec.selectForms.contains(chosen) ? chosen : "other")"
+        } else {
+            resolvedKey = spec.resourceBase
+        }
+        let cvarArgs: [CVarArg] = spec.params.map { param in
+            switch param.kind {
+            case .string: return strArg(args[param.name])
+            case .integer: return intArg(args[param.name])
+            case .number: return numArg(args[param.name])
+            }
+        }
+        return L10n.format(resolvedKey, locale: locale, args: cvarArgs)
+    }
 '''
-    for idx in range(len(swift_chunks)):
-        swift += f'        if let hit = resolve{idx}(key, args: args, locale: locale) {{ return hit }}\n'
-    swift += '        preconditionFailure("Unknown UI message key: \\(key)")\n    }\n'
-    for idx, chunk in enumerate(swift_chunks):
-        swift += f'    private static func resolve{idx}(_ key: String, args: [String: L10nTextValue], locale: String) -> String? {{\n        switch key {{\n'
-        swift += ''.join(chunk)
-        swift += '        default: return nil\n        }\n    }\n'
+    swift += '    private static let zeroParamKeysRaw = """\n' + zero_block + '\n"""\n'
+    swift += '    private static let paramSpecsRaw = """\n' + param_block + '\n"""\n'
     swift += '}\n'
     swift += template('swift-locale.txt').replace('APPLE_TAGS', ', '.join(f'"{l}": "{m["apple"]}"' for l,m in metadata.items())).replace('LANGUAGE_MAP', ', '.join(f'"{a}": "{l}"' for l,m in metadata.items() for a in m['languages']))
     put('android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/UiMessages.generated.kt', core)

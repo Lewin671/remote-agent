@@ -19,6 +19,7 @@
   "ios/RemoteAgentCore/Sources/RACore/Resources/zh-Hans.lproj/Localizable.stringsdict",
   "web/index.html",
   "web/public/manifest.webmanifest",
+  "web/src/i18n/generated-en.ts",
   "web/src/i18n/generated.ts",
   "web/src/i18n/locale-vectors.json",
   "web/src/i18n/startup.generated.ts"

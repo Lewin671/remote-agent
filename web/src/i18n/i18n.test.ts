@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 import vectors from "./locale-vectors.json";
-import { localeStore, resolveLocale, t } from "./index";
+import { localeStore, loadLocale, resolveLocale, t } from "./index";
 
 afterEach(() => { localeStore.overrideForTesting(); localStorage.removeItem("ra.language"); });
 it("uses the shared language matching contract", () => {
@@ -57,6 +57,10 @@ it("notifies subscribers and updates document language", () => {
   stop();
   localeStore.overrideForTesting();
   expect(calls).toBe(1);
+});
+it("supports explicit on-demand locale loading", async () => {
+  await loadLocale("en");
+  expect(t("common.copy", undefined, "en")).toBe("Copy");
 });
 // Compile-time contracts checked by the web build, without executing invalid calls.
 function typeContracts() {

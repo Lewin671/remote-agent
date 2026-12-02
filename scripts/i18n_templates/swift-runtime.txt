@@ -32,3 +32,11 @@
         // first two locales use English integer plurals or only `other`.
         return String(format: text, locale: posixLocale, arguments: args)
     }
+
+    fileprivate static func f(_ key: String, _ locale: String, _ args: [CVarArg] = []) -> String {
+        format(key, locale: locale, args: args)
+    }
+
+    fileprivate static func selectKey(_ base: String, _ value: String, _ forms: Set<String>) -> String {
+        "\(base)_\(forms.contains(value) ? value : "other")"
+    }

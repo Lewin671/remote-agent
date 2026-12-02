@@ -55,7053 +55,2193 @@ internal fun localizedResourcesFor(context: Context, language: String): android.
 fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-CN"): String {
     val language = MessageLocale.resolve(locale, emptyList())
     val resources = localizedResourcesFor(context, language)
-    return resolveUiMessage0(resources, message) ?: resolveUiMessage1(resources, message) ?: resolveUiMessage2(resources, message) ?: resolveUiMessage3(resources, message) ?: resolveUiMessage4(resources, message) ?: resolveUiMessage5(resources, message) ?: resolveUiMessage6(resources, message) ?: resolveUiMessage7(resources, message) ?: resolveUiMessage8(resources, message) ?: resolveUiMessage9(resources, message) ?: resolveUiMessage10(resources, message) ?: resolveUiMessage11(resources, message) ?: resolveUiMessage12(resources, message) ?: resolveUiMessage13(resources, message) ?: error("Unknown UI message key")
+    plainUiMessages[message.key]?.let { return resources.getString(it) }
+    val spec = formattedUiMessages[message.key] ?: error("Unknown UI message key")
+    val formatArgs = Array<Any>(spec.params.size) { i -> message.args.getValue(spec.params[i]) }
+    if (spec.pluralParam != null) {
+        val quantity = message.args.getValue(spec.pluralParam) as Int
+        return resources.getQuantityString(spec.resId, quantity, *formatArgs)
+    }
+    if (spec.selectParam != null) {
+        val selected = message.args.getValue(spec.selectParam) as String
+        val id = spec.selectForms?.get(selected) ?: spec.resId
+        return resources.getString(id, *formatArgs)
+    }
+    return resources.getString(spec.resId, *formatArgs)
 }
 
-private fun resolveUiMessage0(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "approval.allow" -> {
-            resources.getString(R.string.approval_allow)
-        }
-        "approval.allowed" -> {
-            resources.getString(R.string.approval_allowed)
-        }
-        "approval.always_allow" -> {
-            resources.getString(R.string.approval_always_allow)
-        }
-        "approval.always_allowed" -> {
-            resources.getString(R.string.approval_always_allowed)
-        }
-        "approval.always_directory" -> {
-            val path = message.args.getValue("path") as String
-            resources.getString(R.string.approval_always_directory, path)
-        }
-        "approval.always_prefix" -> {
-            val command = message.args.getValue("command") as String
-            resources.getString(R.string.approval_always_prefix, command)
-        }
-        "approval.android_deny_decision" -> {
-            resources.getString(R.string.approval_android_deny_decision)
-        }
-        "approval.android_reply_expired" -> {
-            val decision = message.args.getValue("decision") as String
-            resources.getString(R.string.approval_android_reply_expired, decision)
-        }
-        "approval.android_unknown_result" -> {
-            resources.getString(R.string.approval_android_unknown_result)
-        }
-        "approval.approve" -> {
-            resources.getString(R.string.approval_approve)
-        }
-        "approval.delivery_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.approval_delivery_failed, reason)
-        }
-        "approval.denial_reason" -> {
-            resources.getString(R.string.approval_denial_reason)
-        }
-        "approval.denied" -> {
-            resources.getString(R.string.approval_denied)
-        }
-        "approval.deny" -> {
-            resources.getString(R.string.approval_deny)
-        }
-        "approval.denying" -> {
-            resources.getString(R.string.approval_denying)
-        }
-        "approval.details" -> {
-            resources.getString(R.string.approval_details)
-        }
-        "approval.full_command" -> {
-            resources.getString(R.string.approval_full_command)
-        }
-        "approval.handled" -> {
-            resources.getString(R.string.approval_handled)
-        }
-        "approval.handled_in_terminal" -> {
-            resources.getString(R.string.approval_handled_in_terminal)
-        }
-        "approval.handled_other_device" -> {
-            resources.getString(R.string.approval_handled_other_device)
-        }
-        "approval.reason_placeholder" -> {
-            resources.getString(R.string.approval_reason_placeholder)
-        }
-        "approval.retry_deny" -> {
-            resources.getString(R.string.approval_retry_deny)
-        }
-        "approval.scroll_to_view" -> {
-            resources.getString(R.string.approval_scroll_to_view)
-        }
-        "approval.seconds_left" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.approval_seconds_left, count, count)
-        }
-        "approval.timed_out" -> {
-            resources.getString(R.string.approval_timed_out)
-        }
-        "approval.timeout_note" -> {
-            val remaining = message.args.getValue("remaining") as String
-            resources.getString(R.string.approval_timeout_note, remaining)
-        }
-        "approval.title" -> {
-            resources.getString(R.string.approval_title)
-        }
-        "approval.truncated" -> {
-            resources.getString(R.string.approval_truncated)
-        }
-        "attachment.android_reading_files" -> {
-            resources.getString(R.string.attachment_android_reading_files)
-        }
-        "attachment.choose_computer" -> {
-            resources.getString(R.string.attachment_choose_computer)
-        }
-        "attachment.computer_offline" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_computer_offline, name)
-        }
-        "attachment.computer_offline_files" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_computer_offline_files, name)
-        }
-        "attachment.computer_unread" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_computer_unread, name)
-        }
-        "attachment.computer_unread_files" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_computer_unread_files, name)
-        }
-        "attachment.disconnected" -> {
-            resources.getString(R.string.attachment_disconnected)
-        }
-        "attachment.disconnected_files" -> {
-            resources.getString(R.string.attachment_disconnected_files)
-        }
-        "attachment.failed" -> {
-            resources.getString(R.string.attachment_failed)
-        }
-        "attachment.failure" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.attachment_failure, reason)
-        }
-        "attachment.file" -> {
-            resources.getString(R.string.attachment_file)
-        }
-        "attachment.file_changed" -> {
-            resources.getString(R.string.attachment_file_changed)
-        }
-        "attachment.file_missing" -> {
-            resources.getString(R.string.attachment_file_missing)
-        }
-        "attachment.file_progress" -> {
-            resources.getString(R.string.attachment_file_progress)
-        }
-        "attachment.file_storage_full" -> {
-            resources.getString(R.string.attachment_file_storage_full)
-        }
-        "attachment.file_upload_unauthorized" -> {
-            resources.getString(R.string.attachment_file_upload_unauthorized)
-        }
-        "attachment.file_verify_failed" -> {
-            resources.getString(R.string.attachment_file_verify_failed)
-        }
-        "attachment.filename_limit" -> {
-            resources.getString(R.string.attachment_filename_limit)
-        }
-        "attachment.images_limit" -> {
-            val count = message.args.getValue("count") as Int
-            val limit = message.args.getValue("limit") as Int
-            resources.getQuantityString(R.plurals.attachment_images_limit, count, count, limit)
-        }
-        "attachment.local_storage_full" -> {
-            resources.getString(R.string.attachment_local_storage_full)
-        }
-        "attachment.max_files" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.attachment_max_files, count, count)
-        }
-        "attachment.max_images" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.attachment_max_images, count, count)
-        }
-        "attachment.metadata" -> {
-            resources.getString(R.string.attachment_metadata)
-        }
-        "attachment.named_size_limit" -> {
-            val limit = message.args.getValue("limit") as Int
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_named_size_limit, limit, name)
-        }
-        "attachment.other_tab_owns_storage" -> {
-            resources.getString(R.string.attachment_other_tab_owns_storage)
-        }
-        "attachment.outbox_restarted_unconfirmed" -> {
-            resources.getString(R.string.attachment_outbox_restarted_unconfirmed)
-        }
-        "attachment.path_spaces" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_path_spaces, name)
-        }
-        "attachment.photos_videos" -> {
-            resources.getString(R.string.attachment_photos_videos)
-        }
-        "attachment.preparing" -> {
-            resources.getString(R.string.attachment_preparing)
-        }
-        "attachment.read_failed" -> {
-            resources.getString(R.string.attachment_read_failed)
-        }
-        "attachment.release_to_add" -> {
-            resources.getString(R.string.attachment_release_to_add)
-        }
-        "attachment.remove_file" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_remove_file, name)
-        }
-        "attachment.remove_video" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.attachment_remove_video, name)
-        }
-        "attachment.restore_wait" -> {
-            resources.getString(R.string.attachment_restore_wait)
-        }
-        "attachment.size_limit" -> {
-            val limit = message.args.getValue("limit") as Int
-            resources.getString(R.string.attachment_size_limit, limit)
-        }
-        "attachment.size_unreadable" -> {
-            resources.getString(R.string.attachment_size_unreadable)
-        }
-        "attachment.update_required" -> {
-            resources.getString(R.string.attachment_update_required)
-        }
-        "attachment.upload_failed" -> {
-            resources.getString(R.string.attachment_upload_failed)
-        }
-        "attachment.upload_incomplete" -> {
-            resources.getString(R.string.attachment_upload_incomplete)
-        }
-        "attachment.upload_paused" -> {
-            resources.getString(R.string.attachment_upload_paused)
-        }
-        "attachment.upload_progress" -> {
-            val percent = message.args.getValue("percent") as Int
-            resources.getString(R.string.attachment_upload_progress, percent)
-        }
-        "attachment.upload_progress_invalid" -> {
-            resources.getString(R.string.attachment_upload_progress_invalid)
-        }
-        "attachment.upload_waiting_reconnect" -> {
-            resources.getString(R.string.attachment_upload_waiting_reconnect)
-        }
-        "attachment.uploading" -> {
-            resources.getString(R.string.attachment_uploading)
-        }
-        "attachment.zip_folder" -> {
-            resources.getString(R.string.attachment_zip_folder)
-        }
-        "common.all_projects_avatar" -> {
-            resources.getString(R.string.common_all_projects_avatar)
-        }
-        "common.android_allow_camera_access" -> {
-            resources.getString(R.string.common_android_allow_camera_access)
-        }
-        "common.android_camera_access_is_needed_to_scan_you_can_also_go" -> {
-            resources.getString(R.string.common_android_camera_access_is_needed_to_scan_you_can_also_go)
-        }
-        "common.android_could_not_clear_the_account_and_cache_on_this_phone" -> {
-            resources.getString(R.string.common_android_could_not_clear_the_account_and_cache_on_this_phone)
-        }
-        "common.android_more" -> {
-            resources.getString(R.string.common_android_more)
-        }
-        "common.android_this_app_version_is_old_update_and_retry" -> {
-            resources.getString(R.string.common_android_this_app_version_is_old_update_and_retry)
-        }
-        "common.back" -> {
-            resources.getString(R.string.common_back)
-        }
-        "common.cancel" -> {
-            resources.getString(R.string.common_cancel)
-        }
-        "common.cannot_find_this_session" -> {
-            resources.getString(R.string.common_cannot_find_this_session)
-        }
-        "common.clear_search" -> {
-            resources.getString(R.string.common_clear_search)
-        }
-        "common.close" -> {
-            resources.getString(R.string.common_close)
-        }
-        "common.copied" -> {
-            resources.getString(R.string.common_copied)
-        }
-        "common.copy" -> {
-            resources.getString(R.string.common_copy)
-        }
-        "common.details" -> {
-            resources.getString(R.string.common_details)
-        }
-        "common.discard_changes" -> {
-            resources.getString(R.string.common_discard_changes)
-        }
-        "common.discard_changes_title" -> {
-            resources.getString(R.string.common_discard_changes_title)
-        }
-        "common.done" -> {
-            resources.getString(R.string.common_done)
-        }
-        "common.got_it" -> {
-            resources.getString(R.string.common_got_it)
-        }
-        "common.ios_spoken_separator" -> {
-            resources.getString(R.string.common_ios_spoken_separator)
-        }
-        "common.keep_editing" -> {
-            resources.getString(R.string.common_keep_editing)
-        }
-        "common.list_separator" -> {
-            resources.getString(R.string.common_list_separator)
-        }
-        "common.loading" -> {
-            resources.getString(R.string.common_loading)
-        }
-        "common.machine" -> {
-            resources.getString(R.string.common_machine)
-        }
-        "common.note_separator" -> {
-            resources.getString(R.string.common_note_separator)
-        }
-        "common.offline" -> {
-            resources.getString(R.string.common_offline)
-        }
-        "common.online" -> {
-            resources.getString(R.string.common_online)
-        }
-        "common.reload" -> {
-            resources.getString(R.string.common_reload)
-        }
-        "common.remove" -> {
-            resources.getString(R.string.common_remove)
-        }
-        "common.retry" -> {
-            resources.getString(R.string.common_retry)
-        }
-        "common.save" -> {
-            resources.getString(R.string.common_save)
-        }
-        "common.save_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.common_save_failed, reason)
-        }
-        "common.saving" -> {
-            resources.getString(R.string.common_saving)
-        }
-        "common.sentence_join" -> {
-            val first = message.args.getValue("first") as String
-            val second = message.args.getValue("second") as String
-            resources.getString(R.string.common_sentence_join, first, second)
-        }
-        "common.settings" -> {
-            resources.getString(R.string.common_settings)
-        }
-        "common.unknown_computer" -> {
-            resources.getString(R.string.common_unknown_computer)
-        }
-        "composer.android_unknown_reason" -> {
-            resources.getString(R.string.composer_android_unknown_reason)
-        }
-        "composer.answer_first_placeholder" -> {
-            resources.getString(R.string.composer_answer_first_placeholder)
-        }
-        "composer.computer_restarted" -> {
-            resources.getString(R.string.composer_computer_restarted)
-        }
-        "composer.images_unrecognized" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.composer_images_unrecognized, agent)
-        }
-        "composer.input_unconfirmed" -> {
-            resources.getString(R.string.composer_input_unconfirmed)
-        }
-        "composer.ios_connect_send" -> {
-            resources.getString(R.string.composer_ios_connect_send)
-        }
-        "composer.message" -> {
-            resources.getString(R.string.composer_message)
-        }
-        "composer.message_fallback" -> {
-            resources.getString(R.string.composer_message_fallback)
-        }
-        "composer.message_unconfirmed" -> {
-            resources.getString(R.string.composer_message_unconfirmed)
-        }
-        "composer.not_written" -> {
-            resources.getString(R.string.composer_not_written)
-        }
-        "composer.plan_placeholder" -> {
-            resources.getString(R.string.composer_plan_placeholder)
-        }
-        "composer.ready_timeout" -> {
-            resources.getString(R.string.composer_ready_timeout)
-        }
-        "composer.restore" -> {
-            resources.getString(R.string.composer_restore)
-        }
-        "composer.running_placeholder" -> {
-            resources.getString(R.string.composer_running_placeholder)
-        }
-        "composer.send" -> {
-            resources.getString(R.string.composer_send)
-        }
-        "composer.send_after" -> {
-            resources.getString(R.string.composer_send_after)
-        }
-        "composer.send_failure" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.composer_send_failure, reason)
-        }
-        "composer.shortcut" -> {
-            val keys = message.args.getValue("keys") as String
-            resources.getString(R.string.composer_shortcut, keys)
-        }
-        "composer.slash_note" -> {
-            resources.getString(R.string.composer_slash_note)
-        }
-        "composer.slash_title" -> {
-            resources.getString(R.string.composer_slash_title)
-        }
-        "composer.unconfirmed" -> {
-            resources.getString(R.string.composer_unconfirmed)
-        }
-        "composer.write_failed" -> {
-            resources.getString(R.string.composer_write_failed)
-        }
-        "connection.android_disconnected_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.connection_android_disconnected_at, time)
-        }
-        "connection.android_explanation" -> {
-            resources.getString(R.string.connection_android_explanation)
-        }
-        "connection.android_reason" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.connection_android_reason, reason)
-        }
-        "connection.android_retry_now" -> {
-            resources.getString(R.string.connection_android_retry_now)
-        }
-        "connection.android_server" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.connection_android_server, name)
-        }
-        "connection.checking" -> {
-            resources.getString(R.string.connection_checking)
-        }
-        "connection.connected" -> {
-            resources.getString(R.string.connection_connected)
-        }
-        "connection.connecting" -> {
-            resources.getString(R.string.connection_connecting)
-        }
-        "connection.connecting_conn_check" -> {
-            resources.getString(R.string.connection_connecting_conn_check)
-        }
-        "connection.connecting_conn_check_label" -> {
-            resources.getString(R.string.connection_connecting_conn_check_label)
-        }
-        "connection.last_failure" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.connection_last_failure, value)
-        }
-        "connection.latency_a11y" -> {
-            val details = message.args.getValue("details") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.connection_latency_a11y, details, name)
-        }
-        "connection.latency_a11y_segment" -> {
-            val label = message.args.getValue("label") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.connection_latency_a11y_segment, label, value)
-        }
-        "connection.latency_a11y_segment_slow" -> {
-            val label = message.args.getValue("label") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.connection_latency_a11y_segment_slow, label, value)
-        }
-        "connection.latency_a11y_total" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.connection_latency_a11y_total, ms)
-        }
-        "connection.latency_a11y_total_slow" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.connection_latency_a11y_total_slow, ms)
-        }
-        "connection.latency_computer" -> {
-            resources.getString(R.string.connection_latency_computer)
-        }
-        "connection.latency_computer_no_reply" -> {
-            resources.getString(R.string.connection_latency_computer_no_reply)
-        }
-        "connection.latency_footer_breakdown" -> {
-            resources.getString(R.string.connection_latency_footer_breakdown)
-        }
-        "connection.latency_is_one_round_trip_the_server_row_measures" -> {
-            resources.getString(R.string.connection_latency_is_one_round_trip_the_server_row_measures)
-        }
-        else -> null
+private class UiMessageSpec(
+    val resId: Int,
+    val params: Array<String>,
+    val pluralParam: String? = null,
+    val selectParam: String? = null,
+    val selectForms: Map<String, Int>? = null,
+)
+
+private val plainUiMessages: HashMap<String, Int> by lazy {
+    HashMap<String, Int>(2134).apply {
+        registerPlainUiMessages0(this)
+        registerPlainUiMessages1(this)
+        registerPlainUiMessages2(this)
+        registerPlainUiMessages3(this)
+        registerPlainUiMessages4(this)
+        registerPlainUiMessages5(this)
+        registerPlainUiMessages6(this)
+        registerPlainUiMessages7(this)
+        registerPlainUiMessages8(this)
+        registerPlainUiMessages9(this)
+        registerPlainUiMessages10(this)
     }
 }
 
-private fun resolveUiMessage1(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "connection.latency_local" -> {
-            resources.getString(R.string.connection_latency_local)
-        }
-        "connection.latency_mostly_queued" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.connection_latency_mostly_queued, ms)
-        }
-        "connection.latency_mostly_running" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.connection_latency_mostly_running, ms)
-        }
-        "connection.latency_ms" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.connection_latency_ms, ms)
-        }
-        "connection.latency_ms_slow" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.connection_latency_ms_slow, ms)
-        }
-        "connection.latency_network" -> {
-            resources.getString(R.string.connection_latency_network)
-        }
-        "connection.latency_no_reply" -> {
-            resources.getString(R.string.connection_latency_no_reply)
-        }
-        "connection.latency_outdated" -> {
-            resources.getString(R.string.connection_latency_outdated)
-        }
-        "connection.latency_outdated_all" -> {
-            resources.getString(R.string.connection_latency_outdated_all)
-        }
-        "connection.latency_outdated_computer" -> {
-            resources.getString(R.string.connection_latency_outdated_computer)
-        }
-        "connection.latency_over_seconds" -> {
-            val seconds = message.args.getValue("seconds") as Int
-            resources.getString(R.string.connection_latency_over_seconds, seconds)
-        }
-        "connection.latency_pending" -> {
-            resources.getString(R.string.connection_latency_pending)
-        }
-        "connection.latency_rerouted" -> {
-            resources.getString(R.string.connection_latency_rerouted)
-        }
-        "connection.latency_runs_range" -> {
-            val count = message.args.getValue("count") as Int
-            val max = message.args.getValue("max") as String
-            val min = message.args.getValue("min") as String
-            resources.getQuantityString(R.plurals.connection_latency_runs_range, count, count, max, min)
-        }
-        "connection.latency_slow" -> {
-            resources.getString(R.string.connection_latency_slow)
-        }
-        "connection.latency_wait_direct" -> {
-            resources.getString(R.string.connection_latency_wait_direct)
-        }
-        "connection.live_push" -> {
-            resources.getString(R.string.connection_live_push)
-        }
-        "connection.live_push_is_not_connected" -> {
-            resources.getString(R.string.connection_live_push_is_not_connected)
-        }
-        "connection.live_push_is_not_connected_session_changes_may_be" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.connection_live_push_is_not_connected_session_changes_may_be, value)
-        }
-        "connection.local_network" -> {
-            resources.getString(R.string.connection_local_network)
-        }
-        "connection.network_required" -> {
-            resources.getString(R.string.connection_network_required)
-        }
-        "connection.no_network" -> {
-            resources.getString(R.string.connection_no_network)
-        }
-        "connection.no_network_empty" -> {
-            resources.getString(R.string.connection_no_network_empty)
-        }
-        "connection.no_network_previous" -> {
-            resources.getString(R.string.connection_no_network_previous)
-        }
-        "connection.no_response" -> {
-            resources.getString(R.string.connection_no_response)
-        }
-        "connection.no_server" -> {
-            resources.getString(R.string.connection_no_server)
-        }
-        "connection.not_checked" -> {
-            resources.getString(R.string.connection_not_checked)
-        }
-        "connection.previous_below" -> {
-            resources.getString(R.string.connection_previous_below)
-        }
-        "connection.reconnect_now" -> {
-            resources.getString(R.string.connection_reconnect_now)
-        }
-        "connection.reconnecting" -> {
-            resources.getString(R.string.connection_reconnecting)
-        }
-        "connection.reconnecting_conn_check" -> {
-            resources.getString(R.string.connection_reconnecting_conn_check)
-        }
-        "connection.reconnecting_conn_check_label" -> {
-            resources.getString(R.string.connection_reconnecting_conn_check_label)
-        }
-        "connection.sec_elapsed" -> {
-            val count = message.args.getValue("count") as Int
-            val detail = message.args.getValue("detail") as String
-            val previousFailure = message.args.getValue("previousFailure") as String
-            val value = message.args.getValue("value") as String
-            resources.getQuantityString(R.plurals.connection_sec_elapsed, count, count, detail, previousFailure, value)
-        }
-        "connection.server_details" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.connection_server_details, reason)
-        }
-        "connection.server_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.connection_server_failed, reason)
-        }
-        "connection.server_retrying" -> {
-            resources.getString(R.string.connection_server_retrying)
-        }
-        "connection.slow" -> {
-            resources.getString(R.string.connection_slow)
-        }
-        "connection.test_again" -> {
-            resources.getString(R.string.connection_test_again)
-        }
-        "connection.this_device_has_no_network_it_will_reconnect_when" -> {
-            resources.getString(R.string.connection_this_device_has_no_network_it_will_reconnect_when)
-        }
-        "connection.unavailable" -> {
-            resources.getString(R.string.connection_unavailable)
-        }
-        "connection.unreachable" -> {
-            resources.getString(R.string.connection_unreachable)
-        }
-        "connection.working" -> {
-            resources.getString(R.string.connection_working)
-        }
-        "dock.agent_waiting" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.dock_agent_waiting, agent)
-        }
-        "dock.agy_plan_note" -> {
-            resources.getString(R.string.dock_agy_plan_note)
-        }
-        "dock.android_answer_expired" -> {
-            val answer = message.args.getValue("answer") as String
-            resources.getString(R.string.dock_android_answer_expired, answer)
-        }
-        "dock.android_answer_unknown" -> {
-            val answer = message.args.getValue("answer") as String
-            resources.getString(R.string.dock_android_answer_unknown, answer)
-        }
-        "dock.android_plan_expired" -> {
-            val choice = message.args.getValue("choice") as String
-            resources.getString(R.string.dock_android_plan_expired, choice)
-        }
-        "dock.android_plan_unknown" -> {
-            val choice = message.args.getValue("choice") as String
-            resources.getString(R.string.dock_android_plan_unknown, choice)
-        }
-        "dock.android_question_answered" -> {
-            resources.getString(R.string.dock_android_question_answered)
-        }
-        "dock.android_question_changed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.dock_android_question_changed, reason)
-        }
-        "dock.answer_title" -> {
-            resources.getString(R.string.dock_answer_title)
-        }
-        "dock.answered" -> {
-            val answers = message.args.getValue("answers") as String
-            resources.getString(R.string.dock_answered, answers)
-        }
-        "dock.claude_plan_note" -> {
-            resources.getString(R.string.dock_claude_plan_note)
-        }
-        "dock.handle" -> {
-            resources.getString(R.string.dock_handle)
-        }
-        "dock.handle_terminal" -> {
-            resources.getString(R.string.dock_handle_terminal)
-        }
-        "dock.more" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.dock_more, count, count)
-        }
-        "dock.multiselect" -> {
-            resources.getString(R.string.dock_multiselect)
-        }
-        "dock.none_fit" -> {
-            resources.getString(R.string.dock_none_fit)
-        }
-        "dock.option_number" -> {
-            val num = message.args.getValue("num") as Int
-            resources.getString(R.string.dock_option_number, num)
-        }
-        "dock.other_terminal" -> {
-            resources.getString(R.string.dock_other_terminal)
-        }
-        "dock.plan_clear" -> {
-            resources.getString(R.string.dock_plan_clear)
-        }
-        "dock.plan_clear_record" -> {
-            resources.getString(R.string.dock_plan_clear_record)
-        }
-        "dock.plan_full" -> {
-            resources.getString(R.string.dock_plan_full)
-        }
-        "dock.plan_implement_record" -> {
-            resources.getString(R.string.dock_plan_implement_record)
-        }
-        "dock.plan_keep" -> {
-            resources.getString(R.string.dock_plan_keep)
-        }
-        "dock.plan_title" -> {
-            val title = message.args.getValue("title") as String
-            resources.getString(R.string.dock_plan_title, title)
-        }
-        "dock.plan_unread" -> {
-            resources.getString(R.string.dock_plan_unread)
-        }
-        "dock.question_answered" -> {
-            resources.getString(R.string.dock_question_answered)
-        }
-        "dock.question_changed" -> {
-            resources.getString(R.string.dock_question_changed)
-        }
-        "dock.question_progress" -> {
-            val count = message.args.getValue("count") as Int
-            val index = message.args.getValue("index") as Int
-            resources.getQuantityString(R.plurals.dock_question_progress, count, count, index)
-        }
-        "dock.recommended" -> {
-            resources.getString(R.string.dock_recommended)
-        }
-        "dock.select_then_submit" -> {
-            resources.getString(R.string.dock_select_then_submit)
-        }
-        "dock.selected" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.dock_selected, count, count)
-        }
-        "dock.submit_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.dock_submit_failed, reason)
-        }
-        "dock.submit_selected" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.dock_submit_selected, count, count)
-        }
-        "dock.submitting" -> {
-            resources.getString(R.string.dock_submitting)
-        }
-        "dock.trust_folder" -> {
-            resources.getString(R.string.dock_trust_folder)
-        }
-        "dock.waiting_confirmation" -> {
-            resources.getString(R.string.dock_waiting_confirmation)
-        }
-        "errors.android_cannot_find_the_server_check_your_network" -> {
-            resources.getString(R.string.errors_android_cannot_find_the_server_check_your_network)
-        }
-        "errors.android_invalid_server_address" -> {
-            resources.getString(R.string.errors_android_invalid_server_address)
-        }
-        "errors.android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.errors_android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or, value1)
-        }
-        "errors.android_secure_connection_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.errors_android_secure_connection_failed, reason)
-        }
-        "errors.android_security_state_unavailable" -> {
-            resources.getString(R.string.errors_android_security_state_unavailable)
-        }
-        "errors.android_terminal_output_backlog_reception_stopped" -> {
-            resources.getString(R.string.errors_android_terminal_output_backlog_reception_stopped)
-        }
-        "errors.android_the_phone_clock_is_ahead_of_the_server_membership_state" -> {
-            resources.getString(R.string.errors_android_the_phone_clock_is_ahead_of_the_server_membership_state)
-        }
-        "errors.cannot_connect_to_terminal" -> {
-            resources.getString(R.string.errors_cannot_connect_to_terminal)
-        }
-        "errors.client_out_of_date" -> {
-            resources.getString(R.string.errors_client_out_of_date)
-        }
-        "errors.command_failed" -> {
-            resources.getString(R.string.errors_command_failed)
-        }
-        "errors.connection_timed_out" -> {
-            resources.getString(R.string.errors_connection_timed_out)
-        }
-        "errors.connection_timed_out_reconnecting" -> {
-            resources.getString(R.string.errors_connection_timed_out_reconnecting)
-        }
-        "errors.disconnected_from_server" -> {
-            resources.getString(R.string.errors_disconnected_from_server)
-        }
-        "errors.establishing_push_connection" -> {
-            resources.getString(R.string.errors_establishing_push_connection)
-        }
-        "errors.executed_result_unavailable" -> {
-            resources.getString(R.string.errors_executed_result_unavailable)
-        }
-        "errors.history_could_not_continue_loading_retry" -> {
-            resources.getString(R.string.errors_history_could_not_continue_loading_retry)
-        }
-        "errors.history_has_a_gap_retry" -> {
-            resources.getString(R.string.errors_history_has_a_gap_retry)
-        }
-        "errors.history_keys_unavailable_records_from_before_recovery_cannot_be" -> {
-            resources.getString(R.string.errors_history_keys_unavailable_records_from_before_recovery_cannot_be)
-        }
-        "errors.image_content_does_not_match_its_format" -> {
-            resources.getString(R.string.errors_image_content_does_not_match_its_format)
-        }
-        "errors.invalid_ciphertext_signature_key_or_content_verification_failed" -> {
-            resources.getString(R.string.errors_invalid_ciphertext_signature_key_or_content_verification_failed)
-        }
-        "errors.invalid_command" -> {
-            resources.getString(R.string.errors_invalid_command)
-        }
-        "errors.it_may_have_been_deleted_or_belong_to_a" -> {
-            resources.getString(R.string.errors_it_may_have_been_deleted_or_belong_to_a)
-        }
-        "errors.membership_chain_conflict_security_operations_stopped_verify_devices_and" -> {
-            resources.getString(R.string.errors_membership_chain_conflict_security_operations_stopped_verify_devices_and)
-        }
-        "errors.names_can_only_be_changed_on_that_device" -> {
-            resources.getString(R.string.errors_names_can_only_be_changed_on_that_device)
-        }
-        "errors.not_connected" -> {
-            resources.getString(R.string.errors_not_connected)
-        }
-        "errors.other_clients_kept_changing_the_project_list_changes_could" -> {
-            resources.getString(R.string.errors_other_clients_kept_changing_the_project_list_changes_could)
-        }
-        "errors.push_backlog_reconnecting" -> {
-            resources.getString(R.string.errors_push_backlog_reconnecting)
-        }
-        "errors.reading_local_state" -> {
-            resources.getString(R.string.errors_reading_local_state)
-        }
-        "errors.remote_agent_on_is_out_of_date_update_it" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.errors_remote_agent_on_is_out_of_date_update_it, value)
-        }
-        "errors.remote_control_expired_control_and_new_uploads_are_paused" -> {
-            resources.getString(R.string.errors_remote_control_expired_control_and_new_uploads_are_paused)
-        }
-        "errors.remote_control_expired_saving_changes_session_control_and_new" -> {
-            resources.getString(R.string.errors_remote_control_expired_saving_changes_session_control_and_new)
-        }
-        "errors.request_identity_conflict" -> {
-            resources.getString(R.string.errors_request_identity_conflict)
-        }
-        "errors.server_returned" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.errors_server_returned, value)
-        }
-        "errors.setup_request_preserved" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.errors_setup_request_preserved, reason)
-        }
-        "errors.signing_in" -> {
-            resources.getString(R.string.errors_signing_in)
-        }
-        "errors.terminal_connection_canceled" -> {
-            resources.getString(R.string.errors_terminal_connection_canceled)
-        }
-        "errors.terminal_connection_closed" -> {
-            resources.getString(R.string.errors_terminal_connection_closed)
-        }
-        "errors.terminal_connection_dropped" -> {
-            resources.getString(R.string.errors_terminal_connection_dropped)
-        }
-        "errors.terminal_connection_dropped_reason" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.errors_terminal_connection_dropped_reason, reason)
-        }
-        "errors.terminal_connection_timed_out_reconnect" -> {
-            resources.getString(R.string.errors_terminal_connection_timed_out_reconnect)
-        }
-        "errors.terminal_frames_are_out_of_order" -> {
-            resources.getString(R.string.errors_terminal_frames_are_out_of_order)
-        }
-        "errors.terminal_input_backlog_reconnect" -> {
-            resources.getString(R.string.errors_terminal_input_backlog_reconnect)
-        }
-        "errors.terminal_output_backlog_reconnect_for_the_latest_display" -> {
-            resources.getString(R.string.errors_terminal_output_backlog_reconnect_for_the_latest_display)
-        }
-        "errors.the_computer_did_not_return_an_attachment_id" -> {
-            resources.getString(R.string.errors_the_computer_did_not_return_an_attachment_id)
-        }
-        "errors.the_computer_is_offline_the_command_was_not_sent" -> {
-            resources.getString(R.string.errors_the_computer_is_offline_the_command_was_not_sent)
-        }
-        "errors.the_computer_is_still_verifying_attachments_retry_shortly" -> {
-            resources.getString(R.string.errors_the_computer_is_still_verifying_attachments_retry_shortly)
-        }
-        "errors.the_computer_s_reply_could_not_be_verified_command" -> {
-            resources.getString(R.string.errors_the_computer_s_reply_could_not_be_verified_command)
-        }
-        "errors.the_draft_could_not_be_restored_you_can_still" -> {
-            resources.getString(R.string.errors_the_draft_could_not_be_restored_you_can_still)
-        }
-        "errors.the_draft_could_not_be_saved_locally_keep_the" -> {
-            resources.getString(R.string.errors_the_draft_could_not_be_saved_locally_keep_the)
-        }
-        "errors.the_plan_display_changed_review_it_again" -> {
-            resources.getString(R.string.errors_the_plan_display_changed_review_it_again)
-        }
-        "errors.the_previous_operation_s_outcome_is_still_unknown_reload" -> {
-            resources.getString(R.string.errors_the_previous_operation_s_outcome_is_still_unknown_reload)
-        }
-        "errors.the_relay_did_not_provide_a_verifiable_execution_result" -> {
-            resources.getString(R.string.errors_the_relay_did_not_provide_a_verifiable_execution_result)
-        }
-        "errors.the_request_on_the_computer_changed_review_it_again" -> {
-            resources.getString(R.string.errors_the_request_on_the_computer_changed_review_it_again)
-        }
-        "errors.the_server_address_cannot_include_a_username_or_password" -> {
-            resources.getString(R.string.errors_the_server_address_cannot_include_a_username_or_password)
-        }
-        "errors.the_server_does_not_recognize_this_device_it_may" -> {
-            resources.getString(R.string.errors_the_server_does_not_recognize_this_device_it_may)
-        }
-        "errors.the_server_must_use_https" -> {
-            resources.getString(R.string.errors_the_server_must_use_https)
-        }
-        "errors.the_task_was_just_changed_updated_to_the_latest" -> {
-            resources.getString(R.string.errors_the_task_was_just_changed_updated_to_the_latest)
-        }
-        "errors.this_browser_has_already_joined_an_account_open_this" -> {
-            resources.getString(R.string.errors_this_browser_has_already_joined_an_account_open_this)
-        }
-        "errors.this_device_s_clock_is_behind_the_account_state" -> {
-            resources.getString(R.string.errors_this_device_s_clock_is_behind_the_account_state)
-        }
-        "errors.this_device_s_clock_is_behind_the_account_state_remote" -> {
-            resources.getString(R.string.errors_this_device_s_clock_is_behind_the_account_state_remote)
-        }
-        "errors.this_device_s_security_state_could_not_be_verified" -> {
-            resources.getString(R.string.errors_this_device_s_security_state_could_not_be_verified)
-        }
-        "errors.this_history_uses_an_old_encryption_format_and_can" -> {
-            resources.getString(R.string.errors_this_history_uses_an_old_encryption_format_and_can)
-        }
-        "errors.this_request_has_not_been_verified_by_the_computer" -> {
-            resources.getString(R.string.errors_this_request_has_not_been_verified_by_the_computer)
-        }
-        "errors.upload_made_no_progress" -> {
-            resources.getString(R.string.errors_upload_made_no_progress)
-        }
-        "errors.waiting_for_the_owning_computer_to_update_the_current_remote" -> {
-            resources.getString(R.string.errors_waiting_for_the_owning_computer_to_update_the_current_remote)
-        }
-        "home.add_device" -> {
-            resources.getString(R.string.home_add_device)
-        }
-        "home.add_via_manager" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.home_add_via_manager, name)
-        }
-        "home.all_projects" -> {
-            resources.getString(R.string.home_all_projects)
-        }
-        "home.android_change_scope" -> {
-            resources.getString(R.string.home_android_change_scope)
-        }
-        "home.android_current_scope" -> {
-            resources.getString(R.string.home_android_current_scope)
-        }
-        "home.android_schedules_new" -> {
-            resources.getString(R.string.home_android_schedules_new)
-        }
-        "home.android_schedules_pending" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_android_schedules_pending, count, count)
-        }
-        else -> null
+private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
+    HashMap<String, UiMessageSpec>(665).apply {
+        registerFormattedUiMessages0(this)
+        registerFormattedUiMessages1(this)
+        registerFormattedUiMessages2(this)
+        registerFormattedUiMessages3(this)
     }
 }
 
-private fun resolveUiMessage2(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "home.android_select_session" -> {
-            resources.getString(R.string.home_android_select_session)
-        }
-        "home.android_sessions_pending" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_android_sessions_pending, count, count)
-        }
-        "home.choose_scope" -> {
-            resources.getString(R.string.home_choose_scope)
-        }
-        "home.clear_filter" -> {
-            resources.getString(R.string.home_clear_filter)
-        }
-        "home.connection_check" -> {
-            resources.getString(R.string.home_connection_check)
-        }
-        "home.connection_label" -> {
-            val state = message.args.getValue("state") as String
-            resources.getString(R.string.home_connection_label, state)
-        }
-        "home.earlier_failed_retry" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.home_earlier_failed_retry, reason)
-        }
-        "home.earlier_offline" -> {
-            resources.getString(R.string.home_earlier_offline)
-        }
-        "home.empty_project_start" -> {
-            resources.getString(R.string.home_empty_project_start)
-        }
-        "home.filter_title" -> {
-            resources.getString(R.string.home_filter_title)
-        }
-        "home.forked" -> {
-            resources.getString(R.string.home_forked)
-        }
-        "home.idle_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_idle_count, count, count)
-        }
-        "home.ios_approval_remaining" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_ios_approval_remaining, count, count)
-        }
-        "home.ios_open_session" -> {
-            resources.getString(R.string.home_ios_open_session)
-        }
-        "home.list_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.home_list_failed, reason)
-        }
-        "home.list_failed_retry" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.home_list_failed_retry, reason)
-        }
-        "home.live" -> {
-            resources.getString(R.string.home_live)
-        }
-        "home.loading_earlier" -> {
-            resources.getString(R.string.home_loading_earlier)
-        }
-        "home.manage_projects" -> {
-            resources.getString(R.string.home_manage_projects)
-        }
-        "home.matches" -> {
-            val count = message.args.getValue("count") as Int
-            val query = message.args.getValue("query") as String
-            resources.getQuantityString(R.plurals.home_matches, count, count, query)
-        }
-        "home.matches_loading" -> {
-            val count = message.args.getValue("count") as Int
-            val query = message.args.getValue("query") as String
-            resources.getQuantityString(R.plurals.home_matches_loading, count, count, query)
-        }
-        "home.more_live" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_more_live, count, count)
-        }
-        "home.more_waiting" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_more_waiting, count, count)
-        }
-        "home.new_schedule" -> {
-            resources.getString(R.string.home_new_schedule)
-        }
-        "home.new_task" -> {
-            resources.getString(R.string.home_new_task)
-        }
-        "home.no_machines_setup" -> {
-            val command = message.args.getValue("command") as String
-            resources.getString(R.string.home_no_machines_setup, command)
-        }
-        "home.no_matches" -> {
-            val query = message.args.getValue("query") as String
-            resources.getString(R.string.home_no_matches, query)
-        }
-        "home.no_online_computer" -> {
-            val command = message.args.getValue("command") as String
-            resources.getString(R.string.home_no_online_computer, command)
-        }
-        "home.no_sessions" -> {
-            resources.getString(R.string.home_no_sessions)
-        }
-        "home.nothing_waiting" -> {
-            resources.getString(R.string.home_nothing_waiting)
-        }
-        "home.online_start" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.home_online_start, name)
-        }
-        "home.other_idle" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_other_idle, count, count)
-        }
-        "home.pending_label" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_pending_label, count, count)
-        }
-        "home.project_no_sessions" -> {
-            resources.getString(R.string.home_project_no_sessions)
-        }
-        "home.question_answer_in_terminal" -> {
-            resources.getString(R.string.home_question_answer_in_terminal)
-        }
-        "home.question_answered_elsewhere" -> {
-            resources.getString(R.string.home_question_answered_elsewhere)
-        }
-        "home.question_answered_line" -> {
-            val answer = message.args.getValue("answer") as String
-            resources.getString(R.string.home_question_answered_line, answer)
-        }
-        "home.question_send_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.home_question_send_failed, reason)
-        }
-        "home.running_and_idle" -> {
-            val count = message.args.getValue("count") as Int
-            val idle = message.args.getValue("idle") as Int
-            resources.getQuantityString(R.plurals.home_running_and_idle, count, count, idle)
-        }
-        "home.running_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_running_count, count, count)
-        }
-        "home.scheduled_frequency" -> {
-            val frequency = message.args.getValue("frequency") as String
-            resources.getString(R.string.home_scheduled_frequency, frequency)
-        }
-        "home.schedules_tab" -> {
-            resources.getString(R.string.home_schedules_tab)
-        }
-        "home.scope_label" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.home_scope_label, name)
-        }
-        "home.sessions_or_schedules" -> {
-            resources.getString(R.string.home_sessions_or_schedules)
-        }
-        "home.sessions_tab" -> {
-            resources.getString(R.string.home_sessions_tab)
-        }
-        "home.sessions_unavailable" -> {
-            resources.getString(R.string.home_sessions_unavailable)
-        }
-        "home.start_first" -> {
-            resources.getString(R.string.home_start_first)
-        }
-        "home.total" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_total, count, count)
-        }
-        "home.total_load_earlier" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_total_load_earlier, count, count)
-        }
-        "home.update_ready" -> {
-            resources.getString(R.string.home_update_ready)
-        }
-        "home.waiting_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.home_waiting_count, count, count)
-        }
-        "image.add" -> {
-            resources.getString(R.string.image_add)
-        }
-        "image.android_cannot_decode_image" -> {
-            resources.getString(R.string.image_android_cannot_decode_image)
-        }
-        "image.android_could_not_save_image_cache" -> {
-            resources.getString(R.string.image_android_could_not_save_image_cache)
-        }
-        "image.android_download_retry" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.image_android_download_retry, reason)
-        }
-        "image.android_empty" -> {
-            resources.getString(R.string.image_android_empty)
-        }
-        "image.android_generated_size" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.image_android_generated_size, size)
-        }
-        "image.android_gif_contains_an_unrecognized_block" -> {
-            resources.getString(R.string.image_android_gif_contains_an_unrecognized_block)
-        }
-        "image.android_gif_is_truncated" -> {
-            resources.getString(R.string.image_android_gif_is_truncated)
-        }
-        "image.android_image_has_no_dimensions" -> {
-            resources.getString(R.string.image_android_image_has_no_dimensions)
-        }
-        "image.android_name_only" -> {
-            resources.getString(R.string.image_android_name_only)
-        }
-        "image.android_no_preview" -> {
-            resources.getString(R.string.image_android_no_preview)
-        }
-        "image.android_original_meta" -> {
-            resources.getString(R.string.image_android_original_meta)
-        }
-        "image.android_photo_library_is_not_writable" -> {
-            resources.getString(R.string.image_android_photo_library_is_not_writable)
-        }
-        "image.android_restoring" -> {
-            resources.getString(R.string.image_android_restoring)
-        }
-        "image.android_save_permission" -> {
-            resources.getString(R.string.image_android_save_permission)
-        }
-        "image.android_saved" -> {
-            resources.getString(R.string.image_android_saved)
-        }
-        "image.android_share_title" -> {
-            resources.getString(R.string.image_android_share_title)
-        }
-        "image.android_unreadable_gif" -> {
-            resources.getString(R.string.image_android_unreadable_gif)
-        }
-        "image.android_unreadable_jpeg" -> {
-            resources.getString(R.string.image_android_unreadable_jpeg)
-        }
-        "image.android_unreadable_png" -> {
-            resources.getString(R.string.image_android_unreadable_png)
-        }
-        "image.android_unreadable_webp" -> {
-            resources.getString(R.string.image_android_unreadable_webp)
-        }
-        "image.android_verify_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.image_android_verify_failed, reason)
-        }
-        "image.attach_failed" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.image_attach_failed, count, count)
-        }
-        "image.back_message" -> {
-            resources.getString(R.string.image_back_message)
-        }
-        "image.cannot_read_this_image" -> {
-            resources.getString(R.string.image_cannot_read_this_image)
-        }
-        "image.cannot_read_this_image_try_jpeg_or_png_instead" -> {
-            resources.getString(R.string.image_cannot_read_this_image_try_jpeg_or_png_instead)
-        }
-        "image.convert_failed" -> {
-            resources.getString(R.string.image_convert_failed)
-        }
-        "image.copy_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.image_copy_failed, reason)
-        }
-        "image.count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.image_count, count, count)
-        }
-        "image.download_retry" -> {
-            resources.getString(R.string.image_download_retry)
-        }
-        "image.draft" -> {
-            resources.getString(R.string.image_draft)
-        }
-        "image.generated" -> {
-            resources.getString(R.string.image_generated)
-        }
-        "image.generated_by" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.image_generated_by, agent)
-        }
-        "image.image_dimensions_are_too_large" -> {
-            resources.getString(R.string.image_image_dimensions_are_too_large)
-        }
-        "image.image_dimensions_are_too_large_resize_it_and_retry" -> {
-            resources.getString(R.string.image_image_dimensions_are_too_large_resize_it_and_retry)
-        }
-        "image.image_dimensions_are_too_large_send_a_compressed_version" -> {
-            resources.getString(R.string.image_image_dimensions_are_too_large_send_a_compressed_version)
-        }
-        "image.image_exceeds_20_mb" -> {
-            resources.getString(R.string.image_image_exceeds_20_mb)
-        }
-        "image.image_exceeds_20_mb_turn_off_original_and_send" -> {
-            resources.getString(R.string.image_image_exceeds_20_mb_turn_off_original_and_send)
-        }
-        "image.load_connected" -> {
-            resources.getString(R.string.image_load_connected)
-        }
-        "image.more" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.image_more, count, count)
-        }
-        "image.named" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.image_named, name)
-        }
-        "image.next" -> {
-            resources.getString(R.string.image_next)
-        }
-        "image.numbered" -> {
-            val index = message.args.getValue("index") as Int
-            resources.getString(R.string.image_numbered, index)
-        }
-        "image.original" -> {
-            resources.getString(R.string.image_original)
-        }
-        "image.original_expired" -> {
-            resources.getString(R.string.image_original_expired)
-        }
-        "image.original_hint" -> {
-            resources.getString(R.string.image_original_hint)
-        }
-        "image.original_missing" -> {
-            resources.getString(R.string.image_original_missing)
-        }
-        "image.original_not_uploaded" -> {
-            resources.getString(R.string.image_original_not_uploaded)
-        }
-        "image.original_on_computer" -> {
-            resources.getString(R.string.image_original_on_computer)
-        }
-        "image.placeholder" -> {
-            val index = message.args.getValue("index") as Int
-            resources.getString(R.string.image_placeholder, index)
-        }
-        "image.position" -> {
-            val count = message.args.getValue("count") as Int
-            val index = message.args.getValue("index") as Int
-            resources.getQuantityString(R.plurals.image_position, count, count, index)
-        }
-        "image.position_state" -> {
-            val count = message.args.getValue("count") as Int
-            val index = message.args.getValue("index") as Int
-            val state = message.args.getValue("state") as String
-            resources.getQuantityString(R.plurals.image_position_state, count, count, index, state)
-        }
-        "image.preparing" -> {
-            resources.getString(R.string.image_preparing)
-        }
-        "image.preview_only" -> {
-            resources.getString(R.string.image_preview_only)
-        }
-        "image.previous" -> {
-            resources.getString(R.string.image_previous)
-        }
-        "image.prompt" -> {
-            resources.getString(R.string.image_prompt)
-        }
-        "image.remove_index" -> {
-            val index = message.args.getValue("index") as Int
-            resources.getString(R.string.image_remove_index, index)
-        }
-        "image.share" -> {
-            resources.getString(R.string.image_share)
-        }
-        "image.share_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.image_share_failed, reason)
-        }
-        "image.the_computer_s_attachment_storage_is_full_clear_space" -> {
-            resources.getString(R.string.image_the_computer_s_attachment_storage_is_full_clear_space)
-        }
-        "image.the_image_could_not_reach_the_computer_retry_when" -> {
-            resources.getString(R.string.image_the_image_could_not_reach_the_computer_retry_when)
-        }
-        "image.this_image_could_not_be_processed" -> {
-            resources.getString(R.string.image_this_image_could_not_be_processed)
-        }
-        "image.this_image_format_is_not_supported" -> {
-            resources.getString(R.string.image_this_image_format_is_not_supported)
-        }
-        "image.this_image_has_no_local_copy_remove_it_and" -> {
-            resources.getString(R.string.image_this_image_has_no_local_copy_remove_it_and)
-        }
-        "image.title" -> {
-            resources.getString(R.string.image_title)
-        }
-        "image.tool_source" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.image_tool_source, agent)
-        }
-        "image.total_size" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.image_total_size, size)
-        }
-        "image.unsynced" -> {
-            resources.getString(R.string.image_unsynced)
-        }
-        "image.uploaded" -> {
-            resources.getString(R.string.image_uploaded)
-        }
-        "image.uploading" -> {
-            resources.getString(R.string.image_uploading)
-        }
-        "image.user_source" -> {
-            resources.getString(R.string.image_user_source)
-        }
-        "image.verification_failed" -> {
-            resources.getString(R.string.image_verification_failed)
-        }
-        "image.view" -> {
-            resources.getString(R.string.image_view)
-        }
-        "image.viewer_empty" -> {
-            resources.getString(R.string.image_viewer_empty)
-        }
-        "list_state.agent_asking" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.list_state_agent_asking, agent)
-        }
-        "list_state.approval" -> {
-            resources.getString(R.string.list_state_approval)
-        }
-        "list_state.ended" -> {
-            resources.getString(R.string.list_state_ended)
-        }
-        "list_state.idle" -> {
-            resources.getString(R.string.list_state_idle)
-        }
-        "list_state.new_session" -> {
-            resources.getString(R.string.list_state_new_session)
-        }
-        "list_state.no_message" -> {
-            resources.getString(R.string.list_state_no_message)
-        }
-        "list_state.offline" -> {
-            resources.getString(R.string.list_state_offline)
-        }
-        "list_state.plan" -> {
-            resources.getString(R.string.list_state_plan)
-        }
-        "list_state.popup" -> {
-            resources.getString(R.string.list_state_popup)
-        }
-        "list_state.question" -> {
-            resources.getString(R.string.list_state_question)
-        }
-        "list_state.request_command" -> {
-            val command = message.args.getValue("command") as String
-            resources.getString(R.string.list_state_request_command, command)
-        }
-        "list_state.request_command_plain" -> {
-            resources.getString(R.string.list_state_request_command_plain)
-        }
-        "list_state.request_permission" -> {
-            val tool = message.args.getValue("tool") as String
-            resources.getString(R.string.list_state_request_permission, tool)
-        }
-        "list_state.request_permission_plain" -> {
-            resources.getString(R.string.list_state_request_permission_plain)
-        }
-        "list_state.running" -> {
-            resources.getString(R.string.list_state_running)
-        }
-        "list_state.starting" -> {
-            resources.getString(R.string.list_state_starting)
-        }
-        "list_state.unlinked" -> {
-            resources.getString(R.string.list_state_unlinked)
-        }
-        "machine_status.a11y_chart" -> {
-            val max = message.args.getValue("max") as String
-            val now = message.args.getValue("now") as String
-            resources.getString(R.string.machine_status_a11y_chart, max, now)
-        }
-        "machine_status.a11y_cpu_card" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.machine_status_a11y_cpu_card, value)
-        }
-        "machine_status.a11y_disk_card" -> {
-            val size = message.args.getValue("size") as String
-            val state = message.args.getValue("state") as String
-            resources.getString(R.string.machine_status_a11y_disk_card, size, state)
-        }
-        "machine_status.a11y_memory_card" -> {
-            val pressure = message.args.getValue("pressure") as String
-            val used = message.args.getValue("used") as String
-            resources.getString(R.string.machine_status_a11y_memory_card, pressure, used)
-        }
-        "machine_status.a11y_memory_card_plain" -> {
-            val used = message.args.getValue("used") as String
-            resources.getString(R.string.machine_status_a11y_memory_card_plain, used)
-        }
-        "machine_status.a11y_next_sample" -> {
-            resources.getString(R.string.machine_status_a11y_next_sample)
-        }
-        "machine_status.a11y_prev_sample" -> {
-            resources.getString(R.string.machine_status_a11y_prev_sample)
-        }
-        "machine_status.a11y_ring" -> {
-            val name = message.args.getValue("name") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.machine_status_a11y_ring, name, value)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages0(m: HashMap<String, Int>) {
+    m["approval.allow"] = R.string.approval_allow
+    m["approval.allowed"] = R.string.approval_allowed
+    m["approval.always_allow"] = R.string.approval_always_allow
+    m["approval.always_allowed"] = R.string.approval_always_allowed
+    m["approval.android_deny_decision"] = R.string.approval_android_deny_decision
+    m["approval.android_unknown_result"] = R.string.approval_android_unknown_result
+    m["approval.approve"] = R.string.approval_approve
+    m["approval.denial_reason"] = R.string.approval_denial_reason
+    m["approval.denied"] = R.string.approval_denied
+    m["approval.deny"] = R.string.approval_deny
+    m["approval.denying"] = R.string.approval_denying
+    m["approval.details"] = R.string.approval_details
+    m["approval.full_command"] = R.string.approval_full_command
+    m["approval.handled"] = R.string.approval_handled
+    m["approval.handled_in_terminal"] = R.string.approval_handled_in_terminal
+    m["approval.handled_other_device"] = R.string.approval_handled_other_device
+    m["approval.reason_placeholder"] = R.string.approval_reason_placeholder
+    m["approval.retry_deny"] = R.string.approval_retry_deny
+    m["approval.scroll_to_view"] = R.string.approval_scroll_to_view
+    m["approval.timed_out"] = R.string.approval_timed_out
+    m["approval.title"] = R.string.approval_title
+    m["approval.truncated"] = R.string.approval_truncated
+    m["attachment.android_reading_files"] = R.string.attachment_android_reading_files
+    m["attachment.choose_computer"] = R.string.attachment_choose_computer
+    m["attachment.disconnected"] = R.string.attachment_disconnected
+    m["attachment.disconnected_files"] = R.string.attachment_disconnected_files
+    m["attachment.failed"] = R.string.attachment_failed
+    m["attachment.file"] = R.string.attachment_file
+    m["attachment.file_changed"] = R.string.attachment_file_changed
+    m["attachment.file_missing"] = R.string.attachment_file_missing
+    m["attachment.file_progress"] = R.string.attachment_file_progress
+    m["attachment.file_storage_full"] = R.string.attachment_file_storage_full
+    m["attachment.file_upload_unauthorized"] = R.string.attachment_file_upload_unauthorized
+    m["attachment.file_verify_failed"] = R.string.attachment_file_verify_failed
+    m["attachment.filename_limit"] = R.string.attachment_filename_limit
+    m["attachment.local_storage_full"] = R.string.attachment_local_storage_full
+    m["attachment.metadata"] = R.string.attachment_metadata
+    m["attachment.other_tab_owns_storage"] = R.string.attachment_other_tab_owns_storage
+    m["attachment.outbox_restarted_unconfirmed"] = R.string.attachment_outbox_restarted_unconfirmed
+    m["attachment.photos_videos"] = R.string.attachment_photos_videos
+    m["attachment.preparing"] = R.string.attachment_preparing
+    m["attachment.read_failed"] = R.string.attachment_read_failed
+    m["attachment.release_to_add"] = R.string.attachment_release_to_add
+    m["attachment.restore_wait"] = R.string.attachment_restore_wait
+    m["attachment.size_unreadable"] = R.string.attachment_size_unreadable
+    m["attachment.update_required"] = R.string.attachment_update_required
+    m["attachment.upload_failed"] = R.string.attachment_upload_failed
+    m["attachment.upload_incomplete"] = R.string.attachment_upload_incomplete
+    m["attachment.upload_paused"] = R.string.attachment_upload_paused
+    m["attachment.upload_progress_invalid"] = R.string.attachment_upload_progress_invalid
+    m["attachment.upload_waiting_reconnect"] = R.string.attachment_upload_waiting_reconnect
+    m["attachment.uploading"] = R.string.attachment_uploading
+    m["attachment.zip_folder"] = R.string.attachment_zip_folder
+    m["common.all_projects_avatar"] = R.string.common_all_projects_avatar
+    m["common.android_allow_camera_access"] = R.string.common_android_allow_camera_access
+    m["common.android_camera_access_is_needed_to_scan_you_can_also_go"] = R.string.common_android_camera_access_is_needed_to_scan_you_can_also_go
+    m["common.android_could_not_clear_the_account_and_cache_on_this_phone"] = R.string.common_android_could_not_clear_the_account_and_cache_on_this_phone
+    m["common.android_more"] = R.string.common_android_more
+    m["common.android_this_app_version_is_old_update_and_retry"] = R.string.common_android_this_app_version_is_old_update_and_retry
+    m["common.back"] = R.string.common_back
+    m["common.cancel"] = R.string.common_cancel
+    m["common.cannot_find_this_session"] = R.string.common_cannot_find_this_session
+    m["common.clear_search"] = R.string.common_clear_search
+    m["common.close"] = R.string.common_close
+    m["common.copied"] = R.string.common_copied
+    m["common.copy"] = R.string.common_copy
+    m["common.details"] = R.string.common_details
+    m["common.discard_changes"] = R.string.common_discard_changes
+    m["common.discard_changes_title"] = R.string.common_discard_changes_title
+    m["common.done"] = R.string.common_done
+    m["common.got_it"] = R.string.common_got_it
+    m["common.ios_spoken_separator"] = R.string.common_ios_spoken_separator
+    m["common.keep_editing"] = R.string.common_keep_editing
+    m["common.list_separator"] = R.string.common_list_separator
+    m["common.loading"] = R.string.common_loading
+    m["common.machine"] = R.string.common_machine
+    m["common.note_separator"] = R.string.common_note_separator
+    m["common.offline"] = R.string.common_offline
+    m["common.online"] = R.string.common_online
+    m["common.reload"] = R.string.common_reload
+    m["common.remove"] = R.string.common_remove
+    m["common.retry"] = R.string.common_retry
+    m["common.save"] = R.string.common_save
+    m["common.saving"] = R.string.common_saving
+    m["common.settings"] = R.string.common_settings
+    m["common.unknown_computer"] = R.string.common_unknown_computer
+    m["composer.android_unknown_reason"] = R.string.composer_android_unknown_reason
+    m["composer.answer_first_placeholder"] = R.string.composer_answer_first_placeholder
+    m["composer.computer_restarted"] = R.string.composer_computer_restarted
+    m["composer.input_unconfirmed"] = R.string.composer_input_unconfirmed
+    m["composer.ios_connect_send"] = R.string.composer_ios_connect_send
+    m["composer.message"] = R.string.composer_message
+    m["composer.message_fallback"] = R.string.composer_message_fallback
+    m["composer.message_unconfirmed"] = R.string.composer_message_unconfirmed
+    m["composer.not_written"] = R.string.composer_not_written
+    m["composer.plan_placeholder"] = R.string.composer_plan_placeholder
+    m["composer.ready_timeout"] = R.string.composer_ready_timeout
+    m["composer.restore"] = R.string.composer_restore
+    m["composer.running_placeholder"] = R.string.composer_running_placeholder
+    m["composer.send"] = R.string.composer_send
+    m["composer.send_after"] = R.string.composer_send_after
+    m["composer.slash_note"] = R.string.composer_slash_note
+    m["composer.slash_title"] = R.string.composer_slash_title
+    m["composer.unconfirmed"] = R.string.composer_unconfirmed
+    m["composer.write_failed"] = R.string.composer_write_failed
+    m["connection.android_explanation"] = R.string.connection_android_explanation
+    m["connection.android_retry_now"] = R.string.connection_android_retry_now
+    m["connection.checking"] = R.string.connection_checking
+    m["connection.connected"] = R.string.connection_connected
+    m["connection.connecting"] = R.string.connection_connecting
+    m["connection.connecting_conn_check"] = R.string.connection_connecting_conn_check
+    m["connection.connecting_conn_check_label"] = R.string.connection_connecting_conn_check_label
+    m["connection.latency_computer"] = R.string.connection_latency_computer
+    m["connection.latency_computer_no_reply"] = R.string.connection_latency_computer_no_reply
+    m["connection.latency_footer_breakdown"] = R.string.connection_latency_footer_breakdown
+    m["connection.latency_is_one_round_trip_the_server_row_measures"] = R.string.connection_latency_is_one_round_trip_the_server_row_measures
+    m["connection.latency_local"] = R.string.connection_latency_local
+    m["connection.latency_network"] = R.string.connection_latency_network
+    m["connection.latency_no_reply"] = R.string.connection_latency_no_reply
+    m["connection.latency_outdated"] = R.string.connection_latency_outdated
+    m["connection.latency_outdated_all"] = R.string.connection_latency_outdated_all
+    m["connection.latency_outdated_computer"] = R.string.connection_latency_outdated_computer
+    m["connection.latency_pending"] = R.string.connection_latency_pending
+    m["connection.latency_rerouted"] = R.string.connection_latency_rerouted
+    m["connection.latency_slow"] = R.string.connection_latency_slow
+    m["connection.latency_wait_direct"] = R.string.connection_latency_wait_direct
+    m["connection.live_push"] = R.string.connection_live_push
+    m["connection.live_push_is_not_connected"] = R.string.connection_live_push_is_not_connected
+    m["connection.local_network"] = R.string.connection_local_network
+    m["connection.network_required"] = R.string.connection_network_required
+    m["connection.no_network"] = R.string.connection_no_network
+    m["connection.no_network_empty"] = R.string.connection_no_network_empty
+    m["connection.no_network_previous"] = R.string.connection_no_network_previous
+    m["connection.no_response"] = R.string.connection_no_response
+    m["connection.no_server"] = R.string.connection_no_server
+    m["connection.not_checked"] = R.string.connection_not_checked
+    m["connection.previous_below"] = R.string.connection_previous_below
+    m["connection.reconnect_now"] = R.string.connection_reconnect_now
+    m["connection.reconnecting"] = R.string.connection_reconnecting
+    m["connection.reconnecting_conn_check"] = R.string.connection_reconnecting_conn_check
+    m["connection.reconnecting_conn_check_label"] = R.string.connection_reconnecting_conn_check_label
+    m["connection.server_retrying"] = R.string.connection_server_retrying
+    m["connection.slow"] = R.string.connection_slow
+    m["connection.test_again"] = R.string.connection_test_again
+    m["connection.this_device_has_no_network_it_will_reconnect_when"] = R.string.connection_this_device_has_no_network_it_will_reconnect_when
+    m["connection.unavailable"] = R.string.connection_unavailable
+    m["connection.unreachable"] = R.string.connection_unreachable
+    m["connection.working"] = R.string.connection_working
+    m["dock.agy_plan_note"] = R.string.dock_agy_plan_note
+    m["dock.android_question_answered"] = R.string.dock_android_question_answered
 }
 
-private fun resolveUiMessage3(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "machine_status.a11y_scrub_value" -> {
-            val age = message.args.getValue("age") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.machine_status_a11y_scrub_value, age, value)
-        }
-        "machine_status.agent_usage" -> {
-            resources.getString(R.string.machine_status_agent_usage)
-        }
-        "machine_status.axis_1min" -> {
-            resources.getString(R.string.machine_status_axis_1min)
-        }
-        "machine_status.axis_2min" -> {
-            resources.getString(R.string.machine_status_axis_2min)
-        }
-        "machine_status.axis_now" -> {
-            resources.getString(R.string.machine_status_axis_now)
-        }
-        "machine_status.battery" -> {
-            val percent = message.args.getValue("percent") as Int
-            resources.getString(R.string.machine_status_battery, percent)
-        }
-        "machine_status.battery_charging" -> {
-            val percent = message.args.getValue("percent") as Int
-            resources.getString(R.string.machine_status_battery_charging, percent)
-        }
-        "machine_status.cleanup_action" -> {
-            resources.getString(R.string.machine_status_cleanup_action)
-        }
-        "machine_status.cleanup_prompt" -> {
-            resources.getString(R.string.machine_status_cleanup_prompt)
-        }
-        "machine_status.cores" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.machine_status_cores, count, count)
-        }
-        "machine_status.cpu" -> {
-            resources.getString(R.string.machine_status_cpu)
-        }
-        "machine_status.disk" -> {
-            resources.getString(R.string.machine_status_disk)
-        }
-        "machine_status.disk_agent_share" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_disk_agent_share, size)
-        }
-        "machine_status.disk_available" -> {
-            resources.getString(R.string.machine_status_disk_available)
-        }
-        "machine_status.disk_critical" -> {
-            resources.getString(R.string.machine_status_disk_critical)
-        }
-        "machine_status.disk_critical_hint" -> {
-            resources.getString(R.string.machine_status_disk_critical_hint)
-        }
-        "machine_status.disk_full" -> {
-            resources.getString(R.string.machine_status_disk_full)
-        }
-        "machine_status.disk_low" -> {
-            resources.getString(R.string.machine_status_disk_low)
-        }
-        "machine_status.disk_ok" -> {
-            resources.getString(R.string.machine_status_disk_ok)
-        }
-        "machine_status.disk_total" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_disk_total, size)
-        }
-        "machine_status.duration_days_hours" -> {
-            val days = message.args.getValue("days") as Int
-            val hours = message.args.getValue("hours") as Int
-            resources.getString(R.string.machine_status_duration_days_hours, days, hours)
-        }
-        "machine_status.duration_minutes" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.machine_status_duration_minutes, count, count)
-        }
-        "machine_status.emergency_reserve" -> {
-            resources.getString(R.string.machine_status_emergency_reserve)
-        }
-        "machine_status.emergency_reserve_note" -> {
-            resources.getString(R.string.machine_status_emergency_reserve_note)
-        }
-        "machine_status.gb_available" -> {
-            resources.getString(R.string.machine_status_gb_available)
-        }
-        "machine_status.gb_used" -> {
-            resources.getString(R.string.machine_status_gb_used)
-        }
-        "machine_status.home_critical" -> {
-            resources.getString(R.string.machine_status_home_critical)
-        }
-        "machine_status.home_critical_detail" -> {
-            val computer = message.args.getValue("computer") as String
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_home_critical_detail, computer, size)
-        }
-        "machine_status.home_warning" -> {
-            resources.getString(R.string.machine_status_home_warning)
-        }
-        "machine_status.home_warning_detail" -> {
-            val computer = message.args.getValue("computer") as String
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_home_warning_detail, computer, size)
-        }
-        "machine_status.launch_failed_body" -> {
-            resources.getString(R.string.machine_status_launch_failed_body)
-        }
-        "machine_status.live" -> {
-            resources.getString(R.string.machine_status_live)
-        }
-        "machine_status.load" -> {
-            val load = message.args.getValue("load") as String
-            resources.getString(R.string.machine_status_load, load)
-        }
-        "machine_status.loading" -> {
-            resources.getString(R.string.machine_status_loading)
-        }
-        "machine_status.mb_available" -> {
-            resources.getString(R.string.machine_status_mb_available)
-        }
-        "machine_status.memory" -> {
-            resources.getString(R.string.machine_status_memory)
-        }
-        "machine_status.model_usage_empty" -> {
-            resources.getString(R.string.machine_status_model_usage_empty)
-        }
-        "machine_status.model_usage_mixed_unavailable" -> {
-            val agents = message.args.getValue("agents") as String
-            resources.getString(R.string.machine_status_model_usage_mixed_unavailable, agents)
-        }
-        "machine_status.model_usage_only_unavailable" -> {
-            resources.getString(R.string.machine_status_model_usage_only_unavailable)
-        }
-        "machine_status.model_usage_title" -> {
-            resources.getString(R.string.machine_status_model_usage_title)
-        }
-        "machine_status.model_usage_view_trends" -> {
-            resources.getString(R.string.machine_status_model_usage_view_trends)
-        }
-        "machine_status.no_running_sessions" -> {
-            resources.getString(R.string.machine_status_no_running_sessions)
-        }
-        "machine_status.notify_critical" -> {
-            val computer = message.args.getValue("computer") as String
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_notify_critical, computer, size)
-        }
-        "machine_status.notify_critical_body" -> {
-            resources.getString(R.string.machine_status_notify_critical_body)
-        }
-        "machine_status.notify_warning" -> {
-            val computer = message.args.getValue("computer") as String
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_notify_warning, computer, size)
-        }
-        "machine_status.notify_warning_body" -> {
-            resources.getString(R.string.machine_status_notify_warning_body)
-        }
-        "machine_status.pressure_critical" -> {
-            resources.getString(R.string.machine_status_pressure_critical)
-        }
-        "machine_status.pressure_high" -> {
-            resources.getString(R.string.machine_status_pressure_high)
-        }
-        "machine_status.pressure_normal" -> {
-            resources.getString(R.string.machine_status_pressure_normal)
-        }
-        "machine_status.seconds_ago" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.machine_status_seconds_ago, count, count)
-        }
-        "machine_status.show_processes" -> {
-            resources.getString(R.string.machine_status_show_processes)
-        }
-        "machine_status.show_sessions" -> {
-            resources.getString(R.string.machine_status_show_sessions)
-        }
-        "machine_status.size_gb" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_size_gb, size)
-        }
-        "machine_status.size_mb" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_size_mb, size)
-        }
-        "machine_status.stale_minutes" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.machine_status_stale_minutes, count, count)
-        }
-        "machine_status.stale_seconds" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.machine_status_stale_seconds, count, count)
-        }
-        "machine_status.storage_exhausted" -> {
-            resources.getString(R.string.machine_status_storage_exhausted)
-        }
-        "machine_status.swap" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_swap, size)
-        }
-        "machine_status.title" -> {
-            resources.getString(R.string.machine_status_title)
-        }
-        "machine_status.top_usage" -> {
-            resources.getString(R.string.machine_status_top_usage)
-        }
-        "machine_status.total" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.machine_status_total, size)
-        }
-        "machine_status.total_swap" -> {
-            val size = message.args.getValue("size") as String
-            val swap = message.args.getValue("swap") as String
-            resources.getString(R.string.machine_status_total_swap, size, swap)
-        }
-        "machine_status.unavailable" -> {
-            resources.getString(R.string.machine_status_unavailable)
-        }
-        "machine_status.uptime" -> {
-            val duration = message.args.getValue("duration") as String
-            resources.getString(R.string.machine_status_uptime, duration)
-        }
-        "machine_status.view_usage" -> {
-            resources.getString(R.string.machine_status_view_usage)
-        }
-        "markdown.collapse" -> {
-            resources.getString(R.string.markdown_collapse)
-        }
-        "markdown.copy_code" -> {
-            resources.getString(R.string.markdown_copy_code)
-        }
-        "markdown.copy_failed" -> {
-            resources.getString(R.string.markdown_copy_failed)
-        }
-        "markdown.expand" -> {
-            resources.getString(R.string.markdown_expand)
-        }
-        "markdown.ios_hidden_lines" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.markdown_ios_hidden_lines, count, count)
-        }
-        "markdown.line_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.markdown_line_count, count, count)
-        }
-        "models.all" -> {
-            resources.getString(R.string.models_all)
-        }
-        "models.android_reading_machine" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.models_android_reading_machine, name)
-        }
-        "models.back" -> {
-            resources.getString(R.string.models_back)
-        }
-        "models.context_window" -> {
-            resources.getString(R.string.models_context_window)
-        }
-        "models.default" -> {
-            resources.getString(R.string.models_default)
-        }
-        "models.default_named" -> {
-            val model = message.args.getValue("model") as String
-            resources.getString(R.string.models_default_named, model)
-        }
-        "models.effort" -> {
-            resources.getString(R.string.models_effort)
-        }
-        "models.effort_default" -> {
-            resources.getString(R.string.models_effort_default)
-        }
-        "models.extended_window" -> {
-            resources.getString(R.string.models_extended_window)
-        }
-        "models.fixed_effort" -> {
-            val effort = message.args.getValue("effort") as String
-            resources.getString(R.string.models_fixed_effort, effort)
-        }
-        "models.load_failed_reason" -> {
-            val agent = message.args.getValue("agent") as String
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.models_load_failed_reason, agent, reason)
-        }
-        "models.reading_machine" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.models_reading_machine, name)
-        }
-        "models.standard_only" -> {
-            resources.getString(R.string.models_standard_only)
-        }
-        "models.standard_window" -> {
-            resources.getString(R.string.models_standard_window)
-        }
-        "models.summary_effort_label" -> {
-            val effort = message.args.getValue("effort") as String
-            val model = message.args.getValue("model") as String
-            resources.getString(R.string.models_summary_effort_label, effort, model)
-        }
-        "models.summary_label" -> {
-            val model = message.args.getValue("model") as String
-            resources.getString(R.string.models_summary_label, model)
-        }
-        "models.title" -> {
-            resources.getString(R.string.models_title)
-        }
-        "models.unknown_cli" -> {
-            resources.getString(R.string.models_unknown_cli)
-        }
-        "modes.account_no_auto" -> {
-            resources.getString(R.string.modes_account_no_auto)
-        }
-        "modes.account_unsupported" -> {
-            resources.getString(R.string.modes_account_unsupported)
-        }
-        "modes.agent_own" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.modes_agent_own, agent)
-        }
-        "modes.agy_ask_desc" -> {
-            resources.getString(R.string.modes_agy_ask_desc)
-        }
-        "modes.agy_plan_desc" -> {
-            resources.getString(R.string.modes_agy_plan_desc)
-        }
-        "modes.android_permission_notice" -> {
-            val mode = message.args.getValue("mode") as String
-            resources.getString(R.string.modes_android_permission_notice, mode)
-        }
-        "modes.ask" -> {
-            resources.getString(R.string.modes_ask)
-        }
-        "modes.ask_desc" -> {
-            resources.getString(R.string.modes_ask_desc)
-        }
-        "modes.ask_generic_desc" -> {
-            resources.getString(R.string.modes_ask_generic_desc)
-        }
-        "modes.auto" -> {
-            resources.getString(R.string.modes_auto)
-        }
-        "modes.auto_desc" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.modes_auto_desc, agent)
-        }
-        "modes.current_terminal" -> {
-            val mode = message.args.getValue("mode") as String
-            resources.getString(R.string.modes_current_terminal, mode)
-        }
-        "modes.default_agent" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.modes_default_agent, agent)
-        }
-        "modes.default_named" -> {
-            val mode = message.args.getValue("mode") as String
-            resources.getString(R.string.modes_default_named, mode)
-        }
-        "modes.default_varies" -> {
-            val mode = message.args.getValue("mode") as String
-            resources.getString(R.string.modes_default_varies, mode)
-        }
-        "modes.full_access" -> {
-            resources.getString(R.string.modes_full_access)
-        }
-        "modes.full_current_note" -> {
-            resources.getString(R.string.modes_full_current_note)
-        }
-        "modes.full_new_note" -> {
-            resources.getString(R.string.modes_full_new_note)
-        }
-        "modes.full_title" -> {
-            resources.getString(R.string.modes_full_title)
-        }
-        "modes.locked_note" -> {
-            resources.getString(R.string.modes_locked_note)
-        }
-        "modes.model_no_auto" -> {
-            resources.getString(R.string.modes_model_no_auto)
-        }
-        "modes.permission_notice" -> {
-            resources.getString(R.string.modes_permission_notice)
-        }
-        "modes.plan" -> {
-            resources.getString(R.string.modes_plan)
-        }
-        "modes.switch" -> {
-            resources.getString(R.string.modes_switch)
-        }
-        "modes.switch_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.modes_switch_failed, reason)
-        }
-        "modes.switching" -> {
-            resources.getString(R.string.modes_switching)
-        }
-        "modes.title" -> {
-            resources.getString(R.string.modes_title)
-        }
-        "new_session.abandon_start" -> {
-            resources.getString(R.string.new_session_abandon_start)
-        }
-        "new_session.account_no_auto" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_account_no_auto, name)
-        }
-        "new_session.android_abandon" -> {
-            resources.getString(R.string.new_session_android_abandon)
-        }
-        "new_session.android_change_computer" -> {
-            resources.getString(R.string.new_session_android_change_computer)
-        }
-        "new_session.android_change_machine_hint" -> {
-            resources.getString(R.string.new_session_android_change_machine_hint)
-        }
-        "new_session.android_change_project" -> {
-            resources.getString(R.string.new_session_android_change_project)
-        }
-        "new_session.android_choose_project" -> {
-            resources.getString(R.string.new_session_android_choose_project)
-        }
-        "new_session.android_new_session" -> {
-            resources.getString(R.string.new_session_android_new_session)
-        }
-        "new_session.android_start" -> {
-            resources.getString(R.string.new_session_android_start)
-        }
-        "new_session.attachments_moved" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_attachments_moved, name)
-        }
-        "new_session.change_defaults" -> {
-            resources.getString(R.string.new_session_change_defaults)
-        }
-        "new_session.change_machine" -> {
-            resources.getString(R.string.new_session_change_machine)
-        }
-        "new_session.change_model" -> {
-            resources.getString(R.string.new_session_change_model)
-        }
-        "new_session.choose_cli" -> {
-            resources.getString(R.string.new_session_choose_cli)
-        }
-        "new_session.cli_disabled_fallback" -> {
-            val agent = message.args.getValue("agent") as String
-            val missing = message.args.getValue("missing") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_cli_disabled_fallback, agent, missing, name)
-        }
-        "new_session.cli_fallback" -> {
-            val agent = message.args.getValue("agent") as String
-            val missing = message.args.getValue("missing") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_cli_fallback, agent, missing, name)
-        }
-        "new_session.cli_label" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.new_session_cli_label, agent)
-        }
-        "new_session.cli_picker_label" -> {
-            resources.getString(R.string.new_session_cli_picker_label)
-        }
-        "new_session.default_model" -> {
-            resources.getString(R.string.new_session_default_model)
-        }
-        "new_session.draft_kept" -> {
-            resources.getString(R.string.new_session_draft_kept)
-        }
-        "new_session.enable_agent" -> {
-            resources.getString(R.string.new_session_enable_agent)
-        }
-        "new_session.expired_start" -> {
-            resources.getString(R.string.new_session_expired_start)
-        }
-        "new_session.expired_start_prompt" -> {
-            val prompt = message.args.getValue("prompt") as String
-            resources.getString(R.string.new_session_expired_start_prompt, prompt)
-        }
-        "new_session.first_message" -> {
-            resources.getString(R.string.new_session_first_message)
-        }
-        "new_session.follow_cli" -> {
-            resources.getString(R.string.new_session_follow_cli)
-        }
-        "new_session.ios_attach" -> {
-            resources.getString(R.string.new_session_ios_attach)
-        }
-        "new_session.location" -> {
-            val project = message.args.getValue("project") as String
-            resources.getString(R.string.new_session_location, project)
-        }
-        "new_session.location_cli" -> {
-            val cli = message.args.getValue("cli") as String
-            val project = message.args.getValue("project") as String
-            resources.getString(R.string.new_session_location_cli, cli, project)
-        }
-        "new_session.location_machine" -> {
-            val machine = message.args.getValue("machine") as String
-            val project = message.args.getValue("project") as String
-            resources.getString(R.string.new_session_location_machine, machine, project)
-        }
-        "new_session.location_machine_cli" -> {
-            val cli = message.args.getValue("cli") as String
-            val machine = message.args.getValue("machine") as String
-            val project = message.args.getValue("project") as String
-            resources.getString(R.string.new_session_location_machine_cli, cli, machine, project)
-        }
-        "new_session.machine_label" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_machine_label, name)
-        }
-        "new_session.machine_offline" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_machine_offline, name)
-        }
-        "new_session.model_no_auto" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_model_no_auto, name)
-        }
-        "new_session.offline_draft" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_offline_draft, name)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages1(m: HashMap<String, Int>) {
+    m["dock.answer_title"] = R.string.dock_answer_title
+    m["dock.claude_plan_note"] = R.string.dock_claude_plan_note
+    m["dock.handle"] = R.string.dock_handle
+    m["dock.handle_terminal"] = R.string.dock_handle_terminal
+    m["dock.multiselect"] = R.string.dock_multiselect
+    m["dock.none_fit"] = R.string.dock_none_fit
+    m["dock.other_terminal"] = R.string.dock_other_terminal
+    m["dock.plan_clear"] = R.string.dock_plan_clear
+    m["dock.plan_clear_record"] = R.string.dock_plan_clear_record
+    m["dock.plan_full"] = R.string.dock_plan_full
+    m["dock.plan_implement_record"] = R.string.dock_plan_implement_record
+    m["dock.plan_keep"] = R.string.dock_plan_keep
+    m["dock.plan_unread"] = R.string.dock_plan_unread
+    m["dock.question_answered"] = R.string.dock_question_answered
+    m["dock.question_changed"] = R.string.dock_question_changed
+    m["dock.recommended"] = R.string.dock_recommended
+    m["dock.select_then_submit"] = R.string.dock_select_then_submit
+    m["dock.submitting"] = R.string.dock_submitting
+    m["dock.trust_folder"] = R.string.dock_trust_folder
+    m["dock.waiting_confirmation"] = R.string.dock_waiting_confirmation
+    m["errors.android_cannot_find_the_server_check_your_network"] = R.string.errors_android_cannot_find_the_server_check_your_network
+    m["errors.android_invalid_server_address"] = R.string.errors_android_invalid_server_address
+    m["errors.android_security_state_unavailable"] = R.string.errors_android_security_state_unavailable
+    m["errors.android_terminal_output_backlog_reception_stopped"] = R.string.errors_android_terminal_output_backlog_reception_stopped
+    m["errors.android_the_phone_clock_is_ahead_of_the_server_membership_state"] = R.string.errors_android_the_phone_clock_is_ahead_of_the_server_membership_state
+    m["errors.cannot_connect_to_terminal"] = R.string.errors_cannot_connect_to_terminal
+    m["errors.client_out_of_date"] = R.string.errors_client_out_of_date
+    m["errors.command_failed"] = R.string.errors_command_failed
+    m["errors.connection_timed_out"] = R.string.errors_connection_timed_out
+    m["errors.connection_timed_out_reconnecting"] = R.string.errors_connection_timed_out_reconnecting
+    m["errors.disconnected_from_server"] = R.string.errors_disconnected_from_server
+    m["errors.establishing_push_connection"] = R.string.errors_establishing_push_connection
+    m["errors.executed_result_unavailable"] = R.string.errors_executed_result_unavailable
+    m["errors.history_could_not_continue_loading_retry"] = R.string.errors_history_could_not_continue_loading_retry
+    m["errors.history_has_a_gap_retry"] = R.string.errors_history_has_a_gap_retry
+    m["errors.history_keys_unavailable_records_from_before_recovery_cannot_be"] = R.string.errors_history_keys_unavailable_records_from_before_recovery_cannot_be
+    m["errors.image_content_does_not_match_its_format"] = R.string.errors_image_content_does_not_match_its_format
+    m["errors.invalid_ciphertext_signature_key_or_content_verification_failed"] = R.string.errors_invalid_ciphertext_signature_key_or_content_verification_failed
+    m["errors.invalid_command"] = R.string.errors_invalid_command
+    m["errors.it_may_have_been_deleted_or_belong_to_a"] = R.string.errors_it_may_have_been_deleted_or_belong_to_a
+    m["errors.membership_chain_conflict_security_operations_stopped_verify_devices_and"] = R.string.errors_membership_chain_conflict_security_operations_stopped_verify_devices_and
+    m["errors.names_can_only_be_changed_on_that_device"] = R.string.errors_names_can_only_be_changed_on_that_device
+    m["errors.not_connected"] = R.string.errors_not_connected
+    m["errors.other_clients_kept_changing_the_project_list_changes_could"] = R.string.errors_other_clients_kept_changing_the_project_list_changes_could
+    m["errors.push_backlog_reconnecting"] = R.string.errors_push_backlog_reconnecting
+    m["errors.reading_local_state"] = R.string.errors_reading_local_state
+    m["errors.remote_control_expired_control_and_new_uploads_are_paused"] = R.string.errors_remote_control_expired_control_and_new_uploads_are_paused
+    m["errors.remote_control_expired_saving_changes_session_control_and_new"] = R.string.errors_remote_control_expired_saving_changes_session_control_and_new
+    m["errors.request_identity_conflict"] = R.string.errors_request_identity_conflict
+    m["errors.signing_in"] = R.string.errors_signing_in
+    m["errors.terminal_connection_canceled"] = R.string.errors_terminal_connection_canceled
+    m["errors.terminal_connection_closed"] = R.string.errors_terminal_connection_closed
+    m["errors.terminal_connection_dropped"] = R.string.errors_terminal_connection_dropped
+    m["errors.terminal_connection_timed_out_reconnect"] = R.string.errors_terminal_connection_timed_out_reconnect
+    m["errors.terminal_frames_are_out_of_order"] = R.string.errors_terminal_frames_are_out_of_order
+    m["errors.terminal_input_backlog_reconnect"] = R.string.errors_terminal_input_backlog_reconnect
+    m["errors.terminal_output_backlog_reconnect_for_the_latest_display"] = R.string.errors_terminal_output_backlog_reconnect_for_the_latest_display
+    m["errors.the_computer_did_not_return_an_attachment_id"] = R.string.errors_the_computer_did_not_return_an_attachment_id
+    m["errors.the_computer_is_offline_the_command_was_not_sent"] = R.string.errors_the_computer_is_offline_the_command_was_not_sent
+    m["errors.the_computer_is_still_verifying_attachments_retry_shortly"] = R.string.errors_the_computer_is_still_verifying_attachments_retry_shortly
+    m["errors.the_computer_s_reply_could_not_be_verified_command"] = R.string.errors_the_computer_s_reply_could_not_be_verified_command
+    m["errors.the_draft_could_not_be_restored_you_can_still"] = R.string.errors_the_draft_could_not_be_restored_you_can_still
+    m["errors.the_draft_could_not_be_saved_locally_keep_the"] = R.string.errors_the_draft_could_not_be_saved_locally_keep_the
+    m["errors.the_plan_display_changed_review_it_again"] = R.string.errors_the_plan_display_changed_review_it_again
+    m["errors.the_previous_operation_s_outcome_is_still_unknown_reload"] = R.string.errors_the_previous_operation_s_outcome_is_still_unknown_reload
+    m["errors.the_relay_did_not_provide_a_verifiable_execution_result"] = R.string.errors_the_relay_did_not_provide_a_verifiable_execution_result
+    m["errors.the_request_on_the_computer_changed_review_it_again"] = R.string.errors_the_request_on_the_computer_changed_review_it_again
+    m["errors.the_server_address_cannot_include_a_username_or_password"] = R.string.errors_the_server_address_cannot_include_a_username_or_password
+    m["errors.the_server_does_not_recognize_this_device_it_may"] = R.string.errors_the_server_does_not_recognize_this_device_it_may
+    m["errors.the_server_must_use_https"] = R.string.errors_the_server_must_use_https
+    m["errors.the_task_was_just_changed_updated_to_the_latest"] = R.string.errors_the_task_was_just_changed_updated_to_the_latest
+    m["errors.this_browser_has_already_joined_an_account_open_this"] = R.string.errors_this_browser_has_already_joined_an_account_open_this
+    m["errors.this_device_s_clock_is_behind_the_account_state"] = R.string.errors_this_device_s_clock_is_behind_the_account_state
+    m["errors.this_device_s_clock_is_behind_the_account_state_remote"] = R.string.errors_this_device_s_clock_is_behind_the_account_state_remote
+    m["errors.this_device_s_security_state_could_not_be_verified"] = R.string.errors_this_device_s_security_state_could_not_be_verified
+    m["errors.this_history_uses_an_old_encryption_format_and_can"] = R.string.errors_this_history_uses_an_old_encryption_format_and_can
+    m["errors.this_request_has_not_been_verified_by_the_computer"] = R.string.errors_this_request_has_not_been_verified_by_the_computer
+    m["errors.upload_made_no_progress"] = R.string.errors_upload_made_no_progress
+    m["errors.waiting_for_the_owning_computer_to_update_the_current_remote"] = R.string.errors_waiting_for_the_owning_computer_to_update_the_current_remote
+    m["home.add_device"] = R.string.home_add_device
+    m["home.all_projects"] = R.string.home_all_projects
+    m["home.android_change_scope"] = R.string.home_android_change_scope
+    m["home.android_current_scope"] = R.string.home_android_current_scope
+    m["home.android_schedules_new"] = R.string.home_android_schedules_new
+    m["home.android_select_session"] = R.string.home_android_select_session
+    m["home.choose_scope"] = R.string.home_choose_scope
+    m["home.clear_filter"] = R.string.home_clear_filter
+    m["home.connection_check"] = R.string.home_connection_check
+    m["home.earlier_offline"] = R.string.home_earlier_offline
+    m["home.empty_project_start"] = R.string.home_empty_project_start
+    m["home.filter_title"] = R.string.home_filter_title
+    m["home.forked"] = R.string.home_forked
+    m["home.ios_open_session"] = R.string.home_ios_open_session
+    m["home.live"] = R.string.home_live
+    m["home.loading_earlier"] = R.string.home_loading_earlier
+    m["home.manage_projects"] = R.string.home_manage_projects
+    m["home.new_schedule"] = R.string.home_new_schedule
+    m["home.new_task"] = R.string.home_new_task
+    m["home.no_sessions"] = R.string.home_no_sessions
+    m["home.nothing_waiting"] = R.string.home_nothing_waiting
+    m["home.project_no_sessions"] = R.string.home_project_no_sessions
+    m["home.question_answer_in_terminal"] = R.string.home_question_answer_in_terminal
+    m["home.question_answered_elsewhere"] = R.string.home_question_answered_elsewhere
+    m["home.schedules_tab"] = R.string.home_schedules_tab
+    m["home.sessions_or_schedules"] = R.string.home_sessions_or_schedules
+    m["home.sessions_tab"] = R.string.home_sessions_tab
+    m["home.sessions_unavailable"] = R.string.home_sessions_unavailable
+    m["home.start_first"] = R.string.home_start_first
+    m["home.update_ready"] = R.string.home_update_ready
+    m["image.add"] = R.string.image_add
+    m["image.android_cannot_decode_image"] = R.string.image_android_cannot_decode_image
+    m["image.android_could_not_save_image_cache"] = R.string.image_android_could_not_save_image_cache
+    m["image.android_empty"] = R.string.image_android_empty
+    m["image.android_gif_contains_an_unrecognized_block"] = R.string.image_android_gif_contains_an_unrecognized_block
+    m["image.android_gif_is_truncated"] = R.string.image_android_gif_is_truncated
+    m["image.android_image_has_no_dimensions"] = R.string.image_android_image_has_no_dimensions
+    m["image.android_name_only"] = R.string.image_android_name_only
+    m["image.android_no_preview"] = R.string.image_android_no_preview
+    m["image.android_original_meta"] = R.string.image_android_original_meta
+    m["image.android_photo_library_is_not_writable"] = R.string.image_android_photo_library_is_not_writable
+    m["image.android_restoring"] = R.string.image_android_restoring
+    m["image.android_save_permission"] = R.string.image_android_save_permission
+    m["image.android_saved"] = R.string.image_android_saved
+    m["image.android_share_title"] = R.string.image_android_share_title
+    m["image.android_unreadable_gif"] = R.string.image_android_unreadable_gif
+    m["image.android_unreadable_jpeg"] = R.string.image_android_unreadable_jpeg
+    m["image.android_unreadable_png"] = R.string.image_android_unreadable_png
+    m["image.android_unreadable_webp"] = R.string.image_android_unreadable_webp
+    m["image.back_message"] = R.string.image_back_message
+    m["image.cannot_read_this_image"] = R.string.image_cannot_read_this_image
+    m["image.cannot_read_this_image_try_jpeg_or_png_instead"] = R.string.image_cannot_read_this_image_try_jpeg_or_png_instead
+    m["image.convert_failed"] = R.string.image_convert_failed
+    m["image.download_retry"] = R.string.image_download_retry
+    m["image.draft"] = R.string.image_draft
+    m["image.generated"] = R.string.image_generated
+    m["image.image_dimensions_are_too_large"] = R.string.image_image_dimensions_are_too_large
+    m["image.image_dimensions_are_too_large_resize_it_and_retry"] = R.string.image_image_dimensions_are_too_large_resize_it_and_retry
+    m["image.image_dimensions_are_too_large_send_a_compressed_version"] = R.string.image_image_dimensions_are_too_large_send_a_compressed_version
+    m["image.image_exceeds_20_mb"] = R.string.image_image_exceeds_20_mb
+    m["image.image_exceeds_20_mb_turn_off_original_and_send"] = R.string.image_image_exceeds_20_mb_turn_off_original_and_send
+    m["image.load_connected"] = R.string.image_load_connected
+    m["image.next"] = R.string.image_next
+    m["image.original"] = R.string.image_original
+    m["image.original_expired"] = R.string.image_original_expired
+    m["image.original_hint"] = R.string.image_original_hint
+    m["image.original_missing"] = R.string.image_original_missing
+    m["image.original_not_uploaded"] = R.string.image_original_not_uploaded
+    m["image.original_on_computer"] = R.string.image_original_on_computer
+    m["image.preparing"] = R.string.image_preparing
+    m["image.preview_only"] = R.string.image_preview_only
 }
 
-private fun resolveUiMessage4(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "new_session.offline_no_start_named" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_offline_no_start_named, name)
-        }
-        "new_session.offline_with_draft" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_offline_with_draft, name)
-        }
-        "new_session.others_offline" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_others_offline, name)
-        }
-        "new_session.permissions" -> {
-            resources.getString(R.string.new_session_permissions)
-        }
-        "new_session.project_label" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_project_label, name)
-        }
-        "new_session.project_session_label" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_project_session_label, name)
-        }
-        "new_session.prompt" -> {
-            resources.getString(R.string.new_session_prompt)
-        }
-        "new_session.reading_cli" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.new_session_reading_cli, agent)
-        }
-        "new_session.reading_previous" -> {
-            resources.getString(R.string.new_session_reading_previous)
-        }
-        "new_session.reading_settings" -> {
-            resources.getString(R.string.new_session_reading_settings)
-        }
-        "new_session.removed_blocked" -> {
-            resources.getString(R.string.new_session_removed_blocked)
-        }
-        "new_session.retry_save" -> {
-            resources.getString(R.string.new_session_retry_save)
-        }
-        "new_session.save_failed" -> {
-            resources.getString(R.string.new_session_save_failed)
-        }
-        "new_session.saved_machine_unavailable_choose" -> {
-            resources.getString(R.string.new_session_saved_machine_unavailable_choose)
-        }
-        "new_session.start" -> {
-            resources.getString(R.string.new_session_start)
-        }
-        "new_session.start_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.new_session_start_failed, reason)
-        }
-        "new_session.start_shortcut" -> {
-            val keys = message.args.getValue("keys") as String
-            resources.getString(R.string.new_session_start_shortcut, keys)
-        }
-        "new_session.start_unknown" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.new_session_start_unknown, reason)
-        }
-        "new_session.starting_on" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_starting_on, name)
-        }
-        "new_session.unexpected_reply" -> {
-            resources.getString(R.string.new_session_unexpected_reply)
-        }
-        "new_session.unknown_start_retry" -> {
-            resources.getString(R.string.new_session_unknown_start_retry)
-        }
-        "new_session.use_machine" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.new_session_use_machine, name)
-        }
-        "notifications.android_a_conversation_turn_finished" -> {
-            resources.getString(R.string.notifications_android_a_conversation_turn_finished)
-        }
-        "notifications.android_a_session_needs_your_attention" -> {
-            resources.getString(R.string.notifications_android_a_session_needs_your_attention)
-        }
-        "notifications.android_allowing" -> {
-            resources.getString(R.string.notifications_android_allowing)
-        }
-        "notifications.android_approvals_questions_plans_and_terminal_prompts" -> {
-            resources.getString(R.string.notifications_android_approvals_questions_plans_and_terminal_prompts)
-        }
-        "notifications.android_background_push_is_disabled_in_this_build" -> {
-            resources.getString(R.string.notifications_android_background_push_is_disabled_in_this_build)
-        }
-        "notifications.android_cannot_reach_google_push_services_retrying_automatically_check_your_network" -> {
-            resources.getString(R.string.notifications_android_cannot_reach_google_push_services_retrying_automatically_check_your_network)
-        }
-        "notifications.android_could_not_read_the_account_open_the_app_to_continue" -> {
-            resources.getString(R.string.notifications_android_could_not_read_the_account_open_the_app_to_continue)
-        }
-        "notifications.android_could_not_save_approval_submission_state_nothing_was_sent" -> {
-            resources.getString(R.string.notifications_android_could_not_save_approval_submission_state_nothing_was_sent)
-        }
-        "notifications.android_could_not_submit_phone_stayed_locked_until_approval_timed_out" -> {
-            resources.getString(R.string.notifications_android_could_not_submit_phone_stayed_locked_until_approval_timed_out)
-        }
-        "notifications.android_could_not_submit_this_phone_has_no_account" -> {
-            resources.getString(R.string.notifications_android_could_not_submit_this_phone_has_no_account)
-        }
-        "notifications.android_could_not_sync_the_notification_subscription_retry" -> {
-            resources.getString(R.string.notifications_android_could_not_sync_the_notification_subscription_retry)
-        }
-        "notifications.android_could_not_sync_the_notification_subscription_retrying_automatically" -> {
-            resources.getString(R.string.notifications_android_could_not_sync_the_notification_subscription_retrying_automatically)
-        }
-        "notifications.android_current_authorization_could_not_be_verified_open_the_app_to" -> {
-            resources.getString(R.string.notifications_android_current_authorization_could_not_be_verified_open_the_app_to)
-        }
-        "notifications.android_fix" -> {
-            resources.getString(R.string.notifications_android_fix)
-        }
-        "notifications.android_google_play_services_are_disabled_push_is_unavailable" -> {
-            resources.getString(R.string.notifications_android_google_play_services_are_disabled_push_is_unavailable)
-        }
-        "notifications.android_google_play_services_are_not_installed_push_is_unavailable" -> {
-            resources.getString(R.string.notifications_android_google_play_services_are_not_installed_push_is_unavailable)
-        }
-        "notifications.android_google_play_services_are_unavailable_install_or_enable_them_then" -> {
-            resources.getString(R.string.notifications_android_google_play_services_are_unavailable_install_or_enable_them_then)
-        }
-        "notifications.android_google_play_services_are_unavailable_push_is_unavailable" -> {
-            resources.getString(R.string.notifications_android_google_play_services_are_unavailable_push_is_unavailable)
-        }
-        "notifications.android_google_play_services_are_updating_background_alerts_are_temporarily_unavailable" -> {
-            resources.getString(R.string.notifications_android_google_play_services_are_updating_background_alerts_are_temporarily_unavailable)
-        }
-        "notifications.android_google_play_services_need_an_update_push_is_unavailable" -> {
-            resources.getString(R.string.notifications_android_google_play_services_need_an_update_push_is_unavailable)
-        }
-        "notifications.android_google_push_registration_could_not_be_verified_check_google_play" -> {
-            resources.getString(R.string.notifications_android_google_push_registration_could_not_be_verified_check_google_play)
-        }
-        "notifications.android_install_update_or_enable_google_play_services_in_system_settings" -> {
-            resources.getString(R.string.notifications_android_install_update_or_enable_google_play_services_in_system_settings)
-        }
-        "notifications.android_outcome_unknown_open_the_app_to_check" -> {
-            resources.getString(R.string.notifications_android_outcome_unknown_open_the_app_to_check)
-        }
-        "notifications.android_phone_locked_submission_continues_after_unlocking" -> {
-            resources.getString(R.string.notifications_android_phone_locked_submission_continues_after_unlocking)
-        }
-        "notifications.android_recovery_requested_open_devices_to_view_it" -> {
-            resources.getString(R.string.notifications_android_recovery_requested_open_devices_to_view_it)
-        }
-        "notifications.android_rejecting" -> {
-            resources.getString(R.string.notifications_android_rejecting)
-        }
-        "notifications.android_still_submitting_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.notifications_android_still_submitting_value1, value1)
-        }
-        "notifications.android_submitting_approval" -> {
-            resources.getString(R.string.notifications_android_submitting_approval)
-        }
-        "notifications.android_system_notification_permission_is_disabled" -> {
-            resources.getString(R.string.notifications_android_system_notification_permission_is_disabled)
-        }
-        "notifications.android_the_server_could_not_save_the_notification_subscription_retry" -> {
-            resources.getString(R.string.notifications_android_the_server_could_not_save_the_notification_subscription_retry)
-        }
-        "notifications.android_the_server_has_not_configured_fcm_push_is_unavailable" -> {
-            resources.getString(R.string.notifications_android_the_server_has_not_configured_fcm_push_is_unavailable)
-        }
-        "notifications.android_this_approval_timed_out_and_was_rejected_by_policy" -> {
-            resources.getString(R.string.notifications_android_this_approval_timed_out_and_was_rejected_by_policy)
-        }
-        "notifications.android_unlock_the_phone_then_open_the_app_to_approve" -> {
-            resources.getString(R.string.notifications_android_unlock_the_phone_then_open_the_app_to_approve)
-        }
-        "notifications.android_view_full_text" -> {
-            resources.getString(R.string.notifications_android_view_full_text)
-        }
-        "notifications.scheduled_tasks_have_new_results" -> {
-            resources.getString(R.string.notifications_scheduled_tasks_have_new_results)
-        }
-        "notifications.the_browser_did_not_allow_notifications" -> {
-            resources.getString(R.string.notifications_the_browser_did_not_allow_notifications)
-        }
-        "projects.add_again" -> {
-            resources.getString(R.string.projects_add_again)
-        }
-        "projects.adding" -> {
-            resources.getString(R.string.projects_adding)
-        }
-        "projects.android_no_online" -> {
-            resources.getString(R.string.projects_android_no_online)
-        }
-        "projects.android_save_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.projects_android_save_failed, reason)
-        }
-        "projects.android_settings" -> {
-            resources.getString(R.string.projects_android_settings)
-        }
-        "projects.android_syncing" -> {
-            resources.getString(R.string.projects_android_syncing)
-        }
-        "projects.android_view_home" -> {
-            resources.getString(R.string.projects_android_view_home)
-        }
-        "projects.changed_elsewhere" -> {
-            resources.getString(R.string.projects_changed_elsewhere)
-        }
-        "projects.choose" -> {
-            resources.getString(R.string.projects_choose)
-        }
-        "projects.choose_directory" -> {
-            resources.getString(R.string.projects_choose_directory)
-        }
-        "projects.computer_offline" -> {
-            resources.getString(R.string.projects_computer_offline)
-        }
-        "projects.connect_to_edit" -> {
-            resources.getString(R.string.projects_connect_to_edit)
-        }
-        "projects.count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.projects_count, count, count)
-        }
-        "projects.directory_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.projects_directory_failed, reason)
-        }
-        "projects.filter_machine_subtitle" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.projects_filter_machine_subtitle, name)
-        }
-        "projects.filter_show_all" -> {
-            resources.getString(R.string.projects_filter_show_all)
-        }
-        "projects.ios_expanded" -> {
-            resources.getString(R.string.projects_ios_expanded)
-        }
-        "projects.live_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.projects_live_count, count, count)
-        }
-        "projects.load_failed" -> {
-            resources.getString(R.string.projects_load_failed)
-        }
-        "projects.manage" -> {
-            resources.getString(R.string.projects_manage)
-        }
-        "projects.manage_named" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.projects_manage_named, name)
-        }
-        "projects.new" -> {
-            resources.getString(R.string.projects_new)
-        }
-        "projects.new_choose_directory" -> {
-            resources.getString(R.string.projects_new_choose_directory)
-        }
-        "projects.no_online" -> {
-            resources.getString(R.string.projects_no_online)
-        }
-        "projects.no_online_computers" -> {
-            resources.getString(R.string.projects_no_online_computers)
-        }
-        "projects.no_sessions" -> {
-            resources.getString(R.string.projects_no_sessions)
-        }
-        "projects.no_subdirectories" -> {
-            resources.getString(R.string.projects_no_subdirectories)
-        }
-        "projects.others" -> {
-            resources.getString(R.string.projects_others)
-        }
-        "projects.parent_directory" -> {
-            resources.getString(R.string.projects_parent_directory)
-        }
-        "projects.pending_and_live" -> {
-            val count = message.args.getValue("count") as Int
-            val live = message.args.getValue("live") as Int
-            resources.getQuantityString(R.plurals.projects_pending_and_live, count, count, live)
-        }
-        "projects.pending_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.projects_pending_count, count, count)
-        }
-        "projects.pin" -> {
-            resources.getString(R.string.projects_pin)
-        }
-        "projects.pinned" -> {
-            resources.getString(R.string.projects_pinned)
-        }
-        "projects.reading_directory" -> {
-            resources.getString(R.string.projects_reading_directory)
-        }
-        "projects.remove_action" -> {
-            resources.getString(R.string.projects_remove_action)
-        }
-        "projects.remove_explanation" -> {
-            resources.getString(R.string.projects_remove_explanation)
-        }
-        "projects.remove_note" -> {
-            resources.getString(R.string.projects_remove_note)
-        }
-        "projects.remove_title" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.projects_remove_title, name)
-        }
-        "projects.removed" -> {
-            resources.getString(R.string.projects_removed)
-        }
-        "projects.save_failed_reason" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.projects_save_failed_reason, reason)
-        }
-        "projects.saving_settings" -> {
-            resources.getString(R.string.projects_saving_settings)
-        }
-        "projects.search" -> {
-            resources.getString(R.string.projects_search)
-        }
-        "projects.search_empty" -> {
-            val query = message.args.getValue("query") as String
-            resources.getString(R.string.projects_search_empty, query)
-        }
-        "projects.settings_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.projects_settings_failed, reason)
-        }
-        "projects.syncing" -> {
-            resources.getString(R.string.projects_syncing)
-        }
-        "projects.unknown" -> {
-            resources.getString(R.string.projects_unknown)
-        }
-        "projects.unpin" -> {
-            resources.getString(R.string.projects_unpin)
-        }
-        "projects.use_directory" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.projects_use_directory, name)
-        }
-        "projects.view_sessions" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.projects_view_sessions, name)
-        }
-        "queue.android_scheduled" -> {
-            resources.getString(R.string.queue_android_scheduled)
-        }
-        "queue.attachments_a11y" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.queue_attachments_a11y, count, count)
-        }
-        "queue.cancel_all" -> {
-            resources.getString(R.string.queue_cancel_all)
-        }
-        "queue.cancel_failed" -> {
-            resources.getString(R.string.queue_cancel_failed)
-        }
-        "queue.canceled" -> {
-            resources.getString(R.string.queue_canceled)
-        }
-        "queue.canceled_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.queue_canceled_count, count, count)
-        }
-        "queue.canceling" -> {
-            resources.getString(R.string.queue_canceling)
-        }
-        "queue.collapse" -> {
-            resources.getString(R.string.queue_collapse)
-        }
-        "queue.group_count" -> {
-            val count = message.args.getValue("count") as Int
-            val title = message.args.getValue("title") as String
-            resources.getString(R.string.queue_group_count, count, title)
-        }
-        "queue.group_failed" -> {
-            resources.getString(R.string.queue_group_failed)
-        }
-        "queue.group_paused" -> {
-            resources.getString(R.string.queue_group_paused)
-        }
-        "queue.group_queue" -> {
-            resources.getString(R.string.queue_group_queue)
-        }
-        "queue.group_steer" -> {
-            resources.getString(R.string.queue_group_steer)
-        }
-        "queue.group_unsure" -> {
-            resources.getString(R.string.queue_group_unsure)
-        }
-        "queue.group_wait_answer" -> {
-            resources.getString(R.string.queue_group_wait_answer)
-        }
-        "queue.group_wait_ready" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.queue_group_wait_ready, agent)
-        }
-        "queue.ignore" -> {
-            resources.getString(R.string.queue_ignore)
-        }
-        "queue.keyboard_failed" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.queue_keyboard_failed, count, count)
-        }
-        "queue.keyboard_summary" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.queue_keyboard_summary, count, count)
-        }
-        "queue.more_items" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.queue_more_items, count, count)
-        }
-        "queue.other_message" -> {
-            resources.getString(R.string.queue_other_message)
-        }
-        "queue.paused" -> {
-            resources.getString(R.string.queue_paused)
-        }
-        "queue.resume_failed" -> {
-            resources.getString(R.string.queue_resume_failed)
-        }
-        "queue.resuming" -> {
-            resources.getString(R.string.queue_resuming)
-        }
-        "queue.scheduled_time" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.queue_scheduled_time, time)
-        }
-        "queue.send_now" -> {
-            resources.getString(R.string.queue_send_now)
-        }
-        "queue.unconfirmed_reason" -> {
-            resources.getString(R.string.queue_unconfirmed_reason)
-        }
-        "queue.undo" -> {
-            resources.getString(R.string.queue_undo)
-        }
-        "quota.agy_waiting" -> {
-            resources.getString(R.string.quota_agy_waiting)
-        }
-        "quota.awaiting_update" -> {
-            resources.getString(R.string.quota_awaiting_update)
-        }
-        "quota.days" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.quota_days, count, count)
-        }
-        "quota.exhausted" -> {
-            val name = message.args.getValue("name") as String
-            val window = message.args.getValue("window") as String
-            resources.getString(R.string.quota_exhausted, name, window)
-        }
-        "quota.exhausted_quota" -> {
-            resources.getString(R.string.quota_exhausted_quota)
-        }
-        "quota.failure" -> {
-            val detail = message.args.getValue("detail") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.quota_failure, detail, name)
-        }
-        "quota.failure_no_reason" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.quota_failure_no_reason, name)
-        }
-        "quota.hr" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.quota_hr, count, count)
-        }
-        "quota.last_reading" -> {
-            resources.getString(R.string.quota_last_reading)
-        }
-        "quota.left" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.quota_left, value)
-        }
-        "quota.min" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.quota_min, count, count)
-        }
-        "quota.named_days" -> {
-            val count = message.args.getValue("count") as Int
-            val name = message.args.getValue("name") as String
-            resources.getQuantityString(R.plurals.quota_named_days, count, count, name)
-        }
-        "quota.named_hours" -> {
-            val count = message.args.getValue("count") as Int
-            val name = message.args.getValue("name") as String
-            resources.getQuantityString(R.plurals.quota_named_hours, count, count, name)
-        }
-        "quota.no_data_received_for_this_quota" -> {
-            resources.getString(R.string.quota_no_data_received_for_this_quota)
-        }
-        "quota.old_hours" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.quota_old_hours, count, count)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages2(m: HashMap<String, Int>) {
+    m["image.previous"] = R.string.image_previous
+    m["image.prompt"] = R.string.image_prompt
+    m["image.share"] = R.string.image_share
+    m["image.the_computer_s_attachment_storage_is_full_clear_space"] = R.string.image_the_computer_s_attachment_storage_is_full_clear_space
+    m["image.the_image_could_not_reach_the_computer_retry_when"] = R.string.image_the_image_could_not_reach_the_computer_retry_when
+    m["image.this_image_could_not_be_processed"] = R.string.image_this_image_could_not_be_processed
+    m["image.this_image_format_is_not_supported"] = R.string.image_this_image_format_is_not_supported
+    m["image.this_image_has_no_local_copy_remove_it_and"] = R.string.image_this_image_has_no_local_copy_remove_it_and
+    m["image.title"] = R.string.image_title
+    m["image.unsynced"] = R.string.image_unsynced
+    m["image.uploaded"] = R.string.image_uploaded
+    m["image.uploading"] = R.string.image_uploading
+    m["image.user_source"] = R.string.image_user_source
+    m["image.verification_failed"] = R.string.image_verification_failed
+    m["image.view"] = R.string.image_view
+    m["image.viewer_empty"] = R.string.image_viewer_empty
+    m["list_state.approval"] = R.string.list_state_approval
+    m["list_state.ended"] = R.string.list_state_ended
+    m["list_state.idle"] = R.string.list_state_idle
+    m["list_state.new_session"] = R.string.list_state_new_session
+    m["list_state.no_message"] = R.string.list_state_no_message
+    m["list_state.offline"] = R.string.list_state_offline
+    m["list_state.plan"] = R.string.list_state_plan
+    m["list_state.popup"] = R.string.list_state_popup
+    m["list_state.question"] = R.string.list_state_question
+    m["list_state.request_command_plain"] = R.string.list_state_request_command_plain
+    m["list_state.request_permission_plain"] = R.string.list_state_request_permission_plain
+    m["list_state.running"] = R.string.list_state_running
+    m["list_state.starting"] = R.string.list_state_starting
+    m["list_state.unlinked"] = R.string.list_state_unlinked
+    m["machine_status.a11y_next_sample"] = R.string.machine_status_a11y_next_sample
+    m["machine_status.a11y_prev_sample"] = R.string.machine_status_a11y_prev_sample
+    m["machine_status.agent_usage"] = R.string.machine_status_agent_usage
+    m["machine_status.axis_1min"] = R.string.machine_status_axis_1min
+    m["machine_status.axis_2min"] = R.string.machine_status_axis_2min
+    m["machine_status.axis_now"] = R.string.machine_status_axis_now
+    m["machine_status.cleanup_action"] = R.string.machine_status_cleanup_action
+    m["machine_status.cleanup_prompt"] = R.string.machine_status_cleanup_prompt
+    m["machine_status.cpu"] = R.string.machine_status_cpu
+    m["machine_status.disk"] = R.string.machine_status_disk
+    m["machine_status.disk_available"] = R.string.machine_status_disk_available
+    m["machine_status.disk_critical"] = R.string.machine_status_disk_critical
+    m["machine_status.disk_critical_hint"] = R.string.machine_status_disk_critical_hint
+    m["machine_status.disk_full"] = R.string.machine_status_disk_full
+    m["machine_status.disk_low"] = R.string.machine_status_disk_low
+    m["machine_status.disk_ok"] = R.string.machine_status_disk_ok
+    m["machine_status.emergency_reserve"] = R.string.machine_status_emergency_reserve
+    m["machine_status.emergency_reserve_note"] = R.string.machine_status_emergency_reserve_note
+    m["machine_status.gb_available"] = R.string.machine_status_gb_available
+    m["machine_status.gb_used"] = R.string.machine_status_gb_used
+    m["machine_status.home_critical"] = R.string.machine_status_home_critical
+    m["machine_status.home_warning"] = R.string.machine_status_home_warning
+    m["machine_status.launch_failed_body"] = R.string.machine_status_launch_failed_body
+    m["machine_status.live"] = R.string.machine_status_live
+    m["machine_status.loading"] = R.string.machine_status_loading
+    m["machine_status.mb_available"] = R.string.machine_status_mb_available
+    m["machine_status.memory"] = R.string.machine_status_memory
+    m["machine_status.model_usage_empty"] = R.string.machine_status_model_usage_empty
+    m["machine_status.model_usage_only_unavailable"] = R.string.machine_status_model_usage_only_unavailable
+    m["machine_status.model_usage_title"] = R.string.machine_status_model_usage_title
+    m["machine_status.model_usage_view_trends"] = R.string.machine_status_model_usage_view_trends
+    m["machine_status.no_running_sessions"] = R.string.machine_status_no_running_sessions
+    m["machine_status.notify_critical_body"] = R.string.machine_status_notify_critical_body
+    m["machine_status.notify_warning_body"] = R.string.machine_status_notify_warning_body
+    m["machine_status.pressure_critical"] = R.string.machine_status_pressure_critical
+    m["machine_status.pressure_high"] = R.string.machine_status_pressure_high
+    m["machine_status.pressure_normal"] = R.string.machine_status_pressure_normal
+    m["machine_status.show_processes"] = R.string.machine_status_show_processes
+    m["machine_status.show_sessions"] = R.string.machine_status_show_sessions
+    m["machine_status.storage_exhausted"] = R.string.machine_status_storage_exhausted
+    m["machine_status.title"] = R.string.machine_status_title
+    m["machine_status.top_usage"] = R.string.machine_status_top_usage
+    m["machine_status.unavailable"] = R.string.machine_status_unavailable
+    m["machine_status.view_usage"] = R.string.machine_status_view_usage
+    m["markdown.collapse"] = R.string.markdown_collapse
+    m["markdown.copy_code"] = R.string.markdown_copy_code
+    m["markdown.copy_failed"] = R.string.markdown_copy_failed
+    m["markdown.expand"] = R.string.markdown_expand
+    m["models.all"] = R.string.models_all
+    m["models.back"] = R.string.models_back
+    m["models.context_window"] = R.string.models_context_window
+    m["models.default"] = R.string.models_default
+    m["models.effort"] = R.string.models_effort
+    m["models.effort_default"] = R.string.models_effort_default
+    m["models.extended_window"] = R.string.models_extended_window
+    m["models.standard_only"] = R.string.models_standard_only
+    m["models.standard_window"] = R.string.models_standard_window
+    m["models.title"] = R.string.models_title
+    m["models.unknown_cli"] = R.string.models_unknown_cli
+    m["modes.account_no_auto"] = R.string.modes_account_no_auto
+    m["modes.account_unsupported"] = R.string.modes_account_unsupported
+    m["modes.agy_ask_desc"] = R.string.modes_agy_ask_desc
+    m["modes.agy_plan_desc"] = R.string.modes_agy_plan_desc
+    m["modes.ask"] = R.string.modes_ask
+    m["modes.ask_desc"] = R.string.modes_ask_desc
+    m["modes.ask_generic_desc"] = R.string.modes_ask_generic_desc
+    m["modes.auto"] = R.string.modes_auto
+    m["modes.full_access"] = R.string.modes_full_access
+    m["modes.full_current_note"] = R.string.modes_full_current_note
+    m["modes.full_new_note"] = R.string.modes_full_new_note
+    m["modes.full_title"] = R.string.modes_full_title
+    m["modes.locked_note"] = R.string.modes_locked_note
+    m["modes.model_no_auto"] = R.string.modes_model_no_auto
+    m["modes.permission_notice"] = R.string.modes_permission_notice
+    m["modes.plan"] = R.string.modes_plan
+    m["modes.switch"] = R.string.modes_switch
+    m["modes.switching"] = R.string.modes_switching
+    m["modes.title"] = R.string.modes_title
+    m["new_session.abandon_start"] = R.string.new_session_abandon_start
+    m["new_session.android_abandon"] = R.string.new_session_android_abandon
+    m["new_session.android_change_computer"] = R.string.new_session_android_change_computer
+    m["new_session.android_change_machine_hint"] = R.string.new_session_android_change_machine_hint
+    m["new_session.android_change_project"] = R.string.new_session_android_change_project
+    m["new_session.android_choose_project"] = R.string.new_session_android_choose_project
+    m["new_session.android_new_session"] = R.string.new_session_android_new_session
+    m["new_session.android_start"] = R.string.new_session_android_start
+    m["new_session.change_defaults"] = R.string.new_session_change_defaults
+    m["new_session.change_machine"] = R.string.new_session_change_machine
+    m["new_session.change_model"] = R.string.new_session_change_model
+    m["new_session.choose_cli"] = R.string.new_session_choose_cli
+    m["new_session.cli_picker_label"] = R.string.new_session_cli_picker_label
+    m["new_session.default_model"] = R.string.new_session_default_model
+    m["new_session.draft_kept"] = R.string.new_session_draft_kept
+    m["new_session.enable_agent"] = R.string.new_session_enable_agent
+    m["new_session.expired_start"] = R.string.new_session_expired_start
+    m["new_session.first_message"] = R.string.new_session_first_message
+    m["new_session.follow_cli"] = R.string.new_session_follow_cli
+    m["new_session.ios_attach"] = R.string.new_session_ios_attach
+    m["new_session.permissions"] = R.string.new_session_permissions
+    m["new_session.prompt"] = R.string.new_session_prompt
+    m["new_session.reading_previous"] = R.string.new_session_reading_previous
+    m["new_session.reading_settings"] = R.string.new_session_reading_settings
+    m["new_session.removed_blocked"] = R.string.new_session_removed_blocked
+    m["new_session.retry_save"] = R.string.new_session_retry_save
+    m["new_session.save_failed"] = R.string.new_session_save_failed
+    m["new_session.saved_machine_unavailable_choose"] = R.string.new_session_saved_machine_unavailable_choose
+    m["new_session.start"] = R.string.new_session_start
+    m["new_session.unexpected_reply"] = R.string.new_session_unexpected_reply
+    m["new_session.unknown_start_retry"] = R.string.new_session_unknown_start_retry
+    m["notifications.android_a_conversation_turn_finished"] = R.string.notifications_android_a_conversation_turn_finished
+    m["notifications.android_a_session_needs_your_attention"] = R.string.notifications_android_a_session_needs_your_attention
+    m["notifications.android_allowing"] = R.string.notifications_android_allowing
+    m["notifications.android_approvals_questions_plans_and_terminal_prompts"] = R.string.notifications_android_approvals_questions_plans_and_terminal_prompts
+    m["notifications.android_background_push_is_disabled_in_this_build"] = R.string.notifications_android_background_push_is_disabled_in_this_build
+    m["notifications.android_cannot_reach_google_push_services_retrying_automatically_check_your_network"] = R.string.notifications_android_cannot_reach_google_push_services_retrying_automatically_check_your_network
+    m["notifications.android_could_not_read_the_account_open_the_app_to_continue"] = R.string.notifications_android_could_not_read_the_account_open_the_app_to_continue
+    m["notifications.android_could_not_save_approval_submission_state_nothing_was_sent"] = R.string.notifications_android_could_not_save_approval_submission_state_nothing_was_sent
+    m["notifications.android_could_not_submit_phone_stayed_locked_until_approval_timed_out"] = R.string.notifications_android_could_not_submit_phone_stayed_locked_until_approval_timed_out
+    m["notifications.android_could_not_submit_this_phone_has_no_account"] = R.string.notifications_android_could_not_submit_this_phone_has_no_account
+    m["notifications.android_could_not_sync_the_notification_subscription_retry"] = R.string.notifications_android_could_not_sync_the_notification_subscription_retry
 }
 
-private fun resolveUiMessage5(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "quota.old_minutes" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.quota_old_minutes, count, count)
-        }
-        "quota.previously" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.quota_previously, value)
-        }
-        "quota.previously_reset_time_passed_but_quota_recovery_is_unconfirmed" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.quota_previously_reset_time_passed_but_quota_recovery_is_unconfirmed, value)
-        }
-        "quota.quota_lookup_is_not_supported_yet" -> {
-            resources.getString(R.string.quota_quota_lookup_is_not_supported_yet)
-        }
-        "quota.quota_not_available_yet" -> {
-            resources.getString(R.string.quota_quota_not_available_yet)
-        }
-        "quota.received" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.quota_received, time)
-        }
-        "quota.received_date" -> {
-            val day = message.args.getValue("day") as Int
-            val month = message.args.getValue("month") as Int
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.quota_received_date, day, month, time)
-        }
-        "quota.received_success" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.quota_received_success, time)
-        }
-        "quota.received_success_date" -> {
-            val day = message.args.getValue("day") as Int
-            val month = message.args.getValue("month") as Int
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.quota_received_success_date, day, month, time)
-        }
-        "quota.resets_in_days_hr" -> {
-            val count = message.args.getValue("count") as Int
-            val detail = message.args.getValue("detail") as Int
-            resources.getQuantityString(R.plurals.quota_resets_in_days_hr, count, count, detail)
-        }
-        "quota.resets_in_hr_min" -> {
-            val count = message.args.getValue("count") as Int
-            val detail = message.args.getValue("detail") as String
-            resources.getQuantityString(R.plurals.quota_resets_in_hr_min, count, count, detail)
-        }
-        "quota.resets_in_min" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.quota_resets_in_min, count, count)
-        }
-        "quota.resetting_soon" -> {
-            resources.getString(R.string.quota_resetting_soon)
-        }
-        "quota.third_party_models" -> {
-            resources.getString(R.string.quota_third_party_models)
-        }
-        "quota.third_party_models_claude_gpt_oss" -> {
-            resources.getString(R.string.quota_third_party_models_claude_gpt_oss)
-        }
-        "quota.unknown_time" -> {
-            resources.getString(R.string.quota_unknown_time)
-        }
-        "quota.waiting" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.quota_waiting, name)
-        }
-        "quota.warning" -> {
-            val name = message.args.getValue("name") as String
-            val window = message.args.getValue("window") as String
-            resources.getString(R.string.quota_warning, name, window)
-        }
-        "schedule.after_a_run_count" -> {
-            resources.getString(R.string.schedule_after_a_run_count)
-        }
-        "schedule.after_current_turn" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_after_current_turn, count, count)
-        }
-        "schedule.after_each_turn" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_after_each_turn, count, count)
-        }
-        "schedule.after_turn_ends" -> {
-            resources.getString(R.string.schedule_after_turn_ends)
-        }
-        "schedule.agent_disabled_list_note" -> {
-            val agent = message.args.getValue("agent") as String
-            val machine = message.args.getValue("machine") as String
-            resources.getString(R.string.schedule_agent_disabled_list_note, agent, machine)
-        }
-        "schedule.agent_disabled_pre_run" -> {
-            val agent = message.args.getValue("agent") as String
-            val machine = message.args.getValue("machine") as String
-            resources.getString(R.string.schedule_agent_disabled_pre_run, agent, machine)
-        }
-        "schedule.android_agent_notification" -> {
-            resources.getString(R.string.schedule_android_agent_notification)
-        }
-        "schedule.android_agent_notification_completion_notification" -> {
-            resources.getString(R.string.schedule_android_agent_notification_completion_notification)
-        }
-        "schedule.android_automatic_run_count" -> {
-            resources.getString(R.string.schedule_android_automatic_run_count)
-        }
-        "schedule.android_cannot_request_notification" -> {
-            resources.getString(R.string.schedule_android_cannot_request_notification)
-        }
-        "schedule.android_changes_have_not_been_saved" -> {
-            resources.getString(R.string.schedule_android_changes_have_not_been_saved)
-        }
-        "schedule.android_check_project_updates_and_notify_me_of_noteworthy_changes" -> {
-            resources.getString(R.string.schedule_android_check_project_updates_and_notify_me_of_noteworthy_changes)
-        }
-        "schedule.android_choose_a_project" -> {
-            resources.getString(R.string.schedule_android_choose_a_project)
-        }
-        "schedule.android_choose_a_time_type" -> {
-            resources.getString(R.string.schedule_android_choose_a_time_type)
-        }
-        "schedule.android_choose_directory" -> {
-            resources.getString(R.string.schedule_android_choose_directory)
-        }
-        "schedule.android_computer_offline_tasks_cannot_be_edited" -> {
-            resources.getString(R.string.schedule_android_computer_offline_tasks_cannot_be_edited)
-        }
-        "schedule.android_connect_value1_to_edit_run_or_delete" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.schedule_android_connect_value1_to_edit_run_or_delete, value1)
-        }
-        "schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a, value1)
-        }
-        "schedule.android_date" -> {
-            resources.getString(R.string.schedule_android_date)
-        }
-        "schedule.android_days" -> {
-            resources.getString(R.string.schedule_android_days)
-        }
-        "schedule.android_delete_this_task" -> {
-            resources.getString(R.string.schedule_android_delete_this_task)
-        }
-        "schedule.android_end_date" -> {
-            resources.getString(R.string.schedule_android_end_date)
-        }
-        "schedule.android_follow_conversation" -> {
-            resources.getString(R.string.schedule_android_follow_conversation)
-        }
-        "schedule.android_for_example_asia_shanghai" -> {
-            resources.getString(R.string.schedule_android_for_example_asia_shanghai)
-        }
-        "schedule.android_hours" -> {
-            resources.getString(R.string.schedule_android_hours)
-        }
-        "schedule.android_interval" -> {
-            resources.getString(R.string.schedule_android_interval)
-        }
-        "schedule.android_large_after_current_turn" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_after_current_turn, count, count, total)
-        }
-        "schedule.android_large_after_each_turn" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_after_each_turn, count, count, total)
-        }
-        "schedule.android_large_every_days" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_every_days, count, count, total)
-        }
-        "schedule.android_large_every_hours" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_every_hours, count, count, total)
-        }
-        "schedule.android_large_every_minutes" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_every_minutes, count, count, total)
-        }
-        "schedule.android_large_every_seconds" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_every_seconds, count, count, total)
-        }
-        "schedule.android_large_runs_total" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_android_large_runs_total, count, count, total)
-        }
-        "schedule.android_minutes" -> {
-            resources.getString(R.string.schedule_android_minutes)
-        }
-        "schedule.android_monday_to_friday" -> {
-            resources.getString(R.string.schedule_android_monday_to_friday)
-        }
-        "schedule.android_new_result" -> {
-            resources.getString(R.string.schedule_android_new_result)
-        }
-        "schedule.android_new_result_0653c4" -> {
-            resources.getString(R.string.schedule_android_new_result_0653c4)
-        }
-        "schedule.android_positive_integer" -> {
-            resources.getString(R.string.schedule_android_positive_integer)
-        }
-        "schedule.android_read" -> {
-            resources.getString(R.string.schedule_android_read)
-        }
-        "schedule.android_run_once_now_does_not_count_toward_automatic_runs_or" -> {
-            resources.getString(R.string.schedule_android_run_once_now_does_not_count_toward_automatic_runs_or)
-        }
-        "schedule.android_running_label" -> {
-            resources.getString(R.string.schedule_android_running_label)
-        }
-        "schedule.android_saving" -> {
-            resources.getString(R.string.schedule_android_saving)
-        }
-        "schedule.android_saving_ff509c" -> {
-            resources.getString(R.string.schedule_android_saving_ff509c)
-        }
-        "schedule.android_seconds" -> {
-            resources.getString(R.string.schedule_android_seconds)
-        }
-        "schedule.android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept" -> {
-            resources.getString(R.string.schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept)
-        }
-        "schedule.android_task" -> {
-            resources.getString(R.string.schedule_android_task)
-        }
-        "schedule.android_task_not_found_it_may_have_been_deleted_on_another" -> {
-            resources.getString(R.string.schedule_android_task_not_found_it_may_have_been_deleted_on_another)
-        }
-        "schedule.android_the_end_date_is_in_the_past" -> {
-            resources.getString(R.string.schedule_android_the_end_date_is_in_the_past)
-        }
-        "schedule.android_unit" -> {
-            resources.getString(R.string.schedule_android_unit)
-        }
-        "schedule.android_unknown_time" -> {
-            resources.getString(R.string.schedule_android_unknown_time)
-        }
-        "schedule.android_unread" -> {
-            resources.getString(R.string.schedule_android_unread)
-        }
-        "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" -> {
-            resources.getString(R.string.schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks)
-        }
-        "schedule.attention_resume" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.schedule_attention_resume, reason)
-        }
-        "schedule.attention_uncertain" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.schedule_attention_uncertain, reason)
-        }
-        "schedule.beijing_time" -> {
-            resources.getString(R.string.schedule_beijing_time)
-        }
-        "schedule.choose_a_valid_date_and_time" -> {
-            resources.getString(R.string.schedule_choose_a_valid_date_and_time)
-        }
-        "schedule.computer_and_model" -> {
-            resources.getString(R.string.schedule_computer_and_model)
-        }
-        "schedule.conversation" -> {
-            resources.getString(R.string.schedule_conversation)
-        }
-        "schedule.could_not_run" -> {
-            resources.getString(R.string.schedule_could_not_run)
-        }
-        "schedule.count" -> {
-            resources.getString(R.string.schedule_count)
-        }
-        "schedule.create" -> {
-            resources.getString(R.string.schedule_create)
-        }
-        "schedule.created_by_the_agent_in_a_conversation" -> {
-            resources.getString(R.string.schedule_created_by_the_agent_in_a_conversation)
-        }
-        "schedule.created_by_you" -> {
-            resources.getString(R.string.schedule_created_by_you)
-        }
-        "schedule.creating" -> {
-            resources.getString(R.string.schedule_creating)
-        }
-        "schedule.creation_summary" -> {
-            val kind = message.args.getValue("kind") as String
-            val owner = message.args.getValue("owner") as String
-            resources.getString(R.string.schedule_creation_summary, kind, owner)
-        }
-        "schedule.creation_summary_at" -> {
-            val kind = message.args.getValue("kind") as String
-            val owner = message.args.getValue("owner") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_creation_summary_at, kind, owner, time)
-        }
-        "schedule.daily" -> {
-            resources.getString(R.string.schedule_daily)
-        }
-        "schedule.daily_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_daily_at, time)
-        }
-        "schedule.date_and_time" -> {
-            resources.getString(R.string.schedule_date_and_time)
-        }
-        "schedule.daylight_saving_time_skips_this_time_in_the_selected" -> {
-            resources.getString(R.string.schedule_daylight_saving_time_skips_this_time_in_the_selected)
-        }
-        "schedule.delete" -> {
-            resources.getString(R.string.schedule_delete)
-        }
-        "schedule.delete_task" -> {
-            resources.getString(R.string.schedule_delete_task)
-        }
-        "schedule.delete_task_schedules" -> {
-            resources.getString(R.string.schedule_delete_task_schedules)
-        }
-        "schedule.deleted" -> {
-            resources.getString(R.string.schedule_deleted)
-        }
-        "schedule.delivery_before_the_computer_restarted_could_not_be_confirmed" -> {
-            resources.getString(R.string.schedule_delivery_before_the_computer_restarted_could_not_be_confirmed)
-        }
-        "schedule.describe_the_scheduled_work_and_ask_the_agent_to" -> {
-            resources.getString(R.string.schedule_describe_the_scheduled_work_and_ask_the_agent_to)
-        }
-        "schedule.discard_changes" -> {
-            resources.getString(R.string.schedule_discard_changes)
-        }
-        "schedule.discard_changes_schedule_text" -> {
-            resources.getString(R.string.schedule_discard_changes_schedule_text)
-        }
-        "schedule.each_run_opens_a_new_conversation_grouped_under_this" -> {
-            resources.getString(R.string.schedule_each_run_opens_a_new_conversation_grouped_under_this)
-        }
-        "schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules" -> {
-            resources.getString(R.string.schedule_each_run_opens_a_new_conversation_grouped_under_this_schedules)
-        }
-        "schedule.earlier" -> {
-            resources.getString(R.string.schedule_earlier)
-        }
-        "schedule.enable_cli" -> {
-            resources.getString(R.string.schedule_enable_cli)
-        }
-        "schedule.end_date" -> {
-            resources.getString(R.string.schedule_end_date)
-        }
-        "schedule.end_time" -> {
-            resources.getString(R.string.schedule_end_time)
-        }
-        "schedule.ended" -> {
-            resources.getString(R.string.schedule_ended)
-        }
-        "schedule.ended_cannot_run" -> {
-            resources.getString(R.string.schedule_ended_cannot_run)
-        }
-        "schedule.ended_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_ended_count, count, count)
-        }
-        "schedule.every" -> {
-            resources.getString(R.string.schedule_every)
-        }
-        "schedule.every_days" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_every_days, count, count)
-        }
-        "schedule.every_hr" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_every_hr, count, count)
-        }
-        "schedule.every_min" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_every_min, count, count)
-        }
-        "schedule.every_sec" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_every_sec, count, count)
-        }
-        "schedule.execution_failed" -> {
-            resources.getString(R.string.schedule_execution_failed)
-        }
-        "schedule.execution_failed_the_task_stopped" -> {
-            resources.getString(R.string.schedule_execution_failed_the_task_stopped)
-        }
-        "schedule.execution_interrupted" -> {
-            resources.getString(R.string.schedule_execution_interrupted)
-        }
-        "schedule.execution_interrupted_the_task_stopped" -> {
-            resources.getString(R.string.schedule_execution_interrupted_the_task_stopped)
-        }
-        "schedule.execution_outcome_is_unconfirmed" -> {
-            resources.getString(R.string.schedule_execution_outcome_is_unconfirmed)
-        }
-        "schedule.frequency" -> {
-            resources.getString(R.string.schedule_frequency)
-        }
-        "schedule.frequency_in_zone" -> {
-            val frequency = message.args.getValue("frequency") as String
-            val zone = message.args.getValue("zone") as String
-            resources.getString(R.string.schedule_frequency_in_zone, frequency, zone)
-        }
-        "schedule.fri" -> {
-            resources.getString(R.string.schedule_fri)
-        }
-        "schedule.has_not_run_yet" -> {
-            resources.getString(R.string.schedule_has_not_run_yet)
-        }
-        "schedule.hong_kong_time" -> {
-            resources.getString(R.string.schedule_hong_kong_time)
-        }
-        "schedule.hourly" -> {
-            resources.getString(R.string.schedule_hourly)
-        }
-        "schedule.if_blank_uses" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.schedule_if_blank_uses, value)
-        }
-        "schedule.in" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.schedule_in, value)
-        }
-        "schedule.in_conversation" -> {
-            resources.getString(R.string.schedule_in_conversation)
-        }
-        "schedule.ios_attention_once" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.schedule_ios_attention_once, reason)
-        }
-        "schedule.ios_choose_a_valid_iana_time_zone" -> {
-            resources.getString(R.string.schedule_ios_choose_a_valid_iana_time_zone)
-        }
-        "schedule.ios_enter_a_valid_interval" -> {
-            resources.getString(R.string.schedule_ios_enter_a_valid_interval)
-        }
-        "schedule.ios_takeover_notice" -> {
-            val notice = message.args.getValue("notice") as String
-            resources.getString(R.string.schedule_ios_takeover_notice, notice)
-        }
-        "schedule.ios_task_details" -> {
-            resources.getString(R.string.schedule_ios_task_details)
-        }
-        "schedule.jitter_hint" -> {
-            resources.getString(R.string.schedule_jitter_hint)
-        }
-        "schedule.jitter_label" -> {
-            resources.getString(R.string.schedule_jitter_label)
-        }
-        "schedule.jitter_none" -> {
-            resources.getString(R.string.schedule_jitter_none)
-        }
-        "schedule.jitter_within_minutes" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_jitter_within_minutes, count, count)
-        }
-        "schedule.last_result" -> {
-            val result = message.args.getValue("result") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_last_result, result, time)
-        }
-        "schedule.last_result_detail" -> {
-            val detail = message.args.getValue("detail") as String
-            val result = message.args.getValue("result") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_last_result_detail, detail, result, time)
-        }
-        "schedule.latest_summary" -> {
-            val summary = message.args.getValue("summary") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_latest_summary, summary, time)
-        }
-        "schedule.leave_blank_to_use_the_message_s_first_sentence" -> {
-            resources.getString(R.string.schedule_leave_blank_to_use_the_message_s_first_sentence)
-        }
-        "schedule.limits_both" -> {
-            val count = message.args.getValue("count") as Int
-            val time = message.args.getValue("time") as String
-            resources.getQuantityString(R.plurals.schedule_limits_both, count, count, time)
-        }
-        "schedule.list_failed" -> {
-            val name = message.args.getValue("name") as String
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.schedule_list_failed, name, reason)
-        }
-        "schedule.london_time" -> {
-            resources.getString(R.string.schedule_london_time)
-        }
-        "schedule.los_angeles_time" -> {
-            resources.getString(R.string.schedule_los_angeles_time)
-        }
-        "schedule.manage" -> {
-            resources.getString(R.string.schedule_manage)
-        }
-        "schedule.mark_all_as_read" -> {
-            resources.getString(R.string.schedule_mark_all_as_read)
-        }
-        "schedule.mark_as_read" -> {
-            resources.getString(R.string.schedule_mark_as_read)
-        }
-        "schedule.mark_as_unread" -> {
-            resources.getString(R.string.schedule_mark_as_unread)
-        }
-        "schedule.message_required" -> {
-            resources.getString(R.string.schedule_message_required)
-        }
-        "schedule.messages_go_to_the_current_conversation_and_wait_for" -> {
-            resources.getString(R.string.schedule_messages_go_to_the_current_conversation_and_wait_for)
-        }
-        "schedule.messages_will_go_to_the_current_conversation_and_wait" -> {
-            resources.getString(R.string.schedule_messages_will_go_to_the_current_conversation_and_wait)
-        }
-        "schedule.missing_target" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.schedule_missing_target, reason)
-        }
-        "schedule.missing_target_run" -> {
-            val reason = message.args.getValue("reason") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_missing_target_run, reason, time)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages3(m: HashMap<String, Int>) {
+    m["notifications.android_could_not_sync_the_notification_subscription_retrying_automatically"] = R.string.notifications_android_could_not_sync_the_notification_subscription_retrying_automatically
+    m["notifications.android_current_authorization_could_not_be_verified_open_the_app_to"] = R.string.notifications_android_current_authorization_could_not_be_verified_open_the_app_to
+    m["notifications.android_fix"] = R.string.notifications_android_fix
+    m["notifications.android_google_play_services_are_disabled_push_is_unavailable"] = R.string.notifications_android_google_play_services_are_disabled_push_is_unavailable
+    m["notifications.android_google_play_services_are_not_installed_push_is_unavailable"] = R.string.notifications_android_google_play_services_are_not_installed_push_is_unavailable
+    m["notifications.android_google_play_services_are_unavailable_install_or_enable_them_then"] = R.string.notifications_android_google_play_services_are_unavailable_install_or_enable_them_then
+    m["notifications.android_google_play_services_are_unavailable_push_is_unavailable"] = R.string.notifications_android_google_play_services_are_unavailable_push_is_unavailable
+    m["notifications.android_google_play_services_are_updating_background_alerts_are_temporarily_unavailable"] = R.string.notifications_android_google_play_services_are_updating_background_alerts_are_temporarily_unavailable
+    m["notifications.android_google_play_services_need_an_update_push_is_unavailable"] = R.string.notifications_android_google_play_services_need_an_update_push_is_unavailable
+    m["notifications.android_google_push_registration_could_not_be_verified_check_google_play"] = R.string.notifications_android_google_push_registration_could_not_be_verified_check_google_play
+    m["notifications.android_install_update_or_enable_google_play_services_in_system_settings"] = R.string.notifications_android_install_update_or_enable_google_play_services_in_system_settings
+    m["notifications.android_outcome_unknown_open_the_app_to_check"] = R.string.notifications_android_outcome_unknown_open_the_app_to_check
+    m["notifications.android_phone_locked_submission_continues_after_unlocking"] = R.string.notifications_android_phone_locked_submission_continues_after_unlocking
+    m["notifications.android_recovery_requested_open_devices_to_view_it"] = R.string.notifications_android_recovery_requested_open_devices_to_view_it
+    m["notifications.android_rejecting"] = R.string.notifications_android_rejecting
+    m["notifications.android_submitting_approval"] = R.string.notifications_android_submitting_approval
+    m["notifications.android_system_notification_permission_is_disabled"] = R.string.notifications_android_system_notification_permission_is_disabled
+    m["notifications.android_the_server_could_not_save_the_notification_subscription_retry"] = R.string.notifications_android_the_server_could_not_save_the_notification_subscription_retry
+    m["notifications.android_the_server_has_not_configured_fcm_push_is_unavailable"] = R.string.notifications_android_the_server_has_not_configured_fcm_push_is_unavailable
+    m["notifications.android_this_approval_timed_out_and_was_rejected_by_policy"] = R.string.notifications_android_this_approval_timed_out_and_was_rejected_by_policy
+    m["notifications.android_unlock_the_phone_then_open_the_app_to_approve"] = R.string.notifications_android_unlock_the_phone_then_open_the_app_to_approve
+    m["notifications.android_view_full_text"] = R.string.notifications_android_view_full_text
+    m["notifications.scheduled_tasks_have_new_results"] = R.string.notifications_scheduled_tasks_have_new_results
+    m["notifications.the_browser_did_not_allow_notifications"] = R.string.notifications_the_browser_did_not_allow_notifications
+    m["projects.add_again"] = R.string.projects_add_again
+    m["projects.adding"] = R.string.projects_adding
+    m["projects.android_no_online"] = R.string.projects_android_no_online
+    m["projects.android_settings"] = R.string.projects_android_settings
+    m["projects.android_syncing"] = R.string.projects_android_syncing
+    m["projects.android_view_home"] = R.string.projects_android_view_home
+    m["projects.changed_elsewhere"] = R.string.projects_changed_elsewhere
+    m["projects.choose"] = R.string.projects_choose
+    m["projects.choose_directory"] = R.string.projects_choose_directory
+    m["projects.computer_offline"] = R.string.projects_computer_offline
+    m["projects.connect_to_edit"] = R.string.projects_connect_to_edit
+    m["projects.filter_show_all"] = R.string.projects_filter_show_all
+    m["projects.ios_expanded"] = R.string.projects_ios_expanded
+    m["projects.load_failed"] = R.string.projects_load_failed
+    m["projects.manage"] = R.string.projects_manage
+    m["projects.new"] = R.string.projects_new
+    m["projects.new_choose_directory"] = R.string.projects_new_choose_directory
+    m["projects.no_online"] = R.string.projects_no_online
+    m["projects.no_online_computers"] = R.string.projects_no_online_computers
+    m["projects.no_sessions"] = R.string.projects_no_sessions
+    m["projects.no_subdirectories"] = R.string.projects_no_subdirectories
+    m["projects.others"] = R.string.projects_others
+    m["projects.parent_directory"] = R.string.projects_parent_directory
+    m["projects.pin"] = R.string.projects_pin
+    m["projects.pinned"] = R.string.projects_pinned
+    m["projects.reading_directory"] = R.string.projects_reading_directory
+    m["projects.remove_action"] = R.string.projects_remove_action
+    m["projects.remove_explanation"] = R.string.projects_remove_explanation
+    m["projects.remove_note"] = R.string.projects_remove_note
+    m["projects.removed"] = R.string.projects_removed
+    m["projects.saving_settings"] = R.string.projects_saving_settings
+    m["projects.search"] = R.string.projects_search
+    m["projects.syncing"] = R.string.projects_syncing
+    m["projects.unknown"] = R.string.projects_unknown
+    m["projects.unpin"] = R.string.projects_unpin
+    m["queue.android_scheduled"] = R.string.queue_android_scheduled
+    m["queue.cancel_all"] = R.string.queue_cancel_all
+    m["queue.cancel_failed"] = R.string.queue_cancel_failed
+    m["queue.canceled"] = R.string.queue_canceled
+    m["queue.canceling"] = R.string.queue_canceling
+    m["queue.collapse"] = R.string.queue_collapse
+    m["queue.group_failed"] = R.string.queue_group_failed
+    m["queue.group_paused"] = R.string.queue_group_paused
+    m["queue.group_queue"] = R.string.queue_group_queue
+    m["queue.group_steer"] = R.string.queue_group_steer
+    m["queue.group_unsure"] = R.string.queue_group_unsure
+    m["queue.group_wait_answer"] = R.string.queue_group_wait_answer
+    m["queue.ignore"] = R.string.queue_ignore
+    m["queue.other_message"] = R.string.queue_other_message
+    m["queue.paused"] = R.string.queue_paused
+    m["queue.resume_failed"] = R.string.queue_resume_failed
+    m["queue.resuming"] = R.string.queue_resuming
+    m["queue.send_now"] = R.string.queue_send_now
+    m["queue.unconfirmed_reason"] = R.string.queue_unconfirmed_reason
+    m["queue.undo"] = R.string.queue_undo
+    m["quota.agy_waiting"] = R.string.quota_agy_waiting
+    m["quota.awaiting_update"] = R.string.quota_awaiting_update
+    m["quota.exhausted_quota"] = R.string.quota_exhausted_quota
+    m["quota.last_reading"] = R.string.quota_last_reading
+    m["quota.no_data_received_for_this_quota"] = R.string.quota_no_data_received_for_this_quota
+    m["quota.quota_lookup_is_not_supported_yet"] = R.string.quota_quota_lookup_is_not_supported_yet
+    m["quota.quota_not_available_yet"] = R.string.quota_quota_not_available_yet
+    m["quota.resetting_soon"] = R.string.quota_resetting_soon
+    m["quota.third_party_models"] = R.string.quota_third_party_models
+    m["quota.third_party_models_claude_gpt_oss"] = R.string.quota_third_party_models_claude_gpt_oss
+    m["quota.unknown_time"] = R.string.quota_unknown_time
+    m["schedule.after_a_run_count"] = R.string.schedule_after_a_run_count
+    m["schedule.after_turn_ends"] = R.string.schedule_after_turn_ends
+    m["schedule.android_agent_notification"] = R.string.schedule_android_agent_notification
+    m["schedule.android_agent_notification_completion_notification"] = R.string.schedule_android_agent_notification_completion_notification
+    m["schedule.android_automatic_run_count"] = R.string.schedule_android_automatic_run_count
+    m["schedule.android_cannot_request_notification"] = R.string.schedule_android_cannot_request_notification
+    m["schedule.android_changes_have_not_been_saved"] = R.string.schedule_android_changes_have_not_been_saved
+    m["schedule.android_check_project_updates_and_notify_me_of_noteworthy_changes"] = R.string.schedule_android_check_project_updates_and_notify_me_of_noteworthy_changes
+    m["schedule.android_choose_a_project"] = R.string.schedule_android_choose_a_project
+    m["schedule.android_choose_a_time_type"] = R.string.schedule_android_choose_a_time_type
+    m["schedule.android_choose_directory"] = R.string.schedule_android_choose_directory
+    m["schedule.android_computer_offline_tasks_cannot_be_edited"] = R.string.schedule_android_computer_offline_tasks_cannot_be_edited
+    m["schedule.android_date"] = R.string.schedule_android_date
+    m["schedule.android_days"] = R.string.schedule_android_days
+    m["schedule.android_delete_this_task"] = R.string.schedule_android_delete_this_task
+    m["schedule.android_end_date"] = R.string.schedule_android_end_date
+    m["schedule.android_follow_conversation"] = R.string.schedule_android_follow_conversation
+    m["schedule.android_for_example_asia_shanghai"] = R.string.schedule_android_for_example_asia_shanghai
+    m["schedule.android_hours"] = R.string.schedule_android_hours
+    m["schedule.android_interval"] = R.string.schedule_android_interval
+    m["schedule.android_minutes"] = R.string.schedule_android_minutes
+    m["schedule.android_monday_to_friday"] = R.string.schedule_android_monday_to_friday
+    m["schedule.android_new_result"] = R.string.schedule_android_new_result
+    m["schedule.android_new_result_0653c4"] = R.string.schedule_android_new_result_0653c4
+    m["schedule.android_positive_integer"] = R.string.schedule_android_positive_integer
+    m["schedule.android_read"] = R.string.schedule_android_read
+    m["schedule.android_run_once_now_does_not_count_toward_automatic_runs_or"] = R.string.schedule_android_run_once_now_does_not_count_toward_automatic_runs_or
+    m["schedule.android_running_label"] = R.string.schedule_android_running_label
+    m["schedule.android_saving"] = R.string.schedule_android_saving
+    m["schedule.android_saving_ff509c"] = R.string.schedule_android_saving_ff509c
+    m["schedule.android_seconds"] = R.string.schedule_android_seconds
+    m["schedule.android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept"] = R.string.schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept
+    m["schedule.android_task"] = R.string.schedule_android_task
+    m["schedule.android_task_not_found_it_may_have_been_deleted_on_another"] = R.string.schedule_android_task_not_found_it_may_have_been_deleted_on_another
+    m["schedule.android_the_end_date_is_in_the_past"] = R.string.schedule_android_the_end_date_is_in_the_past
+    m["schedule.android_unit"] = R.string.schedule_android_unit
+    m["schedule.android_unknown_time"] = R.string.schedule_android_unknown_time
+    m["schedule.android_unread"] = R.string.schedule_android_unread
+    m["schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks"] = R.string.schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks
+    m["schedule.beijing_time"] = R.string.schedule_beijing_time
+    m["schedule.choose_a_valid_date_and_time"] = R.string.schedule_choose_a_valid_date_and_time
+    m["schedule.computer_and_model"] = R.string.schedule_computer_and_model
+    m["schedule.conversation"] = R.string.schedule_conversation
+    m["schedule.could_not_run"] = R.string.schedule_could_not_run
+    m["schedule.count"] = R.string.schedule_count
+    m["schedule.create"] = R.string.schedule_create
+    m["schedule.created_by_the_agent_in_a_conversation"] = R.string.schedule_created_by_the_agent_in_a_conversation
+    m["schedule.created_by_you"] = R.string.schedule_created_by_you
+    m["schedule.creating"] = R.string.schedule_creating
+    m["schedule.daily"] = R.string.schedule_daily
+    m["schedule.date_and_time"] = R.string.schedule_date_and_time
+    m["schedule.daylight_saving_time_skips_this_time_in_the_selected"] = R.string.schedule_daylight_saving_time_skips_this_time_in_the_selected
+    m["schedule.delete"] = R.string.schedule_delete
+    m["schedule.delete_task"] = R.string.schedule_delete_task
+    m["schedule.delete_task_schedules"] = R.string.schedule_delete_task_schedules
+    m["schedule.deleted"] = R.string.schedule_deleted
+    m["schedule.delivery_before_the_computer_restarted_could_not_be_confirmed"] = R.string.schedule_delivery_before_the_computer_restarted_could_not_be_confirmed
+    m["schedule.describe_the_scheduled_work_and_ask_the_agent_to"] = R.string.schedule_describe_the_scheduled_work_and_ask_the_agent_to
+    m["schedule.discard_changes"] = R.string.schedule_discard_changes
+    m["schedule.discard_changes_schedule_text"] = R.string.schedule_discard_changes_schedule_text
 }
 
-private fun resolveUiMessage6(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "schedule.model_and_permissions" -> {
-            resources.getString(R.string.schedule_model_and_permissions)
-        }
-        "schedule.mon" -> {
-            resources.getString(R.string.schedule_mon)
-        }
-        "schedule.more_new_results" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_more_new_results, count, count)
-        }
-        "schedule.needs_your_attention" -> {
-            resources.getString(R.string.schedule_needs_your_attention)
-        }
-        "schedule.never" -> {
-            resources.getString(R.string.schedule_never)
-        }
-        "schedule.new_results" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_new_results, count, count)
-        }
-        "schedule.new_results_schedules" -> {
-            resources.getString(R.string.schedule_new_results_schedules)
-        }
-        "schedule.new_york_time" -> {
-            resources.getString(R.string.schedule_new_york_time)
-        }
-        "schedule.next" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.schedule_next, value)
-        }
-        "schedule.next_run_pending" -> {
-            resources.getString(R.string.schedule_next_run_pending)
-        }
-        "schedule.no_approval_is_required_for_any_operation_whenever_this" -> {
-            resources.getString(R.string.schedule_no_approval_is_required_for_any_operation_whenever_this)
-        }
-        "schedule.no_approval_will_be_required_for_future_runs_existing" -> {
-            resources.getString(R.string.schedule_no_approval_will_be_required_for_future_runs_existing)
-        }
-        "schedule.no_new_results" -> {
-            resources.getString(R.string.schedule_no_new_results)
-        }
-        "schedule.no_notification" -> {
-            resources.getString(R.string.schedule_no_notification)
-        }
-        "schedule.no_results_yet" -> {
-            resources.getString(R.string.schedule_no_results_yet)
-        }
-        "schedule.no_runs_next" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_no_runs_next, time)
-        }
-        "schedule.no_scheduled_tasks_yet" -> {
-            resources.getString(R.string.schedule_no_scheduled_tasks_yet)
-        }
-        "schedule.not_connected_showing_the_previous_state" -> {
-            resources.getString(R.string.schedule_not_connected_showing_the_previous_state)
-        }
-        "schedule.notified_you" -> {
-            resources.getString(R.string.schedule_notified_you)
-        }
-        "schedule.notify_on_completion" -> {
-            resources.getString(R.string.schedule_notify_on_completion)
-        }
-        "schedule.notify_on_completion_by_default_when_off_only_the" -> {
-            resources.getString(R.string.schedule_notify_on_completion_by_default_when_off_only_the)
-        }
-        "schedule.offline_machines_notice" -> {
-            val machines = message.args.getValue("machines") as String
-            resources.getString(R.string.schedule_offline_machines_notice, machines)
-        }
-        "schedule.once_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_once_at, time)
-        }
-        "schedule.once_schedules" -> {
-            resources.getString(R.string.schedule_once_schedules)
-        }
-        "schedule.only_changes_this_task_it_still_runs_on_the" -> {
-            resources.getString(R.string.schedule_only_changes_this_task_it_still_runs_on_the)
-        }
-        "schedule.other_tasks" -> {
-            resources.getString(R.string.schedule_other_tasks)
-        }
-        "schedule.pause" -> {
-            resources.getString(R.string.schedule_pause)
-        }
-        "schedule.paused_the_schedule_expired_in_the_meantime" -> {
-            resources.getString(R.string.schedule_paused_the_schedule_expired_in_the_meantime)
-        }
-        "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions" -> {
-            resources.getString(R.string.schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions)
-        }
-        "schedule.project" -> {
-            resources.getString(R.string.schedule_project)
-        }
-        "schedule.project_required" -> {
-            resources.getString(R.string.schedule_project_required)
-        }
-        "schedule.quiet_runs" -> {
-            val count = message.args.getValue("count") as Int
-            val day = message.args.getValue("day") as String
-            resources.getQuantityString(R.plurals.schedule_quiet_runs, count, count, day)
-        }
-        "schedule.random_window" -> {
-            val end = message.args.getValue("end") as String
-            val start = message.args.getValue("start") as String
-            resources.getString(R.string.schedule_random_window, end, start)
-        }
-        "schedule.read_full_text" -> {
-            resources.getString(R.string.schedule_read_full_text)
-        }
-        "schedule.read_only_active_run" -> {
-            resources.getString(R.string.schedule_read_only_active_run)
-        }
-        "schedule.read_only_busy" -> {
-            resources.getString(R.string.schedule_read_only_busy)
-        }
-        "schedule.read_only_unconfirmed" -> {
-            resources.getString(R.string.schedule_read_only_unconfirmed)
-        }
-        "schedule.reading_tasks" -> {
-            resources.getString(R.string.schedule_reading_tasks)
-        }
-        "schedule.reason_returned_by_the_computer" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.schedule_reason_returned_by_the_computer, value)
-        }
-        "schedule.rename_task" -> {
-            resources.getString(R.string.schedule_rename_task)
-        }
-        "schedule.requested_a_run_now_the_automatic_schedule_is_unchanged" -> {
-            resources.getString(R.string.schedule_requested_a_run_now_the_automatic_schedule_is_unchanged)
-        }
-        "schedule.resume" -> {
-            resources.getString(R.string.schedule_resume)
-        }
-        "schedule.retry_creation" -> {
-            resources.getString(R.string.schedule_retry_creation)
-        }
-        "schedule.retry_same_request" -> {
-            resources.getString(R.string.schedule_retry_same_request)
-        }
-        "schedule.run_in" -> {
-            resources.getString(R.string.schedule_run_in)
-        }
-        "schedule.run_in_progress_cannot_run" -> {
-            resources.getString(R.string.schedule_run_in_progress_cannot_run)
-        }
-        "schedule.run_once_now" -> {
-            resources.getString(R.string.schedule_run_once_now)
-        }
-        "schedule.run_with_full_access" -> {
-            resources.getString(R.string.schedule_run_with_full_access)
-        }
-        "schedule.running" -> {
-            resources.getString(R.string.schedule_running)
-        }
-        "schedule.running_schedules" -> {
-            resources.getString(R.string.schedule_running_schedules)
-        }
-        "schedule.running_since" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_running_since, time)
-        }
-        "schedule.runs_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_runs_count, count, count)
-        }
-        "schedule.runs_today_none_notified_you" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_runs_today_none_notified_you, count, count)
-        }
-        "schedule.runs_total" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_runs_total, count, count)
-        }
-        "schedule.sat" -> {
-            resources.getString(R.string.schedule_sat)
-        }
-        "schedule.saving_blank_uses_the_message_s_first_sentence" -> {
-            resources.getString(R.string.schedule_saving_blank_uses_the_message_s_first_sentence)
-        }
-        "schedule.schedule_messages_to_this_conversation" -> {
-            resources.getString(R.string.schedule_schedule_messages_to_this_conversation)
-        }
-        "schedule.select_a_future_time" -> {
-            resources.getString(R.string.schedule_select_a_future_time)
-        }
-        "schedule.select_a_time" -> {
-            resources.getString(R.string.schedule_select_a_time)
-        }
-        "schedule.select_at_least_one_day" -> {
-            resources.getString(R.string.schedule_select_at_least_one_day)
-        }
-        "schedule.select_explicit_permissions_before_creating_a_scheduled_task" -> {
-            resources.getString(R.string.schedule_select_explicit_permissions_before_creating_a_scheduled_task)
-        }
-        "schedule.select_permissions" -> {
-            resources.getString(R.string.schedule_select_permissions)
-        }
-        "schedule.send_to" -> {
-            val detail = message.args.getValue("detail") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.schedule_send_to, detail, value)
-        }
-        "schedule.send_to_schedules" -> {
-            resources.getString(R.string.schedule_send_to_schedules)
-        }
-        "schedule.singapore_time" -> {
-            resources.getString(R.string.schedule_singapore_time)
-        }
-        "schedule.skipped" -> {
-            resources.getString(R.string.schedule_skipped)
-        }
-        "schedule.starting" -> {
-            resources.getString(R.string.schedule_starting)
-        }
-        "schedule.stopped" -> {
-            resources.getString(R.string.schedule_stopped)
-        }
-        "schedule.stopped_cannot_run" -> {
-            resources.getString(R.string.schedule_stopped_cannot_run)
-        }
-        "schedule.stopped_count" -> {
-            val count = message.args.getValue("count") as Int
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.schedule_stopped_count, count, count, total)
-        }
-        "schedule.stops_automatic_runs_existing_conversations_remain" -> {
-            resources.getString(R.string.schedule_stops_automatic_runs_existing_conversations_remain)
-        }
-        "schedule.strip_count" -> {
-            val count = message.args.getValue("count") as Int
-            val state = message.args.getValue("state") as String
-            resources.getQuantityString(R.plurals.schedule_strip_count, count, count, state)
-        }
-        "schedule.strip_single" -> {
-            val frequency = message.args.getValue("frequency") as String
-            val state = message.args.getValue("state") as String
-            resources.getString(R.string.schedule_strip_single, frequency, state)
-        }
-        "schedule.sun" -> {
-            resources.getString(R.string.schedule_sun)
-        }
-        "schedule.take_action" -> {
-            resources.getString(R.string.schedule_take_action)
-        }
-        "schedule.takeover_via_client" -> {
-            resources.getString(R.string.schedule_takeover_via_client)
-        }
-        "schedule.takeover_via_local" -> {
-            resources.getString(R.string.schedule_takeover_via_local)
-        }
-        "schedule.task_creation_permissions_changed" -> {
-            resources.getString(R.string.schedule_task_creation_permissions_changed)
-        }
-        "schedule.task_creation_permissions_changed_the_task_stopped" -> {
-            resources.getString(R.string.schedule_task_creation_permissions_changed_the_task_stopped)
-        }
-        "schedule.task_name" -> {
-            resources.getString(R.string.schedule_task_name)
-        }
-        "schedule.tasks_do_not_run_while_the_computer_sleeps_or" -> {
-            resources.getString(R.string.schedule_tasks_do_not_run_while_the_computer_sleeps_or)
-        }
-        "schedule.tell_the_agent_in_a_conversation_check_for_me" -> {
-            resources.getString(R.string.schedule_tell_the_agent_in_a_conversation_check_for_me)
-        }
-        "schedule.the_agent_created_task_interval_is_too_short" -> {
-            resources.getString(R.string.schedule_the_agent_created_task_interval_is_too_short)
-        }
-        "schedule.the_agent_created_task_interval_is_too_short_the" -> {
-            resources.getString(R.string.schedule_the_agent_created_task_interval_is_too_short_the)
-        }
-        "schedule.the_catch_up_window_expired_this_run_was_skipped" -> {
-            resources.getString(R.string.schedule_the_catch_up_window_expired_this_run_was_skipped)
-        }
-        "schedule.the_computer_is_offline_connect_to_create_tasks" -> {
-            resources.getString(R.string.schedule_the_computer_is_offline_connect_to_create_tasks)
-        }
-        "schedule.the_first_run_is_after_a_full_interval_to" -> {
-            resources.getString(R.string.schedule_the_first_run_is_after_a_full_interval_to)
-        }
-        "schedule.the_interval_must_be_at_least_1_second" -> {
-            resources.getString(R.string.schedule_the_interval_must_be_at_least_1_second)
-        }
-        "schedule.the_message_could_not_be_queued" -> {
-            resources.getString(R.string.schedule_the_message_could_not_be_queued)
-        }
-        "schedule.the_message_was_not_delivered_to_the_cli" -> {
-            resources.getString(R.string.schedule_the_message_was_not_delivered_to_the_cli)
-        }
-        "schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the" -> {
-            resources.getString(R.string.schedule_the_previous_creation_result_is_unconfirmed_retrying_uses_the)
-        }
-        "schedule.the_previous_operation_s_result_is_unconfirmed_verify_the" -> {
-            resources.getString(R.string.schedule_the_previous_operation_s_result_is_unconfirmed_verify_the)
-        }
-        "schedule.the_relay_s_session_limit_has_been_reached" -> {
-            resources.getString(R.string.schedule_the_relay_s_session_limit_has_been_reached)
-        }
-        "schedule.the_run_count_must_be_a_positive_integer" -> {
-            resources.getString(R.string.schedule_the_run_count_must_be_a_positive_integer)
-        }
-        "schedule.the_running_conversation_could_not_be_found" -> {
-            resources.getString(R.string.schedule_the_running_conversation_could_not_be_found)
-        }
-        "schedule.the_running_conversation_ended" -> {
-            resources.getString(R.string.schedule_the_running_conversation_ended)
-        }
-        "schedule.the_scheduled_message_is_paused_resume_or_cancel_it" -> {
-            resources.getString(R.string.schedule_the_scheduled_message_is_paused_resume_or_cancel_it)
-        }
-        "schedule.the_scheduled_message_was_canceled_before_delivery" -> {
-            resources.getString(R.string.schedule_the_scheduled_message_was_canceled_before_delivery)
-        }
-        "schedule.the_scheduled_message_was_canceled_before_delivery_the_task" -> {
-            resources.getString(R.string.schedule_the_scheduled_message_was_canceled_before_delivery_the_task)
-        }
-        "schedule.these_changes_will_not_be_saved" -> {
-            resources.getString(R.string.schedule_these_changes_will_not_be_saved)
-        }
-        "schedule.this_conversation_s_scheduled_tasks" -> {
-            resources.getString(R.string.schedule_this_conversation_s_scheduled_tasks)
-        }
-        "schedule.this_task_could_not_be_found_if_the_computer" -> {
-            resources.getString(R.string.schedule_this_task_could_not_be_found_if_the_computer)
-        }
-        "schedule.thu" -> {
-            resources.getString(R.string.schedule_thu)
-        }
-        "schedule.time" -> {
-            resources.getString(R.string.schedule_time)
-        }
-        "schedule.time_zone" -> {
-            resources.getString(R.string.schedule_time_zone)
-        }
-        "schedule.tokyo_time" -> {
-            resources.getString(R.string.schedule_tokyo_time)
-        }
-        "schedule.too_long_maximum_32_kb" -> {
-            resources.getString(R.string.schedule_too_long_maximum_32_kb)
-        }
-        "schedule.tue" -> {
-            resources.getString(R.string.schedule_tue)
-        }
-        "schedule.unconfirmed" -> {
-            resources.getString(R.string.schedule_unconfirmed)
-        }
-        "schedule.unread_on_entry" -> {
-            resources.getString(R.string.schedule_unread_on_entry)
-        }
-        "schedule.until" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.schedule_until, value)
-        }
-        "schedule.update_remote_agent_on_the_computer_to_use_scheduled" -> {
-            resources.getString(R.string.schedule_update_remote_agent_on_the_computer_to_use_scheduled)
-        }
-        "schedule.update_remote_agent_on_this_computer_to_use_scheduled" -> {
-            resources.getString(R.string.schedule_update_remote_agent_on_this_computer_to_use_scheduled)
-        }
-        "schedule.view_all_runs" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.schedule_view_all_runs, count, count)
-        }
-        "schedule.waiting_for_results" -> {
-            resources.getString(R.string.schedule_waiting_for_results)
-        }
-        "schedule.waiting_for_the_current_turn_to_end" -> {
-            resources.getString(R.string.schedule_waiting_for_the_current_turn_to_end)
-        }
-        "schedule.wed" -> {
-            resources.getString(R.string.schedule_wed)
-        }
-        "schedule.weekdays_only" -> {
-            resources.getString(R.string.schedule_weekdays_only)
-        }
-        "schedule.weekly_at" -> {
-            val days = message.args.getValue("days") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_weekly_at, days, time)
-        }
-        "schedule.weekly_on" -> {
-            resources.getString(R.string.schedule_weekly_on)
-        }
-        "schedule.what_should_the_agent_do" -> {
-            resources.getString(R.string.schedule_what_should_the_agent_do)
-        }
-        "schedule.when" -> {
-            resources.getString(R.string.schedule_when)
-        }
-        "schedule.workdays_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.schedule_workdays_at, time)
-        }
-        "schedule.zone_time" -> {
-            val city = message.args.getValue("city") as String
-            resources.getString(R.string.schedule_zone_time, city)
-        }
-        "security.a_security_operation_is_unfinished_continue_it_first" -> {
-            resources.getString(R.string.security_a_security_operation_is_unfinished_continue_it_first)
-        }
-        "security.a_security_operation_is_unfinished_continue_the_original_operation" -> {
-            resources.getString(R.string.security_a_security_operation_is_unfinished_continue_the_original_operation)
-        }
-        "security.abandon_this_succession_preparation" -> {
-            resources.getString(R.string.security_abandon_this_succession_preparation)
-        }
-        "security.abandon_this_succession_preparation_security" -> {
-            resources.getString(R.string.security_abandon_this_succession_preparation_security)
-        }
-        "security.abandon_unpublished_recovery_code" -> {
-            resources.getString(R.string.security_abandon_unpublished_recovery_code)
-        }
-        "security.abandon_unsigned_draft" -> {
-            resources.getString(R.string.security_abandon_unsigned_draft)
-        }
-        "security.abandon_unsigned_operation" -> {
-            resources.getString(R.string.security_abandon_unsigned_operation)
-        }
-        "security.account_public_key_missing_pair_again_or_use_a" -> {
-            resources.getString(R.string.security_account_public_key_missing_pair_again_or_use_a)
-        }
-        "security.account_public_key_restored" -> {
-            resources.getString(R.string.security_account_public_key_restored)
-        }
-        "security.account_security" -> {
-            resources.getString(R.string.security_account_security)
-        }
-        "security.add_on_authority" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.security_add_on_authority, name)
-        }
-        "security.after_removing_this_unfinished_pairing_generate_a_new_code" -> {
-            resources.getString(R.string.security_after_removing_this_unfinished_pairing_generate_a_new_code)
-        }
-        "security.after_submission_wait_48_hours_the_current_managing_client" -> {
-            resources.getString(R.string.security_after_submission_wait_48_hours_the_current_managing_client)
-        }
-        "security.allow_to_join" -> {
-            resources.getString(R.string.security_allow_to_join)
-        }
-        "security.also_remove_old_devices" -> {
-            resources.getString(R.string.security_also_remove_old_devices)
-        }
-        "security.also_remove_old_devices_hint" -> {
-            resources.getString(R.string.security_also_remove_old_devices_hint)
-        }
-        "security.android_abandon_this_recovery_and_enter_a_new_code" -> {
-            resources.getString(R.string.security_android_abandon_this_recovery_and_enter_a_new_code)
-        }
-        "security.android_backup_not_confirmed_this_phone_has_no_recovery_private_key" -> {
-            resources.getString(R.string.security_android_backup_not_confirmed_this_phone_has_no_recovery_private_key)
-        }
-        "security.android_clearing" -> {
-            resources.getString(R.string.security_android_clearing)
-        }
-        "security.android_compare_the_4_patterns_on_the_managing_client_if_they" -> {
-            resources.getString(R.string.security_android_compare_the_4_patterns_on_the_managing_client_if_they)
-        }
-        "security.android_completing" -> {
-            resources.getString(R.string.security_android_completing)
-        }
-        "security.android_completion_requires_48_hours" -> {
-            resources.getString(R.string.security_android_completion_requires_48_hours)
-        }
-        "security.android_connecting" -> {
-            resources.getString(R.string.security_android_connecting)
-        }
-        "security.android_continue_original_operation" -> {
-            resources.getString(R.string.security_android_continue_original_operation)
-        }
-        "security.android_control_validity_advice" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.security_android_control_validity_advice, time)
-        }
-        "security.android_create_account" -> {
-            resources.getString(R.string.security_android_create_account)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages4(m: HashMap<String, Int>) {
+    m["schedule.each_run_opens_a_new_conversation_grouped_under_this"] = R.string.schedule_each_run_opens_a_new_conversation_grouped_under_this
+    m["schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules"] = R.string.schedule_each_run_opens_a_new_conversation_grouped_under_this_schedules
+    m["schedule.earlier"] = R.string.schedule_earlier
+    m["schedule.enable_cli"] = R.string.schedule_enable_cli
+    m["schedule.end_date"] = R.string.schedule_end_date
+    m["schedule.end_time"] = R.string.schedule_end_time
+    m["schedule.ended"] = R.string.schedule_ended
+    m["schedule.ended_cannot_run"] = R.string.schedule_ended_cannot_run
+    m["schedule.every"] = R.string.schedule_every
+    m["schedule.execution_failed"] = R.string.schedule_execution_failed
+    m["schedule.execution_failed_the_task_stopped"] = R.string.schedule_execution_failed_the_task_stopped
+    m["schedule.execution_interrupted"] = R.string.schedule_execution_interrupted
+    m["schedule.execution_interrupted_the_task_stopped"] = R.string.schedule_execution_interrupted_the_task_stopped
+    m["schedule.execution_outcome_is_unconfirmed"] = R.string.schedule_execution_outcome_is_unconfirmed
+    m["schedule.frequency"] = R.string.schedule_frequency
+    m["schedule.fri"] = R.string.schedule_fri
+    m["schedule.has_not_run_yet"] = R.string.schedule_has_not_run_yet
+    m["schedule.hong_kong_time"] = R.string.schedule_hong_kong_time
+    m["schedule.hourly"] = R.string.schedule_hourly
+    m["schedule.in_conversation"] = R.string.schedule_in_conversation
+    m["schedule.ios_choose_a_valid_iana_time_zone"] = R.string.schedule_ios_choose_a_valid_iana_time_zone
+    m["schedule.ios_enter_a_valid_interval"] = R.string.schedule_ios_enter_a_valid_interval
+    m["schedule.ios_task_details"] = R.string.schedule_ios_task_details
+    m["schedule.jitter_hint"] = R.string.schedule_jitter_hint
+    m["schedule.jitter_label"] = R.string.schedule_jitter_label
+    m["schedule.jitter_none"] = R.string.schedule_jitter_none
+    m["schedule.leave_blank_to_use_the_message_s_first_sentence"] = R.string.schedule_leave_blank_to_use_the_message_s_first_sentence
+    m["schedule.london_time"] = R.string.schedule_london_time
+    m["schedule.los_angeles_time"] = R.string.schedule_los_angeles_time
+    m["schedule.manage"] = R.string.schedule_manage
+    m["schedule.mark_all_as_read"] = R.string.schedule_mark_all_as_read
+    m["schedule.mark_as_read"] = R.string.schedule_mark_as_read
+    m["schedule.mark_as_unread"] = R.string.schedule_mark_as_unread
+    m["schedule.message_required"] = R.string.schedule_message_required
+    m["schedule.messages_go_to_the_current_conversation_and_wait_for"] = R.string.schedule_messages_go_to_the_current_conversation_and_wait_for
+    m["schedule.messages_will_go_to_the_current_conversation_and_wait"] = R.string.schedule_messages_will_go_to_the_current_conversation_and_wait
+    m["schedule.model_and_permissions"] = R.string.schedule_model_and_permissions
+    m["schedule.mon"] = R.string.schedule_mon
+    m["schedule.needs_your_attention"] = R.string.schedule_needs_your_attention
+    m["schedule.never"] = R.string.schedule_never
+    m["schedule.new_results_schedules"] = R.string.schedule_new_results_schedules
+    m["schedule.new_york_time"] = R.string.schedule_new_york_time
+    m["schedule.next_run_pending"] = R.string.schedule_next_run_pending
+    m["schedule.no_approval_is_required_for_any_operation_whenever_this"] = R.string.schedule_no_approval_is_required_for_any_operation_whenever_this
+    m["schedule.no_approval_will_be_required_for_future_runs_existing"] = R.string.schedule_no_approval_will_be_required_for_future_runs_existing
+    m["schedule.no_new_results"] = R.string.schedule_no_new_results
+    m["schedule.no_notification"] = R.string.schedule_no_notification
+    m["schedule.no_results_yet"] = R.string.schedule_no_results_yet
+    m["schedule.no_scheduled_tasks_yet"] = R.string.schedule_no_scheduled_tasks_yet
+    m["schedule.not_connected_showing_the_previous_state"] = R.string.schedule_not_connected_showing_the_previous_state
+    m["schedule.notified_you"] = R.string.schedule_notified_you
+    m["schedule.notify_on_completion"] = R.string.schedule_notify_on_completion
+    m["schedule.notify_on_completion_by_default_when_off_only_the"] = R.string.schedule_notify_on_completion_by_default_when_off_only_the
+    m["schedule.once_schedules"] = R.string.schedule_once_schedules
+    m["schedule.only_changes_this_task_it_still_runs_on_the"] = R.string.schedule_only_changes_this_task_it_still_runs_on_the
+    m["schedule.other_tasks"] = R.string.schedule_other_tasks
+    m["schedule.pause"] = R.string.schedule_pause
+    m["schedule.paused_the_schedule_expired_in_the_meantime"] = R.string.schedule_paused_the_schedule_expired_in_the_meantime
+    m["schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions"] = R.string.schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions
+    m["schedule.project"] = R.string.schedule_project
+    m["schedule.project_required"] = R.string.schedule_project_required
+    m["schedule.read_full_text"] = R.string.schedule_read_full_text
+    m["schedule.read_only_active_run"] = R.string.schedule_read_only_active_run
+    m["schedule.read_only_busy"] = R.string.schedule_read_only_busy
+    m["schedule.read_only_unconfirmed"] = R.string.schedule_read_only_unconfirmed
+    m["schedule.reading_tasks"] = R.string.schedule_reading_tasks
+    m["schedule.rename_task"] = R.string.schedule_rename_task
+    m["schedule.requested_a_run_now_the_automatic_schedule_is_unchanged"] = R.string.schedule_requested_a_run_now_the_automatic_schedule_is_unchanged
+    m["schedule.resume"] = R.string.schedule_resume
+    m["schedule.retry_creation"] = R.string.schedule_retry_creation
+    m["schedule.retry_same_request"] = R.string.schedule_retry_same_request
+    m["schedule.run_in"] = R.string.schedule_run_in
+    m["schedule.run_in_progress_cannot_run"] = R.string.schedule_run_in_progress_cannot_run
+    m["schedule.run_once_now"] = R.string.schedule_run_once_now
+    m["schedule.run_with_full_access"] = R.string.schedule_run_with_full_access
+    m["schedule.running"] = R.string.schedule_running
+    m["schedule.running_schedules"] = R.string.schedule_running_schedules
+    m["schedule.sat"] = R.string.schedule_sat
+    m["schedule.saving_blank_uses_the_message_s_first_sentence"] = R.string.schedule_saving_blank_uses_the_message_s_first_sentence
+    m["schedule.schedule_messages_to_this_conversation"] = R.string.schedule_schedule_messages_to_this_conversation
+    m["schedule.select_a_future_time"] = R.string.schedule_select_a_future_time
+    m["schedule.select_a_time"] = R.string.schedule_select_a_time
+    m["schedule.select_at_least_one_day"] = R.string.schedule_select_at_least_one_day
+    m["schedule.select_explicit_permissions_before_creating_a_scheduled_task"] = R.string.schedule_select_explicit_permissions_before_creating_a_scheduled_task
+    m["schedule.select_permissions"] = R.string.schedule_select_permissions
+    m["schedule.send_to_schedules"] = R.string.schedule_send_to_schedules
+    m["schedule.singapore_time"] = R.string.schedule_singapore_time
+    m["schedule.skipped"] = R.string.schedule_skipped
+    m["schedule.starting"] = R.string.schedule_starting
+    m["schedule.stopped"] = R.string.schedule_stopped
+    m["schedule.stopped_cannot_run"] = R.string.schedule_stopped_cannot_run
+    m["schedule.stops_automatic_runs_existing_conversations_remain"] = R.string.schedule_stops_automatic_runs_existing_conversations_remain
+    m["schedule.sun"] = R.string.schedule_sun
+    m["schedule.take_action"] = R.string.schedule_take_action
+    m["schedule.takeover_via_client"] = R.string.schedule_takeover_via_client
+    m["schedule.takeover_via_local"] = R.string.schedule_takeover_via_local
+    m["schedule.task_creation_permissions_changed"] = R.string.schedule_task_creation_permissions_changed
+    m["schedule.task_creation_permissions_changed_the_task_stopped"] = R.string.schedule_task_creation_permissions_changed_the_task_stopped
+    m["schedule.task_name"] = R.string.schedule_task_name
+    m["schedule.tasks_do_not_run_while_the_computer_sleeps_or"] = R.string.schedule_tasks_do_not_run_while_the_computer_sleeps_or
+    m["schedule.tell_the_agent_in_a_conversation_check_for_me"] = R.string.schedule_tell_the_agent_in_a_conversation_check_for_me
+    m["schedule.the_agent_created_task_interval_is_too_short"] = R.string.schedule_the_agent_created_task_interval_is_too_short
+    m["schedule.the_agent_created_task_interval_is_too_short_the"] = R.string.schedule_the_agent_created_task_interval_is_too_short_the
+    m["schedule.the_catch_up_window_expired_this_run_was_skipped"] = R.string.schedule_the_catch_up_window_expired_this_run_was_skipped
+    m["schedule.the_computer_is_offline_connect_to_create_tasks"] = R.string.schedule_the_computer_is_offline_connect_to_create_tasks
+    m["schedule.the_first_run_is_after_a_full_interval_to"] = R.string.schedule_the_first_run_is_after_a_full_interval_to
+    m["schedule.the_interval_must_be_at_least_1_second"] = R.string.schedule_the_interval_must_be_at_least_1_second
+    m["schedule.the_message_could_not_be_queued"] = R.string.schedule_the_message_could_not_be_queued
+    m["schedule.the_message_was_not_delivered_to_the_cli"] = R.string.schedule_the_message_was_not_delivered_to_the_cli
+    m["schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the"] = R.string.schedule_the_previous_creation_result_is_unconfirmed_retrying_uses_the
+    m["schedule.the_previous_operation_s_result_is_unconfirmed_verify_the"] = R.string.schedule_the_previous_operation_s_result_is_unconfirmed_verify_the
+    m["schedule.the_relay_s_session_limit_has_been_reached"] = R.string.schedule_the_relay_s_session_limit_has_been_reached
+    m["schedule.the_run_count_must_be_a_positive_integer"] = R.string.schedule_the_run_count_must_be_a_positive_integer
+    m["schedule.the_running_conversation_could_not_be_found"] = R.string.schedule_the_running_conversation_could_not_be_found
+    m["schedule.the_running_conversation_ended"] = R.string.schedule_the_running_conversation_ended
+    m["schedule.the_scheduled_message_is_paused_resume_or_cancel_it"] = R.string.schedule_the_scheduled_message_is_paused_resume_or_cancel_it
+    m["schedule.the_scheduled_message_was_canceled_before_delivery"] = R.string.schedule_the_scheduled_message_was_canceled_before_delivery
+    m["schedule.the_scheduled_message_was_canceled_before_delivery_the_task"] = R.string.schedule_the_scheduled_message_was_canceled_before_delivery_the_task
+    m["schedule.these_changes_will_not_be_saved"] = R.string.schedule_these_changes_will_not_be_saved
+    m["schedule.this_conversation_s_scheduled_tasks"] = R.string.schedule_this_conversation_s_scheduled_tasks
+    m["schedule.this_task_could_not_be_found_if_the_computer"] = R.string.schedule_this_task_could_not_be_found_if_the_computer
+    m["schedule.thu"] = R.string.schedule_thu
+    m["schedule.time"] = R.string.schedule_time
+    m["schedule.time_zone"] = R.string.schedule_time_zone
+    m["schedule.tokyo_time"] = R.string.schedule_tokyo_time
+    m["schedule.too_long_maximum_32_kb"] = R.string.schedule_too_long_maximum_32_kb
+    m["schedule.tue"] = R.string.schedule_tue
+    m["schedule.unconfirmed"] = R.string.schedule_unconfirmed
+    m["schedule.unread_on_entry"] = R.string.schedule_unread_on_entry
+    m["schedule.update_remote_agent_on_the_computer_to_use_scheduled"] = R.string.schedule_update_remote_agent_on_the_computer_to_use_scheduled
+    m["schedule.update_remote_agent_on_this_computer_to_use_scheduled"] = R.string.schedule_update_remote_agent_on_this_computer_to_use_scheduled
+    m["schedule.waiting_for_results"] = R.string.schedule_waiting_for_results
+    m["schedule.waiting_for_the_current_turn_to_end"] = R.string.schedule_waiting_for_the_current_turn_to_end
+    m["schedule.wed"] = R.string.schedule_wed
+    m["schedule.weekdays_only"] = R.string.schedule_weekdays_only
+    m["schedule.weekly_on"] = R.string.schedule_weekly_on
+    m["schedule.what_should_the_agent_do"] = R.string.schedule_what_should_the_agent_do
+    m["schedule.when"] = R.string.schedule_when
+    m["security.a_security_operation_is_unfinished_continue_it_first"] = R.string.security_a_security_operation_is_unfinished_continue_it_first
+    m["security.a_security_operation_is_unfinished_continue_the_original_operation"] = R.string.security_a_security_operation_is_unfinished_continue_the_original_operation
+    m["security.abandon_this_succession_preparation"] = R.string.security_abandon_this_succession_preparation
+    m["security.abandon_this_succession_preparation_security"] = R.string.security_abandon_this_succession_preparation_security
+    m["security.abandon_unpublished_recovery_code"] = R.string.security_abandon_unpublished_recovery_code
+    m["security.abandon_unsigned_draft"] = R.string.security_abandon_unsigned_draft
+    m["security.abandon_unsigned_operation"] = R.string.security_abandon_unsigned_operation
+    m["security.account_public_key_missing_pair_again_or_use_a"] = R.string.security_account_public_key_missing_pair_again_or_use_a
+    m["security.account_public_key_restored"] = R.string.security_account_public_key_restored
+    m["security.account_security"] = R.string.security_account_security
+    m["security.after_removing_this_unfinished_pairing_generate_a_new_code"] = R.string.security_after_removing_this_unfinished_pairing_generate_a_new_code
+    m["security.after_submission_wait_48_hours_the_current_managing_client"] = R.string.security_after_submission_wait_48_hours_the_current_managing_client
 }
 
-private fun resolveUiMessage7(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "security.android_current_client" -> {
-            resources.getString(R.string.security_android_current_client)
-        }
-        "security.android_do_not_publish_yet" -> {
-            resources.getString(R.string.security_android_do_not_publish_yet)
-        }
-        "security.android_enter_the_8_digit_pairing_code" -> {
-            resources.getString(R.string.security_android_enter_the_8_digit_pairing_code)
-        }
-        "security.android_enter_the_recovery_code_saved_during_setup_after_submitting_wait" -> {
-            resources.getString(R.string.security_android_enter_the_recovery_code_saved_during_setup_after_submitting_wait)
-        }
-        "security.android_exit_and_delete_local_keys_in_settings" -> {
-            resources.getString(R.string.security_android_exit_and_delete_local_keys_in_settings)
-        }
-        "security.android_first_delete_the_account_keys_and_cache_on_this_device" -> {
-            resources.getString(R.string.security_android_first_delete_the_account_keys_and_cache_on_this_device)
-        }
-        "security.android_first_delete_the_account_keys_and_cache_on_this_phone" -> {
-            resources.getString(R.string.security_android_first_delete_the_account_keys_and_cache_on_this_phone)
-        }
-        "security.android_generating" -> {
-            resources.getString(R.string.security_android_generating)
-        }
-        "security.android_going_back_stops_this_wait_reject_the_old_request_on" -> {
-            resources.getString(R.string.security_android_going_back_stops_this_wait_reject_the_old_request_on)
-        }
-        "security.android_i_saved_it_start_using_the_app" -> {
-            resources.getString(R.string.security_android_i_saved_it_start_using_the_app)
-        }
-        "security.android_i_saved_the_new_recovery_code_offline" -> {
-            resources.getString(R.string.security_android_i_saved_the_new_recovery_code_offline)
-        }
-        "security.android_if_48_hours_have_not_passed_or_the_original_managing" -> {
-            resources.getString(R.string.security_android_if_48_hours_have_not_passed_or_the_original_managing)
-        }
-        "security.android_name_changes_sync_to_other_clients_set_notifications_on_this" -> {
-            resources.getString(R.string.security_android_name_changes_sync_to_other_clients_set_notifications_on_this)
-        }
-        "security.android_new_recovery_code_confirmed_saved_offline" -> {
-            resources.getString(R.string.security_android_new_recovery_code_confirmed_saved_offline)
-        }
-        "security.android_not_read_yet" -> {
-            resources.getString(R.string.security_android_not_read_yet)
-        }
-        "security.android_only_this_client_can_change_its_name_notification_settings_must" -> {
-            resources.getString(R.string.security_android_only_this_client_can_change_its_name_notification_settings_must)
-        }
-        "security.android_open_settings_add_device_on_the_managing_client_scan_its" -> {
-            resources.getString(R.string.security_android_open_settings_add_device_on_the_managing_client_scan_its)
-        }
-        "security.android_optional" -> {
-            resources.getString(R.string.security_android_optional)
-        }
-        "security.android_publishing" -> {
-            resources.getString(R.string.security_android_publishing)
-        }
-        "security.android_reading_membership_state" -> {
-            resources.getString(R.string.security_android_reading_membership_state)
-        }
-        "security.android_recovery_can_now_be_completed" -> {
-            resources.getString(R.string.security_android_recovery_can_now_be_completed)
-        }
-        "security.android_recovery_code_backup_status" -> {
-            resources.getString(R.string.security_android_recovery_code_backup_status)
-        }
-        "security.android_recovery_code_shown_only_once" -> {
-            resources.getString(R.string.security_android_recovery_code_shown_only_once)
-        }
-        "security.android_recovery_eligible_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.security_android_recovery_eligible_at, time)
-        }
-        "security.android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" -> {
-            resources.getString(R.string.security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions)
-        }
-        "security.android_remove_this_client" -> {
-            resources.getString(R.string.security_android_remove_this_client)
-        }
-        "security.android_removed" -> {
-            resources.getString(R.string.security_android_removed)
-        }
-        "security.android_renew_on_authority" -> {
-            resources.getString(R.string.security_android_renew_on_authority)
-        }
-        "security.android_renews_automatically_when_you_return_to_the_managing_client_after" -> {
-            resources.getString(R.string.security_android_renews_automatically_when_you_return_to_the_managing_client_after)
-        }
-        "security.android_saving" -> {
-            resources.getString(R.string.security_android_saving)
-        }
-        "security.android_scan_qr_code" -> {
-            resources.getString(R.string.security_android_scan_qr_code)
-        }
-        "security.android_setup_token_if_required_by_the_server" -> {
-            resources.getString(R.string.security_android_setup_token_if_required_by_the_server)
-        }
-        "security.android_someone_is_requesting_management_takeover_with_a_recovery_code_veto" -> {
-            resources.getString(R.string.security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto)
-        }
-        "security.android_still_within_the_48_hour_waiting_period" -> {
-            resources.getString(R.string.security_android_still_within_the_48_hour_waiting_period)
-        }
-        "security.android_submit_recovery" -> {
-            resources.getString(R.string.security_android_submit_recovery)
-        }
-        "security.android_submitting" -> {
-            resources.getString(R.string.security_android_submitting)
-        }
-        "security.android_takes_effect_after_48_hours_a_veto_from_the_original" -> {
-            resources.getString(R.string.security_android_takes_effect_after_48_hours_a_veto_from_the_original)
-        }
-        "security.android_the_new_code_is_still_on_this_page_save_it" -> {
-            resources.getString(R.string.security_android_the_new_code_is_still_on_this_page_save_it)
-        }
-        "security.android_the_new_recovery_code_generated_for_this_request_is_invalid" -> {
-            resources.getString(R.string.security_android_the_new_recovery_code_generated_for_this_request_is_invalid)
-        }
-        "security.android_the_original_device_identity_keys_and_history_are_kept_open" -> {
-            resources.getString(R.string.security_android_the_original_device_identity_keys_and_history_are_kept_open)
-        }
-        "security.android_the_original_managing_client_vetoed_this_recovery" -> {
-            resources.getString(R.string.security_android_the_original_managing_client_vetoed_this_recovery)
-        }
-        "security.android_the_server_rejected_this_device_s_login" -> {
-            resources.getString(R.string.security_android_the_server_rejected_this_device_s_login)
-        }
-        "security.android_this_client_is_no_longer_in_the_current_member_list" -> {
-            resources.getString(R.string.security_android_this_client_is_no_longer_in_the_current_member_list)
-        }
-        "security.android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" -> {
-            resources.getString(R.string.security_android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions)
-        }
-        "security.android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and" -> {
-            resources.getString(R.string.security_android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and)
-        }
-        "security.android_this_is_not_a_remote_agent_pairing_qr_code" -> {
-            resources.getString(R.string.security_android_this_is_not_a_remote_agent_pairing_qr_code)
-        }
-        "security.android_this_phone_will_become_the_managing_client_the_account_root" -> {
-            resources.getString(R.string.security_android_this_phone_will_become_the_managing_client_the_account_root)
-        }
-        "security.android_this_recovery_was_submitted_if_you_have_not_saved_the" -> {
-            resources.getString(R.string.security_android_this_recovery_was_submitted_if_you_have_not_saved_the)
-        }
-        "security.android_this_recovery_was_vetoed_the_new_recovery_code_generated_for" -> {
-            resources.getString(R.string.security_android_this_recovery_was_vetoed_the_new_recovery_code_generated_for)
-        }
-        "security.android_transfer_to" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.security_android_transfer_to, name)
-        }
-        "security.android_use_this_to_recover_management_if_the_managing_client_is" -> {
-            resources.getString(R.string.security_android_use_this_to_recover_management_if_the_managing_client_is)
-        }
-        "security.android_verify_original_security_operation" -> {
-            resources.getString(R.string.security_android_verify_original_security_operation)
-        }
-        "security.android_view" -> {
-            resources.getString(R.string.security_android_view)
-        }
-        "security.android_view_status" -> {
-            resources.getString(R.string.security_android_view_status)
-        }
-        "security.android_wait" -> {
-            resources.getString(R.string.security_android_wait)
-        }
-        "security.android_waiting_for_managing_client_approval_and_completing_join" -> {
-            resources.getString(R.string.security_android_waiting_for_managing_client_approval_and_completing_join)
-        }
-        "security.android_write_it_down_or_photograph_it_before_publishing_publishing_immediately" -> {
-            resources.getString(R.string.security_android_write_it_down_or_photograph_it_before_publishing_publishing_immediately)
-        }
-        "security.apply_again" -> {
-            resources.getString(R.string.security_apply_again)
-        }
-        "security.approved_waiting_for_the_new_device_to_finish_binding" -> {
-            resources.getString(R.string.security_approved_waiting_for_the_new_device_to_finish_binding)
-        }
-        "security.asked_the_browser_to_retain_data" -> {
-            resources.getString(R.string.security_asked_the_browser_to_retain_data)
-        }
-        "security.automatically_renews_when_you_return_to_the_managing_client" -> {
-            resources.getString(R.string.security_automatically_renews_when_you_return_to_the_managing_client)
-        }
-        "security.before_succession_pair_again_afterward_enter_the_new_recovery" -> {
-            resources.getString(R.string.security_before_succession_pair_again_afterward_enter_the_new_recovery)
-        }
-        "security.browser" -> {
-            resources.getString(R.string.security_browser)
-        }
-        "security.cancel_pairing" -> {
-            resources.getString(R.string.security_cancel_pairing)
-        }
-        "security.client" -> {
-            resources.getString(R.string.security_client)
-        }
-        "security.compare_patterns" -> {
-            resources.getString(R.string.security_compare_patterns)
-        }
-        "security.compare_the_4_patterns_on_the_new_device_confirm" -> {
-            resources.getString(R.string.security_compare_the_4_patterns_on_the_new_device_confirm)
-        }
-        "security.compare_the_managing_client_s_4_patterns_if_they" -> {
-            resources.getString(R.string.security_compare_the_managing_client_s_4_patterns_if_they)
-        }
-        "security.complete_recovery" -> {
-            resources.getString(R.string.security_complete_recovery)
-        }
-        "security.completing_takeover_keep_this_page_in_the_foreground_and" -> {
-            resources.getString(R.string.security_completing_takeover_keep_this_page_in_the_foreground_and)
-        }
-        "security.computer_run_remote_agent_account_join_and_enter_the" -> {
-            resources.getString(R.string.security_computer_run_remote_agent_account_join_and_enter_the)
-        }
-        "security.computers_can_only_run_clis_and_cannot_take_over" -> {
-            resources.getString(R.string.security_computers_can_only_run_clis_and_cannot_take_over)
-        }
-        "security.confirm_exit" -> {
-            resources.getString(R.string.security_confirm_exit)
-        }
-        "security.confirm_recovery_code_saved_first" -> {
-            resources.getString(R.string.security_confirm_recovery_code_saved_first)
-        }
-        "security.confirm_that_the_successor_device_saved_the_new_recovery" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.security_confirm_that_the_successor_device_saved_the_new_recovery, value)
-        }
-        "security.confirm_the_patterns_on_the_new_device_before_approving" -> {
-            resources.getString(R.string.security_confirm_the_patterns_on_the_new_device_before_approving)
-        }
-        "security.confirm_the_patterns_on_this_device_first" -> {
-            resources.getString(R.string.security_confirm_the_patterns_on_this_device_first)
-        }
-        "security.confirm_transfer" -> {
-            resources.getString(R.string.security_confirm_transfer)
-        }
-        "security.confirmed_here_waiting_for_managing_client_approval_and_binding" -> {
-            resources.getString(R.string.security_confirmed_here_waiting_for_managing_client_approval_and_binding)
-        }
-        "security.continue_creation" -> {
-            resources.getString(R.string.security_continue_creation)
-        }
-        "security.continue_original_draft" -> {
-            resources.getString(R.string.security_continue_original_draft)
-        }
-        "security.control_ai_coding_clis_on_your_computer_from_any" -> {
-            resources.getString(R.string.security_control_ai_coding_clis_on_your_computer_from_any)
-        }
-        "security.create_account" -> {
-            resources.getString(R.string.security_create_account)
-        }
-        "security.current_managing_client" -> {
-            resources.getString(R.string.security_current_managing_client)
-        }
-        "security.delete_local_keys_and_rejoin" -> {
-            resources.getString(R.string.security_delete_local_keys_and_rejoin)
-        }
-        "security.delete_records" -> {
-            resources.getString(R.string.security_delete_records)
-        }
-        "security.delete_this_computer_s_records" -> {
-            resources.getString(R.string.security_delete_this_computer_s_records)
-        }
-        "security.delete_this_computer_s_records_device_management" -> {
-            resources.getString(R.string.security_delete_this_computer_s_records_device_management)
-        }
-        "security.device_information_changed_the_original_transfer_request_was_not" -> {
-            resources.getString(R.string.security_device_information_changed_the_original_transfer_request_was_not)
-        }
-        "security.device_joined" -> {
-            resources.getString(R.string.security_device_joined)
-        }
-        "security.duration_48_hours" -> {
-            resources.getString(R.string.security_duration_48_hours)
-        }
-        "security.eligible_at" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.security_eligible_at, value)
-        }
-        "security.entry_e2ee_note" -> {
-            resources.getString(R.string.security_entry_e2ee_note)
-        }
-        "security.exit" -> {
-            resources.getString(R.string.security_exit)
-        }
-        "security.exit_and_delete_local_keys" -> {
-            resources.getString(R.string.security_exit_and_delete_local_keys)
-        }
-        "security.exit_and_start_over" -> {
-            resources.getString(R.string.security_exit_and_start_over)
-        }
-        "security.exit_this_browser" -> {
-            resources.getString(R.string.security_exit_this_browser)
-        }
-        "security.exiting" -> {
-            resources.getString(R.string.security_exiting)
-        }
-        "security.exiting_deletes_local_keys_you_will_need_to_pair" -> {
-            resources.getString(R.string.security_exiting_deletes_local_keys_you_will_need_to_pair)
-        }
-        "security.finish_the_current_security_operation_before_renewing" -> {
-            resources.getString(R.string.security_finish_the_current_security_operation_before_renewing)
-        }
-        "security.finish_the_current_security_operation_first" -> {
-            resources.getString(R.string.security_finish_the_current_security_operation_first)
-        }
-        "security.finish_the_original_security_operation_first" -> {
-            resources.getString(R.string.security_finish_the_original_security_operation_first)
-        }
-        "security.generate_and_save_a_recovery_code_on_the_successor" -> {
-            resources.getString(R.string.security_generate_and_save_a_recovery_code_on_the_successor)
-        }
-        "security.generate_new_recovery_code" -> {
-            resources.getString(R.string.security_generate_new_recovery_code)
-        }
-        "security.generate_pairing_code" -> {
-            resources.getString(R.string.security_generate_pairing_code)
-        }
-        "security.generate_recovery_code" -> {
-            resources.getString(R.string.security_generate_recovery_code)
-        }
-        "security.generating" -> {
-            resources.getString(R.string.security_generating)
-        }
-        "security.i_saved_the_new_recovery_code_offline" -> {
-            resources.getString(R.string.security_i_saved_the_new_recovery_code_offline)
-        }
-        "security.if_this_browser_is_already_a_member_recovery_will" -> {
-            resources.getString(R.string.security_if_this_browser_is_already_a_member_recovery_will)
-        }
-        "security.invalid_pairing_key" -> {
-            resources.getString(R.string.security_invalid_pairing_key)
-        }
-        "security.invalid_recovery_code" -> {
-            resources.getString(R.string.security_invalid_recovery_code)
-        }
-        "security.it_may_have_been_removed_or_the_service_may" -> {
-            resources.getString(R.string.security_it_may_have_been_removed_or_the_service_may)
-        }
-        "security.join" -> {
-            resources.getString(R.string.security_join)
-        }
-        "security.join_account" -> {
-            resources.getString(R.string.security_join_account)
-        }
-        "security.join_an_existing_account" -> {
-            resources.getString(R.string.security_join_an_existing_account)
-        }
-        "security.join_with_a_code_from_the_managing_client" -> {
-            resources.getString(R.string.security_join_with_a_code_from_the_managing_client)
-        }
-        "security.loading" -> {
-            resources.getString(R.string.security_loading)
-        }
-        "security.manage_on_authority" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.security_manage_on_authority, name)
-        }
-        "security.management_transferred_waiting_for_the_successor_to_complete_takeover" -> {
-            resources.getString(R.string.security_management_transferred_waiting_for_the_successor_to_complete_takeover)
-        }
-        "security.new_recovery_code" -> {
-            resources.getString(R.string.security_new_recovery_code)
-        }
-        "security.new_recovery_code_shown_only_once" -> {
-            resources.getString(R.string.security_new_recovery_code_shown_only_once)
-        }
-        "security.nothing_is_published_before_you_save_it_an_unpublished" -> {
-            resources.getString(R.string.security_nothing_is_published_before_you_save_it_an_unpublished)
-        }
-        "security.old_devices_removal_incomplete" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.security_old_devices_removal_incomplete, count, count)
-        }
-        "security.on_the_managing_client_open_settings_add_device_and" -> {
-            resources.getString(R.string.security_on_the_managing_client_open_settings_add_device_and)
-        }
-        "security.once_the_successor_device_joins_and_confirms_saving_its" -> {
-            resources.getString(R.string.security_once_the_successor_device_joins_and_confirms_saving_its)
-        }
-        "security.one_time_security_setup" -> {
-            resources.getString(R.string.security_one_time_security_setup)
-        }
-        "security.only_this_computer_can_rejoin_its_original_archive_with" -> {
-            resources.getString(R.string.security_only_this_computer_can_rejoin_its_original_archive_with)
-        }
-        "security.open_to_renew" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.security_open_to_renew, value)
-        }
-        "security.original_recovery_code" -> {
-            resources.getString(R.string.security_original_recovery_code)
-        }
-        "security.pair_again" -> {
-            resources.getString(R.string.security_pair_again)
-        }
-        "security.pair_valid_until" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.security_pair_valid_until, time)
-        }
-        "security.paired" -> {
-            resources.getString(R.string.security_paired)
-        }
-        "security.pairing_canceled" -> {
-            resources.getString(R.string.security_pairing_canceled)
-        }
-        "security.pairing_code" -> {
-            resources.getString(R.string.security_pairing_code)
-        }
-        "security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before" -> {
-            resources.getString(R.string.security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before)
-        }
-        "security.pairing_expired_or_was_canceled" -> {
-            resources.getString(R.string.security_pairing_expired_or_was_canceled)
-        }
-        "security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before" -> {
-            resources.getString(R.string.security_pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before)
-        }
-        "security.patterns_differ_return_to_code_entry" -> {
-            resources.getString(R.string.security_patterns_differ_return_to_code_entry)
-        }
-        "security.patterns_match_the_new_device_confirmed_first" -> {
-            resources.getString(R.string.security_patterns_match_the_new_device_confirmed_first)
-        }
-        "security.patterns_match_trust_and_continue" -> {
-            resources.getString(R.string.security_patterns_match_trust_and_continue)
-        }
-        "security.prepare_recovery" -> {
-            resources.getString(R.string.security_prepare_recovery)
-        }
-        "security.processing" -> {
-            resources.getString(R.string.security_processing)
-        }
-        "security.publishing" -> {
-            resources.getString(R.string.security_publishing)
-        }
-        "security.qr_code_for_adding_a_device" -> {
-            resources.getString(R.string.security_qr_code_for_adding_a_device)
-        }
-        "security.re_enter" -> {
-            resources.getString(R.string.security_re_enter)
-        }
-        "security.reading" -> {
-            resources.getString(R.string.security_reading)
-        }
-        "security.recover_management_with_a_recovery_code" -> {
-            resources.getString(R.string.security_recover_management_with_a_recovery_code)
-        }
-        "security.recovery_code" -> {
-            resources.getString(R.string.security_recovery_code)
-        }
-        "security.recovery_code_for_restoring_public_information" -> {
-            resources.getString(R.string.security_recovery_code_for_restoring_public_information)
-        }
-        "security.recovery_code_saved_and_confirmed_waiting_for_the_current" -> {
-            resources.getString(R.string.security_recovery_code_saved_and_confirmed_waiting_for_the_current)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages5(m: HashMap<String, Int>) {
+    m["security.allow_to_join"] = R.string.security_allow_to_join
+    m["security.also_remove_old_devices"] = R.string.security_also_remove_old_devices
+    m["security.also_remove_old_devices_hint"] = R.string.security_also_remove_old_devices_hint
+    m["security.android_abandon_this_recovery_and_enter_a_new_code"] = R.string.security_android_abandon_this_recovery_and_enter_a_new_code
+    m["security.android_backup_not_confirmed_this_phone_has_no_recovery_private_key"] = R.string.security_android_backup_not_confirmed_this_phone_has_no_recovery_private_key
+    m["security.android_clearing"] = R.string.security_android_clearing
+    m["security.android_compare_the_4_patterns_on_the_managing_client_if_they"] = R.string.security_android_compare_the_4_patterns_on_the_managing_client_if_they
+    m["security.android_completing"] = R.string.security_android_completing
+    m["security.android_completion_requires_48_hours"] = R.string.security_android_completion_requires_48_hours
+    m["security.android_connecting"] = R.string.security_android_connecting
+    m["security.android_continue_original_operation"] = R.string.security_android_continue_original_operation
+    m["security.android_create_account"] = R.string.security_android_create_account
+    m["security.android_current_client"] = R.string.security_android_current_client
+    m["security.android_do_not_publish_yet"] = R.string.security_android_do_not_publish_yet
+    m["security.android_enter_the_8_digit_pairing_code"] = R.string.security_android_enter_the_8_digit_pairing_code
+    m["security.android_enter_the_recovery_code_saved_during_setup_after_submitting_wait"] = R.string.security_android_enter_the_recovery_code_saved_during_setup_after_submitting_wait
+    m["security.android_exit_and_delete_local_keys_in_settings"] = R.string.security_android_exit_and_delete_local_keys_in_settings
+    m["security.android_first_delete_the_account_keys_and_cache_on_this_device"] = R.string.security_android_first_delete_the_account_keys_and_cache_on_this_device
+    m["security.android_first_delete_the_account_keys_and_cache_on_this_phone"] = R.string.security_android_first_delete_the_account_keys_and_cache_on_this_phone
+    m["security.android_generating"] = R.string.security_android_generating
+    m["security.android_going_back_stops_this_wait_reject_the_old_request_on"] = R.string.security_android_going_back_stops_this_wait_reject_the_old_request_on
+    m["security.android_i_saved_it_start_using_the_app"] = R.string.security_android_i_saved_it_start_using_the_app
+    m["security.android_i_saved_the_new_recovery_code_offline"] = R.string.security_android_i_saved_the_new_recovery_code_offline
+    m["security.android_if_48_hours_have_not_passed_or_the_original_managing"] = R.string.security_android_if_48_hours_have_not_passed_or_the_original_managing
+    m["security.android_name_changes_sync_to_other_clients_set_notifications_on_this"] = R.string.security_android_name_changes_sync_to_other_clients_set_notifications_on_this
+    m["security.android_new_recovery_code_confirmed_saved_offline"] = R.string.security_android_new_recovery_code_confirmed_saved_offline
+    m["security.android_not_read_yet"] = R.string.security_android_not_read_yet
+    m["security.android_only_this_client_can_change_its_name_notification_settings_must"] = R.string.security_android_only_this_client_can_change_its_name_notification_settings_must
+    m["security.android_open_settings_add_device_on_the_managing_client_scan_its"] = R.string.security_android_open_settings_add_device_on_the_managing_client_scan_its
+    m["security.android_optional"] = R.string.security_android_optional
+    m["security.android_publishing"] = R.string.security_android_publishing
+    m["security.android_reading_membership_state"] = R.string.security_android_reading_membership_state
+    m["security.android_recovery_can_now_be_completed"] = R.string.security_android_recovery_can_now_be_completed
+    m["security.android_recovery_code_backup_status"] = R.string.security_android_recovery_code_backup_status
+    m["security.android_recovery_code_shown_only_once"] = R.string.security_android_recovery_code_shown_only_once
+    m["security.android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions"] = R.string.security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions
+    m["security.android_remove_this_client"] = R.string.security_android_remove_this_client
+    m["security.android_removed"] = R.string.security_android_removed
+    m["security.android_renew_on_authority"] = R.string.security_android_renew_on_authority
+    m["security.android_renews_automatically_when_you_return_to_the_managing_client_after"] = R.string.security_android_renews_automatically_when_you_return_to_the_managing_client_after
+    m["security.android_saving"] = R.string.security_android_saving
+    m["security.android_scan_qr_code"] = R.string.security_android_scan_qr_code
+    m["security.android_setup_token_if_required_by_the_server"] = R.string.security_android_setup_token_if_required_by_the_server
+    m["security.android_someone_is_requesting_management_takeover_with_a_recovery_code_veto"] = R.string.security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto
+    m["security.android_still_within_the_48_hour_waiting_period"] = R.string.security_android_still_within_the_48_hour_waiting_period
+    m["security.android_submit_recovery"] = R.string.security_android_submit_recovery
+    m["security.android_submitting"] = R.string.security_android_submitting
+    m["security.android_takes_effect_after_48_hours_a_veto_from_the_original"] = R.string.security_android_takes_effect_after_48_hours_a_veto_from_the_original
+    m["security.android_the_new_code_is_still_on_this_page_save_it"] = R.string.security_android_the_new_code_is_still_on_this_page_save_it
+    m["security.android_the_new_recovery_code_generated_for_this_request_is_invalid"] = R.string.security_android_the_new_recovery_code_generated_for_this_request_is_invalid
+    m["security.android_the_original_device_identity_keys_and_history_are_kept_open"] = R.string.security_android_the_original_device_identity_keys_and_history_are_kept_open
+    m["security.android_the_original_managing_client_vetoed_this_recovery"] = R.string.security_android_the_original_managing_client_vetoed_this_recovery
+    m["security.android_the_server_rejected_this_device_s_login"] = R.string.security_android_the_server_rejected_this_device_s_login
+    m["security.android_this_client_is_no_longer_in_the_current_member_list"] = R.string.security_android_this_client_is_no_longer_in_the_current_member_list
+    m["security.android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions"] = R.string.security_android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions
+    m["security.android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and"] = R.string.security_android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and
+    m["security.android_this_is_not_a_remote_agent_pairing_qr_code"] = R.string.security_android_this_is_not_a_remote_agent_pairing_qr_code
+    m["security.android_this_phone_will_become_the_managing_client_the_account_root"] = R.string.security_android_this_phone_will_become_the_managing_client_the_account_root
+    m["security.android_this_recovery_was_submitted_if_you_have_not_saved_the"] = R.string.security_android_this_recovery_was_submitted_if_you_have_not_saved_the
+    m["security.android_this_recovery_was_vetoed_the_new_recovery_code_generated_for"] = R.string.security_android_this_recovery_was_vetoed_the_new_recovery_code_generated_for
+    m["security.android_use_this_to_recover_management_if_the_managing_client_is"] = R.string.security_android_use_this_to_recover_management_if_the_managing_client_is
+    m["security.android_verify_original_security_operation"] = R.string.security_android_verify_original_security_operation
+    m["security.android_view"] = R.string.security_android_view
+    m["security.android_view_status"] = R.string.security_android_view_status
+    m["security.android_wait"] = R.string.security_android_wait
+    m["security.android_waiting_for_managing_client_approval_and_completing_join"] = R.string.security_android_waiting_for_managing_client_approval_and_completing_join
+    m["security.android_write_it_down_or_photograph_it_before_publishing_publishing_immediately"] = R.string.security_android_write_it_down_or_photograph_it_before_publishing_publishing_immediately
+    m["security.apply_again"] = R.string.security_apply_again
+    m["security.approved_waiting_for_the_new_device_to_finish_binding"] = R.string.security_approved_waiting_for_the_new_device_to_finish_binding
+    m["security.asked_the_browser_to_retain_data"] = R.string.security_asked_the_browser_to_retain_data
+    m["security.automatically_renews_when_you_return_to_the_managing_client"] = R.string.security_automatically_renews_when_you_return_to_the_managing_client
+    m["security.before_succession_pair_again_afterward_enter_the_new_recovery"] = R.string.security_before_succession_pair_again_afterward_enter_the_new_recovery
+    m["security.browser"] = R.string.security_browser
+    m["security.cancel_pairing"] = R.string.security_cancel_pairing
+    m["security.client"] = R.string.security_client
+    m["security.compare_patterns"] = R.string.security_compare_patterns
+    m["security.compare_the_4_patterns_on_the_new_device_confirm"] = R.string.security_compare_the_4_patterns_on_the_new_device_confirm
+    m["security.compare_the_managing_client_s_4_patterns_if_they"] = R.string.security_compare_the_managing_client_s_4_patterns_if_they
+    m["security.complete_recovery"] = R.string.security_complete_recovery
+    m["security.completing_takeover_keep_this_page_in_the_foreground_and"] = R.string.security_completing_takeover_keep_this_page_in_the_foreground_and
+    m["security.computer_run_remote_agent_account_join_and_enter_the"] = R.string.security_computer_run_remote_agent_account_join_and_enter_the
+    m["security.computers_can_only_run_clis_and_cannot_take_over"] = R.string.security_computers_can_only_run_clis_and_cannot_take_over
+    m["security.confirm_exit"] = R.string.security_confirm_exit
+    m["security.confirm_recovery_code_saved_first"] = R.string.security_confirm_recovery_code_saved_first
+    m["security.confirm_the_patterns_on_the_new_device_before_approving"] = R.string.security_confirm_the_patterns_on_the_new_device_before_approving
+    m["security.confirm_the_patterns_on_this_device_first"] = R.string.security_confirm_the_patterns_on_this_device_first
+    m["security.confirm_transfer"] = R.string.security_confirm_transfer
+    m["security.confirmed_here_waiting_for_managing_client_approval_and_binding"] = R.string.security_confirmed_here_waiting_for_managing_client_approval_and_binding
+    m["security.continue_creation"] = R.string.security_continue_creation
+    m["security.continue_original_draft"] = R.string.security_continue_original_draft
+    m["security.control_ai_coding_clis_on_your_computer_from_any"] = R.string.security_control_ai_coding_clis_on_your_computer_from_any
+    m["security.create_account"] = R.string.security_create_account
+    m["security.current_managing_client"] = R.string.security_current_managing_client
+    m["security.delete_local_keys_and_rejoin"] = R.string.security_delete_local_keys_and_rejoin
+    m["security.delete_records"] = R.string.security_delete_records
+    m["security.delete_this_computer_s_records"] = R.string.security_delete_this_computer_s_records
+    m["security.delete_this_computer_s_records_device_management"] = R.string.security_delete_this_computer_s_records_device_management
+    m["security.device_information_changed_the_original_transfer_request_was_not"] = R.string.security_device_information_changed_the_original_transfer_request_was_not
+    m["security.device_joined"] = R.string.security_device_joined
+    m["security.duration_48_hours"] = R.string.security_duration_48_hours
+    m["security.entry_e2ee_note"] = R.string.security_entry_e2ee_note
+    m["security.exit"] = R.string.security_exit
+    m["security.exit_and_delete_local_keys"] = R.string.security_exit_and_delete_local_keys
+    m["security.exit_and_start_over"] = R.string.security_exit_and_start_over
+    m["security.exit_this_browser"] = R.string.security_exit_this_browser
+    m["security.exiting"] = R.string.security_exiting
+    m["security.exiting_deletes_local_keys_you_will_need_to_pair"] = R.string.security_exiting_deletes_local_keys_you_will_need_to_pair
+    m["security.finish_the_current_security_operation_before_renewing"] = R.string.security_finish_the_current_security_operation_before_renewing
+    m["security.finish_the_current_security_operation_first"] = R.string.security_finish_the_current_security_operation_first
+    m["security.finish_the_original_security_operation_first"] = R.string.security_finish_the_original_security_operation_first
+    m["security.generate_and_save_a_recovery_code_on_the_successor"] = R.string.security_generate_and_save_a_recovery_code_on_the_successor
+    m["security.generate_new_recovery_code"] = R.string.security_generate_new_recovery_code
+    m["security.generate_pairing_code"] = R.string.security_generate_pairing_code
+    m["security.generate_recovery_code"] = R.string.security_generate_recovery_code
+    m["security.generating"] = R.string.security_generating
+    m["security.i_saved_the_new_recovery_code_offline"] = R.string.security_i_saved_the_new_recovery_code_offline
+    m["security.if_this_browser_is_already_a_member_recovery_will"] = R.string.security_if_this_browser_is_already_a_member_recovery_will
+    m["security.invalid_pairing_key"] = R.string.security_invalid_pairing_key
+    m["security.invalid_recovery_code"] = R.string.security_invalid_recovery_code
+    m["security.it_may_have_been_removed_or_the_service_may"] = R.string.security_it_may_have_been_removed_or_the_service_may
+    m["security.join"] = R.string.security_join
+    m["security.join_account"] = R.string.security_join_account
+    m["security.join_an_existing_account"] = R.string.security_join_an_existing_account
+    m["security.join_with_a_code_from_the_managing_client"] = R.string.security_join_with_a_code_from_the_managing_client
+    m["security.loading"] = R.string.security_loading
+    m["security.management_transferred_waiting_for_the_successor_to_complete_takeover"] = R.string.security_management_transferred_waiting_for_the_successor_to_complete_takeover
+    m["security.new_recovery_code"] = R.string.security_new_recovery_code
+    m["security.new_recovery_code_shown_only_once"] = R.string.security_new_recovery_code_shown_only_once
+    m["security.nothing_is_published_before_you_save_it_an_unpublished"] = R.string.security_nothing_is_published_before_you_save_it_an_unpublished
+    m["security.on_the_managing_client_open_settings_add_device_and"] = R.string.security_on_the_managing_client_open_settings_add_device_and
+    m["security.once_the_successor_device_joins_and_confirms_saving_its"] = R.string.security_once_the_successor_device_joins_and_confirms_saving_its
+    m["security.one_time_security_setup"] = R.string.security_one_time_security_setup
+    m["security.only_this_computer_can_rejoin_its_original_archive_with"] = R.string.security_only_this_computer_can_rejoin_its_original_archive_with
+    m["security.original_recovery_code"] = R.string.security_original_recovery_code
+    m["security.pair_again"] = R.string.security_pair_again
+    m["security.paired"] = R.string.security_paired
+    m["security.pairing_canceled"] = R.string.security_pairing_canceled
+    m["security.pairing_code"] = R.string.security_pairing_code
+    m["security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before"] = R.string.security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before
+    m["security.pairing_expired_or_was_canceled"] = R.string.security_pairing_expired_or_was_canceled
+    m["security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before"] = R.string.security_pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before
+    m["security.patterns_differ_return_to_code_entry"] = R.string.security_patterns_differ_return_to_code_entry
+    m["security.patterns_match_the_new_device_confirmed_first"] = R.string.security_patterns_match_the_new_device_confirmed_first
+    m["security.patterns_match_trust_and_continue"] = R.string.security_patterns_match_trust_and_continue
+    m["security.prepare_recovery"] = R.string.security_prepare_recovery
+    m["security.processing"] = R.string.security_processing
+    m["security.publishing"] = R.string.security_publishing
+    m["security.qr_code_for_adding_a_device"] = R.string.security_qr_code_for_adding_a_device
+    m["security.re_enter"] = R.string.security_re_enter
+    m["security.reading"] = R.string.security_reading
 }
 
-private fun resolveUiMessage8(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "security.recovery_code_updated_the_previous_code_and_pending_recovery" -> {
-            resources.getString(R.string.security_recovery_code_updated_the_previous_code_and_pending_recovery)
-        }
-        "security.recovery_request_pending" -> {
-            resources.getString(R.string.security_recovery_request_pending)
-        }
-        "security.recovery_request_pending_eligible_at" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.security_recovery_request_pending_eligible_at, value)
-        }
-        "security.recovery_was_rejected_you_can_apply_again" -> {
-            resources.getString(R.string.security_recovery_was_rejected_you_can_apply_again)
-        }
-        "security.refresh_successor_devices" -> {
-            resources.getString(R.string.security_refresh_successor_devices)
-        }
-        "security.regenerate_recovery_code" -> {
-            resources.getString(R.string.security_regenerate_recovery_code)
-        }
-        "security.registration_proof_of_work_expired_retry_the_original_draft" -> {
-            resources.getString(R.string.security_registration_proof_of_work_expired_retry_the_original_draft)
-        }
-        "security.registration_proof_of_work_is_invalid_or_expired" -> {
-            resources.getString(R.string.security_registration_proof_of_work_is_invalid_or_expired)
-        }
-        "security.reject" -> {
-            resources.getString(R.string.security_reject)
-        }
-        "security.rejoin" -> {
-            resources.getString(R.string.security_rejoin)
-        }
-        "security.rejoin_and_resume_sessions" -> {
-            resources.getString(R.string.security_rejoin_and_resume_sessions)
-        }
-        "security.rejoin_with_a_pairing_code" -> {
-            resources.getString(R.string.security_rejoin_with_a_pairing_code)
-        }
-        "security.remote_control_expiry" -> {
-            resources.getString(R.string.security_remote_control_expiry)
-        }
-        "security.remote_control_expiry_not_received_yet" -> {
-            resources.getString(R.string.security_remote_control_expiry_not_received_yet)
-        }
-        "security.remote_control_renewed" -> {
-            resources.getString(R.string.security_remote_control_renewed)
-        }
-        "security.removal_immediately_stops_remote_access_from_this_device_the" -> {
-            resources.getString(R.string.security_removal_immediately_stops_remote_access_from_this_device_the)
-        }
-        "security.remove_device" -> {
-            resources.getString(R.string.security_remove_device)
-        }
-        "security.remove_device_device_management" -> {
-            resources.getString(R.string.security_remove_device_device_management)
-        }
-        "security.remove_unfinished_pairing" -> {
-            resources.getString(R.string.security_remove_unfinished_pairing)
-        }
-        "security.renew_now" -> {
-            resources.getString(R.string.security_renew_now)
-        }
-        "security.replacing_the_recovery_code_immediately_invalidates_the_old_code" -> {
-            resources.getString(R.string.security_replacing_the_recovery_code_immediately_invalidates_the_old_code)
-        }
-        "security.restore_account_public_key" -> {
-            resources.getString(R.string.security_restore_account_public_key)
-        }
-        "security.restore_public_information" -> {
-            resources.getString(R.string.security_restore_public_information)
-        }
-        "security.return_to_account_creation_or_recovery_to_continue_the" -> {
-            resources.getString(R.string.security_return_to_account_creation_or_recovery_to_continue_the)
-        }
-        "security.returning_stops_this_wait_reject_the_old_request_on" -> {
-            resources.getString(R.string.security_returning_stops_this_wait_reject_the_old_request_on)
-        }
-        "security.save_the_new_recovery_code_first_then_ask_the" -> {
-            resources.getString(R.string.security_save_the_new_recovery_code_first_then_ask_the)
-        }
-        "security.save_the_recovery_code_offline_anyone_with_it_can" -> {
-            resources.getString(R.string.security_save_the_recovery_code_offline_anyone_with_it_can)
-        }
-        "security.saved_notify_managing_client" -> {
-            resources.getString(R.string.security_saved_notify_managing_client)
-        }
-        "security.saved_publish_replacement" -> {
-            resources.getString(R.string.security_saved_publish_replacement)
-        }
-        "security.security_state_may_be_out_of_date_connect_and" -> {
-            resources.getString(R.string.security_security_state_may_be_out_of_date_connect_and)
-        }
-        "security.server" -> {
-            resources.getString(R.string.security_server)
-        }
-        "security.setup_token_optional_with_open_registration" -> {
-            resources.getString(R.string.security_setup_token_optional_with_open_registration)
-        }
-        "security.someone_is_requesting_management_takeover_with_a_recovery_code" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.security_someone_is_requesting_management_takeover_with_a_recovery_code, value)
-        }
-        "security.start_over" -> {
-            resources.getString(R.string.security_start_over)
-        }
-        "security.stopped_waiting_reject_the_old_request_on_the_managing" -> {
-            resources.getString(R.string.security_stopped_waiting_reject_the_old_request_on_the_managing)
-        }
-        "security.submit_or_check_original_recovery" -> {
-            resources.getString(R.string.security_submit_or_check_original_recovery)
-        }
-        "security.success_is_uncertain_connection_lost" -> {
-            resources.getString(R.string.security_success_is_uncertain_connection_lost)
-        }
-        "security.take_over_management" -> {
-            resources.getString(R.string.security_take_over_management)
-        }
-        "security.the_account_keys_and_cache_in_this_browser_will" -> {
-            resources.getString(R.string.security_the_account_keys_and_cache_in_this_browser_will)
-        }
-        "security.the_account_s_state_chain_is_too_long_to" -> {
-            resources.getString(R.string.security_the_account_s_state_chain_is_too_long_to)
-        }
-        "security.the_browser_did_not_promise_to_retain_data" -> {
-            resources.getString(R.string.security_the_browser_did_not_promise_to_retain_data)
-        }
-        "security.the_computer_s_archive_was_deleted_join_as_a" -> {
-            resources.getString(R.string.security_the_computer_s_archive_was_deleted_join_as_a)
-        }
-        "security.the_local_account_unfinished_registration_and_security_operations_will" -> {
-            resources.getString(R.string.security_the_local_account_unfinished_registration_and_security_operations_will)
-        }
-        "security.the_managing_client_cannot_be_removed_directly_transfer_management" -> {
-            resources.getString(R.string.security_the_managing_client_cannot_be_removed_directly_transfer_management)
-        }
-        "security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management" -> {
-            resources.getString(R.string.security_the_managing_client_cannot_be_removed_directly_transfer_management_device_management)
-        }
-        "security.the_new_recovery_code_backup_is_unconfirmed_replace_the" -> {
-            resources.getString(R.string.security_the_new_recovery_code_backup_is_unconfirmed_replace_the)
-        }
-        "security.the_original_creation_draft_is_preserved_continue_with_the" -> {
-            resources.getString(R.string.security_the_original_creation_draft_is_preserved_continue_with_the)
-        }
-        "security.the_original_device_identity_keys_and_history_are_preserved" -> {
-            resources.getString(R.string.security_the_original_device_identity_keys_and_history_are_preserved)
-        }
-        "security.the_original_recovery_draft_is_preserved_the_new_recovery" -> {
-            resources.getString(R.string.security_the_original_recovery_draft_is_preserved_the_new_recovery)
-        }
-        "security.the_page_is_paused_return_to_the_foreground_to" -> {
-            resources.getString(R.string.security_the_page_is_paused_return_to_the_foreground_to)
-        }
-        "security.the_pairing_code_is_wrong_or_has_already_been" -> {
-            resources.getString(R.string.security_the_pairing_code_is_wrong_or_has_already_been)
-        }
-        "security.the_public_key_may_already_be_published_abandoning_only" -> {
-            resources.getString(R.string.security_the_public_key_may_already_be_published_abandoning_only)
-        }
-        "security.the_security_operation_s_outcome_is_unverified_continue_the" -> {
-            resources.getString(R.string.security_the_security_operation_s_outcome_is_unverified_continue_the)
-        }
-        "security.the_server_does_not_recognize_this_device" -> {
-            resources.getString(R.string.security_the_server_does_not_recognize_this_device)
-        }
-        "security.the_unpublished_pairing_draft_expired_you_can_explicitly_abandon" -> {
-            resources.getString(R.string.security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon)
-        }
-        "security.the_unpublished_pairing_draft_was_canceled_or_its_candidate" -> {
-            resources.getString(R.string.security_the_unpublished_pairing_draft_was_canceled_or_its_candidate)
-        }
-        "security.this_browser_will_be_the_only_managing_client_clearing" -> {
-            resources.getString(R.string.security_this_browser_will_be_the_only_managing_client_clearing)
-        }
-        "security.this_deletes_the_account_keys_and_cache_on_this" -> {
-            resources.getString(R.string.security_this_deletes_the_account_keys_and_cache_on_this)
-        }
-        "security.this_device" -> {
-            resources.getString(R.string.security_this_device)
-        }
-        "security.this_device_becomes_the_managing_client" -> {
-            resources.getString(R.string.security_this_device_becomes_the_managing_client)
-        }
-        "security.this_device_has_an_unfinished_join_request_deleting_it" -> {
-            resources.getString(R.string.security_this_device_has_an_unfinished_join_request_deleting_it)
-        }
-        "security.this_device_is_the_only_managing_client_transfer_management" -> {
-            resources.getString(R.string.security_this_device_is_the_only_managing_client_transfer_management)
-        }
-        "security.this_device_manages_the_account" -> {
-            resources.getString(R.string.security_this_device_manages_the_account)
-        }
-        "security.this_device_s_clock_is_behind_the_managing_client" -> {
-            resources.getString(R.string.security_this_device_s_clock_is_behind_the_managing_client)
-        }
-        "security.this_page_and_the_server_or_pairing_device_use" -> {
-            resources.getString(R.string.security_this_page_and_the_server_or_pairing_device_use)
-        }
-        "security.this_permanently_deletes_sessions_events_and_images_on_the" -> {
-            resources.getString(R.string.security_this_permanently_deletes_sessions_events_and_images_on_the)
-        }
-        "security.too_many_attempts_wait_a_minute_and_retry" -> {
-            resources.getString(R.string.security_too_many_attempts_wait_a_minute_and_retry)
-        }
-        "security.transfer_management" -> {
-            resources.getString(R.string.security_transfer_management)
-        }
-        "security.transfer_result_unverified_continue_the_original_operation" -> {
-            resources.getString(R.string.security_transfer_result_unverified_continue_the_original_operation)
-        }
-        "security.transfer_to" -> {
-            resources.getString(R.string.security_transfer_to)
-        }
-        "security.unfinished_security_operation" -> {
-            resources.getString(R.string.security_unfinished_security_operation)
-        }
-        "security.upgrade_repair_notice" -> {
-            resources.getString(R.string.security_upgrade_repair_notice)
-        }
-        "security.upgrade_repair_title" -> {
-            resources.getString(R.string.security_upgrade_repair_title)
-        }
-        "security.use_when_the_managing_client_is_lost" -> {
-            resources.getString(R.string.security_use_when_the_managing_client_is_lost)
-        }
-        "security.verify_and_continue" -> {
-            resources.getString(R.string.security_verify_and_continue)
-        }
-        "security.verifying_management_identity_and_unfinished_security_operations" -> {
-            resources.getString(R.string.security_verifying_management_identity_and_unfinished_security_operations)
-        }
-        "security.waiting_for_the_new_device_to_enter_the_pairing" -> {
-            resources.getString(R.string.security_waiting_for_the_new_device_to_enter_the_pairing)
-        }
-        "security.waiting_for_the_successor_device_to_generate_and_save" -> {
-            resources.getString(R.string.security_waiting_for_the_successor_device_to_generate_and_save)
-        }
-        "session.abandon_fork" -> {
-            resources.getString(R.string.session_abandon_fork)
-        }
-        "session.android_collapse_title" -> {
-            val title = message.args.getValue("title") as String
-            resources.getString(R.string.session_android_collapse_title, title)
-        }
-        "session.android_compacted_usage" -> {
-            val after = message.args.getValue("after") as String
-            val before = message.args.getValue("before") as String
-            resources.getString(R.string.session_android_compacted_usage, after, before)
-        }
-        "session.android_context_usage" -> {
-            resources.getString(R.string.session_android_context_usage)
-        }
-        "session.android_fork_connected" -> {
-            resources.getString(R.string.session_android_fork_connected)
-        }
-        "session.android_history_partial" -> {
-            resources.getString(R.string.session_android_history_partial)
-        }
-        "session.android_history_tail_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_android_history_tail_failed, reason)
-        }
-        "session.android_interrupt_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_android_interrupt_failed, reason)
-        }
-        "session.android_interrupted_by" -> {
-            val origin = message.args.getValue("origin") as String
-            resources.getString(R.string.session_android_interrupted_by, origin)
-        }
-        "session.android_models_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_android_models_failed, reason)
-        }
-        "session.android_resume_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_android_resume_failed, reason)
-        }
-        "session.android_switch_after_turn" -> {
-            resources.getString(R.string.session_android_switch_after_turn)
-        }
-        "session.android_switch_note" -> {
-            resources.getString(R.string.session_android_switch_note)
-        }
-        "session.android_thinking" -> {
-            resources.getString(R.string.session_android_thinking)
-        }
-        "session.android_unknown" -> {
-            resources.getString(R.string.session_android_unknown)
-        }
-        "session.approval_resolved" -> {
-            resources.getString(R.string.session_approval_resolved)
-        }
-        "session.auto_title_hint" -> {
-            resources.getString(R.string.session_auto_title_hint)
-        }
-        "session.back_task" -> {
-            resources.getString(R.string.session_back_task)
-        }
-        "session.chat" -> {
-            resources.getString(R.string.session_chat)
-        }
-        "session.compact" -> {
-            resources.getString(R.string.session_compact)
-        }
-        "session.compact_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_compact_failed, reason)
-        }
-        "session.compacted" -> {
-            resources.getString(R.string.session_compacted)
-        }
-        "session.compacting" -> {
-            resources.getString(R.string.session_compacting)
-        }
-        "session.connect_resume" -> {
-            resources.getString(R.string.session_connect_resume)
-        }
-        "session.context" -> {
-            resources.getString(R.string.session_context)
-        }
-        "session.context_tokens" -> {
-            val total = message.args.getValue("total") as String
-            val used = message.args.getValue("used") as String
-            resources.getString(R.string.session_context_tokens, total, used)
-        }
-        "session.context_used" -> {
-            val percent = message.args.getValue("percent") as Int
-            resources.getString(R.string.session_context_used, percent)
-        }
-        "session.effort_locked" -> {
-            resources.getString(R.string.session_effort_locked)
-        }
-        "session.end" -> {
-            resources.getString(R.string.session_end)
-        }
-        "session.end_action" -> {
-            resources.getString(R.string.session_end_action)
-        }
-        "session.end_note" -> {
-            val agent = message.args.getValue("agent") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_end_note, agent, name)
-        }
-        "session.end_title" -> {
-            resources.getString(R.string.session_end_title)
-        }
-        "session.ended" -> {
-            resources.getString(R.string.session_ended)
-        }
-        "session.ended_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.session_ended_at, time)
-        }
-        "session.ended_message_failed" -> {
-            resources.getString(R.string.session_ended_message_failed)
-        }
-        "session.ended_send_failed" -> {
-            resources.getString(R.string.session_ended_send_failed)
-        }
-        "session.fork" -> {
-            resources.getString(R.string.session_fork)
-        }
-        "session.fork_after_pending" -> {
-            resources.getString(R.string.session_fork_after_pending)
-        }
-        "session.fork_after_turn" -> {
-            resources.getString(R.string.session_fork_after_turn)
-        }
-        "session.fork_expired" -> {
-            resources.getString(R.string.session_fork_expired)
-        }
-        "session.fork_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_fork_failed, reason)
-        }
-        "session.fork_unknown" -> {
-            resources.getString(R.string.session_fork_unknown)
-        }
-        "session.forked_from" -> {
-            val source = message.args.getValue("source") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.session_forked_from, source, time)
-        }
-        "session.forking" -> {
-            resources.getString(R.string.session_forking)
-        }
-        "session.go_terminal" -> {
-            resources.getString(R.string.session_go_terminal)
-        }
-        "session.history_unavailable" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.session_history_unavailable, count, count)
-        }
-        "session.history_unreadable" -> {
-            resources.getString(R.string.session_history_unreadable)
-        }
-        "session.interrupt" -> {
-            resources.getString(R.string.session_interrupt)
-        }
-        "session.interrupt_turn" -> {
-            resources.getString(R.string.session_interrupt_turn)
-        }
-        "session.interrupted" -> {
-            resources.getString(R.string.session_interrupted)
-        }
-        "session.ios_turn_k_tokens" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.session_ios_turn_k_tokens, count, count)
-        }
-        "session.ios_turn_tokens" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.session_ios_turn_tokens, count, count)
-        }
-        "session.latest" -> {
-            resources.getString(R.string.session_latest)
-        }
-        "session.load_earlier_messages" -> {
-            resources.getString(R.string.session_load_earlier_messages)
-        }
-        "session.loading_earlier" -> {
-            resources.getString(R.string.session_loading_earlier)
-        }
-        "session.max_effort" -> {
-            val effort = message.args.getValue("effort") as String
-            resources.getString(R.string.session_max_effort, effort)
-        }
-        "session.mode_changed" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.session_mode_changed, value)
-        }
-        "session.mode_changed_by" -> {
-            val origin = message.args.getValue("origin") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.session_mode_changed_by, origin, value)
-        }
-        "session.model_changed" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.session_model_changed, value)
-        }
-        "session.model_changed_by" -> {
-            val origin = message.args.getValue("origin") as String
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.session_model_changed_by, origin, value)
-        }
-        "session.model_locked" -> {
-            resources.getString(R.string.session_model_locked)
-        }
-        "session.model_switch_failed" -> {
-            val model = message.args.getValue("model") as String
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_model_switch_failed, model, reason)
-        }
-        "session.models_failed" -> {
-            resources.getString(R.string.session_models_failed)
-        }
-        "session.more_context" -> {
-            val percent = message.args.getValue("percent") as Int
-            resources.getString(R.string.session_more_context, percent)
-        }
-        "session.new_messages" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.session_new_messages, count, count)
-        }
-        "session.no_effort" -> {
-            resources.getString(R.string.session_no_effort)
-        }
-        "session.no_effort_adjustment" -> {
-            val model = message.args.getValue("model") as String
-            resources.getString(R.string.session_no_effort_adjustment, model)
-        }
-        "session.not_running" -> {
-            resources.getString(R.string.session_not_running)
-        }
-        "session.notify_receipt" -> {
-            resources.getString(R.string.session_notify_receipt)
-        }
-        "session.notify_receipt_expand" -> {
-            resources.getString(R.string.session_notify_receipt_expand)
-        }
-        "session.offline_note" -> {
-            val lastSeen = message.args.getValue("lastSeen") as String
-            resources.getString(R.string.session_offline_note, lastSeen)
-        }
-        "session.offline_resume" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_offline_resume, name)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
+    m["security.recover_management_with_a_recovery_code"] = R.string.security_recover_management_with_a_recovery_code
+    m["security.recovery_code"] = R.string.security_recovery_code
+    m["security.recovery_code_for_restoring_public_information"] = R.string.security_recovery_code_for_restoring_public_information
+    m["security.recovery_code_saved_and_confirmed_waiting_for_the_current"] = R.string.security_recovery_code_saved_and_confirmed_waiting_for_the_current
+    m["security.recovery_code_updated_the_previous_code_and_pending_recovery"] = R.string.security_recovery_code_updated_the_previous_code_and_pending_recovery
+    m["security.recovery_request_pending"] = R.string.security_recovery_request_pending
+    m["security.recovery_was_rejected_you_can_apply_again"] = R.string.security_recovery_was_rejected_you_can_apply_again
+    m["security.refresh_successor_devices"] = R.string.security_refresh_successor_devices
+    m["security.regenerate_recovery_code"] = R.string.security_regenerate_recovery_code
+    m["security.registration_proof_of_work_expired_retry_the_original_draft"] = R.string.security_registration_proof_of_work_expired_retry_the_original_draft
+    m["security.registration_proof_of_work_is_invalid_or_expired"] = R.string.security_registration_proof_of_work_is_invalid_or_expired
+    m["security.reject"] = R.string.security_reject
+    m["security.rejoin"] = R.string.security_rejoin
+    m["security.rejoin_and_resume_sessions"] = R.string.security_rejoin_and_resume_sessions
+    m["security.rejoin_with_a_pairing_code"] = R.string.security_rejoin_with_a_pairing_code
+    m["security.remote_control_expiry"] = R.string.security_remote_control_expiry
+    m["security.remote_control_expiry_not_received_yet"] = R.string.security_remote_control_expiry_not_received_yet
+    m["security.remote_control_renewed"] = R.string.security_remote_control_renewed
+    m["security.removal_immediately_stops_remote_access_from_this_device_the"] = R.string.security_removal_immediately_stops_remote_access_from_this_device_the
+    m["security.remove_device"] = R.string.security_remove_device
+    m["security.remove_device_device_management"] = R.string.security_remove_device_device_management
+    m["security.remove_unfinished_pairing"] = R.string.security_remove_unfinished_pairing
+    m["security.renew_now"] = R.string.security_renew_now
+    m["security.replacing_the_recovery_code_immediately_invalidates_the_old_code"] = R.string.security_replacing_the_recovery_code_immediately_invalidates_the_old_code
+    m["security.restore_account_public_key"] = R.string.security_restore_account_public_key
+    m["security.restore_public_information"] = R.string.security_restore_public_information
+    m["security.return_to_account_creation_or_recovery_to_continue_the"] = R.string.security_return_to_account_creation_or_recovery_to_continue_the
+    m["security.returning_stops_this_wait_reject_the_old_request_on"] = R.string.security_returning_stops_this_wait_reject_the_old_request_on
+    m["security.save_the_new_recovery_code_first_then_ask_the"] = R.string.security_save_the_new_recovery_code_first_then_ask_the
+    m["security.save_the_recovery_code_offline_anyone_with_it_can"] = R.string.security_save_the_recovery_code_offline_anyone_with_it_can
+    m["security.saved_notify_managing_client"] = R.string.security_saved_notify_managing_client
+    m["security.saved_publish_replacement"] = R.string.security_saved_publish_replacement
+    m["security.security_state_may_be_out_of_date_connect_and"] = R.string.security_security_state_may_be_out_of_date_connect_and
+    m["security.server"] = R.string.security_server
+    m["security.setup_token_optional_with_open_registration"] = R.string.security_setup_token_optional_with_open_registration
+    m["security.start_over"] = R.string.security_start_over
+    m["security.stopped_waiting_reject_the_old_request_on_the_managing"] = R.string.security_stopped_waiting_reject_the_old_request_on_the_managing
+    m["security.submit_or_check_original_recovery"] = R.string.security_submit_or_check_original_recovery
+    m["security.success_is_uncertain_connection_lost"] = R.string.security_success_is_uncertain_connection_lost
+    m["security.take_over_management"] = R.string.security_take_over_management
+    m["security.the_account_keys_and_cache_in_this_browser_will"] = R.string.security_the_account_keys_and_cache_in_this_browser_will
+    m["security.the_account_s_state_chain_is_too_long_to"] = R.string.security_the_account_s_state_chain_is_too_long_to
+    m["security.the_browser_did_not_promise_to_retain_data"] = R.string.security_the_browser_did_not_promise_to_retain_data
+    m["security.the_computer_s_archive_was_deleted_join_as_a"] = R.string.security_the_computer_s_archive_was_deleted_join_as_a
+    m["security.the_local_account_unfinished_registration_and_security_operations_will"] = R.string.security_the_local_account_unfinished_registration_and_security_operations_will
+    m["security.the_managing_client_cannot_be_removed_directly_transfer_management"] = R.string.security_the_managing_client_cannot_be_removed_directly_transfer_management
+    m["security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management"] = R.string.security_the_managing_client_cannot_be_removed_directly_transfer_management_device_management
+    m["security.the_new_recovery_code_backup_is_unconfirmed_replace_the"] = R.string.security_the_new_recovery_code_backup_is_unconfirmed_replace_the
+    m["security.the_original_creation_draft_is_preserved_continue_with_the"] = R.string.security_the_original_creation_draft_is_preserved_continue_with_the
+    m["security.the_original_device_identity_keys_and_history_are_preserved"] = R.string.security_the_original_device_identity_keys_and_history_are_preserved
+    m["security.the_original_recovery_draft_is_preserved_the_new_recovery"] = R.string.security_the_original_recovery_draft_is_preserved_the_new_recovery
+    m["security.the_page_is_paused_return_to_the_foreground_to"] = R.string.security_the_page_is_paused_return_to_the_foreground_to
+    m["security.the_pairing_code_is_wrong_or_has_already_been"] = R.string.security_the_pairing_code_is_wrong_or_has_already_been
+    m["security.the_public_key_may_already_be_published_abandoning_only"] = R.string.security_the_public_key_may_already_be_published_abandoning_only
+    m["security.the_security_operation_s_outcome_is_unverified_continue_the"] = R.string.security_the_security_operation_s_outcome_is_unverified_continue_the
+    m["security.the_server_does_not_recognize_this_device"] = R.string.security_the_server_does_not_recognize_this_device
+    m["security.the_unpublished_pairing_draft_expired_you_can_explicitly_abandon"] = R.string.security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon
+    m["security.the_unpublished_pairing_draft_was_canceled_or_its_candidate"] = R.string.security_the_unpublished_pairing_draft_was_canceled_or_its_candidate
+    m["security.this_browser_will_be_the_only_managing_client_clearing"] = R.string.security_this_browser_will_be_the_only_managing_client_clearing
+    m["security.this_deletes_the_account_keys_and_cache_on_this"] = R.string.security_this_deletes_the_account_keys_and_cache_on_this
+    m["security.this_device"] = R.string.security_this_device
+    m["security.this_device_becomes_the_managing_client"] = R.string.security_this_device_becomes_the_managing_client
+    m["security.this_device_has_an_unfinished_join_request_deleting_it"] = R.string.security_this_device_has_an_unfinished_join_request_deleting_it
+    m["security.this_device_is_the_only_managing_client_transfer_management"] = R.string.security_this_device_is_the_only_managing_client_transfer_management
+    m["security.this_device_manages_the_account"] = R.string.security_this_device_manages_the_account
+    m["security.this_device_s_clock_is_behind_the_managing_client"] = R.string.security_this_device_s_clock_is_behind_the_managing_client
+    m["security.this_page_and_the_server_or_pairing_device_use"] = R.string.security_this_page_and_the_server_or_pairing_device_use
+    m["security.this_permanently_deletes_sessions_events_and_images_on_the"] = R.string.security_this_permanently_deletes_sessions_events_and_images_on_the
+    m["security.too_many_attempts_wait_a_minute_and_retry"] = R.string.security_too_many_attempts_wait_a_minute_and_retry
+    m["security.transfer_management"] = R.string.security_transfer_management
+    m["security.transfer_result_unverified_continue_the_original_operation"] = R.string.security_transfer_result_unverified_continue_the_original_operation
+    m["security.transfer_to"] = R.string.security_transfer_to
+    m["security.unfinished_security_operation"] = R.string.security_unfinished_security_operation
+    m["security.upgrade_repair_notice"] = R.string.security_upgrade_repair_notice
+    m["security.upgrade_repair_title"] = R.string.security_upgrade_repair_title
+    m["security.use_when_the_managing_client_is_lost"] = R.string.security_use_when_the_managing_client_is_lost
+    m["security.verify_and_continue"] = R.string.security_verify_and_continue
+    m["security.verifying_management_identity_and_unfinished_security_operations"] = R.string.security_verifying_management_identity_and_unfinished_security_operations
+    m["security.waiting_for_the_new_device_to_enter_the_pairing"] = R.string.security_waiting_for_the_new_device_to_enter_the_pairing
+    m["security.waiting_for_the_successor_device_to_generate_and_save"] = R.string.security_waiting_for_the_successor_device_to_generate_and_save
+    m["session.abandon_fork"] = R.string.session_abandon_fork
+    m["session.android_context_usage"] = R.string.session_android_context_usage
+    m["session.android_fork_connected"] = R.string.session_android_fork_connected
+    m["session.android_history_partial"] = R.string.session_android_history_partial
+    m["session.android_switch_after_turn"] = R.string.session_android_switch_after_turn
+    m["session.android_switch_note"] = R.string.session_android_switch_note
+    m["session.android_thinking"] = R.string.session_android_thinking
+    m["session.android_unknown"] = R.string.session_android_unknown
+    m["session.approval_resolved"] = R.string.session_approval_resolved
+    m["session.auto_title_hint"] = R.string.session_auto_title_hint
+    m["session.back_task"] = R.string.session_back_task
+    m["session.chat"] = R.string.session_chat
+    m["session.compact"] = R.string.session_compact
+    m["session.compacted"] = R.string.session_compacted
+    m["session.compacting"] = R.string.session_compacting
+    m["session.connect_resume"] = R.string.session_connect_resume
+    m["session.context"] = R.string.session_context
+    m["session.effort_locked"] = R.string.session_effort_locked
+    m["session.end"] = R.string.session_end
+    m["session.end_action"] = R.string.session_end_action
+    m["session.end_title"] = R.string.session_end_title
+    m["session.ended"] = R.string.session_ended
+    m["session.ended_message_failed"] = R.string.session_ended_message_failed
+    m["session.ended_send_failed"] = R.string.session_ended_send_failed
+    m["session.fork"] = R.string.session_fork
+    m["session.fork_after_pending"] = R.string.session_fork_after_pending
+    m["session.fork_after_turn"] = R.string.session_fork_after_turn
+    m["session.fork_expired"] = R.string.session_fork_expired
+    m["session.fork_unknown"] = R.string.session_fork_unknown
+    m["session.forking"] = R.string.session_forking
+    m["session.go_terminal"] = R.string.session_go_terminal
+    m["session.history_unreadable"] = R.string.session_history_unreadable
+    m["session.interrupt"] = R.string.session_interrupt
+    m["session.interrupt_turn"] = R.string.session_interrupt_turn
+    m["session.interrupted"] = R.string.session_interrupted
+    m["session.latest"] = R.string.session_latest
+    m["session.load_earlier_messages"] = R.string.session_load_earlier_messages
+    m["session.loading_earlier"] = R.string.session_loading_earlier
+    m["session.model_locked"] = R.string.session_model_locked
+    m["session.models_failed"] = R.string.session_models_failed
+    m["session.no_effort"] = R.string.session_no_effort
+    m["session.not_running"] = R.string.session_not_running
+    m["session.notify_receipt"] = R.string.session_notify_receipt
+    m["session.notify_receipt_expand"] = R.string.session_notify_receipt_expand
+    m["session.only_current"] = R.string.session_only_current
+    m["session.origin_elsewhere"] = R.string.session_origin_elsewhere
+    m["session.origin_other"] = R.string.session_origin_other
+    m["session.other_session"] = R.string.session_other_session
+    m["session.reading_models"] = R.string.session_reading_models
+    m["session.rename"] = R.string.session_rename
+    m["session.rename_title"] = R.string.session_rename_title
+    m["session.reply_moves"] = R.string.session_reply_moves
+    m["session.resume"] = R.string.session_resume
+    m["session.resume_failed"] = R.string.session_resume_failed
+    m["session.resuming"] = R.string.session_resuming
+    m["session.schedule_send"] = R.string.session_schedule_send
+    m["session.settings"] = R.string.session_settings
+    m["session.skeleton"] = R.string.session_skeleton
+    m["session.split"] = R.string.session_split
+    m["session.switch_after_turn"] = R.string.session_switch_after_turn
+    m["session.switch_connected"] = R.string.session_switch_connected
+    m["session.switch_idle"] = R.string.session_switch_idle
+    m["session.terminal"] = R.string.session_terminal
+    m["session.thinking"] = R.string.session_thinking
+    m["session.title"] = R.string.session_title
+    m["session.title_label"] = R.string.session_title_label
+    m["session.try_again"] = R.string.session_try_again
+    m["session.update_computer"] = R.string.session_update_computer
+    m["session.usage_entry_empty_hint"] = R.string.session_usage_entry_empty_hint
+    m["session.usage_entry_no_data"] = R.string.session_usage_entry_no_data
 }
 
-private fun resolveUiMessage9(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "session.only_current" -> {
-            resources.getString(R.string.session_only_current)
-        }
-        "session.origin_elsewhere" -> {
-            resources.getString(R.string.session_origin_elsewhere)
-        }
-        "session.origin_other" -> {
-            resources.getString(R.string.session_origin_other)
-        }
-        "session.origin_terminal" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_origin_terminal, name)
-        }
-        "session.other_session" -> {
-            resources.getString(R.string.session_other_session)
-        }
-        "session.quiet_checks" -> {
-            val times = message.args.getValue("times") as String
-            resources.getString(R.string.session_quiet_checks, times)
-        }
-        "session.reading_models" -> {
-            resources.getString(R.string.session_reading_models)
-        }
-        "session.rename" -> {
-            resources.getString(R.string.session_rename)
-        }
-        "session.rename_title" -> {
-            resources.getString(R.string.session_rename_title)
-        }
-        "session.reopen_agent" -> {
-            val agent = message.args.getValue("agent") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_reopen_agent, agent, name)
-        }
-        "session.reply_moves" -> {
-            resources.getString(R.string.session_reply_moves)
-        }
-        "session.resume" -> {
-            resources.getString(R.string.session_resume)
-        }
-        "session.resume_failed" -> {
-            resources.getString(R.string.session_resume_failed)
-        }
-        "session.resume_note" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_resume_note, name)
-        }
-        "session.resuming" -> {
-            resources.getString(R.string.session_resuming)
-        }
-        "session.schedule_send" -> {
-            resources.getString(R.string.session_schedule_send)
-        }
-        "session.scheduled_at" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.session_scheduled_at, time)
-        }
-        "session.settings" -> {
-            resources.getString(R.string.session_settings)
-        }
-        "session.skeleton" -> {
-            resources.getString(R.string.session_skeleton)
-        }
-        "session.split" -> {
-            resources.getString(R.string.session_split)
-        }
-        "session.starting_agent" -> {
-            val agent = message.args.getValue("agent") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_starting_agent, agent, name)
-        }
-        "session.switch_after_turn" -> {
-            resources.getString(R.string.session_switch_after_turn)
-        }
-        "session.switch_connected" -> {
-            resources.getString(R.string.session_switch_connected)
-        }
-        "session.switch_idle" -> {
-            resources.getString(R.string.session_switch_idle)
-        }
-        "session.switching_model" -> {
-            val model = message.args.getValue("model") as String
-            resources.getString(R.string.session_switching_model, model)
-        }
-        "session.terminal" -> {
-            resources.getString(R.string.session_terminal)
-        }
-        "session.terminal_changes" -> {
-            val changes = message.args.getValue("changes") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.session_terminal_changes, changes, name)
-        }
-        "session.terminal_mode_change" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.session_terminal_mode_change, value)
-        }
-        "session.terminal_model_change" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.session_terminal_model_change, value)
-        }
-        "session.thinking" -> {
-            resources.getString(R.string.session_thinking)
-        }
-        "session.title" -> {
-            resources.getString(R.string.session_title)
-        }
-        "session.title_label" -> {
-            resources.getString(R.string.session_title_label)
-        }
-        "session.try_again" -> {
-            resources.getString(R.string.session_try_again)
-        }
-        "session.turn_duration" -> {
-            val duration = message.args.getValue("duration") as String
-            resources.getString(R.string.session_turn_duration, duration)
-        }
-        "session.turn_error" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.session_turn_error, reason)
-        }
-        "session.update_computer" -> {
-            resources.getString(R.string.session_update_computer)
-        }
-        "session.usage_entry_empty_hint" -> {
-            resources.getString(R.string.session_usage_entry_empty_hint)
-        }
-        "session.usage_entry_no_data" -> {
-            resources.getString(R.string.session_usage_entry_no_data)
-        }
-        "session.usage_entry_offline_cached" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.session_usage_entry_offline_cached, time)
-        }
-        "session.usage_entry_offline_none" -> {
-            resources.getString(R.string.session_usage_entry_offline_none)
-        }
-        "session.usage_entry_read_failed" -> {
-            resources.getString(R.string.session_usage_entry_read_failed)
-        }
-        "session.usage_entry_title" -> {
-            resources.getString(R.string.session_usage_entry_title)
-        }
-        "session.usage_entry_unavailable" -> {
-            val agent = message.args.getValue("agent") as String
-            resources.getString(R.string.session_usage_entry_unavailable, agent)
-        }
-        "session.view" -> {
-            resources.getString(R.string.session_view)
-        }
-        "settings.about" -> {
-            resources.getString(R.string.settings_about)
-        }
-        "settings.account_quota" -> {
-            resources.getString(R.string.settings_account_quota)
-        }
-        "settings.account_security_title" -> {
-            resources.getString(R.string.settings_account_security_title)
-        }
-        "settings.add_device_footer_hint" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.settings_add_device_footer_hint, name)
-        }
-        "settings.add_device_item" -> {
-            resources.getString(R.string.settings_add_device_item)
-        }
-        "settings.add_first_computer" -> {
-            resources.getString(R.string.settings_add_first_computer)
-        }
-        "settings.added" -> {
-            resources.getString(R.string.settings_added)
-        }
-        "settings.android_allow_in_settings" -> {
-            resources.getString(R.string.settings_android_allow_in_settings)
-        }
-        "settings.android_allow_remote_agent_to_install_apps_in_system_settings_then" -> {
-            resources.getString(R.string.settings_android_allow_remote_agent_to_install_apps_in_system_settings_then)
-        }
-        "settings.android_allow_the_original_computer_to_resume_value1_s_retained_sessions" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_allow_the_original_computer_to_resume_value1_s_retained_sessions, value1)
-        }
-        "settings.android_already_on_the_latest_published_version" -> {
-            resources.getString(R.string.settings_android_already_on_the_latest_published_version)
-        }
-        "settings.android_attachment_storage_this_phone" -> {
-            resources.getString(R.string.settings_android_attachment_storage_this_phone)
-        }
-        "settings.android_cannot_connect_to_the_release_address" -> {
-            resources.getString(R.string.settings_android_cannot_connect_to_the_release_address)
-        }
-        "settings.android_cannot_open_the_system_installer" -> {
-            resources.getString(R.string.settings_android_cannot_open_the_system_installer)
-        }
-        "settings.android_checking_for_updates" -> {
-            resources.getString(R.string.settings_android_checking_for_updates)
-        }
-        "settings.android_clean_up_reclaimable_images" -> {
-            resources.getString(R.string.settings_android_clean_up_reclaimable_images)
-        }
-        "settings.android_cleaning" -> {
-            resources.getString(R.string.settings_android_cleaning)
-        }
-        "settings.android_clear_viewing_cache" -> {
-            resources.getString(R.string.settings_android_clear_viewing_cache)
-        }
-        "settings.android_code_paths_commands_and_terminal" -> {
-            resources.getString(R.string.settings_android_code_paths_commands_and_terminal)
-        }
-        "settings.android_compare_these_4_patterns_on_the_new_device_and_confirm" -> {
-            resources.getString(R.string.settings_android_compare_these_4_patterns_on_the_new_device_and_confirm)
-        }
-        "settings.android_core_libraries_bsd_3_clause" -> {
-            resources.getString(R.string.settings_android_core_libraries_bsd_3_clause)
-        }
-        "settings.android_core_protobuf_encoding" -> {
-            resources.getString(R.string.settings_android_core_protobuf_encoding)
-        }
-        "settings.android_could_not_check_for_updates_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_could_not_check_for_updates_value1, value1)
-        }
-        "settings.android_could_not_download_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_could_not_download_value1, value1)
-        }
-        "settings.android_could_not_read_release_information_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_could_not_read_release_information_value1, value1)
-        }
-        "settings.android_could_not_save_installation_package" -> {
-            resources.getString(R.string.settings_android_could_not_save_installation_package)
-        }
-        "settings.android_current_version_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_current_version_value1, value1)
-        }
-        "settings.android_download_again" -> {
-            resources.getString(R.string.settings_android_download_again)
-        }
-        "settings.android_download_and_install_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_download_and_install_value1, value1)
-        }
-        "settings.android_download_failed" -> {
-            resources.getString(R.string.settings_android_download_failed)
-        }
-        "settings.android_download_failed_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_download_failed_value1, value1)
-        }
-        "settings.android_downloaded_file_does_not_match_release_information" -> {
-            resources.getString(R.string.settings_android_downloaded_file_does_not_match_release_information)
-        }
-        "settings.android_downloading_value1_value2" -> {
-            val value1 = message.args.getValue("value1") as String
-            val value2 = message.args.getValue("value2") as String
-            resources.getString(R.string.settings_android_downloading_value1_value2, value1, value2)
-        }
-        "settings.android_fonts_sil_open_font_license_1_1" -> {
-            resources.getString(R.string.settings_android_fonts_sil_open_font_license_1_1)
-        }
-        "settings.android_go_runtime_and_standard_library" -> {
-            resources.getString(R.string.settings_android_go_runtime_and_standard_library)
-        }
-        "settings.android_icons_isc_license" -> {
-            resources.getString(R.string.settings_android_icons_isc_license)
-        }
-        "settings.android_image_drafts_and_file_source_information_are_cleared_after_7" -> {
-            resources.getString(R.string.settings_android_image_drafts_and_file_source_information_are_cleared_after_7)
-        }
-        "settings.android_install" -> {
-            resources.getString(R.string.settings_android_install)
-        }
-        "settings.android_installation_did_not_finish_you_can_install_again" -> {
-            resources.getString(R.string.settings_android_installation_did_not_finish_you_can_install_again)
-        }
-        "settings.android_interface_icons" -> {
-            resources.getString(R.string.settings_android_interface_icons)
-        }
-        "settings.android_invalid_release_information_format" -> {
-            resources.getString(R.string.settings_android_invalid_release_information_format)
-        }
-        "settings.android_later" -> {
-            resources.getString(R.string.settings_android_later)
-        }
-        "settings.android_latin_text_and_numbers_in_the_interface" -> {
-            resources.getString(R.string.settings_android_latin_text_and_numbers_in_the_interface)
-        }
-        "settings.android_new_computer" -> {
-            resources.getString(R.string.settings_android_new_computer)
-        }
-        "settings.android_new_device" -> {
-            resources.getString(R.string.settings_android_new_device)
-        }
-        "settings.android_new_device_joined" -> {
-            resources.getString(R.string.settings_android_new_device_joined)
-        }
-        "settings.android_new_version_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_new_version_value1, value1)
-        }
-        "settings.android_new_version_value1_available" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_new_version_value1_available, value1)
-        }
-        "settings.android_online_b90866" -> {
-            resources.getString(R.string.settings_android_online_b90866)
-        }
-        "settings.android_only_affects_system_notifications_while_the_app_is_in_the" -> {
-            resources.getString(R.string.settings_android_only_affects_system_notifications_while_the_app_is_in_the)
-        }
-        "settings.android_open_source_licenses" -> {
-            resources.getString(R.string.settings_android_open_source_licenses)
-        }
-        "settings.android_pairing_qr_code" -> {
-            resources.getString(R.string.settings_android_pairing_qr_code)
-        }
-        "settings.android_pending_and_unconfirmed_attachments" -> {
-            resources.getString(R.string.settings_android_pending_and_unconfirmed_attachments)
-        }
-        "settings.android_recovery_code_qr_code" -> {
-            resources.getString(R.string.settings_android_recovery_code_qr_code)
-        }
-        "settings.android_rejoin_this_computer_and_resume_sessions" -> {
-            resources.getString(R.string.settings_android_rejoin_this_computer_and_resume_sessions)
-        }
-        "settings.android_release_information_is_missing_value1" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_release_information_is_missing_value1, value1)
-        }
-        "settings.android_release_protocol_is_not_a_number" -> {
-            resources.getString(R.string.settings_android_release_protocol_is_not_a_number)
-        }
-        "settings.android_release_size_is_not_a_number" -> {
-            resources.getString(R.string.settings_android_release_size_is_not_a_number)
-        }
-        "settings.android_release_versioncode_is_not_a_number" -> {
-            resources.getString(R.string.settings_android_release_versioncode_is_not_a_number)
-        }
-        "settings.android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced" -> {
-            resources.getString(R.string.settings_android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced)
-        }
-        "settings.android_requests_to_join" -> {
-            resources.getString(R.string.settings_android_requests_to_join)
-        }
-        "settings.android_sarasa_fixed_sc_symbol_subset" -> {
-            resources.getString(R.string.settings_android_sarasa_fixed_sc_symbol_subset)
-        }
-        "settings.android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending" -> {
-            resources.getString(R.string.settings_android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending)
-        }
-        "settings.android_terminal_symbols" -> {
-            resources.getString(R.string.settings_android_terminal_symbols)
-        }
-        "settings.android_the_downloaded_file_is_not_an_installation_package" -> {
-            resources.getString(R.string.settings_android_the_downloaded_file_is_not_an_installation_package)
-        }
-        "settings.android_the_downloaded_package_does_not_match_the_release_information" -> {
-            resources.getString(R.string.settings_android_the_downloaded_package_does_not_match_the_release_information)
-        }
-        "settings.android_the_downloaded_package_is_not_remote_agent" -> {
-            resources.getString(R.string.settings_android_the_downloaded_package_is_not_remote_agent)
-        }
-        "settings.android_the_phone_clock_is_ahead_of_the_server_remote_control" -> {
-            resources.getString(R.string.settings_android_the_phone_clock_is_ahead_of_the_server_remote_control)
-        }
-        "settings.android_the_system_could_not_install_this_package" -> {
-            resources.getString(R.string.settings_android_the_system_could_not_install_this_package)
-        }
-        "settings.android_the_system_will_confirm_installation_after_downloading_the_first_time" -> {
-            resources.getString(R.string.settings_android_the_system_will_confirm_installation_after_downloading_the_first_time)
-        }
-        "settings.android_this_computer_is_outside_the_current_trusted_directory_check_the" -> {
-            resources.getString(R.string.settings_android_this_computer_is_outside_the_current_trusted_directory_check_the)
-        }
-        "settings.android_this_machine_has_been_removed" -> {
-            resources.getString(R.string.settings_android_this_machine_has_been_removed)
-        }
-        "settings.android_this_release_changes_the_protocol_after_installing_also_update_remote" -> {
-            resources.getString(R.string.settings_android_this_release_changes_the_protocol_after_installing_also_update_remote)
-        }
-        "settings.android_to_resume_a_removed_computer_s_sessions_open_its_retained" -> {
-            resources.getString(R.string.settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained)
-        }
-        "settings.android_unknown" -> {
-            resources.getString(R.string.settings_android_unknown)
-        }
-        "settings.android_up_to_date" -> {
-            resources.getString(R.string.settings_android_up_to_date)
-        }
-        "settings.android_update" -> {
-            resources.getString(R.string.settings_android_update)
-        }
-        "settings.android_value1_approval_mode" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_value1_approval_mode, value1)
-        }
-        "settings.android_value1_default_model_for_new_sessions" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_value1_default_model_for_new_sessions, value1)
-        }
-        "settings.android_value1_is_offline_connect_to_read_and_edit_new_session" -> {
-            val value1 = message.args.getValue("value1") as String
-            resources.getString(R.string.settings_android_value1_is_offline_connect_to_read_and_edit_new_session, value1)
-        }
-        "settings.android_version" -> {
-            resources.getString(R.string.settings_android_version)
-        }
-        "settings.android_viewing_cache" -> {
-            resources.getString(R.string.settings_android_viewing_cache)
-        }
-        "settings.android_waiting_for_a_new_device" -> {
-            resources.getString(R.string.settings_android_waiting_for_a_new_device)
-        }
-        "settings.android_waiting_for_the_new_device_to_confirm" -> {
-            resources.getString(R.string.settings_android_waiting_for_the_new_device_to_confirm)
-        }
-        "settings.appearance" -> {
-            resources.getString(R.string.settings_appearance)
-        }
-        "settings.approval_timeout" -> {
-            resources.getString(R.string.settings_approval_timeout)
-        }
-        "settings.attachment_storage" -> {
-            resources.getString(R.string.settings_attachment_storage)
-        }
-        "settings.attachments_are_stored_on_this_computer_session_files_remain" -> {
-            resources.getString(R.string.settings_attachments_are_stored_on_this_computer_session_files_remain)
-        }
-        "settings.automatically_end_idle_sessions" -> {
-            resources.getString(R.string.settings_automatically_end_idle_sessions)
-        }
-        "settings.can_clear" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_can_clear, value)
-        }
-        "settings.can_free" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_can_free, value)
-        }
-        "settings.cannot_receive" -> {
-            resources.getString(R.string.settings_cannot_receive)
-        }
-        "settings.cannot_sign_in_to_the_relay_right_now" -> {
-            resources.getString(R.string.settings_cannot_sign_in_to_the_relay_right_now)
-        }
-        "settings.check_for_updates" -> {
-            resources.getString(R.string.settings_check_for_updates)
-        }
-        "settings.checking" -> {
-            resources.getString(R.string.settings_checking)
-        }
-        "settings.clear_reclaimable_attachments_and_cache" -> {
-            resources.getString(R.string.settings_clear_reclaimable_attachments_and_cache)
-        }
-        "settings.clear_settings" -> {
-            resources.getString(R.string.settings_clear_settings)
-        }
-        "settings.clears_reclaimable_originals_previews_and_unsynced_large_image_cache" -> {
-            resources.getString(R.string.settings_clears_reclaimable_originals_previews_and_unsynced_large_image_cache)
-        }
-        "settings.cli_disabled" -> {
-            resources.getString(R.string.settings_cli_disabled)
-        }
-        "settings.cli_disabled_explanation" -> {
-            resources.getString(R.string.settings_cli_disabled_explanation)
-        }
-        "settings.cli_enable_on_computer" -> {
-            resources.getString(R.string.settings_cli_enable_on_computer)
-        }
-        "settings.cli_installed_version" -> {
-            resources.getString(R.string.settings_cli_installed_version)
-        }
-        "settings.cli_new_project_defaults_footer" -> {
-            resources.getString(R.string.settings_cli_new_project_defaults_footer)
-        }
-        "settings.cli_sheet_effort" -> {
-            resources.getString(R.string.settings_cli_sheet_effort)
-        }
-        "settings.cli_sheet_mode" -> {
-            resources.getString(R.string.settings_cli_sheet_mode)
-        }
-        "settings.cli_sheet_model" -> {
-            resources.getString(R.string.settings_cli_sheet_model)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
+    m["session.usage_entry_offline_none"] = R.string.session_usage_entry_offline_none
+    m["session.usage_entry_read_failed"] = R.string.session_usage_entry_read_failed
+    m["session.usage_entry_title"] = R.string.session_usage_entry_title
+    m["session.view"] = R.string.session_view
+    m["settings.about"] = R.string.settings_about
+    m["settings.account_quota"] = R.string.settings_account_quota
+    m["settings.account_security_title"] = R.string.settings_account_security_title
+    m["settings.add_device_item"] = R.string.settings_add_device_item
+    m["settings.add_first_computer"] = R.string.settings_add_first_computer
+    m["settings.added"] = R.string.settings_added
+    m["settings.android_allow_in_settings"] = R.string.settings_android_allow_in_settings
+    m["settings.android_allow_remote_agent_to_install_apps_in_system_settings_then"] = R.string.settings_android_allow_remote_agent_to_install_apps_in_system_settings_then
+    m["settings.android_already_on_the_latest_published_version"] = R.string.settings_android_already_on_the_latest_published_version
+    m["settings.android_attachment_storage_this_phone"] = R.string.settings_android_attachment_storage_this_phone
+    m["settings.android_cannot_connect_to_the_release_address"] = R.string.settings_android_cannot_connect_to_the_release_address
+    m["settings.android_cannot_open_the_system_installer"] = R.string.settings_android_cannot_open_the_system_installer
+    m["settings.android_checking_for_updates"] = R.string.settings_android_checking_for_updates
+    m["settings.android_clean_up_reclaimable_images"] = R.string.settings_android_clean_up_reclaimable_images
+    m["settings.android_cleaning"] = R.string.settings_android_cleaning
+    m["settings.android_clear_viewing_cache"] = R.string.settings_android_clear_viewing_cache
+    m["settings.android_code_paths_commands_and_terminal"] = R.string.settings_android_code_paths_commands_and_terminal
+    m["settings.android_compare_these_4_patterns_on_the_new_device_and_confirm"] = R.string.settings_android_compare_these_4_patterns_on_the_new_device_and_confirm
+    m["settings.android_core_libraries_bsd_3_clause"] = R.string.settings_android_core_libraries_bsd_3_clause
+    m["settings.android_core_protobuf_encoding"] = R.string.settings_android_core_protobuf_encoding
+    m["settings.android_could_not_save_installation_package"] = R.string.settings_android_could_not_save_installation_package
+    m["settings.android_download_again"] = R.string.settings_android_download_again
+    m["settings.android_download_failed"] = R.string.settings_android_download_failed
+    m["settings.android_downloaded_file_does_not_match_release_information"] = R.string.settings_android_downloaded_file_does_not_match_release_information
+    m["settings.android_fonts_sil_open_font_license_1_1"] = R.string.settings_android_fonts_sil_open_font_license_1_1
+    m["settings.android_go_runtime_and_standard_library"] = R.string.settings_android_go_runtime_and_standard_library
+    m["settings.android_icons_isc_license"] = R.string.settings_android_icons_isc_license
+    m["settings.android_image_drafts_and_file_source_information_are_cleared_after_7"] = R.string.settings_android_image_drafts_and_file_source_information_are_cleared_after_7
+    m["settings.android_install"] = R.string.settings_android_install
+    m["settings.android_installation_did_not_finish_you_can_install_again"] = R.string.settings_android_installation_did_not_finish_you_can_install_again
+    m["settings.android_interface_icons"] = R.string.settings_android_interface_icons
+    m["settings.android_invalid_release_information_format"] = R.string.settings_android_invalid_release_information_format
+    m["settings.android_later"] = R.string.settings_android_later
+    m["settings.android_latin_text_and_numbers_in_the_interface"] = R.string.settings_android_latin_text_and_numbers_in_the_interface
+    m["settings.android_new_computer"] = R.string.settings_android_new_computer
+    m["settings.android_new_device"] = R.string.settings_android_new_device
+    m["settings.android_new_device_joined"] = R.string.settings_android_new_device_joined
+    m["settings.android_online_b90866"] = R.string.settings_android_online_b90866
+    m["settings.android_only_affects_system_notifications_while_the_app_is_in_the"] = R.string.settings_android_only_affects_system_notifications_while_the_app_is_in_the
+    m["settings.android_open_source_licenses"] = R.string.settings_android_open_source_licenses
+    m["settings.android_pairing_qr_code"] = R.string.settings_android_pairing_qr_code
+    m["settings.android_pending_and_unconfirmed_attachments"] = R.string.settings_android_pending_and_unconfirmed_attachments
+    m["settings.android_recovery_code_qr_code"] = R.string.settings_android_recovery_code_qr_code
+    m["settings.android_rejoin_this_computer_and_resume_sessions"] = R.string.settings_android_rejoin_this_computer_and_resume_sessions
+    m["settings.android_release_protocol_is_not_a_number"] = R.string.settings_android_release_protocol_is_not_a_number
+    m["settings.android_release_size_is_not_a_number"] = R.string.settings_android_release_size_is_not_a_number
+    m["settings.android_release_versioncode_is_not_a_number"] = R.string.settings_android_release_versioncode_is_not_a_number
+    m["settings.android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced"] = R.string.settings_android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced
+    m["settings.android_requests_to_join"] = R.string.settings_android_requests_to_join
+    m["settings.android_sarasa_fixed_sc_symbol_subset"] = R.string.settings_android_sarasa_fixed_sc_symbol_subset
+    m["settings.android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending"] = R.string.settings_android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending
+    m["settings.android_terminal_symbols"] = R.string.settings_android_terminal_symbols
+    m["settings.android_the_downloaded_file_is_not_an_installation_package"] = R.string.settings_android_the_downloaded_file_is_not_an_installation_package
+    m["settings.android_the_downloaded_package_does_not_match_the_release_information"] = R.string.settings_android_the_downloaded_package_does_not_match_the_release_information
+    m["settings.android_the_downloaded_package_is_not_remote_agent"] = R.string.settings_android_the_downloaded_package_is_not_remote_agent
+    m["settings.android_the_phone_clock_is_ahead_of_the_server_remote_control"] = R.string.settings_android_the_phone_clock_is_ahead_of_the_server_remote_control
+    m["settings.android_the_system_could_not_install_this_package"] = R.string.settings_android_the_system_could_not_install_this_package
+    m["settings.android_the_system_will_confirm_installation_after_downloading_the_first_time"] = R.string.settings_android_the_system_will_confirm_installation_after_downloading_the_first_time
+    m["settings.android_this_computer_is_outside_the_current_trusted_directory_check_the"] = R.string.settings_android_this_computer_is_outside_the_current_trusted_directory_check_the
+    m["settings.android_this_machine_has_been_removed"] = R.string.settings_android_this_machine_has_been_removed
+    m["settings.android_this_release_changes_the_protocol_after_installing_also_update_remote"] = R.string.settings_android_this_release_changes_the_protocol_after_installing_also_update_remote
+    m["settings.android_to_resume_a_removed_computer_s_sessions_open_its_retained"] = R.string.settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained
+    m["settings.android_unknown"] = R.string.settings_android_unknown
+    m["settings.android_up_to_date"] = R.string.settings_android_up_to_date
+    m["settings.android_update"] = R.string.settings_android_update
+    m["settings.android_version"] = R.string.settings_android_version
+    m["settings.android_viewing_cache"] = R.string.settings_android_viewing_cache
+    m["settings.android_waiting_for_a_new_device"] = R.string.settings_android_waiting_for_a_new_device
+    m["settings.android_waiting_for_the_new_device_to_confirm"] = R.string.settings_android_waiting_for_the_new_device_to_confirm
+    m["settings.appearance"] = R.string.settings_appearance
+    m["settings.approval_timeout"] = R.string.settings_approval_timeout
+    m["settings.attachment_storage"] = R.string.settings_attachment_storage
+    m["settings.attachments_are_stored_on_this_computer_session_files_remain"] = R.string.settings_attachments_are_stored_on_this_computer_session_files_remain
+    m["settings.automatically_end_idle_sessions"] = R.string.settings_automatically_end_idle_sessions
+    m["settings.cannot_receive"] = R.string.settings_cannot_receive
+    m["settings.cannot_sign_in_to_the_relay_right_now"] = R.string.settings_cannot_sign_in_to_the_relay_right_now
+    m["settings.check_for_updates"] = R.string.settings_check_for_updates
+    m["settings.checking"] = R.string.settings_checking
+    m["settings.clear_reclaimable_attachments_and_cache"] = R.string.settings_clear_reclaimable_attachments_and_cache
+    m["settings.clear_settings"] = R.string.settings_clear_settings
+    m["settings.clears_reclaimable_originals_previews_and_unsynced_large_image_cache"] = R.string.settings_clears_reclaimable_originals_previews_and_unsynced_large_image_cache
+    m["settings.cli_disabled"] = R.string.settings_cli_disabled
+    m["settings.cli_disabled_explanation"] = R.string.settings_cli_disabled_explanation
+    m["settings.cli_enable_on_computer"] = R.string.settings_cli_enable_on_computer
+    m["settings.cli_installed_version"] = R.string.settings_cli_installed_version
+    m["settings.cli_new_project_defaults_footer"] = R.string.settings_cli_new_project_defaults_footer
+    m["settings.cli_sheet_effort"] = R.string.settings_cli_sheet_effort
+    m["settings.cli_sheet_mode"] = R.string.settings_cli_sheet_mode
+    m["settings.cli_sheet_model"] = R.string.settings_cli_sheet_model
+    m["settings.cli_switches_conflict"] = R.string.settings_cli_switches_conflict
+    m["settings.cli_switches_footer"] = R.string.settings_cli_switches_footer
+    m["settings.cli_switches_keep_one"] = R.string.settings_cli_switches_keep_one
+    m["settings.cli_switches_lease_expired_footer"] = R.string.settings_cli_switches_lease_expired_footer
+    m["settings.cli_switches_state_off"] = R.string.settings_cli_switches_state_off
+    m["settings.cli_switches_state_on"] = R.string.settings_cli_switches_state_on
+    m["settings.cli_unverified_badge"] = R.string.settings_cli_unverified_badge
+    m["settings.cli_unverified_short"] = R.string.settings_cli_unverified_short
+    m["settings.client_name"] = R.string.settings_client_name
+    m["settings.clients_add_client"] = R.string.settings_clients_add_client
+    m["settings.clients_control_sessions"] = R.string.settings_clients_control_sessions
+    m["settings.clients_footer_redesign"] = R.string.settings_clients_footer_redesign
+    m["settings.clients_group_paired"] = R.string.settings_clients_group_paired
+    m["settings.clients_pairing_incomplete_badge"] = R.string.settings_clients_pairing_incomplete_badge
+    m["settings.clients_pairing_incomplete_desc"] = R.string.settings_clients_pairing_incomplete_desc
+    m["settings.clients_summary_self_only"] = R.string.settings_clients_summary_self_only
+    m["settings.clients_title"] = R.string.settings_clients_title
+    m["settings.computer"] = R.string.settings_computer
+    m["settings.computer_offline_showing_the_last_reading"] = R.string.settings_computer_offline_showing_the_last_reading
+    m["settings.could_not_download_retry_later"] = R.string.settings_could_not_download_retry_later
+    m["settings.could_not_read_the_device_list"] = R.string.settings_could_not_read_the_device_list
+    m["settings.current"] = R.string.settings_current
+    m["settings.dark"] = R.string.settings_dark
+    m["settings.default"] = R.string.settings_default
+    m["settings.delete_computer_records_ellipsis"] = R.string.settings_delete_computer_records_ellipsis
+    m["settings.details"] = R.string.settings_details
+    m["settings.device_id"] = R.string.settings_device_id
+    m["settings.device_not_found"] = R.string.settings_device_not_found
+    m["settings.empty_computers_authority_body"] = R.string.settings_empty_computers_authority_body
+    m["settings.empty_computers_title"] = R.string.settings_empty_computers_title
+    m["settings.enable"] = R.string.settings_enable
+    m["settings.enable_security_notifications"] = R.string.settings_enable_security_notifications
+    m["settings.enabled"] = R.string.settings_enabled
+    m["settings.exit_and_delete_local_keys"] = R.string.settings_exit_and_delete_local_keys
+    m["settings.how_to_enable"] = R.string.settings_how_to_enable
+    m["settings.idle_close_off"] = R.string.settings_idle_close_off
+    m["settings.idle_close_short"] = R.string.settings_idle_close_short
+    m["settings.iphone_push_help"] = R.string.settings_iphone_push_help
+    m["settings.last_used"] = R.string.settings_last_used
+    m["settings.less_than_0_1_mib"] = R.string.settings_less_than_0_1_mib
+    m["settings.licenses_view_full"] = R.string.settings_licenses_view_full
+    m["settings.licenses_web_fonts_title"] = R.string.settings_licenses_web_fonts_title
+    m["settings.licenses_web_icons_title"] = R.string.settings_licenses_web_icons_title
+    m["settings.licenses_web_packages_title"] = R.string.settings_licenses_web_packages_title
+    m["settings.light"] = R.string.settings_light
+    m["settings.local_cache"] = R.string.settings_local_cache
+    m["settings.machine_sub_removed"] = R.string.settings_machine_sub_removed
+    m["settings.machine_sub_version_mismatch"] = R.string.settings_machine_sub_version_mismatch
+    m["settings.machine_sub_version_mismatch_client"] = R.string.settings_machine_sub_version_mismatch_client
+    m["settings.managing_client"] = R.string.settings_managing_client
+    m["settings.name"] = R.string.settings_name
+    m["settings.names_sync_encrypted_the_server_cannot_read_them_leave"] = R.string.settings_names_sync_encrypted_the_server_cannot_read_them_leave
+    m["settings.new_project_defaults"] = R.string.settings_new_project_defaults
+    m["settings.no_computers_yet"] = R.string.settings_no_computers_yet
+    m["settings.no_record"] = R.string.settings_no_record
+    m["settings.nothing_to_clear"] = R.string.settings_nothing_to_clear
+    m["settings.notification_permission_help"] = R.string.settings_notification_permission_help
 }
 
-private fun resolveUiMessage10(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "settings.cli_switches_a11y_locked" -> {
-            val name = message.args.getValue("name") as String
-            val version = message.args.getValue("version") as String
-            resources.getString(R.string.settings_cli_switches_a11y_locked, name, version)
-        }
-        "settings.cli_switches_a11y_row" -> {
-            val name = message.args.getValue("name") as String
-            val state = message.args.getValue("state") as String
-            val version = message.args.getValue("version") as String
-            resources.getString(R.string.settings_cli_switches_a11y_row, name, state, version)
-        }
-        "settings.cli_switches_conflict" -> {
-            resources.getString(R.string.settings_cli_switches_conflict)
-        }
-        "settings.cli_switches_footer" -> {
-            resources.getString(R.string.settings_cli_switches_footer)
-        }
-        "settings.cli_switches_keep_one" -> {
-            resources.getString(R.string.settings_cli_switches_keep_one)
-        }
-        "settings.cli_switches_lease_expired_footer" -> {
-            resources.getString(R.string.settings_cli_switches_lease_expired_footer)
-        }
-        "settings.cli_switches_offline_reason" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.settings_cli_switches_offline_reason, name)
-        }
-        "settings.cli_switches_state_off" -> {
-            resources.getString(R.string.settings_cli_switches_state_off)
-        }
-        "settings.cli_switches_state_on" -> {
-            resources.getString(R.string.settings_cli_switches_state_on)
-        }
-        "settings.cli_switches_update_error" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.settings_cli_switches_update_error, reason)
-        }
-        "settings.cli_unverified_badge" -> {
-            resources.getString(R.string.settings_cli_unverified_badge)
-        }
-        "settings.cli_unverified_short" -> {
-            resources.getString(R.string.settings_cli_unverified_short)
-        }
-        "settings.client_name" -> {
-            resources.getString(R.string.settings_client_name)
-        }
-        "settings.clients_add_client" -> {
-            resources.getString(R.string.settings_clients_add_client)
-        }
-        "settings.clients_control_sessions" -> {
-            resources.getString(R.string.settings_clients_control_sessions)
-        }
-        "settings.clients_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.settings_clients_count, count)
-        }
-        "settings.clients_footer_redesign" -> {
-            resources.getString(R.string.settings_clients_footer_redesign)
-        }
-        "settings.clients_group_paired" -> {
-            resources.getString(R.string.settings_clients_group_paired)
-        }
-        "settings.clients_pairing_incomplete_badge" -> {
-            resources.getString(R.string.settings_clients_pairing_incomplete_badge)
-        }
-        "settings.clients_pairing_incomplete_desc" -> {
-            resources.getString(R.string.settings_clients_pairing_incomplete_desc)
-        }
-        "settings.clients_summary_pending" -> {
-            val count = message.args.getValue("count") as Int
-            val pending = message.args.getValue("pending") as Int
-            resources.getString(R.string.settings_clients_summary_pending, count, pending)
-        }
-        "settings.clients_summary_pending_only" -> {
-            val pending = message.args.getValue("pending") as Int
-            resources.getString(R.string.settings_clients_summary_pending_only, pending)
-        }
-        "settings.clients_summary_self_only" -> {
-            resources.getString(R.string.settings_clients_summary_self_only)
-        }
-        "settings.clients_summary_with_others" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.settings_clients_summary_with_others, count)
-        }
-        "settings.clients_title" -> {
-            resources.getString(R.string.settings_clients_title)
-        }
-        "settings.computer" -> {
-            resources.getString(R.string.settings_computer)
-        }
-        "settings.computer_offline_showing_the_last_reading" -> {
-            resources.getString(R.string.settings_computer_offline_showing_the_last_reading)
-        }
-        "settings.computer_settings_offline" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.settings_computer_settings_offline, name)
-        }
-        "settings.could_not_download_retry_later" -> {
-            resources.getString(R.string.settings_could_not_download_retry_later)
-        }
-        "settings.could_not_read_the_device_list" -> {
-            resources.getString(R.string.settings_could_not_read_the_device_list)
-        }
-        "settings.current" -> {
-            resources.getString(R.string.settings_current)
-        }
-        "settings.daemon_version_tag" -> {
-            val version = message.args.getValue("version") as String
-            resources.getString(R.string.settings_daemon_version_tag, version)
-        }
-        "settings.dark" -> {
-            resources.getString(R.string.settings_dark)
-        }
-        "settings.default" -> {
-            resources.getString(R.string.settings_default)
-        }
-        "settings.delete_computer_records_ellipsis" -> {
-            resources.getString(R.string.settings_delete_computer_records_ellipsis)
-        }
-        "settings.details" -> {
-            resources.getString(R.string.settings_details)
-        }
-        "settings.device_id" -> {
-            resources.getString(R.string.settings_device_id)
-        }
-        "settings.device_not_found" -> {
-            resources.getString(R.string.settings_device_not_found)
-        }
-        "settings.empty_computers_authority_body" -> {
-            resources.getString(R.string.settings_empty_computers_authority_body)
-        }
-        "settings.empty_computers_member_body" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.settings_empty_computers_member_body, name)
-        }
-        "settings.empty_computers_title" -> {
-            resources.getString(R.string.settings_empty_computers_title)
-        }
-        "settings.enable" -> {
-            resources.getString(R.string.settings_enable)
-        }
-        "settings.enable_security_notifications" -> {
-            resources.getString(R.string.settings_enable_security_notifications)
-        }
-        "settings.enabled" -> {
-            resources.getString(R.string.settings_enabled)
-        }
-        "settings.exit_and_delete_local_keys" -> {
-            resources.getString(R.string.settings_exit_and_delete_local_keys)
-        }
-        "settings.follow_configuration" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_follow_configuration, value)
-        }
-        "settings.header_subtitle_pair" -> {
-            val left = message.args.getValue("left") as String
-            val right = message.args.getValue("right") as String
-            resources.getString(R.string.settings_header_subtitle_pair, left, right)
-        }
-        "settings.how_to_enable" -> {
-            resources.getString(R.string.settings_how_to_enable)
-        }
-        "settings.idle_close_off" -> {
-            resources.getString(R.string.settings_idle_close_off)
-        }
-        "settings.idle_close_short" -> {
-            resources.getString(R.string.settings_idle_close_short)
-        }
-        "settings.iphone_push_help" -> {
-            resources.getString(R.string.settings_iphone_push_help)
-        }
-        "settings.last_used" -> {
-            resources.getString(R.string.settings_last_used)
-        }
-        "settings.less_than_0_1_mib" -> {
-            resources.getString(R.string.settings_less_than_0_1_mib)
-        }
-        "settings.licenses_view_full" -> {
-            resources.getString(R.string.settings_licenses_view_full)
-        }
-        "settings.licenses_web_fonts_title" -> {
-            resources.getString(R.string.settings_licenses_web_fonts_title)
-        }
-        "settings.licenses_web_icons_title" -> {
-            resources.getString(R.string.settings_licenses_web_icons_title)
-        }
-        "settings.licenses_web_packages_title" -> {
-            resources.getString(R.string.settings_licenses_web_packages_title)
-        }
-        "settings.light" -> {
-            resources.getString(R.string.settings_light)
-        }
-        "settings.local_cache" -> {
-            resources.getString(R.string.settings_local_cache)
-        }
-        "settings.machine_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.settings_machine_count, count)
-        }
-        "settings.machine_disambiguator_a11y" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_machine_disambiguator_a11y, value)
-        }
-        "settings.machine_sub_disk_alert" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.settings_machine_sub_disk_alert, size)
-        }
-        "settings.machine_sub_removed" -> {
-            resources.getString(R.string.settings_machine_sub_removed)
-        }
-        "settings.machine_sub_version_mismatch" -> {
-            resources.getString(R.string.settings_machine_sub_version_mismatch)
-        }
-        "settings.machine_sub_version_mismatch_client" -> {
-            resources.getString(R.string.settings_machine_sub_version_mismatch_client)
-        }
-        "settings.managing_client" -> {
-            resources.getString(R.string.settings_managing_client)
-        }
-        "settings.name" -> {
-            resources.getString(R.string.settings_name)
-        }
-        "settings.name_save_error" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.settings_name_save_error, reason)
-        }
-        "settings.names_sync_encrypted_the_server_cannot_read_them_leave" -> {
-            resources.getString(R.string.settings_names_sync_encrypted_the_server_cannot_read_them_leave)
-        }
-        "settings.new_project_defaults" -> {
-            resources.getString(R.string.settings_new_project_defaults)
-        }
-        "settings.new_project_defaults_settings" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_new_project_defaults_settings, value)
-        }
-        "settings.no_computers_yet" -> {
-            resources.getString(R.string.settings_no_computers_yet)
-        }
-        "settings.no_record" -> {
-            resources.getString(R.string.settings_no_record)
-        }
-        "settings.nothing_to_clear" -> {
-            resources.getString(R.string.settings_nothing_to_clear)
-        }
-        "settings.notification_permission_help" -> {
-            resources.getString(R.string.settings_notification_permission_help)
-        }
-        "settings.notifications_group_alerts" -> {
-            resources.getString(R.string.settings_notifications_group_alerts)
-        }
-        "settings.notifications_group_privacy" -> {
-            resources.getString(R.string.settings_notifications_group_privacy)
-        }
-        "settings.notifications_on_this_client" -> {
-            resources.getString(R.string.settings_notifications_on_this_client)
-        }
-        "settings.notifications_scheduled_results_desc" -> {
-            resources.getString(R.string.settings_notifications_scheduled_results_desc)
-        }
-        "settings.notifications_security_footer" -> {
-            resources.getString(R.string.settings_notifications_security_footer)
-        }
-        "settings.notifications_show_content_desc" -> {
-            resources.getString(R.string.settings_notifications_show_content_desc)
-        }
-        "settings.notifications_show_content_title" -> {
-            resources.getString(R.string.settings_notifications_show_content_title)
-        }
-        "settings.notifications_subtitle" -> {
-            resources.getString(R.string.settings_notifications_subtitle)
-        }
-        "settings.notifications_summary_off" -> {
-            resources.getString(R.string.settings_notifications_summary_off)
-        }
-        "settings.notifications_summary_on" -> {
-            resources.getString(R.string.settings_notifications_summary_on)
-        }
-        "settings.notifications_summary_pending_only" -> {
-            resources.getString(R.string.settings_notifications_summary_pending_only)
-        }
-        "settings.notifications_summary_unreachable" -> {
-            resources.getString(R.string.settings_notifications_summary_unreachable)
-        }
-        "settings.notifications_title" -> {
-            resources.getString(R.string.settings_notifications_title)
-        }
-        "settings.notifications_when_a_turn_ends_desc" -> {
-            resources.getString(R.string.settings_notifications_when_a_turn_ends_desc)
-        }
-        "settings.notifications_when_i_need_to_act_desc" -> {
-            resources.getString(R.string.settings_notifications_when_i_need_to_act_desc)
-        }
-        "settings.now" -> {
-            resources.getString(R.string.settings_now)
-        }
-        "settings.offline" -> {
-            resources.getString(R.string.settings_offline)
-        }
-        "settings.on_iphone_add_to_home_screen_and_open_from" -> {
-            resources.getString(R.string.settings_on_iphone_add_to_home_screen_and_open_from)
-        }
-        "settings.open_source_licenses" -> {
-            resources.getString(R.string.settings_open_source_licenses)
-        }
-        "settings.paired_client" -> {
-            resources.getString(R.string.settings_paired_client)
-        }
-        "settings.preview_cache" -> {
-            resources.getString(R.string.settings_preview_cache)
-        }
-        "settings.project_count_value" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.settings_project_count_value, count)
-        }
-        "settings.projects_row" -> {
-            resources.getString(R.string.settings_projects_row)
-        }
-        "settings.read_error" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.settings_read_error, reason)
-        }
-        "settings.recovery_waiting_banner" -> {
-            resources.getString(R.string.settings_recovery_waiting_banner)
-        }
-        "settings.rejoin_account" -> {
-            resources.getString(R.string.settings_rejoin_account)
-        }
-        "settings.remove_computer_ellipsis" -> {
-            resources.getString(R.string.settings_remove_computer_ellipsis)
-        }
-        "settings.remove_non_authority_footer" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.settings_remove_non_authority_footer, name)
-        }
-        "settings.restore_default_name" -> {
-            resources.getString(R.string.settings_restore_default_name)
-        }
-        "settings.runs_on" -> {
-            resources.getString(R.string.settings_runs_on)
-        }
-        "settings.save_error" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.settings_save_error, reason)
-        }
-        "settings.scheduled_task_results" -> {
-            resources.getString(R.string.settings_scheduled_task_results)
-        }
-        "settings.section_account_and_devices" -> {
-            resources.getString(R.string.settings_section_account_and_devices)
-        }
-        "settings.section_coding_clis" -> {
-            resources.getString(R.string.settings_section_coding_clis)
-        }
-        "settings.section_computers" -> {
-            resources.getString(R.string.settings_section_computers)
-        }
-        "settings.section_management" -> {
-            resources.getString(R.string.settings_section_management)
-        }
-        "settings.section_quota_and_usage" -> {
-            resources.getString(R.string.settings_section_quota_and_usage)
-        }
-        "settings.section_runtime_and_storage" -> {
-            resources.getString(R.string.settings_section_runtime_and_storage)
-        }
-        "settings.section_this_device" -> {
-            resources.getString(R.string.settings_section_this_device)
-        }
-        "settings.security_notifications" -> {
-            resources.getString(R.string.settings_security_notifications)
-        }
-        "settings.security_summary_non_authority" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.settings_security_summary_non_authority, name)
-        }
-        "settings.server_and_connection" -> {
-            resources.getString(R.string.settings_server_and_connection)
-        }
-        "settings.session_alerts_are_off_you_will_not_be_notified" -> {
-            resources.getString(R.string.settings_session_alerts_are_off_you_will_not_be_notified)
-        }
-        "settings.sessions_end_automatically_after_this_much_inactivity_not_running" -> {
-            resources.getString(R.string.settings_sessions_end_automatically_after_this_much_inactivity_not_running)
-        }
-        "settings.set_the_name_and_notification_preferences_on_that_device" -> {
-            resources.getString(R.string.settings_set_the_name_and_notification_preferences_on_that_device)
-        }
-        "settings.signed_account_state_confirms_this_device_was_removed_sessions" -> {
-            resources.getString(R.string.settings_signed_account_state_confirms_this_device_was_removed_sessions)
-        }
-        "settings.status_card_disk_tight" -> {
-            resources.getString(R.string.settings_status_card_disk_tight)
-        }
-        "settings.status_card_paused" -> {
-            resources.getString(R.string.settings_status_card_paused)
-        }
-        "settings.status_card_title" -> {
-            resources.getString(R.string.settings_status_card_title)
-        }
-        "settings.status_needs_update" -> {
-            resources.getString(R.string.settings_status_needs_update)
-        }
-        "settings.status_removed" -> {
-            resources.getString(R.string.settings_status_removed)
-        }
-        "settings.storage_clear_row" -> {
-            resources.getString(R.string.settings_storage_clear_row)
-        }
-        "settings.storage_legend_preview" -> {
-            resources.getString(R.string.settings_storage_legend_preview)
-        }
-        "settings.storage_legend_reserve" -> {
-            resources.getString(R.string.settings_storage_legend_reserve)
-        }
-        "settings.storage_legend_uploaded" -> {
-            resources.getString(R.string.settings_storage_legend_uploaded)
-        }
-        "settings.storage_limit" -> {
-            resources.getString(R.string.settings_storage_limit)
-        }
-        "settings.storage_limit_headline" -> {
-            val limit = message.args.getValue("limit") as String
-            resources.getString(R.string.settings_storage_limit_headline, limit)
-        }
-        "settings.storage_limit_row" -> {
-            resources.getString(R.string.settings_storage_limit_row)
-        }
-        "settings.storage_page_footer" -> {
-            resources.getString(R.string.settings_storage_page_footer)
-        }
-        "settings.storage_section_details" -> {
-            resources.getString(R.string.settings_storage_section_details)
-        }
-        "settings.storage_summary_pair" -> {
-            val limit = message.args.getValue("limit") as String
-            val used = message.args.getValue("used") as String
-            resources.getString(R.string.settings_storage_summary_pair, limit, used)
-        }
-        "settings.storage_summary_reserve" -> {
-            val limit = message.args.getValue("limit") as String
-            val used = message.args.getValue("used") as String
-            resources.getString(R.string.settings_storage_summary_reserve, limit, used)
-        }
-        "settings.storage_used_headline" -> {
-            val used = message.args.getValue("used") as String
-            resources.getString(R.string.settings_storage_used_headline, used)
-        }
-        "settings.subscription_error" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.settings_subscription_error, reason)
-        }
-        "settings.the_account_keys_in_this_browser_will_be_deleted" -> {
-            resources.getString(R.string.settings_the_account_keys_in_this_browser_will_be_deleted)
-        }
-        "settings.the_browser_denied_notification_permission" -> {
-            resources.getString(R.string.settings_the_browser_denied_notification_permission)
-        }
-        "settings.the_device_may_have_been_removed_the_service_reset" -> {
-            resources.getString(R.string.settings_the_device_may_have_been_removed_the_service_reset)
-        }
-        "settings.the_new_device_has_not_finished_joining_if_it" -> {
-            resources.getString(R.string.settings_the_new_device_has_not_finished_joining_if_it)
-        }
-        "settings.the_original_operation_is_unfinished_continue_verifying" -> {
-            resources.getString(R.string.settings_the_original_operation_is_unfinished_continue_verifying)
-        }
-        "settings.the_original_security_operation_is_verified_complete_you_can" -> {
-            resources.getString(R.string.settings_the_original_security_operation_is_verified_complete_you_can)
-        }
-        "settings.theme_auto" -> {
-            resources.getString(R.string.settings_theme_auto)
-        }
-        "settings.this_browser_does_not_support_push_notifications" -> {
-            resources.getString(R.string.settings_this_browser_does_not_support_push_notifications)
-        }
-        "settings.this_device_was_removed_from_the_account" -> {
-            resources.getString(R.string.settings_this_device_was_removed_from_the_account)
-        }
-        "settings.timeout_footer" -> {
-            resources.getString(R.string.settings_timeout_footer)
-        }
-        "settings.times_are_shown_in_beijing_time_quotas_belong_to" -> {
-            resources.getString(R.string.settings_times_are_shown_in_beijing_time_quotas_belong_to)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
+    m["settings.notifications_group_alerts"] = R.string.settings_notifications_group_alerts
+    m["settings.notifications_group_privacy"] = R.string.settings_notifications_group_privacy
+    m["settings.notifications_on_this_client"] = R.string.settings_notifications_on_this_client
+    m["settings.notifications_scheduled_results_desc"] = R.string.settings_notifications_scheduled_results_desc
+    m["settings.notifications_security_footer"] = R.string.settings_notifications_security_footer
+    m["settings.notifications_show_content_desc"] = R.string.settings_notifications_show_content_desc
+    m["settings.notifications_show_content_title"] = R.string.settings_notifications_show_content_title
+    m["settings.notifications_subtitle"] = R.string.settings_notifications_subtitle
+    m["settings.notifications_summary_off"] = R.string.settings_notifications_summary_off
+    m["settings.notifications_summary_on"] = R.string.settings_notifications_summary_on
+    m["settings.notifications_summary_pending_only"] = R.string.settings_notifications_summary_pending_only
+    m["settings.notifications_summary_unreachable"] = R.string.settings_notifications_summary_unreachable
+    m["settings.notifications_title"] = R.string.settings_notifications_title
+    m["settings.notifications_when_a_turn_ends_desc"] = R.string.settings_notifications_when_a_turn_ends_desc
+    m["settings.notifications_when_i_need_to_act_desc"] = R.string.settings_notifications_when_i_need_to_act_desc
+    m["settings.now"] = R.string.settings_now
+    m["settings.offline"] = R.string.settings_offline
+    m["settings.on_iphone_add_to_home_screen_and_open_from"] = R.string.settings_on_iphone_add_to_home_screen_and_open_from
+    m["settings.open_source_licenses"] = R.string.settings_open_source_licenses
+    m["settings.paired_client"] = R.string.settings_paired_client
+    m["settings.preview_cache"] = R.string.settings_preview_cache
+    m["settings.projects_row"] = R.string.settings_projects_row
+    m["settings.recovery_waiting_banner"] = R.string.settings_recovery_waiting_banner
+    m["settings.rejoin_account"] = R.string.settings_rejoin_account
+    m["settings.remove_computer_ellipsis"] = R.string.settings_remove_computer_ellipsis
+    m["settings.restore_default_name"] = R.string.settings_restore_default_name
+    m["settings.runs_on"] = R.string.settings_runs_on
+    m["settings.scheduled_task_results"] = R.string.settings_scheduled_task_results
+    m["settings.section_account_and_devices"] = R.string.settings_section_account_and_devices
+    m["settings.section_coding_clis"] = R.string.settings_section_coding_clis
+    m["settings.section_computers"] = R.string.settings_section_computers
+    m["settings.section_management"] = R.string.settings_section_management
+    m["settings.section_quota_and_usage"] = R.string.settings_section_quota_and_usage
+    m["settings.section_runtime_and_storage"] = R.string.settings_section_runtime_and_storage
+    m["settings.section_this_device"] = R.string.settings_section_this_device
+    m["settings.security_notifications"] = R.string.settings_security_notifications
+    m["settings.server_and_connection"] = R.string.settings_server_and_connection
+    m["settings.session_alerts_are_off_you_will_not_be_notified"] = R.string.settings_session_alerts_are_off_you_will_not_be_notified
+    m["settings.sessions_end_automatically_after_this_much_inactivity_not_running"] = R.string.settings_sessions_end_automatically_after_this_much_inactivity_not_running
+    m["settings.set_the_name_and_notification_preferences_on_that_device"] = R.string.settings_set_the_name_and_notification_preferences_on_that_device
+    m["settings.signed_account_state_confirms_this_device_was_removed_sessions"] = R.string.settings_signed_account_state_confirms_this_device_was_removed_sessions
+    m["settings.status_card_disk_tight"] = R.string.settings_status_card_disk_tight
+    m["settings.status_card_paused"] = R.string.settings_status_card_paused
+    m["settings.status_card_title"] = R.string.settings_status_card_title
+    m["settings.status_needs_update"] = R.string.settings_status_needs_update
+    m["settings.status_removed"] = R.string.settings_status_removed
+    m["settings.storage_clear_row"] = R.string.settings_storage_clear_row
+    m["settings.storage_legend_preview"] = R.string.settings_storage_legend_preview
+    m["settings.storage_legend_reserve"] = R.string.settings_storage_legend_reserve
+    m["settings.storage_legend_uploaded"] = R.string.settings_storage_legend_uploaded
+    m["settings.storage_limit"] = R.string.settings_storage_limit
+    m["settings.storage_limit_row"] = R.string.settings_storage_limit_row
+    m["settings.storage_page_footer"] = R.string.settings_storage_page_footer
+    m["settings.storage_section_details"] = R.string.settings_storage_section_details
+    m["settings.the_account_keys_in_this_browser_will_be_deleted"] = R.string.settings_the_account_keys_in_this_browser_will_be_deleted
+    m["settings.the_browser_denied_notification_permission"] = R.string.settings_the_browser_denied_notification_permission
+    m["settings.the_device_may_have_been_removed_the_service_reset"] = R.string.settings_the_device_may_have_been_removed_the_service_reset
+    m["settings.the_new_device_has_not_finished_joining_if_it"] = R.string.settings_the_new_device_has_not_finished_joining_if_it
+    m["settings.the_original_operation_is_unfinished_continue_verifying"] = R.string.settings_the_original_operation_is_unfinished_continue_verifying
+    m["settings.the_original_security_operation_is_verified_complete_you_can"] = R.string.settings_the_original_security_operation_is_verified_complete_you_can
+    m["settings.theme_auto"] = R.string.settings_theme_auto
+    m["settings.this_browser_does_not_support_push_notifications"] = R.string.settings_this_browser_does_not_support_push_notifications
+    m["settings.this_device_was_removed_from_the_account"] = R.string.settings_this_device_was_removed_from_the_account
+    m["settings.timeout_footer"] = R.string.settings_timeout_footer
+    m["settings.times_are_shown_in_beijing_time_quotas_belong_to"] = R.string.settings_times_are_shown_in_beijing_time_quotas_belong_to
+    m["settings.unanswered_approvals_are_denied_after_this_time"] = R.string.settings_unanswered_approvals_are_denied_after_this_time
+    m["settings.unfinished_pairing"] = R.string.settings_unfinished_pairing
+    m["settings.unnamed"] = R.string.settings_unnamed
+    m["settings.unverified"] = R.string.settings_unverified
+    m["settings.up_to_date"] = R.string.settings_up_to_date
+    m["settings.uploaded_images_and_files"] = R.string.settings_uploaded_images_and_files
+    m["settings.usage_and_speed"] = R.string.settings_usage_and_speed
+    m["settings.usage_summary_empty"] = R.string.settings_usage_summary_empty
+    m["settings.verify_and_continue_security_operation"] = R.string.settings_verify_and_continue_security_operation
+    m["settings.version_label"] = R.string.settings_version_label
+    m["settings.version_unverified_run_remote_agent_doctor_on_this_computer"] = R.string.settings_version_unverified_run_remote_agent_doctor_on_this_computer
+    m["settings.view_usage_in_the_local_cli"] = R.string.settings_view_usage_in_the_local_cli
+    m["settings.when_a_turn_ends"] = R.string.settings_when_a_turn_ends
+    m["settings.when_i_need_to_act"] = R.string.settings_when_i_need_to_act
+    m["shared_file.a11y_state_available"] = R.string.shared_file_a11y_state_available
+    m["shared_file.a11y_state_downloaded"] = R.string.shared_file_a11y_state_downloaded
+    m["shared_file.a11y_state_downloading"] = R.string.shared_file_a11y_state_downloading
+    m["shared_file.a11y_state_paused"] = R.string.shared_file_a11y_state_paused
+    m["shared_file.action_cancel_download"] = R.string.shared_file_action_cancel_download
+    m["shared_file.action_download"] = R.string.shared_file_action_download
+    m["shared_file.action_open"] = R.string.shared_file_action_open
+    m["shared_file.action_pause"] = R.string.shared_file_action_pause
+    m["shared_file.action_resume"] = R.string.shared_file_action_resume
+    m["shared_file.action_retry"] = R.string.shared_file_action_retry
+    m["shared_file.action_save_to_phone"] = R.string.shared_file_action_save_to_phone
+    m["shared_file.menu_delete_local"] = R.string.shared_file_menu_delete_local
+    m["shared_file.menu_open_with"] = R.string.shared_file_menu_open_with
+    m["shared_file.menu_save_to_album"] = R.string.shared_file_menu_save_to_album
+    m["shared_file.menu_save_to_device"] = R.string.shared_file_menu_save_to_device
+    m["shared_file.menu_share"] = R.string.shared_file_menu_share
+    m["shared_file.open_no_app"] = R.string.shared_file_open_no_app
+    m["shared_file.player_error"] = R.string.shared_file_player_error
+    m["shared_file.player_pause"] = R.string.shared_file_player_pause
+    m["shared_file.player_play"] = R.string.shared_file_player_play
+    m["shared_file.reason_browser_storage_full"] = R.string.shared_file_reason_browser_storage_full
+    m["shared_file.reason_checksum_mismatch"] = R.string.shared_file_reason_checksum_mismatch
+    m["shared_file.reason_disconnected"] = R.string.shared_file_reason_disconnected
+    m["shared_file.reason_disk_full"] = R.string.shared_file_reason_disk_full
+    m["shared_file.reason_unknown"] = R.string.shared_file_reason_unknown
+    m["shared_file.storage_received_files"] = R.string.shared_file_storage_received_files
+    m["shared_file.subtitle_cleaned"] = R.string.shared_file_subtitle_cleaned
+    m["shared_file.subtitle_offline"] = R.string.shared_file_subtitle_offline
+    m["shared_file.toast_saved_to_album"] = R.string.shared_file_toast_saved_to_album
+    m["shared_file.toast_saved_to_downloads"] = R.string.shared_file_toast_saved_to_downloads
+    m["shared_file.type_archive"] = R.string.shared_file_type_archive
+    m["shared_file.type_audio"] = R.string.shared_file_type_audio
+    m["shared_file.type_image"] = R.string.shared_file_type_image
+    m["shared_file.type_other"] = R.string.shared_file_type_other
+    m["shared_file.type_pdf"] = R.string.shared_file_type_pdf
+    m["shared_file.type_video"] = R.string.shared_file_type_video
+    m["startup.install_description"] = R.string.startup_install_description
+    m["startup.javascript_required"] = R.string.startup_javascript_required
+    m["startup.opening"] = R.string.startup_opening
+    m["startup.opening_remote_agent"] = R.string.startup_opening_remote_agent
+    m["startup.page_updated"] = R.string.startup_page_updated
+    m["startup.the_page_could_not_load_check_your_connection_and"] = R.string.startup_the_page_could_not_load_check_your_connection_and
+    m["startup.this_part_could_not_be_fetched_reload_to_continue"] = R.string.startup_this_part_could_not_be_fetched_reload_to_continue
+    m["terminal.android_closed"] = R.string.terminal_android_closed
+    m["terminal.android_font_larger"] = R.string.terminal_android_font_larger
+    m["terminal.android_font_smaller"] = R.string.terminal_android_font_smaller
+    m["terminal.android_hide_details"] = R.string.terminal_android_hide_details
+    m["terminal.android_not_running"] = R.string.terminal_android_not_running
+    m["terminal.android_paused"] = R.string.terminal_android_paused
+    m["terminal.android_reconnect_note"] = R.string.terminal_android_reconnect_note
+    m["terminal.android_selection_copy"] = R.string.terminal_android_selection_copy
+    m["terminal.android_selection_more"] = R.string.terminal_android_selection_more
+    m["terminal.android_selection_paste"] = R.string.terminal_android_selection_paste
+    m["terminal.closed"] = R.string.terminal_closed
+    m["terminal.closed_ended_note"] = R.string.terminal_closed_ended_note
+    m["terminal.closed_running_note"] = R.string.terminal_closed_running_note
+    m["terminal.confirm_close_action"] = R.string.terminal_confirm_close_action
+    m["terminal.confirm_rebuild_action"] = R.string.terminal_confirm_rebuild_action
+    m["terminal.confirm_rebuild_input_body"] = R.string.terminal_confirm_rebuild_input_body
+    m["terminal.confirm_rebuild_restart_body"] = R.string.terminal_confirm_rebuild_restart_body
+    m["terminal.confirm_rebuild_title"] = R.string.terminal_confirm_rebuild_title
+    m["terminal.connecting"] = R.string.terminal_connecting
+    m["terminal.disconnected"] = R.string.terminal_disconnected
+    m["terminal.down"] = R.string.terminal_down
+    m["terminal.earlier"] = R.string.terminal_earlier
+    m["terminal.enter"] = R.string.terminal_enter
+    m["terminal.fit"] = R.string.terminal_fit
+    m["terminal.fit_short"] = R.string.terminal_fit_short
+    m["terminal.fresh"] = R.string.terminal_fresh
+    m["terminal.fresh_live"] = R.string.terminal_fresh_live
+    m["terminal.history"] = R.string.terminal_history
 }
 
-private fun resolveUiMessage11(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "settings.unanswered_approvals_are_denied_after_this_time" -> {
-            resources.getString(R.string.settings_unanswered_approvals_are_denied_after_this_time)
-        }
-        "settings.unfinished_pairing" -> {
-            resources.getString(R.string.settings_unfinished_pairing)
-        }
-        "settings.unnamed" -> {
-            resources.getString(R.string.settings_unnamed)
-        }
-        "settings.unverified" -> {
-            resources.getString(R.string.settings_unverified)
-        }
-        "settings.up_to_date" -> {
-            resources.getString(R.string.settings_up_to_date)
-        }
-        "settings.uploaded_images_and_files" -> {
-            resources.getString(R.string.settings_uploaded_images_and_files)
-        }
-        "settings.uploading" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_uploading, value)
-        }
-        "settings.usage_and_speed" -> {
-            resources.getString(R.string.settings_usage_and_speed)
-        }
-        "settings.usage_summary_30d" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_usage_summary_30d, value)
-        }
-        "settings.usage_summary_7d" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_usage_summary_7d, value)
-        }
-        "settings.usage_summary_cached" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.settings_usage_summary_cached, value)
-        }
-        "settings.usage_summary_empty" -> {
-            resources.getString(R.string.settings_usage_summary_empty)
-        }
-        "settings.verify_and_continue_security_operation" -> {
-            resources.getString(R.string.settings_verify_and_continue_security_operation)
-        }
-        "settings.version_label" -> {
-            resources.getString(R.string.settings_version_label)
-        }
-        "settings.version_unverified_run_remote_agent_doctor_on_this_computer" -> {
-            resources.getString(R.string.settings_version_unverified_run_remote_agent_doctor_on_this_computer)
-        }
-        "settings.view_usage_in_the_local_cli" -> {
-            resources.getString(R.string.settings_view_usage_in_the_local_cli)
-        }
-        "settings.when_a_turn_ends" -> {
-            resources.getString(R.string.settings_when_a_turn_ends)
-        }
-        "settings.when_i_need_to_act" -> {
-            resources.getString(R.string.settings_when_i_need_to_act)
-        }
-        "shared_file.a11y_card" -> {
-            val kind = message.args.getValue("kind") as String
-            val name = message.args.getValue("name") as String
-            val size = message.args.getValue("size") as String
-            val state = message.args.getValue("state") as String
-            resources.getString(R.string.shared_file_a11y_card, kind, name, size, state)
-        }
-        "shared_file.a11y_downloaded_announce" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.shared_file_a11y_downloaded_announce, name)
-        }
-        "shared_file.a11y_state_available" -> {
-            resources.getString(R.string.shared_file_a11y_state_available)
-        }
-        "shared_file.a11y_state_downloaded" -> {
-            resources.getString(R.string.shared_file_a11y_state_downloaded)
-        }
-        "shared_file.a11y_state_downloading" -> {
-            resources.getString(R.string.shared_file_a11y_state_downloading)
-        }
-        "shared_file.a11y_state_paused" -> {
-            resources.getString(R.string.shared_file_a11y_state_paused)
-        }
-        "shared_file.action_cancel_download" -> {
-            resources.getString(R.string.shared_file_action_cancel_download)
-        }
-        "shared_file.action_download" -> {
-            resources.getString(R.string.shared_file_action_download)
-        }
-        "shared_file.action_open" -> {
-            resources.getString(R.string.shared_file_action_open)
-        }
-        "shared_file.action_pause" -> {
-            resources.getString(R.string.shared_file_action_pause)
-        }
-        "shared_file.action_resume" -> {
-            resources.getString(R.string.shared_file_action_resume)
-        }
-        "shared_file.action_retry" -> {
-            resources.getString(R.string.shared_file_action_retry)
-        }
-        "shared_file.action_save_to_phone" -> {
-            resources.getString(R.string.shared_file_action_save_to_phone)
-        }
-        "shared_file.eta_hours" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.shared_file_eta_hours, count, count)
-        }
-        "shared_file.eta_minutes" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.shared_file_eta_minutes, count, count)
-        }
-        "shared_file.eta_seconds" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.shared_file_eta_seconds, count, count)
-        }
-        "shared_file.menu_delete_local" -> {
-            resources.getString(R.string.shared_file_menu_delete_local)
-        }
-        "shared_file.menu_from_machine" -> {
-            val machine = message.args.getValue("machine") as String
-            resources.getString(R.string.shared_file_menu_from_machine, machine)
-        }
-        "shared_file.menu_open_with" -> {
-            resources.getString(R.string.shared_file_menu_open_with)
-        }
-        "shared_file.menu_save_to_album" -> {
-            resources.getString(R.string.shared_file_menu_save_to_album)
-        }
-        "shared_file.menu_save_to_device" -> {
-            resources.getString(R.string.shared_file_menu_save_to_device)
-        }
-        "shared_file.menu_share" -> {
-            resources.getString(R.string.shared_file_menu_share)
-        }
-        "shared_file.notification_files" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.shared_file_notification_files, count, count)
-        }
-        "shared_file.open_no_app" -> {
-            resources.getString(R.string.shared_file_open_no_app)
-        }
-        "shared_file.pdf_page_position" -> {
-            val current = message.args.getValue("current") as Int
-            val total = message.args.getValue("total") as Int
-            resources.getString(R.string.shared_file_pdf_page_position, current, total)
-        }
-        "shared_file.player_error" -> {
-            resources.getString(R.string.shared_file_player_error)
-        }
-        "shared_file.player_pause" -> {
-            resources.getString(R.string.shared_file_player_pause)
-        }
-        "shared_file.player_play" -> {
-            resources.getString(R.string.shared_file_player_play)
-        }
-        "shared_file.reason_browser_storage_full" -> {
-            resources.getString(R.string.shared_file_reason_browser_storage_full)
-        }
-        "shared_file.reason_checksum_mismatch" -> {
-            resources.getString(R.string.shared_file_reason_checksum_mismatch)
-        }
-        "shared_file.reason_disconnected" -> {
-            resources.getString(R.string.shared_file_reason_disconnected)
-        }
-        "shared_file.reason_disk_full" -> {
-            resources.getString(R.string.shared_file_reason_disk_full)
-        }
-        "shared_file.reason_unknown" -> {
-            resources.getString(R.string.shared_file_reason_unknown)
-        }
-        "shared_file.storage_received_files" -> {
-            resources.getString(R.string.shared_file_storage_received_files)
-        }
-        "shared_file.subtitle_cleaned" -> {
-            resources.getString(R.string.shared_file_subtitle_cleaned)
-        }
-        "shared_file.subtitle_downloading" -> {
-            val downloaded = message.args.getValue("downloaded") as String
-            val total = message.args.getValue("total") as String
-            resources.getString(R.string.shared_file_subtitle_downloading, downloaded, total)
-        }
-        "shared_file.subtitle_downloading_eta" -> {
-            val downloaded = message.args.getValue("downloaded") as String
-            val eta = message.args.getValue("eta") as String
-            val total = message.args.getValue("total") as String
-            resources.getString(R.string.shared_file_subtitle_downloading_eta, downloaded, eta, total)
-        }
-        "shared_file.subtitle_failed" -> {
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.shared_file_subtitle_failed, reason)
-        }
-        "shared_file.subtitle_kind_size" -> {
-            val kind = message.args.getValue("kind") as String
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.shared_file_subtitle_kind_size, kind, size)
-        }
-        "shared_file.subtitle_media_size" -> {
-            val duration = message.args.getValue("duration") as String
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.shared_file_subtitle_media_size, duration, size)
-        }
-        "shared_file.subtitle_offline" -> {
-            resources.getString(R.string.shared_file_subtitle_offline)
-        }
-        "shared_file.subtitle_paused" -> {
-            val downloaded = message.args.getValue("downloaded") as String
-            val total = message.args.getValue("total") as String
-            resources.getString(R.string.shared_file_subtitle_paused, downloaded, total)
-        }
-        "shared_file.toast_saved_to_album" -> {
-            resources.getString(R.string.shared_file_toast_saved_to_album)
-        }
-        "shared_file.toast_saved_to_downloads" -> {
-            resources.getString(R.string.shared_file_toast_saved_to_downloads)
-        }
-        "shared_file.type_archive" -> {
-            resources.getString(R.string.shared_file_type_archive)
-        }
-        "shared_file.type_audio" -> {
-            resources.getString(R.string.shared_file_type_audio)
-        }
-        "shared_file.type_image" -> {
-            resources.getString(R.string.shared_file_type_image)
-        }
-        "shared_file.type_other" -> {
-            resources.getString(R.string.shared_file_type_other)
-        }
-        "shared_file.type_pdf" -> {
-            resources.getString(R.string.shared_file_type_pdf)
-        }
-        "shared_file.type_video" -> {
-            resources.getString(R.string.shared_file_type_video)
-        }
-        "startup.install_description" -> {
-            resources.getString(R.string.startup_install_description)
-        }
-        "startup.javascript_required" -> {
-            resources.getString(R.string.startup_javascript_required)
-        }
-        "startup.opening" -> {
-            resources.getString(R.string.startup_opening)
-        }
-        "startup.opening_remote_agent" -> {
-            resources.getString(R.string.startup_opening_remote_agent)
-        }
-        "startup.page_updated" -> {
-            resources.getString(R.string.startup_page_updated)
-        }
-        "startup.the_page_could_not_load_check_your_connection_and" -> {
-            resources.getString(R.string.startup_the_page_could_not_load_check_your_connection_and)
-        }
-        "startup.this_part_could_not_be_fetched_reload_to_continue" -> {
-            resources.getString(R.string.startup_this_part_could_not_be_fetched_reload_to_continue)
-        }
-        "terminal.android_closed" -> {
-            resources.getString(R.string.terminal_android_closed)
-        }
-        "terminal.android_font_larger" -> {
-            resources.getString(R.string.terminal_android_font_larger)
-        }
-        "terminal.android_font_size" -> {
-            val size = message.args.getValue("size") as String
-            resources.getString(R.string.terminal_android_font_size, size)
-        }
-        "terminal.android_font_smaller" -> {
-            resources.getString(R.string.terminal_android_font_smaller)
-        }
-        "terminal.android_hide_details" -> {
-            resources.getString(R.string.terminal_android_hide_details)
-        }
-        "terminal.android_not_running" -> {
-            resources.getString(R.string.terminal_android_not_running)
-        }
-        "terminal.android_paused" -> {
-            resources.getString(R.string.terminal_android_paused)
-        }
-        "terminal.android_reconnect_note" -> {
-            resources.getString(R.string.terminal_android_reconnect_note)
-        }
-        "terminal.android_selection_copy" -> {
-            resources.getString(R.string.terminal_android_selection_copy)
-        }
-        "terminal.android_selection_more" -> {
-            resources.getString(R.string.terminal_android_selection_more)
-        }
-        "terminal.android_selection_paste" -> {
-            resources.getString(R.string.terminal_android_selection_paste)
-        }
-        "terminal.android_size_changed" -> {
-            val cols = message.args.getValue("cols") as Int
-            val rows = message.args.getValue("rows") as Int
-            resources.getString(R.string.terminal_android_size_changed, cols, rows)
-        }
-        "terminal.closed" -> {
-            resources.getString(R.string.terminal_closed)
-        }
-        "terminal.closed_ended_note" -> {
-            resources.getString(R.string.terminal_closed_ended_note)
-        }
-        "terminal.closed_running_note" -> {
-            resources.getString(R.string.terminal_closed_running_note)
-        }
-        "terminal.computer_dimensions" -> {
-            val cols = message.args.getValue("cols") as Int
-            val rows = message.args.getValue("rows") as Int
-            resources.getString(R.string.terminal_computer_dimensions, cols, rows)
-        }
-        "terminal.confirm_close_action" -> {
-            resources.getString(R.string.terminal_confirm_close_action)
-        }
-        "terminal.confirm_rebuild_action" -> {
-            resources.getString(R.string.terminal_confirm_rebuild_action)
-        }
-        "terminal.confirm_rebuild_input_body" -> {
-            resources.getString(R.string.terminal_confirm_rebuild_input_body)
-        }
-        "terminal.confirm_rebuild_restart_body" -> {
-            resources.getString(R.string.terminal_confirm_rebuild_restart_body)
-        }
-        "terminal.confirm_rebuild_title" -> {
-            resources.getString(R.string.terminal_confirm_rebuild_title)
-        }
-        "terminal.connecting" -> {
-            resources.getString(R.string.terminal_connecting)
-        }
-        "terminal.disconnected" -> {
-            resources.getString(R.string.terminal_disconnected)
-        }
-        "terminal.down" -> {
-            resources.getString(R.string.terminal_down)
-        }
-        "terminal.earlier" -> {
-            resources.getString(R.string.terminal_earlier)
-        }
-        "terminal.enter" -> {
-            resources.getString(R.string.terminal_enter)
-        }
-        "terminal.fit" -> {
-            resources.getString(R.string.terminal_fit)
-        }
-        "terminal.fit_short" -> {
-            resources.getString(R.string.terminal_fit_short)
-        }
-        "terminal.fitted_size" -> {
-            val cols = message.args.getValue("cols") as Int
-            val rows = message.args.getValue("rows") as Int
-            resources.getString(R.string.terminal_fitted_size, cols, rows)
-        }
-        "terminal.fresh" -> {
-            resources.getString(R.string.terminal_fresh)
-        }
-        "terminal.fresh_live" -> {
-            resources.getString(R.string.terminal_fresh_live)
-        }
-        "terminal.history" -> {
-            resources.getString(R.string.terminal_history)
-        }
-        "terminal.history_closed" -> {
-            resources.getString(R.string.terminal_history_closed)
-        }
-        "terminal.history_expired" -> {
-            resources.getString(R.string.terminal_history_expired)
-        }
-        "terminal.history_start" -> {
-            resources.getString(R.string.terminal_history_start)
-        }
-        "terminal.keyboard" -> {
-            resources.getString(R.string.terminal_keyboard)
-        }
-        "terminal.left" -> {
-            resources.getString(R.string.terminal_left)
-        }
-        "terminal.live" -> {
-            resources.getString(R.string.terminal_live)
-        }
-        "terminal.read_failed" -> {
-            resources.getString(R.string.terminal_read_failed)
-        }
-        "terminal.reading" -> {
-            resources.getString(R.string.terminal_reading)
-        }
-        "terminal.readonly" -> {
-            resources.getString(R.string.terminal_readonly)
-        }
-        "terminal.reconnect" -> {
-            resources.getString(R.string.terminal_reconnect)
-        }
-        "terminal.remote_dimensions" -> {
-            val cols = message.args.getValue("cols") as Int
-            val rows = message.args.getValue("rows") as Int
-            resources.getString(R.string.terminal_remote_dimensions, cols, rows)
-        }
-        "terminal.replay_overflow" -> {
-            resources.getString(R.string.terminal_replay_overflow)
-        }
-        "terminal.restore" -> {
-            resources.getString(R.string.terminal_restore)
-        }
-        "terminal.right" -> {
-            resources.getString(R.string.terminal_right)
-        }
-        "terminal.size_changed" -> {
-            resources.getString(R.string.terminal_size_changed)
-        }
-        "terminal.size_note" -> {
-            resources.getString(R.string.terminal_size_note)
-        }
-        "terminal.up" -> {
-            resources.getString(R.string.terminal_up)
-        }
-        "terminal.view_details" -> {
-            resources.getString(R.string.terminal_view_details)
-        }
-        "time.android_day_clock" -> {
-            val clock = message.args.getValue("clock") as String
-            val day = message.args.getValue("day") as String
-            resources.getString(R.string.time_android_day_clock, clock, day)
-        }
-        "time.calendar_date_year" -> {
-            val day = message.args.getValue("day") as Int
-            val month = message.args.getValue("month") as Int
-            val year = message.args.getValue("year") as Int
-            resources.getString(R.string.time_calendar_date_year, day, month, year)
-        }
-        "time.day_clock" -> {
-            val clock = message.args.getValue("clock") as String
-            val day = message.args.getValue("day") as String
-            resources.getString(R.string.time_day_clock, clock, day)
-        }
-        "time.duration_hours_minutes" -> {
-            val hours = message.args.getValue("hours") as Int
-            val minutes = message.args.getValue("minutes") as Int
-            resources.getString(R.string.time_duration_hours_minutes, hours, minutes)
-        }
-        "time.duration_minutes_seconds" -> {
-            val minutes = message.args.getValue("minutes") as Int
-            val seconds = message.args.getValue("seconds") as Int
-            resources.getString(R.string.time_duration_minutes_seconds, minutes, seconds)
-        }
-        "time.duration_seconds" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.time_duration_seconds, count, count)
-        }
-        "time.hours_ago" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.time_hours_ago, count, count)
-        }
-        "time.just_now" -> {
-            resources.getString(R.string.time_just_now)
-        }
-        "time.minutes_ago" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.time_minutes_ago, count, count)
-        }
-        "time.month_day" -> {
-            val day = message.args.getValue("day") as Int
-            val month = message.args.getValue("month") as Int
-            resources.getString(R.string.time_month_day, day, month)
-        }
-        "time.month_group" -> {
-            val month = message.args.getValue("month") as Int
-            resources.getString(R.string.time_month_group, month)
-        }
-        "time.today" -> {
-            resources.getString(R.string.time_today)
-        }
-        "time.tomorrow" -> {
-            resources.getString(R.string.time_tomorrow)
-        }
-        "time.used_time" -> {
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.time_used_time, time)
-        }
-        "time.weekday" -> {
-            val day = message.args.getValue("day") as String
-            val id = when (day) {
-                "fri" -> R.string.time_weekday_fri
-                "mon" -> R.string.time_weekday_mon
-                "sat" -> R.string.time_weekday_sat
-                "sun" -> R.string.time_weekday_sun
-                "thu" -> R.string.time_weekday_thu
-                "tue" -> R.string.time_weekday_tue
-                "wed" -> R.string.time_weekday_wed
-                else -> R.string.time_weekday_other
-            }
-            resources.getString(id, day)
-        }
-        "time.year_month_group" -> {
-            val month = message.args.getValue("month") as Int
-            val year = message.args.getValue("year") as Int
-            resources.getString(R.string.time_year_month_group, month, year)
-        }
-        "time.yesterday" -> {
-            resources.getString(R.string.time_yesterday)
-        }
-        "tools.android_background_label" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.tools_android_background_label, name)
-        }
-        "tools.android_collapsed" -> {
-            resources.getString(R.string.tools_android_collapsed)
-        }
-        "tools.android_edit" -> {
-            resources.getString(R.string.tools_android_edit)
-        }
-        "tools.android_processing" -> {
-            resources.getString(R.string.tools_android_processing)
-        }
-        "tools.android_sync_suffix" -> {
-            resources.getString(R.string.tools_android_sync_suffix)
-        }
-        "tools.android_unconfirmed" -> {
-            resources.getString(R.string.tools_android_unconfirmed)
-        }
-        "tools.background" -> {
-            resources.getString(R.string.tools_background)
-        }
-        "tools.background_agent" -> {
-            resources.getString(R.string.tools_background_agent)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
+    m["terminal.history_closed"] = R.string.terminal_history_closed
+    m["terminal.history_expired"] = R.string.terminal_history_expired
+    m["terminal.history_start"] = R.string.terminal_history_start
+    m["terminal.keyboard"] = R.string.terminal_keyboard
+    m["terminal.left"] = R.string.terminal_left
+    m["terminal.live"] = R.string.terminal_live
+    m["terminal.read_failed"] = R.string.terminal_read_failed
+    m["terminal.reading"] = R.string.terminal_reading
+    m["terminal.readonly"] = R.string.terminal_readonly
+    m["terminal.reconnect"] = R.string.terminal_reconnect
+    m["terminal.replay_overflow"] = R.string.terminal_replay_overflow
+    m["terminal.restore"] = R.string.terminal_restore
+    m["terminal.right"] = R.string.terminal_right
+    m["terminal.size_changed"] = R.string.terminal_size_changed
+    m["terminal.size_note"] = R.string.terminal_size_note
+    m["terminal.up"] = R.string.terminal_up
+    m["terminal.view_details"] = R.string.terminal_view_details
+    m["time.just_now"] = R.string.time_just_now
+    m["time.today"] = R.string.time_today
+    m["time.tomorrow"] = R.string.time_tomorrow
+    m["time.yesterday"] = R.string.time_yesterday
+    m["tools.android_collapsed"] = R.string.tools_android_collapsed
+    m["tools.android_edit"] = R.string.tools_android_edit
+    m["tools.android_processing"] = R.string.tools_android_processing
+    m["tools.android_sync_suffix"] = R.string.tools_android_sync_suffix
+    m["tools.android_unconfirmed"] = R.string.tools_android_unconfirmed
+    m["tools.background"] = R.string.tools_background
+    m["tools.background_agent"] = R.string.tools_background_agent
+    m["tools.background_returned"] = R.string.tools_background_returned
+    m["tools.background_terminal"] = R.string.tools_background_terminal
+    m["tools.background_timeout"] = R.string.tools_background_timeout
+    m["tools.background_turn"] = R.string.tools_background_turn
+    m["tools.command"] = R.string.tools_command
+    m["tools.tool"] = R.string.tools_tool
+    m["tools.waiting_sync"] = R.string.tools_waiting_sync
+    m["transport.card_relay"] = R.string.transport_card_relay
+    m["transport.conn_footer_unsupported_app"] = R.string.transport_conn_footer_unsupported_app
+    m["transport.conn_footer_unsupported_browser"] = R.string.transport_conn_footer_unsupported_browser
+    m["transport.detail_daemon_disabled"] = R.string.transport_detail_daemon_disabled
+    m["transport.detail_relay_only"] = R.string.transport_detail_relay_only
+    m["transport.diag_active_path"] = R.string.transport_diag_active_path
+    m["transport.diag_channel"] = R.string.transport_diag_channel
+    m["transport.diag_check_path"] = R.string.transport_diag_check_path
+    m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
+    m["transport.diag_check_retry"] = R.string.transport_diag_check_retry
+    m["transport.diag_close_background"] = R.string.transport_diag_close_background
+    m["transport.diag_close_dc_closed"] = R.string.transport_diag_close_dc_closed
+    m["transport.diag_close_disabled"] = R.string.transport_diag_close_disabled
+    m["transport.diag_close_engine"] = R.string.transport_diag_close_engine
+    m["transport.diag_close_network_changed"] = R.string.transport_diag_close_network_changed
+    m["transport.diag_close_pc_disconnected"] = R.string.transport_diag_close_pc_disconnected
+    m["transport.diag_close_pc_failed"] = R.string.transport_diag_close_pc_failed
+    m["transport.diag_close_peer_closed"] = R.string.transport_diag_close_peer_closed
+    m["transport.diag_close_timeout"] = R.string.transport_diag_close_timeout
+    m["transport.diag_connected_body"] = R.string.transport_diag_connected_body
+    m["transport.diag_connected_title"] = R.string.transport_diag_connected_title
+    m["transport.diag_copy_permission"] = R.string.transport_diag_copy_permission
+    m["transport.diag_dtls"] = R.string.transport_diag_dtls
+    m["transport.diag_explain_generic"] = R.string.transport_diag_explain_generic
+    m["transport.diag_explain_lost"] = R.string.transport_diag_explain_lost
+    m["transport.diag_explain_nat"] = R.string.transport_diag_explain_nat
+    m["transport.diag_explain_no_reply"] = R.string.transport_diag_explain_no_reply
+    m["transport.diag_explain_peer_old"] = R.string.transport_diag_explain_peer_old
+    m["transport.diag_explain_probe_blocked"] = R.string.transport_diag_explain_probe_blocked
+    m["transport.diag_family_unknown"] = R.string.transport_diag_family_unknown
+    m["transport.diag_g_checks"] = R.string.transport_diag_g_checks
+    m["transport.diag_g_local"] = R.string.transport_diag_g_local
+    m["transport.diag_g_peer"] = R.string.transport_diag_g_peer
+    m["transport.diag_g_result"] = R.string.transport_diag_g_result
+    m["transport.diag_gather"] = R.string.transport_diag_gather
+    m["transport.diag_hidden"] = R.string.transport_diag_hidden
+    m["transport.diag_ice"] = R.string.transport_diag_ice
+    m["transport.diag_ipv4"] = R.string.transport_diag_ipv4
+    m["transport.diag_ipv6"] = R.string.transport_diag_ipv6
+    m["transport.diag_no_attempt"] = R.string.transport_diag_no_attempt
+    m["transport.diag_none"] = R.string.transport_diag_none
+    m["transport.diag_not_sampled"] = R.string.transport_diag_not_sampled
+    m["transport.diag_outcome"] = R.string.transport_diag_outcome
+    m["transport.diag_path_failed"] = R.string.transport_diag_path_failed
+    m["transport.diag_path_nat"] = R.string.transport_diag_path_nat
+    m["transport.diag_path_udp_blocked"] = R.string.transport_diag_path_udp_blocked
+    m["transport.diag_peer_no_reply_desc"] = R.string.transport_diag_peer_no_reply_desc
+    m["transport.diag_peer_old_desc"] = R.string.transport_diag_peer_old_desc
+    m["transport.diag_privacy_footer"] = R.string.transport_diag_privacy_footer
+    m["transport.diag_probes"] = R.string.transport_diag_probes
+    m["transport.diag_range_cgnat"] = R.string.transport_diag_range_cgnat
+    m["transport.diag_range_global"] = R.string.transport_diag_range_global
+    m["transport.diag_range_link_local"] = R.string.transport_diag_range_link_local
+    m["transport.diag_range_loopback"] = R.string.transport_diag_range_loopback
+    m["transport.diag_range_other"] = R.string.transport_diag_range_other
+    m["transport.diag_range_private"] = R.string.transport_diag_range_private
+    m["transport.diag_range_public"] = R.string.transport_diag_range_public
+    m["transport.diag_range_ula"] = R.string.transport_diag_range_ula
+    m["transport.diag_rej_browser"] = R.string.transport_diag_rej_browser
+    m["transport.diag_rej_candidates"] = R.string.transport_diag_rej_candidates
+    m["transport.diag_rej_confirm"] = R.string.transport_diag_rej_confirm
+    m["transport.diag_rej_end"] = R.string.transport_diag_rej_end
+    m["transport.diag_rej_sdp"] = R.string.transport_diag_rej_sdp
+    m["transport.diag_rej_signal"] = R.string.transport_diag_rej_signal
+    m["transport.diag_rejected"] = R.string.transport_diag_rejected
+    m["transport.diag_report_title"] = R.string.transport_diag_report_title
+    m["transport.diag_result_cancelled"] = R.string.transport_diag_result_cancelled
+    m["transport.diag_result_lost"] = R.string.transport_diag_result_lost
+    m["transport.diag_result_no_response"] = R.string.transport_diag_result_no_response
+    m["transport.diag_result_ok"] = R.string.transport_diag_result_ok
+    m["transport.diag_result_refused"] = R.string.transport_diag_result_refused
+    m["transport.diag_result_retired"] = R.string.transport_diag_result_retired
+    m["transport.diag_result_timeout"] = R.string.transport_diag_result_timeout
+    m["transport.diag_result_trying"] = R.string.transport_diag_result_trying
+    m["transport.diag_retry_auto_desc"] = R.string.transport_diag_retry_auto_desc
+    m["transport.diag_retry_wait_desc"] = R.string.transport_diag_retry_wait_desc
+    m["transport.diag_retrying"] = R.string.transport_diag_retrying
+    m["transport.diag_rx"] = R.string.transport_diag_rx
+    m["transport.diag_section_auto"] = R.string.transport_diag_section_auto
+    m["transport.diag_sig_refused"] = R.string.transport_diag_sig_refused
+    m["transport.diag_signal"] = R.string.transport_diag_signal
+    m["transport.diag_stage"] = R.string.transport_diag_stage
+    m["transport.diag_stage_channel"] = R.string.transport_diag_stage_channel
+    m["transport.diag_stage_confirm"] = R.string.transport_diag_stage_confirm
+    m["transport.diag_stage_dtls"] = R.string.transport_diag_stage_dtls
+    m["transport.diag_stage_handshake"] = R.string.transport_diag_stage_handshake
+    m["transport.diag_stage_ice"] = R.string.transport_diag_stage_ice
+    m["transport.diag_stage_ready"] = R.string.transport_diag_stage_ready
+    m["transport.diag_stage_sdp"] = R.string.transport_diag_stage_sdp
+    m["transport.diag_state_closed"] = R.string.transport_diag_state_closed
+    m["transport.diag_state_doing"] = R.string.transport_diag_state_doing
+    m["transport.diag_state_dropped"] = R.string.transport_diag_state_dropped
+    m["transport.diag_state_failed"] = R.string.transport_diag_state_failed
+    m["transport.diag_state_none"] = R.string.transport_diag_state_none
+    m["transport.diag_state_ok"] = R.string.transport_diag_state_ok
+    m["transport.diag_status_blocked"] = R.string.transport_diag_status_blocked
+    m["transport.diag_status_checking"] = R.string.transport_diag_status_checking
+    m["transport.diag_status_connected"] = R.string.transport_diag_status_connected
+    m["transport.diag_status_dropped"] = R.string.transport_diag_status_dropped
+    m["transport.diag_status_enabled"] = R.string.transport_diag_status_enabled
+    m["transport.diag_status_no_reply"] = R.string.transport_diag_status_no_reply
+    m["transport.diag_status_not_started"] = R.string.transport_diag_status_not_started
+    m["transport.diag_status_ok"] = R.string.transport_diag_status_ok
+    m["transport.diag_status_peer_old"] = R.string.transport_diag_status_peer_old
+    m["transport.diag_status_wait_update"] = R.string.transport_diag_status_wait_update
+    m["transport.diag_stun_errors"] = R.string.transport_diag_stun_errors
+    m["transport.diag_title_generic"] = R.string.transport_diag_title_generic
+    m["transport.diag_title_lost"] = R.string.transport_diag_title_lost
+    m["transport.diag_title_no_reply"] = R.string.transport_diag_title_no_reply
+    m["transport.diag_title_probe_blocked"] = R.string.transport_diag_title_probe_blocked
+    m["transport.diag_type_host"] = R.string.transport_diag_type_host
+    m["transport.diag_type_other"] = R.string.transport_diag_type_other
+    m["transport.diag_type_prflx"] = R.string.transport_diag_type_prflx
+    m["transport.diag_type_relay"] = R.string.transport_diag_type_relay
+    m["transport.diag_type_srflx"] = R.string.transport_diag_type_srflx
 }
 
-private fun resolveUiMessage12(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "tools.background_returned" -> {
-            resources.getString(R.string.tools_background_returned)
-        }
-        "tools.background_terminal" -> {
-            resources.getString(R.string.tools_background_terminal)
-        }
-        "tools.background_timeout" -> {
-            resources.getString(R.string.tools_background_timeout)
-        }
-        "tools.background_turn" -> {
-            resources.getString(R.string.tools_background_turn)
-        }
-        "tools.command" -> {
-            resources.getString(R.string.tools_command)
-        }
-        "tools.completed_calls" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.tools_completed_calls, count, count)
-        }
-        "tools.completed_commands" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.tools_completed_commands, count, count)
-        }
-        "tools.completed_files" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.tools_completed_files, count, count)
-        }
-        "tools.elapsed" -> {
-            val duration = message.args.getValue("duration") as String
-            resources.getString(R.string.tools_elapsed, duration)
-        }
-        "tools.elapsed_sync" -> {
-            val elapsed = message.args.getValue("elapsed") as String
-            resources.getString(R.string.tools_elapsed_sync, elapsed)
-        }
-        "tools.exit_code" -> {
-            val code = message.args.getValue("code") as String
-            resources.getString(R.string.tools_exit_code, code)
-        }
-        "tools.tool" -> {
-            resources.getString(R.string.tools_tool)
-        }
-        "tools.waiting_sync" -> {
-            resources.getString(R.string.tools_waiting_sync)
-        }
-        "transport.card_relay" -> {
-            resources.getString(R.string.transport_card_relay)
-        }
-        "transport.conn_footer_unsupported_app" -> {
-            resources.getString(R.string.transport_conn_footer_unsupported_app)
-        }
-        "transport.conn_footer_unsupported_browser" -> {
-            resources.getString(R.string.transport_conn_footer_unsupported_browser)
-        }
-        "transport.detail_daemon_disabled" -> {
-            resources.getString(R.string.transport_detail_daemon_disabled)
-        }
-        "transport.detail_relay_only" -> {
-            resources.getString(R.string.transport_detail_relay_only)
-        }
-        "transport.diag_active_path" -> {
-            resources.getString(R.string.transport_diag_active_path)
-        }
-        "transport.diag_active_path_switches" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.transport_diag_active_path_switches, count, count)
-        }
-        "transport.diag_active_path_value" -> {
-            val localFamily = message.args.getValue("localFamily") as String
-            val localType = message.args.getValue("localType") as String
-            val remoteFamily = message.args.getValue("remoteFamily") as String
-            val remoteType = message.args.getValue("remoteType") as String
-            resources.getString(R.string.transport_diag_active_path_value, localFamily, localType, remoteFamily, remoteType)
-        }
-        "transport.diag_at" -> {
-            val seconds = message.args.getValue("seconds") as String
-            val state = message.args.getValue("state") as String
-            resources.getString(R.string.transport_diag_at, seconds, state)
-        }
-        "transport.diag_cand" -> {
-            val count = message.args.getValue("count") as Int
-            val kind = message.args.getValue("kind") as String
-            val scope = message.args.getValue("scope") as String
-            resources.getString(R.string.transport_diag_cand, count, kind, scope)
-        }
-        "transport.diag_channel" -> {
-            resources.getString(R.string.transport_diag_channel)
-        }
-        "transport.diag_check_path" -> {
-            resources.getString(R.string.transport_diag_check_path)
-        }
-        "transport.diag_check_peer" -> {
-            resources.getString(R.string.transport_diag_check_peer)
-        }
-        "transport.diag_check_retry" -> {
-            resources.getString(R.string.transport_diag_check_retry)
-        }
-        "transport.diag_close_background" -> {
-            resources.getString(R.string.transport_diag_close_background)
-        }
-        "transport.diag_close_dc_closed" -> {
-            resources.getString(R.string.transport_diag_close_dc_closed)
-        }
-        "transport.diag_close_disabled" -> {
-            resources.getString(R.string.transport_diag_close_disabled)
-        }
-        "transport.diag_close_engine" -> {
-            resources.getString(R.string.transport_diag_close_engine)
-        }
-        "transport.diag_close_network_changed" -> {
-            resources.getString(R.string.transport_diag_close_network_changed)
-        }
-        "transport.diag_close_pc_disconnected" -> {
-            resources.getString(R.string.transport_diag_close_pc_disconnected)
-        }
-        "transport.diag_close_pc_failed" -> {
-            resources.getString(R.string.transport_diag_close_pc_failed)
-        }
-        "transport.diag_close_peer_closed" -> {
-            resources.getString(R.string.transport_diag_close_peer_closed)
-        }
-        "transport.diag_close_probe_timeout" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_close_probe_timeout, count)
-        }
-        "transport.diag_close_timeout" -> {
-            resources.getString(R.string.transport_diag_close_timeout)
-        }
-        "transport.diag_connected_body" -> {
-            resources.getString(R.string.transport_diag_connected_body)
-        }
-        "transport.diag_connected_title" -> {
-            resources.getString(R.string.transport_diag_connected_title)
-        }
-        "transport.diag_copy_permission" -> {
-            resources.getString(R.string.transport_diag_copy_permission)
-        }
-        "transport.diag_count" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_count, count)
-        }
-        "transport.diag_dtls" -> {
-            resources.getString(R.string.transport_diag_dtls)
-        }
-        "transport.diag_explain_generic" -> {
-            resources.getString(R.string.transport_diag_explain_generic)
-        }
-        "transport.diag_explain_lost" -> {
-            resources.getString(R.string.transport_diag_explain_lost)
-        }
-        "transport.diag_explain_lost_detail" -> {
-            val summary = message.args.getValue("summary") as String
-            resources.getString(R.string.transport_diag_explain_lost_detail, summary)
-        }
-        "transport.diag_explain_nat" -> {
-            resources.getString(R.string.transport_diag_explain_nat)
-        }
-        "transport.diag_explain_no_reply" -> {
-            resources.getString(R.string.transport_diag_explain_no_reply)
-        }
-        "transport.diag_explain_peer_old" -> {
-            resources.getString(R.string.transport_diag_explain_peer_old)
-        }
-        "transport.diag_explain_probe_blocked" -> {
-            resources.getString(R.string.transport_diag_explain_probe_blocked)
-        }
-        "transport.diag_family_unknown" -> {
-            resources.getString(R.string.transport_diag_family_unknown)
-        }
-        "transport.diag_g_checks" -> {
-            resources.getString(R.string.transport_diag_g_checks)
-        }
-        "transport.diag_g_local" -> {
-            resources.getString(R.string.transport_diag_g_local)
-        }
-        "transport.diag_g_peer" -> {
-            resources.getString(R.string.transport_diag_g_peer)
-        }
-        "transport.diag_g_result" -> {
-            resources.getString(R.string.transport_diag_g_result)
-        }
-        "transport.diag_gather" -> {
-            resources.getString(R.string.transport_diag_gather)
-        }
-        "transport.diag_hidden" -> {
-            resources.getString(R.string.transport_diag_hidden)
-        }
-        "transport.diag_ice" -> {
-            resources.getString(R.string.transport_diag_ice)
-        }
-        "transport.diag_ipv4" -> {
-            resources.getString(R.string.transport_diag_ipv4)
-        }
-        "transport.diag_ipv6" -> {
-            resources.getString(R.string.transport_diag_ipv6)
-        }
-        "transport.diag_lived_dropped" -> {
-            val seconds = message.args.getValue("seconds") as String
-            resources.getString(R.string.transport_diag_lived_dropped, seconds)
-        }
-        "transport.diag_lived_dropped_cause" -> {
-            val cause = message.args.getValue("cause") as String
-            val seconds = message.args.getValue("seconds") as String
-            resources.getString(R.string.transport_diag_lived_dropped_cause, cause, seconds)
-        }
-        "transport.diag_no_attempt" -> {
-            resources.getString(R.string.transport_diag_no_attempt)
-        }
-        "transport.diag_none" -> {
-            resources.getString(R.string.transport_diag_none)
-        }
-        "transport.diag_not_sampled" -> {
-            resources.getString(R.string.transport_diag_not_sampled)
-        }
-        "transport.diag_outcome" -> {
-            resources.getString(R.string.transport_diag_outcome)
-        }
-        "transport.diag_pair" -> {
-            val local = message.args.getValue("local") as String
-            val remote = message.args.getValue("remote") as String
-            resources.getString(R.string.transport_diag_pair, local, remote)
-        }
-        "transport.diag_pair_failed" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_pair_failed, count)
-        }
-        "transport.diag_pair_ok" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_pair_ok, count)
-        }
-        "transport.diag_pair_traffic" -> {
-            val got = message.args.getValue("got") as Int
-            val sent = message.args.getValue("sent") as Int
-            resources.getString(R.string.transport_diag_pair_traffic, got, sent)
-        }
-        "transport.diag_pair_wait" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_pair_wait, count)
-        }
-        "transport.diag_path_failed" -> {
-            resources.getString(R.string.transport_diag_path_failed)
-        }
-        "transport.diag_path_nat" -> {
-            resources.getString(R.string.transport_diag_path_nat)
-        }
-        "transport.diag_path_udp_blocked" -> {
-            resources.getString(R.string.transport_diag_path_udp_blocked)
-        }
-        "transport.diag_peer_no_reply_desc" -> {
-            resources.getString(R.string.transport_diag_peer_no_reply_desc)
-        }
-        "transport.diag_peer_old_desc" -> {
-            resources.getString(R.string.transport_diag_peer_old_desc)
-        }
-        "transport.diag_privacy_footer" -> {
-            resources.getString(R.string.transport_diag_privacy_footer)
-        }
-        "transport.diag_probe_last_echo" -> {
-            val seconds = message.args.getValue("seconds") as String
-            resources.getString(R.string.transport_diag_probe_last_echo, seconds)
-        }
-        "transport.diag_probe_late" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_probe_late, count)
-        }
-        "transport.diag_probe_late_max" -> {
-            val count = message.args.getValue("count") as Int
-            val max = message.args.getValue("max") as String
-            resources.getString(R.string.transport_diag_probe_late_max, count, max)
-        }
-        "transport.diag_probe_lost" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_probe_lost, count)
-        }
-        "transport.diag_probe_ontime" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_probe_ontime, count)
-        }
-        "transport.diag_probe_ontime_max" -> {
-            val count = message.args.getValue("count") as Int
-            val max = message.args.getValue("max") as String
-            resources.getString(R.string.transport_diag_probe_ontime_max, count, max)
-        }
-        "transport.diag_probe_sent" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_probe_sent, count)
-        }
-        "transport.diag_probe_unmatched" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_probe_unmatched, count)
-        }
-        "transport.diag_probes" -> {
-            resources.getString(R.string.transport_diag_probes)
-        }
-        "transport.diag_range_cgnat" -> {
-            resources.getString(R.string.transport_diag_range_cgnat)
-        }
-        "transport.diag_range_global" -> {
-            resources.getString(R.string.transport_diag_range_global)
-        }
-        "transport.diag_range_link_local" -> {
-            resources.getString(R.string.transport_diag_range_link_local)
-        }
-        "transport.diag_range_loopback" -> {
-            resources.getString(R.string.transport_diag_range_loopback)
-        }
-        "transport.diag_range_other" -> {
-            resources.getString(R.string.transport_diag_range_other)
-        }
-        "transport.diag_range_private" -> {
-            resources.getString(R.string.transport_diag_range_private)
-        }
-        "transport.diag_range_public" -> {
-            resources.getString(R.string.transport_diag_range_public)
-        }
-        "transport.diag_range_ula" -> {
-            resources.getString(R.string.transport_diag_range_ula)
-        }
-        "transport.diag_rej_browser" -> {
-            resources.getString(R.string.transport_diag_rej_browser)
-        }
-        "transport.diag_rej_candidates" -> {
-            resources.getString(R.string.transport_diag_rej_candidates)
-        }
-        "transport.diag_rej_confirm" -> {
-            resources.getString(R.string.transport_diag_rej_confirm)
-        }
-        "transport.diag_rej_end" -> {
-            resources.getString(R.string.transport_diag_rej_end)
-        }
-        "transport.diag_rej_sdp" -> {
-            resources.getString(R.string.transport_diag_rej_sdp)
-        }
-        "transport.diag_rej_signal" -> {
-            resources.getString(R.string.transport_diag_rej_signal)
-        }
-        "transport.diag_rej_value" -> {
-            val count = message.args.getValue("count") as Int
-            val kind = message.args.getValue("kind") as String
-            val reason = message.args.getValue("reason") as String
-            resources.getString(R.string.transport_diag_rej_value, count, kind, reason)
-        }
-        "transport.diag_rejected" -> {
-            resources.getString(R.string.transport_diag_rejected)
-        }
-        "transport.diag_report_browser" -> {
-            val value = message.args.getValue("value") as String
-            resources.getString(R.string.transport_diag_report_browser, value)
-        }
-        "transport.diag_report_round" -> {
-            val age = message.args.getValue("age") as String
-            val n = message.args.getValue("n") as Int
-            resources.getString(R.string.transport_diag_report_round, age, n)
-        }
-        "transport.diag_report_title" -> {
-            resources.getString(R.string.transport_diag_report_title)
-        }
-        "transport.diag_report_verdict" -> {
-            val verdict = message.args.getValue("verdict") as String
-            resources.getString(R.string.transport_diag_report_verdict, verdict)
-        }
-        "transport.diag_result_cancelled" -> {
-            resources.getString(R.string.transport_diag_result_cancelled)
-        }
-        "transport.diag_result_lost" -> {
-            resources.getString(R.string.transport_diag_result_lost)
-        }
-        "transport.diag_result_no_response" -> {
-            resources.getString(R.string.transport_diag_result_no_response)
-        }
-        "transport.diag_result_ok" -> {
-            resources.getString(R.string.transport_diag_result_ok)
-        }
-        "transport.diag_result_refused" -> {
-            resources.getString(R.string.transport_diag_result_refused)
-        }
-        "transport.diag_result_retired" -> {
-            resources.getString(R.string.transport_diag_result_retired)
-        }
-        "transport.diag_result_timeout" -> {
-            resources.getString(R.string.transport_diag_result_timeout)
-        }
-        "transport.diag_result_trying" -> {
-            resources.getString(R.string.transport_diag_result_trying)
-        }
-        "transport.diag_retry_auto_desc" -> {
-            resources.getString(R.string.transport_diag_retry_auto_desc)
-        }
-        "transport.diag_retry_wait_desc" -> {
-            resources.getString(R.string.transport_diag_retry_wait_desc)
-        }
-        "transport.diag_retrying" -> {
-            resources.getString(R.string.transport_diag_retrying)
-        }
-        "transport.diag_round" -> {
-            val result = message.args.getValue("result") as String
-            val seconds = message.args.getValue("seconds") as String
-            resources.getString(R.string.transport_diag_round, result, seconds)
-        }
-        "transport.diag_rtt" -> {
-            val ms = message.args.getValue("ms") as Int
-            resources.getString(R.string.transport_diag_rtt, ms)
-        }
-        "transport.diag_rx" -> {
-            resources.getString(R.string.transport_diag_rx)
-        }
-        "transport.diag_rx_count" -> {
-            val count = message.args.getValue("count") as Int
-            val size = message.args.getValue("size") as String
-            resources.getQuantityString(R.plurals.transport_diag_rx_count, count, count, size)
-        }
-        "transport.diag_rx_last_before_drop" -> {
-            val seconds = message.args.getValue("seconds") as String
-            resources.getString(R.string.transport_diag_rx_last_before_drop, seconds)
-        }
-        "transport.diag_seconds" -> {
-            val seconds = message.args.getValue("seconds") as String
-            resources.getString(R.string.transport_diag_seconds, seconds)
-        }
-        "transport.diag_section_auto" -> {
-            resources.getString(R.string.transport_diag_section_auto)
-        }
-        "transport.diag_sig_limited" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_sig_limited, count)
-        }
-        "transport.diag_sig_offline" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.transport_diag_sig_offline, count)
-        }
-        "transport.diag_sig_refused" -> {
-            resources.getString(R.string.transport_diag_sig_refused)
-        }
-        "transport.diag_signal" -> {
-            resources.getString(R.string.transport_diag_signal)
-        }
-        "transport.diag_stage" -> {
-            resources.getString(R.string.transport_diag_stage)
-        }
-        "transport.diag_stage_channel" -> {
-            resources.getString(R.string.transport_diag_stage_channel)
-        }
-        "transport.diag_stage_confirm" -> {
-            resources.getString(R.string.transport_diag_stage_confirm)
-        }
-        "transport.diag_stage_dtls" -> {
-            resources.getString(R.string.transport_diag_stage_dtls)
-        }
-        "transport.diag_stage_handshake" -> {
-            resources.getString(R.string.transport_diag_stage_handshake)
-        }
-        "transport.diag_stage_ice" -> {
-            resources.getString(R.string.transport_diag_stage_ice)
-        }
-        "transport.diag_stage_ready" -> {
-            resources.getString(R.string.transport_diag_stage_ready)
-        }
-        "transport.diag_stage_sdp" -> {
-            resources.getString(R.string.transport_diag_stage_sdp)
-        }
-        "transport.diag_state_closed" -> {
-            resources.getString(R.string.transport_diag_state_closed)
-        }
-        "transport.diag_state_doing" -> {
-            resources.getString(R.string.transport_diag_state_doing)
-        }
-        "transport.diag_state_dropped" -> {
-            resources.getString(R.string.transport_diag_state_dropped)
-        }
-        "transport.diag_state_failed" -> {
-            resources.getString(R.string.transport_diag_state_failed)
-        }
-        "transport.diag_state_none" -> {
-            resources.getString(R.string.transport_diag_state_none)
-        }
-        "transport.diag_state_ok" -> {
-            resources.getString(R.string.transport_diag_state_ok)
-        }
-        "transport.diag_status_blocked" -> {
-            resources.getString(R.string.transport_diag_status_blocked)
-        }
-        "transport.diag_status_checking" -> {
-            resources.getString(R.string.transport_diag_status_checking)
-        }
-        "transport.diag_status_connected" -> {
-            resources.getString(R.string.transport_diag_status_connected)
-        }
-        "transport.diag_status_dropped" -> {
-            resources.getString(R.string.transport_diag_status_dropped)
-        }
-        "transport.diag_status_enabled" -> {
-            resources.getString(R.string.transport_diag_status_enabled)
-        }
-        "transport.diag_status_no_reply" -> {
-            resources.getString(R.string.transport_diag_status_no_reply)
-        }
-        "transport.diag_status_not_started" -> {
-            resources.getString(R.string.transport_diag_status_not_started)
-        }
-        "transport.diag_status_ok" -> {
-            resources.getString(R.string.transport_diag_status_ok)
-        }
-        "transport.diag_status_peer_old" -> {
-            resources.getString(R.string.transport_diag_status_peer_old)
-        }
-        else -> null
-    }
+private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
+    m["transport.diag_use_file"] = R.string.transport_diag_use_file
+    m["transport.diag_use_read"] = R.string.transport_diag_use_read
+    m["transport.diag_verdict_all_failed"] = R.string.transport_diag_verdict_all_failed
+    m["transport.diag_verdict_budget"] = R.string.transport_diag_verdict_budget
+    m["transport.diag_verdict_cancelled"] = R.string.transport_diag_verdict_cancelled
+    m["transport.diag_verdict_channel"] = R.string.transport_diag_verdict_channel
+    m["transport.diag_verdict_confirm"] = R.string.transport_diag_verdict_confirm
+    m["transport.diag_verdict_connected"] = R.string.transport_diag_verdict_connected
+    m["transport.diag_verdict_create_failed"] = R.string.transport_diag_verdict_create_failed
+    m["transport.diag_verdict_dtls"] = R.string.transport_diag_verdict_dtls
+    m["transport.diag_verdict_ipv6_silent"] = R.string.transport_diag_verdict_ipv6_silent
+    m["transport.diag_verdict_lost"] = R.string.transport_diag_verdict_lost
+    m["transport.diag_verdict_no_local"] = R.string.transport_diag_verdict_no_local
+    m["transport.diag_verdict_no_remote"] = R.string.transport_diag_verdict_no_remote
+    m["transport.diag_verdict_no_reply"] = R.string.transport_diag_verdict_no_reply
+    m["transport.diag_verdict_no_sdp"] = R.string.transport_diag_verdict_no_sdp
+    m["transport.diag_verdict_no_stun"] = R.string.transport_diag_verdict_no_stun
+    m["transport.diag_verdict_none"] = R.string.transport_diag_verdict_none
+    m["transport.diag_verdict_peer_refused"] = R.string.transport_diag_verdict_peer_refused
+    m["transport.diag_verdict_signal_limited"] = R.string.transport_diag_verdict_signal_limited
+    m["transport.diag_verdict_signal_offline"] = R.string.transport_diag_verdict_signal_offline
+    m["transport.diag_verdict_unknown"] = R.string.transport_diag_verdict_unknown
+    m["transport.diag_verdict_unselected"] = R.string.transport_diag_verdict_unselected
+    m["transport.direct"] = R.string.transport_direct
+    m["transport.direct_slow"] = R.string.transport_direct_slow
+    m["transport.footer"] = R.string.transport_footer
+    m["transport.popover_a11y"] = R.string.transport_popover_a11y
+    m["transport.popover_direct_body"] = R.string.transport_popover_direct_body
+    m["transport.popover_file_only"] = R.string.transport_popover_file_only
+    m["transport.popover_read_only"] = R.string.transport_popover_read_only
+    m["transport.popover_relay_body"] = R.string.transport_popover_relay_body
+    m["transport.popover_settings"] = R.string.transport_popover_settings
+    m["transport.popover_stable"] = R.string.transport_popover_stable
+    m["transport.popover_switched_relay"] = R.string.transport_popover_switched_relay
+    m["transport.reason_at_cap"] = R.string.transport_reason_at_cap
+    m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
+    m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
+    m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
+    m["transport.reason_failed"] = R.string.transport_reason_failed
+    m["transport.reason_failed_no_retry"] = R.string.transport_reason_failed_no_retry
+    m["transport.reason_lost"] = R.string.transport_reason_lost
+    m["transport.reason_lost_retry"] = R.string.transport_reason_lost_retry
+    m["transport.reason_no_response"] = R.string.transport_reason_no_response
+    m["transport.reason_no_traversal"] = R.string.transport_reason_no_traversal
+    m["transport.reason_peer_unsupported"] = R.string.transport_reason_peer_unsupported
+    m["transport.reason_security_pending"] = R.string.transport_reason_security_pending
+    m["transport.reason_starting"] = R.string.transport_reason_starting
+    m["transport.row_allow_direct"] = R.string.transport_row_allow_direct
+    m["transport.row_diag_copied"] = R.string.transport_row_diag_copied
+    m["transport.row_diag_copy_support"] = R.string.transport_row_diag_copy_support
+    m["transport.row_off"] = R.string.transport_row_off
+    m["transport.row_relay"] = R.string.transport_row_relay
+    m["transport.row_retry_direct"] = R.string.transport_row_retry_direct
+    m["transport.row_unavailable"] = R.string.transport_row_unavailable
+    m["transport.row_using_direct"] = R.string.transport_row_using_direct
+    m["transport.speed_file"] = R.string.transport_speed_file
+    m["transport.speed_read"] = R.string.transport_speed_read
+    m["transport.status_connecting"] = R.string.transport_status_connecting
+    m["transport.status_daemon_disabled"] = R.string.transport_status_daemon_disabled
+    m["transport.status_direct"] = R.string.transport_status_direct
+    m["transport.status_relay"] = R.string.transport_status_relay
+    m["transport.summary_off"] = R.string.transport_summary_off
+    m["transport.use_file"] = R.string.transport_use_file
+    m["transport.use_read"] = R.string.transport_use_read
+    m["usage.axis_24h"] = R.string.usage_axis_24h
+    m["usage.backfilling_cell"] = R.string.usage_backfilling_cell
+    m["usage.col_cache"] = R.string.usage_col_cache
+    m["usage.col_model"] = R.string.usage_col_model
+    m["usage.col_speed"] = R.string.usage_col_speed
+    m["usage.col_tokens"] = R.string.usage_col_tokens
+    m["usage.col_ttft"] = R.string.usage_col_ttft
+    m["usage.comp_cache_read"] = R.string.usage_comp_cache_read
+    m["usage.comp_cache_write"] = R.string.usage_comp_cache_write
+    m["usage.comp_output"] = R.string.usage_comp_output
+    m["usage.comp_reasoning_label"] = R.string.usage_comp_reasoning_label
+    m["usage.comp_uncached"] = R.string.usage_comp_uncached
+    m["usage.custom_end_label"] = R.string.usage_custom_end_label
+    m["usage.custom_range_limit_hint"] = R.string.usage_custom_range_limit_hint
+    m["usage.custom_start_label"] = R.string.usage_custom_start_label
+    m["usage.empty_no_records"] = R.string.usage_empty_no_records
+    m["usage.entry_last_30d"] = R.string.usage_entry_last_30d
+    m["usage.entry_last_7d"] = R.string.usage_entry_last_7d
+    m["usage.flat"] = R.string.usage_flat
+    m["usage.footer_note"] = R.string.usage_footer_note
+    m["usage.kpi_unit_tokens"] = R.string.usage_kpi_unit_tokens
+    m["usage.kpi_unit_toks"] = R.string.usage_kpi_unit_toks
+    m["usage.load_error_title"] = R.string.usage_load_error_title
+    m["usage.no_sample_a11y"] = R.string.usage_no_sample_a11y
+    m["usage.range_30d"] = R.string.usage_range_30d
+    m["usage.range_7d"] = R.string.usage_range_7d
+    m["usage.range_custom"] = R.string.usage_range_custom
+    m["usage.range_today"] = R.string.usage_range_today
+    m["usage.scope_all_empty"] = R.string.usage_scope_all_empty
+    m["usage.scope_clear_a11y"] = R.string.usage_scope_clear_a11y
+    m["usage.strip_cache_hit"] = R.string.usage_strip_cache_hit
+    m["usage.strip_speed"] = R.string.usage_strip_speed
+    m["usage.strip_ttft"] = R.string.usage_strip_ttft
+    m["usage.title"] = R.string.usage_title
+    m["usage.unsupported_title"] = R.string.usage_unsupported_title
+    m["usage.vs_yesterday"] = R.string.usage_vs_yesterday
 }
 
-private fun resolveUiMessage13(resources: android.content.res.Resources, message: UiMessage): String? {
-    return when (message.key) {
-        "transport.diag_status_wait_update" -> {
-            resources.getString(R.string.transport_diag_status_wait_update)
-        }
-        "transport.diag_stun_error" -> {
-            val code = message.args.getValue("code") as Int
-            val count = message.args.getValue("count") as Int
-            val family = message.args.getValue("family") as String
-            resources.getString(R.string.transport_diag_stun_error, code, count, family)
-        }
-        "transport.diag_stun_errors" -> {
-            resources.getString(R.string.transport_diag_stun_errors)
-        }
-        "transport.diag_title_generic" -> {
-            resources.getString(R.string.transport_diag_title_generic)
-        }
-        "transport.diag_title_lost" -> {
-            resources.getString(R.string.transport_diag_title_lost)
-        }
-        "transport.diag_title_no_reply" -> {
-            resources.getString(R.string.transport_diag_title_no_reply)
-        }
-        "transport.diag_title_probe_blocked" -> {
-            resources.getString(R.string.transport_diag_title_probe_blocked)
-        }
-        "transport.diag_type_host" -> {
-            resources.getString(R.string.transport_diag_type_host)
-        }
-        "transport.diag_type_other" -> {
-            resources.getString(R.string.transport_diag_type_other)
-        }
-        "transport.diag_type_prflx" -> {
-            resources.getString(R.string.transport_diag_type_prflx)
-        }
-        "transport.diag_type_relay" -> {
-            resources.getString(R.string.transport_diag_type_relay)
-        }
-        "transport.diag_type_srflx" -> {
-            resources.getString(R.string.transport_diag_type_srflx)
-        }
-        "transport.diag_use_file" -> {
-            resources.getString(R.string.transport_diag_use_file)
-        }
-        "transport.diag_use_read" -> {
-            resources.getString(R.string.transport_diag_use_read)
-        }
-        "transport.diag_verdict_all_failed" -> {
-            resources.getString(R.string.transport_diag_verdict_all_failed)
-        }
-        "transport.diag_verdict_budget" -> {
-            resources.getString(R.string.transport_diag_verdict_budget)
-        }
-        "transport.diag_verdict_cancelled" -> {
-            resources.getString(R.string.transport_diag_verdict_cancelled)
-        }
-        "transport.diag_verdict_channel" -> {
-            resources.getString(R.string.transport_diag_verdict_channel)
-        }
-        "transport.diag_verdict_confirm" -> {
-            resources.getString(R.string.transport_diag_verdict_confirm)
-        }
-        "transport.diag_verdict_connected" -> {
-            resources.getString(R.string.transport_diag_verdict_connected)
-        }
-        "transport.diag_verdict_create_failed" -> {
-            resources.getString(R.string.transport_diag_verdict_create_failed)
-        }
-        "transport.diag_verdict_dtls" -> {
-            resources.getString(R.string.transport_diag_verdict_dtls)
-        }
-        "transport.diag_verdict_ipv6_silent" -> {
-            resources.getString(R.string.transport_diag_verdict_ipv6_silent)
-        }
-        "transport.diag_verdict_lost" -> {
-            resources.getString(R.string.transport_diag_verdict_lost)
-        }
-        "transport.diag_verdict_no_local" -> {
-            resources.getString(R.string.transport_diag_verdict_no_local)
-        }
-        "transport.diag_verdict_no_remote" -> {
-            resources.getString(R.string.transport_diag_verdict_no_remote)
-        }
-        "transport.diag_verdict_no_reply" -> {
-            resources.getString(R.string.transport_diag_verdict_no_reply)
-        }
-        "transport.diag_verdict_no_sdp" -> {
-            resources.getString(R.string.transport_diag_verdict_no_sdp)
-        }
-        "transport.diag_verdict_no_stun" -> {
-            resources.getString(R.string.transport_diag_verdict_no_stun)
-        }
-        "transport.diag_verdict_none" -> {
-            resources.getString(R.string.transport_diag_verdict_none)
-        }
-        "transport.diag_verdict_peer_refused" -> {
-            resources.getString(R.string.transport_diag_verdict_peer_refused)
-        }
-        "transport.diag_verdict_signal_limited" -> {
-            resources.getString(R.string.transport_diag_verdict_signal_limited)
-        }
-        "transport.diag_verdict_signal_offline" -> {
-            resources.getString(R.string.transport_diag_verdict_signal_offline)
-        }
-        "transport.diag_verdict_unknown" -> {
-            resources.getString(R.string.transport_diag_verdict_unknown)
-        }
-        "transport.diag_verdict_unselected" -> {
-            resources.getString(R.string.transport_diag_verdict_unselected)
-        }
-        "transport.direct" -> {
-            resources.getString(R.string.transport_direct)
-        }
-        "transport.direct_slow" -> {
-            resources.getString(R.string.transport_direct_slow)
-        }
-        "transport.file_speed_both" -> {
-            val direct = message.args.getValue("direct") as String
-            val relay = message.args.getValue("relay") as String
-            resources.getString(R.string.transport_file_speed_both, direct, relay)
-        }
-        "transport.file_speed_direct" -> {
-            val direct = message.args.getValue("direct") as String
-            resources.getString(R.string.transport_file_speed_direct, direct)
-        }
-        "transport.file_speed_relay" -> {
-            val relay = message.args.getValue("relay") as String
-            resources.getString(R.string.transport_file_speed_relay, relay)
-        }
-        "transport.footer" -> {
-            resources.getString(R.string.transport_footer)
-        }
-        "transport.popover_a11y" -> {
-            resources.getString(R.string.transport_popover_a11y)
-        }
-        "transport.popover_direct_body" -> {
-            resources.getString(R.string.transport_popover_direct_body)
-        }
-        "transport.popover_direct_title" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.transport_popover_direct_title, name)
-        }
-        "transport.popover_direct_title_rtt" -> {
-            val ms = message.args.getValue("ms") as String
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.transport_popover_direct_title_rtt, ms, name)
-        }
-        "transport.popover_file_only" -> {
-            resources.getString(R.string.transport_popover_file_only)
-        }
-        "transport.popover_read_only" -> {
-            resources.getString(R.string.transport_popover_read_only)
-        }
-        "transport.popover_relay_body" -> {
-            resources.getString(R.string.transport_popover_relay_body)
-        }
-        "transport.popover_relay_title" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.transport_popover_relay_title, name)
-        }
-        "transport.popover_settings" -> {
-            resources.getString(R.string.transport_popover_settings)
-        }
-        "transport.popover_stable" -> {
-            resources.getString(R.string.transport_popover_stable)
-        }
-        "transport.popover_switched_relay" -> {
-            resources.getString(R.string.transport_popover_switched_relay)
-        }
-        "transport.read_latency_both" -> {
-            val direct = message.args.getValue("direct") as String
-            val relay = message.args.getValue("relay") as String
-            resources.getString(R.string.transport_read_latency_both, direct, relay)
-        }
-        "transport.read_latency_direct" -> {
-            val direct = message.args.getValue("direct") as String
-            resources.getString(R.string.transport_read_latency_direct, direct)
-        }
-        "transport.read_latency_relay" -> {
-            val relay = message.args.getValue("relay") as String
-            resources.getString(R.string.transport_read_latency_relay, relay)
-        }
-        "transport.reason_at_cap" -> {
-            resources.getString(R.string.transport_reason_at_cap)
-        }
-        "transport.reason_at_cap_detail" -> {
-            resources.getString(R.string.transport_reason_at_cap_detail)
-        }
-        "transport.reason_channel_pending" -> {
-            resources.getString(R.string.transport_reason_channel_pending)
-        }
-        "transport.reason_daemon_disabled" -> {
-            resources.getString(R.string.transport_reason_daemon_disabled)
-        }
-        "transport.reason_failed" -> {
-            resources.getString(R.string.transport_reason_failed)
-        }
-        "transport.reason_failed_no_retry" -> {
-            resources.getString(R.string.transport_reason_failed_no_retry)
-        }
-        "transport.reason_lost" -> {
-            resources.getString(R.string.transport_reason_lost)
-        }
-        "transport.reason_lost_retry" -> {
-            resources.getString(R.string.transport_reason_lost_retry)
-        }
-        "transport.reason_no_response" -> {
-            resources.getString(R.string.transport_reason_no_response)
-        }
-        "transport.reason_no_traversal" -> {
-            resources.getString(R.string.transport_reason_no_traversal)
-        }
-        "transport.reason_peer_unsupported" -> {
-            resources.getString(R.string.transport_reason_peer_unsupported)
-        }
-        "transport.reason_security_pending" -> {
-            resources.getString(R.string.transport_reason_security_pending)
-        }
-        "transport.reason_starting" -> {
-            resources.getString(R.string.transport_reason_starting)
-        }
-        "transport.row_allow_direct" -> {
-            resources.getString(R.string.transport_row_allow_direct)
-        }
-        "transport.row_diag_copied" -> {
-            resources.getString(R.string.transport_row_diag_copied)
-        }
-        "transport.row_diag_copy_support" -> {
-            resources.getString(R.string.transport_row_diag_copy_support)
-        }
-        "transport.row_off" -> {
-            resources.getString(R.string.transport_row_off)
-        }
-        "transport.row_relay" -> {
-            resources.getString(R.string.transport_row_relay)
-        }
-        "transport.row_relay_ms" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.transport_row_relay_ms, ms)
-        }
-        "transport.row_retry_direct" -> {
-            resources.getString(R.string.transport_row_retry_direct)
-        }
-        "transport.row_unavailable" -> {
-            resources.getString(R.string.transport_row_unavailable)
-        }
-        "transport.row_using_direct" -> {
-            resources.getString(R.string.transport_row_using_direct)
-        }
-        "transport.row_using_direct_ms" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.transport_row_using_direct_ms, ms)
-        }
-        "transport.rtt_ms" -> {
-            val ms = message.args.getValue("ms") as String
-            resources.getString(R.string.transport_rtt_ms, ms)
-        }
-        "transport.speed_file" -> {
-            resources.getString(R.string.transport_speed_file)
-        }
-        "transport.speed_read" -> {
-            resources.getString(R.string.transport_speed_read)
-        }
-        "transport.status_connecting" -> {
-            resources.getString(R.string.transport_status_connecting)
-        }
-        "transport.status_daemon_disabled" -> {
-            resources.getString(R.string.transport_status_daemon_disabled)
-        }
-        "transport.status_direct" -> {
-            resources.getString(R.string.transport_status_direct)
-        }
-        "transport.status_relay" -> {
-            resources.getString(R.string.transport_status_relay)
-        }
-        "transport.summary_off" -> {
-            resources.getString(R.string.transport_summary_off)
-        }
-        "transport.use_file" -> {
-            resources.getString(R.string.transport_use_file)
-        }
-        "transport.use_read" -> {
-            resources.getString(R.string.transport_use_read)
-        }
-        "usage.axis_24h" -> {
-            resources.getString(R.string.usage_axis_24h)
-        }
-        "usage.backfilling_banner" -> {
-            val scanned = message.args.getValue("scanned") as Int
-            val total = message.args.getValue("total") as Int
-            resources.getString(R.string.usage_backfilling_banner, scanned, total)
-        }
-        "usage.backfilling_cell" -> {
-            resources.getString(R.string.usage_backfilling_cell)
-        }
-        "usage.charts_a11y" -> {
-            val count = message.args.getValue("count") as Int
-            val name = message.args.getValue("name") as String
-            val total = message.args.getValue("total") as String
-            resources.getQuantityString(R.plurals.usage_charts_a11y, count, count, name, total)
-        }
-        "usage.col_cache" -> {
-            resources.getString(R.string.usage_col_cache)
-        }
-        "usage.col_model" -> {
-            resources.getString(R.string.usage_col_model)
-        }
-        "usage.col_speed" -> {
-            resources.getString(R.string.usage_col_speed)
-        }
-        "usage.col_tokens" -> {
-            resources.getString(R.string.usage_col_tokens)
-        }
-        "usage.col_ttft" -> {
-            resources.getString(R.string.usage_col_ttft)
-        }
-        "usage.comp_cache_read" -> {
-            resources.getString(R.string.usage_comp_cache_read)
-        }
-        "usage.comp_cache_write" -> {
-            resources.getString(R.string.usage_comp_cache_write)
-        }
-        "usage.comp_output" -> {
-            resources.getString(R.string.usage_comp_output)
-        }
-        "usage.comp_reasoning_label" -> {
-            resources.getString(R.string.usage_comp_reasoning_label)
-        }
-        "usage.comp_uncached" -> {
-            resources.getString(R.string.usage_comp_uncached)
-        }
-        "usage.custom_end_label" -> {
-            resources.getString(R.string.usage_custom_end_label)
-        }
-        "usage.custom_range_cross_year" -> {
-            val endDay = message.args.getValue("endDay") as Int
-            val endMonth = message.args.getValue("endMonth") as Int
-            val endYear = message.args.getValue("endYear") as Int
-            val startDay = message.args.getValue("startDay") as Int
-            val startMonth = message.args.getValue("startMonth") as Int
-            val startYear = message.args.getValue("startYear") as Int
-            resources.getString(R.string.usage_custom_range_cross_year, endDay, endMonth, endYear, startDay, startMonth, startYear)
-        }
-        "usage.custom_range_limit_hint" -> {
-            resources.getString(R.string.usage_custom_range_limit_hint)
-        }
-        "usage.custom_range_same_year" -> {
-            val endDay = message.args.getValue("endDay") as Int
-            val endMonth = message.args.getValue("endMonth") as Int
-            val startDay = message.args.getValue("startDay") as Int
-            val startMonth = message.args.getValue("startMonth") as Int
-            val year = message.args.getValue("year") as Int
-            resources.getString(R.string.usage_custom_range_same_year, endDay, endMonth, startDay, startMonth, year)
-        }
-        "usage.custom_range_single_day" -> {
-            val day = message.args.getValue("day") as Int
-            val month = message.args.getValue("month") as Int
-            val year = message.args.getValue("year") as Int
-            resources.getString(R.string.usage_custom_range_single_day, day, month, year)
-        }
-        "usage.custom_start_label" -> {
-            resources.getString(R.string.usage_custom_start_label)
-        }
-        "usage.empty_no_records" -> {
-            resources.getString(R.string.usage_empty_no_records)
-        }
-        "usage.entry_cache_pct" -> {
-            val pct = message.args.getValue("pct") as String
-            resources.getString(R.string.usage_entry_cache_pct, pct)
-        }
-        "usage.entry_few_samples" -> {
-            val count = message.args.getValue("count") as Int
-            val detail = message.args.getValue("detail") as String
-            resources.getString(R.string.usage_entry_few_samples, count, detail)
-        }
-        "usage.entry_last_30d" -> {
-            resources.getString(R.string.usage_entry_last_30d)
-        }
-        "usage.entry_last_7d" -> {
-            resources.getString(R.string.usage_entry_last_7d)
-        }
-        "usage.entry_no_speed" -> {
-            val detail = message.args.getValue("detail") as String
-            resources.getString(R.string.usage_entry_no_speed, detail)
-        }
-        "usage.entry_reqs" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getString(R.string.usage_entry_reqs, count)
-        }
-        "usage.flat" -> {
-            resources.getString(R.string.usage_flat)
-        }
-        "usage.footer_note" -> {
-            resources.getString(R.string.usage_footer_note)
-        }
-        "usage.hero_reqs" -> {
-            val count = message.args.getValue("count") as Int
-            val formatted = message.args.getValue("formatted") as String
-            resources.getQuantityString(R.plurals.usage_hero_reqs, count, count, formatted)
-        }
-        "usage.hero_share" -> {
-            val pct = message.args.getValue("pct") as String
-            resources.getString(R.string.usage_hero_share, pct)
-        }
-        "usage.kpi_unit_tokens" -> {
-            resources.getString(R.string.usage_kpi_unit_tokens)
-        }
-        "usage.kpi_unit_toks" -> {
-            resources.getString(R.string.usage_kpi_unit_toks)
-        }
-        "usage.load_error_title" -> {
-            resources.getString(R.string.usage_load_error_title)
-        }
-        "usage.mixed_unavailable_footnote" -> {
-            val agents = message.args.getValue("agents") as String
-            resources.getString(R.string.usage_mixed_unavailable_footnote, agents)
-        }
-        "usage.no_sample_a11y" -> {
-            resources.getString(R.string.usage_no_sample_a11y)
-        }
-        "usage.offline_banner" -> {
-            val name = message.args.getValue("name") as String
-            val time = message.args.getValue("time") as String
-            resources.getString(R.string.usage_offline_banner, name, time)
-        }
-        "usage.offline_empty_body" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.usage_offline_empty_body, name)
-        }
-        "usage.offline_empty_title" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.usage_offline_empty_title, name)
-        }
-        "usage.only_unavailable_body" -> {
-            val agents = message.args.getValue("agents") as String
-            resources.getString(R.string.usage_only_unavailable_body, agents)
-        }
-        "usage.only_unavailable_title" -> {
-            val agents = message.args.getValue("agents") as String
-            resources.getString(R.string.usage_only_unavailable_title, agents)
-        }
-        "usage.range_30d" -> {
-            resources.getString(R.string.usage_range_30d)
-        }
-        "usage.range_7d" -> {
-            resources.getString(R.string.usage_range_7d)
-        }
-        "usage.range_custom" -> {
-            resources.getString(R.string.usage_range_custom)
-        }
-        "usage.range_today" -> {
-            resources.getString(R.string.usage_range_today)
-        }
-        "usage.scope_all_empty" -> {
-            resources.getString(R.string.usage_scope_all_empty)
-        }
-        "usage.scope_all_models" -> {
-            val count = message.args.getValue("count") as Int
-            resources.getQuantityString(R.plurals.usage_scope_all_models, count, count)
-        }
-        "usage.scope_clear_a11y" -> {
-            resources.getString(R.string.usage_scope_clear_a11y)
-        }
-        "usage.scrub_day" -> {
-            val day = message.args.getValue("day") as Int
-            val month = message.args.getValue("month") as Int
-            resources.getString(R.string.usage_scrub_day, day, month)
-        }
-        "usage.scrub_day_hour_range" -> {
-            val day = message.args.getValue("day") as Int
-            val end = message.args.getValue("end") as Int
-            val month = message.args.getValue("month") as Int
-            val start = message.args.getValue("start") as Int
-            resources.getString(R.string.usage_scrub_day_hour_range, day, end, month, start)
-        }
-        "usage.scrub_hour_range" -> {
-            val end = message.args.getValue("end") as Int
-            val start = message.args.getValue("start") as Int
-            resources.getString(R.string.usage_scrub_hour_range, end, start)
-        }
-        "usage.strip_cache_hit" -> {
-            resources.getString(R.string.usage_strip_cache_hit)
-        }
-        "usage.strip_speed" -> {
-            resources.getString(R.string.usage_strip_speed)
-        }
-        "usage.strip_ttft" -> {
-            resources.getString(R.string.usage_strip_ttft)
-        }
-        "usage.subtitle_offline" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.usage_subtitle_offline, name)
-        }
-        "usage.title" -> {
-            resources.getString(R.string.usage_title)
-        }
-        "usage.unsupported_body" -> {
-            val name = message.args.getValue("name") as String
-            resources.getString(R.string.usage_unsupported_body, name)
-        }
-        "usage.unsupported_title" -> {
-            resources.getString(R.string.usage_unsupported_title)
-        }
-        "usage.vs_prev_days" -> {
-            val days = message.args.getValue("days") as Int
-            resources.getQuantityString(R.plurals.usage_vs_prev_days, days, days)
-        }
-        "usage.vs_yesterday" -> {
-            resources.getString(R.string.usage_vs_yesterday)
-        }
-        else -> null
-    }
+private fun registerFormattedUiMessages0(m: HashMap<String, UiMessageSpec>) {
+    m["approval.always_directory"] = UiMessageSpec(R.string.approval_always_directory, arrayOf("path"))
+    m["approval.always_prefix"] = UiMessageSpec(R.string.approval_always_prefix, arrayOf("command"))
+    m["approval.android_reply_expired"] = UiMessageSpec(R.string.approval_android_reply_expired, arrayOf("decision"))
+    m["approval.delivery_failed"] = UiMessageSpec(R.string.approval_delivery_failed, arrayOf("reason"))
+    m["approval.seconds_left"] = UiMessageSpec(R.plurals.approval_seconds_left, arrayOf("count"), pluralParam = "count")
+    m["approval.timeout_note"] = UiMessageSpec(R.string.approval_timeout_note, arrayOf("remaining"))
+    m["attachment.computer_offline"] = UiMessageSpec(R.string.attachment_computer_offline, arrayOf("name"))
+    m["attachment.computer_offline_files"] = UiMessageSpec(R.string.attachment_computer_offline_files, arrayOf("name"))
+    m["attachment.computer_unread"] = UiMessageSpec(R.string.attachment_computer_unread, arrayOf("name"))
+    m["attachment.computer_unread_files"] = UiMessageSpec(R.string.attachment_computer_unread_files, arrayOf("name"))
+    m["attachment.failure"] = UiMessageSpec(R.string.attachment_failure, arrayOf("reason"))
+    m["attachment.images_limit"] = UiMessageSpec(R.plurals.attachment_images_limit, arrayOf("count", "limit"), pluralParam = "count")
+    m["attachment.max_files"] = UiMessageSpec(R.plurals.attachment_max_files, arrayOf("count"), pluralParam = "count")
+    m["attachment.max_images"] = UiMessageSpec(R.plurals.attachment_max_images, arrayOf("count"), pluralParam = "count")
+    m["attachment.named_size_limit"] = UiMessageSpec(R.string.attachment_named_size_limit, arrayOf("limit", "name"))
+    m["attachment.path_spaces"] = UiMessageSpec(R.string.attachment_path_spaces, arrayOf("name"))
+    m["attachment.remove_file"] = UiMessageSpec(R.string.attachment_remove_file, arrayOf("name"))
+    m["attachment.remove_video"] = UiMessageSpec(R.string.attachment_remove_video, arrayOf("name"))
+    m["attachment.size_limit"] = UiMessageSpec(R.string.attachment_size_limit, arrayOf("limit"))
+    m["attachment.upload_progress"] = UiMessageSpec(R.string.attachment_upload_progress, arrayOf("percent"))
+    m["common.save_failed"] = UiMessageSpec(R.string.common_save_failed, arrayOf("reason"))
+    m["common.sentence_join"] = UiMessageSpec(R.string.common_sentence_join, arrayOf("first", "second"))
+    m["composer.images_unrecognized"] = UiMessageSpec(R.string.composer_images_unrecognized, arrayOf("agent"))
+    m["composer.send_failure"] = UiMessageSpec(R.string.composer_send_failure, arrayOf("reason"))
+    m["composer.shortcut"] = UiMessageSpec(R.string.composer_shortcut, arrayOf("keys"))
+    m["connection.android_disconnected_at"] = UiMessageSpec(R.string.connection_android_disconnected_at, arrayOf("time"))
+    m["connection.android_reason"] = UiMessageSpec(R.string.connection_android_reason, arrayOf("reason"))
+    m["connection.android_server"] = UiMessageSpec(R.string.connection_android_server, arrayOf("name"))
+    m["connection.last_failure"] = UiMessageSpec(R.string.connection_last_failure, arrayOf("value"))
+    m["connection.latency_a11y"] = UiMessageSpec(R.string.connection_latency_a11y, arrayOf("details", "name"))
+    m["connection.latency_a11y_segment"] = UiMessageSpec(R.string.connection_latency_a11y_segment, arrayOf("label", "value"))
+    m["connection.latency_a11y_segment_slow"] = UiMessageSpec(R.string.connection_latency_a11y_segment_slow, arrayOf("label", "value"))
+    m["connection.latency_a11y_total"] = UiMessageSpec(R.string.connection_latency_a11y_total, arrayOf("ms"))
+    m["connection.latency_a11y_total_slow"] = UiMessageSpec(R.string.connection_latency_a11y_total_slow, arrayOf("ms"))
+    m["connection.latency_mostly_queued"] = UiMessageSpec(R.string.connection_latency_mostly_queued, arrayOf("ms"))
+    m["connection.latency_mostly_running"] = UiMessageSpec(R.string.connection_latency_mostly_running, arrayOf("ms"))
+    m["connection.latency_ms"] = UiMessageSpec(R.string.connection_latency_ms, arrayOf("ms"))
+    m["connection.latency_ms_slow"] = UiMessageSpec(R.string.connection_latency_ms_slow, arrayOf("ms"))
+    m["connection.latency_over_seconds"] = UiMessageSpec(R.string.connection_latency_over_seconds, arrayOf("seconds"))
+    m["connection.latency_runs_range"] = UiMessageSpec(R.plurals.connection_latency_runs_range, arrayOf("count", "max", "min"), pluralParam = "count")
+    m["connection.live_push_is_not_connected_session_changes_may_be"] = UiMessageSpec(R.string.connection_live_push_is_not_connected_session_changes_may_be, arrayOf("value"))
+    m["connection.sec_elapsed"] = UiMessageSpec(R.plurals.connection_sec_elapsed, arrayOf("count", "detail", "previousFailure", "value"), pluralParam = "count")
+    m["connection.server_details"] = UiMessageSpec(R.string.connection_server_details, arrayOf("reason"))
+    m["connection.server_failed"] = UiMessageSpec(R.string.connection_server_failed, arrayOf("reason"))
+    m["dock.agent_waiting"] = UiMessageSpec(R.string.dock_agent_waiting, arrayOf("agent"))
+    m["dock.android_answer_expired"] = UiMessageSpec(R.string.dock_android_answer_expired, arrayOf("answer"))
+    m["dock.android_answer_unknown"] = UiMessageSpec(R.string.dock_android_answer_unknown, arrayOf("answer"))
+    m["dock.android_plan_expired"] = UiMessageSpec(R.string.dock_android_plan_expired, arrayOf("choice"))
+    m["dock.android_plan_unknown"] = UiMessageSpec(R.string.dock_android_plan_unknown, arrayOf("choice"))
+    m["dock.android_question_changed"] = UiMessageSpec(R.string.dock_android_question_changed, arrayOf("reason"))
+    m["dock.answered"] = UiMessageSpec(R.string.dock_answered, arrayOf("answers"))
+    m["dock.more"] = UiMessageSpec(R.plurals.dock_more, arrayOf("count"), pluralParam = "count")
+    m["dock.option_number"] = UiMessageSpec(R.string.dock_option_number, arrayOf("num"))
+    m["dock.plan_title"] = UiMessageSpec(R.string.dock_plan_title, arrayOf("title"))
+    m["dock.question_progress"] = UiMessageSpec(R.plurals.dock_question_progress, arrayOf("count", "index"), pluralParam = "count")
+    m["dock.selected"] = UiMessageSpec(R.plurals.dock_selected, arrayOf("count"), pluralParam = "count")
+    m["dock.submit_failed"] = UiMessageSpec(R.string.dock_submit_failed, arrayOf("reason"))
+    m["dock.submit_selected"] = UiMessageSpec(R.plurals.dock_submit_selected, arrayOf("count"), pluralParam = "count")
+    m["errors.android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or"] = UiMessageSpec(R.string.errors_android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or, arrayOf("value1"))
+    m["errors.android_secure_connection_failed"] = UiMessageSpec(R.string.errors_android_secure_connection_failed, arrayOf("reason"))
+    m["errors.remote_agent_on_is_out_of_date_update_it"] = UiMessageSpec(R.string.errors_remote_agent_on_is_out_of_date_update_it, arrayOf("value"))
+    m["errors.server_returned"] = UiMessageSpec(R.string.errors_server_returned, arrayOf("value"))
+    m["errors.setup_request_preserved"] = UiMessageSpec(R.string.errors_setup_request_preserved, arrayOf("reason"))
+    m["errors.terminal_connection_dropped_reason"] = UiMessageSpec(R.string.errors_terminal_connection_dropped_reason, arrayOf("reason"))
+    m["home.add_via_manager"] = UiMessageSpec(R.string.home_add_via_manager, arrayOf("name"))
+    m["home.android_schedules_pending"] = UiMessageSpec(R.plurals.home_android_schedules_pending, arrayOf("count"), pluralParam = "count")
+    m["home.android_sessions_pending"] = UiMessageSpec(R.plurals.home_android_sessions_pending, arrayOf("count"), pluralParam = "count")
+    m["home.connection_label"] = UiMessageSpec(R.string.home_connection_label, arrayOf("state"))
+    m["home.earlier_failed_retry"] = UiMessageSpec(R.string.home_earlier_failed_retry, arrayOf("reason"))
+    m["home.idle_count"] = UiMessageSpec(R.plurals.home_idle_count, arrayOf("count"), pluralParam = "count")
+    m["home.ios_approval_remaining"] = UiMessageSpec(R.plurals.home_ios_approval_remaining, arrayOf("count"), pluralParam = "count")
+    m["home.list_failed"] = UiMessageSpec(R.string.home_list_failed, arrayOf("reason"))
+    m["home.list_failed_retry"] = UiMessageSpec(R.string.home_list_failed_retry, arrayOf("reason"))
+    m["home.matches"] = UiMessageSpec(R.plurals.home_matches, arrayOf("count", "query"), pluralParam = "count")
+    m["home.matches_loading"] = UiMessageSpec(R.plurals.home_matches_loading, arrayOf("count", "query"), pluralParam = "count")
+    m["home.more_live"] = UiMessageSpec(R.plurals.home_more_live, arrayOf("count"), pluralParam = "count")
+    m["home.more_waiting"] = UiMessageSpec(R.plurals.home_more_waiting, arrayOf("count"), pluralParam = "count")
+    m["home.no_machines_setup"] = UiMessageSpec(R.string.home_no_machines_setup, arrayOf("command"))
+    m["home.no_matches"] = UiMessageSpec(R.string.home_no_matches, arrayOf("query"))
+    m["home.no_online_computer"] = UiMessageSpec(R.string.home_no_online_computer, arrayOf("command"))
+    m["home.online_start"] = UiMessageSpec(R.string.home_online_start, arrayOf("name"))
+    m["home.other_idle"] = UiMessageSpec(R.plurals.home_other_idle, arrayOf("count"), pluralParam = "count")
+    m["home.pending_label"] = UiMessageSpec(R.plurals.home_pending_label, arrayOf("count"), pluralParam = "count")
+    m["home.question_answered_line"] = UiMessageSpec(R.string.home_question_answered_line, arrayOf("answer"))
+    m["home.question_send_failed"] = UiMessageSpec(R.string.home_question_send_failed, arrayOf("reason"))
+    m["home.running_and_idle"] = UiMessageSpec(R.plurals.home_running_and_idle, arrayOf("count", "idle"), pluralParam = "count")
+    m["home.running_count"] = UiMessageSpec(R.plurals.home_running_count, arrayOf("count"), pluralParam = "count")
+    m["home.scheduled_frequency"] = UiMessageSpec(R.string.home_scheduled_frequency, arrayOf("frequency"))
+    m["home.scope_label"] = UiMessageSpec(R.string.home_scope_label, arrayOf("name"))
+    m["home.total"] = UiMessageSpec(R.plurals.home_total, arrayOf("count"), pluralParam = "count")
+    m["home.total_load_earlier"] = UiMessageSpec(R.plurals.home_total_load_earlier, arrayOf("count"), pluralParam = "count")
+    m["home.waiting_count"] = UiMessageSpec(R.plurals.home_waiting_count, arrayOf("count"), pluralParam = "count")
+    m["image.android_download_retry"] = UiMessageSpec(R.string.image_android_download_retry, arrayOf("reason"))
+    m["image.android_generated_size"] = UiMessageSpec(R.string.image_android_generated_size, arrayOf("size"))
+    m["image.android_verify_failed"] = UiMessageSpec(R.string.image_android_verify_failed, arrayOf("reason"))
+    m["image.attach_failed"] = UiMessageSpec(R.plurals.image_attach_failed, arrayOf("count"), pluralParam = "count")
+    m["image.copy_failed"] = UiMessageSpec(R.string.image_copy_failed, arrayOf("reason"))
+    m["image.count"] = UiMessageSpec(R.plurals.image_count, arrayOf("count"), pluralParam = "count")
+    m["image.generated_by"] = UiMessageSpec(R.string.image_generated_by, arrayOf("agent"))
+    m["image.more"] = UiMessageSpec(R.plurals.image_more, arrayOf("count"), pluralParam = "count")
+    m["image.named"] = UiMessageSpec(R.string.image_named, arrayOf("name"))
+    m["image.numbered"] = UiMessageSpec(R.string.image_numbered, arrayOf("index"))
+    m["image.placeholder"] = UiMessageSpec(R.string.image_placeholder, arrayOf("index"))
+    m["image.position"] = UiMessageSpec(R.plurals.image_position, arrayOf("count", "index"), pluralParam = "count")
+    m["image.position_state"] = UiMessageSpec(R.plurals.image_position_state, arrayOf("count", "index", "state"), pluralParam = "count")
+    m["image.remove_index"] = UiMessageSpec(R.string.image_remove_index, arrayOf("index"))
+    m["image.share_failed"] = UiMessageSpec(R.string.image_share_failed, arrayOf("reason"))
+    m["image.tool_source"] = UiMessageSpec(R.string.image_tool_source, arrayOf("agent"))
+    m["image.total_size"] = UiMessageSpec(R.string.image_total_size, arrayOf("size"))
+    m["list_state.agent_asking"] = UiMessageSpec(R.string.list_state_agent_asking, arrayOf("agent"))
+    m["list_state.request_command"] = UiMessageSpec(R.string.list_state_request_command, arrayOf("command"))
+    m["list_state.request_permission"] = UiMessageSpec(R.string.list_state_request_permission, arrayOf("tool"))
+    m["machine_status.a11y_chart"] = UiMessageSpec(R.string.machine_status_a11y_chart, arrayOf("max", "now"))
+    m["machine_status.a11y_cpu_card"] = UiMessageSpec(R.string.machine_status_a11y_cpu_card, arrayOf("value"))
+    m["machine_status.a11y_disk_card"] = UiMessageSpec(R.string.machine_status_a11y_disk_card, arrayOf("size", "state"))
+    m["machine_status.a11y_memory_card"] = UiMessageSpec(R.string.machine_status_a11y_memory_card, arrayOf("pressure", "used"))
+    m["machine_status.a11y_memory_card_plain"] = UiMessageSpec(R.string.machine_status_a11y_memory_card_plain, arrayOf("used"))
+    m["machine_status.a11y_ring"] = UiMessageSpec(R.string.machine_status_a11y_ring, arrayOf("name", "value"))
+    m["machine_status.a11y_scrub_value"] = UiMessageSpec(R.string.machine_status_a11y_scrub_value, arrayOf("age", "value"))
+    m["machine_status.battery"] = UiMessageSpec(R.string.machine_status_battery, arrayOf("percent"))
+    m["machine_status.battery_charging"] = UiMessageSpec(R.string.machine_status_battery_charging, arrayOf("percent"))
+    m["machine_status.cores"] = UiMessageSpec(R.plurals.machine_status_cores, arrayOf("count"), pluralParam = "count")
+    m["machine_status.disk_agent_share"] = UiMessageSpec(R.string.machine_status_disk_agent_share, arrayOf("size"))
+    m["machine_status.disk_total"] = UiMessageSpec(R.string.machine_status_disk_total, arrayOf("size"))
+    m["machine_status.duration_days_hours"] = UiMessageSpec(R.string.machine_status_duration_days_hours, arrayOf("days", "hours"))
+    m["machine_status.duration_minutes"] = UiMessageSpec(R.plurals.machine_status_duration_minutes, arrayOf("count"), pluralParam = "count")
+    m["machine_status.home_critical_detail"] = UiMessageSpec(R.string.machine_status_home_critical_detail, arrayOf("computer", "size"))
+    m["machine_status.home_warning_detail"] = UiMessageSpec(R.string.machine_status_home_warning_detail, arrayOf("computer", "size"))
+    m["machine_status.load"] = UiMessageSpec(R.string.machine_status_load, arrayOf("load"))
+    m["machine_status.model_usage_mixed_unavailable"] = UiMessageSpec(R.string.machine_status_model_usage_mixed_unavailable, arrayOf("agents"))
+    m["machine_status.notify_critical"] = UiMessageSpec(R.string.machine_status_notify_critical, arrayOf("computer", "size"))
+    m["machine_status.notify_warning"] = UiMessageSpec(R.string.machine_status_notify_warning, arrayOf("computer", "size"))
+    m["machine_status.seconds_ago"] = UiMessageSpec(R.plurals.machine_status_seconds_ago, arrayOf("count"), pluralParam = "count")
+    m["machine_status.size_gb"] = UiMessageSpec(R.string.machine_status_size_gb, arrayOf("size"))
+    m["machine_status.size_mb"] = UiMessageSpec(R.string.machine_status_size_mb, arrayOf("size"))
+    m["machine_status.stale_minutes"] = UiMessageSpec(R.plurals.machine_status_stale_minutes, arrayOf("count"), pluralParam = "count")
+    m["machine_status.stale_seconds"] = UiMessageSpec(R.plurals.machine_status_stale_seconds, arrayOf("count"), pluralParam = "count")
+    m["machine_status.swap"] = UiMessageSpec(R.string.machine_status_swap, arrayOf("size"))
+    m["machine_status.total"] = UiMessageSpec(R.string.machine_status_total, arrayOf("size"))
+    m["machine_status.total_swap"] = UiMessageSpec(R.string.machine_status_total_swap, arrayOf("size", "swap"))
+    m["machine_status.uptime"] = UiMessageSpec(R.string.machine_status_uptime, arrayOf("duration"))
+    m["markdown.ios_hidden_lines"] = UiMessageSpec(R.plurals.markdown_ios_hidden_lines, arrayOf("count"), pluralParam = "count")
+    m["markdown.line_count"] = UiMessageSpec(R.plurals.markdown_line_count, arrayOf("count"), pluralParam = "count")
+    m["models.android_reading_machine"] = UiMessageSpec(R.string.models_android_reading_machine, arrayOf("name"))
+    m["models.default_named"] = UiMessageSpec(R.string.models_default_named, arrayOf("model"))
+    m["models.fixed_effort"] = UiMessageSpec(R.string.models_fixed_effort, arrayOf("effort"))
+    m["models.load_failed_reason"] = UiMessageSpec(R.string.models_load_failed_reason, arrayOf("agent", "reason"))
+    m["models.reading_machine"] = UiMessageSpec(R.string.models_reading_machine, arrayOf("name"))
+    m["models.summary_effort_label"] = UiMessageSpec(R.string.models_summary_effort_label, arrayOf("effort", "model"))
+    m["models.summary_label"] = UiMessageSpec(R.string.models_summary_label, arrayOf("model"))
+}
+
+private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
+    m["modes.agent_own"] = UiMessageSpec(R.string.modes_agent_own, arrayOf("agent"))
+    m["modes.android_permission_notice"] = UiMessageSpec(R.string.modes_android_permission_notice, arrayOf("mode"))
+    m["modes.auto_desc"] = UiMessageSpec(R.string.modes_auto_desc, arrayOf("agent"))
+    m["modes.current_terminal"] = UiMessageSpec(R.string.modes_current_terminal, arrayOf("mode"))
+    m["modes.default_agent"] = UiMessageSpec(R.string.modes_default_agent, arrayOf("agent"))
+    m["modes.default_named"] = UiMessageSpec(R.string.modes_default_named, arrayOf("mode"))
+    m["modes.default_varies"] = UiMessageSpec(R.string.modes_default_varies, arrayOf("mode"))
+    m["modes.switch_failed"] = UiMessageSpec(R.string.modes_switch_failed, arrayOf("reason"))
+    m["new_session.account_no_auto"] = UiMessageSpec(R.string.new_session_account_no_auto, arrayOf("name"))
+    m["new_session.attachments_moved"] = UiMessageSpec(R.string.new_session_attachments_moved, arrayOf("name"))
+    m["new_session.cli_disabled_fallback"] = UiMessageSpec(R.string.new_session_cli_disabled_fallback, arrayOf("agent", "missing", "name"))
+    m["new_session.cli_fallback"] = UiMessageSpec(R.string.new_session_cli_fallback, arrayOf("agent", "missing", "name"))
+    m["new_session.cli_label"] = UiMessageSpec(R.string.new_session_cli_label, arrayOf("agent"))
+    m["new_session.expired_start_prompt"] = UiMessageSpec(R.string.new_session_expired_start_prompt, arrayOf("prompt"))
+    m["new_session.location"] = UiMessageSpec(R.string.new_session_location, arrayOf("project"))
+    m["new_session.location_cli"] = UiMessageSpec(R.string.new_session_location_cli, arrayOf("cli", "project"))
+    m["new_session.location_machine"] = UiMessageSpec(R.string.new_session_location_machine, arrayOf("machine", "project"))
+    m["new_session.location_machine_cli"] = UiMessageSpec(R.string.new_session_location_machine_cli, arrayOf("cli", "machine", "project"))
+    m["new_session.machine_label"] = UiMessageSpec(R.string.new_session_machine_label, arrayOf("name"))
+    m["new_session.machine_offline"] = UiMessageSpec(R.string.new_session_machine_offline, arrayOf("name"))
+    m["new_session.model_no_auto"] = UiMessageSpec(R.string.new_session_model_no_auto, arrayOf("name"))
+    m["new_session.offline_draft"] = UiMessageSpec(R.string.new_session_offline_draft, arrayOf("name"))
+    m["new_session.offline_no_start_named"] = UiMessageSpec(R.string.new_session_offline_no_start_named, arrayOf("name"))
+    m["new_session.offline_with_draft"] = UiMessageSpec(R.string.new_session_offline_with_draft, arrayOf("name"))
+    m["new_session.others_offline"] = UiMessageSpec(R.string.new_session_others_offline, arrayOf("name"))
+    m["new_session.project_label"] = UiMessageSpec(R.string.new_session_project_label, arrayOf("name"))
+    m["new_session.project_session_label"] = UiMessageSpec(R.string.new_session_project_session_label, arrayOf("name"))
+    m["new_session.reading_cli"] = UiMessageSpec(R.string.new_session_reading_cli, arrayOf("agent"))
+    m["new_session.start_failed"] = UiMessageSpec(R.string.new_session_start_failed, arrayOf("reason"))
+    m["new_session.start_shortcut"] = UiMessageSpec(R.string.new_session_start_shortcut, arrayOf("keys"))
+    m["new_session.start_unknown"] = UiMessageSpec(R.string.new_session_start_unknown, arrayOf("reason"))
+    m["new_session.starting_on"] = UiMessageSpec(R.string.new_session_starting_on, arrayOf("name"))
+    m["new_session.use_machine"] = UiMessageSpec(R.string.new_session_use_machine, arrayOf("name"))
+    m["notifications.android_still_submitting_value1"] = UiMessageSpec(R.string.notifications_android_still_submitting_value1, arrayOf("value1"))
+    m["projects.android_save_failed"] = UiMessageSpec(R.string.projects_android_save_failed, arrayOf("reason"))
+    m["projects.count"] = UiMessageSpec(R.plurals.projects_count, arrayOf("count"), pluralParam = "count")
+    m["projects.directory_failed"] = UiMessageSpec(R.string.projects_directory_failed, arrayOf("reason"))
+    m["projects.filter_machine_subtitle"] = UiMessageSpec(R.string.projects_filter_machine_subtitle, arrayOf("name"))
+    m["projects.live_count"] = UiMessageSpec(R.plurals.projects_live_count, arrayOf("count"), pluralParam = "count")
+    m["projects.manage_named"] = UiMessageSpec(R.string.projects_manage_named, arrayOf("name"))
+    m["projects.pending_and_live"] = UiMessageSpec(R.plurals.projects_pending_and_live, arrayOf("count", "live"), pluralParam = "count")
+    m["projects.pending_count"] = UiMessageSpec(R.plurals.projects_pending_count, arrayOf("count"), pluralParam = "count")
+    m["projects.remove_title"] = UiMessageSpec(R.string.projects_remove_title, arrayOf("name"))
+    m["projects.save_failed_reason"] = UiMessageSpec(R.string.projects_save_failed_reason, arrayOf("reason"))
+    m["projects.search_empty"] = UiMessageSpec(R.string.projects_search_empty, arrayOf("query"))
+    m["projects.settings_failed"] = UiMessageSpec(R.string.projects_settings_failed, arrayOf("reason"))
+    m["projects.use_directory"] = UiMessageSpec(R.string.projects_use_directory, arrayOf("name"))
+    m["projects.view_sessions"] = UiMessageSpec(R.string.projects_view_sessions, arrayOf("name"))
+    m["queue.attachments_a11y"] = UiMessageSpec(R.plurals.queue_attachments_a11y, arrayOf("count"), pluralParam = "count")
+    m["queue.canceled_count"] = UiMessageSpec(R.plurals.queue_canceled_count, arrayOf("count"), pluralParam = "count")
+    m["queue.group_count"] = UiMessageSpec(R.string.queue_group_count, arrayOf("count", "title"))
+    m["queue.group_wait_ready"] = UiMessageSpec(R.string.queue_group_wait_ready, arrayOf("agent"))
+    m["queue.keyboard_failed"] = UiMessageSpec(R.plurals.queue_keyboard_failed, arrayOf("count"), pluralParam = "count")
+    m["queue.keyboard_summary"] = UiMessageSpec(R.plurals.queue_keyboard_summary, arrayOf("count"), pluralParam = "count")
+    m["queue.more_items"] = UiMessageSpec(R.plurals.queue_more_items, arrayOf("count"), pluralParam = "count")
+    m["queue.scheduled_time"] = UiMessageSpec(R.string.queue_scheduled_time, arrayOf("time"))
+    m["quota.days"] = UiMessageSpec(R.plurals.quota_days, arrayOf("count"), pluralParam = "count")
+    m["quota.exhausted"] = UiMessageSpec(R.string.quota_exhausted, arrayOf("name", "window"))
+    m["quota.failure"] = UiMessageSpec(R.string.quota_failure, arrayOf("detail", "name"))
+    m["quota.failure_no_reason"] = UiMessageSpec(R.string.quota_failure_no_reason, arrayOf("name"))
+    m["quota.hr"] = UiMessageSpec(R.plurals.quota_hr, arrayOf("count"), pluralParam = "count")
+    m["quota.left"] = UiMessageSpec(R.string.quota_left, arrayOf("value"))
+    m["quota.min"] = UiMessageSpec(R.plurals.quota_min, arrayOf("count"), pluralParam = "count")
+    m["quota.named_days"] = UiMessageSpec(R.plurals.quota_named_days, arrayOf("count", "name"), pluralParam = "count")
+    m["quota.named_hours"] = UiMessageSpec(R.plurals.quota_named_hours, arrayOf("count", "name"), pluralParam = "count")
+    m["quota.old_hours"] = UiMessageSpec(R.plurals.quota_old_hours, arrayOf("count"), pluralParam = "count")
+    m["quota.old_minutes"] = UiMessageSpec(R.plurals.quota_old_minutes, arrayOf("count"), pluralParam = "count")
+    m["quota.previously"] = UiMessageSpec(R.string.quota_previously, arrayOf("value"))
+    m["quota.previously_reset_time_passed_but_quota_recovery_is_unconfirmed"] = UiMessageSpec(R.string.quota_previously_reset_time_passed_but_quota_recovery_is_unconfirmed, arrayOf("value"))
+    m["quota.received"] = UiMessageSpec(R.string.quota_received, arrayOf("time"))
+    m["quota.received_date"] = UiMessageSpec(R.string.quota_received_date, arrayOf("day", "month", "time"))
+    m["quota.received_success"] = UiMessageSpec(R.string.quota_received_success, arrayOf("time"))
+    m["quota.received_success_date"] = UiMessageSpec(R.string.quota_received_success_date, arrayOf("day", "month", "time"))
+    m["quota.resets_in_days_hr"] = UiMessageSpec(R.plurals.quota_resets_in_days_hr, arrayOf("count", "detail"), pluralParam = "count")
+    m["quota.resets_in_hr_min"] = UiMessageSpec(R.plurals.quota_resets_in_hr_min, arrayOf("count", "detail"), pluralParam = "count")
+    m["quota.resets_in_min"] = UiMessageSpec(R.plurals.quota_resets_in_min, arrayOf("count"), pluralParam = "count")
+    m["quota.waiting"] = UiMessageSpec(R.string.quota_waiting, arrayOf("name"))
+    m["quota.warning"] = UiMessageSpec(R.string.quota_warning, arrayOf("name", "window"))
+    m["schedule.after_current_turn"] = UiMessageSpec(R.plurals.schedule_after_current_turn, arrayOf("count"), pluralParam = "count")
+    m["schedule.after_each_turn"] = UiMessageSpec(R.plurals.schedule_after_each_turn, arrayOf("count"), pluralParam = "count")
+    m["schedule.agent_disabled_list_note"] = UiMessageSpec(R.string.schedule_agent_disabled_list_note, arrayOf("agent", "machine"))
+    m["schedule.agent_disabled_pre_run"] = UiMessageSpec(R.string.schedule_agent_disabled_pre_run, arrayOf("agent", "machine"))
+    m["schedule.android_connect_value1_to_edit_run_or_delete"] = UiMessageSpec(R.string.schedule_android_connect_value1_to_edit_run_or_delete, arrayOf("value1"))
+    m["schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a"] = UiMessageSpec(R.string.schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a, arrayOf("value1"))
+    m["schedule.android_large_after_current_turn"] = UiMessageSpec(R.plurals.schedule_android_large_after_current_turn, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.android_large_after_each_turn"] = UiMessageSpec(R.plurals.schedule_android_large_after_each_turn, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.android_large_every_days"] = UiMessageSpec(R.plurals.schedule_android_large_every_days, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.android_large_every_hours"] = UiMessageSpec(R.plurals.schedule_android_large_every_hours, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.android_large_every_minutes"] = UiMessageSpec(R.plurals.schedule_android_large_every_minutes, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.android_large_every_seconds"] = UiMessageSpec(R.plurals.schedule_android_large_every_seconds, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.android_large_runs_total"] = UiMessageSpec(R.plurals.schedule_android_large_runs_total, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.attention_resume"] = UiMessageSpec(R.string.schedule_attention_resume, arrayOf("reason"))
+    m["schedule.attention_uncertain"] = UiMessageSpec(R.string.schedule_attention_uncertain, arrayOf("reason"))
+    m["schedule.creation_summary"] = UiMessageSpec(R.string.schedule_creation_summary, arrayOf("kind", "owner"))
+    m["schedule.creation_summary_at"] = UiMessageSpec(R.string.schedule_creation_summary_at, arrayOf("kind", "owner", "time"))
+    m["schedule.daily_at"] = UiMessageSpec(R.string.schedule_daily_at, arrayOf("time"))
+    m["schedule.ended_count"] = UiMessageSpec(R.plurals.schedule_ended_count, arrayOf("count"), pluralParam = "count")
+    m["schedule.every_days"] = UiMessageSpec(R.plurals.schedule_every_days, arrayOf("count"), pluralParam = "count")
+    m["schedule.every_hr"] = UiMessageSpec(R.plurals.schedule_every_hr, arrayOf("count"), pluralParam = "count")
+    m["schedule.every_min"] = UiMessageSpec(R.plurals.schedule_every_min, arrayOf("count"), pluralParam = "count")
+    m["schedule.every_sec"] = UiMessageSpec(R.plurals.schedule_every_sec, arrayOf("count"), pluralParam = "count")
+    m["schedule.frequency_in_zone"] = UiMessageSpec(R.string.schedule_frequency_in_zone, arrayOf("frequency", "zone"))
+    m["schedule.if_blank_uses"] = UiMessageSpec(R.string.schedule_if_blank_uses, arrayOf("value"))
+    m["schedule.in"] = UiMessageSpec(R.string.schedule_in, arrayOf("value"))
+    m["schedule.ios_attention_once"] = UiMessageSpec(R.string.schedule_ios_attention_once, arrayOf("reason"))
+    m["schedule.ios_takeover_notice"] = UiMessageSpec(R.string.schedule_ios_takeover_notice, arrayOf("notice"))
+    m["schedule.jitter_within_minutes"] = UiMessageSpec(R.plurals.schedule_jitter_within_minutes, arrayOf("count"), pluralParam = "count")
+    m["schedule.last_result"] = UiMessageSpec(R.string.schedule_last_result, arrayOf("result", "time"))
+    m["schedule.last_result_detail"] = UiMessageSpec(R.string.schedule_last_result_detail, arrayOf("detail", "result", "time"))
+    m["schedule.latest_summary"] = UiMessageSpec(R.string.schedule_latest_summary, arrayOf("summary", "time"))
+    m["schedule.limits_both"] = UiMessageSpec(R.plurals.schedule_limits_both, arrayOf("count", "time"), pluralParam = "count")
+    m["schedule.list_failed"] = UiMessageSpec(R.string.schedule_list_failed, arrayOf("name", "reason"))
+    m["schedule.missing_target"] = UiMessageSpec(R.string.schedule_missing_target, arrayOf("reason"))
+    m["schedule.missing_target_run"] = UiMessageSpec(R.string.schedule_missing_target_run, arrayOf("reason", "time"))
+    m["schedule.more_new_results"] = UiMessageSpec(R.plurals.schedule_more_new_results, arrayOf("count"), pluralParam = "count")
+    m["schedule.new_results"] = UiMessageSpec(R.plurals.schedule_new_results, arrayOf("count"), pluralParam = "count")
+    m["schedule.next"] = UiMessageSpec(R.string.schedule_next, arrayOf("value"))
+    m["schedule.no_runs_next"] = UiMessageSpec(R.string.schedule_no_runs_next, arrayOf("time"))
+    m["schedule.offline_machines_notice"] = UiMessageSpec(R.string.schedule_offline_machines_notice, arrayOf("machines"))
+    m["schedule.once_at"] = UiMessageSpec(R.string.schedule_once_at, arrayOf("time"))
+    m["schedule.quiet_runs"] = UiMessageSpec(R.plurals.schedule_quiet_runs, arrayOf("count", "day"), pluralParam = "count")
+    m["schedule.random_window"] = UiMessageSpec(R.string.schedule_random_window, arrayOf("end", "start"))
+    m["schedule.reason_returned_by_the_computer"] = UiMessageSpec(R.string.schedule_reason_returned_by_the_computer, arrayOf("value"))
+    m["schedule.running_since"] = UiMessageSpec(R.string.schedule_running_since, arrayOf("time"))
+    m["schedule.runs_count"] = UiMessageSpec(R.plurals.schedule_runs_count, arrayOf("count"), pluralParam = "count")
+    m["schedule.runs_today_none_notified_you"] = UiMessageSpec(R.plurals.schedule_runs_today_none_notified_you, arrayOf("count"), pluralParam = "count")
+    m["schedule.runs_total"] = UiMessageSpec(R.plurals.schedule_runs_total, arrayOf("count"), pluralParam = "count")
+    m["schedule.send_to"] = UiMessageSpec(R.string.schedule_send_to, arrayOf("detail", "value"))
+    m["schedule.stopped_count"] = UiMessageSpec(R.plurals.schedule_stopped_count, arrayOf("count", "total"), pluralParam = "count")
+    m["schedule.strip_count"] = UiMessageSpec(R.plurals.schedule_strip_count, arrayOf("count", "state"), pluralParam = "count")
+    m["schedule.strip_single"] = UiMessageSpec(R.string.schedule_strip_single, arrayOf("frequency", "state"))
+    m["schedule.until"] = UiMessageSpec(R.string.schedule_until, arrayOf("value"))
+    m["schedule.view_all_runs"] = UiMessageSpec(R.plurals.schedule_view_all_runs, arrayOf("count"), pluralParam = "count")
+    m["schedule.weekly_at"] = UiMessageSpec(R.string.schedule_weekly_at, arrayOf("days", "time"))
+    m["schedule.workdays_at"] = UiMessageSpec(R.string.schedule_workdays_at, arrayOf("time"))
+    m["schedule.zone_time"] = UiMessageSpec(R.string.schedule_zone_time, arrayOf("city"))
+    m["security.add_on_authority"] = UiMessageSpec(R.string.security_add_on_authority, arrayOf("name"))
+    m["security.android_control_validity_advice"] = UiMessageSpec(R.string.security_android_control_validity_advice, arrayOf("time"))
+    m["security.android_recovery_eligible_at"] = UiMessageSpec(R.string.security_android_recovery_eligible_at, arrayOf("time"))
+    m["security.android_transfer_to"] = UiMessageSpec(R.string.security_android_transfer_to, arrayOf("name"))
+    m["security.confirm_that_the_successor_device_saved_the_new_recovery"] = UiMessageSpec(R.string.security_confirm_that_the_successor_device_saved_the_new_recovery, arrayOf("value"))
+    m["security.eligible_at"] = UiMessageSpec(R.string.security_eligible_at, arrayOf("value"))
+    m["security.manage_on_authority"] = UiMessageSpec(R.string.security_manage_on_authority, arrayOf("name"))
+    m["security.old_devices_removal_incomplete"] = UiMessageSpec(R.plurals.security_old_devices_removal_incomplete, arrayOf("count"), pluralParam = "count")
+    m["security.open_to_renew"] = UiMessageSpec(R.string.security_open_to_renew, arrayOf("value"))
+    m["security.pair_valid_until"] = UiMessageSpec(R.string.security_pair_valid_until, arrayOf("time"))
+    m["security.recovery_request_pending_eligible_at"] = UiMessageSpec(R.string.security_recovery_request_pending_eligible_at, arrayOf("value"))
+    m["security.someone_is_requesting_management_takeover_with_a_recovery_code"] = UiMessageSpec(R.string.security_someone_is_requesting_management_takeover_with_a_recovery_code, arrayOf("value"))
+    m["session.android_collapse_title"] = UiMessageSpec(R.string.session_android_collapse_title, arrayOf("title"))
+    m["session.android_compacted_usage"] = UiMessageSpec(R.string.session_android_compacted_usage, arrayOf("after", "before"))
+}
+
+private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
+    m["session.android_history_tail_failed"] = UiMessageSpec(R.string.session_android_history_tail_failed, arrayOf("reason"))
+    m["session.android_interrupt_failed"] = UiMessageSpec(R.string.session_android_interrupt_failed, arrayOf("reason"))
+    m["session.android_interrupted_by"] = UiMessageSpec(R.string.session_android_interrupted_by, arrayOf("origin"))
+    m["session.android_models_failed"] = UiMessageSpec(R.string.session_android_models_failed, arrayOf("reason"))
+    m["session.android_resume_failed"] = UiMessageSpec(R.string.session_android_resume_failed, arrayOf("reason"))
+    m["session.compact_failed"] = UiMessageSpec(R.string.session_compact_failed, arrayOf("reason"))
+    m["session.context_tokens"] = UiMessageSpec(R.string.session_context_tokens, arrayOf("total", "used"))
+    m["session.context_used"] = UiMessageSpec(R.string.session_context_used, arrayOf("percent"))
+    m["session.end_note"] = UiMessageSpec(R.string.session_end_note, arrayOf("agent", "name"))
+    m["session.ended_at"] = UiMessageSpec(R.string.session_ended_at, arrayOf("time"))
+    m["session.fork_failed"] = UiMessageSpec(R.string.session_fork_failed, arrayOf("reason"))
+    m["session.forked_from"] = UiMessageSpec(R.string.session_forked_from, arrayOf("source", "time"))
+    m["session.history_unavailable"] = UiMessageSpec(R.plurals.session_history_unavailable, arrayOf("count"), pluralParam = "count")
+    m["session.ios_turn_k_tokens"] = UiMessageSpec(R.plurals.session_ios_turn_k_tokens, arrayOf("count"), pluralParam = "count")
+    m["session.ios_turn_tokens"] = UiMessageSpec(R.plurals.session_ios_turn_tokens, arrayOf("count"), pluralParam = "count")
+    m["session.max_effort"] = UiMessageSpec(R.string.session_max_effort, arrayOf("effort"))
+    m["session.mode_changed"] = UiMessageSpec(R.string.session_mode_changed, arrayOf("value"))
+    m["session.mode_changed_by"] = UiMessageSpec(R.string.session_mode_changed_by, arrayOf("origin", "value"))
+    m["session.model_changed"] = UiMessageSpec(R.string.session_model_changed, arrayOf("value"))
+    m["session.model_changed_by"] = UiMessageSpec(R.string.session_model_changed_by, arrayOf("origin", "value"))
+    m["session.model_switch_failed"] = UiMessageSpec(R.string.session_model_switch_failed, arrayOf("model", "reason"))
+    m["session.more_context"] = UiMessageSpec(R.string.session_more_context, arrayOf("percent"))
+    m["session.new_messages"] = UiMessageSpec(R.plurals.session_new_messages, arrayOf("count"), pluralParam = "count")
+    m["session.no_effort_adjustment"] = UiMessageSpec(R.string.session_no_effort_adjustment, arrayOf("model"))
+    m["session.offline_note"] = UiMessageSpec(R.string.session_offline_note, arrayOf("lastSeen"))
+    m["session.offline_resume"] = UiMessageSpec(R.string.session_offline_resume, arrayOf("name"))
+    m["session.origin_terminal"] = UiMessageSpec(R.string.session_origin_terminal, arrayOf("name"))
+    m["session.quiet_checks"] = UiMessageSpec(R.string.session_quiet_checks, arrayOf("times"))
+    m["session.reopen_agent"] = UiMessageSpec(R.string.session_reopen_agent, arrayOf("agent", "name"))
+    m["session.resume_note"] = UiMessageSpec(R.string.session_resume_note, arrayOf("name"))
+    m["session.scheduled_at"] = UiMessageSpec(R.string.session_scheduled_at, arrayOf("time"))
+    m["session.starting_agent"] = UiMessageSpec(R.string.session_starting_agent, arrayOf("agent", "name"))
+    m["session.switching_model"] = UiMessageSpec(R.string.session_switching_model, arrayOf("model"))
+    m["session.terminal_changes"] = UiMessageSpec(R.string.session_terminal_changes, arrayOf("changes", "name"))
+    m["session.terminal_mode_change"] = UiMessageSpec(R.string.session_terminal_mode_change, arrayOf("value"))
+    m["session.terminal_model_change"] = UiMessageSpec(R.string.session_terminal_model_change, arrayOf("value"))
+    m["session.turn_duration"] = UiMessageSpec(R.string.session_turn_duration, arrayOf("duration"))
+    m["session.turn_error"] = UiMessageSpec(R.string.session_turn_error, arrayOf("reason"))
+    m["session.usage_entry_offline_cached"] = UiMessageSpec(R.string.session_usage_entry_offline_cached, arrayOf("time"))
+    m["session.usage_entry_unavailable"] = UiMessageSpec(R.string.session_usage_entry_unavailable, arrayOf("agent"))
+    m["settings.add_device_footer_hint"] = UiMessageSpec(R.string.settings_add_device_footer_hint, arrayOf("name"))
+    m["settings.android_allow_the_original_computer_to_resume_value1_s_retained_sessions"] = UiMessageSpec(R.string.settings_android_allow_the_original_computer_to_resume_value1_s_retained_sessions, arrayOf("value1"))
+    m["settings.android_could_not_check_for_updates_value1"] = UiMessageSpec(R.string.settings_android_could_not_check_for_updates_value1, arrayOf("value1"))
+    m["settings.android_could_not_download_value1"] = UiMessageSpec(R.string.settings_android_could_not_download_value1, arrayOf("value1"))
+    m["settings.android_could_not_read_release_information_value1"] = UiMessageSpec(R.string.settings_android_could_not_read_release_information_value1, arrayOf("value1"))
+    m["settings.android_current_version_value1"] = UiMessageSpec(R.string.settings_android_current_version_value1, arrayOf("value1"))
+    m["settings.android_download_and_install_value1"] = UiMessageSpec(R.string.settings_android_download_and_install_value1, arrayOf("value1"))
+    m["settings.android_download_failed_value1"] = UiMessageSpec(R.string.settings_android_download_failed_value1, arrayOf("value1"))
+    m["settings.android_downloading_value1_value2"] = UiMessageSpec(R.string.settings_android_downloading_value1_value2, arrayOf("value1", "value2"))
+    m["settings.android_new_version_value1"] = UiMessageSpec(R.string.settings_android_new_version_value1, arrayOf("value1"))
+    m["settings.android_new_version_value1_available"] = UiMessageSpec(R.string.settings_android_new_version_value1_available, arrayOf("value1"))
+    m["settings.android_release_information_is_missing_value1"] = UiMessageSpec(R.string.settings_android_release_information_is_missing_value1, arrayOf("value1"))
+    m["settings.android_value1_approval_mode"] = UiMessageSpec(R.string.settings_android_value1_approval_mode, arrayOf("value1"))
+    m["settings.android_value1_default_model_for_new_sessions"] = UiMessageSpec(R.string.settings_android_value1_default_model_for_new_sessions, arrayOf("value1"))
+    m["settings.android_value1_is_offline_connect_to_read_and_edit_new_session"] = UiMessageSpec(R.string.settings_android_value1_is_offline_connect_to_read_and_edit_new_session, arrayOf("value1"))
+    m["settings.can_clear"] = UiMessageSpec(R.string.settings_can_clear, arrayOf("value"))
+    m["settings.can_free"] = UiMessageSpec(R.string.settings_can_free, arrayOf("value"))
+    m["settings.cli_switches_a11y_locked"] = UiMessageSpec(R.string.settings_cli_switches_a11y_locked, arrayOf("name", "version"))
+    m["settings.cli_switches_a11y_row"] = UiMessageSpec(R.string.settings_cli_switches_a11y_row, arrayOf("name", "state", "version"))
+    m["settings.cli_switches_offline_reason"] = UiMessageSpec(R.string.settings_cli_switches_offline_reason, arrayOf("name"))
+    m["settings.cli_switches_update_error"] = UiMessageSpec(R.string.settings_cli_switches_update_error, arrayOf("reason"))
+    m["settings.clients_count"] = UiMessageSpec(R.string.settings_clients_count, arrayOf("count"))
+    m["settings.clients_summary_pending"] = UiMessageSpec(R.string.settings_clients_summary_pending, arrayOf("count", "pending"))
+    m["settings.clients_summary_pending_only"] = UiMessageSpec(R.string.settings_clients_summary_pending_only, arrayOf("pending"))
+    m["settings.clients_summary_with_others"] = UiMessageSpec(R.string.settings_clients_summary_with_others, arrayOf("count"))
+    m["settings.computer_settings_offline"] = UiMessageSpec(R.string.settings_computer_settings_offline, arrayOf("name"))
+    m["settings.daemon_version_tag"] = UiMessageSpec(R.string.settings_daemon_version_tag, arrayOf("version"))
+    m["settings.empty_computers_member_body"] = UiMessageSpec(R.string.settings_empty_computers_member_body, arrayOf("name"))
+    m["settings.follow_configuration"] = UiMessageSpec(R.string.settings_follow_configuration, arrayOf("value"))
+    m["settings.header_subtitle_pair"] = UiMessageSpec(R.string.settings_header_subtitle_pair, arrayOf("left", "right"))
+    m["settings.machine_count"] = UiMessageSpec(R.string.settings_machine_count, arrayOf("count"))
+    m["settings.machine_disambiguator_a11y"] = UiMessageSpec(R.string.settings_machine_disambiguator_a11y, arrayOf("value"))
+    m["settings.machine_sub_disk_alert"] = UiMessageSpec(R.string.settings_machine_sub_disk_alert, arrayOf("size"))
+    m["settings.name_save_error"] = UiMessageSpec(R.string.settings_name_save_error, arrayOf("reason"))
+    m["settings.new_project_defaults_settings"] = UiMessageSpec(R.string.settings_new_project_defaults_settings, arrayOf("value"))
+    m["settings.project_count_value"] = UiMessageSpec(R.string.settings_project_count_value, arrayOf("count"))
+    m["settings.read_error"] = UiMessageSpec(R.string.settings_read_error, arrayOf("reason"))
+    m["settings.remove_non_authority_footer"] = UiMessageSpec(R.string.settings_remove_non_authority_footer, arrayOf("name"))
+    m["settings.save_error"] = UiMessageSpec(R.string.settings_save_error, arrayOf("reason"))
+    m["settings.security_summary_non_authority"] = UiMessageSpec(R.string.settings_security_summary_non_authority, arrayOf("name"))
+    m["settings.storage_limit_headline"] = UiMessageSpec(R.string.settings_storage_limit_headline, arrayOf("limit"))
+    m["settings.storage_summary_pair"] = UiMessageSpec(R.string.settings_storage_summary_pair, arrayOf("limit", "used"))
+    m["settings.storage_summary_reserve"] = UiMessageSpec(R.string.settings_storage_summary_reserve, arrayOf("limit", "used"))
+    m["settings.storage_used_headline"] = UiMessageSpec(R.string.settings_storage_used_headline, arrayOf("used"))
+    m["settings.subscription_error"] = UiMessageSpec(R.string.settings_subscription_error, arrayOf("reason"))
+    m["settings.uploading"] = UiMessageSpec(R.string.settings_uploading, arrayOf("value"))
+    m["settings.usage_summary_30d"] = UiMessageSpec(R.string.settings_usage_summary_30d, arrayOf("value"))
+    m["settings.usage_summary_7d"] = UiMessageSpec(R.string.settings_usage_summary_7d, arrayOf("value"))
+    m["settings.usage_summary_cached"] = UiMessageSpec(R.string.settings_usage_summary_cached, arrayOf("value"))
+    m["shared_file.a11y_card"] = UiMessageSpec(R.string.shared_file_a11y_card, arrayOf("kind", "name", "size", "state"))
+    m["shared_file.a11y_downloaded_announce"] = UiMessageSpec(R.string.shared_file_a11y_downloaded_announce, arrayOf("name"))
+    m["shared_file.eta_hours"] = UiMessageSpec(R.plurals.shared_file_eta_hours, arrayOf("count"), pluralParam = "count")
+    m["shared_file.eta_minutes"] = UiMessageSpec(R.plurals.shared_file_eta_minutes, arrayOf("count"), pluralParam = "count")
+    m["shared_file.eta_seconds"] = UiMessageSpec(R.plurals.shared_file_eta_seconds, arrayOf("count"), pluralParam = "count")
+    m["shared_file.menu_from_machine"] = UiMessageSpec(R.string.shared_file_menu_from_machine, arrayOf("machine"))
+    m["shared_file.notification_files"] = UiMessageSpec(R.plurals.shared_file_notification_files, arrayOf("count"), pluralParam = "count")
+    m["shared_file.pdf_page_position"] = UiMessageSpec(R.string.shared_file_pdf_page_position, arrayOf("current", "total"))
+    m["shared_file.subtitle_downloading"] = UiMessageSpec(R.string.shared_file_subtitle_downloading, arrayOf("downloaded", "total"))
+    m["shared_file.subtitle_downloading_eta"] = UiMessageSpec(R.string.shared_file_subtitle_downloading_eta, arrayOf("downloaded", "eta", "total"))
+    m["shared_file.subtitle_failed"] = UiMessageSpec(R.string.shared_file_subtitle_failed, arrayOf("reason"))
+    m["shared_file.subtitle_kind_size"] = UiMessageSpec(R.string.shared_file_subtitle_kind_size, arrayOf("kind", "size"))
+    m["shared_file.subtitle_media_size"] = UiMessageSpec(R.string.shared_file_subtitle_media_size, arrayOf("duration", "size"))
+    m["shared_file.subtitle_paused"] = UiMessageSpec(R.string.shared_file_subtitle_paused, arrayOf("downloaded", "total"))
+    m["terminal.android_font_size"] = UiMessageSpec(R.string.terminal_android_font_size, arrayOf("size"))
+    m["terminal.android_size_changed"] = UiMessageSpec(R.string.terminal_android_size_changed, arrayOf("cols", "rows"))
+    m["terminal.computer_dimensions"] = UiMessageSpec(R.string.terminal_computer_dimensions, arrayOf("cols", "rows"))
+    m["terminal.fitted_size"] = UiMessageSpec(R.string.terminal_fitted_size, arrayOf("cols", "rows"))
+    m["terminal.remote_dimensions"] = UiMessageSpec(R.string.terminal_remote_dimensions, arrayOf("cols", "rows"))
+    m["time.android_day_clock"] = UiMessageSpec(R.string.time_android_day_clock, arrayOf("clock", "day"))
+    m["time.calendar_date_year"] = UiMessageSpec(R.string.time_calendar_date_year, arrayOf("day", "month", "year"))
+    m["time.day_clock"] = UiMessageSpec(R.string.time_day_clock, arrayOf("clock", "day"))
+    m["time.duration_hours_minutes"] = UiMessageSpec(R.string.time_duration_hours_minutes, arrayOf("hours", "minutes"))
+    m["time.duration_minutes_seconds"] = UiMessageSpec(R.string.time_duration_minutes_seconds, arrayOf("minutes", "seconds"))
+    m["time.duration_seconds"] = UiMessageSpec(R.plurals.time_duration_seconds, arrayOf("count"), pluralParam = "count")
+    m["time.hours_ago"] = UiMessageSpec(R.plurals.time_hours_ago, arrayOf("count"), pluralParam = "count")
+    m["time.minutes_ago"] = UiMessageSpec(R.plurals.time_minutes_ago, arrayOf("count"), pluralParam = "count")
+    m["time.month_day"] = UiMessageSpec(R.string.time_month_day, arrayOf("day", "month"))
+    m["time.month_group"] = UiMessageSpec(R.string.time_month_group, arrayOf("month"))
+    m["time.used_time"] = UiMessageSpec(R.string.time_used_time, arrayOf("time"))
+    m["time.weekday"] = UiMessageSpec(R.string.time_weekday_other, arrayOf("day"), selectParam = "day", selectForms = mapOf("fri" to R.string.time_weekday_fri, "mon" to R.string.time_weekday_mon, "sat" to R.string.time_weekday_sat, "sun" to R.string.time_weekday_sun, "thu" to R.string.time_weekday_thu, "tue" to R.string.time_weekday_tue, "wed" to R.string.time_weekday_wed))
+    m["time.year_month_group"] = UiMessageSpec(R.string.time_year_month_group, arrayOf("month", "year"))
+    m["tools.android_background_label"] = UiMessageSpec(R.string.tools_android_background_label, arrayOf("name"))
+    m["tools.completed_calls"] = UiMessageSpec(R.plurals.tools_completed_calls, arrayOf("count"), pluralParam = "count")
+    m["tools.completed_commands"] = UiMessageSpec(R.plurals.tools_completed_commands, arrayOf("count"), pluralParam = "count")
+    m["tools.completed_files"] = UiMessageSpec(R.plurals.tools_completed_files, arrayOf("count"), pluralParam = "count")
+    m["tools.elapsed"] = UiMessageSpec(R.string.tools_elapsed, arrayOf("duration"))
+    m["tools.elapsed_sync"] = UiMessageSpec(R.string.tools_elapsed_sync, arrayOf("elapsed"))
+    m["tools.exit_code"] = UiMessageSpec(R.string.tools_exit_code, arrayOf("code"))
+    m["transport.diag_active_path_switches"] = UiMessageSpec(R.plurals.transport_diag_active_path_switches, arrayOf("count"), pluralParam = "count")
+    m["transport.diag_active_path_value"] = UiMessageSpec(R.string.transport_diag_active_path_value, arrayOf("localFamily", "localType", "remoteFamily", "remoteType"))
+    m["transport.diag_at"] = UiMessageSpec(R.string.transport_diag_at, arrayOf("seconds", "state"))
+    m["transport.diag_cand"] = UiMessageSpec(R.string.transport_diag_cand, arrayOf("count", "kind", "scope"))
+    m["transport.diag_close_probe_timeout"] = UiMessageSpec(R.string.transport_diag_close_probe_timeout, arrayOf("count"))
+    m["transport.diag_count"] = UiMessageSpec(R.string.transport_diag_count, arrayOf("count"))
+    m["transport.diag_explain_lost_detail"] = UiMessageSpec(R.string.transport_diag_explain_lost_detail, arrayOf("summary"))
+    m["transport.diag_lived_dropped"] = UiMessageSpec(R.string.transport_diag_lived_dropped, arrayOf("seconds"))
+    m["transport.diag_lived_dropped_cause"] = UiMessageSpec(R.string.transport_diag_lived_dropped_cause, arrayOf("cause", "seconds"))
+    m["transport.diag_pair"] = UiMessageSpec(R.string.transport_diag_pair, arrayOf("local", "remote"))
+    m["transport.diag_pair_failed"] = UiMessageSpec(R.string.transport_diag_pair_failed, arrayOf("count"))
+    m["transport.diag_pair_ok"] = UiMessageSpec(R.string.transport_diag_pair_ok, arrayOf("count"))
+    m["transport.diag_pair_traffic"] = UiMessageSpec(R.string.transport_diag_pair_traffic, arrayOf("got", "sent"))
+    m["transport.diag_pair_wait"] = UiMessageSpec(R.string.transport_diag_pair_wait, arrayOf("count"))
+    m["transport.diag_probe_last_echo"] = UiMessageSpec(R.string.transport_diag_probe_last_echo, arrayOf("seconds"))
+    m["transport.diag_probe_late"] = UiMessageSpec(R.string.transport_diag_probe_late, arrayOf("count"))
+    m["transport.diag_probe_late_max"] = UiMessageSpec(R.string.transport_diag_probe_late_max, arrayOf("count", "max"))
+    m["transport.diag_probe_lost"] = UiMessageSpec(R.string.transport_diag_probe_lost, arrayOf("count"))
+    m["transport.diag_probe_ontime"] = UiMessageSpec(R.string.transport_diag_probe_ontime, arrayOf("count"))
+    m["transport.diag_probe_ontime_max"] = UiMessageSpec(R.string.transport_diag_probe_ontime_max, arrayOf("count", "max"))
+    m["transport.diag_probe_sent"] = UiMessageSpec(R.string.transport_diag_probe_sent, arrayOf("count"))
+    m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
+}
+
+private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
+    m["transport.diag_rej_value"] = UiMessageSpec(R.string.transport_diag_rej_value, arrayOf("count", "kind", "reason"))
+    m["transport.diag_report_browser"] = UiMessageSpec(R.string.transport_diag_report_browser, arrayOf("value"))
+    m["transport.diag_report_round"] = UiMessageSpec(R.string.transport_diag_report_round, arrayOf("age", "n"))
+    m["transport.diag_report_verdict"] = UiMessageSpec(R.string.transport_diag_report_verdict, arrayOf("verdict"))
+    m["transport.diag_round"] = UiMessageSpec(R.string.transport_diag_round, arrayOf("result", "seconds"))
+    m["transport.diag_rtt"] = UiMessageSpec(R.string.transport_diag_rtt, arrayOf("ms"))
+    m["transport.diag_rx_count"] = UiMessageSpec(R.plurals.transport_diag_rx_count, arrayOf("count", "size"), pluralParam = "count")
+    m["transport.diag_rx_last_before_drop"] = UiMessageSpec(R.string.transport_diag_rx_last_before_drop, arrayOf("seconds"))
+    m["transport.diag_seconds"] = UiMessageSpec(R.string.transport_diag_seconds, arrayOf("seconds"))
+    m["transport.diag_sig_limited"] = UiMessageSpec(R.string.transport_diag_sig_limited, arrayOf("count"))
+    m["transport.diag_sig_offline"] = UiMessageSpec(R.string.transport_diag_sig_offline, arrayOf("count"))
+    m["transport.diag_stun_error"] = UiMessageSpec(R.string.transport_diag_stun_error, arrayOf("code", "count", "family"))
+    m["transport.file_speed_both"] = UiMessageSpec(R.string.transport_file_speed_both, arrayOf("direct", "relay"))
+    m["transport.file_speed_direct"] = UiMessageSpec(R.string.transport_file_speed_direct, arrayOf("direct"))
+    m["transport.file_speed_relay"] = UiMessageSpec(R.string.transport_file_speed_relay, arrayOf("relay"))
+    m["transport.popover_direct_title"] = UiMessageSpec(R.string.transport_popover_direct_title, arrayOf("name"))
+    m["transport.popover_direct_title_rtt"] = UiMessageSpec(R.string.transport_popover_direct_title_rtt, arrayOf("ms", "name"))
+    m["transport.popover_relay_title"] = UiMessageSpec(R.string.transport_popover_relay_title, arrayOf("name"))
+    m["transport.read_latency_both"] = UiMessageSpec(R.string.transport_read_latency_both, arrayOf("direct", "relay"))
+    m["transport.read_latency_direct"] = UiMessageSpec(R.string.transport_read_latency_direct, arrayOf("direct"))
+    m["transport.read_latency_relay"] = UiMessageSpec(R.string.transport_read_latency_relay, arrayOf("relay"))
+    m["transport.row_relay_ms"] = UiMessageSpec(R.string.transport_row_relay_ms, arrayOf("ms"))
+    m["transport.row_using_direct_ms"] = UiMessageSpec(R.string.transport_row_using_direct_ms, arrayOf("ms"))
+    m["transport.rtt_ms"] = UiMessageSpec(R.string.transport_rtt_ms, arrayOf("ms"))
+    m["usage.backfilling_banner"] = UiMessageSpec(R.string.usage_backfilling_banner, arrayOf("scanned", "total"))
+    m["usage.charts_a11y"] = UiMessageSpec(R.plurals.usage_charts_a11y, arrayOf("count", "name", "total"), pluralParam = "count")
+    m["usage.custom_range_cross_year"] = UiMessageSpec(R.string.usage_custom_range_cross_year, arrayOf("endDay", "endMonth", "endYear", "startDay", "startMonth", "startYear"))
+    m["usage.custom_range_same_year"] = UiMessageSpec(R.string.usage_custom_range_same_year, arrayOf("endDay", "endMonth", "startDay", "startMonth", "year"))
+    m["usage.custom_range_single_day"] = UiMessageSpec(R.string.usage_custom_range_single_day, arrayOf("day", "month", "year"))
+    m["usage.entry_cache_pct"] = UiMessageSpec(R.string.usage_entry_cache_pct, arrayOf("pct"))
+    m["usage.entry_few_samples"] = UiMessageSpec(R.string.usage_entry_few_samples, arrayOf("count", "detail"))
+    m["usage.entry_no_speed"] = UiMessageSpec(R.string.usage_entry_no_speed, arrayOf("detail"))
+    m["usage.entry_reqs"] = UiMessageSpec(R.string.usage_entry_reqs, arrayOf("count"))
+    m["usage.hero_reqs"] = UiMessageSpec(R.plurals.usage_hero_reqs, arrayOf("count", "formatted"), pluralParam = "count")
+    m["usage.hero_share"] = UiMessageSpec(R.string.usage_hero_share, arrayOf("pct"))
+    m["usage.mixed_unavailable_footnote"] = UiMessageSpec(R.string.usage_mixed_unavailable_footnote, arrayOf("agents"))
+    m["usage.offline_banner"] = UiMessageSpec(R.string.usage_offline_banner, arrayOf("name", "time"))
+    m["usage.offline_empty_body"] = UiMessageSpec(R.string.usage_offline_empty_body, arrayOf("name"))
+    m["usage.offline_empty_title"] = UiMessageSpec(R.string.usage_offline_empty_title, arrayOf("name"))
+    m["usage.only_unavailable_body"] = UiMessageSpec(R.string.usage_only_unavailable_body, arrayOf("agents"))
+    m["usage.only_unavailable_title"] = UiMessageSpec(R.string.usage_only_unavailable_title, arrayOf("agents"))
+    m["usage.scope_all_models"] = UiMessageSpec(R.plurals.usage_scope_all_models, arrayOf("count"), pluralParam = "count")
+    m["usage.scrub_day"] = UiMessageSpec(R.string.usage_scrub_day, arrayOf("day", "month"))
+    m["usage.scrub_day_hour_range"] = UiMessageSpec(R.string.usage_scrub_day_hour_range, arrayOf("day", "end", "month", "start"))
+    m["usage.scrub_hour_range"] = UiMessageSpec(R.string.usage_scrub_hour_range, arrayOf("end", "start"))
+    m["usage.subtitle_offline"] = UiMessageSpec(R.string.usage_subtitle_offline, arrayOf("name"))
+    m["usage.unsupported_body"] = UiMessageSpec(R.string.usage_unsupported_body, arrayOf("name"))
+    m["usage.vs_prev_days"] = UiMessageSpec(R.plurals.usage_vs_prev_days, arrayOf("days"), pluralParam = "days")
 }

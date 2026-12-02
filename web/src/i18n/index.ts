@@ -1,6 +1,15 @@
 import { useSyncExternalStore } from "react";
-import { localeData, messages, type Locale, type MessageArgs, type MessageKey } from "./generated";
+import { defaultMessages, localeData, localeLoaders, selectionEnabled, type Locale, type MessageArgs, type MessageKey } from "./generated";
 export type { Locale, MessageKey } from "./generated";
+
+type MessageValue = string | { readonly plural?: string; readonly select?: string; readonly forms: Readonly<Record<string, string>> };
+type MessageCatalog = Readonly<Record<MessageKey, MessageValue>>;
+type LocaleLoader = () => Promise<{ readonly messages: MessageCatalog }>;
+
+const catalogs: Partial<Record<Locale, MessageCatalog>> = {
+  [localeData.default]: defaultMessages,
+};
+const pendingLoads = new Map<Locale, Promise<void>>();
 
 export function resolveLocale(preference = "auto", system: readonly string[] = typeof navigator === "undefined" ? [] : navigator.languages): Locale {
   const explicit = localeData.locales.find(l => l.id === preference);
@@ -21,12 +30,39 @@ function preference(): string {
 }
 function current(): Locale {
   // Stage 0: preserve every existing Chinese screen, regardless of OS language.
-  return debugLocale ?? (localeData.selectionEnabled ? resolveLocale(preference()) : localeData.default);
+  return debugLocale ?? (selectionEnabled ? resolveLocale(preference()) : localeData.default);
 }
 function changed() {
-  if (typeof document !== "undefined") document.documentElement.lang = current();
+  const active = current();
+  if (typeof document !== "undefined") document.documentElement.lang = active;
+  if (selectionEnabled && typeof window !== "undefined" && !catalogs[active]) {
+    void loadLocale(active);
+  }
   listeners.forEach(fn => fn());
 }
+
+export async function loadLocale(locale: Locale): Promise<void> {
+  if (catalogs[locale]) return;
+  const loader = (localeLoaders as Partial<Record<Locale, LocaleLoader>>)[locale];
+  if (!loader) return;
+  let pending = pendingLoads.get(locale);
+  if (!pending) {
+    pending = loader().then(
+      (mod) => {
+        catalogs[locale] = mod.messages;
+        pendingLoads.delete(locale);
+        changed();
+      },
+      (err) => {
+        pendingLoads.delete(locale);
+        throw err;
+      },
+    );
+    pendingLoads.set(locale, pending);
+  }
+  await pending;
+}
+
 export const localeStore = {
   snapshot: current,
   subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
@@ -35,12 +71,23 @@ export const localeStore = {
     changed();
   },
   /** Test/development override, intentionally absent from the product settings. */
-  overrideForTesting(value?: Locale) { debugLocale = value; changed(); },
+  overrideForTesting(value?: Locale) {
+    debugLocale = value;
+    if (import.meta.env.DEV && value && !catalogs[value]) void loadLocale(value);
+    changed();
+  },
 };
 if (typeof window !== "undefined") {
   window.addEventListener("languagechange", changed);
   window.addEventListener("storage", e => { if (e.key === storageKey || e.key === null) changed(); });
   changed();
+}
+if (import.meta.env.MODE === "test") {
+  await Promise.all(
+    (Object.entries(localeLoaders) as Array<[Locale, LocaleLoader]>).map(async ([loc, loader]) => {
+      if (!catalogs[loc]) catalogs[loc] = (await loader()).messages;
+    }),
+  );
 }
 export function useLocale(): Locale { return useSyncExternalStore(localeStore.subscribe, current, () => localeData.default); }
 
@@ -56,7 +103,7 @@ function pluralRules(locale: string): Intl.PluralRules {
 
 type Args<K extends MessageKey> = MessageArgs[K] extends Record<string, never> ? [args?: MessageArgs[K], locale?: Locale] : [args: MessageArgs[K], locale?: Locale];
 export function t<K extends MessageKey>(key: K, ...[args, locale = current()]: Args<K>): string {
-  let value: string | { plural?: string; select?: string; forms: Readonly<Record<string, string>> } = messages[locale]?.[key] ?? messages[localeData.default][key];
+  let value: MessageValue = catalogs[locale]?.[key] ?? defaultMessages[key];
   if (!value) throw new Error("Unknown UI message key");
   const values = (args ?? {}) as Record<string, string | number>;
   if (typeof value !== "string") {

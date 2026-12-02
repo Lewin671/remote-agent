@@ -81,7 +81,7 @@ class CompilerTest(unittest.TestCase):
         self.mutate(change)
         output = i18n.build(self.root)
         self.assertIn('count: number; total: string', output['web/src/i18n/generated.ts'])
-        self.assertIn('getQuantityString(R.plurals.image_attach_failed, count, count, total)', output['android/app/src/main/java/io/github/lewin671/remoteagent/ui/UiMessages.generated.kt'])
+        self.assertIn('UiMessageSpec(R.plurals.image_attach_failed, arrayOf("count", "total"), pluralParam = "count")', output['android/app/src/main/java/io/github/lewin671/remoteagent/ui/UiMessages.generated.kt'])
         self.rejected(lambda rows: rows[0]['en']['forms'].update(other='missing visible slot'), 'parameters/format')
 
     def test_launch_surfaces_are_generated_from_the_same_source(self):
@@ -99,12 +99,28 @@ class CompilerTest(unittest.TestCase):
         with self.assertRaises(KeyError): i18n.build(self.root)
 
     def test_android_resolver_stays_under_the_jvm_method_size_limit(self):
-        # A single `when` over every key fails to compile ("Method too large").
+        # A single initializer over every key fails to compile ("Method too large").
         text=(i18n.ROOT/'android/app/src/main/java/io/github/lewin671/remoteagent/ui/UiMessages.generated.kt').read_text()
-        functions=text.split('\nprivate fun resolveUiMessage')[1:]
-        self.assertGreater(len(functions),1)
-        for body in functions:
-            self.assertLessEqual(body.count('\n        "'),i18n.KOTLIN_CASES_PER_FUNCTION)
+        self.assertIn('plainUiMessages[message.key]', text)
+        self.assertIn('formattedUiMessages[message.key]', text)
+        self.assertNotIn('private fun resolveUiMessage0', text)
+        register_fns=text.split('\nprivate fun register')[1:]
+        self.assertGreater(len(register_fns), 2)
+        for body in register_fns:
+            self.assertLessEqual(body.count('\n    m["'), i18n.KOTLIN_CASES_PER_FUNCTION)
+
+    def test_web_splits_non_default_locale_and_swift_uses_compact_table(self):
+        output = i18n.build(self.root)
+        generated_ts = output['web/src/i18n/generated.ts']
+        generated_en = output['web/src/i18n/generated-en.ts']
+        self.assertIn('export const defaultMessages =', generated_ts)
+        self.assertIn('import("./generated-en")', generated_ts)
+        self.assertNotIn('"Copy"', generated_ts)
+        self.assertIn('"Copy"', generated_en)
+        swift = output['ios/RemoteAgentCore/Sources/RACore/L10n.generated.swift']
+        self.assertIn('private static let zeroParamKeysRaw', swift)
+        self.assertIn('private static let paramSpecsRaw', swift)
+        self.assertNotIn('private static func resolve0(', swift)
 
     def test_duplicate_json_fields(self):
         with self.assertRaisesRegex(ValueError,'duplicate JSON field'):

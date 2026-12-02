@@ -11,7 +11,7 @@ public struct LocalizedMessage: Equatable, Sendable {
     fileprivate var key: String?
     fileprivate var arguments: [Argument] = []
     private var raw: String = ""
-    fileprivate init(key: String, arguments: [Argument]) { self.key = key; self.arguments = arguments }
+    fileprivate init(key: String, arguments: [Argument] = []) { self.key = key; self.arguments = arguments }
     public init(raw: String) { self.raw = raw }
     // Stable resource identity for local semantic error mapping; never rendered text.
     var resourceKey: String? { key }
