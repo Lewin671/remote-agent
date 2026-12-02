@@ -290,13 +290,19 @@ class RemoteTest {
     fun aRemovedClientLearnsItAndStopsConnecting() =
         runBlocking<Unit> {
             val holdRetryLogin = java.util.concurrent.atomic.AtomicBoolean(false)
+            val watchStartLogin = java.util.concurrent.atomic.AtomicBoolean(false)
+            val startLoginSeen = CompletableDeferred<Unit>()
             val retryEntered = CompletableDeferred<Unit>()
             val retryRelease = java.util.concurrent.CountDownLatch(1)
             val gatedHttp =
                 http
                     .newBuilder()
                     .addInterceptor { chain ->
-                        if (chain.request().url.encodedPath.endsWith("/GetChallenge") &&
+                        val path = chain.request().url.encodedPath
+                        if (path.endsWith("/Login") && watchStartLogin.get()) {
+                            startLoginSeen.complete(Unit)
+                        }
+                        if (path.endsWith("/GetChallenge") &&
                             holdRetryLogin.compareAndSet(true, false)
                         ) {
                             retryEntered.complete(Unit)
@@ -321,8 +327,12 @@ class RemoteTest {
                 val st = r.coreHost.connectionView.first { it.removed }
                 assertTrue(st.isOffline)
                 // It stays put rather than reconnecting, also when asked to start.
+                watchStartLogin.set(true)
                 r.start()
-                delay(1500)
+                kotlinx.coroutines.withTimeout(5_000) {
+                    startLoginSeen.await()
+                    r.coreHost.connectionView.first { it.removed && it.isOffline }
+                }
                 assertTrue(r.conn.removed)
                 assertTrue(r.conn.isOffline)
                 // Asked to try again, hold the retry login RPC so trying=!removed is observed
@@ -587,10 +597,22 @@ class RemoteTest {
             val started = r.securityClient.startPairing("https://app.example.com")
             assertTrue(started.url.contains("code=${started.code}"))
 
+            val joinPosted = CompletableDeferred<Unit>()
+            val joinHttp =
+                http
+                    .newBuilder()
+                    .addInterceptor { chain ->
+                        val resp = chain.proceed(chain.request())
+                        if (chain.request().url.encodedPath.endsWith("/JoinPairing")) {
+                            joinPosted.complete(Unit)
+                        }
+                        resp
+                    }
+                    .build()
             val joinStore = MemorySecurityStoreV4()
             val joinHost = CoreHost()
             val joinExecScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
-            val joinExec = SecurityExecutor(store = joinStore, http = http, emit = joinHost::dispatch, parentScope = joinExecScope)
+            val joinExec = SecurityExecutor(store = joinStore, http = joinHttp, emit = joinHost::dispatch, parentScope = joinExecScope)
             joinHost.onSecurityEffect = joinExec::handleEffect
             joinHost.sendSecurityConfig(account = "", deviceId = "", inlineCrypto = true, foreground = true)
             closers += AutoCloseable {
@@ -602,23 +624,20 @@ class RemoteTest {
             val joinDeferred = async {
                 joinHost.securityClient.startJoinPairing(rawLink = started.url)
             }
-            var polled = started
-            while (!polled.joined) {
-                delay(20)
-                polled = r.securityClient.pollPairing(started.pairingId)
-            }
+            kotlinx.coroutines.withTimeout(5_000) { joinPosted.await() }
+            val polled = r.securityClient.pollPairing(started.pairingId)
+            assertTrue(polled.joined)
             val joinInfo = joinDeferred.await()
             assertEquals(polled.sasEmojiList, joinInfo.sasEmojiList)
             val approved = async {
-                var res = r.securityClient.approvePairing(started.pairingId, sasConfirmed = true)
-                while (!res.delivered) {
-                    delay(20)
-                    res = r.securityClient.finishPairingDelivery(started.pairingId)
-                }
-                res
+                r.securityClient.approvePairing(started.pairingId, sasConfirmed = true)
             }
             val joined = joinHost.securityClient.confirmJoinSas(joinInfo.pairingId)
-            approved.await()
+            var res = approved.await()
+            if (!res.delivered) {
+                res = r.securityClient.finishPairingDelivery(started.pairingId)
+            }
+            assertTrue(res.delivered)
             assertEquals(server.url, joined.status.server)
             assertEquals(daemon.phone.accountId, joined.status.accountId)
             assertFalse(joined.status.isAuthority)

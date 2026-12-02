@@ -108,13 +108,13 @@ class AndroidRtcAdapterTest {
         private val uafErrors: CopyOnWriteArrayList<String> = CopyOnWriteArrayList(),
         private val onSendEntered: (() -> Unit)? = null,
         private val onUnregister: (() -> Unit)? = null,
+        private val onNativeOpEntered: ((String) -> Unit)? = null,
     ) : NativePeer {
         val disposed = AtomicBoolean(false)
         val inFlight = AtomicInteger(0)
         val addedCandidates = CopyOnWriteArrayList<IceCandidate>()
         val createdChannels = CopyOnWriteArrayList<GuardedNativeDataChannel>()
         @Volatile var autoCompleteCallbacks = false
-        @Volatile var delayJniMs = 0L
         @Volatile var statsReport: RTCStatsReport? = null
 
         private inline fun <T> guard(op: String, block: () -> T): T {
@@ -124,8 +124,7 @@ class AndroidRtcAdapterTest {
                     uafErrors.add("pc.$op called after dispose")
                     throw IllegalStateException("UAF pc.$op")
                 }
-                val d = delayJniMs
-                if (d > 0) Thread.sleep(d)
+                onNativeOpEntered?.invoke(op)
                 val res = block()
                 if (disposed.get()) {
                     uafErrors.add("pc.$op overlapped with dispose")
@@ -217,13 +216,19 @@ class AndroidRtcAdapterTest {
             val sendFuture = exec.submit { dc.send(byteArrayOf(1, 2, 3), true) }
             assertTrue("send did not enter native JNI", inSend.await(2, TimeUnit.SECONDS))
             val closeEntered = CountDownLatch(1)
+            val closeThread = AtomicReference<Thread>()
             val closeFuture = exec.submit {
+                closeThread.set(Thread.currentThread())
                 closeEntered.countDown()
                 pc.close()
             }
             assertTrue(closeEntered.await(2, TimeUnit.SECONDS))
-            // Give close() a moment to try to dispose while send() is still inside JNI.
-            Thread.sleep(40)
+            // Wait until close() is blocked waiting on nativeLock.writeLock() while send() is still inside JNI.
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+            while (closeThread.get()?.state != Thread.State.WAITING && System.nanoTime() < deadline) {
+                Thread.yield()
+            }
+            assertEquals(Thread.State.WAITING, closeThread.get()?.state)
             releaseSend.countDown()
             sendFuture.get(2, TimeUnit.SECONDS)
             closeFuture.get(2, TimeUnit.SECONDS)
@@ -288,7 +293,11 @@ class AndroidRtcAdapterTest {
 
     @Test
     fun closeWakesAllPendingSuspendOperationsWithoutHanging() = runBlocking<Unit> {
-        val nativePeer = GuardedNativePeer()
+        val enteredOps = setOf("createOffer", "createAnswer", "setLocalDescription", "setRemoteDescription", "addIceCandidate", "getStats")
+        val allEntered = CountDownLatch(enteredOps.size)
+        val nativePeer = GuardedNativePeer(
+            onNativeOpEntered = { op -> if (op in enteredOps) allEntered.countDown() },
+        )
         val pc = AndroidRtcPeerConnection(noopPeerListener, statsTimeoutMs = 5_000L) { nativePeer }
 
         val offer = async(Dispatchers.Default) { runCatching { pc.createOffer(false) } }
@@ -298,8 +307,8 @@ class AndroidRtcAdapterTest {
         val addCand = async(Dispatchers.Default) { runCatching { pc.addIceCandidate("candidate:1 1 udp 1 192.0.2.1 9999 typ host", "0", 0, "ufrag1") } }
         val stats = async(Dispatchers.Default) { pc.readStats() }
 
-        // Wait briefly for all coroutines to suspend inside native callbacks.
-        kotlinx.coroutines.delay(50)
+        // Wait until all 6 coroutines have entered their native calls and suspended in pending.
+        assertTrue(allEntered.await(2, TimeUnit.SECONDS))
         pc.close()
 
         withTimeout(1_000L) {

@@ -38,15 +38,27 @@ class DirectExecutorTest {
     private class StubDataChannel(private val listener: RtcDataChannelListener) : RtcDataChannel {
         @Volatile var chState = RtcChannelState.CONNECTING
         @Volatile var buffered: Long = 0L
+        @Volatile var onBufferedAmountChecked: (() -> Unit)? = null
         val sent = CopyOnWriteArrayList<ByteArray>()
+        private val sentSignals = kotlinx.coroutines.channels.Channel<Int>(kotlinx.coroutines.channels.Channel.UNLIMITED)
         var closed = false
 
         override fun state(): RtcChannelState = chState
-        override fun bufferedAmount(): Long = buffered
+        override fun bufferedAmount(): Long {
+            onBufferedAmountChecked?.invoke()
+            return buffered
+        }
         override fun send(data: ByteArray, binary: Boolean): Boolean {
             if (closed || chState != RtcChannelState.OPEN) return false
             sent.add(data.copyOf())
+            sentSignals.trySend(sent.size)
             return true
+        }
+
+        suspend fun awaitSentCount(expected: Int) {
+            while (sent.size < expected) {
+                sentSignals.receive()
+            }
         }
 
         override fun close() {
@@ -67,9 +79,12 @@ class DirectExecutorTest {
         private val report: DirectStatsReport,
         emitSyncOnCreate: Boolean = false,
         private val hangDescribeAndStats: Boolean = false,
+        private val onDescribeEntered: CompletableDeferred<Unit>? = null,
+        private val onReadStatsEntered: CompletableDeferred<Unit>? = null,
     ) : RtcPeerConnection {
         val channels = LinkedHashMap<Int, StubDataChannel>()
         var closed = false
+        val closedDeferred = CompletableDeferred<Unit>()
         val endOfCandidatesCalls = java.util.concurrent.atomic.AtomicInteger(0)
 
         init {
@@ -88,6 +103,7 @@ class DirectExecutorTest {
         ): RtcDataChannel = StubDataChannel(listener).also { channels[id] = it }
 
         override suspend fun createOffer(iceRestart: Boolean): String {
+            onDescribeEntered?.complete(Unit)
             if (hangDescribeAndStats) kotlinx.coroutines.awaitCancellation()
             return "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=fingerprint:sha-256 00\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n"
         }
@@ -100,12 +116,14 @@ class DirectExecutorTest {
             endOfCandidatesCalls.incrementAndGet()
         }
         override suspend fun readStats(): DirectStatsReport {
+            onReadStatsEntered?.complete(Unit)
             if (hangDescribeAndStats) kotlinx.coroutines.awaitCancellation()
             return report
         }
         override fun close() {
             closed = true
             channels.values.forEach { it.close() }
+            closedDeferred.complete(Unit)
         }
     }
 
@@ -129,10 +147,14 @@ class DirectExecutorTest {
             .build()
         var pc: StubPeerConnection? = null
         val pushed = CopyOnWriteArrayList<String>()
+        val pushedFirst = CompletableDeferred<String>()
 
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, hdr, _ -> pushed.add(hdr.requestId) },
+            onPushedEvent = { _, _, _, hdr, _ ->
+                pushed.add(hdr.requestId)
+                pushedFirst.complete(hdr.requestId)
+            },
             factory = RtcFactory { _, l -> StubPeerConnection(l, report, emitSyncOnCreate = true).also { pc = it } },
         )
 
@@ -172,7 +194,7 @@ class DirectExecutorTest {
         val reqBytes = Envelope.newBuilder().setHeader(reqHdr.toByteString()).build().toByteArray()
         val rpcDeferred = async { executor.sendRpc(10L, "req-1", reqBytes, 5_000L) {} }
         val dataCh = pc!!.channels.getValue(0)
-        while (dataCh.sent.isEmpty()) kotlinx.coroutines.delay(5)
+        kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(1) }
         val respEnv = Envelope.newBuilder()
             .setHeader(Header.newBuilder().setMachineId("m-1").setSender("m-1").setRequestId("req-1").build().toByteString())
             .build()
@@ -201,19 +223,15 @@ class DirectExecutorTest {
             .setFragment(evEnv.toByteString())
             .build()
         dataCh.deliver(evFrag.toByteArray())
-        kotlinx.coroutines.withTimeout(2_000L) {
-            while (pushed.isEmpty()) kotlinx.coroutines.delay(5)
-        }
+        kotlinx.coroutines.withTimeout(2_000L) { pushedFirst.await() }
         assertEquals(listOf("ev-1"), pushed.toList())
 
         // 5. pcClose rejects in-flight RPC without emitting unexpected DirectPcClosedEvent
         val pendingRpc = async { runCatching { executor.sendRpc(10L, "req-2", reqBytes, 5_000L) {} } }
-        while (dataCh.sent.size < 2) kotlinx.coroutines.delay(5)
+        kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(2) }
         val countBeforeClose = events.size
         executor.pcClose(DirectPcCloseEffect.newBuilder().setPcId(10L).setReason("done").build())
-        kotlinx.coroutines.withTimeout(2_000L) {
-            while (!pc!!.closed) kotlinx.coroutines.delay(5)
-        }
+        kotlinx.coroutines.withTimeout(2_000L) { pc!!.closedDeferred.await() }
         assertTrue(pc!!.closed)
         assertTrue(pendingRpc.await().exceptionOrNull() is PathChanged)
         assertFalse(events.drop(countBeforeClose).any { it.hasDirectPcClosed() })
@@ -244,7 +262,7 @@ class DirectExecutorTest {
             listener1.onConnectionStateChange(RtcPeerState.FAILED)
             pc1.channels.getValue(0).close()
             pc1.channels.getValue(0).open()
-            kotlinx.coroutines.delay(50)
+            kotlinx.coroutines.yield()
             assertEquals(beforeLate, events.size)
 
             // Replacement pc2 still handles describe normally.
@@ -290,10 +308,20 @@ class DirectExecutorTest {
     @Test
     fun pcCloseCancelsInFlightDescribeAndReadStatsAndEmitsStatsEvent() = runBlocking {
         val events = CopyOnWriteArrayList<TransportEvent>()
+        val describeEntered = CompletableDeferred<Unit>()
+        val statsEntered = CompletableDeferred<Unit>()
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
             onPushedEvent = { _, _, _, _, _ -> },
-            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance(), hangDescribeAndStats = true) },
+            factory = RtcFactory { _, l ->
+                StubPeerConnection(
+                    l,
+                    DirectStatsReport.getDefaultInstance(),
+                    hangDescribeAndStats = true,
+                    onDescribeEntered = describeEntered,
+                    onReadStatsEntered = statsEntered,
+                )
+            },
         )
         try {
             executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(10L).setMachineId("m-1").setRoundId(100L).setUse(1).setGeneration(1L).build())
@@ -303,7 +331,10 @@ class DirectExecutorTest {
             val statsJob = async(kotlinx.coroutines.Dispatchers.Default) {
                 executor.dcReadStats(DirectDcReadStatsEffect.newBuilder().setPcId(10L).build())
             }
-            kotlinx.coroutines.delay(50)
+            kotlinx.coroutines.withTimeout(1_000L) {
+                describeEntered.await()
+                statsEntered.await()
+            }
             executor.pcClose(DirectPcCloseEffect.newBuilder().setPcId(10L).setReason("closed").build())
             kotlinx.coroutines.withTimeout(1_000L) {
                 descJob.await()
@@ -352,6 +383,8 @@ class DirectExecutorTest {
             val dataCh = pc!!.channels.getValue(0)
             dataCh.open()
             executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(10L).setMachineId("m-1").setUse(1).build())
+            val backpressureEntered = CompletableDeferred<Unit>()
+            dataCh.onBufferedAmountChecked = { backpressureEntered.complete(Unit) }
             dataCh.buffered = (128 shl 10).toLong() // force write() to suspend on wake
 
             val outcome = CompletableDeferred<Result<Boolean>>()
@@ -359,7 +392,7 @@ class DirectExecutorTest {
                 val res = runCatching { executor.sendTerminalFrame(10L, ByteArray(64)) }
                 outcome.complete(res)
             }
-            kotlinx.coroutines.delay(50)
+            kotlinx.coroutines.withTimeout(1_000L) { backpressureEntered.await() }
             sendJob.cancel()
             val res = kotlinx.coroutines.withTimeout(1_000L) { outcome.await() }
             assertTrue("expected CancellationException to propagate, got $res", res.exceptionOrNull() is kotlinx.coroutines.CancellationException)
@@ -377,7 +410,7 @@ class DirectExecutorTest {
             server = "https://example.com",
             deviceId = "0123456789abcdef0123456789abcdef",
         )
-        val probeSentThread = java.util.concurrent.atomic.AtomicReference<Thread?>()
+        val probeSentThread = CompletableDeferred<Thread>()
         val callerThread = Thread.currentThread()
         val remote = io.github.lewin671.remoteagent.core.Remote(
             account = account,
@@ -391,7 +424,7 @@ class DirectExecutorTest {
                         val base = stub.createDataChannel(label, id, ordered, maxRetransmits, listener) as StubDataChannel
                         return object : RtcDataChannel by base {
                             override fun send(data: ByteArray, binary: Boolean): Boolean {
-                                if (id == 1) probeSentThread.set(Thread.currentThread())
+                                if (id == 1) probeSentThread.complete(Thread.currentThread())
                                 return base.send(data, binary)
                             }
                         }.also {
@@ -425,10 +458,8 @@ class DirectExecutorTest {
                     .build(),
             )
             releaseCreate.countDown()
-            kotlinx.coroutines.withTimeout(2_000L) {
-                while (probeSentThread.get() == null) kotlinx.coroutines.delay(5)
-            }
-            assertTrue("sendProbe must run off caller thread on directDispatcher", probeSentThread.get() !== callerThread)
+            val sentThread = kotlinx.coroutines.withTimeout(2_000L) { probeSentThread.await() }
+            assertTrue("sendProbe must run off caller thread on directDispatcher", sentThread !== callerThread)
             assertEquals(1, pc!!.channels.getValue(1).sent.size)
         } finally {
             releaseCreate.countDown()
@@ -479,6 +510,7 @@ class DirectExecutorTest {
                     .build()
             }
             .build()
+        val wsCreated = CompletableDeferred<Pair<okhttp3.WebSocket, okhttp3.WebSocketListener>>()
         val wsFactory = okhttp3.WebSocket.Factory { req, listener ->
             val fakeWs = object : okhttp3.WebSocket {
                 override fun request(): okhttp3.Request = req
@@ -490,6 +522,7 @@ class DirectExecutorTest {
             }
             wsRef.set(fakeWs)
             wsListenerRef.set(listener)
+            wsCreated.complete(fakeWs to listener)
             fakeWs
         }
         val remote = io.github.lewin671.remoteagent.core.Remote(
@@ -506,8 +539,9 @@ class DirectExecutorTest {
         try {
             remote.start()
             kotlinx.coroutines.withTimeout(3_000L) {
-                while (remote.activeStreamForTest == null || wsListenerRef.get() == null) {
-                    kotlinx.coroutines.delay(5)
+                wsCreated.await()
+                while (remote.activeStreamForTest == null) {
+                    kotlinx.coroutines.yield()
                 }
             }
             // Block Remote's single-threaded dispatcher (simulating a heavy Room cache write).
