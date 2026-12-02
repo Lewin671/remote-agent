@@ -250,26 +250,72 @@ type liveTerminal struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	outMu sync.Mutex // serializes sendOutput from seq assignment through RecordOutputReplay
-	mu    sync.Mutex
-	relayPath         transport.Path
-	relayLegID        string
-	relayGen          uint64
-	relayAttachGen    uint64
-	relayDialInFlight int
-	relayCancel       context.CancelFunc
-	directGen         uint64
-	hadDirectLeg      bool
-	phase3Eligible    bool
-	explicitClosed    bool
-	zeroLegSince      time.Time
-	outSeq            uint64
-	relayWrittenSeq   uint64
+	// Lock ordering invariant (strictly enforced to prevent deadlocks):
+	//   hub.mu -> mu
+	//   outMu -> relayWriteMu -> mu
+	//
+	// Rules:
+	// - hub.mu is never acquired while holding outMu, relayWriteMu, or mu.
+	// - outMu serializes sendOutput from seq assignment through direct/relay write.
+	// - relayWriteMu serializes all writes and Finish calls on the active relay leg,
+	//   including ControlAttachPath leg install + replay flush and direct-close
+	//   fallback replay, so no two goroutines ever call Write concurrently on the
+	//   same transport.Path and replay frames always precede newer live output.
+	// - mu is always a leaf lock and is never held across network I/O.
+	// - Callers of abortReplayOverflow (which calls sendOutput) must hold no locks.
+	outMu                 sync.Mutex
+	relayWriteMu          sync.Mutex
+	mu                    sync.Mutex
+	relayPath             transport.Path
+	relayLegID            string
+	relayGen              uint64
+	relayAttachGen        uint64
+	relayDialInFlight     int
+	relayCancel           context.CancelFunc
+	pendingFallbackReplay []linkcore.TermFrame
+	pendingFallbackGen    uint64
+	directGen             uint64
+	hadDirectLeg          bool
+	phase3Eligible        bool
+	explicitClosed        bool
+	shutdown              bool
+	zeroLegSince          time.Time
+	outSeq                uint64
+	relayWrittenSeq       uint64
 
+	workers         sync.WaitGroup
 	inbound         chan inboundTermFrame
 	historyRequests chan *pb.TerminalHistoryRequest
 	historyPages    chan *pb.TerminalHistoryPage
 	closed          atomic.Bool
+}
+
+// startWorkerLocked launches fn tracked by lt.workers while lt.mu is held.
+// Once serve() begins shutting down (lt.shutdown = true under lt.mu), it
+// refuses new workers so workers.Add can never race with workers.Wait.
+func (lt *liveTerminal) startWorkerLocked(fn func()) bool {
+	if lt.shutdown || lt.closed.Load() {
+		return false
+	}
+	lt.workers.Add(1)
+	go func() {
+		defer lt.workers.Done()
+		fn()
+	}()
+	return true
+}
+
+// noteRelayWrittenLocked advances the contiguous relay-written watermark when
+// seq immediately follows either relayWrittenSeq or the client's ACK watermark.
+// Caller must hold lt.mu.
+func (lt *liveTerminal) noteRelayWrittenLocked(seq uint64) {
+	floor := lt.relayWrittenSeq
+	if ack := lt.stream.ClientOutputAck(); ack > floor {
+		floor = ack
+	}
+	if seq > lt.relayWrittenSeq && seq <= floor+1 {
+		lt.relayWrittenSeq = seq
+	}
 }
 
 // openTerminal joins the stream a client asked for and serves it in the
@@ -396,15 +442,17 @@ func (c *endpoint) openTerminal(ctx context.Context, sessionID, streamID string)
 }
 
 func (lt *liveTerminal) serve() {
-	var workers sync.WaitGroup
 	defer func() {
 		lt.closed.Store(true)
 		lt.cancel()
 		lt.mu.Lock()
+		lt.shutdown = true
 		rp := lt.relayPath
 		rc := lt.relayCancel
 		lt.relayPath = nil
 		lt.relayCancel = nil
+		lt.pendingFallbackReplay = nil
+		lt.pendingFallbackGen = 0
 		lt.mu.Unlock()
 		if rc != nil {
 			rc()
@@ -412,7 +460,7 @@ func (lt *liveTerminal) serve() {
 		if rp != nil {
 			rp.Close()
 		}
-		workers.Wait()
+		lt.workers.Wait()
 		lt.t.Close()
 		nowMs := uint64(lt.hub.now().UnixMilli())
 		lt.hub.mu.Lock()
@@ -434,7 +482,8 @@ func (lt *liveTerminal) serve() {
 		return
 	}
 
-	workers.Go(func() {
+	lt.mu.Lock()
+	lt.startWorkerLocked(func() {
 		for {
 			select {
 			case <-lt.ctx.Done():
@@ -453,20 +502,21 @@ func (lt *liveTerminal) serve() {
 		}
 	})
 
-	workers.Go(func() {
+	lt.startWorkerLocked(func() {
 		lt.inputLoop()
 	})
 
-	// Start reading the initial relay leg.
-	lt.mu.Lock()
-	initialPath := lt.relayPath
-	initialGen := lt.relayGen
-	legCtx, legCancel := context.WithCancel(lt.ctx)
-	lt.relayCancel = legCancel
+	// Start reading the initial relay leg unless AttachPath already replaced it.
+	if lt.relayPath != nil && lt.relayGen == 1 && lt.relayCancel == nil {
+		initialPath := lt.relayPath
+		initialGen := lt.relayGen
+		legCtx, legCancel := context.WithCancel(lt.ctx)
+		lt.relayCancel = legCancel
+		lt.startWorkerLocked(func() {
+			lt.readRelayLeg(legCtx, initialPath, initialGen)
+		})
+	}
 	lt.mu.Unlock()
-	workers.Go(func() {
-		lt.readRelayLeg(legCtx, initialPath, initialGen)
-	})
 
 	ackTicker := time.NewTicker(time.Duration(linkcore.TermAckIntervalMs) * time.Millisecond)
 	defer ackTicker.Stop()
@@ -493,12 +543,7 @@ func (lt *liveTerminal) serve() {
 			}
 		case <-lt.t.Done():
 			_ = lt.sendOutput(&pb.TerminalFrame{Kind: &pb.TerminalFrame_Closed{Closed: lt.t.Reason()}})
-			lt.mu.Lock()
-			rp := lt.relayPath
-			lt.mu.Unlock()
-			if rp != nil {
-				rp.Finish()
-			}
+			lt.finishRelayPath(nil)
 			return
 		case page := <-lt.historyPages:
 			if err := lt.sendOutput(&pb.TerminalFrame{Kind: &pb.TerminalFrame_HistoryPage{HistoryPage: page}}); err != nil {
@@ -537,6 +582,8 @@ func (lt *liveTerminal) sendOutput(f *pb.TerminalFrame) error {
 	nowMs := uint64(nowTime.UnixMilli())
 
 	lt.outMu.Lock()
+	defer lt.outMu.Unlock()
+
 	lt.mu.Lock()
 	seq := lt.outSeq + 1
 	lt.mu.Unlock()
@@ -550,12 +597,10 @@ func (lt *liveTerminal) sendOutput(f *pb.TerminalFrame) error {
 		Sender:    lt.ep.acct.DeviceID,
 	}, devicesec.TerminalOutput, lt.key, f)
 	if err != nil {
-		lt.outMu.Unlock()
 		return err
 	}
 	raw, err := proto.Marshal(env)
 	if err != nil {
-		lt.outMu.Unlock()
 		return err
 	}
 	sum := sha256.Sum256(raw)
@@ -572,11 +617,9 @@ func (lt *liveTerminal) sendOutput(f *pb.TerminalFrame) error {
 		RawEnvelope: raw,
 	})
 	lt.outSeq = seq
-	rp := lt.relayPath
 	hasDirectLeg := lt.stream.HasLeg("direct")
 	mirror := lt.stream.ShouldMirrorOutput(int64(nowMs), len(raw))
 	lt.mu.Unlock()
-	lt.outMu.Unlock()
 
 	var dp *directPeer
 	if dm := lt.ep.direct.Load(); dm != nil && hasDirectLeg {
@@ -592,16 +635,10 @@ func (lt *liveTerminal) sendOutput(f *pb.TerminalFrame) error {
 	if sentDirect && !mirror {
 		return nil
 	}
-	if rp != nil {
-		wctx, wcancel := context.WithTimeout(lt.ctx, 10*time.Second)
-		werr := rp.Write(wctx, raw)
-		wcancel()
+
+	werr, hasRelay := lt.writeRelayOutput(seq, raw)
+	if hasRelay {
 		if werr == nil {
-			lt.mu.Lock()
-			if seq == lt.relayWrittenSeq+1 {
-				lt.relayWrittenSeq = seq
-			}
-			lt.mu.Unlock()
 			return nil
 		}
 		if sentDirect {
@@ -632,6 +669,125 @@ func (lt *liveTerminal) sendOutput(f *pb.TerminalFrame) error {
 	return errors.New("terminal output path unavailable")
 }
 
+// writeRelayOutput serializes a live output write onto the active relay leg
+// under relayWriteMu. It first drains any pending direct-close fallback replay
+// frames on the same leg and skips writing if replay already covered seq.
+// Caller may hold lt.outMu, and must not hold lt.relayWriteMu or lt.mu.
+func (lt *liveTerminal) writeRelayOutput(seq uint64, raw []byte) (error, bool) {
+	lt.relayWriteMu.Lock()
+	defer lt.relayWriteMu.Unlock()
+
+	lt.mu.Lock()
+	rp := lt.relayPath
+	relayGen := lt.relayGen
+	lt.mu.Unlock()
+	if rp == nil {
+		return nil, false
+	}
+
+	if err := lt.drainPendingFallbackReplayLocked(rp, relayGen); err != nil {
+		return err, true
+	}
+
+	lt.mu.Lock()
+	if lt.relayPath != rp || lt.relayGen != relayGen {
+		lt.mu.Unlock()
+		return nil, false
+	}
+	alreadyWritten := seq <= lt.relayWrittenSeq
+	lt.mu.Unlock()
+	if alreadyWritten {
+		return nil, true
+	}
+
+	wctx, wcancel := context.WithTimeout(lt.ctx, 10*time.Second)
+	werr := rp.Write(wctx, raw)
+	wcancel()
+	if werr == nil {
+		lt.mu.Lock()
+		if lt.relayPath == rp && lt.relayGen == relayGen {
+			lt.noteRelayWrittenLocked(seq)
+		}
+		lt.mu.Unlock()
+	}
+	return werr, true
+}
+
+// finishRelayPath serializes a graceful Finish() call with relay leg writes.
+// Caller must not hold lt.relayWriteMu or lt.mu.
+func (lt *liveTerminal) finishRelayPath(fallback transport.Path) {
+	lt.relayWriteMu.Lock()
+	defer lt.relayWriteMu.Unlock()
+	lt.mu.Lock()
+	rp := lt.relayPath
+	if rp == nil {
+		rp = fallback
+	}
+	lt.mu.Unlock()
+	if rp != nil {
+		rp.Finish()
+	}
+}
+
+// drainPendingFallbackReplayLocked flushes any queued direct-close fallback
+// replay frames onto rp before subsequent live writes on that same relay leg.
+// Caller must hold lt.relayWriteMu (and not lt.mu).
+func (lt *liveTerminal) drainPendingFallbackReplayLocked(rp transport.Path, relayGen uint64) error {
+	lt.mu.Lock()
+	if lt.closed.Load() || lt.ctx.Err() != nil || lt.relayPath != rp || lt.relayGen != relayGen ||
+		len(lt.pendingFallbackReplay) == 0 || lt.pendingFallbackGen != relayGen {
+		lt.mu.Unlock()
+		return nil
+	}
+	frames := lt.pendingFallbackReplay
+	lt.pendingFallbackReplay = nil
+	lt.pendingFallbackGen = 0
+	lt.mu.Unlock()
+
+	for i, f := range frames {
+		if lt.closed.Load() || lt.ctx.Err() != nil {
+			return context.Canceled
+		}
+		lt.mu.Lock()
+		stillCurrent := !lt.closed.Load() && lt.relayPath == rp && lt.relayGen == relayGen
+		floor := lt.stream.ClientOutputAck()
+		if lt.relayWrittenSeq > floor {
+			floor = lt.relayWrittenSeq
+		}
+		lt.mu.Unlock()
+		if !stillCurrent {
+			return nil
+		}
+		if f.Seq <= floor {
+			continue
+		}
+		wctx, wcancel := context.WithTimeout(lt.ctx, 10*time.Second)
+		err := rp.Write(wctx, f.RawEnvelope)
+		wcancel()
+		if err != nil {
+			lt.mu.Lock()
+			if !lt.closed.Load() && lt.ctx.Err() == nil && lt.relayPath == rp && lt.relayGen == relayGen && len(lt.pendingFallbackReplay) == 0 {
+				lt.pendingFallbackReplay = frames[i:]
+				lt.pendingFallbackGen = relayGen
+			}
+			lt.mu.Unlock()
+			return err
+		}
+		lt.mu.Lock()
+		if lt.relayPath == rp && lt.relayGen == relayGen {
+			lt.noteRelayWrittenLocked(f.Seq)
+		}
+		lt.mu.Unlock()
+	}
+	return nil
+}
+
+func (lt *liveTerminal) flushFallbackReplay(rp transport.Path, relayGen uint64) {
+	lt.relayWriteMu.Lock()
+	defer lt.relayWriteMu.Unlock()
+	_ = lt.drainPendingFallbackReplayLocked(rp, relayGen)
+}
+
 func (lt *liveTerminal) noteLegStateLocked(now time.Time) {
 	if lt.relayPath == nil && !lt.stream.HasLeg("direct") {
 		if lt.zeroLegSince.IsZero() {
@@ -656,21 +812,27 @@ func (lt *liveTerminal) readRelayLeg(legCtx context.Context, path transport.Path
 	}
 }
 
-func (lt *liveTerminal) onRelayLegEnded(path transport.Path, gen uint64) {
+func (lt *liveTerminal) detachRelayLeg(path transport.Path, gen uint64) (shouldCancel bool) {
 	lt.mu.Lock()
+	defer lt.mu.Unlock()
 	if lt.relayPath != path || lt.relayGen != gen {
 		// Stale leg already replaced by AttachPath: never disturb active stream.
-		lt.mu.Unlock()
-		return
+		return false
 	}
 	lt.relayPath = nil
+	lt.relayCancel = nil
+	lt.pendingFallbackReplay = nil
+	lt.pendingFallbackGen = 0
 	lt.stream.CloseLeg("relay", gen)
 	// N4: Phase 3 streams (not explicitly closed by user) stay alive in the unified
 	// 30s zero-leg TTL window even when the direct leg closed BEFORE the relay leg.
 	keepAlive := !lt.explicitClosed && (lt.phase3Eligible || (lt.stream.HasLeg("direct") && lt.ep.directPeerActive(lt.ownerPeer)))
 	lt.noteLegStateLocked(lt.hub.now())
-	lt.mu.Unlock()
-	if !keepAlive {
+	return !keepAlive
+}
+
+func (lt *liveTerminal) onRelayLegEnded(path transport.Path, gen uint64) {
+	if lt.detachRelayLeg(path, gen) {
 		lt.cancel()
 	}
 }
@@ -1043,9 +1205,7 @@ func (lt *liveTerminal) abortRelayFailStop(detail linkcore.TermFrameStatus) {
 	lt.mu.Unlock()
 	msg := linkcore.TermRelayFailStopTag + " " + i18n.TerminalConfirmRebuildInputBody("en")
 	_ = lt.sendOutput(&pb.TerminalFrame{Kind: &pb.TerminalFrame_Closed{Closed: msg}})
-	if rp != nil {
-		rp.Finish()
-	}
+	lt.finishRelayPath(rp)
 	lt.cancel()
 }
 
@@ -1117,9 +1277,7 @@ func (lt *liveTerminal) abortReplayOverflow(rp transport.Path, fromSeq, targetSe
 		}))
 	}
 	_ = lt.sendOutput(&pb.TerminalFrame{Kind: &pb.TerminalFrame_Closed{Closed: i18n.TerminalReplayOverflow("en")}})
-	if rp != nil {
-		rp.Finish()
-	}
+	lt.finishRelayPath(rp)
 	lt.cancel()
 }
 
@@ -1157,6 +1315,7 @@ func (c *endpoint) onDirectPeerPathClosed(peerID string) {
 		// (whose generation restarts at 1) is never silently ignored.
 		lt.directGen = 0
 		rp := lt.relayPath
+		relayGen := lt.relayGen
 		var replayFrames []linkcore.TermFrame
 		var replayFrom, replayTo uint64
 		var replayErr error
@@ -1176,31 +1335,18 @@ func (c *endpoint) onDirectPeerPathClosed(peerID string) {
 				replayOverflow = replayErr != nil
 			}
 		}
+		if !replayOverflow && rp != nil && len(replayFrames) > 0 {
+			lt.pendingFallbackReplay = replayFrames
+			lt.pendingFallbackGen = relayGen
+			lt.startWorkerLocked(func() {
+				lt.flushFallbackReplay(rp, relayGen)
+			})
+		}
 		lt.noteLegStateLocked(nowT)
 		lt.mu.Unlock()
 		if replayOverflow {
 			lt.abortReplayOverflow(rp, replayFrom, replayTo, replayErr)
 			continue
-		}
-		if rp != nil && len(replayFrames) > 0 {
-			c.link.Run(func(context.Context) {
-				for _, f := range replayFrames {
-					if lt.closed.Load() || lt.ctx.Err() != nil {
-						return
-					}
-					wctx, wcancel := context.WithTimeout(lt.ctx, 10*time.Second)
-					err := rp.Write(wctx, f.RawEnvelope)
-					wcancel()
-					if err != nil {
-						return
-					}
-					lt.mu.Lock()
-					if f.Seq == lt.relayWrittenSeq+1 {
-						lt.relayWrittenSeq = f.Seq
-					}
-					lt.mu.Unlock()
-				}
-			})
 		}
 	}
 }
@@ -1288,7 +1434,7 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 		lt.relayDialInFlight++
 		lt.mu.Unlock()
 
-		c.link.Run(func(runCtx context.Context) {
+		if !c.link.Run(func(runCtx context.Context) {
 			dialSucceeded := false
 			defer func() {
 				lt.mu.Lock()
@@ -1310,9 +1456,15 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 				newPath.Close()
 				return
 			}
+
+			// Hold relayWriteMu across leg install and replay flush so no concurrent
+			// sendOutput can write newer seqs onto newPath before replayFrames finish,
+			// while keeping lt.mu unlocked across all network I/O.
+			lt.relayWriteMu.Lock()
 			lt.mu.Lock()
-			if lt.closed.Load() || lt.ctx.Err() != nil || reqGen < lt.relayAttachGen {
+			if lt.shutdown || lt.closed.Load() || lt.ctx.Err() != nil || reqGen < lt.relayAttachGen {
 				lt.mu.Unlock()
+				lt.relayWriteMu.Unlock()
 				newPath.Close()
 				return
 			}
@@ -1321,6 +1473,8 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 			lt.relayGen = reqGen
 			lt.relayPath = newPath
 			lt.relayLegID = relayStreamID
+			lt.pendingFallbackReplay = nil
+			lt.pendingFallbackGen = 0
 			legCtx, legCancel := context.WithCancel(lt.ctx)
 			lt.relayCancel = legCancel
 			_ = lt.stream.AttachLeg("relay", relayStreamID, hub.instance, reqGen)
@@ -1331,37 +1485,81 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 			replayFrom := clientRendered + 1
 			replayTo := lt.outSeq
 			if clientRendered < lt.outSeq {
+				lt.relayWrittenSeq = clientRendered
 				replayFrames, replayErr = lt.collectReplayFramesLocked(uint64(hub.now().UnixMilli()), replayFrom, replayTo)
 				replayOverflow = replayErr != nil
+				if replayOverflow {
+					lt.explicitClosed = true
+					lt.relayWrittenSeq = lt.outSeq
+				}
+			} else {
+				lt.relayWrittenSeq = lt.outSeq
 			}
 			lt.mu.Unlock()
-			if replayOverflow {
-				lt.abortReplayOverflow(newPath, replayFrom, replayTo, replayErr)
-				return
-			}
+
 			if oldCancel != nil {
 				oldCancel()
 			}
 			if oldPath != nil {
 				oldPath.Close()
 			}
+			if replayOverflow {
+				lt.relayWriteMu.Unlock()
+				lt.abortReplayOverflow(newPath, replayFrom, replayTo, replayErr)
+				return
+			}
+
+			var replayWriteErr error
 			for _, f := range replayFrames {
+				if lt.closed.Load() || legCtx.Err() != nil {
+					replayWriteErr = context.Canceled
+					break
+				}
 				wctx, wcancel := context.WithTimeout(legCtx, 10*time.Second)
 				werr := newPath.Write(wctx, f.RawEnvelope)
 				wcancel()
 				if werr != nil {
+					replayWriteErr = werr
 					break
 				}
 				lt.mu.Lock()
-				if f.Seq == lt.relayWrittenSeq+1 {
-					lt.relayWrittenSeq = f.Seq
+				if lt.relayPath == newPath && lt.relayGen == reqGen {
+					lt.noteRelayWrittenLocked(f.Seq)
 				}
 				lt.mu.Unlock()
 			}
-			c.link.Run(func(context.Context) {
-				lt.readRelayLeg(legCtx, newPath, reqGen)
-			})
-		})
+			if replayWriteErr != nil {
+				shouldCancel := lt.detachRelayLeg(newPath, reqGen)
+				lt.relayWriteMu.Unlock()
+				legCancel()
+				newPath.Close()
+				if shouldCancel {
+					lt.cancel()
+				}
+				return
+			}
+
+			lt.mu.Lock()
+			started := false
+			if lt.relayPath == newPath && lt.relayGen == reqGen {
+				started = lt.startWorkerLocked(func() {
+					lt.readRelayLeg(legCtx, newPath, reqGen)
+				})
+			}
+			lt.mu.Unlock()
+			lt.relayWriteMu.Unlock()
+			if !started {
+				legCancel()
+				newPath.Close()
+			}
+		}) {
+			lt.mu.Lock()
+			lt.relayDialInFlight--
+			if lt.relayAttachGen == reqGen {
+				lt.relayAttachGen = prevAttachGen
+			}
+			lt.mu.Unlock()
+		}
 		return receipt()
 
 	case linkcore.ControlInputStatus:
@@ -1562,6 +1760,8 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 			rp := lt.relayPath
 			lt.relayPath = nil
 			lt.relayCancel = nil
+			lt.pendingFallbackReplay = nil
+			lt.pendingFallbackGen = 0
 			lt.stream.CloseLeg("relay", lt.relayGen)
 			if msg.Reason == 1 {
 				lt.explicitClosed = true
