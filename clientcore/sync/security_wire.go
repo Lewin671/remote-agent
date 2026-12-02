@@ -797,6 +797,7 @@ const (
 	secOpScheduleCache
 	secOpSessionImage
 	secOpTerminalAuth
+	secOpTerminalAttachAuth
 	secOpTerminalSeal
 	secOpTerminalOpen
 )
@@ -880,7 +881,9 @@ type pendingSecOp struct {
 	fromCache      bool
 	fromDirect     bool
 	streamID       string
+	termAttachLeg  []byte
 	termSeq        uint64
+	termDeadlineMs uint64
 	termIsInput    bool
 	termFrameBytes []byte
 	termItem       *pendingTermSend
@@ -967,6 +970,8 @@ func (e *Engine) OnAuthTokenDone(tag uint64, res security.AuthTokenResult) {
 		e.finishPushAuth(stepCtx, op.push, res)
 	case secOpTerminalAuth:
 		e.finishTerminalAuth(stepCtx, op.streamID, res)
+	case secOpTerminalAttachAuth:
+		e.finishTerminalAttachAuth(stepCtx, op, res)
 	}
 	e.maybeRequestEntropy(stepCtx)
 }
@@ -974,10 +979,14 @@ func (e *Engine) OnAuthTokenDone(tag uint64, res security.AuthTokenResult) {
 // OnKeySignDone implements security.AsyncSink.
 func (e *Engine) OnKeySignDone(tag uint64, sig []byte, err error) {
 	op := e.takeSecOp(tag)
-	if op == nil || err != nil {
+	if op == nil {
 		return
 	}
-	e.emitCoordEffects(e.activeStepCtx, e.ensureTransportCoord().OnKeySigned(e.nowMs, op.opID, sig))
+	stepCtx := e.activeStepCtx
+	if stepCtx == nil {
+		return
+	}
+	e.emitCoordEffects(stepCtx, e.ensureTransportCoord().OnKeySigned(e.nowMs, op.opID, sig, err == nil))
 }
 
 // OnKeyAgreeDone implements security.AsyncSink.
@@ -986,7 +995,11 @@ func (e *Engine) OnKeyAgreeDone(tag uint64, shared []byte, err error) {
 	if op == nil {
 		return
 	}
-	e.emitCoordEffects(e.activeStepCtx, e.ensureTransportCoord().OnKeyAgreed(e.nowMs, op.opID, shared, err == nil))
+	stepCtx := e.activeStepCtx
+	if stepCtx == nil {
+		return
+	}
+	e.emitCoordEffects(stepCtx, e.ensureTransportCoord().OnKeyAgreed(e.nowMs, op.opID, shared, err == nil))
 }
 
 // OnOpenBatchDone implements security.AsyncSink.
@@ -995,21 +1008,25 @@ func (e *Engine) OnOpenBatchDone(tag uint64, results []security.OpenResult) {
 	if op == nil {
 		return
 	}
+	stepCtx := e.activeStepCtx
+	if stepCtx == nil {
+		return
+	}
 	switch op.kind {
 	case secOpDirBatch:
-		e.finishDirectoryBatch(e.activeStepCtx, op, results)
+		e.finishDirectoryBatch(stepCtx, op, results)
 	case secOpStoredEvents:
-		e.finishStoredEvents(e.activeStepCtx, op, results)
+		e.finishStoredEvents(stepCtx, op, results)
 	case secOpDirectEvents:
-		e.finishDirectEventsOpen(e.activeStepCtx, op, results)
+		e.finishDirectEventsOpen(stepCtx, op, results)
 	case secOpOpenCmdOutcome:
-		e.finishOpenCmdOutcome(e.activeStepCtx, op, results)
+		e.finishOpenCmdOutcome(stepCtx, op, results)
 	case secOpScheduleCache:
-		e.finishScheduleCacheOpen(e.activeStepCtx, op, results)
+		e.finishScheduleCacheOpen(stepCtx, op, results)
 	case secOpSessionImage:
-		e.finishSessionImageOpen(e.activeStepCtx, op, results)
+		e.finishSessionImageOpen(stepCtx, op, results)
 	case secOpTerminalOpen:
-		e.finishTerminalOpen(e.activeStepCtx, op, results)
+		e.finishTerminalOpen(stepCtx, op, results)
 	}
 }
 
@@ -1201,13 +1218,17 @@ func (e *Engine) OnSealEnvelopeDone(tag uint64, sr security.SealResult, _ error)
 	if op == nil {
 		return
 	}
+	stepCtx := e.activeStepCtx
+	if stepCtx == nil {
+		return
+	}
 	switch op.kind {
 	case secOpSealCmd:
-		e.finishSealCmd(e.activeStepCtx, op, sr)
+		e.finishSealCmd(stepCtx, op, sr)
 	case secOpSealPrefs:
-		e.finishSealPrefs(e.activeStepCtx, op, sr)
+		e.finishSealPrefs(stepCtx, op, sr)
 	case secOpTerminalSeal:
-		e.finishTerminalSeal(e.activeStepCtx, op, sr)
+		e.finishTerminalSeal(stepCtx, op, sr)
 	}
 }
 

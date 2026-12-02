@@ -123,6 +123,18 @@ func (d *DirtyFlags) MarkAll() {
 	d.SessionData = true
 }
 
+// Merge combines all dirty flags from other into d.
+func (d *DirtyFlags) Merge(other DirtyFlags) {
+	d.Home = d.Home || other.Home
+	d.Project = d.Project || other.Project
+	d.NewSession = d.NewSession || other.NewSession
+	d.SyncState = d.SyncState || other.SyncState
+	d.Connection = d.Connection || other.Connection
+	d.SessionData = d.SessionData || other.SessionData
+	d.Direct = d.Direct || other.Direct
+	d.Security = d.Security || other.Security
+}
+
 // Any reports whether at least one screen or transitional view is dirty.
 func (d DirtyFlags) Any() bool {
 	return d.Home || d.Project || d.NewSession || d.SyncState || d.Connection || d.SessionData || d.Direct || d.Security
@@ -276,6 +288,42 @@ type StepResult struct {
 	SecurityBootstrapError    security.BootstrapErrorMeta
 }
 
+// Merge appends effects, settled commands, deliveries, dirty flags, and security metadata from other into r.
+func (r *StepResult) Merge(other StepResult) {
+	if len(other.Effects) > 0 {
+		r.Effects = append(r.Effects, other.Effects...)
+	}
+	r.Dirty.Merge(other.Dirty)
+	if len(other.Settled) > 0 {
+		r.Settled = append(r.Settled, other.Settled...)
+	}
+	if len(other.OpenedScheduleCaches) > 0 {
+		r.OpenedScheduleCaches = append(r.OpenedScheduleCaches, other.OpenedScheduleCaches...)
+	}
+	if len(other.DeliveredTermHistoryPages) > 0 {
+		r.DeliveredTermHistoryPages = append(r.DeliveredTermHistoryPages, other.DeliveredTermHistoryPages...)
+	}
+	if len(other.SecurityWorkflowMeta) > 0 {
+		if r.SecurityWorkflowMeta == nil {
+			r.SecurityWorkflowMeta = make(map[uint64]security.WorkflowMeta, len(other.SecurityWorkflowMeta))
+		}
+		for k, v := range other.SecurityWorkflowMeta {
+			r.SecurityWorkflowMeta[k] = v
+		}
+	}
+	if len(other.SecurityNotifyOutcomes) > 0 {
+		if r.SecurityNotifyOutcomes == nil {
+			r.SecurityNotifyOutcomes = make(map[uint64]security.NotifyOutcome, len(other.SecurityNotifyOutcomes))
+		}
+		for k, v := range other.SecurityNotifyOutcomes {
+			r.SecurityNotifyOutcomes[k] = v
+		}
+	}
+	if other.SecurityBootstrapError.Reason != security.WorkflowReasonNone || other.SecurityBootstrapError.Raw != "" {
+		r.SecurityBootstrapError = other.SecurityBootstrapError
+	}
+}
+
 // StepContext intentionally omits generic reflection; helper keeps Emit concise.
 func newStepContext() *StepContext {
 	return &StepContext{}
@@ -411,10 +459,11 @@ type Engine struct {
 	liveness              *linkcore.Liveness
 	timers                map[timerKey]timerEntry
 	everReady             bool
-	displayGraceUntilMs   int64
-	coldStartGraceUntilMs int64
-	coldStartGraceExpired bool
-	connecting            bool
+	displayGraceUntilMs    int64
+	coldStartGraceUntilMs  int64
+	coldStartGraceExpired  bool
+	coldStartConnectFailed bool
+	connecting             bool
 	wantedConn            bool
 
 	activeTokenOpID   uint64

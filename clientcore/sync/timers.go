@@ -153,7 +153,9 @@ func (e *Engine) handleTimerFired(ctx *StepContext, ev *corev1.TimerFiredEvent) 
 			if e.coldStartGraceUntilMs != 0 {
 				e.coldStartGraceUntilMs = 0
 				e.coldStartGraceExpired = true
+				e.maybeFinishColdStartOffline()
 				ctx.Dirty.MarkAll()
+				ctx.Dirty.MarkConnection()
 			}
 			return
 		}
@@ -162,7 +164,8 @@ func (e *Engine) handleTimerFired(ctx *StepContext, ev *corev1.TimerFiredEvent) 
 			if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
 				e.w.DisconnectedAtMs = e.nowMs
 			}
-			ctx.Dirty.Add(true, true, true)
+			ctx.Dirty.MarkAll()
+			ctx.Dirty.MarkConnection()
 		}
 	case corev1.TimerKind_TIMER_KIND_LIST_RETRY:
 		if e.running && e.w.LivePushConnected {

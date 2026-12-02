@@ -826,15 +826,20 @@ func (c *Coordinator) OnKeyAgreed(now int64, opID uint64, shared []byte, ok bool
 }
 
 // OnKeySigned delivers the Ed25519 signature for SignFrame OpID.
-func (c *Coordinator) OnKeySigned(now int64, opID uint64, sig []byte) []CoordEffect {
-	so, ok := c.signOps[opID]
-	if !ok {
+// When ok is false, the signing failure is propagated to linkcore with a nil signature
+// so pending rounds abort promptly instead of hanging until timeout.
+func (c *Coordinator) OnKeySigned(now int64, opID uint64, sig []byte, ok bool) []CoordEffect {
+	so, exists := c.signOps[opID]
+	if !exists {
 		return nil
 	}
 	delete(c.signOps, opID)
 	r := c.rounds[so.roundID]
 	if r == nil || r.ended {
 		return nil
+	}
+	if !ok {
+		sig = nil
 	}
 	_ = c.stepSession(now, r, linkcore.FrameSigned{Op: so.sessOp, Signature: sig})
 	return c.take()

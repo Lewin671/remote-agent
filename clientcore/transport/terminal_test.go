@@ -56,7 +56,7 @@ func TestCoordinatorPhase3TerminalContinuityAndFailover(t *testing.T) {
 
 	// Outbound input emits hot-standby dual-send (SendRelay=true AND DirectPCID=readPC).
 	h1 := sha256.Sum256([]byte("ls\n"))
-	inEffs := coord.TerminalDirectInput(now+5, streamID, 1, true, []byte("sealed-input-1"), h1[:])
+	inEffs := coord.TerminalDirectInput(now+5, streamID, 1, true, 0, []byte("sealed-input-1"), h1[:])
 	var sendEff *CoordTerminalSend
 	for _, e := range inEffs {
 		if se, ok := e.(CoordTerminalSend); ok {
@@ -138,7 +138,7 @@ func TestCoordinatorPhase3TerminalContinuityAndFailover(t *testing.T) {
 	})
 	// Subsequent input is blocked until ConfirmRebuild!
 	h2 := sha256.Sum256([]byte("rm -rf\n"))
-	blockedEffs := coord.TerminalDirectInput(now+35, streamID, 2, true, []byte("sealed-input-2"), h2[:])
+	blockedEffs := coord.TerminalDirectInput(now+35, streamID, 2, true, 0, []byte("sealed-input-2"), h2[:])
 	var sawConfirmGate bool
 	for _, e := range blockedEffs {
 		if _, ok := e.(CoordTerminalSend); ok {
@@ -177,7 +177,7 @@ func TestCoordinatorPureRelayAndLegacyDaemonInputNeverHitsCacheBudget(t *testing
 
 		for i := uint64(1); i <= 200; i++ {
 			h := sha256.Sum256([]byte{byte(i)})
-			effs := coord.TerminalDirectInput(now+int64(i)*10, streamID, i, true, []byte("env"), h[:])
+			effs := coord.TerminalDirectInput(now+int64(i)*10, streamID, i, true, 0, []byte("env"), h[:])
 			var sent bool
 			for _, e := range effs {
 				if se, ok := e.(CoordTerminalSend); ok && se.SendRelay && se.DirectPCID == 0 {
@@ -193,7 +193,7 @@ func TestCoordinatorPureRelayAndLegacyDaemonInputNeverHitsCacheBudget(t *testing
 		}
 		// Advance 31s (>30s direct cache pause threshold) and keep typing.
 		h201 := sha256.Sum256([]byte("after-31s"))
-		effs := coord.TerminalDirectInput(now+35_000, streamID, 201, true, []byte("env-201"), h201[:])
+		effs := coord.TerminalDirectInput(now+35_000, streamID, 201, true, 0, []byte("env-201"), h201[:])
 		var sent bool
 		for _, e := range effs {
 			if se, ok := e.(CoordTerminalSend); ok && se.SendRelay && se.DirectPCID == 0 {
@@ -224,7 +224,7 @@ func TestCoordinatorPureRelayAndLegacyDaemonInputNeverHitsCacheBudget(t *testing
 
 		for i := uint64(1); i <= 200; i++ {
 			h := sha256.Sum256([]byte{byte(i)})
-			effs := coord.TerminalDirectInput(now+int64(i)*10, streamID, i, true, []byte("env"), h[:])
+			effs := coord.TerminalDirectInput(now+int64(i)*10, streamID, i, true, 0, []byte("env"), h[:])
 			var sent bool
 			for _, e := range effs {
 				if se, ok := e.(CoordTerminalSend); ok && se.SendRelay && se.DirectPCID == 0 {
@@ -236,7 +236,7 @@ func TestCoordinatorPureRelayAndLegacyDaemonInputNeverHitsCacheBudget(t *testing
 			}
 		}
 		h201 := sha256.Sum256([]byte("legacy-31s"))
-		effs := coord.TerminalDirectInput(now+35_000, streamID, 201, true, []byte("env-201"), h201[:])
+		effs := coord.TerminalDirectInput(now+35_000, streamID, 201, true, 0, []byte("env-201"), h201[:])
 		var sent bool
 		for _, e := range effs {
 			if se, ok := e.(CoordTerminalSend); ok && se.SendRelay && se.DirectPCID == 0 {
@@ -277,7 +277,7 @@ func TestCoordinatorPhase3ResizeIdleDoesNotBlockInput(t *testing.T) {
 	_ = coord.TerminalDirectLeg(now+1, streamID, []byte("relay00000000003"), false, true, 0)
 
 	rh := sha256.Sum256([]byte("resize-80x24"))
-	_ = coord.TerminalDirectInput(now+5, streamID, 1, false, []byte("sealed-resize"), rh[:])
+	_ = coord.TerminalDirectInput(now+5, streamID, 1, false, 0, []byte("sealed-resize"), rh[:])
 
 	// Refresh capabilities at +20s (normal direct keepalive), with ZERO ControlAck for Resize.
 	capBody2 := peerwire.PB(
@@ -304,7 +304,7 @@ func TestCoordinatorPhase3ResizeIdleDoesNotBlockInput(t *testing.T) {
 
 	// Advance 31.5s without any ACK, then send real user Input -> MUST dual-send cleanly!
 	ih := sha256.Sum256([]byte("echo hi\n"))
-	effs := coord.TerminalDirectInput(now+31_500, streamID, 2, true, []byte("sealed-input"), ih[:])
+	effs := coord.TerminalDirectInput(now+31_500, streamID, 2, true, 0, []byte("sealed-input"), ih[:])
 	var sentDual bool
 	for _, e := range effs {
 		if se, ok := e.(CoordTerminalSend); ok && se.SendRelay && se.DirectPCID == readPC {
@@ -378,7 +378,7 @@ func TestCoordinatorFullDisconnectRecoveryViaInputStatus(t *testing.T) {
 
 	// Send unconfirmed Input seq=1.
 	h1 := sha256.Sum256([]byte("pwd\n"))
-	_ = coord.TerminalDirectInput(now+10, streamID, 1, true, []byte("sealed-pwd"), h1[:])
+	_ = coord.TerminalDirectInput(now+10, streamID, 1, true, 0, []byte("sealed-pwd"), h1[:])
 
 	// Disconnect direct leg first (stream stays live on relay), then disconnect relay -> both legs down!
 	_ = coord.TerminalDirectLeg(now+20, streamID, nil, true, false, readPC)
@@ -506,7 +506,7 @@ func TestReview2_HA_ResizeAndInFlightInputNoSeqHole(t *testing.T) {
 
 	// In-flight input seq=1 sent BEFORE direct attaches (daemonReady=false) on a Phase 3 stream must still be cached.
 	h1 := sha256.Sum256([]byte("echo 1\n"))
-	_ = coord.TerminalDirectInput(now+1, streamID, 1, true, []byte("env-seq-1"), h1[:])
+	_ = coord.TerminalDirectInput(now+1, streamID, 1, true, 0, []byte("env-seq-1"), h1[:])
 
 	// Confirm daemon ready -> attaches direct leg.
 	_ = coord.TerminalDirectLeg(now+2, streamID, []byte("relay00000000010"), false, true, 0)
@@ -517,9 +517,9 @@ func TestReview2_HA_ResizeAndInFlightInputNoSeqHole(t *testing.T) {
 
 	// Send Resize (seq=2, isInput=false) followed by Input (seq=3, isInput=true) while disconnected.
 	h2 := sha256.Sum256([]byte("resize-100x40"))
-	_ = coord.TerminalDirectInput(now+20, streamID, 2, false, []byte("env-seq-2-resize"), h2[:])
+	_ = coord.TerminalDirectInput(now+20, streamID, 2, false, 0, []byte("env-seq-2-resize"), h2[:])
 	h3 := sha256.Sum256([]byte("echo 3\n"))
-	_ = coord.TerminalDirectInput(now+25, streamID, 3, true, []byte("env-seq-3-input"), h3[:])
+	_ = coord.TerminalDirectInput(now+25, streamID, 3, true, 0, []byte("env-seq-3-input"), h3[:])
 
 	// Reconnect direct -> InputStatus query fired; daemon reports Processed=1 (seq=1 done, seq=2&3 missing).
 	coord.attachDirectTerminalsForMachine(now+30, daemon.id)
@@ -902,11 +902,10 @@ func TestTerminalInputAndOutputPopulateDeadlineMs(t *testing.T) {
 	_ = coord.TerminalDirectOpen(now, streamID, daemon.id, "sess-b7d", []byte("relay00000000b7d"))
 	_ = coord.TerminalDirectLeg(now+1, streamID, []byte("relay00000000b7d"), false, true, 0)
 
-	// Craft a minimal Envelope whose Header (field 1) has deadline_ms (field 7) = now + 5000.
-	hdr := peerwire.PB(peerwire.U(1, 1), peerwire.U(7, uint64(now+5000)))
-	env := peerwire.PB(peerwire.B(1, hdr))
+	// Pass deadlineMs directly (now + 5000).
+	env := []byte("sealed-env")
 	h := sha256.Sum256(env)
-	_ = coord.TerminalDirectInput(now+10, streamID, 1, true, env, h[:])
+	_ = coord.TerminalDirectInput(now+10, streamID, 1, true, uint64(now+5000), env, h[:])
 
 	ct := coord.termStreams[streamID]
 	snap := linkcore.TermStatusSnapshot{Available: true}
@@ -973,10 +972,9 @@ func TestTerminalRecoveryControlTimeoutsAndReplay(t *testing.T) {
 	_ = coord.TerminalDirectLeg(now+301, sB, []byte("relay00000000b83"), false, true, 0)
 	ctB := coord.termStreams[sB]
 	// Cache an input with deadline now+4000, then reconcile at now+4500 -> triggers ControlBarrier.
-	hdr := peerwire.PB(peerwire.U(1, 1), peerwire.U(7, uint64(now+4000)))
-	env := peerwire.PB(peerwire.B(1, hdr))
+	env := []byte("sealed-env-b")
 	hb := sha256.Sum256(env)
-	_ = coord.TerminalDirectInput(now+310, sB, 1, true, env, hb[:])
+	_ = coord.TerminalDirectInput(now+310, sB, 1, true, uint64(now+4000), env, hb[:])
 	ctB.stream.NetworkRecovery = true
 	ctB.directAttached = false
 	ctB.directPCID = 0

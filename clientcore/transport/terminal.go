@@ -163,7 +163,7 @@ func (c *Coordinator) TerminalDirectOpen(now int64, streamID, machineID, session
 	if legStr == "" {
 		legStr = streamID
 	}
-	ts := linkcore.NewTerminalStream(streamID, sessionID, machineID, string(c.instance), uint64(now))
+	ts := linkcore.NewTerminalStream(streamID, sessionID, machineID, string(c.instance), safeNowUint64(now))
 	_ = ts.AttachLeg("relay", legStr, string(c.instance), 1)
 	ct := &clientTermStream{
 		streamID:       streamID,
@@ -325,7 +325,8 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 
 // TerminalDirectInput gates input caching on active negotiated Phase 3 direct
 // legs (H1/H2) and emits hot-standby dual-send when direct use=1 is ready.
-func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64, isInput bool, sealedEnvelope, frameHash []byte) []CoordEffect {
+// When deadlineMs is zero, it defaults to now + termDefaultDeadlineMs.
+func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64, isInput bool, deadlineMs uint64, sealedEnvelope, frameHash []byte) []CoordEffect {
 	ct := c.termStreams[streamID]
 	if ct == nil || seq == 0 || len(sealedEnvelope) == 0 {
 		return nil
@@ -350,6 +351,11 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 		}
 	}
 
+	nowU := safeNowUint64(now)
+	if deadlineMs == 0 {
+		deadlineMs = nowU + termDefaultDeadlineMs
+	}
+
 	if !ct.relayOpen && directPC == 0 {
 		if !ct.phase3Used {
 			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "no_leg"})
@@ -360,10 +366,10 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 		// InputStatus reconciliation resends them in order without leaving seq gaps on daemon.
 		var hash32 [32]byte
 		copy(hash32[:], frameHash)
-		if err := ct.stream.CacheInput(uint64(now), linkcore.TermFrame{
+		if err := ct.stream.CacheInput(nowU, linkcore.TermFrame{
 			Seq:         seq,
 			PayloadHash: hash32,
-			DeadlineMs:  termFrameDeadlineMs(now, sealedEnvelope),
+			DeadlineMs:  deadlineMs,
 			RawBytes:    len(sealedEnvelope),
 			IsInput:     isInput,
 			RawEnvelope: append([]byte(nil), sealedEnvelope...),
@@ -382,10 +388,10 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 	if directPC != 0 || ct.phase3Used {
 		var hash32 [32]byte
 		copy(hash32[:], frameHash)
-		if err := ct.stream.CacheInput(uint64(now), linkcore.TermFrame{
+		if err := ct.stream.CacheInput(nowU, linkcore.TermFrame{
 			Seq:         seq,
 			PayloadHash: hash32,
-			DeadlineMs:  termFrameDeadlineMs(now, sealedEnvelope),
+			DeadlineMs:  deadlineMs,
 			RawBytes:    len(sealedEnvelope),
 			IsInput:     isInput,
 			RawEnvelope: append([]byte(nil), sealedEnvelope...),
@@ -437,10 +443,11 @@ func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq
 	}
 	var hash32 [32]byte
 	copy(hash32[:], frameHash)
-	action, ready, err := ct.stream.ReceiveOutput(uint64(now), linkcore.TermFrame{
+	nowU := safeNowUint64(now)
+	action, ready, err := ct.stream.ReceiveOutput(nowU, linkcore.TermFrame{
 		Seq:         seq,
 		PayloadHash: hash32,
-		DeadlineMs:  uint64(now) + termDefaultDeadlineMs,
+		DeadlineMs:  nowU + termDefaultDeadlineMs,
 		RawBytes:    len(payload),
 		PlainBytes:  append([]byte(nil), payload...),
 	})
@@ -463,7 +470,7 @@ func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq
 			} else {
 				payloads = append(payloads, cur.PlainBytes)
 			}
-			next, emitAck, cerr := ct.stream.ConfirmRendered(uint64(now), cur.Seq)
+			next, emitAck, cerr := ct.stream.ConfirmRendered(nowU, cur.Seq)
 			if cerr != nil {
 				break
 			}
@@ -515,81 +522,11 @@ func (ct *clientTermStream) clearPendingRecoveryControls() {
 	ct.barrierSentAt = 0
 }
 
-// termFrameDeadlineMs extracts Header.deadline_ms (field 7 inside Envelope.header
-// field 1) when sealedEnvelope is a protobuf Envelope; otherwise falls back to
-// now + termDefaultDeadlineMs (60s).
-func termFrameDeadlineMs(now int64, sealedEnvelope []byte) uint64 {
-	fallback := uint64(now) + termDefaultDeadlineMs
-	hdr := extractProtoBytesField(sealedEnvelope, 1)
-	if len(hdr) == 0 {
-		return fallback
+func safeNowUint64(now int64) uint64 {
+	if now <= 0 {
+		return 0
 	}
-	if dl := extractProtoVarintField(hdr, 7); dl > 0 {
-		return dl
-	}
-	return fallback
-}
-
-func extractProtoBytesField(raw []byte, wantField uint64) []byte {
-	pos := 0
-	for pos < len(raw) {
-		tag, n := readUvarint(raw[pos:])
-		if n <= 0 {
-			return nil
-		}
-		pos += n
-		fieldNum := tag >> 3
-		wire := tag & 7
-		if wire == 2 {
-			size, m := readUvarint(raw[pos:])
-			if m <= 0 || size > uint64(len(raw)-pos-m) {
-				return nil
-			}
-			pos += m
-			sub := raw[pos : pos+int(size)]
-			pos += int(size)
-			if fieldNum == wantField {
-				return sub
-			}
-			continue
-		}
-		skip := skipWireField(raw[pos:], wire)
-		if skip < 0 {
-			return nil
-		}
-		pos += skip
-	}
-	return nil
-}
-
-func extractProtoVarintField(raw []byte, wantField uint64) uint64 {
-	pos := 0
-	for pos < len(raw) {
-		tag, n := readUvarint(raw[pos:])
-		if n <= 0 {
-			return 0
-		}
-		pos += n
-		fieldNum := tag >> 3
-		wire := tag & 7
-		if wire == 0 {
-			v, m := readUvarint(raw[pos:])
-			if m <= 0 {
-				return 0
-			}
-			pos += m
-			if fieldNum == wantField {
-				return v
-			}
-			continue
-		}
-		skip := skipWireField(raw[pos:], wire)
-		if skip < 0 {
-			return 0
-		}
-		pos += skip
-	}
-	return 0
+	return uint64(now)
 }
 
 // isRelayFailStopFrame checks whether a plaintext TerminalFrame carries a
@@ -982,13 +919,14 @@ func (c *Coordinator) stepClientTerminals(now int64) {
 				}
 			}
 		}
-		emitAck := ct.stream.Advance(uint64(now))
+		nowU := safeNowUint64(now)
+		emitAck := ct.stream.Advance(nowU)
 		if emitAck {
 			c.sendClientOutputAck(now, ct)
 		}
 		// Trigger bounded ControlReplay (Control 5) for open output gaps before the 10s deadline.
 		if gapDue := ct.stream.OutputGapDue(); gapDue > 0 {
-			if uint64(now) >= gapDue {
+			if nowU >= gapDue {
 				// M4/M5: an unrecovered 10s output gap must close/rebuild instead of freezing forever.
 				c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateClosed, Reason: "output_gap_timeout"})
 				expiredIDs = append(expiredIDs, id)
@@ -1133,7 +1071,7 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 			Token:     tok,
 			State:     rep.State,
 		}
-		toResend, needBarrier, needConfirm := ct.stream.ReconcileStatus(uint64(now), snap)
+		toResend, needBarrier, needConfirm := ct.stream.ReconcileStatus(safeNowUint64(now), snap)
 		if needConfirm {
 			ct.needsConfirm = true
 			ct.disconnectedAll = false

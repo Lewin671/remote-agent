@@ -256,7 +256,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 			s := signOps[0]
 			signOps = signOps[1:]
 			sig := ed25519.Sign(client.signPriv, s.Message)
-			handleCoordEffs(coord.OnKeySigned(now, s.OpID, sig))
+			handleCoordEffs(coord.OnKeySigned(now, s.OpID, sig, true))
 		}
 		for len(signalsToDaemon) > 0 {
 			raw := signalsToDaemon[0]
@@ -378,7 +378,7 @@ func TestCoordinatorUnsupportedAndTerminalReopen(t *testing.T) {
 			sign = s
 		}
 	}
-	effs = coord.OnKeySigned(now, sign.OpID, ed25519.Sign(client.signPriv, sign.Message))
+	effs = coord.OnKeySigned(now, sign.OpID, ed25519.Sign(client.signPriv, sign.Message), true)
 	if len(effs) == 0 {
 		t.Fatal("expected initial Probe signal")
 	}
@@ -629,7 +629,7 @@ func driveEstablishedCoordRound(t *testing.T, serverHost, configuredStun string)
 		for len(signQ) > 0 {
 			s := signQ[0]
 			signQ = signQ[1:]
-			handleC(coord.OnKeySigned(now, s.OpID, ed25519.Sign(client.signPriv, s.Message)))
+			handleC(coord.OnKeySigned(now, s.OpID, ed25519.Sign(client.signPriv, s.Message), true))
 		}
 		for len(toDaemon) > 0 {
 			raw := toDaemon[0]

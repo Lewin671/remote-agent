@@ -72,6 +72,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		}
 		e.coldStartGraceUntilMs = 0
 		e.coldStartGraceExpired = false
+		e.coldStartConnectFailed = false
 		if !e.w.World.MachinesListed && !e.removed && e.foreground && e.networkAvailable {
 			e.startColdStartGrace(ctx)
 		}
@@ -110,6 +111,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.displayGraceUntilMs = 0
 		e.coldStartGraceUntilMs = 0
 		e.coldStartGraceExpired = false
+		e.coldStartConnectFailed = false
 		e.lifecycleGen++
 		e.connectGen++
 		e.resetBuffersForLifecycle()
@@ -236,6 +238,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.removed = false
 		e.clearDisplayGrace(ctx)
 		e.clearColdStartGrace(ctx)
+		e.coldStartConnectFailed = false
 		e.forceLogin = true
 		if e.cachedToken != "" {
 			e.clearAuthTokenViaPipe(ctx)
@@ -305,6 +308,7 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 			e.w.World.Connection = lists.ConnReconnecting
 		} else {
 			e.w.World.Connection = lists.ConnConnecting
+			e.coldStartConnectFailed = false
 		}
 		e.w.ConnectionReason = world.Reason{}
 	}
@@ -342,7 +346,7 @@ func (e *Engine) beginConnect(ctx *StepContext) {
 	if !e.w.LivePushConnected {
 		if e.everReady && e.w.World.Connection != lists.ConnOffline {
 			e.w.World.Connection = lists.ConnReconnecting
-		} else if !e.everReady {
+		} else if !e.everReady && e.w.World.Connection != lists.ConnOffline {
 			e.w.World.Connection = lists.ConnConnecting
 		}
 		e.connStartedAtMs = e.nowMs
@@ -502,6 +506,7 @@ func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent
 	e.connecting = false
 	e.w.LivePushConnected = true
 	e.everReady = true
+	e.coldStartConnectFailed = false
 	e.wantedConn = false
 	e.recovery.Ready()
 	l := linkcore.NewLiveness(e.monoMs)
@@ -603,7 +608,15 @@ func (e *Engine) onConnectFailure(ctx *StepContext, unresolvedHost bool, errCode
 			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, "", LinkGraceMs)
 		}
 	} else if !e.everReady {
-		e.w.World.Connection = lists.ConnConnecting
+		e.coldStartConnectFailed = true
+		if e.coldStartGraceActive() && e.w.World.Connection != lists.ConnOffline {
+			e.w.World.Connection = lists.ConnConnecting
+		} else {
+			e.w.World.Connection = lists.ConnOffline
+			if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
+				e.w.DisconnectedAtMs = e.nowMs
+			}
+		}
 	}
 	e.recovery.Failed(e.monoMs, e.nextFloat(ctx))
 	e.beginConnect(ctx)
@@ -647,10 +660,20 @@ func (e *Engine) expireDisplayGraceOnClock(ctx *StepContext) {
 	if e.coldStartGraceUntilMs > 0 && e.monoMs >= e.coldStartGraceUntilMs {
 		e.coldStartGraceExpired = true
 		e.clearColdStartGrace(ctx)
+		e.maybeFinishColdStartOffline()
 		dirty = true
 	}
 	if dirty {
 		ctx.Dirty.MarkAll()
+	}
+}
+
+func (e *Engine) maybeFinishColdStartOffline() {
+	if !e.everReady && e.coldStartConnectFailed && e.running && !e.w.LivePushConnected && e.networkAvailable {
+		e.w.World.Connection = lists.ConnOffline
+		if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
+			e.w.DisconnectedAtMs = e.nowMs
+		}
 	}
 }
 
