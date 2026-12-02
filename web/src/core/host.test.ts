@@ -557,3 +557,102 @@ test("viewSession invalidates cached not-found result when HOME renders before w
     await r.dispose();
   }
 });
+
+test("flushRenders skips unsubscribed/uncached settings targets and unrelated watched-session fanout", async () => {
+  let host!: CoreHost;
+  const exec = makeExecutor({}, () => host);
+  host = new CoreHost(undefined, { executor: exec });
+  hosts.push(host);
+  host.dispatch(
+    create(EventSchema, {
+      domain: { case: "security", value: { event: {
+        case: "seedDemoWorld",
+        value: create(SeedDemoWorldEventSchema, {
+          clearDirectReports: true,
+          machines: [
+            create(DemoMachineSchema, {
+              machineId: "m1",
+              online: true,
+              rawMeta: toBinary(
+                MachineMetaSchema,
+                create(MachineMetaSchema, { hostname: "MacBook", protocolVersion: PEER_PROTOCOL_VERSION }),
+              ),
+            }),
+          ],
+          sessions: [
+            create(DemoSessionSchema, {
+              sessionId: "s1",
+              machineId: "m1",
+              lastSeq: 1n,
+              updatedMs: 1_700_000_000_000n,
+              rawMeta: toBinary(
+                SessionSchema,
+                create(SessionSchema, {
+                  id: "s1",
+                  cwd: "/Users/me/app",
+                  title: "Fix tests",
+                  status: SessionStatus.RUNNING,
+                  agent: Agent.CLAUDE,
+                }),
+              ),
+            }),
+          ],
+          security: create(DemoSecuritySchema, {
+            isMember: true,
+            selfDeviceId: "dev-client",
+            authorityDeviceId: "dev-client",
+            trustedMachineIds: ["m1"],
+            trustedClientIds: ["dev-client"],
+            headEpoch: 1n,
+          }),
+        }),
+      } } },
+    }),
+  );
+  host.start();
+  await flushPromises();
+  await flushPromises();
+
+  host.watchSession("s1");
+  const onSession = vi.fn();
+  const onSettings = vi.fn();
+  const unsubSession = host.subscribe(ScreenTarget.SESSION, onSession);
+  const unsubSettings = host.subscribe(ScreenTarget.SETTINGS, onSettings);
+  try {
+    // Baseline versions for unsubscribed/uncached settings targets.
+    const quotaVerBefore = host.version(ScreenTarget.QUOTA);
+    const usageVerBefore = host.version(ScreenTarget.USAGE);
+    const diagVerBefore = host.version(ScreenTarget.DIRECT_DIAGNOSTICS);
+    onSettings.mockClear();
+
+    // HOME update: must not bump unsubscribed/uncached settings tabs.
+    host.homeSetFilter("Fix");
+    expect(host.version(ScreenTarget.QUOTA)).toBe(quotaVerBefore);
+    expect(host.version(ScreenTarget.USAGE)).toBe(usageVerBefore);
+    expect(host.version(ScreenTarget.DIRECT_DIAGNOSTICS)).toBe(diagVerBefore);
+
+    // PROJECT-only search update: must not wake watched SESSION or SETTINGS.
+    const sessionVerBefore = host.version(ScreenTarget.SESSION);
+    onSession.mockClear();
+    onSettings.mockClear();
+    host.projectSetSearch("app");
+    expect(host.version(ScreenTarget.SESSION)).toBe(sessionVerBefore);
+    expect(onSession).not.toHaveBeenCalled();
+    expect(onSettings).not.toHaveBeenCalled();
+
+    // Simulated HOME-only render effect (without SESSION in Core's RenderEffect) while a session is watched:
+    // must NOT fan out to watched SESSION or unsubscribed/uncached settings tabs.
+    const dirtyTargets = (host as unknown as { dirtyTargets: Set<ScreenTarget>; flushRenders(): void });
+    dirtyTargets.dirtyTargets.add(ScreenTarget.HOME);
+    dirtyTargets.flushRenders();
+    expect(host.version(ScreenTarget.SESSION)).toBe(sessionVerBefore);
+    expect(onSession).not.toHaveBeenCalled();
+    expect(host.version(ScreenTarget.QUOTA)).toBe(quotaVerBefore);
+    expect(host.version(ScreenTarget.USAGE)).toBe(usageVerBefore);
+    expect(host.version(ScreenTarget.DIRECT_DIAGNOSTICS)).toBe(diagVerBefore);
+  } finally {
+    unsubSession();
+    unsubSettings();
+    host.unwatchSession("s1");
+  }
+});

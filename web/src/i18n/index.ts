@@ -44,6 +44,16 @@ if (typeof window !== "undefined") {
 }
 export function useLocale(): Locale { return useSyncExternalStore(localeStore.subscribe, current, () => localeData.default); }
 
+const pluralRulesCache = new Map<string, Intl.PluralRules>();
+function pluralRules(locale: string): Intl.PluralRules {
+  let rules = pluralRulesCache.get(locale);
+  if (!rules) {
+    rules = new Intl.PluralRules(locale);
+    pluralRulesCache.set(locale, rules);
+  }
+  return rules;
+}
+
 type Args<K extends MessageKey> = MessageArgs[K] extends Record<string, never> ? [args?: MessageArgs[K], locale?: Locale] : [args: MessageArgs[K], locale?: Locale];
 export function t<K extends MessageKey>(key: K, ...[args, locale = current()]: Args<K>): string {
   let value: string | { plural?: string; select?: string; forms: Readonly<Record<string, string>> } = messages[locale]?.[key] ?? messages[localeData.default][key];
@@ -52,7 +62,7 @@ export function t<K extends MessageKey>(key: K, ...[args, locale = current()]: A
   if (typeof value !== "string") {
     const selected = value.plural ? values[value.plural] : values[value.select!];
     if (value.plural && (typeof selected !== "number" || !Number.isSafeInteger(selected) || selected < 0)) throw new Error("Invalid plural count");
-    const form = value.plural ? new Intl.PluralRules(locale).select(selected as number) : String(selected);
+    const form = value.plural ? pluralRules(locale).select(selected as number) : String(selected);
     value = value.forms[form] ?? value.forms.other;
   }
   return value.replace(/\{([a-z][a-zA-Z0-9]*)\}/g, (_, name: string) => {

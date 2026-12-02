@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import vectors from "./locale-vectors.json";
 import { localeStore, resolveLocale, t } from "./index";
 
@@ -28,6 +28,25 @@ it("selects native plural categories for zero, one, two and a large count", () =
   }
   expect(() => t("image.attach_failed", { count: -1 })).toThrow("Invalid plural count");
   expect(() => t("image.attach_failed", { count: 1.5 })).toThrow("Invalid plural count");
+});
+it("memoizes Intl.PluralRules per locale", () => {
+  const RealPluralRules = Intl.PluralRules;
+  let constructed = 0;
+  const spy = vi.spyOn(Intl, "PluralRules").mockImplementation(function (locales?: string | string[], options?: Intl.PluralRulesOptions) {
+    constructed++;
+    return new RealPluralRules(locales, options);
+  } as unknown as typeof Intl.PluralRules);
+  try {
+    // Prime with a fresh unused locale key? Existing locales may already be cached by earlier tests,
+    // so assert repeated calls do not allocate additional instances.
+    t("image.attach_failed", { count: 1 }, "en");
+    const afterFirst = constructed;
+    t("image.attach_failed", { count: 2 }, "en");
+    t("image.attach_failed", { count: 5 }, "en");
+    expect(constructed).toBe(afterFirst);
+  } finally {
+    spy.mockRestore();
+  }
 });
 it("notifies subscribers and updates document language", () => {
   let calls = 0;

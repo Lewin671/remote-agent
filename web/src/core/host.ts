@@ -967,15 +967,34 @@ export class CoreHost {
     const targets = [...this.dirtyTargets];
     this.dirtyTargets.clear();
 
-    if (targets.includes(ScreenTarget.CONNECTION) || targets.includes(ScreenTarget.HOME) || targets.includes(ScreenTarget.PROJECT)) {
+    if (targets.includes(ScreenTarget.CONNECTION) || targets.includes(ScreenTarget.HOME)) {
       if (!targets.includes(ScreenTarget.SESSION)) {
-        this.invalidateTarget(ScreenTarget.SESSION);
-        if ((this.listeners.get(ScreenTarget.SESSION)?.size ?? 0) > 0) targets.push(ScreenTarget.SESSION);
+        const hasSessionListeners = (this.listeners.get(ScreenTarget.SESSION)?.size ?? 0) > 0;
+        const sessionCache = this.mapCaches.get(ScreenTarget.SESSION);
+        if (this.media.watchedSessionCount === 0) {
+          // Core omits SCREEN_TARGET_SESSION when no session is watched/opened;
+          // invalidate only if a cached view or subscriber exists so un-watched
+          // not-found lookups refresh once sessions arrive.
+          if ((sessionCache?.size ?? 0) > 0 || hasSessionListeners) {
+            this.invalidateTarget(ScreenTarget.SESSION);
+            if (hasSessionListeners) targets.push(ScreenTarget.SESSION);
+          }
+        } else if (sessionCache && sessionCache.size > 0) {
+          // While sessions are watched, Core emits SCREEN_TARGET_SESSION whenever
+          // a watched session changes; only evict stale not-found entries.
+          for (const [k, entry] of sessionCache) {
+            if (!(entry.vm as SessionViewModel).header?.found) sessionCache.delete(k);
+          }
+        }
       }
       for (const st of SETTINGS_TARGETS) {
         if (!targets.includes(st)) {
-          this.invalidateTarget(st);
-          if ((this.listeners.get(st)?.size ?? 0) > 0) targets.push(st);
+          const hasListeners = (this.listeners.get(st)?.size ?? 0) > 0;
+          const hasCache = this.singleCaches.has(st) || (this.mapCaches.get(st)?.size ?? 0) > 0;
+          if (hasListeners || hasCache) {
+            this.invalidateTarget(st);
+            if (hasListeners) targets.push(st);
+          }
         }
       }
     }
