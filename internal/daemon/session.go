@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -104,8 +105,11 @@ type session struct {
 	// parser that already consumed its line. It is rebuilt from the event
 	// log before that line is tried again.
 	parserReplayPending bool
-	parserReplayPath    string
-	parserReplayOffset  int64
+	// parserRestoreDeferred records that startup skipped parser replay/restore
+	// for an exited session; resume or unread rollout bytes restore it lazily.
+	parserRestoreDeferred bool
+	parserReplayPath      string
+	parserReplayOffset    int64
 	// copied tells the lines of a fork's transcript that repeat its
 	// source's records, which the fork has as events already; nil if none.
 	copied func(line []byte) bool
@@ -242,6 +246,14 @@ func (s *session) sleepFor(d time.Duration) {
 }
 
 func newSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log) (*session, error) {
+	return initSession(d, dir, m, term, log, "")
+}
+
+func openSession(d *Daemon, dir string, m meta, term terminal) (*session, error) {
+	return initSession(d, dir, m, term, nil, filepath.Join(dir, "events.jsonl"))
+}
+
+func initSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log, logPath string) (*session, error) {
 	q, err := loadQueue(dir)
 	if err != nil {
 		slog.Error("load input queue; the session accepts no input until it can be read", "session", m.ID, "err", errClass(err))
@@ -286,25 +298,39 @@ func newSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log)
 	if m.ForkedFrom != "" {
 		s.copied = ag.Copied(dir)
 	}
-	if m.RolloutPath != "" {
+	if m.RolloutPath != "" && !m.Exited {
 		if snapshot, ok := s.parser.(agent.AttachSnapshotSource); ok {
 			if err := snapshot.CaptureAttachSnapshot(m.RolloutPath); err != nil {
 				slog.Warn("capture source attach boundary", "session", m.ID, "err", errClass(err))
 			}
 		}
 	}
-	// Rebuild derived state from the events already logged.
-	recentIDs, err := recentWrittenIDs(log)
-	if err != nil {
-		return nil, fmt.Errorf("find recent submitted inputs: %w", err)
-	}
-	seen := newLogged(q, recentIDs)
-	if err := log.Each(func(e *pb.Event) {
+	// Rebuild derived state from the events already logged in one streaming pass.
+	seen := newLogged(q, nil)
+	visit := func(e *pb.Event) error {
 		s.observe(e)
-		s.parser.Replay(e)
+		if !m.Exited {
+			s.parser.Replay(e)
+		}
 		seen.note(e)
-	}); err != nil {
+		return nil
+	}
+	openedLog := false
+	if log == nil {
+		var openErr error
+		log, openErr = eventlog.OpenWithVisitor(logPath, visit)
+		if openErr != nil {
+			return nil, openErr
+		}
+		s.log = log
+		openedLog = true
+	} else if err := log.Each(func(e *pb.Event) { _ = visit(e) }); err != nil {
 		return nil, fmt.Errorf("restore session events: %w", err)
+	}
+	closeIfOpened := func() {
+		if openedLog {
+			_ = log.Close()
+		}
 	}
 	// Clear the previous runtime snapshot before recovery can encounter a new
 	// commit failure of its own. Persisted parse diagnostics are kept.
@@ -326,6 +352,7 @@ func newSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log)
 		if err := s.emit(&pb.Event{Kind: &pb.Event_SessionState{SessionState: &pb.SessionState{
 			Status: pb.SessionStatus_SESSION_STATUS_EXITED, Detail: "stopped", ScheduledClosed: m.ScheduledClosed, IdleClosed: m.IdleClosed,
 		}}}); err != nil {
+			closeIfOpened()
 			return nil, fmt.Errorf("restore automatic exit: %w", err)
 		}
 	}
@@ -348,7 +375,10 @@ func newSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log)
 			off = saved
 		}
 		off = s.rolloutOffset(m.RolloutPath, off)
-		if off > 0 {
+		if m.Exited {
+			s.parserRestoreDeferred = true
+			s.parserReplayPath, s.parserReplayOffset = m.RolloutPath, off
+		} else if off > 0 {
 			if err := s.parser.Restore(m.RolloutPath, off); err != nil {
 				slog.Warn("restore the parser from the rollout", "session", m.ID, "err", errClass(err))
 				s.parserReplayPending = true
@@ -356,15 +386,79 @@ func newSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log)
 			}
 		}
 		s.reader = tail.NewReader(m.RolloutPath, off)
+	} else if m.Exited {
+		s.parserRestoreDeferred = true
 	}
 	s.identityPending = ag.Capabilities().ConversationIdentity && m.CodexSessionID != "" && !m.Exited
 	s.identityResume = m.ExpectedConversation != ""
 	s.loadNativeRequests()
-	if source, ok := s.parser.(agent.PlanSource); ok {
-		s.planFacts = source.Plan()
+	if !m.Exited {
+		if source, ok := s.parser.(agent.PlanSource); ok {
+			s.planFacts = source.Plan()
+		}
 	}
 	s.trackPendingInput()
 	return s, nil
+}
+
+// restoreDeferredParser replays events and restores parser state from the
+// rollout for an exited session whose startup restore was skipped.
+func (s *session) restoreDeferredParser() {
+	s.readMu.Lock()
+	defer s.readMu.Unlock()
+	s.mu.Lock()
+	if !s.parserRestoreDeferred {
+		s.mu.Unlock()
+		return
+	}
+	path := s.meta.RolloutPath
+	off := s.parserReplayOffset
+	if path != "" {
+		off = s.rolloutOffset(path, off)
+	}
+	s.mu.Unlock()
+
+	p := s.ag.NewParser()
+	if path != "" {
+		if located, ok := p.(interface{ SetTranscriptPath(string) }); ok {
+			located.SetTranscriptPath(path)
+		}
+		if snapshot, ok := p.(agent.AttachSnapshotSource); ok {
+			if err := snapshot.CaptureAttachSnapshot(path); err != nil {
+				slog.Warn("capture source attach boundary", "session", s.meta.ID, "err", errClass(err))
+			}
+		}
+	}
+	if err := s.log.Each(p.Replay); err != nil {
+		slog.Warn("replay session events on resume", "session", s.meta.ID, "err", errClass(err))
+		s.mu.Lock()
+		s.parserRestoreDeferred = false
+		s.parserReplayPending = true
+		s.parserReplayPath, s.parserReplayOffset = path, off
+		s.mu.Unlock()
+		return
+	}
+	restoreFailed := false
+	if path != "" && off > 0 {
+		if err := p.Restore(path, off); err != nil {
+			slog.Warn("restore the parser from the rollout", "session", s.meta.ID, "err", errClass(err))
+			restoreFailed = true
+		}
+	}
+	s.mu.Lock()
+	s.parser = p
+	s.parserRestoreDeferred = false
+	if restoreFailed {
+		s.parserReplayPending = true
+		s.parserReplayPath, s.parserReplayOffset = path, off
+	} else {
+		s.parserReplayPending = false
+		s.parserReplayPath, s.parserReplayOffset = "", 0
+	}
+	if source, ok := s.parser.(agent.PlanSource); ok {
+		s.planFacts = source.Plan()
+	}
+	s.mu.Unlock()
 }
 
 // observe updates derived state from an event. Callers hold s.mu or are

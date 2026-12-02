@@ -41,8 +41,9 @@ type logged struct {
 	input  map[string]loggedInput
 	// sent keeps queued inputs that may still be written and the bounded
 	// recent window whose CLI records may arrive late.
-	sent    map[string]*sentInput
-	written []string
+	sent      map[string]*sentInput
+	unwritten []string
+	written   []string
 	// received contains only request IDs held in queue.json.
 	received      map[string]bool
 	approvals     map[string]bool
@@ -132,6 +133,35 @@ func recentWrittenIDs(log *eventlog.Log) ([]string, error) {
 	return recent, err
 }
 
+const maxUnwrittenSent = 256
+
+func (l *logged) trackUnwritten(id string) {
+	l.unwritten = append(l.unwritten, id)
+	if len(l.unwritten) > maxUnwrittenSent {
+		dropped := l.unwritten[0]
+		copy(l.unwritten, l.unwritten[1:])
+		l.unwritten[len(l.unwritten)-1] = ""
+		l.unwritten = l.unwritten[:maxUnwrittenSent]
+		if !l.wanted[dropped] {
+			if in := l.sent[dropped]; in != nil && !in.written && !slices.Contains(l.written, dropped) {
+				delete(l.sent, dropped)
+			}
+		}
+	}
+}
+
+func (l *logged) removeUnwritten(id string) {
+	for i := 0; i < len(l.unwritten); {
+		if l.unwritten[i] == id {
+			copy(l.unwritten[i:], l.unwritten[i+1:])
+			l.unwritten[len(l.unwritten)-1] = ""
+			l.unwritten = l.unwritten[:len(l.unwritten)-1]
+			continue
+		}
+		i++
+	}
+}
+
 func (l *logged) note(e *pb.Event) {
 	switch k := e.Kind.(type) {
 	case *pb.Event_ApprovalRequested:
@@ -155,6 +185,7 @@ func (l *logged) note(e *pb.Event) {
 	case *pb.Event_UserMessage:
 		id := k.UserMessage.RequestId
 		delete(l.sent, id)
+		l.removeUnwritten(id)
 		for i := 0; i < len(l.written); {
 			if l.written[i] == id {
 				copy(l.written[i:], l.written[i+1:])
@@ -176,28 +207,34 @@ func (l *logged) note(e *pb.Event) {
 		}
 		in := l.sent[id]
 		if in == nil {
-			// Outside the saved queue, only a message that reached the
-			// terminal's submitting stage can become a late record.
-			if !wanted && (st.Status != pb.InputStatus_INPUT_STATUS_QUEUED || st.Stage != pb.InputStage_INPUT_STAGE_SUBMITTING) {
+			// Outside the saved queue, only a queued message can later reach
+			// the terminal's submitting stage and become a late record.
+			if !wanted && st.Status != pb.InputStatus_INPUT_STATUS_QUEUED {
 				return
 			}
 			in = &sentInput{text: st.Text, origin: e.Origin, images: len(st.ImageIds) > 0, files: st.Files}
 			l.sent[id] = in
+			if !wanted && st.Stage != pb.InputStage_INPUT_STAGE_SUBMITTING {
+				l.trackUnwritten(id)
+			}
 		}
 		in.last = state
 		switch st.Status {
 		case pb.InputStatus_INPUT_STATUS_QUEUED:
-			in.written = in.written || st.Stage == pb.InputStage_INPUT_STAGE_SUBMITTING
-			if !wanted && !in.written {
-				delete(l.sent, id)
+			if st.Stage == pb.InputStage_INPUT_STAGE_SUBMITTING {
+				in.written = true
+				l.removeUnwritten(id)
 			}
 		case pb.InputStatus_INPUT_STATUS_HELD_BY_CLI:
 			// Kept in the held list.
+			l.removeUnwritten(id)
 			if !wanted {
 				delete(l.sent, id)
 			}
 		case pb.InputStatus_INPUT_STATUS_SUBMITTED, pb.InputStatus_INPUT_STATUS_UNCONFIRMED:
+			l.removeUnwritten(id)
 			if in.written {
+				in.written = false
 				l.written = append(l.written, id)
 				if n := len(l.written) - recentInputs; n > 0 {
 					dropped := l.written[0]
@@ -210,6 +247,7 @@ func (l *logged) note(e *pb.Event) {
 			}
 			fallthrough
 		default:
+			l.removeUnwritten(id)
 			delete(l.sent, id)
 		}
 	}

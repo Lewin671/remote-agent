@@ -3,6 +3,7 @@ package daemon
 import (
 	"errors"
 	"log/slog"
+	"os"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
@@ -35,16 +36,40 @@ func (s *session) readRolloutLocked() bool {
 func (s *session) readBatch() (more, ok bool) {
 	s.mu.Lock()
 	r := s.reader
-	pending, replayPath, replayOffset := s.parserReplayPending, s.parserReplayPath, s.parserReplayOffset
+	pending, deferred, replayPath, replayOffset := s.parserReplayPending, s.parserRestoreDeferred, s.parserReplayPath, s.parserReplayOffset
 	resetHealth := s.parseHealthResetPending
-	if pending {
+	if pending || deferred {
 		replayOffset = s.rolloutOffset(replayPath, replayOffset)
 	}
 	s.mu.Unlock()
+	if deferred && !pending {
+		if r == nil {
+			return false, true
+		}
+		st, err := os.Stat(r.Path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				return false, true
+			}
+			slog.Warn("read rollout", "session", s.meta.ID, "err", errClass(err))
+			return false, false
+		}
+		if st.Size() == r.Offset() {
+			return false, true
+		}
+		pending = true
+	}
 	if pending {
 		p := s.ag.NewParser()
 		if located, ok := p.(interface{ SetTranscriptPath(string) }); ok {
 			located.SetTranscriptPath(replayPath)
+		}
+		if deferred {
+			if snapshot, ok := p.(agent.AttachSnapshotSource); ok {
+				if err := snapshot.CaptureAttachSnapshot(replayPath); err != nil {
+					slog.Warn("capture source attach boundary", "session", s.meta.ID, "err", errClass(err))
+				}
+			}
 		}
 		if err := s.log.Each(p.Replay); err != nil {
 			slog.Error("replay session events after append failure", "session", s.meta.ID, "err", errClass(err))
@@ -60,7 +85,11 @@ func (s *session) readBatch() (more, ok bool) {
 		s.parser = p
 		s.reader = tail.NewReader(replayPath, replayOffset)
 		s.parserReplayPending = false
+		s.parserRestoreDeferred = false
 		s.parserReplayPath, s.parserReplayOffset = "", 0
+		if source, ok := s.parser.(agent.PlanSource); ok {
+			s.planFacts = source.Plan()
+		}
 		r = s.reader
 		s.mu.Unlock()
 	}
@@ -291,6 +320,7 @@ func (s *session) bindRollout(cliSessionID, path string) {
 	}
 	s.reader = tail.NewReader(path, offset)
 	s.parserReplayPending = false
+	s.parserRestoreDeferred = false
 	s.parserReplayPath, s.parserReplayOffset = "", 0
 	s.parser = p
 	m := s.meta

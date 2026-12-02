@@ -532,15 +532,9 @@ type savedSession struct {
 }
 
 func (d *Daemon) loadSavedSession(saved savedSession) *session {
-	log, err := eventlog.Open(filepath.Join(saved.dir, "events.jsonl"))
+	s, err := openSession(d, saved.dir, saved.meta, d.terminal(&saved.meta))
 	if err != nil {
 		slog.Warn("skip session", "session", filepath.Base(saved.dir), "err", errClass(err))
-		return nil
-	}
-	s, err := newSession(d, saved.dir, saved.meta, d.terminal(&saved.meta), log)
-	if err != nil {
-		slog.Warn("skip session with unreadable history", "session", saved.meta.ID, "err", errClass(err))
-		_ = log.Close()
 		return nil
 	}
 	return s
@@ -1318,6 +1312,7 @@ drain:
 	if err := s.settleExited(); err != nil {
 		return nil, err
 	}
+	s.restoreDeferredParser()
 	cliArgs, err := s.ag.Argv(&agent.Launch{
 		Dir: s.dir, Cwd: m.Cwd, Args: m.Args, SessionID: m.CodexSessionID, Transcript: m.RolloutPath, Resume: true, Context: turnContext, FullAccess: !m.NoFullAccess, Exe: d.cfg.Exe, RemoteSession: id,
 	})

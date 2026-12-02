@@ -106,12 +106,20 @@ type snapshot struct {
 // with a damaged record is refused and left as it is. Validation is
 // streaming: opening a long session does not retain its events in memory.
 func Open(path string) (*Log, error) {
+	return OpenWithVisitor(path, nil)
+}
+
+// OpenWithVisitor validates and opens the log at path like Open, invoking
+// visit for each event of every complete batch in sequence order during the
+// same streaming pass. Records belonging to a torn trailing batch are dropped
+// and never passed to visit.
+func OpenWithVisitor(path string, visit func(*pb.Event) error) (*Log, error) {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, err
 	}
 	l := &Log{f: f, path: path, changed: make(chan struct{}), usedAt: time.Now(), cacheStart: 1, cacheOn: true}
-	good, err := l.load(f)
+	good, err := l.load(f, visit)
 	if err != nil {
 		_ = f.Close()
 		return nil, fmt.Errorf("load %s: %w", path, err)
@@ -127,7 +135,7 @@ func Open(path string) (*Log, error) {
 // load checks sequence numbers and damaged records while building only the
 // bounded cache and index for complete batches. It returns the end of the
 // last complete batch so Open can discard any torn tail.
-func (l *Log) load(f *os.File) (int64, error) {
+func (l *Log) load(f *os.File, visit func(*pb.Event) error) (int64, error) {
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return 0, err
 	}
@@ -141,6 +149,7 @@ func (l *Log) load(f *os.File) (int64, error) {
 	var pendingBytes int
 	pendingDropped := false
 	var pendingIndex []anchor
+	var batchEvents []*pb.Event
 	for {
 		line, err := b.ReadBytes('\n')
 		if err == io.EOF {
@@ -179,7 +188,7 @@ func (l *Log) load(f *os.File) (int64, error) {
 			pendingDropped = true
 		} else {
 			pending = append(pending, e)
-			pendingBytes += proto.Size(e)
+			pendingBytes += size
 			for len(pending) > cacheEvents || pendingBytes > cacheBytes {
 				pendingBytes -= proto.Size(pending[0])
 				pending[0] = nil
@@ -188,26 +197,46 @@ func (l *Log) load(f *os.File) (int64, error) {
 			}
 		}
 		good += int64(len(line))
-		if !rec.More {
-			whole = good
-			l.n = seq
-			wholeRollout, wholeOffset = rollout, offset
-			wholeCheckpointSeq = checkpointSeq
-			if pendingDropped {
-				l.events = nil
-				l.cacheBytes = 0
-				l.cacheStart = seq + 1
+		if rec.More {
+			if visit != nil {
+				batchEvents = append(batchEvents, e)
 			}
-			for _, e := range pending {
-				l.addCache(e)
+			continue
+		}
+		whole = good
+		l.n = seq
+		wholeRollout, wholeOffset = rollout, offset
+		wholeCheckpointSeq = checkpointSeq
+		if pendingDropped {
+			l.events = nil
+			l.cacheBytes = 0
+			l.cacheStart = seq + 1
+		}
+		for _, cached := range pending {
+			l.addCache(cached)
+		}
+		for _, a := range pendingIndex {
+			l.addIndex(a.seq, a.offset)
+		}
+		pending = nil
+		pendingBytes = 0
+		pendingDropped = false
+		pendingIndex = nil
+		if visit != nil {
+			if len(batchEvents) == 0 {
+				if err := visit(e); err != nil {
+					return 0, err
+				}
+			} else {
+				batchEvents = append(batchEvents, e)
+				for _, ev := range batchEvents {
+					if err := visit(ev); err != nil {
+						return 0, err
+					}
+				}
+				clear(batchEvents)
+				batchEvents = batchEvents[:0]
 			}
-			for _, a := range pendingIndex {
-				l.addIndex(a.seq, a.offset)
-			}
-			pending = nil
-			pendingBytes = 0
-			pendingDropped = false
-			pendingIndex = nil
 		}
 	}
 }
