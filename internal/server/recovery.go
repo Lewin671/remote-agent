@@ -139,19 +139,11 @@ func scanRecovery(sc interface{ Scan(...any) error }) (*recoveryRow, error) {
 }
 
 func (rs *recoveryService) rowByID(ctx context.Context, id string) (*recoveryRow, error) {
-	return scanRecovery(rs.s.store.db.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE recovery_id = ? UNION ALL SELECT `+recoveryColumns+` FROM security_recovery_completed WHERE recovery_id = ? LIMIT 1`, id, id))
+	return scanRecovery(rs.s.store.reader.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE recovery_id = ? UNION ALL SELECT `+recoveryColumns+` FROM security_recovery_completed WHERE recovery_id = ? LIMIT 1`, id, id))
 }
 
 func (rs *recoveryService) headHash(ctx context.Context, account string) (devicesec.Hash, bool) {
-	var raw []byte
-	if err := rs.s.store.db.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch DESC LIMIT 1`, account).Scan(&raw); err != nil {
-		return devicesec.Hash{}, false
-	}
-	head, err := devicesec.ParseState(raw)
-	if err != nil {
-		return devicesec.Hash{}, false
-	}
-	h, err := head.Hash()
+	_, h, err := rs.s.store.tenant(account).securityHead(ctx)
 	if err != nil {
 		return devicesec.Hash{}, false
 	}
@@ -167,7 +159,7 @@ func (rs *recoveryService) pendingByAccount(ctx context.Context, account string)
 	if !ok {
 		return nil, errNoRows
 	}
-	r, err := scanRecovery(rs.s.store.db.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE account_id = ? AND completed_ms = 0 AND rejected_ms = 0`, account))
+	r, err := scanRecovery(rs.s.store.reader.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE account_id = ? AND completed_ms = 0 AND rejected_ms = 0`, account))
 	if err != nil {
 		return nil, err
 	}
@@ -180,12 +172,12 @@ func (rs *recoveryService) pendingByAccount(ctx context.Context, account string)
 func (rs *recoveryService) accountByRecoveryKey(ctx context.Context, ed []byte) (string, []byte, error) {
 	var account string
 	var publicKey []byte
-	err := rs.s.store.db.QueryRowContext(ctx, `SELECT id, public_key FROM accounts WHERE recovery_ed = ? LIMIT 1`, ed).Scan(&account, &publicKey)
+	err := rs.s.store.reader.QueryRowContext(ctx, `SELECT id, public_key FROM accounts WHERE recovery_ed = ? LIMIT 1`, ed).Scan(&account, &publicKey)
 	return account, publicKey, err
 }
 
 func (rs *recoveryService) chain(ctx context.Context, account string) ([]*pb.SecurityState, error) {
-	rows, err := rs.s.store.db.QueryContext(ctx, `SELECT state, recovery FROM security_states WHERE account_id = ? ORDER BY epoch`, account)
+	rows, err := rs.s.store.reader.QueryContext(ctx, `SELECT state, recovery FROM security_states WHERE account_id = ? ORDER BY epoch`, account)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +299,7 @@ func (rs *recoveryService) GetRecoveryContext(ctx context.Context, req *connect.
 // pendingByNewKey finds a row by the recovery key it would install, without
 // scanning pending rows: the key is indexed.
 func (rs *recoveryService) pendingByNewKey(ctx context.Context, ed []byte) (*recoveryRow, error) {
-	r, err := scanRecovery(rs.s.store.db.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE new_recovery_ed = ? AND completed_ms = 0 AND rejected_ms = 0`, ed))
+	r, err := scanRecovery(rs.s.store.reader.QueryRowContext(ctx, `SELECT `+recoveryColumns+` FROM security_recovery WHERE new_recovery_ed = ? AND completed_ms = 0 AND rejected_ms = 0`, ed))
 	if err != nil {
 		return nil, err
 	}
@@ -527,6 +519,8 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 	if err := tx.Commit(); err != nil {
 		return nil, internal(err)
 	}
+	rs.s.store.invalidateSecurityHead(row.account)
+	rs.s.store.bumpAuthEpoch()
 	for _, old := range head.Core.Members {
 		if _, ok := row.state.Core.Member(old.ID); !ok {
 			rs.s.revokeStreams(old.ID)

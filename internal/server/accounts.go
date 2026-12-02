@@ -187,6 +187,10 @@ func (s *Server) sweepAccounts(stop <-chan struct{}) {
 				}
 			}
 			if errors.Is(err, errNoRows) || err == nil {
+				if d != nil {
+					s.store.invalidateSecurityHead(d.account)
+				}
+				s.store.bumpAuthEpoch()
 				s.revokeStreams(id)
 			}
 		}

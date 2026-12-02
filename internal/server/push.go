@@ -98,14 +98,53 @@ func pushNotificationTag(sessionID string, kind pb.NotifyKind, eventKey string, 
 	return sessionID + "/" + kind.String()
 }
 
+type pushRecentNode struct {
+	key        string
+	dedupe     bool
+	prev, next *pushRecentNode
+}
+
+type pushRecentList struct {
+	head, tail *pushRecentNode
+}
+
+func (l *pushRecentList) pushBack(n *pushRecentNode) {
+	n.prev = l.tail
+	n.next = nil
+	if l.tail != nil {
+		l.tail.next = n
+	} else {
+		l.head = n
+	}
+	l.tail = n
+}
+
+func (l *pushRecentList) remove(n *pushRecentNode) {
+	if n.prev != nil {
+		n.prev.next = n.next
+	} else if l.head == n {
+		l.head = n.next
+	}
+	if n.next != nil {
+		n.next.prev = n.prev
+	} else if l.tail == n {
+		l.tail = n.prev
+	}
+	n.prev, n.next = nil, nil
+}
+
 // pusher sends the notifications of every account. Its VAPID keys and
 // clients identify the relay, not an account; what it reads and deletes
 // is the targets of the account it notifies.
 type pusher struct {
-	s         *Server
-	mu        sync.Mutex
-	pub, priv string
-	recent    map[string]pushRecent
+	s               *Server
+	mu              sync.Mutex
+	pub, priv       string
+	recent          map[string]pushRecent
+	recentNodes     map[string]*pushRecentNode
+	recentByAccount map[string]int
+	coalesceQueue   pushRecentList
+	dedupeQueue     pushRecentList
 	// busy counts the deliveries in flight by account.
 	busy       map[string]int
 	subscriber string
@@ -115,7 +154,7 @@ type pusher struct {
 }
 
 func newPusher(s *Server) (*pusher, error) {
-	p := &pusher{s: s, recent: map[string]pushRecent{}, busy: map[string]int{}, subscriber: "https://github.com/Lewin671/remote-agent", client: newPushHTTPClient(), deliveries: make(chan struct{}, maxPushDeliveries)}
+	p := &pusher{s: s, recent: map[string]pushRecent{}, recentNodes: map[string]*pushRecentNode{}, recentByAccount: map[string]int{}, busy: map[string]int{}, subscriber: "https://github.com/Lewin671/remote-agent", client: newPushHTTPClient(), deliveries: make(chan struct{}, maxPushDeliveries)}
 	if s.cfg.FCMServiceAccount != "" {
 		f, err := loadFCM(s.cfg.FCMServiceAccount)
 		if err != nil {
@@ -331,6 +370,70 @@ func (p *pusher) notifyDevice(ctx context.Context, st *tstore, deviceID, session
 	return p.notifyTo(ctx, st, deviceID, sessionID, kind, content, dedupeKey)
 }
 
+func (p *pusher) deleteRecentLocked(key string) {
+	if r, ok := p.recent[key]; ok {
+		delete(p.recent, key)
+		if p.recentByAccount[r.acct]--; p.recentByAccount[r.acct] <= 0 {
+			delete(p.recentByAccount, r.acct)
+		}
+	}
+	if node, ok := p.recentNodes[key]; ok {
+		if node.dedupe {
+			p.dedupeQueue.remove(node)
+		} else {
+			p.coalesceQueue.remove(node)
+		}
+		delete(p.recentNodes, key)
+	}
+}
+
+func (p *pusher) sweepRecentQueueLocked(q *pushRecentList, ttl time.Duration, now time.Time) {
+	for q.head != nil {
+		k := q.head.key
+		r, ok := p.recent[k]
+		if !ok {
+			node := q.head
+			q.remove(node)
+			delete(p.recentNodes, k)
+			continue
+		}
+		if now.Sub(r.at) < ttl {
+			break
+		}
+		p.deleteRecentLocked(k)
+	}
+}
+
+func (p *pusher) sweepRecentLocked(now time.Time) {
+	p.sweepRecentQueueLocked(&p.coalesceQueue, pushCoalesce, now)
+	p.sweepRecentQueueLocked(&p.dedupeQueue, pushDedupe, now)
+}
+
+func (p *pusher) recordRecentLocked(key, acct string, at time.Time) {
+	if _, ok := p.recent[key]; ok {
+		p.deleteRecentLocked(key)
+	}
+	if p.recent == nil {
+		p.recent = make(map[string]pushRecent)
+	}
+	if p.recentNodes == nil {
+		p.recentNodes = make(map[string]*pushRecentNode)
+	}
+	if p.recentByAccount == nil {
+		p.recentByAccount = make(map[string]int)
+	}
+	p.recent[key] = pushRecent{acct: acct, at: at}
+	p.recentByAccount[acct]++
+	dedupe := strings.HasPrefix(key, "d/")
+	node := &pushRecentNode{key: key, dedupe: dedupe}
+	if dedupe {
+		p.dedupeQueue.pushBack(node)
+	} else {
+		p.coalesceQueue.pushBack(node)
+	}
+	p.recentNodes[key] = node
+}
+
 func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID string, kind pb.NotifyKind, content []byte, dedupeKey string, machineID ...string) error {
 	_, ok := pushText[kind]
 	if !ok {
@@ -347,21 +450,13 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	}
 	checkRecent := func() (bool, error) {
 		now := time.Now()
-		mine := 0
-		for k, r := range p.recent {
-			if now.Sub(r.at) >= pushDedupe || (!strings.HasPrefix(k, "d/") && now.Sub(r.at) >= pushCoalesce) {
-				delete(p.recent, k)
-			} else if r.acct == st.acct {
-				mine++
-			}
-		}
+		p.sweepRecentLocked(now)
 		if r, ok := p.recent[key]; ok && now.Sub(r.at) < window {
 			return true, nil
 		}
-		if len(p.recent) >= maxPushRecent || mine >= maxAccountPushRecent {
+		if len(p.recent) >= maxPushRecent || p.recentByAccount[st.acct] >= maxAccountPushRecent {
 			return false, errPushBusy
 		}
-
 		return false, nil
 	}
 	p.mu.Lock()
@@ -381,7 +476,7 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	}
 	webQuery += ` LIMIT ?`
 	webArgs = append(webArgs, maxAccountPushDeliveries+1)
-	rows, err := st.db.QueryContext(ctx, webQuery, webArgs...)
+	rows, err := st.reader.QueryContext(ctx, webQuery, webArgs...)
 	if err != nil {
 		return err
 	}
@@ -415,7 +510,7 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 		}
 		fcmQuery += ` LIMIT ?`
 		fcmArgs = append(fcmArgs, maxAccountPushDeliveries+1)
-		rows, err := st.db.QueryContext(ctx, fcmQuery, fcmArgs...)
+		rows, err := st.reader.QueryContext(ctx, fcmQuery, fcmArgs...)
 		if err != nil {
 			return err
 		}
@@ -467,7 +562,7 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	if len(targets) > 0 {
 		p.busy[st.acct] += len(targets)
 	}
-	p.recent[key] = pushRecent{acct: st.acct, at: time.Now()}
+	p.recordRecentLocked(key, st.acct, time.Now())
 	payload := webPushPayload(sessionID, kind, content, dedupeKey, machineID...)
 	data := map[string]string{"session": sessionID, "kind": strconv.Itoa(int(kind))}
 	if kind == pb.NotifyKind_NOTIFY_KIND_MACHINE_DISK && len(machineID) > 0 {

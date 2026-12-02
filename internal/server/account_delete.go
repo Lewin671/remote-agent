@@ -54,17 +54,13 @@ func (c *clientService) DeleteAccount(ctx context.Context, req *connect.Request[
 	if err := tx.Commit(); err != nil {
 		return nil, internal(err)
 	}
+	c.s.store.invalidateSecurityHead(d.account)
+	c.s.store.bumpAuthEpoch()
 	// End every live account stream at once, without waiting for the sweep.
 	for _, m := range head.Core.Members {
 		c.s.revokeStreams(m.ID)
 	}
-	c.s.challengeMu.Lock()
-	for k, ch := range c.s.challenges {
-		if ch.account == d.account {
-			delete(c.s.challenges, k)
-		}
-	}
-	c.s.challengeMu.Unlock()
+	c.s.clearAccountChallenges(d.account)
 	c.s.pairing.mu.Lock()
 	for id, p := range c.s.pairing.byID {
 		if p.account == d.account {

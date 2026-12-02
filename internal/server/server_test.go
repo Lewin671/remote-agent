@@ -206,6 +206,7 @@ func (ts *testServer) pinChain(t *testing.T, acct string, genesis devicesec.Stat
 	}
 	h, _ := genesis.Hash()
 	_, err = ts.srv.store.db.ExecContext(ctx, `INSERT INTO security_states (account_id, epoch, state, hash) VALUES (?, 1, ?, ?)`, acct, raw, h[:])
+	ts.srv.store.invalidateSecurityHead(acct)
 	return err
 }
 
@@ -223,6 +224,7 @@ func (ts *testServer) addMemberLocked(t *testing.T, acct string, c *testChain, m
 	if _, err := ts.srv.store.db.ExecContext(context.Background(), `INSERT INTO security_states (account_id, epoch, state, hash) VALUES (?, ?, ?, ?)`, acct, s.Core.Epoch, raw, h[:]); err != nil {
 		t.Fatal(err)
 	}
+	ts.srv.store.invalidateSecurityHead(acct)
 	c.states = append(c.states, s)
 	c.proofs = append(c.proofs, nil)
 	c.secret = newSecret
@@ -300,6 +302,14 @@ func (ts *testServer) authority(t *testing.T) *testChain {
 // putSession is the fixture's session write with a v3 key envelope epoch.
 func (ts *testServer) putSession(ctx context.Context, machineID, sessionID string, key, meta []byte, revision uint64, endedMs int64, limit func(accountUsage) error) (*pb.RemoteSession, error) {
 	return ts.tenant().putSession(ctx, machineID, sessionID, key, 1, meta, revision, endedMs, false, limit)
+}
+
+func testEnvBytes(data string) []byte {
+	b, err := proto.Marshal(&pb.Envelope{Ciphertext: []byte(data)})
+	if err != nil {
+		panic(err)
+	}
+	return b
 }
 
 // Test fixtures explicitly arrange a valid device's signed admission. Tests of

@@ -12,10 +12,56 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
-	"github.com/Lewin671/remote-agent/shared/peerwire"
 	"github.com/coder/websocket"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
+
+// heartbeatFrame is static and immutable; marshal once at startup instead of
+// per-second per connected stream.
+var heartbeatFrame = func() queuedFrame {
+	b, err := proto.Marshal(&pb.ServerFrame{Kind: &pb.ServerFrame_Heartbeat{Heartbeat: &pb.Heartbeat{}}})
+	if err != nil {
+		panic(err)
+	}
+	return queuedFrame{data: b, size: int64(len(b))}
+}()
+
+// keyLocker provides refcounted per-key mutual exclusion without retaining
+// idle locks in memory.
+type keyLocker struct {
+	mu    sync.Mutex
+	locks map[string]*keyLock
+}
+
+type keyLock struct {
+	mu   sync.Mutex
+	refs int
+}
+
+func (kl *keyLocker) lock(key string) func() {
+	kl.mu.Lock()
+	if kl.locks == nil {
+		kl.locks = make(map[string]*keyLock)
+	}
+	l := kl.locks[key]
+	if l == nil {
+		l = &keyLock{}
+		kl.locks[key] = l
+	}
+	l.refs++
+	kl.mu.Unlock()
+	l.mu.Lock()
+	return func() {
+		l.mu.Unlock()
+		kl.mu.Lock()
+		l.refs--
+		if l.refs == 0 {
+			delete(kl.locks, key)
+		}
+		kl.mu.Unlock()
+	}
+}
 
 // hub tracks stream connections: every connected client of an account
 // receives the account's pushes, and each machine has at most one current
@@ -36,10 +82,10 @@ type hub struct {
 	nextCall uint64
 	calls    map[uint64]*call
 
-	// changeMu puts reading whether a machine is online and broadcasting
-	// it in one step, so that broadcasts leave in the order of the states
-	// they report.
-	changeMu sync.Mutex
+	// changeLocks puts reading whether a machine is online and broadcasting
+	// it in one step per account, so broadcasts within an account leave in
+	// order without one account's SQLite write blocking others.
+	changeLocks keyLocker
 
 	queueMu           sync.Mutex
 	queueBytes        int64
@@ -227,7 +273,7 @@ func (h *hub) heartbeat(ctx context.Context, p *peer) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			h.send(p, &pb.ServerFrame{Kind: &pb.ServerFrame_Heartbeat{Heartbeat: &pb.Heartbeat{}}})
+			h.sendFrame(p, heartbeatFrame)
 		}
 	}
 }
@@ -257,6 +303,75 @@ func (h *hub) probe(ctx context.Context, conn *websocket.Conn, p *peer) {
 	}
 }
 
+func consumeMinimalVarint(b []byte) (uint64, int, bool) {
+	v, n := protowire.ConsumeVarint(b)
+	if n <= 0 || protowire.SizeVarint(v) != n {
+		return 0, 0, false
+	}
+	return v, n, true
+}
+
+// parseCanonicalDirectedPeerFrame parses and strictly validates a canonical
+// PeerFrame{DirectedPeerFrame} in a single pass, matching peerwire.Parse and
+// peerwire.NormalizeMessage("DirectedPeerFrame") without extra allocations or
+// re-encoding.
+func parseCanonicalDirectedPeerFrame(b []byte) (*pb.DirectedPeerFrame, bool) {
+	if len(b) < 2 || len(b) > 65536 || b[0] != 3<<3|2 {
+		return nil, false
+	}
+	size, n, ok := consumeMinimalVarint(b[1:])
+	if !ok || size != uint64(len(b)-1-n) {
+		return nil, false
+	}
+	rem := b[1+n:]
+	d := &pb.DirectedPeerFrame{}
+	var last uint64
+	for len(rem) > 0 {
+		tag, tn, ok := consumeMinimalVarint(rem)
+		if !ok {
+			return nil, false
+		}
+		rem = rem[tn:]
+		fieldNum, wire := tag>>3, tag&7
+		if fieldNum <= last || fieldNum > 4 {
+			return nil, false
+		}
+		last = fieldNum
+		switch fieldNum {
+		case 1, 3, 4:
+			if wire != 2 {
+				return nil, false
+			}
+			l, ln, ok := consumeMinimalVarint(rem)
+			if !ok || l > uint64(len(rem)-ln) {
+				return nil, false
+			}
+			rem = rem[ln:]
+			val := rem[:l]
+			rem = rem[l:]
+			switch fieldNum {
+			case 1:
+				d.ToDevice = val
+			case 3:
+				d.FrameId = val
+			case 4:
+				d.Sealed = val
+			}
+		case 2:
+			if wire != 0 {
+				return nil, false
+			}
+			v, vn, ok := consumeMinimalVarint(rem)
+			if !ok || v > 2 {
+				return nil, false
+			}
+			rem = rem[vn:]
+			d.FrameClass = pb.FrameClass(v)
+		}
+	}
+	return d, true
+}
+
 func (h *hub) read(ctx context.Context, conn *websocket.Conn, p *peer) {
 	defer p.cancel()
 	for {
@@ -264,19 +379,19 @@ func (h *hub) read(ctx context.Context, conn *websocket.Conn, p *peer) {
 		if err != nil {
 			return
 		}
-		f := &pb.PeerFrame{}
-		if typ != websocket.MessageBinary || proto.Unmarshal(b, f) != nil {
+		if typ != websocket.MessageBinary {
 			return
 		}
-		if directed := f.GetDirectedPeerFrame(); directed != nil {
-			outer, err := peerwire.Parse(b, 1)
-			if err != nil || len(outer) != 1 || !outer[3].Bytes {
-				continue
-			}
-			if _, err := peerwire.NormalizeMessage(outer[3].B, "DirectedPeerFrame"); err != nil {
-				continue
-			}
+		if directed, ok := parseCanonicalDirectedPeerFrame(b); ok {
 			h.directed(p, directed, time.Now())
+			continue
+		}
+		f := &pb.PeerFrame{}
+		if proto.Unmarshal(b, f) != nil {
+			return
+		}
+		if f.GetDirectedPeerFrame() != nil {
+			// Non-canonical DirectedPeerFrame: drop without disconnecting.
 			continue
 		}
 		if r := f.GetForwardReply(); r != nil && p.dev.kind == pb.DeviceKind_DEVICE_KIND_MACHINE {
@@ -519,8 +634,8 @@ func (a accountHub) machineChanged(id string) {
 }
 
 func (a accountHub) updateMachine(ctx context.Context, id string, meta []byte, revision uint64) error {
-	a.h.changeMu.Lock()
-	defer a.h.changeMu.Unlock()
+	unlock := a.h.changeLocks.lock(a.acct)
+	defer unlock()
 	m, err := a.h.s.store.tenant(a.acct).updateMachine(ctx, id, meta, revision)
 	if err != nil {
 		return err

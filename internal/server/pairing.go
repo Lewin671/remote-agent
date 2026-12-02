@@ -401,7 +401,7 @@ func (ps *pairingService) CancelPairing(ctx context.Context, req *connect.Reques
 		}
 		var account, approver string
 		var candidateHash []byte
-		if e := ps.s.store.db.QueryRowContext(ctx, `SELECT account_id, approver_device_id, candidate_token_hash FROM pairing_admissions WHERE pairing_id = ? AND expires_ms > ?`, req.Msg.PairingId, nowMs()).Scan(&account, &approver, &candidateHash); e != nil {
+		if e := ps.s.store.reader.QueryRowContext(ctx, `SELECT account_id, approver_device_id, candidate_token_hash FROM pairing_admissions WHERE pairing_id = ? AND expires_ms > ?`, req.Msg.PairingId, nowMs()).Scan(&account, &approver, &candidateHash); e != nil {
 			return nil, errNoPairing()
 		}
 		allowed := req.Msg.CandidateToken != "" && len(candidateHash) == 32 && subtle.ConstantTimeCompare(candidateHash, hashToken(req.Msg.CandidateToken)) == 1

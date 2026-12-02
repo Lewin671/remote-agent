@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -32,10 +33,37 @@ type securityRow struct {
 	recRaw   []byte
 }
 
+// cachedSecurityHead holds the parsed current head of an account's security
+// chain (or pinned == false when no genesis has been pinned yet).
+// Callers must treat state and members as immutable.
+type cachedSecurityHead struct {
+	pinned  bool
+	state   devicesec.State
+	hash    devicesec.Hash
+	members map[string]struct{}
+}
+
+type securityHeadCache struct {
+	mu      sync.RWMutex
+	gen     uint64
+	entries map[string]*cachedSecurityHead
+}
+
+func newSecurityHeadCache() *securityHeadCache {
+	return &securityHeadCache{entries: make(map[string]*cachedSecurityHead)}
+}
+
+func (c *securityHeadCache) invalidate(acct string) {
+	c.mu.Lock()
+	c.gen++
+	delete(c.entries, acct)
+	c.mu.Unlock()
+}
+
 // securityGenesis returns the pinned genesis bytes and parsed state.
 func (t *tstore) securityGenesis(ctx context.Context) ([]byte, devicesec.State, error) {
 	var raw []byte
-	if err := t.db.QueryRowContext(ctx, `SELECT security_genesis FROM accounts WHERE id = ?`, t.acct).Scan(&raw); err != nil {
+	if err := t.reader.QueryRowContext(ctx, `SELECT security_genesis FROM accounts WHERE id = ?`, t.acct).Scan(&raw); err != nil {
 		return nil, devicesec.State{}, err
 	}
 	if len(raw) == 0 {
@@ -45,24 +73,75 @@ func (t *tstore) securityGenesis(ctx context.Context) ([]byte, devicesec.State, 
 	return raw, s, err
 }
 
-// securityHead returns the current head state and hash, or errNoRows.
-func (t *tstore) securityHead(ctx context.Context) (devicesec.State, devicesec.Hash, error) {
+func (t *tstore) loadSecurityHeadEntry(ctx context.Context) (*cachedSecurityHead, error) {
 	var raw []byte
-	err := t.db.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch DESC LIMIT 1`, t.acct).Scan(&raw)
+	err := t.reader.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch DESC LIMIT 1`, t.acct).Scan(&raw)
+	if errors.Is(err, errNoRows) {
+		return &cachedSecurityHead{pinned: false}, nil
+	}
 	if err != nil {
-		return devicesec.State{}, devicesec.Hash{}, err
+		return nil, err
 	}
 	s, err := devicesec.ParseState(raw)
 	if err != nil {
-		return devicesec.State{}, devicesec.Hash{}, err
+		return nil, err
 	}
 	h, err := s.Hash()
-	return s, h, err
+	if err != nil {
+		return nil, err
+	}
+	members := make(map[string]struct{}, len(s.Core.Members))
+	for _, m := range s.Core.Members {
+		members[m.ID] = struct{}{}
+	}
+	return &cachedSecurityHead{pinned: true, state: s, hash: h, members: members}, nil
+}
+
+// securityHeadEntry returns the cached head entry for t.acct, loading via the
+// read pool on cache miss. A generation counter prevents a racing miss from
+// caching a stale snapshot after a concurrent write invalidation.
+func (t *tstore) securityHeadEntry(ctx context.Context) (*cachedSecurityHead, error) {
+	c := t.secHeads
+	if c == nil {
+		return t.loadSecurityHeadEntry(ctx)
+	}
+	c.mu.RLock()
+	entry, ok := c.entries[t.acct]
+	startGen := c.gen
+	c.mu.RUnlock()
+	if ok {
+		return entry, nil
+	}
+	entry, err := t.loadSecurityHeadEntry(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c.mu.Lock()
+	if c.gen == startGen {
+		if c.entries == nil {
+			c.entries = make(map[string]*cachedSecurityHead)
+		}
+		c.entries[t.acct] = entry
+	}
+	c.mu.Unlock()
+	return entry, nil
+}
+
+// securityHead returns the current head state and hash, or errNoRows.
+func (t *tstore) securityHead(ctx context.Context) (devicesec.State, devicesec.Hash, error) {
+	entry, err := t.securityHeadEntry(ctx)
+	if err != nil {
+		return devicesec.State{}, devicesec.Hash{}, err
+	}
+	if !entry.pinned {
+		return devicesec.State{}, devicesec.Hash{}, errNoRows
+	}
+	return entry.state, entry.hash, nil
 }
 
 // securityStates returns rows after epoch, oldest first.
 func (t *tstore) securityStates(ctx context.Context, after uint64, limit int) ([]securityRow, uint64, error) {
-	rows, err := t.db.QueryContext(ctx, `SELECT epoch, state, hash, recovery FROM security_states WHERE account_id = ? AND epoch > ? ORDER BY epoch LIMIT ?`, t.acct, after, limit)
+	rows, err := t.reader.QueryContext(ctx, `SELECT epoch, state, hash, recovery FROM security_states WHERE account_id = ? AND epoch > ? ORDER BY epoch LIMIT ?`, t.acct, after, limit)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -93,7 +172,7 @@ func (t *tstore) securityStates(ctx context.Context, after uint64, limit int) ([
 		return nil, 0, err
 	}
 	var head uint64
-	if err := t.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(epoch), 0) FROM security_states WHERE account_id = ?`, t.acct).Scan(&head); err != nil {
+	if err := t.reader.QueryRowContext(ctx, `SELECT COALESCE(MAX(epoch), 0) FROM security_states WHERE account_id = ?`, t.acct).Scan(&head); err != nil {
 		return nil, 0, err
 	}
 	return out, head, nil
@@ -156,6 +235,7 @@ func (c *clientService) PinSecurityDomain(ctx context.Context, req *connect.Requ
 	if err := tx.Commit(); err != nil {
 		return nil, internal(err)
 	}
+	t.store.invalidateSecurityHead()
 	return connect.NewResponse(&pb.PinSecurityDomainResponse{}), nil
 }
 
@@ -218,7 +298,7 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 		if s.Core.Epoch <= prev.Core.Epoch && haveHead {
 			// Already stored: byte-identical is a retry; anything else is a fork.
 			var stored []byte
-			if err := t.store.db.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? AND epoch = ?`, t.acct, s.Core.Epoch).Scan(&stored); err != nil {
+			if err := t.store.reader.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? AND epoch = ?`, t.acct, s.Core.Epoch).Scan(&stored); err != nil {
 				return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain gap"))
 			}
 			if !bytes.Equal(stored, raw) {
@@ -350,6 +430,10 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 	if err := tx.Commit(); err != nil {
 		return securityRow{}, nil, internal(err)
 	}
+	t.invalidateSecurityHead()
+	if len(removed) > 0 {
+		t.bumpAuthEpoch()
+	}
 	return last, removed, nil
 }
 
@@ -367,19 +451,27 @@ func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Requ
 	}
 	out := &pb.GetSecurityStatesResponse{HeadEpoch: head}
 	var lease []byte
-	if err := t.store.db.QueryRowContext(ctx, `SELECT certificate FROM security_leases WHERE account_id=?`, t.acct).Scan(&lease); err != nil && !errors.Is(err, errNoRows) {
+	if err := t.store.reader.QueryRowContext(ctx, `SELECT certificate FROM security_leases WHERE account_id=?`, t.acct).Scan(&lease); err != nil && !errors.Is(err, errNoRows) {
 		return nil, internal(err)
+	}
+	d := deviceFrom(ctx)
+	var headEntry *cachedSecurityHead
+	var headErr error
+	if len(lease) > 0 || d != nil {
+		headEntry, headErr = t.store.securityHeadEntry(ctx)
 	}
 	if len(lease) > 0 {
 		l, err := devicesec.ParseLease(lease)
 		if err != nil {
 			return nil, internal(err)
 		}
-		current, _, err := t.store.securityHead(ctx)
-		if err != nil {
-			return nil, internal(err)
+		if headErr != nil {
+			return nil, internal(headErr)
 		}
-		if l.Verify(current) == nil {
+		if !headEntry.pinned {
+			return nil, internal(errNoRows)
+		}
+		if l.Verify(headEntry.state) == nil {
 			out.Lease = lease
 		}
 	}
@@ -389,13 +481,11 @@ func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Requ
 	// The authority client sees a pending recovery even without a push. The
 	// unauthenticated recovery service no longer tells it: only a key bound
 	// to the account may ask, and the authority client does not keep the recovery key.
-	if d := deviceFrom(ctx); d != nil {
-		if h, _, err := t.store.securityHead(ctx); err == nil && h.Core.AuthorityID == d.id {
-			var pending, ready int64
-			if err := t.store.db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(MAX(ready_ms), 0) FROM security_recovery WHERE account_id = ? AND completed_ms = 0 AND rejected_ms = 0`, t.acct).Scan(&pending, &ready); err == nil && pending > 0 {
-				out.RecoveryPending = true
-				out.RecoveryReadyMs = uint64(max(ready, 0))
-			}
+	if d != nil && headErr == nil && headEntry.pinned && headEntry.state.Core.AuthorityID == d.id {
+		var pending, ready int64
+		if err := t.store.reader.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(MAX(ready_ms), 0) FROM security_recovery WHERE account_id = ? AND completed_ms = 0 AND rejected_ms = 0`, t.acct).Scan(&pending, &ready); err == nil && pending > 0 {
+			out.RecoveryPending = true
+			out.RecoveryReadyMs = uint64(max(ready, 0))
 		}
 	}
 	return connect.NewResponse(out), nil
@@ -407,17 +497,17 @@ func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Requ
 // phone has not established yet.
 func (s *Server) authorizeDevice(ctx context.Context, d *device, procedure string) error {
 	t := s.store.tenant(d.account)
-	head, _, err := t.securityHead(ctx)
-	if errors.Is(err, errNoRows) {
+	entry, err := t.securityHeadEntry(ctx)
+	if err != nil {
+		return internal(err)
+	}
+	if !entry.pinned {
 		if procedure == remoteagentv1connect.ClientServicePinSecurityDomainProcedure {
 			return nil
 		}
 		return relayError(connect.CodePermissionDenied, errors.New("this account has no security domain yet; set it up in the app"), pb.RelayErrorReason_RELAY_ERROR_REASON_NO_SECURITY_DOMAIN)
 	}
-	if err != nil {
-		return internal(err)
-	}
-	if _, ok := head.Core.Member(d.id); !ok {
+	if _, ok := entry.members[d.id]; !ok {
 		return relayError(connect.CodePermissionDenied, errors.New("this device is not a current account member"), pb.RelayErrorReason_RELAY_ERROR_REASON_DEVICE_NOT_MEMBER)
 	}
 	return nil
@@ -487,6 +577,7 @@ func (s *Server) seedSecurityChains(ctx context.Context) error {
 		if _, err := s.store.db.ExecContext(ctx, `UPDATE accounts SET recovery_ed = ? WHERE id = ?`, st.Core.RecoveryEd[:], e.acct); err != nil {
 			return err
 		}
+		s.store.invalidateSecurityHead(e.acct)
 	}
 	return nil
 }

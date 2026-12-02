@@ -18,7 +18,7 @@ func TestArchiveDeletionRequiresRemovedMachine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ts.putSession(ctx, mid, "retained", []byte("key"), []byte("meta"), 1, 0, nil); err != nil {
+	if _, err := ts.putSession(ctx, mid, "retained", testEnvBytes("key"), testEnvBytes("meta"), 1, 0, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ts.tenant().putImage(ctx, mid, "retained", "image", []byte("sealed"), time.Hour, 1000, 0); err != nil {
@@ -40,7 +40,7 @@ func TestArchiveDeletionRequiresRemovedMachine(t *testing.T) {
 			t.Fatalf("%s count=%d err=%v", table, count, err)
 		}
 	}
-	if _, err := ts.putSession(ctx, mid, "retained", []byte("key"), []byte("next"), 2, 0, nil); err != nil {
+	if _, err := ts.putSession(ctx, mid, "retained", testEnvBytes("key"), testEnvBytes("next"), 2, 0, nil); err != nil {
 		t.Fatalf("upload after rejected deletion: %v", err)
 	}
 	// The signed member list remains authoritative even without a registration row.

@@ -45,7 +45,10 @@ func scanDevice(sc interface{ Scan(...any) error }) (*pb.Device, error) {
 		return nil, err
 	}
 	d.Kind = pb.DeviceKind(kind)
-	d.Meta = unmarshalEnv(meta)
+	var err error
+	if d.Meta, err = unmarshalEnv(meta); err != nil {
+		return nil, err
+	}
 	return d, nil
 }
 
@@ -101,7 +104,10 @@ func (t *tstore) putDeviceMeta(ctx context.Context, id string, expected uint64, 
 		if _, err := tx.ExecContext(ctx, `UPDATE devices SET meta = ?, meta_revision = ? WHERE account_id = ? AND id = ?`, env, expected+1, t.acct, id); err != nil {
 			return false, nil, err
 		}
-		d.Meta, d.MetaRevision = unmarshalEnv(env), expected+1
+		if d.Meta, err = unmarshalEnv(env); err != nil {
+			return false, nil, err
+		}
+		d.MetaRevision = expected + 1
 		return true, d, tx.Commit()
 	case d.MetaRevision == expected+1 && bytes.Equal(cur, env):
 		return true, d, nil // a retry of the write that made it
@@ -126,7 +132,9 @@ func prefsTx(ctx context.Context, q querier, acct, objectID string) (*pb.Account
 	if err != nil {
 		return nil, err
 	}
-	o.Envelope = unmarshalEnv(env)
+	if o.Envelope, err = unmarshalEnv(env); err != nil {
+		return nil, err
+	}
 	return o, nil
 }
 
@@ -166,7 +174,11 @@ func (t *tstore) putPrefs(ctx context.Context, objectID string, expected uint64,
 				return false, nil, err
 			}
 		}
-		o = &pb.AccountPrefsObject{ObjectId: objectID, Revision: expected + 1, Envelope: unmarshalEnv(env), UpdatedMs: now}
+		parsed, err := unmarshalEnv(env)
+		if err != nil {
+			return false, nil, err
+		}
+		o = &pb.AccountPrefsObject{ObjectId: objectID, Revision: expected + 1, Envelope: parsed, UpdatedMs: now}
 		return true, o, tx.Commit()
 	case o.Revision == expected+1 && bytes.Equal(cur, env):
 		return true, o, nil

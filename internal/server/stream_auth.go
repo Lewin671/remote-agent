@@ -50,55 +50,76 @@ func (s *Server) streamDevices() []string {
 }
 
 func (s *Server) beginStream(parent context.Context, token string) (context.Context, *device, context.CancelFunc, error) {
-	s.streamMu.Lock()
-	defer s.streamMu.Unlock()
-	if s.ctx.Err() != nil {
-		return nil, nil, nil, context.Canceled
-	}
-	d, err := s.authenticate(parent, token)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	if err := s.authorizeDevice(parent, d, ""); err != nil {
-		return nil, nil, nil, err
-	}
-	if len(s.streams[d.id]) >= maxDeviceStreams {
-		return nil, nil, nil, connect.NewError(connect.CodeResourceExhausted, errors.New("too many device streams"))
-	}
-	total := 0
-	for _, streams := range s.streams {
-		total += len(streams)
-	}
-	if total >= maxTotalStreams || s.accountStreams[d.account] >= planOf(d.plan).streams {
-		return nil, nil, nil, connect.NewError(connect.CodeResourceExhausted, errors.New("too many streams"))
-	}
-	ctx, cancel := context.WithDeadline(parent, time.UnixMilli(d.expiresMs))
-	a := &streamAuth{cancel: cancel}
-	if s.streams[d.id] == nil {
-		s.streams[d.id] = map[*streamAuth]struct{}{}
-	}
-	s.streams[d.id][a] = struct{}{}
-	s.accountStreams[d.account]++
-	release := func() {
-		cancel()
+	for {
+		if s.ctx.Err() != nil {
+			return nil, nil, nil, context.Canceled
+		}
+		// Snapshot revokeEpoch before performing SQLite/securityHead I/O so
+		// streamMu is never held across DB queries while preserving the exact
+		// revocation invariant: any concurrent revokeStreams forces a re-check.
+		epoch := s.revokeEpoch.Load()
+		d, err := s.authenticate(parent, token)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if err := s.authorizeDevice(parent, d, ""); err != nil {
+			return nil, nil, nil, err
+		}
+		if s.testAfterStreamAuth != nil {
+			s.testAfterStreamAuth()
+		}
 		s.streamMu.Lock()
-		defer s.streamMu.Unlock()
-		if _, ok := s.streams[d.id][a]; ok {
-			delete(s.streams[d.id], a)
-			if s.accountStreams[d.account]--; s.accountStreams[d.account] <= 0 {
-				delete(s.accountStreams, d.account)
+		if s.ctx.Err() != nil {
+			s.streamMu.Unlock()
+			return nil, nil, nil, context.Canceled
+		}
+		if s.revokeEpoch.Load() != epoch {
+			s.streamMu.Unlock()
+			continue
+		}
+		if len(s.streams[d.id]) >= maxDeviceStreams {
+			s.streamMu.Unlock()
+			return nil, nil, nil, connect.NewError(connect.CodeResourceExhausted, errors.New("too many device streams"))
+		}
+		if s.totalStreams >= maxTotalStreams || s.accountStreams[d.account] >= planOf(d.plan).streams {
+			s.streamMu.Unlock()
+			return nil, nil, nil, connect.NewError(connect.CodeResourceExhausted, errors.New("too many streams"))
+		}
+		ctx, cancel := context.WithDeadline(parent, time.UnixMilli(d.expiresMs))
+		a := &streamAuth{cancel: cancel}
+		if s.streams[d.id] == nil {
+			s.streams[d.id] = map[*streamAuth]struct{}{}
+		}
+		s.streams[d.id][a] = struct{}{}
+		s.totalStreams++
+		s.accountStreams[d.account]++
+		s.streamMu.Unlock()
+		release := func() {
+			cancel()
+			s.streamMu.Lock()
+			defer s.streamMu.Unlock()
+			if _, ok := s.streams[d.id][a]; ok {
+				delete(s.streams[d.id], a)
+				s.totalStreams--
+				if s.accountStreams[d.account]--; s.accountStreams[d.account] <= 0 {
+					delete(s.accountStreams, d.account)
+				}
+			}
+			if len(s.streams[d.id]) == 0 {
+				delete(s.streams, d.id)
 			}
 		}
-		if len(s.streams[d.id]) == 0 {
-			delete(s.streams, d.id)
-		}
+		return ctx, d, release, nil
 	}
-	return ctx, d, release, nil
 }
 
 func (s *Server) revokeStreams(deviceID string) {
+	if s.store != nil {
+		s.store.bumpAuthEpoch()
+	}
 	s.streamMu.Lock()
 	defer s.streamMu.Unlock()
+	s.revokeEpoch.Add(1)
 	for a := range s.streams[deviceID] {
 		a.cancel()
 	}

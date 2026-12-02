@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -27,7 +29,21 @@ import (
 type store struct {
 	db                  *sql.DB // One serialized writer, including transactional reads.
 	reader              *sql.DB
+	secHeads            *securityHeadCache
+	authEpoch           atomic.Uint64
 	testAfterEventsRead func() // Test-only hook invoked inside getEventsPage before reading session_snapshots.
+}
+
+func (s *store) invalidateSecurityHead(account string) {
+	if s != nil && s.secHeads != nil {
+		s.secHeads.invalidate(account)
+	}
+}
+
+func (s *store) bumpAuthEpoch() {
+	if s != nil {
+		s.authEpoch.Add(1)
+	}
 }
 
 // reader exposes only queries. Routing is chosen by each store method, never
@@ -43,8 +59,22 @@ type reader interface {
 type tstore struct {
 	db              *sql.DB
 	reader          reader
+	secHeads        *securityHeadCache
+	authEpoch       *atomic.Uint64
 	acct            string
 	afterEventsRead func()
+}
+
+func (t *tstore) invalidateSecurityHead() {
+	if t != nil && t.secHeads != nil {
+		t.secHeads.invalidate(t.acct)
+	}
+}
+
+func (t *tstore) bumpAuthEpoch() {
+	if t != nil && t.authEpoch != nil {
+		t.authEpoch.Add(1)
+	}
 }
 
 // tenant returns the store of an account.
@@ -52,7 +82,7 @@ func (s *store) tenant(account string) *tstore {
 	if account == "" {
 		panic("tenant store without an account")
 	}
-	return &tstore{db: s.db, reader: s.reader, acct: account, afterEventsRead: s.testAfterEventsRead}
+	return &tstore{db: s.db, reader: s.reader, secHeads: s.secHeads, authEpoch: &s.authEpoch, acct: account, afterEventsRead: s.testAfterEventsRead}
 }
 
 // schemaVersion is PRAGMA user_version of the current layout. The layout
@@ -279,7 +309,7 @@ func openStore(path string) (*store, error) {
 		db.Close()
 		return nil, fmt.Errorf("open read pool: %w", err)
 	}
-	return &store{db: db, reader: ro}, nil
+	return &store{db: db, reader: ro, secHeads: newSecurityHeadCache()}, nil
 }
 
 func createSchema(db *sql.DB) error {
@@ -328,7 +358,7 @@ func scanAccount(sc interface{ Scan(...any) error }) (*accountRow, error) {
 
 // account returns an account by ID, or errNoRows.
 func (s *store) account(ctx context.Context, id string) (*accountRow, error) {
-	return scanAccount(s.db.QueryRowContext(ctx, `SELECT `+accountColumns+` FROM accounts WHERE id = ?`, id))
+	return scanAccount(s.reader.QueryRowContext(ctx, `SELECT `+accountColumns+` FROM accounts WHERE id = ?`, id))
 }
 
 func (s *store) accounts(ctx context.Context) ([]*accountRow, error) {
@@ -362,6 +392,7 @@ func (s *store) setAccountStatus(ctx context.Context, id string, status int) err
 	if n, _ := res.RowsAffected(); n == 0 {
 		return errNoRows
 	}
+	s.bumpAuthEpoch()
 	return nil
 }
 
@@ -380,7 +411,12 @@ func (s *store) deleteAccount(ctx context.Context, id string) error {
 	if err := deleteAccountRows(ctx, tx, id); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	s.invalidateSecurityHead(id)
+	s.bumpAuthEpoch()
+	return nil
 }
 
 // Shared by operator deletion and authority-confirmed deletion. The caller
@@ -531,7 +567,11 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 			reg.DevicePublicKey, int32(reg.Kind), raw, sig, account, id); err != nil {
 			return err
 		}
-		return tx.Commit()
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+		s.bumpAuthEpoch()
+		return nil
 	case !errors.Is(err, sql.ErrNoRows):
 		return err
 	}
@@ -595,7 +635,7 @@ type device struct {
 func (s *store) device(ctx context.Context, id string) (*device, error) {
 	d := &device{id: id}
 	var kind int32
-	err := s.db.QueryRowContext(ctx, `SELECT account_id, public_key, kind FROM devices WHERE id = ?`, id).Scan(&d.account, &d.publicKey, &kind)
+	err := s.reader.QueryRowContext(ctx, `SELECT account_id, public_key, kind FROM devices WHERE id = ?`, id).Scan(&d.account, &d.publicKey, &kind)
 	if err != nil {
 		return nil, err
 	}
@@ -609,7 +649,7 @@ type registration struct{ raw, sig []byte }
 // signature over it, as stored when it registered.
 func (t *tstore) registration(ctx context.Context, id string) (registration, error) {
 	var r registration
-	err := t.db.QueryRowContext(ctx, `SELECT registration, signature FROM devices WHERE account_id = ? AND id = ?`, t.acct, id).Scan(&r.raw, &r.sig)
+	err := t.reader.QueryRowContext(ctx, `SELECT registration, signature FROM devices WHERE account_id = ? AND id = ?`, t.acct, id).Scan(&r.raw, &r.sig)
 	return r, err
 }
 
@@ -639,12 +679,22 @@ func (t *tstore) addToken(ctx context.Context, hash []byte, deviceID string, exp
 	if _, err := tx.ExecContext(ctx, `UPDATE accounts SET last_active_ms = ? WHERE id = ?`, nowMs(), t.acct); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	t.bumpAuthEpoch()
+	return nil
 }
 
 func (s *store) expireTokens(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM tokens WHERE expires_ms <= ?`, nowMs())
-	return err
+	res, err := s.db.ExecContext(ctx, `DELETE FROM tokens WHERE expires_ms <= ?`, nowMs())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n > 0 {
+		s.bumpAuthEpoch()
+	}
+	return nil
 }
 
 var errSuspended = errors.New("this account is suspended on this relay")
@@ -684,15 +734,15 @@ func marshalEnv(e *pb.Envelope) ([]byte, error) {
 	return proto.Marshal(e)
 }
 
-func unmarshalEnv(b []byte) *pb.Envelope {
+func unmarshalEnv(b []byte) (*pb.Envelope, error) {
 	if b == nil {
-		return nil
+		return nil, nil
 	}
 	e := &pb.Envelope{}
-	if proto.Unmarshal(b, e) != nil {
-		return nil
+	if err := proto.Unmarshal(b, e); err != nil {
+		return nil, fmt.Errorf("corrupt stored envelope: %w", err)
 	}
-	return e
+	return e, nil
 }
 
 // updateMachine records activity and optionally newer metadata together.
@@ -720,7 +770,9 @@ func (t *tstore) updateMachine(ctx context.Context, id string, meta []byte, revi
 	if err := tx.QueryRowContext(ctx, `SELECT meta, last_seen_ms FROM machines WHERE account_id = ? AND id = ?`, t.acct, id).Scan(&raw, &m.LastSeenMs); err != nil {
 		return nil, err
 	}
-	m.Meta = unmarshalEnv(raw)
+	if m.Meta, err = unmarshalEnv(raw); err != nil {
+		return nil, err
+	}
 	return m, tx.Commit()
 }
 
@@ -737,7 +789,9 @@ func (t *tstore) machines(ctx context.Context) ([]*pb.Machine, error) {
 		if err := rows.Scan(&m.Id, &meta, &m.LastSeenMs); err != nil {
 			return nil, err
 		}
-		m.Meta = unmarshalEnv(meta)
+		if m.Meta, err = unmarshalEnv(meta); err != nil {
+			return nil, err
+		}
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -844,7 +898,12 @@ func sessionTx(ctx context.Context, q querier, acct, id string) (*pb.RemoteSessi
 	if err != nil {
 		return nil, err
 	}
-	rs.Key, rs.Meta = unmarshalEnv(key), unmarshalEnv(meta)
+	if rs.Key, err = unmarshalEnv(key); err != nil {
+		return nil, err
+	}
+	if rs.Meta, err = unmarshalEnv(meta); err != nil {
+		return nil, err
+	}
 	return rs, nil
 }
 
@@ -887,7 +946,13 @@ func scanSessions(rows *sql.Rows, budget *sessionBudget, limit int) ([]*pb.Remot
 		if err := budget.take(1 + protowire.SizeBytes(n)); err != nil {
 			return nil, false, err
 		}
-		rs.Key, rs.Meta = unmarshalEnv(key), unmarshalEnv(meta)
+		var err error
+		if rs.Key, err = unmarshalEnv(key); err != nil {
+			return nil, false, err
+		}
+		if rs.Meta, err = unmarshalEnv(meta); err != nil {
+			return nil, false, err
+		}
 		out = append(out, rs)
 	}
 	return out, false, rows.Err()
@@ -927,19 +992,75 @@ func (t *tstore) endedSessions(ctx context.Context, after *pb.SessionCursor, lim
 	return out, next, nil
 }
 
-// sessionsByID returns those of the sessions named that exist.
+// sessionsByID returns those of the sessions named that exist, preserving
+// request order and charging duplicate IDs for each appearance in the response.
 func (t *tstore) sessionsByID(ctx context.Context, ids []string, budget *sessionBudget) ([]*pb.RemoteSession, error) {
-	var out []*pb.RemoteSession
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	counts := make(map[string]int, len(ids))
+	unique := make([]string, 0, len(ids))
 	for _, id := range ids {
-		rows, err := t.reader.QueryContext(ctx, `SELECT `+sessionColumns+` FROM sessions WHERE account_id = ? AND session_id = ?`, t.acct, id)
+		if counts[id] == 0 {
+			unique = append(unique, id)
+		}
+		counts[id]++
+	}
+	found := make(map[string]*pb.RemoteSession, len(unique))
+	const chunkSize = 500
+	for start := 0; start < len(unique); start += chunkSize {
+		chunk := unique[start:min(start+chunkSize, len(unique))]
+		placeholders := strings.Repeat("?,", len(chunk))
+		placeholders = placeholders[:len(placeholders)-1]
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, t.acct)
+		for _, id := range chunk {
+			args = append(args, id)
+		}
+		rows, err := t.reader.QueryContext(ctx, `SELECT `+sessionColumns+` FROM sessions WHERE account_id = ? AND session_id IN (`+placeholders+`)`, args...)
 		if err != nil {
 			return nil, err
 		}
-		ss, _, err := scanSessions(rows, budget, 0)
+		err = func() error {
+			defer rows.Close()
+			for rows.Next() {
+				rs := &pb.RemoteSession{}
+				var key, meta []byte
+				if err := rows.Scan(&rs.SessionId, &rs.MachineId, &key, &meta, &rs.LastSeq, &rs.UpdatedMs, &rs.EndedMs); err != nil {
+					return err
+				}
+				n := proto.Size(rs)
+				for _, raw := range [][]byte{key, meta} {
+					if raw != nil {
+						n += 1 + protowire.SizeBytes(len(raw))
+					}
+				}
+				rowBytes := 1 + protowire.SizeBytes(n)
+				for range counts[rs.SessionId] {
+					if err := budget.take(rowBytes); err != nil {
+						return err
+					}
+				}
+				var err error
+				if rs.Key, err = unmarshalEnv(key); err != nil {
+					return err
+				}
+				if rs.Meta, err = unmarshalEnv(meta); err != nil {
+					return err
+				}
+				found[rs.SessionId] = rs
+			}
+			return rows.Err()
+		}()
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, ss...)
+	}
+	out := make([]*pb.RemoteSession, 0, len(ids))
+	for _, id := range ids {
+		if rs, ok := found[id]; ok {
+			out = append(out, rs)
+		}
 	}
 	return out, nil
 }
@@ -947,7 +1068,7 @@ func (t *tstore) sessionsByID(ctx context.Context, ids []string, budget *session
 // sessionMachine returns the machine a session belongs to.
 func (t *tstore) sessionMachine(ctx context.Context, sessionID string) (string, error) {
 	var owner string
-	err := t.db.QueryRowContext(ctx, `SELECT machine_id FROM sessions WHERE account_id = ? AND session_id = ?`, t.acct, sessionID).Scan(&owner)
+	err := t.reader.QueryRowContext(ctx, `SELECT machine_id FROM sessions WHERE account_id = ? AND session_id = ?`, t.acct, sessionID).Scan(&owner)
 	return owner, err
 }
 
@@ -1157,7 +1278,9 @@ func eventsAfterQuery(ctx context.Context, r reader, acct, sessionID string, aft
 		if err := rows.Scan(&e.Seq, &b); err != nil {
 			return nil, false, false, err
 		}
-		e.Envelope = unmarshalEnv(b)
+		if e.Envelope, err = unmarshalEnv(b); err != nil {
+			return nil, false, false, err
+		}
 		n := protowire.SizeTag(1) + protowire.SizeBytes(proto.Size(e))
 		if len(out) > 0 && size+n > maxEventPageBytes {
 			more = true
@@ -1209,7 +1332,9 @@ func eventsBeforeQuery(ctx context.Context, r reader, acct, sessionID string, af
 		if err := rows.Scan(&e.Seq, &b); err != nil {
 			return nil, false, false, err
 		}
-		e.Envelope = unmarshalEnv(b)
+		if e.Envelope, err = unmarshalEnv(b); err != nil {
+			return nil, false, false, err
+		}
 		n := protowire.SizeTag(1) + protowire.SizeBytes(proto.Size(e))
 		if len(out) > 0 && size+n > maxEventPageBytes {
 			truncated = true
@@ -1269,7 +1394,7 @@ func sessionSnapshotQuery(ctx context.Context, r querier, acct, sessionID string
 	if err != nil {
 		return nil, err
 	}
-	return unmarshalEnv(raw), nil
+	return unmarshalEnv(raw)
 }
 
 // removeDevice deletes a device of the account and its logins, retaining
@@ -1284,7 +1409,11 @@ func (t *tstore) removeDevice(ctx context.Context, id string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return machine, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	t.bumpAuthEpoch()
+	return machine, nil
 }
 
 // removeDeviceTx revokes a device when an accepted state drops a member.

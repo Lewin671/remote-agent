@@ -27,6 +27,7 @@ func TestUpgradedAccountCannotPinOverTheNetwork(t *testing.T) {
 	if _, err := ts.srv.store.db.ExecContext(ctx, `DELETE FROM security_states WHERE account_id = ?`, ts.acct()); err != nil {
 		t.Fatal(err)
 	}
+	ts.srv.store.invalidateSecurityHead(ts.acct())
 	if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE accounts SET security_genesis = NULL, recovery_ed = NULL, offline_pin = 1 WHERE id = ?`, ts.acct()); err != nil {
 		t.Fatal(err)
 	}

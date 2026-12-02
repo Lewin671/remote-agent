@@ -21,7 +21,7 @@ func TestRejoiningMachineTransfersItsRetainedSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ts.putSession(ctx, old, "retained-session", []byte("wrapped-key"), []byte("metadata"), 7, 0, nil); err != nil {
+	if _, err := ts.putSession(ctx, old, "retained-session", testEnvBytes("wrapped-key"), testEnvBytes("metadata"), 7, 0, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ts.tenant().putImage(ctx, old, "retained-session", "image", []byte("ciphertext"), time.Hour, 1000, 0); err != nil {
@@ -48,7 +48,7 @@ func TestRejoiningMachineTransfersItsRetainedSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	newID := res.Msg.DeviceId
-	if _, err := ts.putSession(ctx, newID, "retained-session", []byte("new-key"), []byte("new-meta"), 8, 0, nil); err != nil {
+	if _, err := ts.putSession(ctx, newID, "retained-session", testEnvBytes("new-key"), testEnvBytes("new-meta"), 8, 0, nil); err != nil {
 		t.Fatalf("rejoined computer cannot continue its own session: %v", err)
 	}
 	for _, table := range []string{"sessions", "images"} {
@@ -78,7 +78,7 @@ func TestReplacementAdmissionRejectsUnsafeSourcesAndRollsBack(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := ts.putSession(ctx, old, "retained", []byte("key"), nil, 1, 0, nil); err != nil {
+			if _, err := ts.putSession(ctx, old, "retained", testEnvBytes("key"), nil, 1, 0, nil); err != nil {
 				t.Fatal(err)
 			}
 			if scenario != "current" && scenario != "current-with-tombstone" {

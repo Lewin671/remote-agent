@@ -127,7 +127,10 @@ type Server struct {
 
 	streamMu            sync.Mutex
 	streams             map[string]map[*streamAuth]struct{}
+	totalStreams        int
 	accountStreams      map[string]int
+	revokeEpoch         atomic.Uint64
+	testAfterStreamAuth func() // Test-only hook invoked after stream auth, before acquiring streamMu.
 	pendingStreamHellos chan struct{}
 	rpcRequests         chan struct{}
 	rpcAuthLookups      chan struct{}
@@ -140,8 +143,13 @@ type Server struct {
 	rpcWaiterCount      int
 	rpcWaiters          []*rpcWaiter
 
-	challengeMu sync.Mutex
-	challenges  map[string]challenge
+	challengeMu       sync.Mutex
+	challenges        map[string]challenge
+	challengeNodes    map[string]*challengeNode
+	challengeHead     *challengeNode
+	challengeTail     *challengeNode
+	deviceChallenges  map[string][]string
+	accountChallenges map[string][]string
 
 	signup          *signupGuard
 	diskLow         atomic.Bool
@@ -151,6 +159,11 @@ type Server struct {
 type challenge struct {
 	deviceID, account string
 	expires           time.Time
+}
+
+type challengeNode struct {
+	key        string
+	prev, next *challengeNode
 }
 
 // New opens the database and returns a server.
@@ -197,7 +210,7 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Server{ctx: ctx, cancel: cancel, cfg: cfg, store: st, signup: newSignupGuard(), challenges: map[string]challenge{}, streams: map[string]map[*streamAuth]struct{}{}, accountStreams: map[string]int{}, pendingStreamHellos: make(chan struct{}, maxPendingStreamHellos), rpcRequests: make(chan struct{}, maxConcurrentRPCRequests), rpcAuthLookups: make(chan struct{}, maxConcurrentRPCAuthLookups), smallRPCRequests: make(chan struct{}, maxConcurrentSmallRPCRequests), stop: make(chan struct{})}
+	s := &Server{ctx: ctx, cancel: cancel, cfg: cfg, store: st, signup: newSignupGuard(), challenges: map[string]challenge{}, challengeNodes: map[string]*challengeNode{}, deviceChallenges: map[string][]string{}, accountChallenges: map[string][]string{}, streams: map[string]map[*streamAuth]struct{}{}, accountStreams: map[string]int{}, pendingStreamHellos: make(chan struct{}, maxPendingStreamHellos), rpcRequests: make(chan struct{}, maxConcurrentRPCRequests), rpcAuthLookups: make(chan struct{}, maxConcurrentRPCAuthLookups), smallRPCRequests: make(chan struct{}, maxConcurrentSmallRPCRequests), stop: make(chan struct{})}
 	s.hub = newHub(s)
 	s.forwardRPCRequests = make(chan struct{}, maxConcurrentForwardRequests)
 	s.accountRPCRequests = make(map[string][3]int)
@@ -380,6 +393,26 @@ func (s *Server) authenticate(ctx context.Context, token string) (*device, error
 	return d, nil
 }
 
+// authenticateRPC reuses the pre-admission token lookup cached in ctx when no
+// revocation occurred and the lookup is still fresh, avoiding a duplicate DB
+// query on every authenticated RPC.
+func (s *Server) authenticateRPC(ctx context.Context, token string) (*device, error) {
+	if err := rpcContextError(ctx); err != nil {
+		return nil, err
+	}
+	if pa, ok := ctx.Value(preliminaryAuthKey{}).(preliminaryAuth); ok &&
+		pa.dev != nil &&
+		token != "" &&
+		pa.token == token &&
+		s.store != nil &&
+		pa.authEpoch == s.store.authEpoch.Load() &&
+		pa.dev.expiresMs > nowMs() &&
+		time.Since(pa.at) < preliminaryAuthMaxAge {
+		return pa.dev, nil
+	}
+	return s.authenticate(ctx, token)
+}
+
 func (s *Server) authInterceptor() connect.UnaryInterceptorFunc {
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
@@ -390,7 +423,7 @@ func (s *Server) authInterceptor() connect.UnaryInterceptorFunc {
 				}
 			}
 			token, _ := strings.CutPrefix(req.Header().Get("Authorization"), "Bearer ")
-			d, err := s.authenticate(ctx, token)
+			d, err := s.authenticateRPC(ctx, token)
 			if err != nil {
 				return nil, entryRefusal(req, err)
 			}
@@ -442,6 +475,108 @@ func (s *Server) challengeRoom() int {
 
 var errTooManyChallenges = errors.New("too many pending logins; try again in a minute")
 
+func removeKey(keys []string, target string) []string {
+	for i, k := range keys {
+		if k == target {
+			copy(keys[i:], keys[i+1:])
+			keys[len(keys)-1] = ""
+			return keys[:len(keys)-1]
+		}
+	}
+	return keys
+}
+
+func (s *Server) unlinkChallengeNodeLocked(node *challengeNode) {
+	if node == nil {
+		return
+	}
+	if node.prev != nil {
+		node.prev.next = node.next
+	} else if s.challengeHead == node {
+		s.challengeHead = node.next
+	}
+	if node.next != nil {
+		node.next.prev = node.prev
+	} else if s.challengeTail == node {
+		s.challengeTail = node.prev
+	}
+	node.prev, node.next = nil, nil
+}
+
+func (s *Server) addChallengeLocked(key string, c challenge) {
+	if s.challenges == nil {
+		s.challenges = make(map[string]challenge)
+	}
+	if s.challengeNodes == nil {
+		s.challengeNodes = make(map[string]*challengeNode)
+	}
+	if s.deviceChallenges == nil {
+		s.deviceChallenges = make(map[string][]string)
+	}
+	if s.accountChallenges == nil {
+		s.accountChallenges = make(map[string][]string)
+	}
+	s.challenges[key] = c
+	node := &challengeNode{key: key, prev: s.challengeTail}
+	if s.challengeTail != nil {
+		s.challengeTail.next = node
+	} else {
+		s.challengeHead = node
+	}
+	s.challengeTail = node
+	s.challengeNodes[key] = node
+	s.deviceChallenges[c.deviceID] = append(s.deviceChallenges[c.deviceID], key)
+	s.accountChallenges[c.account] = append(s.accountChallenges[c.account], key)
+}
+
+func (s *Server) deleteChallengeLocked(key string) {
+	c, ok := s.challenges[key]
+	if !ok {
+		return
+	}
+	delete(s.challenges, key)
+	if node, ok := s.challengeNodes[key]; ok {
+		s.unlinkChallengeNodeLocked(node)
+		delete(s.challengeNodes, key)
+	}
+	if rest := removeKey(s.deviceChallenges[c.deviceID], key); len(rest) == 0 {
+		delete(s.deviceChallenges, c.deviceID)
+	} else {
+		s.deviceChallenges[c.deviceID] = rest
+	}
+	if rest := removeKey(s.accountChallenges[c.account], key); len(rest) == 0 {
+		delete(s.accountChallenges, c.account)
+	} else {
+		s.accountChallenges[c.account] = rest
+	}
+}
+
+func (s *Server) sweepChallengesLocked(now time.Time) {
+	for s.challengeHead != nil {
+		k := s.challengeHead.key
+		c, ok := s.challenges[k]
+		if !ok {
+			node := s.challengeHead
+			s.unlinkChallengeNodeLocked(node)
+			delete(s.challengeNodes, k)
+			continue
+		}
+		if !now.After(c.expires) {
+			break
+		}
+		s.deleteChallengeLocked(k)
+	}
+}
+
+func (s *Server) clearAccountChallenges(account string) {
+	s.challengeMu.Lock()
+	defer s.challengeMu.Unlock()
+	keys := append([]string(nil), s.accountChallenges[account]...)
+	for _, k := range keys {
+		s.deleteChallengeLocked(k)
+	}
+}
+
 // newChallenge issues a one-time login challenge for a registered device.
 func (s *Server) newChallenge(deviceID, account string) ([]byte, error) {
 	b := make([]byte, 32)
@@ -451,18 +586,7 @@ func (s *Server) newChallenge(deviceID, account string) ([]byte, error) {
 	s.challengeMu.Lock()
 	defer s.challengeMu.Unlock()
 	now := time.Now()
-	var mine, ours []string
-	for k, c := range s.challenges {
-		switch {
-		case now.After(c.expires):
-			delete(s.challenges, k)
-		case c.deviceID == deviceID:
-			mine = append(mine, k)
-			ours = append(ours, k)
-		case c.account == account:
-			ours = append(ours, k)
-		}
-	}
+	s.sweepChallengesLocked(now)
 	oldest := func(keys []string) string {
 		o := keys[0]
 		for _, k := range keys[1:] {
@@ -472,16 +596,18 @@ func (s *Server) newChallenge(deviceID, account string) ([]byte, error) {
 		}
 		return o
 	}
+	mine := s.deviceChallenges[deviceID]
+	ours := s.accountChallenges[account]
 	switch {
 	case len(mine) >= maxDeviceChallenges:
-		delete(s.challenges, oldest(mine))
+		s.deleteChallengeLocked(oldest(mine))
 	case len(ours) >= maxAccountChallenges:
-		delete(s.challenges, oldest(ours))
+		s.deleteChallengeLocked(oldest(ours))
 	}
 	if len(s.challenges) >= s.challengeRoom() {
 		return nil, errTooManyChallenges
 	}
-	s.challenges[string(b)] = challenge{deviceID: deviceID, account: account, expires: now.Add(time.Minute)}
+	s.addChallengeLocked(string(b), challenge{deviceID: deviceID, account: account, expires: now.Add(time.Minute)})
 	return b, nil
 }
 
@@ -495,10 +621,11 @@ func (s *Server) pendingChallenges() int {
 func (s *Server) takeChallenge(deviceID string, b []byte) bool {
 	s.challengeMu.Lock()
 	defer s.challengeMu.Unlock()
-	c, ok := s.challenges[string(b)]
+	k := string(b)
+	c, ok := s.challenges[k]
 	if !ok {
 		return false
 	}
-	delete(s.challenges, string(b))
+	s.deleteChallengeLocked(k)
 	return subtle.ConstantTimeCompare([]byte(c.deviceID), []byte(deviceID)) == 1 && time.Now().Before(c.expires)
 }

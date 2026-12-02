@@ -194,7 +194,11 @@ func (c *clientService) GetImage(ctx context.Context, req *connect.Request[pb.Ge
 	if env == nil {
 		res.Expired = true
 	} else {
-		res.Image = unmarshalEnv(env)
+		img, err := unmarshalEnv(env)
+		if err != nil {
+			return nil, internal(err)
+		}
+		res.Image = img
 	}
 	return connect.NewResponse(res), nil
 }

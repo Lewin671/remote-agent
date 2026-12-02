@@ -45,6 +45,19 @@ const (
 )
 
 type rpcAdmissionKey struct{}
+type preliminaryAuthKey struct{}
+
+// preliminaryAuthMaxAge bounds how long a pre-admission token lookup may be
+// reused by authInterceptor without re-querying SQLite (for example, to catch
+// an out-of-process admin suspension during a slow body upload).
+const preliminaryAuthMaxAge = 250 * time.Millisecond
+
+type preliminaryAuth struct {
+	token     string
+	dev       *device
+	authEpoch uint64
+	at        time.Time
+}
 
 // The admission follows the HTTP response lifetime, including Connect's
 // serialization and writes after its unary interceptor returns.
@@ -158,34 +171,40 @@ func (a *rpcAdmission) forward() error {
 }
 
 // preliminaryRPCAccount bounds database waiters before the normal admission
-// limits can apply. Authentication still repeats after admission/body decoding.
-func (s *Server) preliminaryRPCAccount(ctx context.Context, token string) (string, error) {
+// limits can apply. When auth succeeds, the resolved device and authEpoch are
+// cached in the request context so authInterceptor skips a duplicate DB lookup
+// unless a revocation occurred or admission/body read was slow.
+func (s *Server) preliminaryRPCAccount(ctx context.Context, token string) (*device, uint64, error) {
 	if err := rpcContextError(ctx); err != nil {
-		return "", err
+		return nil, 0, err
 	}
 	if token == "" {
-		return "", nil
+		return nil, 0, nil
 	}
 	select {
 	case s.rpcAuthLookups <- struct{}{}:
 		defer func() { <-s.rpcAuthLookups }()
 	default:
-		return "", errRPCGlobalAdmission
+		return nil, 0, errRPCGlobalAdmission
+	}
+	var epoch uint64
+	if s.store != nil {
+		epoch = s.store.authEpoch.Load()
 	}
 	lookupCtx, cancel := context.WithTimeout(ctx, rpcAuthLookupTimeout)
 	defer cancel()
 	d, err := s.authenticate(lookupCtx, token)
 	if err := rpcContextError(ctx); err != nil {
-		return "", err
+		return nil, 0, err
 	}
 	if lookupCtx.Err() != nil {
-		return "", errRPCGlobalAdmission
+		return nil, 0, errRPCGlobalAdmission
 	}
 	// Invalid tokens retain unauthenticated admission.
 	if err != nil {
-		return "", nil
+		return nil, 0, nil
 	}
-	return d.account, nil
+	return d, epoch, nil
 }
 
 func (s *Server) limitRPCRequests(next http.Handler, readTimeout time.Duration) http.Handler {
@@ -216,9 +235,15 @@ func (s *Server) limitRPCRequestsWithWriteTimeouts(next http.Handler, readTimeou
 			// The declared length is not trusted to bound the read.
 			r.Body = http.MaxBytesReader(response.ResponseWriter, r.Body, smallRPCBodyBytes)
 		}
-		// Determine the account before waiting; authentication is repeated after
-		// decoding to catch revocation while the request was waiting or reading.
-		account, err := s.preliminaryRPCAccount(r.Context(), bearerToken(r.Header.Get("Authorization")))
+		// Determine the account before waiting; cache the resolved device on
+		// the request context so authInterceptor avoids a duplicate DB lookup
+		// when no revocation occurred and admission/decoding finished promptly.
+		tok := bearerToken(r.Header.Get("Authorization"))
+		prelimDev, prelimEpoch, err := s.preliminaryRPCAccount(r.Context(), tok)
+		account := ""
+		if prelimDev != nil {
+			account = prelimDev.account
+		}
 		if err == nil {
 			admission, err = s.admitRPC(r.Context(), account, pool, r.URL.Path == remoteagentv1connect.ClientServiceForwardProcedure)
 		}
@@ -242,7 +267,16 @@ func (s *Server) limitRPCRequestsWithWriteTimeouts(next http.Handler, readTimeou
 		if err := controller.SetReadDeadline(time.Now().Add(readTimeout)); err == nil {
 			defer controller.SetReadDeadline(time.Time{})
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), rpcAdmissionKey{}, admission)))
+		reqCtx := context.WithValue(r.Context(), rpcAdmissionKey{}, admission)
+		if prelimDev != nil {
+			reqCtx = context.WithValue(reqCtx, preliminaryAuthKey{}, preliminaryAuth{
+				token:     tok,
+				dev:       prelimDev,
+				authEpoch: prelimEpoch,
+				at:        time.Now(),
+			})
+		}
+		next.ServeHTTP(w, r.WithContext(reqCtx))
 	})
 }
 

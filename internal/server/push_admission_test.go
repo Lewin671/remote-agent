@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"path/filepath"
@@ -12,14 +13,29 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
-func TestPushQueryCancellationDoesNotHoldAdmissionLock(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		ts := newPushAdmissionServer(t)
-		conn, err := ts.srv.store.db.Conn(context.Background())
+func stallPushReaderPool(t *testing.T, st *store) func() {
+	t.Helper()
+	var conns []*sql.Conn
+	for range st.reader.Stats().MaxOpenConnections {
+		c, err := st.reader.Conn(context.Background())
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer conn.Close()
+		conns = append(conns, c)
+	}
+	return func() {
+		for _, c := range conns {
+			c.Close()
+		}
+		conns = nil
+	}
+}
+
+func TestPushQueryCancellationDoesNotHoldAdmissionLock(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ts := newPushAdmissionServer(t)
+		release := stallPushReaderPool(t, ts.srv.store)
+		defer release()
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		done := make(chan error, 1)
@@ -55,11 +71,8 @@ func TestPushRechecksAdmissionAfterQuery(t *testing.T) {
 				if _, err := ts.srv.store.db.Exec(`INSERT INTO push_subs VALUES ('phone', ?, '{}', ?)`, ts.acct(), kindBit(pb.NotifyKind_NOTIFY_KIND_ATTENTION)); err != nil {
 					t.Fatal(err)
 				}
-				conn, err := ts.srv.store.db.Conn(context.Background())
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer conn.Close()
+				release := stallPushReaderPool(t, ts.srv.store)
+				defer release()
 				done := make(chan error, 1)
 				go func() {
 					done <- p.notify(context.Background(), ts.tenant(), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "key")
@@ -71,17 +84,17 @@ func TestPushRechecksAdmissionAfterQuery(t *testing.T) {
 				key := pushRecentKey(ts.acct(), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, "key")
 				switch change {
 				case "dedupe":
-					p.recent[key] = pushRecent{acct: ts.acct(), at: time.Now().Add(-time.Minute)}
+					p.recordRecentLocked(key, ts.acct(), time.Now().Add(-time.Minute))
 				case "recent capacity":
 					for i := range maxAccountPushRecent {
-						p.recent[string(rune(i))] = pushRecent{acct: ts.acct(), at: time.Now()}
+						p.recordRecentLocked(string(rune(i)), ts.acct(), time.Now())
 					}
 				case "delivery capacity":
 					p.busy[ts.acct()] = maxAccountPushDeliveries
 				}
 				p.mu.Unlock()
-				conn.Close()
-				err = <-done
+				release()
+				err := <-done
 				if change == "dedupe" {
 					if err != nil {
 						t.Fatal(err)

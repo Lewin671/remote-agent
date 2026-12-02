@@ -1,6 +1,7 @@
 package server
 
 import (
+	"container/heap"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -33,6 +34,7 @@ const (
 )
 
 type attemptRecord struct {
+	id                                   string
 	account                              string
 	body                                 [32]byte
 	queryUntil, expires, monotonicExpiry int64
@@ -40,11 +42,44 @@ type attemptRecord struct {
 	code                                 connect.Code
 	message, reason                      string
 }
+
+type attemptMonoHeap []*attemptRecord
+
+func (h attemptMonoHeap) Len() int           { return len(h) }
+func (h attemptMonoHeap) Less(i, j int) bool { return h[i].monotonicExpiry < h[j].monotonicExpiry }
+func (h attemptMonoHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *attemptMonoHeap) Push(x any)        { *h = append(*h, x.(*attemptRecord)) }
+func (h *attemptMonoHeap) Pop() any {
+	old := *h
+	n := len(old)
+	r := old[n-1]
+	old[n-1] = nil
+	*h = old[:n-1]
+	return r
+}
+
+type attemptWallHeap []*attemptRecord
+
+func (h attemptWallHeap) Len() int           { return len(h) }
+func (h attemptWallHeap) Less(i, j int) bool { return h[i].expires < h[j].expires }
+func (h attemptWallHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *attemptWallHeap) Push(x any)        { *h = append(*h, x.(*attemptRecord)) }
+func (h *attemptWallHeap) Pop() any {
+	old := *h
+	n := len(old)
+	r := old[n-1]
+	old[n-1] = nil
+	*h = old[:n-1]
+	return r
+}
+
 type attemptLedger struct {
 	mu                  sync.Mutex
 	epoch               string
 	entries             map[string]*attemptRecord
 	accounts            map[string]int
+	monoHeap            attemptMonoHeap
+	wallHeap            attemptWallHeap
 	floor               int64
 	limit, accountLimit int
 	clock               func() (wall, monotonic int64)
@@ -116,22 +151,44 @@ func (l *attemptLedger) reserve(account, _, id, epoch string, deadline int64, bo
 		}
 		return nil, attemptUnknown("attempt_duplicate")
 	}
-	for k, old := range l.entries {
-		if wall >= old.expires && mono >= old.monotonicExpiry {
-			delete(l.entries, k)
-			l.accounts[old.account]--
-			if l.accounts[old.account] == 0 {
-				delete(l.accounts, old.account)
-			}
-		}
-	}
+	l.evictExpiredLocked(wall, mono)
 	if len(l.entries) >= l.limit || l.accounts[account] >= l.accountLimit {
 		return nil, attemptUnknown("attempt_capacity")
 	}
-	r := &attemptRecord{account: account, body: body, queryUntil: queryUntil, expires: queryUntil + attemptGrace, monotonicExpiry: mono + (queryUntil - l.floor) + attemptGrace}
+	r := &attemptRecord{id: key, account: account, body: body, queryUntil: queryUntil, expires: queryUntil + attemptGrace, monotonicExpiry: mono + (queryUntil - l.floor) + attemptGrace}
 	l.entries[key] = r
 	l.accounts[account]++
+	heap.Push(&l.monoHeap, r)
 	return &attemptPermit{ledger: l, entry: r, id: id}, nil
+}
+
+func (l *attemptLedger) evictLocked(r *attemptRecord) {
+	delete(l.entries, r.id)
+	l.accounts[r.account]--
+	if l.accounts[r.account] <= 0 {
+		delete(l.accounts, r.account)
+	}
+}
+
+// evictExpiredLocked removes every entry whose wall and monotonic deadlines
+// have both passed in amortized O(log N) time (O(1) when nothing is due).
+func (l *attemptLedger) evictExpiredLocked(wall, mono int64) {
+	for len(l.monoHeap) > 0 && mono >= l.monoHeap[0].monotonicExpiry {
+		r := heap.Pop(&l.monoHeap).(*attemptRecord)
+		if wall >= r.expires {
+			l.evictLocked(r)
+		} else {
+			heap.Push(&l.wallHeap, r)
+		}
+	}
+	for len(l.wallHeap) > 0 && wall >= l.wallHeap[0].expires {
+		r := heap.Pop(&l.wallHeap).(*attemptRecord)
+		if mono >= r.monotonicExpiry {
+			l.evictLocked(r)
+		} else {
+			heap.Push(&l.monoHeap, r)
+		}
+	}
 }
 func (l *attemptLedger) refusal(id string, r *attemptRecord) error {
 	return notForwarded(connect.NewError(r.code, errors.New(r.message)), id, l.epoch, r.reason)

@@ -37,7 +37,7 @@ func TestTaskOwnedPagingExistingLayout(t *testing.T) {
 	ts := st.tenant("a")
 	put := func(id string, rev uint64, ended int64, owned bool) {
 		t.Helper()
-		if _, err := ts.putSession(ctx, "m", id, []byte("key"), 1, []byte("meta"), rev, ended, owned, nil); err != nil {
+		if _, err := ts.putSession(ctx, "m", id, testEnvBytes("key"), 1, testEnvBytes("meta"), rev, ended, owned, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -107,11 +107,11 @@ func TestHiddenSessionsConsumeTrialLimitWithExplicitReason(t *testing.T) {
 	ts := st.tenant("a")
 	limit := func(u accountUsage) error { return plans["trial"].check(u, growsSessions) }
 	for i := 0; i < 200; i++ {
-		if _, err := ts.putSession(ctx, "m", fmt.Sprint(i), []byte("key"), 1, []byte("meta"), 1, 1, true, limit); err != nil {
+		if _, err := ts.putSession(ctx, "m", fmt.Sprint(i), testEnvBytes("key"), 1, testEnvBytes("meta"), 1, 1, true, limit); err != nil {
 			t.Fatal(err)
 		}
 	}
-	_, err = ts.putSession(ctx, "m", "over-limit", []byte("key"), 1, []byte("meta"), 1, 1, true, limit)
+	_, err = ts.putSession(ctx, "m", "over-limit", testEnvBytes("key"), 1, testEnvBytes("meta"), 1, 1, true, limit)
 	if connect.CodeOf(err) != connect.CodeResourceExhausted || !strings.Contains(err.Error(), "relay_session_limit:") {
 		t.Fatalf("hidden quota silently ignored: %v", err)
 	}
