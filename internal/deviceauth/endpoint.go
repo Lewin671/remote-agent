@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -98,14 +99,28 @@ type record struct {
 	AcceptedFloor uint64
 }
 
+type purposeKeyID struct {
+	contentEpoch uint64
+	purpose      devicesec.Purpose
+}
+
 type Endpoint struct {
 	execution            sync.Mutex
+	persistMu            sync.Mutex // serializes SQLite accepted-log writes outside e.mu
 	floorWriteMu         sync.Mutex
 	mu                   sync.Mutex
 	path                 string
 	db                   *sql.DB
 	closed               bool
 	data                 record
+	cachedHeadEpoch      uint64
+	cachedHeadHash       devicesec.Hash
+	cachedHeadHashOK     bool
+	cachedStateHashes    map[uint64]devicesec.Hash
+	cachedLeaseVerified  bool
+	cachedLeasePtr       *devicesec.LeaseCertificate
+	cachedEdPriv         ed25519.PrivateKey
+	cachedPurposeKeys    map[purposeKeyID][]byte
 	acceptedBytes        int
 	acceptedBodies       int
 	volatileBytes        int
@@ -119,6 +134,77 @@ type Endpoint struct {
 	waitTimeout time.Duration
 	floorStop   chan struct{}
 	floorDone   chan struct{}
+}
+
+func (e *Endpoint) refreshDerivedLocked() {
+	head := chainHead(e.data)
+	h, err := head.Hash()
+	e.cachedHeadEpoch = e.data.HeadEpoch
+	e.cachedHeadHash = h
+	e.cachedHeadHashOK = err == nil
+
+	if e.cachedStateHashes == nil || len(e.cachedStateHashes) > len(e.data.States) {
+		e.cachedStateHashes = make(map[uint64]devicesec.Hash, len(e.data.States))
+	}
+	if err == nil && e.data.HeadEpoch > 0 {
+		e.cachedStateHashes[e.data.HeadEpoch] = h
+	}
+	for ep, st := range e.data.States {
+		if _, ok := e.cachedStateHashes[ep]; !ok {
+			if sh, herr := st.Hash(); herr == nil {
+				e.cachedStateHashes[ep] = sh
+			}
+		}
+	}
+
+	if len(e.data.EdSeed) == ed25519.SeedSize {
+		if len(e.cachedEdPriv) != ed25519.PrivateKeySize || !bytes.Equal(e.cachedEdPriv.Seed(), e.data.EdSeed) {
+			clear(e.cachedEdPriv)
+			e.cachedEdPriv = ed25519.NewKeyFromSeed(e.data.EdSeed)
+		}
+	} else {
+		clear(e.cachedEdPriv)
+		e.cachedEdPriv = nil
+	}
+
+	e.refreshLeaseCacheLocked()
+	e.clearPurposeKeysLocked()
+}
+
+func (e *Endpoint) refreshLeaseCacheLocked() {
+	if e.data.Lease != nil && e.cachedHeadHashOK && e.data.Lease.Head == e.cachedHeadHash && e.data.Lease.Verify(chainHead(e.data)) == nil {
+		e.cachedLeaseVerified = true
+		e.cachedLeasePtr = e.data.Lease
+	} else {
+		e.cachedLeaseVerified = false
+		e.cachedLeasePtr = nil
+	}
+}
+
+func (e *Endpoint) clearPurposeKeysLocked() {
+	for k, pk := range e.cachedPurposeKeys {
+		clear(pk)
+		delete(e.cachedPurposeKeys, k)
+	}
+}
+
+func (e *Endpoint) stateHashLocked(epoch uint64) (devicesec.Hash, bool) {
+	if h, ok := e.cachedStateHashes[epoch]; ok {
+		return h, true
+	}
+	st, ok := e.data.States[epoch]
+	if !ok {
+		return devicesec.Hash{}, false
+	}
+	h, err := st.Hash()
+	if err != nil {
+		return devicesec.Hash{}, false
+	}
+	if e.cachedStateHashes == nil {
+		e.cachedStateHashes = make(map[uint64]devicesec.Hash, len(e.data.States))
+	}
+	e.cachedStateHashes[epoch] = h
+	return h, true
 }
 
 func chainHead(r record) devicesec.State { return r.States[r.HeadEpoch] }
@@ -238,6 +324,10 @@ func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proo
 				existing.Close()
 				return nil, err
 			}
+			// Ownership of key slices moved to existing; clear next.data so
+			// deferred next.Close() does not zero existing's live keys.
+			next.data = record{}
+			existing.refreshDerivedLocked()
 			return existing, nil
 		} else if !os.IsNotExist(err) {
 			return nil, ErrStorage
@@ -278,6 +368,7 @@ func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proo
 	}
 	e := &Endpoint{path: dbPath, db: db, data: r}
 	e.indexAccepted()
+	e.refreshDerivedLocked()
 	if err := e.cacheChainKeys(); err != nil {
 		db.Close()
 		return nil, err
@@ -427,6 +518,7 @@ func (e *Endpoint) persistRecord(writeAccepted bool) error {
 			return ErrStorage
 		}
 		e.data.Floor, e.data.FloorSaved, e.data.Lease = d.Floor, d.FloorSaved, d.Lease
+		e.refreshDerivedLocked()
 		return nil
 	}
 	for key, a := range d.Accepted {
@@ -598,6 +690,7 @@ func OpenEndpoint(path string) (*Endpoint, error) {
 		db.Close()
 		return nil, err
 	}
+	e.refreshDerivedLocked()
 	return e, nil
 }
 
@@ -656,6 +749,8 @@ func (e *Endpoint) validate() error {
 func (e *Endpoint) Save(path string) error {
 	e.execution.Lock()
 	defer e.execution.Unlock()
+	e.persistMu.Lock()
+	defer e.persistMu.Unlock()
 	e.floorWriteMu.Lock()
 	defer e.floorWriteMu.Unlock()
 	e.mu.Lock()
@@ -712,6 +807,8 @@ func (e *Endpoint) Close() error {
 		<-done
 	}
 
+	e.persistMu.Lock()
+	defer e.persistMu.Unlock()
 	e.floorWriteMu.Lock()
 	defer e.floorWriteMu.Unlock()
 	e.mu.Lock()
@@ -722,7 +819,23 @@ func (e *Endpoint) Close() error {
 			e.data = d
 		}
 	}
-	return e.db.Close()
+	var closeErr error
+	if e.db != nil {
+		closeErr = e.db.Close()
+	}
+	clear(e.data.EdSeed)
+	clear(e.data.XPrivate)
+	clear(e.data.Secret)
+	for k, ck := range e.data.ContentKeys {
+		clear(ck)
+		delete(e.data.ContentKeys, k)
+	}
+	clear(e.cachedEdPriv)
+	e.cachedEdPriv = nil
+	e.clearPurposeKeysLocked()
+	e.cachedLeaseVerified = false
+	e.cachedLeasePtr = nil
+	return closeErr
 }
 func (e *Endpoint) Snapshot() (devicesec.Pin, devicesec.State, string) {
 	e.mu.Lock()
@@ -735,10 +848,17 @@ func (e *Endpoint) Snapshot() (devicesec.Pin, devicesec.State, string) {
 func (e *Endpoint) LeaseExpiration() uint64 {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if l := e.data.Lease; l != nil && l.Verify(chainHead(e.data)) == nil {
-		return l.NotAfter
+	if e.data.Lease == nil || !e.cachedHeadHashOK || e.data.Lease.Head != e.cachedHeadHash {
+		return 0
 	}
-	return 0
+	if !e.cachedLeaseVerified || e.cachedLeasePtr != e.data.Lease {
+		if e.data.Lease.Verify(chainHead(e.data)) != nil {
+			return 0
+		}
+		e.cachedLeaseVerified = true
+		e.cachedLeasePtr = e.data.Lease
+	}
+	return e.data.Lease.NotAfter
 }
 
 // VerifiedStates returns a detached, ordered copy for historical origin proofs.
@@ -879,6 +999,7 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 						next.Floor = now
 					}
 					e.data = next
+					e.refreshDerivedLocked()
 					return nil
 				}
 				leaseErr = err
@@ -891,12 +1012,14 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 			return err
 		}
 		e.data = next
+		e.refreshDerivedLocked()
 		return leaseErr
 	}
 	if err := e.persistInstall(d, next); err != nil {
 		return err
 	}
 	e.data = next
+	e.refreshDerivedLocked()
 	return nil
 }
 
@@ -1255,30 +1378,80 @@ func (e *Endpoint) prepare(h devicesec.Header, sessionSeed, plain []byte, compre
 			plain, h.Compression = packed, 1
 		}
 	}
+
+	var edPriv [ed25519.PrivateKeySize]byte
+	var purposeKey [32]byte
+	var secret [32]byte
+	defer clear(edPriv[:])
+	defer clear(purposeKey[:])
+	defer clear(secret[:])
+
 	e.mu.Lock()
-	defer e.mu.Unlock()
-	d := e.data
-	if !d.Member || len(d.Secret) != 32 {
+	if e.closed || !e.data.Member || len(e.data.Secret) != 32 || len(e.cachedEdPriv) != ed25519.PrivateKeySize {
+		e.mu.Unlock()
 		return devicesec.Ciphertext{}, devicesec.ErrUntrusted
 	}
-	head := chainHead(d)
-	sh, _ := head.Hash()
-	h.Account = d.Pin.Account
-	h.Domain = d.Pin.Domain
+	head := chainHead(e.data)
+	sh := e.cachedHeadHash
+	if !e.cachedHeadHashOK {
+		var err error
+		sh, err = head.Hash()
+		if err != nil {
+			e.mu.Unlock()
+			return devicesec.Ciphertext{}, devicesec.ErrUntrusted
+		}
+	}
+	h.Account = e.data.Pin.Account
+	h.Domain = e.data.Pin.Domain
 	h.Epoch = head.Core.Epoch
 	h.State = sh
 	h.ContentEpoch = head.Core.ContentEpoch
-	h.Sender = d.MemberID
+	h.Sender = e.data.MemberID
 	// Check the caller's scope before sealing, so a bad header
 	// cannot seal for another scope.
-	if h.Scope(head) != nil {
+	if h.ScopeWithHash(head, sh) != nil {
+		e.mu.Unlock()
 		return devicesec.Ciphertext{}, devicesec.ErrUntrusted
 	}
-	c, err := Seal(d.Secret, sessionSeed, h, plain, ed25519.NewKeyFromSeed(d.EdSeed))
+	copy(edPriv[:], e.cachedEdPriv)
+	pkID := purposeKeyID{contentEpoch: h.ContentEpoch, purpose: h.Purpose}
+	hasPurposeKey := false
+	if pk, ok := e.cachedPurposeKeys[pkID]; ok && len(pk) == 32 {
+		copy(purposeKey[:], pk)
+		hasPurposeKey = true
+	} else {
+		copy(secret[:], e.data.Secret)
+	}
+	headEpoch := e.cachedHeadEpoch
+	e.mu.Unlock()
+
+	if !hasPurposeKey {
+		derived, err := devicesec.DerivePurposeKey(secret[:], h)
+		if err != nil {
+			return devicesec.Ciphertext{}, err
+		}
+		copy(purposeKey[:], derived)
+		e.mu.Lock()
+		if !e.closed && e.cachedHeadEpoch == headEpoch {
+			if e.cachedPurposeKeys == nil {
+				e.cachedPurposeKeys = make(map[purposeKeyID][]byte, 8)
+			}
+			if _, exists := e.cachedPurposeKeys[pkID]; !exists {
+				e.cachedPurposeKeys[pkID] = derived
+				derived = nil
+			}
+		}
+		e.mu.Unlock()
+		if derived != nil {
+			clear(derived)
+		}
+	}
+
+	c, originMsg, err := devicesec.NewCiphertextWithPurposeKey(purposeKey[:], sessionSeed, h, plain, rand.Reader)
 	if err != nil {
 		return devicesec.Ciphertext{}, err
 	}
-	e.data = d
+	c.Origin = ed25519.Sign(ed25519.PrivateKey(edPriv[:]), originMsg)
 	return c, nil
 }
 
@@ -1299,28 +1472,82 @@ func (e *Endpoint) Open(w devicesec.Wire, sessionSeed []byte, live bool, now uin
 // Acceptance compares authenticated payload identity before business structure
 // validation. Public history readers still use Open's full body checks.
 func (e *Endpoint) openAuthenticated(w devicesec.Wire, sessionSeed []byte, live bool, now uint64) (devicesec.Header, []byte, error) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
 	h, err := devicesec.ParseHeader(w.Header)
 	if err != nil {
 		return h, nil, err
 	}
+
+	var purposeKey [32]byte
+	var secret []byte
+	defer clear(purposeKey[:])
+	defer func() { clear(secret) }()
+
+	e.mu.Lock()
+	if e.closed {
+		e.mu.Unlock()
+		return h, nil, ErrStorage
+	}
 	s, ok := e.data.States[h.Epoch]
 	if !ok {
+		e.mu.Unlock()
 		return h, nil, ErrUnknown
 	}
+	effectiveNow := max(now, e.data.Floor)
 	// A clock rolled back behind the persisted floor pauses remote control
 	// until it catches up; viewing history and events keep working.
-	if live && h.Purpose.Control() && (now+devicesec.MaxClockSkew < e.data.Floor || leaseValid(e.data, max(now, e.data.Floor)) != nil) {
+	if live && h.Purpose.Control() && (now+devicesec.MaxClockSkew < e.data.Floor || e.leaseValidLocked(effectiveNow) != nil) {
+		e.mu.Unlock()
 		return h, nil, devicesec.ErrStale
 	}
 	head := chainHead(e.data)
-	secret, err := e.contentSecretLocked(h.ContentEpoch)
-	if err != nil {
-		return h, nil, err
+	stateHash, okHash := e.stateHashLocked(h.Epoch)
+	if !okHash {
+		e.mu.Unlock()
+		return h, nil, devicesec.ErrInvalid
 	}
+	pin := e.data.Pin
+	pkID := purposeKeyID{contentEpoch: h.ContentEpoch, purpose: h.Purpose}
+	hasPurposeKey := false
+	if h.Account == pin.Account && h.Domain == pin.Domain {
+		if pk, ok := e.cachedPurposeKeys[pkID]; ok && len(pk) == 32 {
+			copy(purposeKey[:], pk)
+			hasPurposeKey = true
+		}
+	}
+	if !hasPurposeKey {
+		secret, err = e.contentSecretLocked(h.ContentEpoch)
+		if err != nil {
+			e.mu.Unlock()
+			return h, nil, err
+		}
+	}
+	headEpoch := e.cachedHeadEpoch
+	e.mu.Unlock()
+
+	if !hasPurposeKey {
+		derived, err := devicesec.DerivePurposeKeyRaw(secret, pin.Account, pin.Domain, h.ContentEpoch, h.Purpose)
+		if err != nil {
+			return h, nil, err
+		}
+		copy(purposeKey[:], derived)
+		e.mu.Lock()
+		if !e.closed && e.cachedHeadEpoch == headEpoch && e.data.Pin == pin {
+			if e.cachedPurposeKeys == nil {
+				e.cachedPurposeKeys = make(map[purposeKeyID][]byte, 8)
+			}
+			if _, exists := e.cachedPurposeKeys[pkID]; !exists {
+				e.cachedPurposeKeys[pkID] = derived
+				derived = nil
+			}
+		}
+		e.mu.Unlock()
+		if derived != nil {
+			clear(derived)
+		}
+	}
+
 	// Body validation is the caller's: Open and AcceptWith apply it.
-	return w.Open(secret, sessionSeed, s, head, live, max(now, e.data.Floor))
+	return w.OpenParsedWithPurposeKey(purposeKey[:], sessionSeed, h, s, stateHash, head, live, effectiveNow)
 }
 
 // Accept uses process-local running coordination and durable at-most-once admission.

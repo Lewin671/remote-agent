@@ -16,6 +16,26 @@ func leaseValid(r record, now uint64) error {
 	return r.Lease.Valid(chainHead(r), now)
 }
 
+func (e *Endpoint) leaseValidLocked(now uint64) error {
+	if e.data.Lease == nil || !e.cachedHeadHashOK || e.data.Lease.Head != e.cachedHeadHash {
+		return devicesec.ErrStale
+	}
+	if !e.cachedLeaseVerified || e.cachedLeasePtr != e.data.Lease {
+		if err := e.data.Lease.Verify(chainHead(e.data)); err != nil {
+			return err
+		}
+		e.cachedLeaseVerified = true
+		e.cachedLeasePtr = e.data.Lease
+	}
+	if e.data.Lease.IssuedAt > now+devicesec.MaxClockSkew {
+		return devicesec.ErrClock
+	}
+	if now >= e.data.Lease.NotAfter {
+		return devicesec.ErrStale
+	}
+	return nil
+}
+
 // InstallLease durably accepts a verified certificate. A newer member head
 // invalidates the prior certificate automatically; the signed chain is untouched.
 func (e *Endpoint) InstallLease(l devicesec.LeaseCertificate, now uint64) error {
@@ -55,6 +75,8 @@ func (e *Endpoint) InstallLease(l devicesec.LeaseCertificate, now uint64) error 
 	e.data.Lease = &l
 	e.data.Floor = floor
 	e.data.FloorSaved = floor
+	e.cachedLeaseVerified = true
+	e.cachedLeasePtr = e.data.Lease
 	return nil
 }
 
@@ -107,5 +129,5 @@ func (e *Endpoint) CheckLease(now uint64) error {
 	if now+devicesec.MaxClockSkew < e.data.Floor {
 		return devicesec.ErrClock
 	}
-	return leaseValid(e.data, max(now, e.data.Floor))
+	return e.leaseValidLocked(max(now, e.data.Floor))
 }

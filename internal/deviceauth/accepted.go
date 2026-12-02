@@ -216,7 +216,14 @@ func writeSummary(tx *sql.Tx, key string, a accepted) error {
 	return nil
 }
 func (e *Endpoint) persistAccepted(key string, a accepted, pruned []string, cutoff uint64, saveFloor bool) (uint64, uint64, error) {
-	tx, err := e.db.Begin()
+	return persistAcceptedDB(e.db, key, a, pruned, cutoff, saveFloor)
+}
+
+func persistAcceptedDB(db *sql.DB, key string, a accepted, pruned []string, cutoff uint64, saveFloor bool) (uint64, uint64, error) {
+	if db == nil {
+		return 0, 0, ErrStorage
+	}
+	tx, err := db.Begin()
 	if err != nil {
 		return 0, 0, ErrStorage
 	}
@@ -379,7 +386,14 @@ func (e *Endpoint) startAccepted(key string, payload devicesec.Hash, deadline, n
 // independent summary-only transaction. A failed summary never leaves an orphan
 // body consuming unaccounted space, nor a final result visible only in memory.
 func (e *Endpoint) persistCompletion(key string, a accepted) error {
-	tx, err := e.db.Begin()
+	return persistCompletionDB(e.db, key, a)
+}
+
+func persistCompletionDB(db *sql.DB, key string, a accepted) error {
+	if db == nil {
+		return ErrStorage
+	}
+	tx, err := db.Begin()
 	if err != nil {
 		return ErrStorage
 	}
@@ -506,6 +520,16 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 		}
 	}
 	defer releaseSlot()
+	readOnly := h.Purpose == devicesec.Command && ReadOnlyCommand(h, plain)
+	persist := h.Purpose == devicesec.Command && !readOnly
+	persistLocked := false
+	unlockPersist := func() {
+		if persistLocked {
+			e.persistMu.Unlock()
+			persistLocked = false
+		}
+	}
+	defer unlockPersist()
 	var clock uint64
 	var clockAt time.Time
 	acquired := false
@@ -528,7 +552,13 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 					e.mu.Unlock()
 					return nil, ErrRunning
 				}
-				return e.waitLocked(ctx, key, run, observed)
+				wait, werr := e.registerWaitLocked(ctx, key, run, observed)
+				e.mu.Unlock()
+				unlockPersist()
+				if werr != nil {
+					return nil, werr
+				}
+				return wait.Wait()
 			}
 			out, err := acceptedResult(a)
 			e.mu.Unlock()
@@ -550,7 +580,13 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 				e.mu.Unlock()
 				return nil, ErrRunning
 			}
-			return e.waitLocked(ctx, key, run, observed)
+			wait, werr := e.registerWaitLocked(ctx, key, run, observed)
+			e.mu.Unlock()
+			unlockPersist()
+			if werr != nil {
+				return nil, werr
+			}
+			return wait.Wait()
 		}
 		// An expired missing identity may have executed before pruning or migration.
 		clock = max(max(observed, e.data.Floor), e.data.AcceptedFloor)
@@ -599,11 +635,16 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 			e.mu.Unlock()
 			return nil, RejectedEntry("member_removed", devicesec.ErrUntrusted)
 		}
-		if err := leaseValid(e.data, clock); err != nil {
+		if err := e.leaseValidLocked(clock); err != nil {
 			e.mu.Unlock()
 			return nil, notAdmitted("lease", err)
 		}
-		if err := h.ScopeAt(e.data.States[h.Epoch], chainHead(e.data), true, clock); err != nil {
+		stateHash, okHash := e.stateHashLocked(h.Epoch)
+		if !okHash {
+			e.mu.Unlock()
+			return nil, devicesec.ErrInvalid
+		}
+		if err := h.ScopeAtWithHash(e.data.States[h.Epoch], stateHash, chainHead(e.data), true, clock); err != nil {
 			e.mu.Unlock()
 			return nil, err
 		}
@@ -612,85 +653,209 @@ func (e *Endpoint) AcceptAuthenticated(ctx context.Context, a *Authenticated, no
 			return nil, ErrOutcomeUnknown
 		}
 
-		if options.Acquire == nil || acquired {
-			clockAt = observedAt
-			break
+		if options.Acquire != nil && !acquired {
+			// No durable acceptance yet. A duplicate may be admitted while we wait;
+			// recheck key/hash, membership, lease, pause and deadline after acquiring.
+			remaining := time.Duration(h.Deadline-clock) * time.Millisecond
+			e.mu.Unlock()
+			unlockPersist()
+			waiting, cancel := context.WithTimeout(ctx, remaining)
+			release, err = options.Acquire(waiting)
+			cancel()
+			if err != nil {
+				return nil, err
+			}
+			acquired = true
+			continue
 		}
-		// No durable acceptance yet. A duplicate may be admitted while we wait;
-		// recheck key/hash, membership, lease, pause and deadline after acquiring.
-		remaining := time.Duration(h.Deadline-clock) * time.Millisecond
-		e.mu.Unlock()
-		waiting, cancel := context.WithTimeout(ctx, remaining)
-		release, err = options.Acquire(waiting)
-		cancel()
-		if err != nil {
-			return nil, err
+		if persist && !persistLocked {
+			// Acquire persistMu outside e.mu, then recheck all invariants before
+			// persisting to SQLite without holding e.mu across fsync.
+			e.mu.Unlock()
+			e.persistMu.Lock()
+			persistLocked = true
+			continue
 		}
-		acquired = true
+		clockAt = observedAt
+		break
 	}
-	e.data.Floor = clock
-	readOnly := h.Purpose == devicesec.Command && ReadOnlyCommand(h, plain)
-	if !readOnly {
-		if err = e.startAccepted(key, payload, h.Deadline, clock, h.Purpose == devicesec.Command); err != nil {
+	var run *runningCall
+	if persist {
+		e.data.Floor = max(e.data.Floor, clock)
+		startNow := max(clock, e.data.AcceptedFloor)
+		if h.Deadline <= startNow {
 			if e.data.Floor > e.data.FloorSaved {
 				e.ensureFloorFlusherLocked()
 			}
 			e.mu.Unlock()
-			if errors.Is(err, devicesec.ErrCapacity) {
-				return nil, notAdmitted("busy", err)
-			}
-			return nil, err
+			unlockPersist()
+			return nil, ErrExpired
 		}
+		var pruned []string
+		e.durableExpiry.expired(0, startNow, func(k string) { pruned = append(pruned, k) })
+		if e.durableExpiry.Len()-len(pruned) >= maxAccepted {
+			if e.data.Floor > e.data.FloorSaved {
+				e.ensureFloorFlusherLocked()
+			}
+			e.mu.Unlock()
+			unlockPersist()
+			return nil, notAdmitted("busy", devicesec.ErrCapacity)
+		}
+		retain := h.Deadline + acceptedGrace
+		entry := accepted{Deadline: h.Deadline, RetainUntil: retain, PayloadHash: payload, Persisted: true}
+		saveFloor := startNow > e.data.FloorSaved && startNow-e.data.FloorSaved >= floorWriteInterval
+		db := e.db
+		if e.running == nil {
+			e.running = map[string]*runningCall{}
+		}
+		run = &runningCall{done: make(chan struct{}), payload: payload, retainUntil: retain, deadline: h.Deadline, readOnly: false}
+		e.running[key] = run
+		e.mu.Unlock()
+
+		floorMs, floorSavedMs, perr := persistAcceptedDB(db, key, entry, pruned, startNow, saveFloor)
+
+		e.mu.Lock()
+		if perr != nil {
+			delete(e.running, key)
+			run.abandon()
+			if e.data.Floor > e.data.FloorSaved {
+				e.ensureFloorFlusherLocked()
+			}
+			e.mu.Unlock()
+			unlockPersist()
+			return nil, perr
+		}
+		if saveFloor {
+			e.data.Floor = max(e.data.Floor, floorMs)
+			e.data.FloorSaved = max(e.data.FloorSaved, floorSavedMs)
+		}
+		e.pruneAccepted(&e.durableExpiry, startNow)
+		e.data.Accepted[key] = entry
+		heap.Push(&e.durableExpiry, acceptedExpiry{key, retain})
+		e.data.AcceptedFloor = max(e.data.AcceptedFloor, startNow)
+		if e.data.Floor > e.data.FloorSaved {
+			e.ensureFloorFlusherLocked()
+		}
+		if e.closed {
+			delete(e.running, key)
+			run.abandon()
+			e.mu.Unlock()
+			unlockPersist()
+			return nil, ErrStorage
+		}
+		if options.Running != nil {
+			options.Running(run.abandon)
+		}
+		e.mu.Unlock()
+		unlockPersist()
+	} else {
+		e.data.Floor = max(e.data.Floor, clock)
+		if !readOnly {
+			if err = e.startAccepted(key, payload, h.Deadline, clock, false); err != nil {
+				if e.data.Floor > e.data.FloorSaved {
+					e.ensureFloorFlusherLocked()
+				}
+				e.mu.Unlock()
+				if errors.Is(err, devicesec.ErrCapacity) {
+					return nil, notAdmitted("busy", err)
+				}
+				return nil, err
+			}
+		}
+		if e.data.Floor > e.data.FloorSaved {
+			e.ensureFloorFlusherLocked()
+		}
+		if e.running == nil {
+			e.running = map[string]*runningCall{}
+		}
+		retainUntil := h.Deadline
+		if !readOnly {
+			retainUntil = e.data.Accepted[key].RetainUntil
+		}
+		run = &runningCall{done: make(chan struct{}), payload: payload, retainUntil: retainUntil, deadline: h.Deadline, readOnly: readOnly}
+		e.running[key] = run
+		if options.Running != nil {
+			options.Running(run.abandon)
+		}
+		e.mu.Unlock()
 	}
-	if e.data.Floor > e.data.FloorSaved {
-		e.ensureFloorFlusherLocked()
-	}
-	if e.running == nil {
-		e.running = map[string]*runningCall{}
-	}
-	retainUntil := h.Deadline
-	if !readOnly {
-		retainUntil = e.data.Accepted[key].RetainUntil
-	}
-	run := &runningCall{done: make(chan struct{}), payload: payload, retainUntil: retainUntil, deadline: h.Deadline, readOnly: readOnly}
-	e.running[key] = run
-	if options.Running != nil {
-		options.Running(run.abandon)
-	}
-	e.mu.Unlock()
 	// Elapsed monotonic time prevents a late callback using its old admission time.
 	defer func() { e.mu.Lock(); delete(e.running, key); run.notify.Do(func() { close(run.done) }); e.mu.Unlock() }()
 	c, _ := fn(h, bytes.Clone(plain))
+	if !persist {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		c = run.decide(c)
+		finished := max(clock+uint64(time.Since(clockAt)/time.Millisecond), e.data.Floor)
+		if e.closed {
+			return nil, ErrOutcomeUnknown
+		}
+		if readOnly {
+			run.completed = true
+			if !c.final {
+				run.resultErr = ErrOutcomeUnknown
+				return nil, run.resultErr
+			}
+			run.result = bytes.Clone(c.result)
+			return bytes.Clone(run.result), nil
+		}
+		if err = e.finishAccepted(key, c, finished); err != nil {
+			return nil, ErrOutcomeUnknown
+		}
+		return acceptedResult(e.data.Accepted[key])
+	}
+
+	// Persistent completion: serialize SQLite fsync with persistMu outside e.mu.
+	e.persistMu.Lock()
+	defer e.persistMu.Unlock()
 	e.mu.Lock()
-	defer e.mu.Unlock()
 	c = run.decide(c)
 	finished := max(clock+uint64(time.Since(clockAt)/time.Millisecond), e.data.Floor)
 	if e.closed {
+		e.mu.Unlock()
 		return nil, ErrOutcomeUnknown
 	}
-	if readOnly {
-		run.completed = true
-		if !c.final {
-			run.resultErr = ErrOutcomeUnknown
-			return nil, run.resultErr
-		}
-		run.result = bytes.Clone(c.result)
-		return bytes.Clone(run.result), nil
-	}
-	if err = e.finishAccepted(key, c, finished); err != nil {
+	entry, ok := e.data.Accepted[key]
+	if !ok || entry.State != running || finished >= entry.RetainUntil {
+		e.mu.Unlock()
 		return nil, ErrOutcomeUnknown
 	}
-	return acceptedResult(e.data.Accepted[key])
-}
-func (e *Endpoint) waitLocked(ctx context.Context, key string, run *runningCall, now uint64) ([]byte, error) {
-	wait, err := e.registerWaitLocked(ctx, key, run, now)
+	entry.State = endedUnknown
+	entry.Category = NoCategory
+	if c.final {
+		entry.State = final
+		entry.Category = c.category
+		entry.BodyHash = devicesec.Digest("ra4/result\x00", c.result)
+	}
+	size := bodyOverhead + len(c.result)
+	fits := e.acceptedBodies < maxAcceptedBodies && e.acceptedBytes+size <= maxAcceptedBytes
+	if c.final && len(c.result) <= devicesec.MaxCipherBytes-16 && fits {
+		entry.Available = true
+		entry.Result = bytes.Clone(c.result)
+	}
+	db := e.db
 	e.mu.Unlock()
-	if err != nil {
-		return nil, err
-	}
-	return wait.Wait()
-}
 
+	perr := persistCompletionDB(db, key, entry)
+	if perr != nil && entry.Available {
+		entry.Available = false
+		entry.Result = nil
+		perr = persistCompletionDB(db, key, entry)
+	}
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if perr != nil {
+		if old, ok := e.data.Accepted[key]; ok {
+			old.State = endedUnknown
+			e.data.Accepted[key] = old
+		}
+		return nil, ErrOutcomeUnknown
+	}
+	e.accountAcceptedBody(key, entry, 1)
+	e.data.Accepted[key] = entry
+	return acceptedResult(entry)
+}
 func (e *Endpoint) ReserveWaiter(key string) (func(), bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()

@@ -21,11 +21,10 @@ func (e *Endpoint) checkPeerLocked(binding PeerBinding, now uint64) error {
 	if e.closed || !e.data.Member || e.data.MemberID != self.ID || self.Kind == peer.Kind {
 		return devicesec.ErrUntrusted
 	}
-	current := chainHead(e.data)
-	hash, err := current.Hash()
-	if err != nil || hash != head {
+	if !e.cachedHeadHashOK || e.cachedHeadHash != head {
 		return devicesec.ErrUntrusted
 	}
+	current := chainHead(e.data)
 	own, ok := current.Core.Member(self.ID)
 	if !ok || own != self {
 		return devicesec.ErrUntrusted
@@ -37,5 +36,5 @@ func (e *Endpoint) checkPeerLocked(binding PeerBinding, now uint64) error {
 	if now+devicesec.MaxClockSkew < e.data.Floor {
 		return devicesec.ErrClock
 	}
-	return leaseValid(e.data, max(now, e.data.Floor))
+	return e.leaseValidLocked(max(now, e.data.Floor))
 }
