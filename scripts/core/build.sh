@@ -61,10 +61,22 @@ ensure_gomobile_tools() {
   if [[ -n "${CORE_TOOL_BIN:-}" ]]; then
     return
   fi
-  CORE_TOOL_BIN="$(mktemp -d "${TMPDIR:-/tmp}/ra-core-tools.XXXXXX")"
-  CLEANUP_DIRS+=("$CORE_TOOL_BIN")
-  (cd "$CORE_ROOT" && go build -o "$CORE_TOOL_BIN/gobind" golang.org/x/mobile/cmd/gobind)
-  (cd "$CORE_ROOT" && go build -o "$CORE_TOOL_BIN/gomobile" golang.org/x/mobile/cmd/gomobile)
+  local go_ver host_os host_arch mobile_ver tool_dir
+  read -r go_ver host_os host_arch <<<"$(go env GOVERSION GOHOSTOS GOHOSTARCH | tr '\n' ' ')"
+  mobile_ver="$(awk '$1 == "golang.org/x/mobile" { print $2; exit } $1 == "require" && $2 == "golang.org/x/mobile" { print $3; exit }' "$CORE_ROOT/go.mod")"
+  tool_dir="$OUT_ROOT/.tools/${go_ver}-${mobile_ver:-unknown}-${host_os}-${host_arch}"
+  if [[ ! -x "$tool_dir/gobind" || ! -x "$tool_dir/gomobile" ]]; then
+    mkdir -p "$tool_dir"
+    local stage
+    stage="$(mktemp -d "$tool_dir/.stage.XXXXXX")"
+    CLEANUP_DIRS+=("$stage")
+    (cd "$CORE_ROOT" && go build -o "$stage/gobind" golang.org/x/mobile/cmd/gobind)
+    (cd "$CORE_ROOT" && go build -o "$stage/gomobile" golang.org/x/mobile/cmd/gomobile)
+    mv -f "$stage/gobind" "$tool_dir/gobind"
+    mv -f "$stage/gomobile" "$tool_dir/gomobile"
+    rm -rf "$stage"
+  fi
+  CORE_TOOL_BIN="$tool_dir"
   export PATH="$CORE_TOOL_BIN:$PATH"
 }
 
@@ -119,7 +131,7 @@ core_output_current() {
   [[ "$ROOT/go.mod" -nt "$ref" ]] && return 1
   [[ "$ROOT/go.sum" -nt "$ref" ]] && return 1
   local newer
-  newer="$(find "$CORE_ROOT" "$ROOT/shared" "$ROOT/gen" "$ROOT/proto" -type f \( -name '*.go' -o -name '*.proto' -o -name 'go.mod' -o -name 'go.sum' \) -newer "$ref" | head -n 1)"
+  newer="$(find "$CORE_ROOT" "$ROOT/shared" "$ROOT/gen" "$ROOT/proto" -type f \( -name '*.go' -o -name '*.proto' -o -name 'go.mod' -o -name 'go.sum' \) ! -name '*_test.go' -newer "$ref" | head -n 1)"
   [[ -z "$newer" ]]
 }
 
@@ -165,10 +177,37 @@ build_web() {
   if core_output_current "$out/core.wasm" && [[ -f "$out/wasm_exec.js" ]] && cmp -s "$wasm_exec" "$out/wasm_exec.js"; then
     return 0
   fi
+  local raw_tmp
+  raw_tmp="$(mktemp "$out/.core.wasm.raw.XXXXXX")"
+  CLEANUP_DIRS+=("$raw_tmp")
   (
     cd "$CORE_ROOT"
-    GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o "$out/core.wasm" ./cmd/corewasm
+    GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o "$raw_tmp" ./cmd/corewasm
   )
+  # Optional wasm-opt post-pass when binaryen is on PATH (RA_WASM_OPT=0 disables,
+  # or pass an explicit level like RA_WASM_OPT=-Oz). Default -O1 cuts both raw
+  # (-4.3%) and brotli (-0.7%) quickly; -Oz shrinks raw more (-14.5%) but slightly
+  # grows brotli (+0.5%) and uses ~4x more CPU.
+  local wasm_opt="${RA_WASM_OPT:-1}"
+  local final_tmp="$raw_tmp"
+  if [[ "$wasm_opt" != "0" ]] && command -v wasm-opt >/dev/null 2>&1; then
+    local opt_level="-O1" opt_tmp
+    if [[ "$wasm_opt" == -* ]]; then
+      opt_level="$wasm_opt"
+    fi
+    opt_tmp="$(mktemp "$out/.core.wasm.opt.XXXXXX")"
+    CLEANUP_DIRS+=("$opt_tmp")
+    wasm-opt "$opt_level" \
+      --enable-bulk-memory \
+      --enable-sign-ext \
+      --enable-mutable-globals \
+      --enable-nontrapping-float-to-int \
+      "$raw_tmp" -o "$opt_tmp"
+    rm -f "$raw_tmp"
+    final_tmp="$opt_tmp"
+  fi
+  chmod 0644 "$final_tmp"
+  mv -f "$final_tmp" "$out/core.wasm"
   check_wasm_size "$out/core.wasm"
   cp -f "$wasm_exec" "$out/wasm_exec.js"
   echo "built web: $out/core.wasm ($WASM_BROTLI_SIZE bytes brotli; $out/wasm_exec.js)"

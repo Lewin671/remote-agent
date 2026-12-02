@@ -136,7 +136,7 @@ jobs:
           # Match Release's path (build/core/ios) so actions/cache computes the
           # same version hash and reuses the xcframework already built by Release.
           path: build/core/ios
-          key: core-ios-${{ runner.os }}-${{ hashFiles('product/clientcore/**', 'product/shared/**', 'product/gen/**', 'product/proto/**', 'product/buf.gen.yaml', 'product/scripts/core/build.sh', 'product/go.mod', 'product/go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('product/clientcore/**', '!product/clientcore/**/*_test.go', 'product/shared/**', '!product/shared/**/*_test.go', 'product/gen/**', '!product/gen/**/*_test.go', 'product/proto/**', 'product/buf.gen.yaml', 'product/scripts/core/build.sh', 'product/go.mod', 'product/go.sum') }}
       - name: Place cached Corebind in product checkout
         if: steps.plan.outputs.skip != 'true' && steps.core-ios-cache.outputs.cache-hit == 'true'
         run: |

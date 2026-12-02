@@ -146,7 +146,7 @@ val robolectricSdkConfigs = listOf(
 
 abstract class WriteRobolectricDepsTask : DefaultTask() {
     @get:InputFiles
-    @get:PathSensitive(PathSensitivity.ABSOLUTE)
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val sdkJars: ConfigurableFileCollection
 
     @get:OutputFile

@@ -46,7 +46,7 @@ jobs:
         id: core-android-cache
         with:
           path: build/core/android
-          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android core AAR timestamp
         if: steps.core-android-cache.outputs.cache-hit == 'true'
         run: touch build/core/android/corebind.aar
@@ -54,7 +54,7 @@ jobs:
         id: core-android-host-cache
         with:
           path: build/core/android-host
-          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android host JNI timestamp
         if: steps.core-android-host-cache.outputs.cache-hit == 'true'
         run: touch build/core/android-host/libgojni.so
@@ -64,6 +64,7 @@ jobs:
           ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
         run: python3 scripts/android-ci.py
       - name: Ensure Android NDK 29.0.14206865
+        if: steps.core-android-cache.outputs.cache-hit != 'true'
         run: |
           if [ ! -d "$ANDROID_HOME/ndk/29.0.14206865" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" > /dev/null

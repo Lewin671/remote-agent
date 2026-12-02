@@ -98,7 +98,7 @@ jobs:
         with:
           path: build/core/ios
           # Share the same cache namespace as Release and iOS App Store.
-          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Corebind timestamp
         if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist

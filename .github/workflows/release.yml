@@ -176,7 +176,7 @@ jobs:
         id: core-web-cache
         with:
           path: build/core/web
-          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached web core timestamp
         if: steps.core-web-cache.outputs.cache-hit == 'true'
         run: touch build/core/web/core.wasm
@@ -233,7 +233,7 @@ jobs:
         id: core-web-cache
         with:
           path: build/core/web
-          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached web core timestamp
         if: steps.core-web-cache.outputs.cache-hit == 'true'
         run: touch build/core/web/core.wasm
@@ -349,7 +349,7 @@ jobs:
         id: core-android-cache
         with:
           path: build/core/android
-          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android core AAR timestamp
         if: steps.core-android-cache.outputs.cache-hit == 'true'
         run: touch build/core/android/corebind.aar
@@ -357,7 +357,7 @@ jobs:
         id: core-android-host-cache
         with:
           path: build/core/android-host
-          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-host-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android host JNI timestamp
         if: steps.core-android-host-cache.outputs.cache-hit == 'true'
         run: touch build/core/android-host/libgojni.so
@@ -376,7 +376,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-check-outputs-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-${{ hashFiles('android/**', 'clientcore/**', 'shared/**', 'gen/**') }}
+          key: gradle-check-outputs-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-${{ hashFiles('android/**', 'clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go') }}
           restore-keys: |
             gradle-check-outputs-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/**') }}-
             gradle-check-outputs-v2-${{ runner.os }}-
@@ -386,6 +386,7 @@ jobs:
           ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
         run: python3 scripts/android-ci.py
       - name: Ensure Android NDK 29.0.14206865
+        if: steps.core-android-cache.outputs.cache-hit != 'true'
         run: |
           if [ ! -d "$ANDROID_HOME/ndk/29.0.14206865" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" > /dev/null
@@ -441,7 +442,7 @@ jobs:
         id: core-android-cache
         with:
           path: build/core/android
-          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-android-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Android core AAR timestamp
         if: steps.core-android-cache.outputs.cache-hit == 'true'
         run: touch build/core/android/corebind.aar
@@ -473,6 +474,7 @@ jobs:
           ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
         run: python3 scripts/android-ci.py
       - name: Ensure Android NDK 29.0.14206865
+        if: steps.core-android-cache.outputs.cache-hit != 'true'
         run: |
           if [ ! -d "$ANDROID_HOME/ndk/29.0.14206865" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" > /dev/null
@@ -494,7 +496,7 @@ jobs:
           if [ "$(du -sm "$outputs" | cut -f1)" -gt 150 ]; then
             find "$outputs" -type f ! -newer "$RUNNER_TEMP/build-start" -delete
           fi
-      - name: Verify BouncyCastle JCA SPI in release APK
+      - name: Verify WebRTC JNI classes in release APK
         run: python3 scripts/verify_apk.py android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -534,7 +536,7 @@ jobs:
         id: core-ios-cache
         with:
           path: build/core/ios
-          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Corebind timestamp
         if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist
@@ -576,7 +578,7 @@ jobs:
         id: core-ios-cache
         with:
           path: build/core/ios
-          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', 'shared/**', 'gen/**', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-ios-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached Corebind timestamp
         if: steps.core-ios-cache.outputs.cache-hit == 'true'
         run: touch build/core/ios/Corebind.xcframework/Info.plist
@@ -601,7 +603,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData
-          key: xcode-dd-v2-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-${{ hashFiles('ios/RemoteAgent/**', 'ios/RemoteAgentCore/Sources/**', 'ios/RemoteAgentTests/**', 'clientcore/**', 'shared/**', 'gen/**') }}
+          key: xcode-dd-v2-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-${{ hashFiles('ios/RemoteAgent/**', 'ios/RemoteAgentCore/Sources/**', 'ios/RemoteAgentTests/**', 'clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go') }}
           restore-keys: xcode-dd-v2-${{ runner.os }}-${{ hashFiles('ios/RemoteAgent.xcodeproj/project.pbxproj', 'ios/RemoteAgent.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'ios/RemoteAgentCore/Package.swift', 'ios/RemoteAgentCore/Package.resolved') }}-
       - name: Ensure Corebind.xcframework is ready
         run: scripts/core/build.sh ios
