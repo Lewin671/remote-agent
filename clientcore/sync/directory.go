@@ -2,6 +2,7 @@ package sync
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
@@ -545,44 +546,75 @@ func decodedToDeviceEntry(dd decodedDevice) *DeviceEntry {
 	}
 }
 
-func (e *Engine) refreshSessionPending(s *SessionEntry) {
+func (e *Engine) refreshSessionPending(s *SessionEntry) bool {
 	if s == nil {
-		return
+		return false
 	}
 	var agent v1.Agent
 	if s.Info != nil {
 		agent = s.Info.Agent
 	}
-	var ps *projection.State
-	if buf := e.buffers[s.ID]; buf != nil && buf.hasProjectedHistory() {
+	var ps projection.PendingSummary
+	if s.Checkpoint != nil {
+		ps = projection.PendingSummaryFromLive(s.Checkpoint)
+	} else if buf := e.buffers[s.ID]; buf != nil && buf.hasProjectedHistory() {
 		if buf.reducer == nil {
 			buf.rebuildReducer(agent)
 		}
-		if buf.cachedSnap == nil {
-			buf.cachedSnap = buf.reducer.Snapshot()
-		}
-		if s.Checkpoint != nil {
-			ps = projection.CurrentActions(buf.cachedSnap, s.Checkpoint, buf.events)
-		} else {
-			ps = buf.cachedSnap
-		}
-	} else if s.Checkpoint != nil {
-		ps = projection.CurrentActions(nil, s.Checkpoint, nil)
+		ps = buf.reducer.PendingSummary()
 	}
-	s.Pending = pendingFromProjection(ps, s.Info)
+	next := pendingFromSummary(ps, s.Info)
+	changed := !pendingActionEqual(s.Pending, next)
+	s.Pending = next
+	return changed
 }
 
-func pendingFromProjection(ps *projection.State, meta *v1.Session) lists.PendingAction {
+func pendingActionEqual(a, b lists.PendingAction) bool {
+	if a.HasApproval != b.HasApproval ||
+		a.ApprovalID != b.ApprovalID ||
+		a.ApprovalToolName != b.ApprovalToolName ||
+		a.ApprovalCommand != b.ApprovalCommand ||
+		a.ApprovalToolInput != b.ApprovalToolInput ||
+		a.ApprovalDescription != b.ApprovalDescription ||
+		a.ApprovalTruncated != b.ApprovalTruncated ||
+		a.ApprovalSkeleton != b.ApprovalSkeleton ||
+		a.ApprovalDeadlineMs != b.ApprovalDeadlineMs ||
+		a.HasQuestion != b.HasQuestion ||
+		a.HasPlan != b.HasPlan ||
+		a.HasPopup != b.HasPopup ||
+		a.PopupPreview != b.PopupPreview {
+		return false
+	}
+	if (a.Question == nil) != (b.Question == nil) {
+		return false
+	}
+	if a.Question != nil {
+		aq, bq := a.Question, b.Question
+		if aq.QuestionID != bq.QuestionID ||
+			aq.QuestionKey != bq.QuestionKey ||
+			aq.Header != bq.Header ||
+			aq.Text != bq.Text ||
+			aq.MultiSelect != bq.MultiSelect ||
+			aq.QuestionCount != bq.QuestionCount ||
+			aq.CanFreeText != bq.CanFreeText ||
+			aq.Async != bq.Async ||
+			aq.ObservedEventSeq != bq.ObservedEventSeq ||
+			aq.AskedAtMs != bq.AskedAtMs ||
+			!slices.Equal(aq.Options, bq.Options) {
+			return false
+		}
+	}
+	return true
+}
+
+func pendingFromSummary(ps projection.PendingSummary, meta *v1.Session) lists.PendingAction {
 	var p lists.PendingAction
 	if meta != nil && meta.Status == v1.SessionStatus_SESSION_STATUS_BLOCKED {
 		p.HasPopup = true
 		p.PopupPreview = meta.StatusDetail
 	}
-	if ps == nil {
-		return p
-	}
-	if len(ps.Approvals) > 0 && ps.Approvals[0] != nil {
-		pa := ps.Approvals[0]
+	if ps.HasApproval {
+		pa := ps.Approval
 		p.HasApproval = true
 		p.ApprovalID = pa.ApprovalId
 		if req := pa.Request; req != nil {
@@ -597,46 +629,45 @@ func pendingFromProjection(ps *projection.State, meta *v1.Session) lists.Pending
 			}
 		}
 	}
-	if len(ps.Questions) > 0 {
+	if ps.HasQuestion {
 		p.HasQuestion = true
-		if pq := ps.Questions[0]; pq != nil {
-			qData := &lists.PendingQuestionData{
-				QuestionID:       pq.QuestionId,
-				CanFreeText:      meta != nil && meta.Agent == v1.Agent_AGENT_CODEX,
-				ObservedEventSeq: pq.Seq,
-				AskedAtMs:        pq.AskedAtMs,
-			}
-			if req := pq.Request; req != nil {
-				qData.Async = req.Async
-				qData.QuestionCount = int32(len(req.Questions))
-				if len(req.Questions) > 0 && req.Questions[0] != nil {
-					q0 := req.Questions[0]
-					key := q0.Id
-					if key == "" {
-						key = q0.Text
-					}
-					qData.QuestionKey = key
-					qData.Header = q0.Header
-					qData.Text = q0.Text
-					qData.MultiSelect = q0.MultiSelect
-					if len(q0.Options) > 0 {
-						qData.Options = make([]lists.PendingQuestionOption, 0, len(q0.Options))
-						for _, opt := range q0.Options {
-							if opt == nil {
-								continue
-							}
-							qData.Options = append(qData.Options, lists.PendingQuestionOption{
-								Label:       opt.Label,
-								Description: opt.Description,
-							})
+		pq := ps.Question
+		qData := &lists.PendingQuestionData{
+			QuestionID:       pq.QuestionId,
+			CanFreeText:      meta != nil && meta.Agent == v1.Agent_AGENT_CODEX,
+			ObservedEventSeq: pq.Seq,
+			AskedAtMs:        pq.AskedAtMs,
+		}
+		if req := pq.Request; req != nil {
+			qData.Async = req.Async
+			qData.QuestionCount = int32(len(req.Questions))
+			if len(req.Questions) > 0 && req.Questions[0] != nil {
+				q0 := req.Questions[0]
+				key := q0.Id
+				if key == "" {
+					key = q0.Text
+				}
+				qData.QuestionKey = key
+				qData.Header = q0.Header
+				qData.Text = q0.Text
+				qData.MultiSelect = q0.MultiSelect
+				if len(q0.Options) > 0 {
+					qData.Options = make([]lists.PendingQuestionOption, 0, len(q0.Options))
+					for _, opt := range q0.Options {
+						if opt == nil {
+							continue
 						}
+						qData.Options = append(qData.Options, lists.PendingQuestionOption{
+							Label:       opt.Label,
+							Description: opt.Description,
+						})
 					}
 				}
 			}
-			p.Question = qData
 		}
+		p.Question = qData
 	}
-	if ps.Plan != nil {
+	if ps.HasPlan {
 		p.HasPlan = true
 	}
 	return p

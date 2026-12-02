@@ -888,6 +888,7 @@ type pendingSecOp struct {
 	termFrameBytes []byte
 	termItem       *pendingTermSend
 	termRawBytes   int
+	termOpenBatch  []*pendingTermOpen
 	pcID           uint64
 	prep           *PreparedCommand
 	cmdEv          *cmdOutcome

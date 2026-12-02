@@ -243,10 +243,19 @@ func (r *Routing) Observe(h Hint, p Route, bytes int64, ms float64, now int64) {
 		r.reads[p] = append(r.reads[p], sample{now, ms})
 		for i := range r.reads {
 			q := r.reads[i]
-			for len(q) > KeepSamples || len(q) > 0 && now-q[0].at > KeepMs {
-				q = q[1:]
+			drop := 0
+			for len(q)-drop > KeepSamples || (drop < len(q) && now-q[drop].at > KeepMs) {
+				drop++
 			}
-			r.reads[i] = q
+			if drop > 0 {
+				if drop >= len(q) {
+					q = q[:0]
+				} else {
+					copy(q, q[drop:])
+					q = q[:len(q)-drop]
+				}
+				r.reads[i] = q
+			}
 		}
 		r.refreshShown(p, now)
 		r.decideReads(now)
@@ -350,7 +359,9 @@ func (r *Routing) file(key string) *segment {
 	}
 	if len(r.order) >= fileSegmentsKept {
 		delete(r.files, r.order[0])
-		r.order = r.order[1:]
+		copy(r.order, r.order[1:])
+		r.order[len(r.order)-1] = ""
+		r.order = r.order[:len(r.order)-1]
 	}
 	s := &segment{}
 	r.files[key] = s

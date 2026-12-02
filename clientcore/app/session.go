@@ -106,11 +106,59 @@ func (c *Core) viewSession(req *corev1.SessionScreenRequest) (*corev1.ViewModel,
 	}, nil
 }
 
+func computeSessionReconcileKey(snap world.SessionSnapshot, ui *screens.SessionUIState) screens.SessionReconcileKey {
+	var startReqID string
+	hasStart := ui.PendingStartPrompt != nil
+	if hasStart {
+		startReqID = ui.PendingStartPrompt.RequestID
+	}
+	var outSig uint64 = 14695981039346656037 ^ uint64(len(ui.Outgoing))
+	for _, og := range ui.Outgoing {
+		if og == nil {
+			continue
+		}
+		outSig = (outSig ^ uint64(og.State)) * 1099511628211
+		if og.Restored {
+			outSig = (outSig ^ 1) * 1099511628211
+		}
+		for i := 0; i < len(og.RequestID); i++ {
+			outSig = (outSig ^ uint64(og.RequestID[i])) * 1099511628211
+		}
+	}
+	var undoID string
+	var undoLen int
+	if ui.Undo != nil {
+		undoID = ui.Undo.BatchID
+		undoLen = len(ui.Undo.Items)
+	}
+	return screens.SessionReconcileKey{
+		Valid:            true,
+		Found:            snap.Found,
+		EventRev:         snap.EventRev,
+		EventsLen:        len(snap.Events),
+		Checkpoint:       snap.Checkpoint,
+		HasStartPrompt:   hasStart,
+		StartPromptReqID: startReqID,
+		OutgoingSig:      outSig,
+		DismissedLen:     len(ui.DismissedInputIDs),
+		LocalContentsLen: len(ui.LocalContents),
+		CancelIntentsLen: len(ui.CancelIntents),
+		UndoBatchID:      undoID,
+		UndoItemsLen:     undoLen,
+		QuestionCompLen:  len(ui.QuestionCompleted),
+		SteerVisibleLen:  len(ui.SteerVisibleAfterMs),
+	}
+}
+
 func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIState) {
 	if ui == nil {
 		return
 	}
-	if snap.Checkpoint != nil {
+	canSkip := snap.EventRev > 0 || (len(snap.Events) == 0 && (snap.Checkpoint != nil || snap.Projection == nil))
+	if canSkip && ui.Reconcile.Valid && computeSessionReconcileKey(snap, ui) == ui.Reconcile {
+		return
+	}
+	if snap.Checkpoint != nil && (!ui.Reconcile.Valid || ui.Reconcile.Checkpoint != snap.Checkpoint) {
 		for _, a := range snap.Checkpoint.Actions {
 			if a == nil {
 				continue
@@ -131,81 +179,109 @@ func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIS
 	}
 
 	// Reconcile pendingCreatePrompt and outgoing sends against recorded events and projection inputs.
-	userMsgReqs := make(map[string]bool)
-	recordedReqs := make(map[string]bool)
-	activeInputReqs := make(map[string]bool)
-	hasUserMsg := false
-	for _, ev := range snap.Events {
-		if ev == nil {
-			continue
+	needStart := ui.PendingStartPrompt != nil
+	needOutgoing := len(ui.Outgoing) > 0
+	needSteer := len(ui.SteerVisibleAfterMs) > 0
+	needLocal := len(ui.LocalContents) > 0
+	if needStart || needOutgoing || needSteer || needLocal {
+		var userMsgReqs map[string]bool
+		var recordedReqs map[string]bool
+		var activeInputReqs map[string]bool
+		if needSteer || needLocal {
+			userMsgReqs = make(map[string]bool)
 		}
-		if um := ev.GetUserMessage(); um != nil {
-			hasUserMsg = true
-			if um.RequestId != "" {
-				recordedReqs[um.RequestId] = true
-				userMsgReqs[um.RequestId] = true
-			}
+		if needOutgoing {
+			recordedReqs = make(map[string]bool)
 		}
-		if is := ev.GetInputState(); is != nil && is.RequestId != "" {
-			recordedReqs[is.RequestId] = true
+		if needLocal {
+			activeInputReqs = make(map[string]bool)
 		}
-	}
-	if snap.Projection != nil {
-		for _, pi := range snap.Projection.PendingInputs {
-			if pi != nil && pi.RequestId != "" {
-				activeInputReqs[pi.RequestId] = true
-			}
-		}
-		for _, ip := range snap.Projection.Inputs {
-			if ip == nil || ip.RequestId == "" {
+		hasUserMsg := false
+		for _, ev := range snap.Events {
+			if ev == nil {
 				continue
 			}
-			recordedReqs[ip.RequestId] = true
-			if !ui.DismissedInputIDs[ip.RequestId] {
-				switch ip.Status {
-				case v1.InputStatus_INPUT_STATUS_FAILED,
-					v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
-					v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
-					activeInputReqs[ip.RequestId] = true
+			if um := ev.GetUserMessage(); um != nil {
+				hasUserMsg = true
+				if um.RequestId != "" {
+					if recordedReqs != nil {
+						recordedReqs[um.RequestId] = true
+					}
+					if userMsgReqs != nil {
+						userMsgReqs[um.RequestId] = true
+					}
+				}
+			}
+			if recordedReqs != nil {
+				if is := ev.GetInputState(); is != nil && is.RequestId != "" {
+					recordedReqs[is.RequestId] = true
 				}
 			}
 		}
-	}
-	if ui.PendingStartPrompt != nil {
-		if hasUserMsg {
-			ui.PendingStartPrompt = nil
-		} else if startInput := screens.FindStartPromptInput(snap.Projection, ui); startInput != nil {
-			switch startInput.Status {
-			case v1.InputStatus_INPUT_STATUS_CANCELED,
-				v1.InputStatus_INPUT_STATUS_FAILED,
-				v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
-				v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
-				ui.PendingStartPrompt = nil
+		if snap.Projection != nil && (recordedReqs != nil || activeInputReqs != nil) {
+			if activeInputReqs != nil {
+				for _, pi := range snap.Projection.PendingInputs {
+					if pi != nil && pi.RequestId != "" {
+						activeInputReqs[pi.RequestId] = true
+					}
+				}
 			}
-		}
-	}
-	if len(ui.Outgoing) > 0 && len(recordedReqs) > 0 {
-		kept := ui.Outgoing[:0]
-		for _, og := range ui.Outgoing {
-			if og == nil {
-				continue
-			}
-			if og.State == screens.OutgoingSending || og.State == screens.OutgoingSent {
-				if recordedReqs[og.RequestID] {
+			for _, ip := range snap.Projection.Inputs {
+				if ip == nil || ip.RequestId == "" {
 					continue
 				}
-			} else if recordedReqs[og.RequestID] && og.State == screens.OutgoingUnknown {
-				// Once observed in events or InputProjection, clear unknown local duplicate.
-				continue
+				if recordedReqs != nil {
+					recordedReqs[ip.RequestId] = true
+				}
+				if activeInputReqs != nil && !ui.DismissedInputIDs[ip.RequestId] {
+					switch ip.Status {
+					case v1.InputStatus_INPUT_STATUS_FAILED,
+						v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+						v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
+						activeInputReqs[ip.RequestId] = true
+					}
+				}
 			}
-			kept = append(kept, og)
 		}
-		ui.Outgoing = kept
+		if ui.PendingStartPrompt != nil {
+			if hasUserMsg {
+				ui.PendingStartPrompt = nil
+			} else if startInput := screens.FindStartPromptInput(snap.Projection, ui); startInput != nil {
+				switch startInput.Status {
+				case v1.InputStatus_INPUT_STATUS_CANCELED,
+					v1.InputStatus_INPUT_STATUS_FAILED,
+					v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+					v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
+					ui.PendingStartPrompt = nil
+				}
+			}
+		}
+		if len(ui.Outgoing) > 0 && len(recordedReqs) > 0 {
+			kept := ui.Outgoing[:0]
+			for _, og := range ui.Outgoing {
+				if og == nil {
+					continue
+				}
+				if og.State == screens.OutgoingSending || og.State == screens.OutgoingSent {
+					if recordedReqs[og.RequestID] {
+						continue
+					}
+				} else if recordedReqs[og.RequestID] && og.State == screens.OutgoingUnknown {
+					// Once observed in events or InputProjection, clear unknown local duplicate.
+					continue
+				}
+				kept = append(kept, og)
+			}
+			clear(ui.Outgoing[len(kept):])
+			ui.Outgoing = kept
+		}
+		for reqID := range userMsgReqs {
+			delete(ui.SteerVisibleAfterMs, reqID)
+		}
+		if needLocal {
+			pruneSessionLocalContents(ui, userMsgReqs, activeInputReqs)
+		}
 	}
-	for reqID := range userMsgReqs {
-		delete(ui.SteerVisibleAfterMs, reqID)
-	}
-	pruneSessionLocalContents(ui, userMsgReqs, activeInputReqs)
 	if snap.Projection != nil && len(ui.QuestionCompleted) > 0 {
 		pendingQ := make(map[string]bool, len(snap.Projection.Questions))
 		for _, pq := range snap.Projection.Questions {
@@ -219,6 +295,11 @@ func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIS
 				delete(ui.QuestionIndexByID, qID)
 			}
 		}
+	}
+	if canSkip {
+		ui.Reconcile = computeSessionReconcileKey(snap, ui)
+	} else {
+		ui.Reconcile = screens.SessionReconcileKey{}
 	}
 }
 

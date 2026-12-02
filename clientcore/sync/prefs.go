@@ -251,7 +251,11 @@ func (e *Engine) finishPrefsOp(ctx *StepContext, errReason world.Reason) {
 		return
 	}
 	done := e.prefsQueue[0]
+	e.prefsQueue[0] = prefsQueueItem{}
 	e.prefsQueue = e.prefsQueue[1:]
+	if len(e.prefsQueue) == 0 {
+		e.prefsQueue = nil
+	}
 
 	if done.ForSettings {
 		delete(e.w.PrefsSavingSettings, done.Path)

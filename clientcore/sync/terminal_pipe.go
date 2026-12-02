@@ -25,6 +25,7 @@ type DeliveredTermHistoryPage struct {
 const (
 	maxTerminalOpenQueueFrames = 512
 	maxTerminalOpenQueueBytes  = 2 * 1024 * 1024
+	maxTerminalOpenBatchFrames = 64
 	maxTerminalSendQueueFrames = 64
 )
 
@@ -45,12 +46,14 @@ type activeTerminal struct {
 
 	nextOutSeq        uint64
 	sendInFlight      bool
+	sendPumping       bool
 	sendPendingFrames int
 	waitingEntropy    bool
 	entropyRetried    bool
 	sendQueue         []*pendingTermSend
 
 	openInFlight          bool
+	openPumping           bool
 	openPendingFrames     int
 	openPendingBytes      int
 	pendingConsumedFrames int
@@ -467,9 +470,18 @@ func (e *Engine) resumeEntropyWaitingTerminals(ctx *StepContext) {
 }
 
 func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
+	if ts.sendPumping {
+		return
+	}
+	ts.sendPumping = true
+	defer func() { ts.sendPumping = false }()
 	for !ts.closed && !ts.sendInFlight && !ts.waitingEntropy && len(ts.sendQueue) > 0 {
 		item := ts.sendQueue[0]
+		ts.sendQueue[0] = nil
 		ts.sendQueue = ts.sendQueue[1:]
+		if len(ts.sendQueue) == 0 {
+			ts.sendQueue = nil
+		}
 		ts.nextOutSeq++
 		seq := ts.nextOutSeq
 		ts.sendInFlight = true
@@ -592,25 +604,48 @@ func (e *Engine) emitTerminalConsumedAck(ctx *StepContext, streamID string, fram
 }
 
 func (e *Engine) pumpTerminalOpenQueue(ctx *StepContext, ts *activeTerminal) {
+	if ts.openPumping {
+		return
+	}
+	ts.openPumping = true
+	defer func() { ts.openPumping = false }()
 	for !ts.closed && !ts.openInFlight && len(ts.openQueue) > 0 {
-		item := ts.openQueue[0]
-		ts.openQueue = ts.openQueue[1:]
+		first := ts.openQueue[0]
+		n := 1
+		limit := min(len(ts.openQueue), maxTerminalOpenBatchFrames)
+		for n < limit && ts.openQueue[n].fromDirect == first.fromDirect {
+			n++
+		}
+		batch := make([]*pendingTermOpen, n)
+		copy(batch, ts.openQueue[:n])
+		clear(ts.openQueue[:n])
+		ts.openQueue = ts.openQueue[n:]
+		if len(ts.openQueue) == 0 {
+			ts.openQueue = nil
+		}
+		openItems := make([]security.OpenItem, n)
+		totalRawBytes := 0
+		for i, item := range batch {
+			totalRawBytes += item.rawBytes
+			openItems[i] = security.OpenItem{
+				Env:             item.env,
+				ExpectedPurpose: devicesec.TerminalOutput,
+				MachineID:       ts.machineID,
+				SessionID:       ts.sessionID,
+				RequestID:       ts.streamID,
+				History:         false,
+			}
+		}
 		ts.openInFlight = true
 		tag := e.allocSecOp(&pendingSecOp{
-			kind:         secOpTerminalOpen,
-			streamID:     ts.streamID,
-			fromDirect:   item.fromDirect,
-			pcID:         item.pcID,
-			termRawBytes: item.rawBytes,
+			kind:          secOpTerminalOpen,
+			streamID:      ts.streamID,
+			fromDirect:    first.fromDirect,
+			pcID:          first.pcID,
+			termRawBytes:  totalRawBytes,
+			termOpenBatch: batch,
 		})
-		effs := e.secEngine.OpenBatchTag(e.nowMs, []security.OpenItem{{
-			Env:             item.env,
-			ExpectedPurpose: devicesec.TerminalOutput,
-			MachineID:       ts.machineID,
-			SessionID:       ts.sessionID,
-			RequestID:       ts.streamID,
-			History:         false,
-		}}, tag)
+		effs := e.secEngine.OpenBatchTag(e.nowMs, openItems, tag)
 		e.emitRawEffects(ctx, effs)
 	}
 }
@@ -621,38 +656,57 @@ func (e *Engine) finishTerminalOpen(stepCtx *StepContext, op *pendingSecOp, resu
 		return
 	}
 	ts.openInFlight = false
-	if ts.openPendingFrames > 0 {
-		ts.openPendingFrames--
+	batch := op.termOpenBatch
+	if len(batch) == 0 {
+		batch = []*pendingTermOpen{{
+			rawBytes:   op.termRawBytes,
+			fromDirect: op.fromDirect,
+			pcID:       op.pcID,
+		}}
 	}
-	ts.openPendingBytes = max(0, ts.openPendingBytes-op.termRawBytes)
+	batchBytes := 0
+	for _, item := range batch {
+		if item != nil {
+			batchBytes += item.rawBytes
+		}
+	}
+	ts.openPendingFrames = max(0, ts.openPendingFrames-len(batch))
+	ts.openPendingBytes = max(0, ts.openPendingBytes-batchBytes)
 	if ts.closed {
 		return
 	}
-	if len(results) != 1 || results[0].Err != nil {
-		var err error
-		if len(results) == 1 {
-			err = results[0].Err
-		}
-		if !op.fromDirect {
-			e.failTerminalOpen(stepCtx, ts, sessionImageOpenErrorCode(err), nil)
+	for i, item := range batch {
+		if ts.closed {
 			return
 		}
-		e.emitTerminalConsumedAck(stepCtx, ts.streamID, 1, op.termRawBytes)
-		e.pumpTerminalOpenQueue(stepCtx, ts)
-		return
-	}
-	r := results[0]
-	sum := sha256.Sum256(r.Plain)
-	ts.pendingConsumedFrames++
-	ts.pendingConsumedBytes += op.termRawBytes
-	e.emitCoordEffects(stepCtx, e.ensureTransportCoord().TerminalDirectOutput(
-		e.nowMs, ts.streamID, r.Header.Seq, sum[:], r.Plain, op.fromDirect, op.pcID,
-	))
-	if !ts.closed && (ts.pendingConsumedFrames > 0 || ts.pendingConsumedBytes > 0) {
-		cf, cb := ts.pendingConsumedFrames, ts.pendingConsumedBytes
-		ts.pendingConsumedFrames = 0
-		ts.pendingConsumedBytes = 0
-		e.emitTerminalConsumedAck(stepCtx, ts.streamID, cf, cb)
+		if item == nil {
+			continue
+		}
+		if i >= len(results) || results[i].Err != nil {
+			var err error
+			if i < len(results) {
+				err = results[i].Err
+			}
+			if !item.fromDirect {
+				e.failTerminalOpen(stepCtx, ts, sessionImageOpenErrorCode(err), nil)
+				return
+			}
+			e.emitTerminalConsumedAck(stepCtx, ts.streamID, 1, item.rawBytes)
+			continue
+		}
+		r := results[i]
+		sum := sha256.Sum256(r.Plain)
+		ts.pendingConsumedFrames++
+		ts.pendingConsumedBytes += item.rawBytes
+		e.emitCoordEffects(stepCtx, e.ensureTransportCoord().TerminalDirectOutput(
+			e.nowMs, ts.streamID, r.Header.Seq, sum[:], r.Plain, item.fromDirect, item.pcID,
+		))
+		if !ts.closed && (ts.pendingConsumedFrames > 0 || ts.pendingConsumedBytes > 0) {
+			cf, cb := ts.pendingConsumedFrames, ts.pendingConsumedBytes
+			ts.pendingConsumedFrames = 0
+			ts.pendingConsumedBytes = 0
+			e.emitTerminalConsumedAck(stepCtx, ts.streamID, cf, cb)
+		}
 	}
 	e.pumpTerminalOpenQueue(stepCtx, ts)
 }

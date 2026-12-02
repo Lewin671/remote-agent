@@ -358,7 +358,11 @@ func (c *Core) pumpAttachmentQueues(ctx *sync.StepContext, effects *[]*corev1.Ef
 	// 1. Pump global prepare/hash queue (concurrency = 1).
 	for mgr.activePrepareOpID == 0 && len(mgr.prepareQueue) > 0 {
 		ref := mgr.prepareQueue[0]
+		mgr.prepareQueue[0] = attPrepareRef{}
 		mgr.prepareQueue = mgr.prepareQueue[1:]
+		if len(mgr.prepareQueue) == 0 {
+			mgr.prepareQueue = nil
+		}
 		scope, machineID, original, it, outboxReqID := c.lookupUploadItem(ref.ownerKind, ref.ownerKey, ref.itemID)
 		if it == nil || it.generation != ref.generation || it.phase != attPhaseQueuedPrepare {
 			// Skip superseded item before invoking platform decoder/hasher!
@@ -405,7 +409,11 @@ func (c *Core) pumpAttachmentQueues(ctx *sync.StepContext, effects *[]*corev1.Ef
 	// 2. Pump global file upload serial gate (concurrency = 1).
 	for mgr.activeFileUpload == nil && len(mgr.fileUploadQueue) > 0 {
 		ref := mgr.fileUploadQueue[0]
+		mgr.fileUploadQueue[0] = attPrepareRef{}
 		mgr.fileUploadQueue = mgr.fileUploadQueue[1:]
+		if len(mgr.fileUploadQueue) == 0 {
+			mgr.fileUploadQueue = nil
+		}
 		_, machineID, _, it, _ := c.lookupUploadItem(ref.ownerKind, ref.ownerKey, ref.itemID)
 		if it == nil || it.generation != ref.generation || it.phase != attPhaseQueuedUpload {
 			continue

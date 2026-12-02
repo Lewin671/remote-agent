@@ -66,6 +66,120 @@ func TestTimelineCacheReuseAndInvalidation(t *testing.T) {
 	}
 }
 
+func TestTimelineCacheForkedSessionReuseAndSourceRenameInvalidation(t *testing.T) {
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+	src := &lists.Session{
+		ID:        "src-1",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "src-1", Title: "Original Source", Agent: v1.Agent_AGENT_CODEX},
+	}
+	forked := &lists.Session{
+		ID:        "s-fork",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s-fork", ForkedFrom: "src-1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+	}
+	st.World.Sessions = []*lists.Session{src, forked}
+
+	events := []*v1.Event{
+		{Seq: 1, SessionId: "s-fork", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "before fork"}}},
+		{Seq: 2, SessionId: "s-fork", Time: &timestamppb.Timestamp{Seconds: 1_700_000_000}, Kind: &v1.Event_SessionForked{
+			SessionForked: &v1.SessionForked{SourceSessionId: "src-1", SourceTitle: "Fallback Title"},
+		}},
+		{Seq: 3, SessionId: "s-fork", Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "after fork"}}},
+	}
+	in := world.SessionSnapshot{
+		Found:      true,
+		Session:    forked,
+		Loaded:     true,
+		EventRev:   1,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}
+	ui := NewSessionUIState()
+	req := &corev1.SessionScreenRequest{SessionId: "s-fork", Window: &corev1.SessionWindowRequest{Limit: 80}}
+
+	vm1 := BuildSessionView(in, st, req, ui)
+	if ui.timeline == nil || len(vm1.Timeline.Items) != 3 {
+		t.Fatalf("expected 3 items and populated cache, got %d", len(vm1.Timeline.Items))
+	}
+	forkItem1 := vm1.Timeline.Items[1].GetForkMarker()
+	if forkItem1 == nil || forkItem1.SourceTitle.GetLiteral() != "Original Source" {
+		t.Fatalf("expected fork marker source title Original Source, got %+v", forkItem1)
+	}
+	firstPtr := ui.timeline.rawItems[0]
+
+	// Second render with unchanged EventRev and unchanged source title MUST hit timelineCache.
+	vm2 := BuildSessionView(in, st, req, ui)
+	if ui.timeline.rawItems[0] != firstPtr {
+		t.Fatal("expected forked session to hit timelineCache on unchanged inputs")
+	}
+	if vm2.Timeline.Items[1].GetForkMarker().SourceTitle.GetLiteral() != "Original Source" {
+		t.Fatalf("unexpected cached fork marker title: %+v", vm2.Timeline.Items[1].GetForkMarker())
+	}
+
+	// Renaming the source session must invalidate timelineCache even with the same EventRev.
+	src.Info = &v1.Session{Id: "src-1", Title: "Renamed Source", Agent: v1.Agent_AGENT_CODEX}
+	vm3 := BuildSessionView(in, st, req, ui)
+	if ui.timeline.rawItems[0] == firstPtr {
+		t.Fatal("expected source session rename to invalidate forked timelineCache")
+	}
+	if got := vm3.Timeline.Items[1].GetForkMarker().SourceTitle.GetLiteral(); got != "Renamed Source" {
+		t.Fatalf("expected updated fork source title Renamed Source, got %q", got)
+	}
+
+	// Subsequent render with the renamed source hits cache again.
+	renamedPtr := ui.timeline.rawItems[0]
+	BuildSessionView(in, st, req, ui)
+	if ui.timeline.rawItems[0] != renamedPtr {
+		t.Fatal("expected forked session cache hit after rebuild")
+	}
+}
+
+func BenchmarkBuildSessionTimelineForkedCached(b *testing.B) {
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+	src := &lists.Session{
+		ID:        "src-1",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "src-1", Title: "Source Session", Agent: v1.Agent_AGENT_CODEX},
+	}
+	forked := &lists.Session{
+		ID:        "s-fork",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s-fork", ForkedFrom: "src-1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+	}
+	st.World.Sessions = []*lists.Session{src, forked}
+	events := make([]*v1.Event, 0, 120)
+	events = append(events, &v1.Event{
+		Seq: 1, SessionId: "s-fork", Time: &timestamppb.Timestamp{Seconds: 1_700_000_000},
+		Kind: &v1.Event_SessionForked{SessionForked: &v1.SessionForked{SourceSessionId: "src-1", SourceTitle: "Source"}},
+	})
+	for i := uint64(2); i <= 120; i++ {
+		events = append(events, &v1.Event{
+			Seq: i, SessionId: "s-fork",
+			Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "Reply text"}},
+		})
+	}
+	in := world.SessionSnapshot{
+		Found:      true,
+		Session:    forked,
+		Loaded:     true,
+		EventRev:   10,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}
+	ui := NewSessionUIState()
+	req := &corev1.SessionScreenRequest{SessionId: "s-fork", Window: &corev1.SessionWindowRequest{Limit: 80}}
+	_ = BuildSessionView(in, st, req, ui) // warm cache
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = BuildSessionView(in, st, req, ui)
+	}
+}
+
 func TestBuildTimelineResolvesCompletedToolOnTailSlice(t *testing.T) {
 	st := NewState(nil)
 	st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}

@@ -118,7 +118,7 @@ func (b *EventBuffer) rebuildReducer(agent v1.Agent) {
 		b.reducer = projection.FromSnapshot(agent, b.anchorSnap)
 		for _, ev := range b.events {
 			if ev != nil && ev.Seq > b.anchorSeq {
-				b.reducer.Append([]*v1.Event{ev})
+				b.reducer.AppendOne(ev)
 			}
 		}
 	} else {
@@ -697,8 +697,10 @@ func (e *Engine) finishCacheEventsLoaded(
 			if b.applyVerifiedSnapshot(decodedSnap, agent) {
 				e.bumpRev(b)
 				if s != nil {
-					e.refreshSessionPending(s)
-					ctx.Dirty.Add(true, true, false)
+					if e.refreshSessionPending(s) {
+						ctx.Dirty.Add(true, true, false)
+					}
+					ctx.Dirty.MarkSessionData()
 				}
 			}
 		}
@@ -762,10 +764,9 @@ func (e *Engine) finishCacheEventsLoaded(
 			e.startFetchEvents(ctx, sid)
 		}
 		e.trimHistory(ctx)
-		if s != nil {
-			e.refreshSessionPending(s)
+		if s != nil && e.refreshSessionPending(s) {
+			ctx.Dirty.Add(true, true, false)
 		}
-		ctx.Dirty.Add(true, true, false)
 		ctx.Dirty.MarkSessionData()
 		return
 	}
@@ -773,10 +774,9 @@ func (e *Engine) finishCacheEventsLoaded(
 	e.requestNextCacheBackfill(ctx, sid, b)
 	// Keep intermediate backfill pages silent while tailRequested keeps tail visible.
 	if !b.tailRequested {
-		if s != nil {
-			e.refreshSessionPending(s)
+		if s != nil && e.refreshSessionPending(s) {
+			ctx.Dirty.Add(true, true, false)
 		}
-		ctx.Dirty.Add(true, true, false)
 		ctx.Dirty.MarkSessionData()
 	}
 }
@@ -1028,15 +1028,15 @@ func (e *Engine) finishEventsPageFetched(
 		}
 		if anchored {
 			e.bumpRev(b)
-			e.refreshSessionPending(s)
-			ctx.Dirty.Add(true, true, false)
+			if e.refreshSessionPending(s) {
+				ctx.Dirty.Add(true, true, false)
+			}
 			ctx.Dirty.MarkSessionData()
 		}
 	}
 
 	if !wasTailPrefix || !b.tailRequested || !b.errorReason.IsZero() {
-		if wasTailPrefix {
-			e.refreshSessionPending(s)
+		if wasTailPrefix && e.refreshSessionPending(s) {
 			ctx.Dirty.Add(true, true, false)
 		}
 		ctx.Dirty.MarkSessionData()
@@ -1497,6 +1497,7 @@ func (e *Engine) ingestDecodedEvents(
 	}
 	b.usedAtMs = e.monoMs
 	var rawStored []*v1.StoredEvent
+	canSave := save && e.canUseSessionSnapshotCache(s.MachineID)
 	var maxSeq uint64
 	advancedPrefix := false
 	changedEvents := false
@@ -1562,7 +1563,7 @@ func (e *Engine) ingestDecodedEvents(
 			}
 			b.events = append(b.events, ev)
 			if b.reducer != nil && pe.Seq > b.anchorSeq {
-				b.reducer.Append([]*v1.Event{ev})
+				b.reducer.AppendOne(ev)
 				b.cachedSnap = nil
 			}
 			advancedPrefix = true
@@ -1576,7 +1577,7 @@ func (e *Engine) ingestDecodedEvents(
 				delete(b.pending, next)
 				b.events = append(b.events, nxtEv)
 				if b.reducer != nil && next > b.anchorSeq {
-					b.reducer.Append([]*v1.Event{nxtEv})
+					b.reducer.AppendOne(nxtEv)
 					b.cachedSnap = nil
 				}
 			}
@@ -1607,7 +1608,7 @@ func (e *Engine) ingestDecodedEvents(
 			}
 		}
 
-		if save && (pe.Verified || pe.Unavailable) && pe.RawStored != nil {
+		if canSave && (pe.Verified || pe.Unavailable) && pe.RawStored != nil && (pe.RawStored.Seq != 0 || pe.RawStored.Envelope != nil) {
 			rawStored = append(rawStored, pe.RawStored)
 		}
 	}
@@ -1627,14 +1628,11 @@ func (e *Engine) ingestDecodedEvents(
 			b.loaded = true
 		}
 	}
-	if len(rawStored) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
+	if len(rawStored) > 0 {
 		rawBytes := make([][]byte, 0, len(rawStored))
 		for _, se := range rawStored {
-			if se == nil {
-				continue
-			}
-			if b, err := proto.Marshal(se); err == nil && len(b) > 0 {
-				rawBytes = append(rawBytes, b)
+			if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
+				rawBytes = append(rawBytes, raw)
 			}
 		}
 		if len(rawBytes) > 0 {
@@ -1652,8 +1650,10 @@ func (e *Engine) ingestDecodedEvents(
 		}
 	}
 	if advancedPrefix && notifyDirty {
-		e.refreshSessionPending(s)
-		ctx.Dirty.Add(true, true, false)
+		if e.refreshSessionPending(s) {
+			ctx.Dirty.Add(true, true, false)
+		}
+		ctx.Dirty.MarkSessionData()
 	}
 	if fillGaps && b.hasServerGap(s.ServerLastSeq) {
 		e.startFetchEvents(ctx, sid)

@@ -191,6 +191,13 @@ func (r *Reducer) Append(events []*v1.Event) {
 	}
 }
 
+// AppendOne folds a single event into the reducer without slice wrapper allocation.
+func (r *Reducer) AppendOne(e *v1.Event) {
+	if e != nil {
+		r.reduceOne(e)
+	}
+}
+
 func (r *Reducer) reduceOne(e *v1.Event) {
 	skeleton := IsSkeleton(e)
 	switch k := e.Kind.(type) {
@@ -620,6 +627,90 @@ func (r *Reducer) endOpenState(seq uint64) {
 	}
 	r.tools = nil
 	r.background = nil
+}
+
+// PendingSummary returns a zero-allocation read-only summary of the first pending
+// approval, first pending question, and active plan flag without cloning or sorting
+// reducer maps and slices. Its fields match Snapshot().Approvals[0],
+// Snapshot().Questions[0], and Snapshot().Plan != nil.
+func (r *Reducer) PendingSummary() PendingSummary {
+	if r == nil {
+		return PendingSummary{}
+	}
+	var out PendingSummary
+	if len(r.approvals.keys) > 0 {
+		id := r.approvals.keys[0]
+		out.HasApproval = true
+		out.Approval = PendingApproval{
+			ApprovalId: id,
+			Request:    r.approvals.vals[0],
+			Seq:        r.approvalSeqs[id],
+		}
+	}
+	if len(r.questions.keys) > 0 {
+		id := r.questions.keys[0]
+		out.HasQuestion = true
+		out.Question = PendingQuestion{
+			QuestionId: id,
+			Request:    r.questions.vals[0],
+			Seq:        r.questionSeqs[id],
+			AskedAtMs:  r.questionTimes[id],
+		}
+	}
+	out.HasPlan = r.plan != nil
+	return out
+}
+
+// PendingSummaryFromLive computes the exact PendingSummary produced by overlaying
+// a non-nil LiveSnapshot via CurrentActions, with zero map or slice allocations.
+func PendingSummaryFromLive(live *v1.LiveSnapshot) PendingSummary {
+	if live == nil {
+		return PendingSummary{}
+	}
+	var out PendingSummary
+	for _, e := range live.Actions {
+		if e == nil {
+			continue
+		}
+		switch k := e.Kind.(type) {
+		case *v1.Event_ApprovalRequested:
+			a := k.ApprovalRequested
+			if a == nil {
+				continue
+			}
+			if !out.HasApproval {
+				out.HasApproval = true
+				out.Approval = PendingApproval{
+					ApprovalId: a.ApprovalId,
+					Request:    a,
+					Seq:        e.Seq,
+				}
+			} else if a.ApprovalId == out.Approval.ApprovalId {
+				out.Approval.Request = a
+				out.Approval.Seq = e.Seq
+			}
+		case *v1.Event_QuestionAsked:
+			q := k.QuestionAsked
+			if q == nil || q.Async {
+				continue
+			}
+			if !out.HasQuestion {
+				out.HasQuestion = true
+				out.Question = PendingQuestion{
+					QuestionId: q.QuestionId,
+					Request:    q,
+					Seq:        e.Seq,
+					AskedAtMs:  EventTimeMs(e),
+				}
+			} else if q.QuestionId == out.Question.QuestionId {
+				out.Question.Request = q
+				out.Question.Seq = e.Seq
+				out.Question.AskedAtMs = EventTimeMs(e)
+			}
+		}
+	}
+	out.HasPlan = live.Session != nil && live.Session.PlanOpen && live.PlanEventSeq != 0 && len(live.PlanScreenHash) == 32
+	return out
 }
 
 // Snapshot returns an immutable ProjectionState representing the reducer's current state.

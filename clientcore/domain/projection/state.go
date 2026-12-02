@@ -17,6 +17,7 @@ type (
 	PendingApproval     = sessionproj.PendingApproval
 	ResolvedApproval    = sessionproj.ResolvedApproval
 	PendingQuestion     = sessionproj.PendingQuestion
+	PendingSummary      = sessionproj.PendingSummary
 	AnsweredQuestion    = sessionproj.AnsweredQuestion
 	AcceptedInput       = sessionproj.AcceptedInput
 	InputProjection     = sessionproj.InputProjection
@@ -55,6 +56,10 @@ func Derive(events []*v1.Event, agent v1.Agent) *State {
 
 func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *State {
 	return sessionproj.CurrentActions(history, live, events)
+}
+
+func PendingSummaryFromLive(live *v1.LiveSnapshot) PendingSummary {
+	return sessionproj.PendingSummaryFromLive(live)
 }
 
 func IsSkeletonText(text string) bool {

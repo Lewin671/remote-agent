@@ -26,6 +26,18 @@ type PendingQuestion struct {
 	AskedAtMs  int64
 }
 
+// PendingSummary is a lightweight, zero-cloning read-only view of unresolved
+// interactive actions (first pending approval, first pending question, and
+// whether an active plan is open) matching Snapshot().Approvals[0],
+// Snapshot().Questions[0], and Snapshot().Plan != nil.
+type PendingSummary struct {
+	HasApproval bool
+	Approval    PendingApproval
+	HasQuestion bool
+	Question    PendingQuestion
+	HasPlan     bool
+}
+
 // AnsweredQuestion records the flattened answer strings for a question and who answered it.
 type AnsweredQuestion struct {
 	Answers []string

@@ -521,7 +521,12 @@ func (e *Engine) pumpNextOp() {
 	wf.pumpingOps = true
 	for !wf.opBusy && len(wf.opQueue) > 0 {
 		next := wf.opQueue[0]
-		wf.opQueue, wf.opBusy = wf.opQueue[1:], true
+		wf.opQueue[0] = queuedOp{}
+		wf.opQueue = wf.opQueue[1:]
+		if len(wf.opQueue) == 0 {
+			wf.opQueue = nil
+		}
+		wf.opBusy = true
 		e.startQueuedOp(next)
 	}
 	wf.pumpingOps = false

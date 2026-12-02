@@ -38,16 +38,22 @@ type timelineCacheKey struct {
 	outgoingSig         uint64
 	inputsSig           uint64
 	unavailableCount    uint32
+	forkSourceSig       uint64
 	// Receipts write the date unless the push went out today.
 	todayStartMs int64
 }
 
+type forkSourceRef struct {
+	sourceID      string
+	fallbackTitle string
+}
+
 type timelineCache struct {
-	key       timelineCacheKey
-	hasFork   bool
-	rawItems  []*corev1.SessionTimelineItem
-	spans     []quietSpan
-	refsBySeq map[uint64][]*v1.ImageRef
+	key         timelineCacheKey
+	forkSources []forkSourceRef
+	rawItems    []*corev1.SessionTimelineItem
+	spans       []quietSpan
+	refsBySeq   map[uint64][]*v1.ImageRef
 }
 
 const (
@@ -63,6 +69,42 @@ func mixString(h uint64, s string) uint64 {
 	h = mixUint64(h, uint64(len(s)))
 	for i := 0; i < len(s); i++ {
 		h = (h ^ uint64(s[i])) * fnvPrime64
+	}
+	return h
+}
+
+func computeForkSourceSig(refs []forkSourceRef, st *State) uint64 {
+	if len(refs) == 0 {
+		return 0
+	}
+	h := mixUint64(fnvOffset64, uint64(len(refs)))
+	for _, ref := range refs {
+		h = mixString(h, ref.sourceID)
+		var matched *lists.Session
+		if st != nil && ref.sourceID != "" {
+			for _, s := range st.World.Sessions {
+				if s != nil && s.ID == ref.sourceID && s.Info != nil {
+					matched = s
+					break
+				}
+			}
+		}
+		if matched != nil {
+			plainTitle, hasCustom, _ := lists.ResolveTitle(matched, st.Cal)
+			pk := lists.ProjectKey(matched)
+			h = mixUint64(h, 1)
+			h = mixString(h, plainTitle)
+			if hasCustom {
+				h = mixUint64(h, 1)
+			} else {
+				h = mixUint64(h, 0)
+			}
+			h = mixString(h, pk)
+			h = mixUint64(h, uint64(lists.CreatedMs(matched)))
+		} else {
+			h = mixUint64(h, 0)
+			h = mixString(h, ref.fallbackTitle)
+		}
 	}
 	return h
 }
@@ -411,12 +453,15 @@ func buildSessionTimeline(
 			supportsSharedFiles, sharedFileOnline, sessionExited, endedAtMs, uiLocale, ui,
 		)
 		cacheKey.todayStartMs = st.Cal.TodayStartMs
-		if ui.timeline != nil && !ui.timeline.hasFork && ui.timeline.key == cacheKey {
-			folded := foldQuietScheduledItemsWithSpans(ui.timeline.rawItems, ui.timeline.spans, st.Cal, win)
-			applyTimelineWindow(out, folded, win)
-			populateTimelineMarkdown(st, out.Items)
-			out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home)
-			return out
+		if ui.timeline != nil {
+			cacheKey.forkSourceSig = computeForkSourceSig(ui.timeline.forkSources, st)
+			if ui.timeline.key == cacheKey {
+				folded := foldQuietScheduledItemsWithSpans(ui.timeline.rawItems, ui.timeline.spans, st.Cal, win)
+				applyTimelineWindow(out, folded, win)
+				populateTimelineMarkdown(st, out.Items)
+				out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home)
+				return out
+			}
 		}
 	}
 
@@ -516,7 +561,7 @@ func buildSessionTimeline(
 	var prevInputTokens, prevOutputTokens int64
 	var turnStartInputTokens, turnStartOutputTokens int64
 	hasTurnTokenBase := false
-	hasFork := false
+	var forkSources []forkSourceRef
 	var refsBySeq map[uint64][]*v1.ImageRef
 	recordRefs := func(seq uint64, refs []*v1.ImageRef) {
 		if len(refs) == 0 {
@@ -992,9 +1037,12 @@ func buildSessionTimeline(
 
 		case *v1.Event_SessionForked:
 			if k.SessionForked != nil {
-				hasFork = true
 				tools.flush(&rawItems)
 				sf := k.SessionForked
+				forkSources = append(forkSources, forkSourceRef{
+					sourceID:      sf.SourceSessionId,
+					fallbackTitle: sf.SourceTitle,
+				})
 				srcTitle := forkSourceTitle(sf.SourceSessionId, sf.SourceTitle, st, caps)
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
 					Id:          key,
@@ -1027,12 +1075,13 @@ func buildSessionTimeline(
 	// Fold contiguous same-day quiet scheduled runs.
 	spans := findQuietSpans(events, p)
 	if canUseCache {
+		cacheKey.forkSourceSig = computeForkSourceSig(forkSources, st)
 		ui.timeline = &timelineCache{
-			key:       cacheKey,
-			hasFork:   hasFork,
-			rawItems:  rawItems,
-			spans:     spans,
-			refsBySeq: refsBySeq,
+			key:         cacheKey,
+			forkSources: forkSources,
+			rawItems:    rawItems,
+			spans:       spans,
+			refsBySeq:   refsBySeq,
 		}
 	}
 	folded := foldQuietScheduledItemsWithSpans(rawItems, spans, st.Cal, win)

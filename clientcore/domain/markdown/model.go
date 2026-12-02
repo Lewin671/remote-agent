@@ -24,8 +24,9 @@ const (
 	maxTableCols  = 64
 	maxTableCells = 4096
 
-	maxCacheEntries = 512
-	maxCachedBytes  = 16384
+	maxCacheEntries    = 512
+	maxCachedBytes     = 256 * 1024
+	maxCacheTotalBytes = 2 * 1024 * 1024
 )
 
 // SpanKind discriminates inline Span nodes.
@@ -211,24 +212,111 @@ func utf16Len(s string) int {
 	return n
 }
 
-// Cache is a bounded per-Core FIFO cache of parsed MarkdownDocument values.
+// Cache is a bounded per-Core O(1) LRU cache of parsed MarkdownDocument values,
+// constrained by both entry count and total cached source bytes.
 // It is owned by a single Core instance and requires no synchronization.
 type Cache struct {
-	entries map[string]int
-	order   []cacheEntry
-	head    int
+	entries    map[string]*cacheNode
+	head       *cacheNode // most recently used
+	tail       *cacheNode // least recently used
+	totalBytes int
+	maxEntries int
+	maxBytes   int
+	maxEntry   int
 }
 
-type cacheEntry struct {
-	key string
-	doc *corev1.MarkdownDocument
+type cacheNode struct {
+	key   string
+	doc   *corev1.MarkdownDocument
+	bytes int
+	prev  *cacheNode
+	next  *cacheNode
 }
 
-// NewCache returns an initialized bounded MarkdownDocument cache.
+// NewCache returns an initialized bounded LRU MarkdownDocument cache.
 func NewCache() *Cache {
 	return &Cache{
-		entries: make(map[string]int, 64),
+		entries:    make(map[string]*cacheNode, 64),
+		maxEntries: maxCacheEntries,
+		maxBytes:   maxCacheTotalBytes,
+		maxEntry:   maxCachedBytes,
 	}
+}
+
+func (c *Cache) entriesLimit() int {
+	if c.maxEntries > 0 {
+		return c.maxEntries
+	}
+	return maxCacheEntries
+}
+
+func (c *Cache) totalBytesLimit() int {
+	if c.maxBytes > 0 {
+		return c.maxBytes
+	}
+	return maxCacheTotalBytes
+}
+
+func (c *Cache) entryBytesLimit() int {
+	if c.maxEntry > 0 {
+		return c.maxEntry
+	}
+	return maxCachedBytes
+}
+
+func (c *Cache) moveToFront(n *cacheNode) {
+	if n == nil || n == c.head {
+		return
+	}
+	if n.prev != nil {
+		n.prev.next = n.next
+	}
+	if n.next != nil {
+		n.next.prev = n.prev
+	}
+	if n == c.tail {
+		c.tail = n.prev
+	}
+	n.prev = nil
+	n.next = c.head
+	if c.head != nil {
+		c.head.prev = n
+	}
+	c.head = n
+	if c.tail == nil {
+		c.tail = n
+	}
+}
+
+func (c *Cache) pushFront(n *cacheNode) {
+	n.prev = nil
+	n.next = c.head
+	if c.head != nil {
+		c.head.prev = n
+	}
+	c.head = n
+	if c.tail == nil {
+		c.tail = n
+	}
+}
+
+func (c *Cache) evictTail() {
+	n := c.tail
+	if n == nil {
+		return
+	}
+	c.tail = n.prev
+	if c.tail != nil {
+		c.tail.next = nil
+	} else {
+		c.head = nil
+	}
+	delete(c.entries, n.key)
+	c.totalBytes -= n.bytes
+	n.prev = nil
+	n.next = nil
+	n.key = ""
+	n.doc = nil
 }
 
 // Parse returns a pre-parsed MarkdownDocument, reusing cached results for bounded inputs.
@@ -236,40 +324,30 @@ func (c *Cache) Parse(md string) *corev1.MarkdownDocument {
 	if md == "" {
 		return &corev1.MarkdownDocument{}
 	}
-	if c == nil || len(md) > maxCachedBytes {
+	if c == nil || len(md) > c.entryBytesLimit() {
 		return Parse(md)
 	}
 	if c.entries == nil {
-		c.entries = make(map[string]int, 64)
+		c.entries = make(map[string]*cacheNode, 64)
 	}
-	if idx, ok := c.entries[md]; ok {
-		return c.order[idx].doc
+	if n, ok := c.entries[md]; ok {
+		c.moveToFront(n)
+		return n.doc
 	}
 	doc := Parse(md)
-	if len(c.entries) >= maxCacheEntries {
-		for c.head < len(c.order) {
-			evict := c.order[c.head]
-			c.order[c.head] = cacheEntry{}
-			c.head++
-			if cur, exists := c.entries[evict.key]; exists && cur == c.head-1 {
-				delete(c.entries, evict.key)
-				break
-			}
-		}
-		if c.head > maxCacheEntries {
-			compact := make([]cacheEntry, 0, len(c.order)-c.head+1)
-			c.entries = make(map[string]int, len(c.order)-c.head+1)
-			for i := c.head; i < len(c.order); i++ {
-				if c.order[i].doc != nil {
-					c.entries[c.order[i].key] = len(compact)
-					compact = append(compact, c.order[i])
-				}
-			}
-			c.order = compact
-			c.head = 0
-		}
+	nBytes := len(md)
+	entriesCap := c.entriesLimit()
+	bytesCap := c.totalBytesLimit()
+	for c.tail != nil && (len(c.entries) >= entriesCap || c.totalBytes+nBytes > bytesCap) {
+		c.evictTail()
 	}
-	c.entries[md] = len(c.order)
-	c.order = append(c.order, cacheEntry{key: md, doc: doc})
+	n := &cacheNode{
+		key:   md,
+		doc:   doc,
+		bytes: nBytes,
+	}
+	c.pushFront(n)
+	c.entries[md] = n
+	c.totalBytes += nBytes
 	return doc
 }

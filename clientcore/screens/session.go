@@ -132,6 +132,26 @@ type PendingStartPrompt struct {
 	CreatedMs  int64
 }
 
+// SessionReconcileKey tracks the last reconciled snapshot and UI transient state
+// so repeated View(Session) calls can skip redundant O(N) event scans.
+type SessionReconcileKey struct {
+	Valid            bool
+	Found            bool
+	EventRev         uint64
+	EventsLen        int
+	Checkpoint       *v1.LiveSnapshot
+	HasStartPrompt   bool
+	StartPromptReqID string
+	OutgoingSig      uint64
+	DismissedLen     int
+	LocalContentsLen int
+	CancelIntentsLen int
+	UndoBatchID      string
+	UndoItemsLen     int
+	QuestionCompLen  int
+	SteerVisibleLen  int
+}
+
 // SessionUIState holds per-session client UI state owned by Core (slots, outgoing sends, tray actions, dock steps).
 type SessionUIState struct {
 	Commands               map[string]*SessionCommandRecord
@@ -163,6 +183,7 @@ type SessionUIState struct {
 	ViewerSeq              uint64
 	ViewerEventIndex       int32
 	ViewerIndex            int32
+	Reconcile              SessionReconcileKey
 	timeline               *timelineCache
 }
 
