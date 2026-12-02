@@ -33,6 +33,7 @@ const (
 	snapshotMinSeq       = 200
 	snapshotEventStride  = 200
 	snapshotTurnEndFloor = 50
+	maxSnapshotStates    = 32
 )
 
 type stopSnapshotScan struct{}
@@ -48,6 +49,7 @@ type sessionSnapshotState struct {
 	lastSnapshotSeq uint64
 	pendingTurnEnd  bool
 	agent           pb.Agent
+	lastUsed        uint64 // guarded by Relay.mu
 }
 
 func (r *Relay) snapshotState(id string, agent pb.Agent) *sessionSnapshotState {
@@ -56,15 +58,45 @@ func (r *Relay) snapshotState(id string, agent pb.Agent) *sessionSnapshotState {
 	if r.snapStates == nil {
 		r.snapStates = make(map[string]*sessionSnapshotState)
 	}
-	st, ok := r.snapStates[id]
-	if !ok {
-		st = &sessionSnapshotState{
-			reducer: sessionproj.NewReducer(agent),
-			agent:   agent,
+	r.snapUse++
+	if st, ok := r.snapStates[id]; ok {
+		st.lastUsed = r.snapUse
+		return st
+	}
+	st := &sessionSnapshotState{
+		reducer:  sessionproj.NewReducer(agent),
+		agent:    agent,
+		lastUsed: r.snapUse,
+	}
+	r.snapStates[id] = st
+	limit := r.maxSnapStates
+	if limit <= 0 {
+		limit = maxSnapshotStates
+	}
+	for len(r.snapStates) > limit {
+		var evictID string
+		var oldest uint64
+		for k, v := range r.snapStates {
+			if k == id {
+				continue
+			}
+			if evictID == "" || v.lastUsed < oldest {
+				evictID = k
+				oldest = v.lastUsed
+			}
 		}
-		r.snapStates[id] = st
+		if evictID == "" {
+			break
+		}
+		delete(r.snapStates, evictID)
 	}
 	return st
+}
+
+func (r *Relay) evictSnapshotState(id string) {
+	r.mu.Lock()
+	delete(r.snapStates, id)
+	r.mu.Unlock()
 }
 
 // syncLoop uploads sessions and reconciles completed sessions periodically.
@@ -299,17 +331,24 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 				return after, nil, false, err
 			}
 		}
-		var sessionAgent pb.Agent
-		if sent != nil {
-			sessionAgent = sent.Agent
+		var snapSt *sessionSnapshotState
+		ensureSnapSt := func() *sessionSnapshotState {
+			if snapSt != nil {
+				return snapSt
+			}
+			var sessionAgent pb.Agent
+			if sent != nil {
+				sessionAgent = sent.Agent
+			}
+			snapSt = c.r.snapshotState(id, sessionAgent)
+			snapSt.mu.Lock()
+			if sessionAgent != pb.Agent_AGENT_UNSPECIFIED && snapSt.agent != sessionAgent && snapSt.reducedThrough == 0 {
+				snapSt.agent = sessionAgent
+				snapSt.reducer.Reset(sessionAgent)
+			}
+			snapSt.mu.Unlock()
+			return snapSt
 		}
-		snapSt := c.r.snapshotState(id, sessionAgent)
-		snapSt.mu.Lock()
-		if sessionAgent != pb.Agent_AGENT_UNSPECIFIED && snapSt.agent != sessionAgent && snapSt.reducedThrough == 0 {
-			snapSt.agent = sessionAgent
-			snapSt.reducer.Reset(sessionAgent)
-		}
-		snapSt.mu.Unlock()
 
 		owed := c.r.takeOwedNotify(id)
 		attemptedOwed := false
@@ -370,7 +409,7 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 				return err
 			}
 			fitted := eventview.Fit(c.withImageStates(id, e))
-			c.advanceSnapshotState(id, snapSt, fitted)
+			c.advanceSnapshotState(id, ensureSnapSt(), fitted)
 			env, err := c.sealFittedEvent(ctx, key, id, fitted)
 			if err != nil {
 				return err
@@ -427,6 +466,7 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 			healthy = nil // One successful pass is enough to reset this worker's backoff.
 		}
 		if latest.Status == pb.SessionStatus_SESSION_STATUS_EXITED {
+			c.r.evictSnapshotState(id)
 			return after, latest, false, nil
 		}
 		select {

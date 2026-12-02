@@ -56,6 +56,10 @@ type pendingCall struct {
 	artifact                       string
 }
 
+// parserMapLimit bounds auxiliary dedup and tracking maps on Parser so long
+// sessions cannot leak unbounded memory while preserving recent history.
+const parserMapLimit = 1000
+
 // Parser reads append-only transcript records. Tool results occupy their own
 // step indices; stepIdx in PreToolUse is that result's index, also used as the
 // synthetic call ID so early hook events deduplicate with transcript events.
@@ -66,6 +70,7 @@ type Parser struct {
 	planAcknowledgement   *pb.Event
 	artifactRoot          string
 	artifacts             map[string]bool
+	artifactOrder         []string
 	artifactIndexComplete bool
 	pendingOutcome        *pb.TurnEnded
 	pendingLine           int
@@ -73,8 +78,10 @@ type Parser struct {
 	pendingTime           string
 	plans                 map[string]*agent.PlanFacts
 	answeredPlans         map[string]bool
+	answeredPlanOrder     []string
 	lastPlanID            string
 	planMessages          map[string]bool
+	planMessageOrder      []string
 	fullOffset            int64
 	fullLine              int
 	transcriptPath        string
@@ -85,6 +92,7 @@ type Parser struct {
 	pendingCalls          map[int64]pendingCall
 	questions             map[string]*pb.QuestionAsked
 	reported              map[string]bool
+	reportedOrder         []string
 	ctx                   *pb.TurnContext
 	usage                 *pb.TokenUsage
 	found                 []agent.FoundImage
@@ -132,10 +140,10 @@ func (p *Parser) Replay(e *pb.Event) {
 		p.lastPlanID = k.PlanProposed.CallId
 	case *pb.Event_PlanAnswered:
 		if p.lastPlanID != "" {
-			p.answeredPlans[p.lastPlanID] = true
+			p.noteAnsweredPlan(p.lastPlanID)
 		}
 		for _, plan := range p.plans {
-			p.answeredPlans[plan.CallID] = true
+			p.noteAnsweredPlan(plan.CallID)
 		}
 		clear(p.plans)
 	}
@@ -152,10 +160,13 @@ func (p *Parser) Restore(path string, end int64) error {
 		clear(p.questions)
 		clear(p.plans)
 		clear(p.planMessages)
+		p.planMessageOrder = nil
 		p.lastPlanID = ""
 		p.pendingOutcome = nil
 		p.pendingTime = ""
 		clear(p.artifacts)
+		clear(p.artifactDecisions)
+		p.artifactOrder = nil
 		p.artifactIndexComplete = true
 		p.fullOffset = 0
 		p.fullLine = 0
@@ -188,9 +199,11 @@ func (p *Parser) Restore(path string, end int64) error {
 	p.fullOffset, p.fullLine = rebuilt.fullOffset, rebuilt.fullLine
 	p.plans = rebuilt.plans
 	p.artifacts = rebuilt.artifacts
+	p.artifactOrder = rebuilt.artifactOrder
 	p.artifactDecisions = rebuilt.artifactDecisions
 	p.artifactIndexComplete = rebuilt.artifactIndexComplete
 	p.planMessages = rebuilt.planMessages
+	p.planMessageOrder = rebuilt.planMessageOrder
 	for path, plan := range p.plans {
 		if p.answeredPlans[plan.CallID] {
 			delete(p.plans, path)
@@ -206,9 +219,69 @@ func (p *Parser) Restore(path string, end int64) error {
 	}
 	return nil
 }
+
+func addBoundedKey(set map[string]bool, order *[]string, key string, limit int) (string, bool) {
+	if key == "" || set[key] {
+		return "", false
+	}
+	set[key] = true
+	*order = append(*order, key)
+	if len(*order) > limit {
+		evicted := (*order)[0]
+		copy(*order, (*order)[1:])
+		(*order)[len(*order)-1] = ""
+		*order = (*order)[:limit]
+		delete(set, evicted)
+		return evicted, true
+	}
+	return "", false
+}
+
 func (p *Parser) report(id string) {
-	if id != "" {
-		p.reported[id] = true
+	addBoundedKey(p.reported, &p.reportedOrder, id, parserMapLimit)
+}
+
+func (p *Parser) noteAnsweredPlan(id string) {
+	addBoundedKey(p.answeredPlans, &p.answeredPlanOrder, id, parserMapLimit)
+}
+
+func (p *Parser) noteArtifact(path string, isPlan bool) {
+	if path == "" {
+		return
+	}
+	if evicted, ok := addBoundedKey(p.artifacts, &p.artifactOrder, path, parserMapLimit); ok {
+		delete(p.artifactDecisions, evicted)
+	}
+	if isPlan {
+		p.artifactDecisions[path] = "new"
+	} else if p.artifactDecisions[path] == "" {
+		p.artifactDecisions[path] = "open"
+	}
+}
+
+func (p *Parser) notePlanMessage(msg string) {
+	if msg == "" || p.planMessages[msg] {
+		return
+	}
+	p.planMessages[msg] = true
+	p.planMessageOrder = append(p.planMessageOrder, msg)
+	for len(p.planMessages) > parserMapLimit && len(p.planMessageOrder) > 0 {
+		evicted := p.planMessageOrder[0]
+		copy(p.planMessageOrder, p.planMessageOrder[1:])
+		p.planMessageOrder[len(p.planMessageOrder)-1] = ""
+		p.planMessageOrder = p.planMessageOrder[:len(p.planMessageOrder)-1]
+		delete(p.planMessages, evicted)
+	}
+	if len(p.planMessageOrder) > 2*parserMapLimit {
+		n := 0
+		for _, k := range p.planMessageOrder {
+			if p.planMessages[k] {
+				p.planMessageOrder[n] = k
+				n++
+			}
+		}
+		clear(p.planMessageOrder[n:])
+		p.planMessageOrder = p.planMessageOrder[:n]
 	}
 }
 func (p *Parser) Reported(e *pb.Event) bool {
@@ -328,7 +401,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 					if plan.CallID == p.answeringPlan && choice == p.answeringChoice {
 						remote = true
 					}
-					p.answeredPlans[plan.CallID] = true
+					p.noteAnsweredPlan(plan.CallID)
 					delete(p.plans, path)
 				}
 				if pending && len(reviews) == 1 {
@@ -444,12 +517,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 		}
 		delete(p.pendingCalls, r.StepIndex)
 		if r.Status != "ERROR" && call.artifact != "" {
-			p.artifacts[call.artifact] = true
-			if call.isPlan {
-				p.artifactDecisions[call.artifact] = "new"
-			} else if p.artifactDecisions[call.artifact] == "" {
-				p.artifactDecisions[call.artifact] = "open"
-			}
+			p.noteArtifact(call.artifact, call.isPlan)
 		}
 		switch {
 		case call.name == "ask_question":
@@ -467,8 +535,8 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 				p.plans[call.plan.Path] = call.plan
 				p.lastPlanID = call.id
 				name := filepath.Base(call.plan.Path)
-				p.planMessages["[Approved] "+name] = true
-				p.planMessages["[Rejected] "+name] = true
+				p.notePlanMessage("[Approved] " + name)
+				p.notePlanMessage("[Rejected] " + name)
 				if !p.reported[call.id] {
 					emit(&pb.PlanProposed{Text: call.plan.Text, CallId: call.id})
 					p.report(call.id)
