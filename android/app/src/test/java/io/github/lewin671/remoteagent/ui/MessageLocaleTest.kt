@@ -43,6 +43,14 @@ class MessageLocaleTest {
             assertEquals("$count images could not be attached. Tap an image for details.", resolveUiMessage(context, UiMessages.imageAttachFailed(count), "en"))
         }
     }
+    @Test fun localizedResourcesAreCachedPerContextAndLanguage() {
+        val en1 = localizedResourcesFor(context, "en")
+        val en2 = localizedResourcesFor(context, "en")
+        val zh1 = localizedResourcesFor(context, "zh-CN")
+        assertSame(en1, en2)
+        assertNotSame(en1, zh1)
+        assertSame(localizedJavaLocale("en"), localizedJavaLocale("en"))
+    }
     @Test fun pilotResourceSnapshots() {
         val directory = System.getenv("RA_I18N_SCREENSHOT_DIR") ?: return
         for (locale in listOf("zh-CN", "en")) {

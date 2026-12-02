@@ -123,6 +123,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 // Resolve Robolectric's android-all-instrumented SDK jars through Gradle so unit
 // tests never download from Maven Central at runtime and CI caches them in
 // ~/.gradle/caches. Separate configurations prevent Gradle from conflict-resolving

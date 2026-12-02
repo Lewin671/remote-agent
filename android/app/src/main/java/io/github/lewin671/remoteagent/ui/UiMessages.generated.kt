@@ -7,11 +7,54 @@ import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.core.UiMessage
 import io.github.lewin671.remoteagent.core.MessageLocale
 
+private data class LocalizedResourcesKey(
+    val language: String,
+    val baseLocaleTags: String,
+    val fontScaleBits: Int,
+    val densityDpi: Int,
+    val uiMode: Int,
+)
+
+private val localizedResourcesLock = Any()
+private val localizedResourcesCache = java.util.WeakHashMap<Context, LinkedHashMap<LocalizedResourcesKey, android.content.res.Resources>>()
+private val resolvedJavaLocales = java.util.concurrent.ConcurrentHashMap<String, java.util.Locale>()
+
+internal fun localizedJavaLocale(language: String): java.util.Locale =
+    resolvedJavaLocales.getOrPut(language) {
+        java.util.Locale.forLanguageTag(MessageLocale.appleTags.getValue(language))
+    }
+
+internal fun localizedResourcesFor(context: Context, language: String): android.content.res.Resources {
+    val base = context.applicationContext ?: context
+    val config = base.resources.configuration
+    val key = LocalizedResourcesKey(
+        language = language,
+        baseLocaleTags = config.locales.toLanguageTags(),
+        fontScaleBits = java.lang.Float.floatToIntBits(config.fontScale),
+        densityDpi = config.densityDpi,
+        uiMode = config.uiMode,
+    )
+    synchronized(localizedResourcesLock) {
+        val perContext = localizedResourcesCache.getOrPut(base) { LinkedHashMap(4, 0.75f, true) }
+        perContext[key]?.let { return it }
+        val configuration = Configuration(config)
+        configuration.setLocale(localizedJavaLocale(language))
+        val created = base.createConfigurationContext(configuration).resources
+        if (perContext.size >= 16) {
+            val eldest = perContext.entries.iterator()
+            if (eldest.hasNext()) {
+                eldest.next()
+                eldest.remove()
+            }
+        }
+        perContext[key] = created
+        return created
+    }
+}
+
 fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-CN"): String {
     val language = MessageLocale.resolve(locale, emptyList())
-    val configuration = Configuration(context.resources.configuration)
-    configuration.setLocale(java.util.Locale.forLanguageTag(MessageLocale.appleTags.getValue(language)))
-    val resources = context.createConfigurationContext(configuration).resources
+    val resources = localizedResourcesFor(context, language)
     return resolveUiMessage0(resources, message) ?: resolveUiMessage1(resources, message) ?: resolveUiMessage2(resources, message) ?: resolveUiMessage3(resources, message) ?: resolveUiMessage4(resources, message) ?: resolveUiMessage5(resources, message) ?: resolveUiMessage6(resources, message) ?: resolveUiMessage7(resources, message) ?: resolveUiMessage8(resources, message) ?: resolveUiMessage9(resources, message) ?: resolveUiMessage10(resources, message) ?: resolveUiMessage11(resources, message) ?: resolveUiMessage12(resources, message) ?: resolveUiMessage13(resources, message) ?: error("Unknown UI message key")
 }
 

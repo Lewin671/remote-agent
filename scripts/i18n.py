@@ -220,7 +220,55 @@ def build(root):
     core = f'// {HEADER}\npackage {pkg}.core\n\n'
     core += 'class UiMessage internal constructor(val key: String, val args: Map<String, Any> = emptyMap())\n\nobject UiMessages {\n'
     app = f'// {HEADER}\npackage {pkg}.ui\n\nimport android.content.Context\nimport android.content.res.Configuration\nimport {pkg}.R\nimport {pkg}.core.UiMessage\nimport {pkg}.core.MessageLocale\n\n'
-    app += 'fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-CN"): String {\n    val language = MessageLocale.resolve(locale, emptyList())\n    val configuration = Configuration(context.resources.configuration)\n    configuration.setLocale(java.util.Locale.forLanguageTag(MessageLocale.appleTags.getValue(language)))\n    val resources = context.createConfigurationContext(configuration).resources\n'
+    app += '''private data class LocalizedResourcesKey(
+    val language: String,
+    val baseLocaleTags: String,
+    val fontScaleBits: Int,
+    val densityDpi: Int,
+    val uiMode: Int,
+)
+
+private val localizedResourcesLock = Any()
+private val localizedResourcesCache = java.util.WeakHashMap<Context, LinkedHashMap<LocalizedResourcesKey, android.content.res.Resources>>()
+private val resolvedJavaLocales = java.util.concurrent.ConcurrentHashMap<String, java.util.Locale>()
+
+internal fun localizedJavaLocale(language: String): java.util.Locale =
+    resolvedJavaLocales.getOrPut(language) {
+        java.util.Locale.forLanguageTag(MessageLocale.appleTags.getValue(language))
+    }
+
+internal fun localizedResourcesFor(context: Context, language: String): android.content.res.Resources {
+    val base = context.applicationContext ?: context
+    val config = base.resources.configuration
+    val key = LocalizedResourcesKey(
+        language = language,
+        baseLocaleTags = config.locales.toLanguageTags(),
+        fontScaleBits = java.lang.Float.floatToIntBits(config.fontScale),
+        densityDpi = config.densityDpi,
+        uiMode = config.uiMode,
+    )
+    synchronized(localizedResourcesLock) {
+        val perContext = localizedResourcesCache.getOrPut(base) { LinkedHashMap(4, 0.75f, true) }
+        perContext[key]?.let { return it }
+        val configuration = Configuration(config)
+        configuration.setLocale(localizedJavaLocale(language))
+        val created = base.createConfigurationContext(configuration).resources
+        if (perContext.size >= 16) {
+            val eldest = perContext.entries.iterator()
+            if (eldest.hasNext()) {
+                eldest.next()
+                eldest.remove()
+            }
+        }
+        perContext[key] = created
+        return created
+    }
+}
+
+fun resolveUiMessage(context: Context, message: UiMessage, locale: String = "zh-CN"): String {
+    val language = MessageLocale.resolve(locale, emptyList())
+    val resources = localizedResourcesFor(context, language)
+'''
     cases = []
     swift = f'// {HEADER}\nimport Foundation\n\npublic enum L10n {{\n'
     swift += template('swift-runtime.txt')

@@ -1,7 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
 import android.content.Context
-import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -13,7 +12,6 @@ import io.github.lewin671.remoteagent.core.MessageLocale
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.coreTextToMessageText
 import io.github.lewin671.remoteagent.core.proto.Text
-import java.util.Locale
 
 private val INT_PLACEHOLDER_RE = Regex("%(?:1\\$)?d")
 private const val DEFAULT_CORE_LOCALE = "zh-CN"
@@ -36,9 +34,8 @@ fun resolveHighlightedCoreText(
         if (countArg != null) {
             val count = countArg.intValue.toInt()
             val language = MessageLocale.resolve(locale, emptyList())
-            val javaLocale = Locale.forLanguageTag(MessageLocale.appleTags.getValue(language))
-            val configuration = Configuration(context.resources.configuration).apply { setLocale(javaLocale) }
-            val resources = context.createConfigurationContext(configuration).resources
+            val javaLocale = localizedJavaLocale(language)
+            val resources = localizedResourcesFor(context, language)
             val template = resources.getQuantityString(R.plurals.home_waiting_count, count)
             val match = INT_PLACEHOLDER_RE.find(template)
             if (match != null) {
