@@ -92,12 +92,12 @@ function bannerKind(sev: QuotaBannerSeverity): "warn" | "err" {
 
 const CLIENT_ICONS: Partial<Record<ClientIconKind, typeof Globe>> = {
   [ClientIconKind.TABLET]: Tablet,
-  [ClientIconKind.PHONE]: Smartphone,
+  [ClientIconKind.BROWSER]: Globe,
   [ClientIconKind.DESKTOP]: Laptop,
 };
 
 function ClientIcon({ kind }: { kind: ClientIconKind }) {
-  const Icon = CLIENT_ICONS[kind] ?? Globe;
+  const Icon = CLIENT_ICONS[kind] ?? Smartphone;
   return <Icon />;
 }
 
