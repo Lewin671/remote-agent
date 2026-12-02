@@ -153,13 +153,10 @@ private fun Ico(icon: ImageVector) {
     Ic(icon, 22.dp, pal.ink2)
 }
 
-internal fun clientIconForDescription(desc: String): ImageVector = when {
-    desc.contains("iPad", ignoreCase = true) -> Lucide.Tablet
-    desc.contains("Web", ignoreCase = true) ||
-        desc.contains("Chrome", ignoreCase = true) ||
-        desc.contains("Firefox", ignoreCase = true) ||
-        desc.contains("Safari", ignoreCase = true) ||
-        desc.contains("Edge", ignoreCase = true) -> Lucide.Globe
+internal fun clientIconForKind(kind: io.github.lewin671.remoteagent.core.proto.ClientIconKind): ImageVector = when (kind) {
+    io.github.lewin671.remoteagent.core.proto.ClientIconKind.CLIENT_ICON_KIND_TABLET -> Lucide.Tablet
+    io.github.lewin671.remoteagent.core.proto.ClientIconKind.CLIENT_ICON_KIND_BROWSER -> Lucide.Globe
+    io.github.lewin671.remoteagent.core.proto.ClientIconKind.CLIENT_ICON_KIND_DESKTOP -> Lucide.Laptop
     else -> Lucide.Smartphone
 }
 

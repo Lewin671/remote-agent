@@ -503,6 +503,48 @@ public  final class ClientRowView extends
     kind_ = 0;
   }
 
+  public static final int ICON_KIND_FIELD_NUMBER = 13;
+  private int iconKind_;
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   * @return The enum numeric value on the wire for iconKind.
+   */
+  @java.lang.Override
+  public int getIconKindValue() {
+    return iconKind_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   * @return The iconKind.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ClientIconKind getIconKind() {
+    io.github.lewin671.remoteagent.core.proto.ClientIconKind result = io.github.lewin671.remoteagent.core.proto.ClientIconKind.forNumber(iconKind_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.ClientIconKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   * @param value The enum numeric value on the wire for iconKind to set.
+   */
+  private void setIconKindValue(int value) {
+      iconKind_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   * @param value The iconKind to set.
+   */
+  private void setIconKind(io.github.lewin671.remoteagent.core.proto.ClientIconKind value) {
+    iconKind_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   */
+  private void clearIconKind() {
+
+    iconKind_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ClientRowView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1095,6 +1137,52 @@ public  final class ClientRowView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+     * @return The enum numeric value on the wire for iconKind.
+     */
+    @java.lang.Override
+    public int getIconKindValue() {
+      return instance.getIconKindValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+     * @param value The iconKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIconKindValue(int value) {
+      copyOnWrite();
+      instance.setIconKindValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+     * @return The iconKind.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ClientIconKind getIconKind() {
+      return instance.getIconKind();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+     * @param value The enum numeric value on the wire for iconKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIconKind(io.github.lewin671.remoteagent.core.proto.ClientIconKind value) {
+      copyOnWrite();
+      instance.setIconKind(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIconKind() {
+      copyOnWrite();
+      instance.clearIconKind();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientRowView)
   }
   @java.lang.Override
@@ -1124,11 +1212,12 @@ public  final class ClientRowView extends
             "lastUsedText_",
             "addedText_",
             "kind_",
+            "iconKind_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
+              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
               "\u0004\u0208\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0000\n\u1009\u0001" +
-              "\u000b\u1009\u0002\f\f";
+              "\u000b\u1009\u0002\f\f\r\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

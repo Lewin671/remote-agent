@@ -630,6 +630,52 @@ public enum PBMachineCardMetaIcon: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBClientIconKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case phone // = 1
+  case tablet // = 2
+  case browser // = 3
+  case desktop // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .phone
+    case 2: self = .tablet
+    case 3: self = .browser
+    case 4: self = .desktop
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .phone: return 1
+    case .tablet: return 2
+    case .browser: return 3
+    case .desktop: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBClientIconKind] = [
+    .unspecified,
+    .phone,
+    .tablet,
+    .browser,
+    .desktop,
+  ]
+
+}
+
 public enum PBDiagCheckMark: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1099,6 +1145,11 @@ public struct PBClientRowView: @unchecked Sendable {
   public var kind: PBDeviceKind {
     get {return _storage._kind}
     set {_uniqueStorage()._kind = newValue}
+  }
+
+  public var iconKind: PBClientIconKind {
+    get {return _storage._iconKind}
+    set {_uniqueStorage()._iconKind = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3972,6 +4023,10 @@ extension PBMachineCardMetaIcon: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MACHINE_CARD_META_ICON_UNSPECIFIED\0\u{1}MACHINE_CARD_META_ICON_DIRECT\0")
 }
 
+extension PBClientIconKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CLIENT_ICON_KIND_UNSPECIFIED\0\u{1}CLIENT_ICON_KIND_PHONE\0\u{1}CLIENT_ICON_KIND_TABLET\0\u{1}CLIENT_ICON_KIND_BROWSER\0\u{1}CLIENT_ICON_KIND_DESKTOP\0")
+}
+
 extension PBDiagCheckMark: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DIAG_CHECK_MARK_UNSPECIFIED\0\u{1}DIAG_CHECK_MARK_ONLINE\0\u{1}DIAG_CHECK_MARK_OFF\0\u{1}DIAG_CHECK_MARK_RUN\0")
 }
@@ -4573,7 +4628,7 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}description\0\u{3}short_id\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}pairing_incomplete\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{1}kind\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}description\0\u{3}short_id\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}pairing_incomplete\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{1}kind\0\u{3}icon_kind\0")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
@@ -4588,6 +4643,7 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     var _lastUsedText: PBCoreText? = nil
     var _addedText: PBCoreText? = nil
     var _kind: PBDeviceKind = .unspecified
+    var _iconKind: PBClientIconKind = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4610,6 +4666,7 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       _lastUsedText = source._lastUsedText
       _addedText = source._addedText
       _kind = source._kind
+      _iconKind = source._iconKind
     }
   }
 
@@ -4640,6 +4697,7 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._lastUsedText) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._addedText) }()
         case 12: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
+        case 13: try { try decoder.decodeSingularEnumField(value: &_storage._iconKind) }()
         default: break
         }
       }
@@ -4688,6 +4746,9 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       if _storage._kind != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 12)
       }
+      if _storage._iconKind != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._iconKind, fieldNumber: 13)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4709,6 +4770,7 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         if _storage._lastUsedText != rhs_storage._lastUsedText {return false}
         if _storage._addedText != rhs_storage._addedText {return false}
         if _storage._kind != rhs_storage._kind {return false}
+        if _storage._iconKind != rhs_storage._iconKind {return false}
         return true
       }
       if !storagesAreEqual {return false}

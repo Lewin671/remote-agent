@@ -13,6 +13,7 @@ import {
   type QuotaViewModel,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
 import {
+  ClientIconKind,
   MachineAlertKind,
   MachineCardAppearance,
   MachineCardMetaIcon,
@@ -89,12 +90,13 @@ function bannerKind(sev: QuotaBannerSeverity): "warn" | "err" {
   return sev === QuotaBannerSeverity.FULL ? "err" : "warn";
 }
 
-function ClientIcon({ description }: { description?: string }) {
-  const s = (description ?? "").toLowerCase();
-  if (/ipad|tablet/.test(s)) return <Tablet />;
-  if (/iphone|ios|android|pixel|phone|mobile/.test(s)) return <Smartphone />;
-  if (/macos|mac os|windows|linux|desktop/.test(s)) return <Laptop />;
-  return <Globe />;
+function ClientIcon({ kind }: { kind: ClientIconKind }) {
+  switch (kind) {
+    case ClientIconKind.TABLET: return <Tablet />;
+    case ClientIconKind.PHONE: return <Smartphone />;
+    case ClientIconKind.DESKTOP: return <Laptop />;
+    default: return <Globe />;
+  }
 }
 
 function SyncClientEffects({ remote }: { remote: Remote }) {
@@ -740,7 +742,7 @@ export function ClientsScreenView({
                 className="row has-ic client"
                 onClick={() => go("c/" + encodeURIComponent(c.deviceId))}
               >
-                <span className="lead ico"><ClientIcon description={c.description} /></span>
+                <span className="lead ico"><ClientIcon kind={c.iconKind} /></span>
                 <span className="row-name client-info">
                   <b>{title}</b>
                   {sub && <small>{sub}</small>}

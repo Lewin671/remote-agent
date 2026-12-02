@@ -394,6 +394,41 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 	return out, pingDirect
 }
 
+// ClassifyClientIcon maps a device's kind, platform, and hardware/browser description
+// to the canonical ClientIconKind rendered across Web, Android, and iOS shells.
+func ClassifyClientIcon(kind v1.DeviceKind, platform, description string) corev1.ClientIconKind {
+	if kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
+		return corev1.ClientIconKind_CLIENT_ICON_KIND_DESKTOP
+	}
+	plat := strings.ToLower(strings.TrimSpace(platform))
+	lower := strings.ToLower(description)
+	if plat == "web" ||
+		strings.Contains(lower, "web") ||
+		strings.Contains(lower, "chrome") ||
+		strings.Contains(lower, "firefox") ||
+		strings.Contains(lower, "safari") ||
+		strings.Contains(lower, "edge") ||
+		strings.Contains(lower, "browser") ||
+		strings.Contains(lower, "浏览器") ||
+		strings.Contains(description, " · macOS") ||
+		strings.Contains(description, " · Windows") ||
+		strings.Contains(description, " · Linux") {
+		return corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER
+	}
+	if strings.Contains(lower, "ipad") || strings.Contains(lower, "tablet") {
+		return corev1.ClientIconKind_CLIENT_ICON_KIND_TABLET
+	}
+	if plat == "desktop" || plat == "macos" || plat == "windows" || plat == "linux" ||
+		strings.Contains(lower, "macos") ||
+		strings.Contains(lower, "mac os") ||
+		strings.Contains(lower, "windows") ||
+		strings.Contains(lower, "linux") ||
+		strings.Contains(lower, "desktop") {
+		return corev1.ClientIconKind_CLIENT_ICON_KIND_DESKTOP
+	}
+	return corev1.ClientIconKind_CLIENT_ICON_KIND_PHONE
+}
+
 func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.ClientRowView, unfinished []*corev1.ClientRowView) {
 	if syncView == nil {
 		syncView = &world.SyncState{}
@@ -432,10 +467,15 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 			lastUsed = formatRelativeTime(d.LastSeenMs, st.Cal)
 		}
 
+		desc := machine.DefaultClientName(d)
+		plat := ""
+		if d.Meta != nil {
+			plat = d.Meta.Platform
+		}
 		row := &corev1.ClientRowView{
 			DeviceId:          d.DeviceID,
 			DisplayName:       name,
-			Description:       machine.DefaultClientName(d),
+			Description:       desc,
 			ShortId:           machine.ShortID(d.DeviceID),
 			IsSelf:            isSelf,
 			IsAuthority:       isAuth,
@@ -445,6 +485,7 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 			LastUsedText:      lastUsed,
 			AddedText:         formatCalendarDay(d.CreatedMs, st.Cal),
 			Kind:              d.Kind,
+			IconKind:          ClassifyClientIcon(d.Kind, plat, desc),
 		}
 		if incomplete {
 			unfinished = append(unfinished, row)

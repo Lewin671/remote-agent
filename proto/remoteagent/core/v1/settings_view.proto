@@ -188,6 +188,14 @@ message MachineListCardView {
   MachineLatencyView latency = 26;
 }
 
+enum ClientIconKind {
+  CLIENT_ICON_KIND_UNSPECIFIED = 0;
+  CLIENT_ICON_KIND_PHONE = 1;
+  CLIENT_ICON_KIND_TABLET = 2;
+  CLIENT_ICON_KIND_BROWSER = 3;
+  CLIENT_ICON_KIND_DESKTOP = 4;
+}
+
 message ClientRowView {
   string device_id = 1;
   string display_name = 2;
@@ -201,6 +209,7 @@ message ClientRowView {
   Text last_used_text = 10;
   Text added_text = 11;
   remoteagent.v1.DeviceKind kind = 12;
+  ClientIconKind icon_kind = 13;
 }
 
 message HandoffCandidateView {

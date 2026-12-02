@@ -138,18 +138,14 @@ func machineStatusDotView(_ dot: PBMachineStatusDot, size: CGFloat = 8) -> some 
     }
 }
 
-/// What a client is, drawn as a computer's row draws its laptop: a browser, a tablet or a phone.
-func clientIcon(description: String) -> String {
-    if description.localizedCaseInsensitiveContains("iPad") { return "ipad" }
-    let lower = description.lowercased()
-    if lower.contains("web") || lower.contains("chrome") || lower.contains("firefox")
-        || lower.contains("safari") || lower.contains("edge") || lower.contains("browser")
-        || lower.contains("浏览器") || description.contains(" · macOS")
-        || description.contains(" · Windows") || description.contains(" · Linux")
-    {
-        return "globe"
+/// What a client is, drawn as a computer's row draws its laptop: a browser, a tablet, a desktop or a phone.
+func clientIcon(kind: PBClientIconKind) -> String {
+    switch kind {
+    case .tablet: "ipad"
+    case .browser: "globe"
+    case .desktop: "laptopcomputer"
+    case .phone, .unspecified, .UNRECOGNIZED: "iphone"
     }
-    return "iphone"
 }
 
 /// A client's row, the same wherever clients are listed (设置 and 设备): its
@@ -182,7 +178,7 @@ struct ClientRow: View {
             valueColor: client.pairingIncomplete ? DS.orangeInk : nil
         ) { nav.open(.client(id: client.deviceID)) }
         .lead {
-            SymbolImage(client.kind == .machine ? "laptopcomputer" : clientIcon(description: client.description_p), size: 20, color: DS.ink2)
+            SymbolImage(clientIcon(kind: client.iconKind), size: 20, color: DS.ink2)
                 .frame(width: 22, alignment: .center)
         }
         .contextMenu {

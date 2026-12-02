@@ -157,11 +157,10 @@ private final class Script<Answer: Sendable>: @unchecked Sendable {
 
 @Suite struct ClientIconTests {
     @Test func aClientIsDrawnAsWhatItIs() {
-        #expect(clientIcon(description: "Safari on iOS") == "globe")
-        #expect(clientIcon(description: "Chrome on Linux") == "globe")
-        #expect(clientIcon(description: "iOS 27.0 · iPad") == "ipad")
-        #expect(clientIcon(description: "iOS 27.0 · iPhone") == "iphone")
-        #expect(clientIcon(description: "Android 16 · Pixel 9") == "iphone")
-        #expect(clientIcon(description: "") == "iphone")
+        #expect(clientIcon(kind: .browser) == "globe")
+        #expect(clientIcon(kind: .tablet) == "ipad")
+        #expect(clientIcon(kind: .desktop) == "laptopcomputer")
+        #expect(clientIcon(kind: .phone) == "iphone")
+        #expect(clientIcon(kind: .unspecified) == "iphone")
     }
 }

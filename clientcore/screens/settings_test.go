@@ -77,6 +77,39 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 	if len(svm.RecentClients) != 1 || svm.RecentClients[0].DeviceId != "c1" {
 		t.Fatalf("expected only client c1 in RecentClients, got %+v", svm.RecentClients)
 	}
+	if svm.RecentClients[0].IconKind != corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER {
+		t.Fatalf("expected Chrome on macOS client icon kind BROWSER, got %v", svm.RecentClients[0].IconKind)
+	}
+	if dvm.UnfinishedPairings[0].IconKind != corev1.ClientIconKind_CLIENT_ICON_KIND_DESKTOP {
+		t.Fatalf("expected unfinished machine icon kind DESKTOP, got %v", dvm.UnfinishedPairings[0].IconKind)
+	}
+}
+
+func TestClassifyClientIcon(t *testing.T) {
+	cases := []struct {
+		name     string
+		kind     v1.DeviceKind
+		platform string
+		desc     string
+		want     corev1.ClientIconKind
+	}{
+		{"machine_always_desktop", v1.DeviceKind_DEVICE_KIND_MACHINE, "", "anything", corev1.ClientIconKind_CLIENT_ICON_KIND_DESKTOP},
+		{"safari_on_ios", v1.DeviceKind_DEVICE_KIND_CLIENT, "web", "Safari on iOS", corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER},
+		{"chrome_on_linux", v1.DeviceKind_DEVICE_KIND_CLIENT, "", "Chrome on Linux", corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER},
+		{"chinese_browser", v1.DeviceKind_DEVICE_KIND_CLIENT, "", "浏览器 · macOS", corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER},
+		{"web_platform_empty_desc", v1.DeviceKind_DEVICE_KIND_CLIENT, "web", "", corev1.ClientIconKind_CLIENT_ICON_KIND_BROWSER},
+		{"ipad", v1.DeviceKind_DEVICE_KIND_CLIENT, "ios", "iOS 27.0 · iPad", corev1.ClientIconKind_CLIENT_ICON_KIND_TABLET},
+		{"android_tablet", v1.DeviceKind_DEVICE_KIND_CLIENT, "android", "Android 16 · Galaxy Tablet", corev1.ClientIconKind_CLIENT_ICON_KIND_TABLET},
+		{"iphone", v1.DeviceKind_DEVICE_KIND_CLIENT, "ios", "iOS 27.0 · iPhone", corev1.ClientIconKind_CLIENT_ICON_KIND_PHONE},
+		{"pixel", v1.DeviceKind_DEVICE_KIND_CLIENT, "android", "Android 16 · Pixel 9", corev1.ClientIconKind_CLIENT_ICON_KIND_PHONE},
+		{"desktop_client", v1.DeviceKind_DEVICE_KIND_CLIENT, "macos", "MacBook Pro", corev1.ClientIconKind_CLIENT_ICON_KIND_DESKTOP},
+		{"empty_defaults_to_phone", v1.DeviceKind_DEVICE_KIND_CLIENT, "", "", corev1.ClientIconKind_CLIENT_ICON_KIND_PHONE},
+	}
+	for _, tc := range cases {
+		if got := ClassifyClientIcon(tc.kind, tc.platform, tc.desc); got != tc.want {
+			t.Errorf("%s: ClassifyClientIcon(%v, %q, %q) = %v, want %v", tc.name, tc.kind, tc.platform, tc.desc, got, tc.want)
+		}
+	}
 }
 
 func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {

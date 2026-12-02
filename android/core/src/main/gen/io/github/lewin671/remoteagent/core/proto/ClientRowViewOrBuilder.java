@@ -125,4 +125,15 @@ public interface ClientRowViewOrBuilder extends
    * @return The kind.
    */
   io.github.lewin671.remoteagent.proto.DeviceKind getKind();
+
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   * @return The enum numeric value on the wire for iconKind.
+   */
+  int getIconKindValue();
+  /**
+   * <code>.remoteagent.core.v1.ClientIconKind icon_kind = 13 [json_name = "iconKind"];</code>
+   * @return The iconKind.
+   */
+  io.github.lewin671.remoteagent.core.proto.ClientIconKind getIconKind();
 }
