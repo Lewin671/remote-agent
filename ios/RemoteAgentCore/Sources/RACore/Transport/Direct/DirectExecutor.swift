@@ -371,10 +371,8 @@ final class DirectExecutor: @unchecked Sendable {
             guard let entry = pcs[pcId], entry.confirmed, entry.use == 1 else { return nil }
             return entry.channel
         }
-        guard let ch, ch.ready else { return }
-        Task {
-            try? await ch.write(raw, handoff: {})
-        }
+        guard let ch else { return }
+        _ = ch.enqueueWrite(raw)
     }
 
     func dcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {

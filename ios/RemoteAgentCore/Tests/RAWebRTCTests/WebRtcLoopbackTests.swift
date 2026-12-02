@@ -89,7 +89,14 @@ import Testing
         await waiter.wait { !b.received.isEmpty }
         #expect(b.received == [frame])
         #expect(a.unexpected == 0 && b.unexpected == 0)
+        let liveStats = await pa.readStats()
+        #expect(!liveStats.iceState.isEmpty)
         pa.close()
         #expect(ra.state == .closed)
+        let closedStats = await pa.readStats()
+        #expect(closedStats.pairs.isEmpty && closedStats.dtlsState.isEmpty && closedStats.dcState.isEmpty)
+        await #expect(throws: (any Error).self) {
+            _ = try await pa.createOffer(iceRestart: false)
+        }
     }
 }

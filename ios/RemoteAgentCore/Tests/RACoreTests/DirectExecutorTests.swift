@@ -259,4 +259,78 @@ import Testing
         await exec.pcDescribe(.with { $0.pcID = 301; $0.offer = true })
         #expect(emitted.items.contains { if case .directPcDescription(let d)? = $0.transport.event { return d.pcID == 301 && d.ok }; return false })
     }
+
+    @Test(.timeLimit(.minutes(1))) func sendTerminalFramePreservesStrictFifoOrderUnderRapidCalls() async throws {
+        let net = FakeRtcNet()
+        let factory = FakeRtcFactory(net: net)
+        let emitted = Recorder<PBCoreEvent>()
+        let receivedSeqs = Recorder<UInt64>()
+
+        let exec = DirectExecutor(
+            emit: { ev in emitted.append(ev) },
+            onPushedEvent: { _, _, _, _, _ in },
+            onTerminalOutput: { _, _, _, hdr, _ in
+                receivedSeqs.append(hdr.seq)
+            },
+            factory: factory
+        )
+        defer { exec.close() }
+
+        // Create paired use=1 PCs: 401 sends via sendTerminalFrame, 402 receives via onTerminalOutput.
+        exec.pcCreate(.with {
+            $0.roundID = 40; $0.machineID = "m1"; $0.pcID = 401; $0.use = 1; $0.generation = 1; $0.stunServers = ["stun:127.0.0.1:3478"]
+        })
+        exec.pcCreate(.with {
+            $0.roundID = 41; $0.machineID = "m2"; $0.pcID = 402; $0.use = 1; $0.generation = 1; $0.stunServers = ["stun:127.0.0.1:3478"]
+        })
+
+        await exec.pcDescribe(.with { $0.pcID = 401; $0.offer = true })
+        let offerOpt = emitted.items.compactMap { e -> Data? in
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 401, d.ok { return d.sdp }
+            return nil
+        }.last
+        let offer = try #require(offerOpt)
+        await exec.pcSetRemote(.with { $0.pcID = 402; $0.offer = true; $0.sdp = offer })
+        await exec.pcDescribe(.with { $0.pcID = 402; $0.offer = false })
+        let answerOpt = emitted.items.compactMap { e -> Data? in
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 402, d.ok { return d.sdp }
+            return nil
+        }.last
+        let answer = try #require(answerOpt)
+        await exec.pcSetRemote(.with { $0.pcID = 401; $0.offer = false; $0.sdp = answer })
+
+        exec.pcConfirm(.with { $0.pcID = 401; $0.machineID = "m1"; $0.use = 1 })
+        exec.pcConfirm(.with { $0.pcID = 402; $0.machineID = "m2"; $0.use = 1 })
+
+        try await emitted.wait { items in
+            items.filter({ if case .directDcState(let s)? = $0.transport.event { return s.open }; return false }).count >= 2
+        }
+
+        // Stall outgoing data channel on backpressure so all rapidly enqueued frames queue before draining.
+        let senderPc = try #require(net.all.first)
+        let senderDc = try #require(senderPc.channels[0])
+        senderDc.setBufferedAmount(128 << 10)
+
+        let totalFrames = 50
+        let expected: [UInt64] = (1...UInt64(totalFrames)).map { $0 }
+        for seq in expected {
+            // Mix single-fragment and multi-fragment (> 16 KiB) payloads to exercise fragmentation ordering too.
+            let payloadSize = seq.isMultiple(of: 10) ? 20_000 : 32
+            let env = try PBEnvelope.with { env in
+                env.header = try PBHeader.with {
+                    $0.kind = .terminalOutput
+                    $0.machineID = "m2"
+                    $0.sender = "m2"
+                    $0.seq = seq
+                }.serializedData()
+                env.ciphertext = Data(repeating: UInt8(truncatingIfNeeded: seq), count: payloadSize)
+            }
+            exec.sendTerminalFrame(pcId: 401, raw: try env.serializedData())
+        }
+
+        // Release backpressure and verify every frame arrives strictly in FIFO call order.
+        senderDc.setBufferedAmount(0)
+        try await receivedSeqs.wait { $0.count == totalFrames }
+        #expect(receivedSeqs.items == expected)
+    }
 }

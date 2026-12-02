@@ -61,10 +61,15 @@ final class FakeRtcChannel: RtcDataChannel, @unchecked Sendable {
     let id: Int, listener: any RtcDataChannelListener
     private let lock = NSLock()
     private var _state = RtcChannelState.connecting
+    private var _bufferedAmount = 0
     weak var owner: FakePC?
     init(id: Int, listener: any RtcDataChannelListener) { self.id = id; self.listener = listener }
     var state: RtcChannelState { lock.withLock { _state } }
-    var bufferedAmount: Int { 0 }
+    var bufferedAmount: Int { lock.withLock { _bufferedAmount } }
+    func setBufferedAmount(_ amount: Int) {
+        lock.withLock { _bufferedAmount = amount }
+        listener.onBufferedAmountChange()
+    }
     func set(_ s: RtcChannelState) { lock.withLock { _state = s }; listener.onStateChange(); owner?.net.onEvent?() }
     func setSilent(_ s: RtcChannelState) { lock.withLock { _state = s } }
     func send(_ data: Data) -> Bool {
