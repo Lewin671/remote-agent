@@ -8,8 +8,8 @@ afterEach(() => vi.useRealTimers());
 const bytes = (text: string) => new TextEncoder().encode(text);
 const whole = (text: string) => new Response(bytes(text));
 // A part whose copy was cut short: it begins, then brings nothing more.
-const cutShort = (text: string) =>
-  new Response(new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(bytes(text)) }));
+const cutShort = (text: string, headers?: HeadersInit) =>
+  new Response(new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(bytes(text)) }), { headers });
 const instantiate = async (response: Promise<Response>) => (await response).text();
 
 it("gives a stalled part up and loads all parts again past the caches", async () => {
@@ -55,4 +55,33 @@ it("says the download stalled when it does so past the caches too", async () => 
   const failure = expect(loaded).rejects.toThrow(t("errors.core_download_stalled"));
   await vi.advanceTimersByTimeAsync(30_000);
   await failure;
+});
+
+it("detects a stall on a single-part application/wasm response and retries past the caches", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const asked: [string, RequestCache | undefined][] = [];
+  const signals: AbortSignal[] = [];
+  const wasmHeaders = { "Content-Type": "application/wasm" };
+  const fetch = async (url: string, init: RequestInit) => {
+    asked.push([url, init.cache]);
+    signals.push(init.signal!);
+    if (init.cache === "reload") return new Response(bytes(url), { headers: wasmHeaders });
+    return cutShort("half", wasmHeaders);
+  };
+  let contentType: string | null = null;
+  const loaded = loadCoreWasm({
+    urls: ["core.wasm"],
+    fetch,
+    instantiate: async (response) => {
+      const res = await response;
+      contentType = res.headers.get("content-type");
+      return res.text();
+    },
+    pastCaches: false,
+  });
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(await loaded).toBe("core.wasm");
+  expect(contentType).toBe("application/wasm");
+  expect(asked).toEqual([["core.wasm", undefined], ["core.wasm", "reload"]]);
+  expect(signals.map((s) => s.aborted)).toEqual([true, false]);
 });

@@ -117,7 +117,7 @@ export async function concatWasmResponses(
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   }
   const parts = resolved as Response[];
-  if (parts.length === 1 && parts[0].headers.get("content-type")?.includes("application/wasm")) {
+  if (!stall && parts.length === 1 && parts[0].headers.get("content-type")?.includes("application/wasm")) {
     return parts[0];
   }
   let index = 0;
@@ -128,7 +128,9 @@ export async function concatWasmResponses(
         if (!reader) {
           const body = parts[index].body;
           if (!body) {
-            const buf = new Uint8Array(await parts[index].arrayBuffer());
+            const buf = new Uint8Array(
+              await (stall ? withinTime(parts[index].arrayBuffer(), stall.ms, stall.late) : parts[index].arrayBuffer()),
+            );
             index++;
             if (buf.byteLength > 0) {
               controller.enqueue(buf);
