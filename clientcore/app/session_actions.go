@@ -43,6 +43,19 @@ func isSlotInFlight(ui *screens.SessionUIState, slotKey string) bool {
 	return rec != nil && (rec.Busy || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING)
 }
 
+func hasInFlightQuestionSlot(ui *screens.SessionUIState, sid, qID string) bool {
+	if ui == nil || sid == "" || qID == "" {
+		return false
+	}
+	prefix := "question:" + sid + ":" + qID + "#"
+	for slotKey := range ui.Commands {
+		if strings.HasPrefix(slotKey, prefix) && isSlotInFlight(ui, slotKey) {
+			return true
+		}
+	}
+	return false
+}
+
 func sameQuestionIndex(a, b *int32) bool {
 	if a == nil && b == nil {
 		return true
@@ -430,7 +443,7 @@ func (c *Core) handleSessionAnswerQuestion(ctx *sync.StepContext, store *session
 		return nil, false
 	}
 	activeIdx := ui.QuestionIndexByID[act.QuestionId]
-	multiSelect, _, isSkeleton := findPendingQuestionMeta(snap, act.QuestionId, activeIdx)
+	multiSelect, total, isSkeleton := findPendingQuestionMeta(snap, act.QuestionId, activeIdx)
 	if isSkeleton {
 		return nil, false
 	}
@@ -481,6 +494,10 @@ func (c *Core) handleSessionAnswerQuestion(ctx *sync.StepContext, store *session
 	fillObservedPreconditions(cmd, snap, ui)
 	ui.ExternalResolution = nil
 	c.submitSessionCommandDirect(ctx, store, ui, act.SessionId, machineID, slotKey, slotKindAnswerQuestion, act.QuestionId, activeIdx, "", cmd)
+	if meta, ok := store.slotMeta[slotKey]; ok {
+		meta.questionTotal = total
+		store.slotMeta[slotKey] = meta
+	}
 	if rec := ui.Commands[slotKey]; rec != nil {
 		rec.SubmittedOptionNums = append([]int32(nil), picked...)
 		if sum := questionOptionSummaryText(snap, act.QuestionId, activeIdx, picked); sum != nil {
@@ -762,6 +779,7 @@ func (c *Core) handleSessionRetryCommand(ctx *sync.StepContext, store *sessionSt
 	submittedPlan := rec.SubmittedPlanChoice
 
 	kind, qID, qIdx, outReqID := classifySessionCommand(cmd, act.SessionId)
+	prevQuestionTotal := store.slotMeta[act.SlotKey].questionTotal
 	if kind == slotKindAnswerPlan && !c.m.sync.HasFrozenAttempt(act.SlotKey) {
 		fillObservedPreconditions(cmd, snap, ui)
 		c.submitPlanPreflight(ctx, store, ui, act.SessionId, machineID, act.SlotKey, cmd)
@@ -772,6 +790,16 @@ func (c *Core) handleSessionRetryCommand(ctx *sync.StepContext, store *sessionSt
 			fillObservedPreconditions(cmd, snap, ui)
 		}
 		c.submitSessionCommandDirect(ctx, store, ui, act.SessionId, machineID, act.SlotKey, kind, qID, qIdx, outReqID, cmd)
+		if kind == slotKindAnswerQuestion {
+			_, total, _ := findPendingQuestionMeta(snap, qID, qIdx)
+			if total <= 0 {
+				total = prevQuestionTotal
+			}
+			if meta, ok := store.slotMeta[act.SlotKey]; ok {
+				meta.questionTotal = total
+				store.slotMeta[act.SlotKey] = meta
+			}
+		}
 	}
 	if nextRec := ui.Commands[act.SlotKey]; nextRec != nil {
 		nextRec.SubmittedSummary = summary
@@ -1084,6 +1112,7 @@ func (c *Core) notifyHomeAttentionSettled(
 	c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, homeFocusHoldKey(hf.Kind, hf.SessionID, hf.ItemID), homeFocusHoldMs)
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 	*effects = append(*effects, stepRes.Effects...)
+	dirty.Merge(stepRes.Dirty)
 	dirty.Add(true, false, false)
 }
 
@@ -1267,12 +1296,7 @@ func (c *Core) reconcileSessionAndHomeTransient(effects *[]*corev1.Effect, dirty
 		if len(stepRes.Effects) > 0 {
 			*effects = append(*effects, stepRes.Effects...)
 		}
-		if stepRes.Dirty.Home || stepRes.Dirty.Project || stepRes.Dirty.NewSession {
-			dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-		}
-		if stepRes.Dirty.SessionData {
-			dirty.MarkSessionData()
-		}
+		dirty.Merge(stepRes.Dirty)
 	}
 	if hasSessionTrackingToPrune(c.m.sessions) {
 		c.pruneAllSessionResolvedTracking()

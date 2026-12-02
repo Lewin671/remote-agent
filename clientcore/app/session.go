@@ -40,6 +40,7 @@ type sessionSlotMeta struct {
 	outgoingReqID string
 	questionID    string
 	questionIndex int32
+	questionTotal int32
 }
 
 type pendingPlanPreflight struct {
@@ -455,25 +456,33 @@ func (c *Core) processSessionSettled(
 				ui.LocalSucceededItems["approval:"+meta.approvalID] = true
 				delete(ui.ApprovalDenyOpen, meta.approvalID)
 			}
+			questionFinished := true
 			if meta.kind == slotKindAnswerQuestion && meta.questionID != "" {
 				qKey := meta.questionID + "#" + strconv.Itoa(int(meta.questionIndex))
 				delete(ui.QuestionDraftByKey, qKey)
 				_, total, _ := findPendingQuestionMeta(c.m.sync.SessionSnapshot(meta.sessionID), meta.questionID, meta.questionIndex)
+				if total <= 0 {
+					total = meta.questionTotal
+				}
 				if total > 0 && meta.questionIndex+1 < total {
 					ui.QuestionIndexByID[meta.questionID] = meta.questionIndex + 1
+					questionFinished = false
 				} else {
 					ui.QuestionIndexByID[meta.questionID] = meta.questionIndex
 					ui.QuestionCompleted[meta.questionID] = true
+					ui.LocalSucceededItems["question:"+meta.questionID] = true
 				}
-				ui.LocalSucceededItems["question:"+meta.questionID] = true
 			}
-			c.notifyHomeAttentionSettled(meta, true, summary, effects, dirty)
+			if questionFinished {
+				c.notifyHomeAttentionSettled(meta, true, summary, effects, dirty)
+			}
 			if meta.kind == slotKindFork && sc.Result != nil && sc.Result.GetForkSession() != nil {
 				if ns := sc.Result.GetForkSession().GetSession(); ns != nil && ns.Id != "" {
 					seedPrev, seedCtx := c.m.sync.BeginStep()
 					c.m.sync.SeedSession(seedCtx, meta.machineID, ns)
 					seedRes := c.m.sync.EndStep(seedPrev, seedCtx)
 					*effects = append(*effects, seedRes.Effects...)
+					dirty.Merge(seedRes.Dirty)
 					*effects = append(*effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
 						Navigate: &corev1.NavigateEffect{
 							Route:      corev1.NavigateRoute_NAVIGATE_ROUTE_SESSION,
@@ -718,10 +727,7 @@ func (c *Core) settlePlanPreflight(
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 
 	*effects = append(*effects, stepRes.Effects...)
-	dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-	if stepRes.Dirty.SessionData {
-		dirty.MarkSessionData()
-	}
+	dirty.Merge(stepRes.Dirty)
 	for _, nested := range stepRes.Settled {
 		c.processSessionSettled(nested, effects, dirty)
 	}
@@ -976,11 +982,25 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		return c.handleUndoCancel(ctx, store, k.SessionUndoCancel.SessionId)
 
 	case *corev1.SessionEvent_SessionSetQuestionIndex:
-		if k.SessionSetQuestionIndex == nil || k.SessionSetQuestionIndex.SessionId == "" {
+		if k.SessionSetQuestionIndex == nil || k.SessionSetQuestionIndex.SessionId == "" || k.SessionSetQuestionIndex.QuestionId == "" {
 			return nil
 		}
 		act := k.SessionSetQuestionIndex
 		ui := store.ensureUI(act.SessionId)
+		if ui.QuestionCompleted[act.QuestionId] {
+			return nil
+		}
+		if hasInFlightQuestionSlot(ui, act.SessionId, act.QuestionId) {
+			return nil
+		}
+		snap := c.m.sync.SessionSnapshot(act.SessionId)
+		_, total, _ := findPendingQuestionMeta(snap, act.QuestionId, act.QuestionIndex)
+		if total <= 0 || act.QuestionIndex < 0 || act.QuestionIndex >= total {
+			return nil
+		}
+		if ui.QuestionIndexByID[act.QuestionId] == act.QuestionIndex {
+			return nil
+		}
 		ui.QuestionIndexByID[act.QuestionId] = act.QuestionIndex
 		store.pendingDirty = true
 		return nil
@@ -1661,10 +1681,7 @@ func (c *Core) settleCancelInput(
 	pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 	*effects = append(*effects, stepRes.Effects...)
-	dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-	if stepRes.Dirty.SessionData {
-		dirty.MarkSessionData()
-	}
+	dirty.Merge(stepRes.Dirty)
 }
 
 func (c *Core) maybeStartCodexSteerGrace(ctx *sync.StepContext, ui *screens.SessionUIState, og *screens.SessionOutgoingRecord, sid string) {

@@ -893,6 +893,7 @@ func (c *Core) settleAttachmentUpload(sc sync.SettledCommand, effects *[]*corev1
 		stepRes := c.m.sync.EndStep(stepPrev, ctx)
 		*effects = append(*effects, stepRes.Effects...)
 		*effects = append(*effects, localEffects...)
+		dirty.Merge(stepRes.Dirty)
 		return true
 	}
 	it.activeReqID = ""
@@ -907,10 +908,7 @@ func (c *Core) settleAttachmentUpload(sc sync.SettledCommand, effects *[]*corev1
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 	*effects = append(*effects, stepRes.Effects...)
 	*effects = append(*effects, localEffects...)
-	dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-	if stepRes.Dirty.SessionData {
-		dirty.MarkSessionData()
-	}
+	dirty.Merge(stepRes.Dirty)
 	for _, nested := range stepRes.Settled {
 		if !c.settleAttachmentUpload(nested, effects, dirty) {
 			c.processSessionSettled(nested, effects, dirty)
@@ -1644,10 +1642,7 @@ func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.Dirty
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 	*effects = append(*effects, stepRes.Effects...)
 	*effects = append(*effects, localEffects...)
-	dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-	if stepRes.Dirty.SessionData {
-		dirty.MarkSessionData()
-	}
+	dirty.Merge(stepRes.Dirty)
 	for _, nested := range stepRes.Settled {
 		if !c.settleAttachmentUpload(nested, effects, dirty) {
 			c.processSessionSettled(nested, effects, dirty)

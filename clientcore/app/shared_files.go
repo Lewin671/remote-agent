@@ -747,10 +747,7 @@ func (c *Core) settleSharedFileChunk(
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 	*effects = append(*effects, stepRes.Effects...)
 	*effects = append(*effects, stepEffects...)
-	dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-	if stepRes.Dirty.SessionData {
-		dirty.MarkSessionData()
-	}
+	dirty.Merge(stepRes.Dirty)
 	for _, nested := range stepRes.Settled {
 		c.settleSharedFileChunk(nested, effects, dirty)
 	}
@@ -1354,10 +1351,7 @@ func (c *Core) reconcileSharedFileDownloads(effects *[]*corev1.Effect, dirty *sy
 	stepRes := c.m.sync.EndStep(stepPrev, ctx)
 	*effects = append(*effects, stepRes.Effects...)
 	*effects = append(*effects, extraEffects...)
-	dirty.Add(stepRes.Dirty.Home, stepRes.Dirty.Project, stepRes.Dirty.NewSession)
-	if stepRes.Dirty.SessionData {
-		dirty.MarkSessionData()
-	}
+	dirty.Merge(stepRes.Dirty)
 	for _, nested := range stepRes.Settled {
 		c.settleSharedFileChunk(nested, effects, dirty)
 	}

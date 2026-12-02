@@ -1820,21 +1820,32 @@ func (c *Core) processSecurityEffects(
 	_ map[uint64]security.WorkflowMeta,
 	bootErr security.BootstrapErrorMeta,
 	nowMs int64,
+	dirty *sync.DirtyFlags,
 ) []*corev1.Effect {
 	if c.m.sec == nil {
+		if secEng := c.m.sync.SecurityEngine(); secEng != nil && secEng.HasWorkflowResults() {
+			secEng.DrainWorkflowResults()
+		}
 		return effects
-	}
-	if c.m.sec.refreshDevicesRequested {
-		c.m.sec.refreshDevicesRequested = false
-		prev, stepCtx := c.m.sync.BeginStep()
-		c.m.sync.RefreshDevices(stepCtx, true)
-		stepRes := c.m.sync.EndStep(prev, stepCtx)
-		effects = append(effects, stepRes.Effects...)
 	}
 
 	out := make([]*corev1.Effect, 0, len(effects))
 	queue := effects
-	for pass := 0; pass < 8 && (len(queue) > 0 || c.m.sync.SecurityEngine().HasWorkflowResults()); pass++ {
+	for pass := 0; pass < 16 && (len(queue) > 0 || c.m.sync.SecurityEngine().HasWorkflowResults() || (c.m.sec != nil && c.m.sec.refreshDevicesRequested)); pass++ {
+		if c.m.sec != nil && c.m.sec.refreshDevicesRequested {
+			c.m.sec.refreshDevicesRequested = false
+			prev, stepCtx := c.m.sync.BeginStep()
+			c.m.sync.RefreshDevices(stepCtx, true)
+			stepRes := c.m.sync.EndStep(prev, stepCtx)
+			if dirty != nil {
+				dirty.Merge(stepRes.Dirty)
+			}
+			if len(stepRes.Effects) > 0 {
+				c.decorateEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
+				queue = append(queue, stepRes.Effects...)
+			}
+		}
+
 		var nextQueue []*corev1.Effect
 		for _, res := range c.m.sync.SecurityEngine().DrainWorkflowResults() {
 			sc := c.m.sec
@@ -1857,11 +1868,15 @@ func (c *Core) processSecurityEffects(
 			prev, stepCtx := c.m.sync.BeginStep()
 			extra := onDone(stepCtx, &res, errTxt)
 			stepRes := c.m.sync.EndStep(prev, stepCtx)
+			if dirty != nil {
+				dirty.Merge(stepRes.Dirty)
+			}
 			if len(stepRes.Effects) > 0 {
-				screens.DecorateSecurityEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
+				c.decorateEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
 				nextQueue = append(nextQueue, stepRes.Effects...)
 			}
 			if len(extra) > 0 {
+				c.decorateEffects(extra, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
 				nextQueue = append(nextQueue, extra...)
 			}
 		}
@@ -1886,6 +1901,9 @@ func (c *Core) processSecurityEffects(
 	}
 	if len(queue) > 0 {
 		out = append(out, queue...)
+	}
+	if secEng := c.m.sync.SecurityEngine(); secEng != nil && secEng.HasWorkflowResults() {
+		secEng.DrainWorkflowResults()
 	}
 
 	if sc := c.m.sec; sc != nil && c.reconcileAppRootFromSync(&out) {

@@ -11,6 +11,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/usage"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
+	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -176,61 +177,33 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		return &corev1.EffectBatch{}
 	}
 
-	consumed, syncRes := c.m.sync.HandleEvent(ev)
+	consumed, stepRes := c.m.sync.HandleEvent(ev)
 	c.m.adoptHomeScopeToken()
+
+	var tailEffects []*corev1.Effect
 	if consumed {
-		var hookEffects []*corev1.Effect
-		c.onSyncEventConsumed(ev, &hookEffects)
-		extra, extraDirty := c.processSyncStep(syncRes)
-		if extraDirty.Home || extraDirty.Project || extraDirty.NewSession {
-			syncRes.Dirty.Add(extraDirty.Home, extraDirty.Project, extraDirty.NewSession)
-		}
-		if extraDirty.SessionData {
-			syncRes.Dirty.MarkSessionData()
-		}
-		effects := append(syncRes.Effects, hookEffects...)
-		effects = append(effects, extra...)
-		nowMs := ev.GetNowMs()
-		if nowMs <= 0 {
-			nowMs = c.m.sync.NowMs()
-		}
-		screens.DecorateSecurityEffects(effects, syncRes.SecurityWorkflowMeta, syncRes.SecurityNotifyOutcomes, syncRes.SecurityBootstrapError, nowMs)
-		decorateSessionImageEffects(effects)
-		decorateTerminalStateEffects(effects)
-		effects = c.processSecurityEffects(effects, syncRes.SecurityWorkflowMeta, syncRes.SecurityBootstrapError, nowMs)
-		if r := renderEffect(syncRes.Dirty); r != nil {
-			effects = append(effects, r)
-		}
-		effects = c.appendSettingsRender(effects, syncRes.Dirty)
-		effects = c.appendUsageRender(effects, syncRes.Dirty)
-		effects = c.appendSessionRenderTarget(syncRes.Dirty, effects)
-		effects = c.appendAttachmentDraftRenderTarget(effects)
-		effects = c.m.mergeScheduleRender(effects)
-		effects = c.appendSecurityRender(effects, syncRes.Dirty)
-		return &corev1.EffectBatch{Effects: effects}
+		c.onSyncEventConsumed(ev, &tailEffects)
+	} else {
+		stepPrev, stepCtx := c.m.sync.BeginStep()
+		tailEffects = c.dispatchUI(stepCtx, ev)
+		uiRes := c.m.sync.EndStep(stepPrev, stepCtx)
+		stepRes.Merge(uiRes)
 	}
 
-	stepPrev, stepCtx := c.m.sync.BeginStep()
-	uiEffects := c.dispatchUI(stepCtx, ev)
-	stepRes := c.m.sync.EndStep(stepPrev, stepCtx)
 	extra, extraDirty := c.processSyncStep(stepRes)
-	stepRes.Dirty.Add(extraDirty.Home, extraDirty.Project, extraDirty.NewSession)
-	if extraDirty.SessionData {
-		stepRes.Dirty.MarkSessionData()
-	}
+	stepRes.Dirty.Merge(extraDirty)
 
-	effects := make([]*corev1.Effect, 0, len(stepRes.Effects)+len(uiEffects)+len(extra)+1)
+	effects := make([]*corev1.Effect, 0, len(stepRes.Effects)+len(tailEffects)+len(extra)+1)
 	effects = append(effects, stepRes.Effects...)
-	effects = append(effects, uiEffects...)
+	effects = append(effects, tailEffects...)
 	effects = append(effects, extra...)
+
 	nowMs := ev.GetNowMs()
 	if nowMs <= 0 {
 		nowMs = c.m.sync.NowMs()
 	}
-	screens.DecorateSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
-	decorateSessionImageEffects(effects)
-	decorateTerminalStateEffects(effects)
-	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs)
+	c.decorateEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
+	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &stepRes.Dirty)
 	if r := renderEffect(stepRes.Dirty); r != nil {
 		effects = append(effects, r)
 	}
@@ -241,6 +214,21 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	effects = c.m.mergeScheduleRender(effects)
 	effects = c.appendSecurityRender(effects, stepRes.Dirty)
 	return &corev1.EffectBatch{Effects: effects}
+}
+
+func (c *Core) decorateEffects(
+	effects []*corev1.Effect,
+	workflowMeta map[uint64]security.WorkflowMeta,
+	notifyOutcomes map[uint64]security.NotifyOutcome,
+	bootErr security.BootstrapErrorMeta,
+	nowMs int64,
+) {
+	if len(effects) == 0 {
+		return
+	}
+	screens.DecorateSecurityEffects(effects, workflowMeta, notifyOutcomes, bootErr, nowMs)
+	decorateSessionImageEffects(effects)
+	decorateTerminalStateEffects(effects)
 }
 
 func decorateSessionImageEffects(effects []*corev1.Effect) {
@@ -364,6 +352,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		}
 		thRes := c.m.sync.EndStep(prev, thCtx)
 		effects = append(effects, thRes.Effects...)
+		dirty.Merge(thRes.Dirty)
 	}
 	for _, eff := range res.Effects {
 		if req := eff.GetStorage().GetUsageCacheRequest(); req != nil && req.DeleteCache && req.MachineId != "" {
@@ -570,6 +559,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				}
 				saveRes := c.m.sync.EndStep(savePrev, saveCtx)
 				effects = append(effects, saveRes.Effects...)
+				dirty.Merge(saveRes.Dirty)
 				if sessionID != "" {
 					effects = append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Navigate{
 						Navigate: &corev1.NavigateEffect{
@@ -630,6 +620,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		}
 		extraRes := c.m.sync.EndStep(extraPrev, extraCtx)
 		effects = append(effects, extraRes.Effects...)
+		dirty.Merge(extraRes.Dirty)
 	}
 
 	if res.Dirty.Home || res.Dirty.SyncState {
@@ -652,6 +643,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 			}
 			extraRes := c.m.sync.EndStep(extraPrev, extraCtx)
 			effects = append(effects, extraRes.Effects...)
+			dirty.Merge(extraRes.Dirty)
 		}
 	}
 
