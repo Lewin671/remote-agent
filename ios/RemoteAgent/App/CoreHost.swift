@@ -976,7 +976,7 @@ actor CoreHost: SyncEngine {
         if targets.contains(.exitConfirm) {
             exitConfirmVM = try? client.view(PBCoreScreen.with { $0.exitConfirm = PBExitConfirmScreenRequest() }).exitConfirm
         }
-        if targets.contains(.settings) || (!hasRenderedSettings && (targets.contains(.home) || targets.contains(.connection))) {
+        if targets.contains(.settings) || targets.contains(.connection) || (!hasRenderedSettings && targets.contains(.home)) {
             settingsVM = try? client.view(PBCoreScreen.with { $0.settings = PBSettingsScreenRequest() }).settings
             if settingsVM != nil {
                 hasRenderedSettings = true

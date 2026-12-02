@@ -579,8 +579,8 @@ class Vault internal constructor(
         }
         return try {
             decryptWithKey(f, key, data)
-        } catch (e: GeneralSecurityException) {
-            if (cached == null) throw e
+        } catch (e: Exception) {
+            if (cached == null || (e !is GeneralSecurityException && e !is java.security.ProviderException)) throw e
             secretKeyCache.remove(alias)
             val reloaded = (loadSecretKey(alias) ?: return null).also {
                 secretKeyCache[alias] = it
@@ -603,8 +603,8 @@ class Vault internal constructor(
         }
         val payload = try {
             encryptWithKey(key, plain)
-        } catch (e: GeneralSecurityException) {
-            if (cached == null) throw e
+        } catch (e: Exception) {
+            if (cached == null || (e !is GeneralSecurityException && e !is java.security.ProviderException)) throw e
             secretKeyCache.remove(alias)
             val reloaded = (loadSecretKey(alias) ?: createSecretKey(alias, unlockedOnly)).also {
                 secretKeyCache[alias] = it

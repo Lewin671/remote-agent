@@ -239,6 +239,7 @@ func (s *Server) limitRPCRequestsWithWriteTimeouts(next http.Handler, readTimeou
 		// the request context so authInterceptor avoids a duplicate DB lookup
 		// when no revocation occurred and admission/decoding finished promptly.
 		tok := bearerToken(r.Header.Get("Authorization"))
+		prelimAt := time.Now()
 		prelimDev, prelimEpoch, err := s.preliminaryRPCAccount(r.Context(), tok)
 		account := ""
 		if prelimDev != nil {
@@ -273,7 +274,7 @@ func (s *Server) limitRPCRequestsWithWriteTimeouts(next http.Handler, readTimeou
 				token:     tok,
 				dev:       prelimDev,
 				authEpoch: prelimEpoch,
-				at:        time.Now(),
+				at:        prelimAt,
 			})
 		}
 		next.ServeHTTP(w, r.WithContext(reqCtx))
