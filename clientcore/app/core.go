@@ -183,6 +183,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	var tailEffects []*corev1.Effect
 	if consumed {
 		c.onSyncEventConsumed(ev, &tailEffects)
+		c.onSessionSyncEvent(ev)
 	} else {
 		stepPrev, stepCtx := c.m.sync.BeginStep()
 		tailEffects = c.dispatchUI(stepCtx, ev)
@@ -329,13 +330,6 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 
 func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.DirtyFlags) {
 	c.m.decodeScopeIfReady()
-	if c.m.sessions != nil {
-		for sid, ui := range c.m.sessions.uiBySession {
-			if c.m.sync.Buffer(sid) == nil {
-				ui.ClearTimelineCache()
-			}
-		}
-	}
 
 	var effects []*corev1.Effect
 	var dirty sync.DirtyFlags
@@ -654,6 +648,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	if res.Dirty.Home || res.Dirty.SessionData || dirty.Home || dirty.SessionData {
 		c.reconcileSessionAndHomeTransient(&effects, &dirty)
 	}
+	c.gcSessionUIs()
 
 	return effects, dirty
 }

@@ -54,7 +54,11 @@ type pendingPlanPreflight struct {
 
 type sessionStore struct {
 	uiBySession           map[string]*screens.SessionUIState
+	uiLastUsedSeq         map[string]uint64
+	nextUIUseSeq          uint64
 	opened                map[string]bool
+	watched               map[string]bool
+	evictWhenUnbuffered   map[string]bool
 	slotsByReqID          map[string]string
 	slotMeta              map[string]sessionSlotMeta
 	pendingPlanPreflights map[string]*pendingPlanPreflight
@@ -62,10 +66,15 @@ type sessionStore struct {
 	pendingDirty          bool
 }
 
+const maxIdleSessionUI = sync.HistoryIdleCount
+
 func newSessionStore() *sessionStore {
 	return &sessionStore{
 		uiBySession:           make(map[string]*screens.SessionUIState),
+		uiLastUsedSeq:         make(map[string]uint64),
 		opened:                make(map[string]bool),
+		watched:               make(map[string]bool),
+		evictWhenUnbuffered:   make(map[string]bool),
 		slotsByReqID:          make(map[string]string),
 		slotMeta:              make(map[string]sessionSlotMeta),
 		pendingPlanPreflights: make(map[string]*pendingPlanPreflight),
@@ -80,13 +89,177 @@ func (m *Model) ensureSessionStore() *sessionStore {
 	return m.sessions
 }
 
+func (s *sessionStore) touchUI(sid string) {
+	if s == nil || sid == "" {
+		return
+	}
+	s.nextUIUseSeq++
+	if s.uiLastUsedSeq == nil {
+		s.uiLastUsedSeq = make(map[string]uint64)
+	}
+	s.uiLastUsedSeq[sid] = s.nextUIUseSeq
+}
+
+func (s *sessionStore) isActive(sid string) bool {
+	return s != nil && sid != "" && (s.opened[sid] || s.watched[sid])
+}
+
+func (c *Core) hasSessionListeners() bool {
+	if c.m.sessions != nil && (len(c.m.sessions.opened) > 0 || len(c.m.sessions.watched) > 0) {
+		return true
+	}
+	return c.m.sync.HasWatchedSessions()
+}
+
 func (s *sessionStore) ensureUI(sid string) *screens.SessionUIState {
 	ui := s.uiBySession[sid]
 	if ui == nil {
 		ui = screens.NewSessionUIState()
 		s.uiBySession[sid] = ui
 	}
+	s.touchUI(sid)
 	return ui
+}
+
+func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
+	if ev == nil {
+		return
+	}
+	if sw := ev.GetSession().GetSessionWatch(); sw != nil && sw.SessionId != "" {
+		sid := sw.SessionId
+		if sw.Watched {
+			store := c.m.ensureSessionStore()
+			store.watched[sid] = true
+			delete(store.evictWhenUnbuffered, sid)
+			if store.uiBySession[sid] != nil {
+				store.touchUI(sid)
+			}
+		} else if store := c.m.sessions; store != nil {
+			delete(store.watched, sid)
+			delete(store.opened, sid)
+			if ui := store.uiBySession[sid]; ui != nil {
+				if ui.ViewerOpen {
+					ui.ViewerOpen = false
+					ui.ViewerUseSeq = false
+					ui.ViewerSeq = 0
+					ui.ViewerEventIndex = 0
+					ui.ViewerIndex = 0
+				}
+				store.evictWhenUnbuffered[sid] = true
+			}
+		}
+	}
+}
+
+func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState) bool {
+	if ui == nil {
+		return false
+	}
+	if len(ui.Commands) > 0 ||
+		len(ui.Outgoing) > 0 ||
+		len(ui.LocalContents) > 0 ||
+		len(ui.CancelIntents) > 0 ||
+		ui.Undo != nil ||
+		ui.PendingStartPrompt != nil ||
+		len(ui.ApprovalDenyOpen) > 0 ||
+		len(ui.QuestionDraftByKey) > 0 ||
+		len(ui.QuestionCompleted) > 0 ||
+		len(ui.QuestionIndexByID) > 0 ||
+		len(ui.LocalResolvedRequestID) > 0 ||
+		len(ui.LocalSucceededItems) > 0 ||
+		ui.ExternalResolution != nil ||
+		len(ui.DismissedInputIDs) > 0 ||
+		len(ui.SteerVisibleAfterMs) > 0 ||
+		len(ui.SharedFiles) > 0 ||
+		ui.ViewerOpen {
+		return true
+	}
+	if hf := c.m.state.HomeFocus; hf != nil && hf.SessionID == sid {
+		return true
+	}
+	if store := c.m.sessions; store != nil {
+		for _, meta := range store.slotMeta {
+			if meta.sessionID == sid {
+				return true
+			}
+		}
+		for _, pf := range store.pendingPlanPreflights {
+			if pf != nil && pf.sessionID == sid {
+				return true
+			}
+		}
+	}
+	if att := c.m.attachments; att != nil {
+		if d := att.drafts["session:"+sid]; d != nil && (d.text != "" || len(d.items) > 0 || d.sending || d.pendingSend != nil) {
+			return true
+		}
+		if len(att.outboxBySession[sid]) > 0 {
+			return true
+		}
+		for _, job := range att.resendJobs {
+			if job != nil && !job.aborted && job.sessionID == sid {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (c *Core) gcSessionUIs() {
+	store := c.m.sessions
+	if store == nil || len(store.uiBySession) == 0 {
+		return
+	}
+	idleCount := 0
+	for sid, ui := range store.uiBySession {
+		buf := c.m.sync.Buffer(sid)
+		if buf == nil && ui != nil {
+			ui.ClearTimelineCache()
+		}
+		if store.isActive(sid) || c.hasRetainedSessionUIState(sid, ui) {
+			continue
+		}
+		if buf == nil && store.evictWhenUnbuffered[sid] {
+			delete(store.uiBySession, sid)
+			delete(store.uiLastUsedSeq, sid)
+			delete(store.evictWhenUnbuffered, sid)
+			continue
+		}
+		idleCount++
+	}
+	if idleCount <= maxIdleSessionUI {
+		return
+	}
+	type idleCandidate struct {
+		sid string
+		seq uint64
+	}
+	idle := make([]idleCandidate, 0, idleCount)
+	for sid, ui := range store.uiBySession {
+		if store.isActive(sid) || c.hasRetainedSessionUIState(sid, ui) {
+			continue
+		}
+		idle = append(idle, idleCandidate{sid: sid, seq: store.uiLastUsedSeq[sid]})
+	}
+	slices.SortFunc(idle, func(a, b idleCandidate) int {
+		if a.seq != b.seq {
+			if a.seq < b.seq {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.sid, b.sid)
+	})
+	excess := len(idle) - maxIdleSessionUI
+	for i := 0; i < excess; i++ {
+		sid := idle[i].sid
+		if ui := store.uiBySession[sid]; ui != nil {
+			ui.ClearTimelineCache()
+		}
+		delete(store.uiBySession, sid)
+		delete(store.uiLastUsedSeq, sid)
+		delete(store.evictWhenUnbuffered, sid)
+	}
 }
 
 func (c *Core) viewSession(req *corev1.SessionScreenRequest) (*corev1.ViewModel, error) {
@@ -94,9 +267,21 @@ func (c *Core) viewSession(req *corev1.SessionScreenRequest) (*corev1.ViewModel,
 	if req != nil {
 		sid = req.SessionId
 	}
-	store := c.m.ensureSessionStore()
 	snap := c.m.sync.SessionSnapshot(sid)
-	ui := store.ensureUI(sid)
+	var ui *screens.SessionUIState
+	if store := c.m.sessions; store != nil {
+		ui = store.uiBySession[sid]
+		if ui != nil {
+			store.touchUI(sid)
+		} else if store.isActive(sid) || c.m.sync.Buffer(sid) != nil {
+			ui = store.ensureUI(sid)
+		}
+	} else if c.m.sync.Buffer(sid) != nil {
+		ui = c.m.ensureSessionStore().ensureUI(sid)
+	}
+	if ui == nil {
+		ui = screens.NewSessionUIState()
+	}
 	reconcileSessionSnapshot(snap, ui)
 	vm := screens.BuildSessionView(snap, c.m.state, req, ui)
 	return &corev1.ViewModel{
@@ -864,6 +1049,10 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		sid := k.SessionOpen.SessionId
 		store.opened[sid] = true
+		delete(store.evictWhenUnbuffered, sid)
+		if store.uiBySession[sid] != nil {
+			store.touchUI(sid)
+		}
 		var effects []*corev1.Effect
 		c.m.sync.LookupSessionIfMissing(ctx, sid)
 		if sess := c.m.sync.SessionEntry(sid); sess != nil && sess.MachineID != "" {
@@ -887,6 +1076,10 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		sid := k.SessionRetryLoad.SessionId
 		store.opened[sid] = true
+		delete(store.evictWhenUnbuffered, sid)
+		if store.uiBySession[sid] != nil {
+			store.touchUI(sid)
+		}
 		if sess := c.m.sync.SessionEntry(sid); sess == nil {
 			c.m.sync.LookupSessionIfMissing(ctx, sid)
 		} else {
@@ -1134,10 +1327,13 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 }
 
 func (c *Core) appendSessionRenderTarget(dirty sync.DirtyFlags, effects []*corev1.Effect) []*corev1.Effect {
-	store := c.m.ensureSessionStore()
-	hasSessionListeners := len(store.opened) > 0 || c.m.sync.HasWatchedSessions()
-	wantSession := store.pendingDirty || (hasSessionListeners && (dirty.Connection || dirty.SessionData || dirty.Home || dirty.Direct))
-	store.pendingDirty = false
+	store := c.m.sessions
+	hasSessionListeners := c.hasSessionListeners()
+	pendingDirty := store != nil && store.pendingDirty
+	if store != nil {
+		store.pendingDirty = false
+	}
+	wantSession := pendingDirty || (hasSessionListeners && (dirty.Connection || dirty.SessionData || dirty.Home || dirty.Direct))
 	if !wantSession {
 		return effects
 	}

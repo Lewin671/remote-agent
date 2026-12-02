@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"fmt"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -2732,5 +2733,444 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 	}
 	if !sawCancel2 {
 		t.Fatalf("expected CancelDispatchEffect for stopped ConnCheck probe %q, got %+v", dc2.RequestId, stopBatch.GetEffects())
+	}
+}
+
+func batchHasRenderTarget(batch *corev1.EffectBatch, target corev1.ScreenTarget) bool {
+	if batch == nil {
+		return false
+	}
+	for _, eff := range batch.GetEffects() {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
+			for _, sc := range r.GetScreens() {
+				if sc == target {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	fx := testrelay.New(t, nowMs)
+	c := New()
+	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
+	c.m.sync.SecurityEngine().SetAuthToken("tok-unwatch", nowMs+7*86_400_000)
+
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
+	readyBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	ops := testrelay.MustFindRefreshOps(t, readyBatch.Effects)
+	deliverAppRefresh(c, nowMs+30, ops,
+		[]*v1.Machine{
+			fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
+				Hostname: "Mac1",
+				Agents:   []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+			}),
+		},
+		[]*v1.RemoteSession{
+			fx.SessionWire("s1", fx.M1, 1, 0, 0, &v1.Session{Id: "s1", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
+			fx.SessionWire("s2", fx.M1, 1, 0, 0, &v1.Session{Id: "s2", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
+		},
+		nil,
+		nil,
+	)
+
+	// Before opening/watching any session, Home/Usage ticks must NOT emit SCREEN_TARGET_SESSION.
+	bHomeBefore := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 40,
+		MonoMs: 1_040,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetFilter{
+			HomeSetFilter: &corev1.HomeSetFilterAction{Query: "alpha"},
+		}}},
+	})
+	if batchHasRenderTarget(bHomeBefore, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("unexpected SCREEN_TARGET_SESSION before any session opened")
+	}
+
+	// Open and watch s1 and s2 (split-view / multi-tab).
+	for _, sid := range []string{"s1", "s2"} {
+		c.Dispatch(&corev1.Event{
+			NowMs:  nowMs + 50,
+			MonoMs: 1_050,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+			}}},
+		})
+		c.Dispatch(&corev1.Event{
+			NowMs:  nowMs + 55,
+			MonoMs: 1_055,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
+				SessionOpen: &corev1.SessionOpenAction{SessionId: sid},
+			}}},
+		})
+	}
+
+	// While active, Home and Usage ticks DO emit SCREEN_TARGET_SESSION.
+	bHomeOpen := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 60,
+		MonoMs: 1_060,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetFilter{
+			HomeSetFilter: &corev1.HomeSetFilterAction{Query: "beta"},
+		}}},
+	})
+	if !batchHasRenderTarget(bHomeOpen, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION while sessions are opened/watched")
+	}
+
+	rawUsage, err := proto.Marshal(&v1.UsageStatsResponse{
+		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+		GeneratedAtMs: nowMs + 65,
+	})
+	if err != nil {
+		t.Fatalf("marshal usage: %v", err)
+	}
+	bUsageOpen := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 65,
+		MonoMs: 1_065,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
+			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
+				MachineId:   fx.M1,
+				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+				RawSnapshot: rawUsage,
+			},
+		}}},
+	})
+	if !batchHasRenderTarget(bUsageOpen, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION on UsageCacheLoaded while sessions are active")
+	}
+
+	// Unwatching s1 while s2 remains open must keep SESSION renders enabled and delete only s1 from opened.
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 70,
+		MonoMs: 1_070,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: false},
+		}}},
+	})
+	if c.m.sessions.opened["s1"] || !c.m.sessions.opened["s2"] {
+		t.Fatalf("expected only s2 in opened after unwatching s1, got %+v", c.m.sessions.opened)
+	}
+	bHomeOneLeft := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 75,
+		MonoMs: 1_075,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetFilter{
+			HomeSetFilter: &corev1.HomeSetFilterAction{Query: "gamma"},
+		}}},
+	})
+	if !batchHasRenderTarget(bHomeOneLeft, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION while s2 is still watched")
+	}
+
+	// Unwatching s2 drops all session listeners.
+	bUnwatchLast := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 80,
+		MonoMs: 1_080,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s2", Watched: false},
+		}}},
+	})
+	if batchHasRenderTarget(bUnwatchLast, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("unexpected SCREEN_TARGET_SESSION when last session is unwatched")
+	}
+	if len(c.m.sessions.opened) != 0 || c.hasSessionListeners() {
+		t.Fatalf("expected no opened sessions or listeners after unwatching all, opened=%+v hasListeners=%v", c.m.sessions.opened, c.hasSessionListeners())
+	}
+
+	// Subsequent Home, Usage, and Connection ticks must NOT emit SCREEN_TARGET_SESSION or hydrate usage cache.
+	clear(c.m.usageCacheRequested)
+	bHomeAfter := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 90,
+		MonoMs: 1_090,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetFilter{
+			HomeSetFilter: &corev1.HomeSetFilterAction{Query: ""},
+		}}},
+	})
+	if batchHasRenderTarget(bHomeAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("unexpected SCREEN_TARGET_SESSION on Home tick after all sessions unwatched")
+	}
+	for _, eff := range bHomeAfter.GetEffects() {
+		if req := eff.GetStorage().GetUsageCacheRequest(); req != nil && !req.DeleteCache {
+			t.Fatalf("unexpected UsageCacheRequest hydration on Home tick after all sessions unwatched: %+v", req)
+		}
+	}
+
+	bUsageAfter := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 100,
+		MonoMs: 1_100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
+			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
+				MachineId:   fx.M1,
+				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+				RawSnapshot: rawUsage,
+			},
+		}}},
+	})
+	if batchHasRenderTarget(bUsageAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("unexpected SCREEN_TARGET_SESSION on UsageCacheLoaded after all sessions unwatched")
+	}
+
+	bConnAfter := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 110,
+		MonoMs: 1_110,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, ErrorCode: "unavailable", Error: "closed"},
+		}}},
+	})
+	if batchHasRenderTarget(bConnAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("unexpected SCREEN_TARGET_SESSION on Connection tick after all sessions unwatched")
+	}
+}
+
+func TestSessionUIGCAndPreservation(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	fx := testrelay.New(t, nowMs)
+	c := New()
+	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
+	c.m.sync.SecurityEngine().SetAuthToken("tok-gc", nowMs+7*86_400_000)
+
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
+	readyBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	ops := testrelay.MustFindRefreshOps(t, readyBatch.Effects)
+	deliverAppRefresh(c, nowMs+30, ops,
+		[]*v1.Machine{
+			fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
+				Hostname: "MacBook",
+				Agents:   []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+			}),
+		},
+		[]*v1.RemoteSession{
+			fx.SessionWire("s-idle", fx.M1, 1, 0, 0, &v1.Session{Id: "s-idle", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
+			fx.SessionWire("s-cmd", fx.M1, 1, 0, 0, &v1.Session{Id: "s-cmd", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
+			fx.SessionWire("s-draft", fx.M1, 1, 0, 0, &v1.Session{Id: "s-draft", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
+		},
+		nil,
+		nil,
+	)
+
+	var sweepTimerID uint64
+	for _, sid := range []string{"s-idle", "s-cmd", "s-draft"} {
+		wb := c.Dispatch(&corev1.Event{
+			NowMs:  nowMs + 100,
+			MonoMs: 1_100,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+			}}},
+		})
+		for _, eff := range wb.Effects {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP {
+				sweepTimerID = st.TimerId
+			}
+		}
+		c.Dispatch(&corev1.Event{
+			NowMs:  nowMs + 110,
+			MonoMs: 1_110,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+				CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
+					OpId:      watchCacheReadOpID(wb),
+					SessionId: sid,
+					RawEvents: testrelay.MustRawSlice([]*v1.StoredEvent{
+						fx.StoredEventWire(sid, 1, &v1.Event{Seq: 1, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hi"}}}),
+					}),
+				},
+			}}},
+		})
+		if _, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}}); err != nil {
+			t.Fatalf("View(%s): %v", sid, err)
+		}
+	}
+
+	// Put an in-flight command on s-cmd and an active text draft on s-draft.
+	c.Dispatch(&corev1.Event{
+		NowMs:     nowMs + 120,
+		MonoMs:    1_120,
+		RandomIds: []string{"req-cmd-1", "att-cmd-1"},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
+			SessionRename: &corev1.SessionRenameAction{
+				SessionId: "s-cmd",
+				Title:     "Renamed Session",
+			},
+		}}},
+	})
+	if c.m.sessions.uiBySession["s-cmd"].Commands["rename:s-cmd"] == nil {
+		t.Fatalf("expected in-flight rename command slot for s-cmd")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 125,
+		MonoMs: 1_125,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{
+				Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s-draft"},
+				Text:  "unsent draft text",
+			},
+		}}},
+	})
+
+	uiIdle := c.m.sessions.uiBySession["s-idle"]
+	if uiIdle == nil || !uiIdle.HasTimelineCache() {
+		t.Fatalf("expected populated timeline cache for s-idle")
+	}
+
+	// Unwatch all three and trigger history sweep past HistoryIdleMs.
+	for _, sid := range []string{"s-idle", "s-cmd", "s-draft"} {
+		c.Dispatch(&corev1.Event{
+			NowMs:  nowMs + 200,
+			MonoMs: 1_200,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: false},
+			}}},
+		})
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 200 + sync.HistoryIdleMs + 1000,
+		MonoMs: 1_200 + sync.HistoryIdleMs + 1000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: sweepTimerID,
+				Kind:    corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP,
+			},
+		}}},
+	})
+
+	if _, exists := c.m.sessions.uiBySession["s-idle"]; exists {
+		t.Fatalf("expected idle unwatched s-idle uiBySession entry to be GC'd after buffer eviction")
+	}
+	if uiIdle.HasTimelineCache() {
+		t.Fatalf("expected GC'd s-idle timeline cache to be cleared")
+	}
+	if _, exists := c.m.sessions.uiBySession["s-cmd"]; !exists {
+		t.Fatalf("expected s-cmd uiBySession entry to be preserved while command is in flight")
+	}
+	if _, exists := c.m.sessions.uiBySession["s-draft"]; !exists {
+		t.Fatalf("expected s-draft uiBySession entry to be preserved while draft has unsent text")
+	}
+
+	// Clearing the in-flight command on unwatched, unbuffered s-cmd allows its uiBySession entry to be GC'd.
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 200 + sync.HistoryIdleMs + 1500,
+		MonoMs: 1_200 + sync.HistoryIdleMs + 1500,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionAbandonCommand{
+			SessionAbandonCommand: &corev1.SessionSlotAction{
+				SessionId: "s-cmd",
+				SlotKey:   "rename:s-cmd",
+			},
+		}}},
+	})
+	if _, exists := c.m.sessions.uiBySession["s-cmd"]; exists {
+		t.Fatalf("expected s-cmd uiBySession entry to be GC'd once its in-flight command clears")
+	}
+	if _, exists := c.m.sessions.uiBySession["s-draft"]; !exists {
+		t.Fatalf("expected s-draft uiBySession entry to remain preserved while draft text exists")
+	}
+
+	// Clearing the draft text on unwatched, unbuffered s-draft allows its uiBySession entry to be GC'd too.
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 200 + sync.HistoryIdleMs + 1600,
+		MonoMs: 1_200 + sync.HistoryIdleMs + 1600,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{
+				Scope: &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s-draft"},
+				Text:  "",
+			},
+		}}},
+	})
+	if _, exists := c.m.sessions.uiBySession["s-draft"]; exists {
+		t.Fatalf("expected s-draft uiBySession entry to be GC'd once draft text is cleared")
+	}
+}
+
+func TestSessionUILRUCapPreservesRetainedState(t *testing.T) {
+	machines := []*corev1.DemoMachine{
+		testrelay.DemoMachine("m1", true, 0, &v1.MachineMeta{
+			Hostname: "DemoMac",
+			Agents:   []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+		}),
+	}
+	total := maxIdleSessionUI + 5
+	sessions := make([]*corev1.DemoSession, 0, total)
+	for i := 0; i < total; i++ {
+		sid := fmt.Sprintf("s-%02d", i)
+		sessions = append(sessions, testrelay.DemoSession(sid, "m1", 1, 0, 0, &v1.Session{
+			Id:     sid,
+			Agent:  v1.Agent_AGENT_CODEX,
+			Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+		}, nil))
+	}
+	c := bootstrapReadyApp(t, machines, sessions)
+
+	// Open, view, and unwatch all sessions; pin s-00 with an outgoing message.
+	for i := 0; i < total; i++ {
+		sid := fmt.Sprintf("s-%02d", i)
+		tMs := int64(1_791_078_060_100 + i*20)
+		c.Dispatch(&corev1.Event{
+			NowMs:  tMs,
+			MonoMs: int64(100 + i*20),
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+			}}},
+		})
+		if _, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}}); err != nil {
+			t.Fatalf("View(%s): %v", sid, err)
+		}
+		if i == 0 {
+			c.m.sessions.uiBySession[sid].Outgoing = append(c.m.sessions.uiBySession[sid].Outgoing, &screens.SessionOutgoingRecord{
+				RequestID: "out-1",
+				Text:      "still sending",
+				State:     screens.OutgoingSending,
+			})
+		}
+		c.Dispatch(&corev1.Event{
+			NowMs:  tMs + 10,
+			MonoMs: int64(110 + i*20),
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: false},
+			}}},
+		})
+	}
+
+	if _, ok := c.m.sessions.uiBySession["s-00"]; !ok {
+		t.Fatalf("expected pinned outgoing session s-00 to survive LRU eviction")
+	}
+	if got := len(c.m.sessions.uiBySession); got != maxIdleSessionUI+1 {
+		t.Fatalf("expected %d retained uiBySession entries (1 pinned + %d LRU idle), got %d", maxIdleSessionUI+1, maxIdleSessionUI, got)
+	}
+	for i := 1; i < total-maxIdleSessionUI; i++ {
+		sid := fmt.Sprintf("s-%02d", i)
+		if _, ok := c.m.sessions.uiBySession[sid]; ok {
+			t.Fatalf("expected oldest idle session %s to be evicted by LRU cap", sid)
+		}
+	}
+	for i := total - maxIdleSessionUI; i < total; i++ {
+		sid := fmt.Sprintf("s-%02d", i)
+		if _, ok := c.m.sessions.uiBySession[sid]; !ok {
+			t.Fatalf("expected recent idle session %s to remain within LRU cap", sid)
+		}
 	}
 }

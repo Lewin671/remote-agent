@@ -234,7 +234,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 			c.m.settingsDirty.MachineStatus = true
 			c.m.settingsDirty.MachineSettings = true
 		}
-		if len(c.m.ensureSessionStore().opened) > 0 {
+		if c.hasSessionListeners() {
 			c.m.ensureSessionStore().pendingDirty = true
 		}
 
@@ -429,7 +429,7 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 		c.m.settingsDirty.MachineStatus = true
 		c.m.settingsDirty.MachineSettings = true
 	}
-	if len(c.m.ensureSessionStore().opened) > 0 {
+	if c.hasSessionListeners() {
 		c.m.ensureSessionStore().pendingDirty = true
 	}
 	dirty.MarkSessionData()
