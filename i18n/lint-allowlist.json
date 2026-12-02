@@ -5088,5 +5088,10 @@
     "path": "web/src/dev/demo.ts",
     "literal": "fileId",
     "reason": "Protobuf oneof discriminator case identifier on BlobWriteStatus.committed in DemoRemote mock responder; not UI copy."
+  },
+  {
+    "path": "web/src/sw.js",
+    "literal": "not found: ",
+    "reason": "Internal service worker cache adoption exception caught by refresh(); never rendered to users."
   }
 ]

@@ -92,7 +92,7 @@ async function get(path, init, tries = TRIES) {
 async function adopt(cache, res) {
   if (!found(res, "/")) return { ok: false, changed: false };
   const html = await res.clone().text();
-  const listed = /<meta name="on-demand-files" content="([^"]*)">/.exec(html);
+  const listed = /<meta name="on-demand-files" content="([^\x22]*)">/.exec(html);
   const names = (text) => [...new Set(text.match(/\/assets\/[\w.-]+/g) || [])];
   const required = names(listed ? html.replace(listed[0], "") : html);
   const onDemand = listed ? names(listed[1]).filter((path) => !required.includes(path)) : [];

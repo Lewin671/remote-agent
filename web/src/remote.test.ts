@@ -174,7 +174,7 @@ it("gives up on a stream that never opens, and retains backoff when the network 
     expect(sockets[0].closed).toBe(false);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(sockets[0].closed).toBe(true);
-    expect(remoteConnState(r)).toBe("connecting");
+    expect(remoteConnState(r)).toBe("offline");
     // Explicit reconnect replaces the active/pending attempt with a fresh socket.
     const before = sockets.length;
     r.reconnectNow();
