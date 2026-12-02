@@ -538,7 +538,7 @@ func (p *Path) receive(m webrtc.DataChannelMessage) {
 	if !p.valid() || m.IsString || len(m.Data) > maxFrame {
 		return
 	}
-	if _, err := peerwire.NormalizeMessage(m.Data, "Fragment"); err != nil {
+	if err := peerwire.ValidateMessage(m.Data, "Fragment"); err != nil {
 		return
 	}
 	f := &pb.Fragment{}
@@ -552,6 +552,24 @@ func (p *Path) receive(m webrtc.DataChannelMessage) {
 	}
 	key := string(f.MessageId)
 	part := p.pending[key]
+	if part == nil && f.Count == 1 {
+		if len(f.Fragment) != int(f.CiphertextLength) || !p.cfg.Pool.reserve(p.cfg.Peer, 1, len(f.Fragment), 1) {
+			return
+		}
+		raw := f.Fragment
+		hash := sha256.Sum256(raw)
+		if bytes.Equal(hash[:], f.CiphertextSha256) {
+			select {
+			case p.received <- message{raw}:
+				return
+			default:
+				p.cfg.Pool.free(p.cfg.Peer, 1, len(raw), 1)
+				return
+			}
+		}
+		p.cfg.Pool.free(p.cfg.Peer, 1, len(raw), 1)
+		return
+	}
 	if part == nil {
 		part = &partial{count: f.Count, length: f.CiphertextLength, hash: f.CiphertextSha256, parts: map[uint32][]byte{}, deadline: time.Now().Add(5 * time.Second)}
 	}
@@ -580,9 +598,14 @@ func (p *Path) receive(m webrtc.DataChannelMessage) {
 		p.cfg.Pool.free(p.cfg.Peer, 1, part.held, part.frames)
 		return
 	}
-	raw := make([]byte, 0, part.held)
-	for i := uint32(0); i < part.count; i++ {
-		raw = append(raw, part.parts[i]...)
+	var raw []byte
+	if part.count == 1 {
+		raw = part.parts[0]
+	} else {
+		raw = make([]byte, 0, part.held)
+		for i := uint32(0); i < part.count; i++ {
+			raw = append(raw, part.parts[i]...)
+		}
 	}
 	hash := sha256.Sum256(raw)
 	if bytes.Equal(hash[:], part.hash) {

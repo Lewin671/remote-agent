@@ -46,6 +46,22 @@ type Field struct {
 func B(n uint64, b []byte) Field { return Field{N: n, B: b, Bytes: true} }
 func U(n, u uint64) Field        { return Field{N: n, U: u} }
 func varint(v uint64) []byte     { return appendUvarint(nil, v) }
+
+func appendPBField(out []byte, f Field) []byte {
+	wire := uint64(0)
+	if f.Bytes {
+		wire = 2
+	}
+	out = appendUvarint(out, f.N<<3|wire)
+	if f.Bytes {
+		out = appendUvarint(out, uint64(len(f.B)))
+		out = append(out, f.B...)
+	} else {
+		out = appendUvarint(out, f.U)
+	}
+	return out
+}
+
 //go:noinline
 func PB(fields ...Field) []byte {
 	for i := 1; i < len(fields); i++ {
@@ -59,17 +75,7 @@ func PB(fields ...Field) []byte {
 	}
 	var out []byte
 	for _, f := range fields {
-		wire := uint64(0)
-		if f.Bytes {
-			wire = 2
-		}
-		out = append(out, varint(f.N<<3|wire)...)
-		if f.Bytes {
-			out = append(out, varint(uint64(len(f.B)))...)
-			out = append(out, f.B...)
-		} else {
-			out = append(out, varint(f.U)...)
-		}
+		out = appendPBField(out, f)
 	}
 	return out
 }
@@ -80,8 +86,8 @@ func ServerFrameBody(raw []byte, field byte) ([]byte, error) {
 	if len(raw) < 2 || len(raw) > 65540 || raw[0] != field<<3|2 {
 		return nil, ErrPacket
 	}
-	n, k := uvarint(raw[1:])
-	if k <= 0 || !bytes.Equal(raw[1:1+k], varint(n)) || n > 65536 || n != uint64(len(raw)-1-k) {
+	n, k, ok := readCanonicalUvarint(raw[1:])
+	if !ok || n > 65536 || n != uint64(len(raw)-1-k) {
 		return nil, ErrPacket
 	}
 	return raw[1+k:], nil
@@ -96,8 +102,8 @@ func Parse(raw []byte, maxFields int) (map[uint64]Field, error) {
 	fields := map[uint64]Field{}
 	last := uint64(0)
 	read := func() (uint64, error) {
-		v, n := uvarint(raw)
-		if n <= 0 || !bytes.Equal(raw[:n], varint(v)) {
+		v, n, ok := readCanonicalUvarint(raw)
+		if !ok {
 			return 0, ErrPacket
 		}
 		raw = raw[n:]
@@ -160,11 +166,13 @@ func LP(values ...[]byte) []byte {
 	return out
 }
 func Num(n uint64) []byte { return appendBig(nil, n, 8) }
+var peerHKDFSalt = sha256.Sum256([]byte("remote-agent/peer-hkdf/v1"))
+
 func KDF(secret, info []byte) []byte {
-	salt := Hash([]byte("remote-agent/peer-hkdf/v1"))
-	m := hmac.New(sha256.New, salt)
+	m := hmac.New(sha256.New, peerHKDFSalt[:])
 	m.Write(secret)
 	prk := m.Sum(nil)
+	defer clear(prk)
 	m = hmac.New(sha256.New, prk)
 	m.Write(info)
 	m.Write([]byte{1})
@@ -276,12 +284,16 @@ func (w *Codec) Prepare(from, to Public, shared []byte, c Context, typ uint64, p
 	entropy = append([]byte(nil), entropy...)
 	frameID, nonceC, nonceB := entropy[:16], entropy[16:28], entropy[28:40]
 	ad := w.aad(from.ID, to.ID, c.Class, frameID)
-	ec, e := GCM(KDF(shared, w.wrapInfo(from.ID, to.ID)), nonceC, ad, w.encode(c), true)
+	wrapKey := KDF(shared, w.wrapInfo(from.ID, to.ID))
+	ec, e := GCM(wrapKey, nonceC, ad, w.encode(c), true)
+	clear(wrapKey)
 	if e != nil {
 		return Unsigned{}, e
 	}
 	typed := PB(B(1, PB(U(1, typ), B(2, payload))))
-	eb, e := GCM(KDF(shared, w.bodyInfo(c)), nonceB, LP(ad, Hash(ec)), typed, true)
+	bodyKey := KDF(shared, w.bodyInfo(c))
+	eb, e := GCM(bodyKey, nonceB, LP(ad, Hash(ec)), typed, true)
+	clear(bodyKey)
 	if e != nil {
 		return Unsigned{}, e
 	}
@@ -351,7 +363,9 @@ func (w *Codec) openShared(raw []byte, from, to Public, shared []byte, now uint6
 	if len(nc) != 12 || len(nb) != 12 || len(sig) != 64 || !ed25519.Verify(from.Sign, sigInput(ad, nc, ec, nb, eb), sig) {
 		return fail()
 	}
-	rawCtx, e := GCM(KDF(shared, w.wrapInfo(from.ID, to.ID)), nc, ad, ec, false)
+	wrapKey := KDF(shared, w.wrapInfo(from.ID, to.ID))
+	rawCtx, e := GCM(wrapKey, nc, ad, ec, false)
+	clear(wrapKey)
 	if e != nil {
 		return fail()
 	}
@@ -386,7 +400,9 @@ func (w *Codec) openShared(raw []byte, from, to Public, shared []byte, now uint6
 	if !boot && (!bytes.Equal(c.SenderInstance, from.Instance) || !bytes.Equal(c.ReceiverInstance, to.Instance) || !bytes.Equal(c.SenderBoot, from.Boot) || !bytes.Equal(c.ReceiverBoot, to.Boot) || c.Generation == 0 || c.Use > 2) {
 		return fail()
 	}
-	body, e := GCM(KDF(shared, w.bodyInfo(c)), nb, LP(ad, Hash(ec)), eb, false)
+	bodyKey := KDF(shared, w.bodyInfo(c))
+	body, e := GCM(bodyKey, nb, LP(ad, Hash(ec)), eb, false)
+	clear(bodyKey)
 	if e != nil {
 		return fail()
 	}

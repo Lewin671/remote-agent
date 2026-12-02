@@ -174,6 +174,11 @@ func (h Header) Scope(s State) error {
 	if err != nil {
 		return err
 	}
+	return h.ScopeWithHash(s, sh)
+}
+
+// ScopeWithHash checks ownership using a precomputed hash of s.
+func (h Header) ScopeWithHash(s State, sh Hash) error {
 	if h.Account != s.Core.Account || h.Domain != s.Core.Domain || h.State != sh || h.Epoch != s.Core.Epoch || h.ContentEpoch != s.Core.ContentEpoch {
 		return ErrStale
 	}
@@ -217,6 +222,7 @@ func DeriveKey(secret, sessionSeed []byte, h Header) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer clear(purposeKey)
 	return DeriveKeyFromPurposeKey(purposeKey, sessionSeed, h)
 }
 
@@ -255,18 +261,42 @@ type Ciphertext struct {
 
 type Wire = Ciphertext
 
-func (c Ciphertext) Commitment() (Hash, error) {
+func (c Ciphertext) checkLengths() error {
 	if len(c.Header) > MaxHeaderBytes || len(c.Nonce) != 12 || len(c.Cipher) < 16 || len(c.Cipher) > MaxCipherBytes {
-		return Hash{}, ErrInvalid
+		return ErrInvalid
+	}
+	return nil
+}
+
+func (c Ciphertext) commitmentHash() Hash {
+	h := sha256.New()
+	var lenBuf [4]byte
+	writeLP := func(b []byte) {
+		n := uint32(len(b))
+		lenBuf[0] = byte(n >> 24)
+		lenBuf[1] = byte(n >> 16)
+		lenBuf[2] = byte(n >> 8)
+		lenBuf[3] = byte(n)
+		_, _ = h.Write(lenBuf[:])
+		_, _ = h.Write(b)
+	}
+	_, _ = h.Write([]byte("ra3/ciphertext\x00"))
+	writeLP(c.Header)
+	writeLP(c.Nonce)
+	writeLP(c.Cipher)
+	var out Hash
+	h.Sum(out[:0])
+	return out
+}
+
+func (c Ciphertext) Commitment() (Hash, error) {
+	if err := c.checkLengths(); err != nil {
+		return Hash{}, err
 	}
 	if _, err := ParseHeader(c.Header); err != nil {
 		return Hash{}, err
 	}
-	e := Encoder{}
-	e.LP(c.Header)
-	e.LP(c.Nonce)
-	e.LP(c.Cipher)
-	return Digest("ra3/ciphertext\x00", e.B), nil
+	return c.commitmentHash(), nil
 }
 func originBytes(h Header, hh, commit Hash) []byte {
 	e := Encoder{B: []byte("ra3/cipher-origin\x00")}
@@ -278,6 +308,20 @@ func originBytes(h Header, hh, commit Hash) []byte {
 	e.Raw(commit[:])
 	return e.B
 }
+
+func (c Ciphertext) originVerifyInputParsed(s State, stateHash Hash, head State, live bool, now uint64, h Header) ([32]byte, []byte, Hash, error) {
+	if err := h.ScopeAtWithHash(s, stateHash, head, live, now); err != nil {
+		return [32]byte{}, nil, Hash{}, err
+	}
+	if err := c.checkLengths(); err != nil {
+		return [32]byte{}, nil, Hash{}, err
+	}
+	commit := c.commitmentHash()
+	m, _ := s.Core.Member(h.Sender)
+	hh := Hash(sha256.Sum256(c.Header))
+	return m.EdPublic, originBytes(h, hh, commit), commit, nil
+}
+
 // OriginVerifyInput checks header validity, ScopeAt(s, head, live, now), and
 // ciphertext commitment, returning the parsed header, sender Ed25519 public key,
 // and exact origin message bytes to verify without running Ed25519 in Go.
@@ -286,33 +330,52 @@ func (c Ciphertext) OriginVerifyInput(s State, head State, live bool, now uint64
 	if err != nil {
 		return h, [32]byte{}, nil, err
 	}
-	if err := h.ScopeAt(s, head, live, now); err != nil {
-		return h, [32]byte{}, nil, err
-	}
-	commit, err := c.Commitment()
+	sh, err := s.Hash()
 	if err != nil {
 		return h, [32]byte{}, nil, err
 	}
-	m, _ := s.Core.Member(h.Sender)
-	hh := Digest("", c.Header)
-	return h, m.EdPublic, originBytes(h, hh, commit), nil
+	edPub, msg, _, err := c.originVerifyInputParsed(s, sh, head, live, now, h)
+	if err != nil {
+		return h, [32]byte{}, nil, err
+	}
+	return h, edPub, msg, nil
 }
 
-func (c Ciphertext) verifyOrigin(s State, head State, live bool, now uint64) (Header, Hash, error) {
-	h, edPub, msg, err := c.OriginVerifyInput(s, head, live, now)
+func (c Ciphertext) verifyOriginParsed(s State, stateHash Hash, head State, live bool, now uint64, h Header) (Header, Hash, error) {
+	edPub, msg, commit, err := c.originVerifyInputParsed(s, stateHash, head, live, now, h)
 	if err != nil {
 		return h, Hash{}, err
 	}
-	commit, _ := c.Commitment()
 	if !ed25519.Verify(edPub[:], msg, c.Origin) {
 		return h, commit, ErrUntrusted
 	}
 	return h, commit, nil
 }
 
+func (c Ciphertext) verifyOrigin(s State, head State, live bool, now uint64) (Header, Hash, error) {
+	h, err := ParseHeader(c.Header)
+	if err != nil {
+		return h, Hash{}, err
+	}
+	sh, err := s.Hash()
+	if err != nil {
+		return h, Hash{}, err
+	}
+	return c.verifyOriginParsed(s, sh, head, live, now, h)
+}
+
 // ScopeAt is the live authority recheck for already authenticated bytes.
 func (h Header) ScopeAt(s State, head State, live bool, now uint64) error {
-	if err := h.Scope(s); err != nil {
+	sh, err := s.Hash()
+	if err != nil {
+		return err
+	}
+	return h.ScopeAtWithHash(s, sh, head, live, now)
+}
+
+// ScopeAtWithHash is ScopeAt using a precomputed hash of s.
+func (h Header) ScopeAtWithHash(s State, sh Hash, head State, live bool, now uint64) error {
+	if err := h.ScopeWithHash(s, sh); err != nil {
 		return err
 	}
 	if live {
@@ -344,6 +407,7 @@ func PrepareCiphertext(secret, sessionSeed []byte, h Header, plainLen int, rando
 	}
 	nonce = make([]byte, 12)
 	if _, err = io.ReadFull(random, nonce); err != nil {
+		clear(key)
 		return nil, nil, nil, err
 	}
 	return headerBytes, key, nonce, nil
@@ -368,6 +432,7 @@ func NewCiphertext(secret, sessionSeed []byte, h Header, plain []byte, random io
 	if err != nil {
 		return c, err
 	}
+	defer clear(key)
 	aead, err := gcm(key)
 	if err != nil {
 		return c, err
@@ -378,17 +443,47 @@ func NewCiphertext(secret, sessionSeed []byte, h Header, plain []byte, random io
 	return c, nil
 }
 
+// NewCiphertextWithPurposeKey encrypts plain under a pre-derived purpose key
+// and returns the ciphertext alongside its canonical OriginBytes to sign.
+func NewCiphertextWithPurposeKey(purposeKey, sessionSeed []byte, h Header, plain []byte, random io.Reader) (c Ciphertext, originMsg []byte, err error) {
+	if len(plain) > MaxCipherBytes-16 {
+		return c, nil, ErrInvalid
+	}
+	headerBytes, err := h.MarshalBinary()
+	if err != nil {
+		return c, nil, err
+	}
+	key, err := DeriveKeyFromPurposeKey(purposeKey, sessionSeed, h)
+	if err != nil {
+		return c, nil, err
+	}
+	defer clear(key)
+	nonce := make([]byte, 12)
+	if _, err = io.ReadFull(random, nonce); err != nil {
+		return c, nil, err
+	}
+	aead, err := gcm(key)
+	if err != nil {
+		return c, nil, err
+	}
+	c.Header = headerBytes
+	c.Nonce = nonce
+	c.Cipher = aead.Seal(nil, c.Nonce, plain, c.Header)
+	commit := c.commitmentHash()
+	return c, originBytes(h, Hash(sha256.Sum256(c.Header)), commit), nil
+}
+
 // OriginBytes is what the sender named in the header signs into Origin.
 func (c Ciphertext) OriginBytes() ([]byte, error) {
-	commit, err := c.Commitment()
-	if err != nil {
+	if err := c.checkLengths(); err != nil {
 		return nil, err
 	}
 	h, err := ParseHeader(c.Header)
 	if err != nil {
 		return nil, err
 	}
-	return originBytes(h, Digest("", c.Header), commit), nil
+	commit := c.commitmentHash()
+	return originBytes(h, Hash(sha256.Sum256(c.Header)), commit), nil
 }
 
 // DeriveCipherKey validates c's header and commitment and returns the derived
@@ -398,7 +493,7 @@ func DeriveCipherKey(secret, sessionSeed []byte, c Ciphertext) (Header, []byte, 
 	if err != nil {
 		return h, nil, err
 	}
-	if _, err := c.Commitment(); err != nil {
+	if err := c.checkLengths(); err != nil {
 		return h, nil, err
 	}
 	key, err := DeriveKey(secret, sessionSeed, h)
@@ -419,13 +514,35 @@ func OpenCipherWithPurposeKey(purposeKey, sessionSeed []byte, c Ciphertext) (Hea
 	if err != nil {
 		return h, nil, err
 	}
-	if _, err := c.Commitment(); err != nil {
+	if err := c.checkLengths(); err != nil {
 		return h, nil, err
 	}
+	return openCipherWithPurposeKeyParsed(purposeKey, sessionSeed, c, h)
+}
+
+func openCipherWithPurposeKeyParsed(purposeKey, sessionSeed []byte, c Ciphertext, h Header) (Header, []byte, error) {
 	key, err := DeriveKeyFromPurposeKey(purposeKey, sessionSeed, h)
 	if err != nil {
 		return h, nil, err
 	}
+	defer clear(key)
+	aead, err := gcm(key)
+	if err != nil {
+		return h, nil, err
+	}
+	plain, err := aead.Open(nil, c.Nonce, c.Cipher, c.Header)
+	if err != nil {
+		return h, nil, ErrUntrusted
+	}
+	return h, plain, nil
+}
+
+func openCipherParsed(secret, sessionSeed []byte, c Ciphertext, h Header) (Header, []byte, error) {
+	key, err := DeriveKey(secret, sessionSeed, h)
+	if err != nil {
+		return h, nil, err
+	}
+	defer clear(key)
 	aead, err := gcm(key)
 	if err != nil {
 		return h, nil, err
@@ -442,6 +559,7 @@ func openCipher(secret, sessionSeed []byte, c Ciphertext) (Header, []byte, error
 	if err != nil {
 		return h, nil, err
 	}
+	defer clear(key)
 	aead, err := gcm(key)
 	if err != nil {
 		return h, nil, err
@@ -466,14 +584,27 @@ func (c Ciphertext) VerifyOrigin(s State, head State, live bool, now uint64) (He
 // unknown fields, or not match the header's routing, so the caller must check
 // the body with ValidateBody or ValidateAndDecodeBody before using it.
 func (c Ciphertext) Open(secret, sessionSeed []byte, s State, head State, live bool, now uint64) (Header, []byte, error) {
-	h, err := c.VerifyOrigin(s, head, live, now)
+	h, _, err := c.verifyOrigin(s, head, live, now)
 	if err != nil {
 		return h, nil, err
 	}
-	return openCipher(secret, sessionSeed, c)
+	return openCipherParsed(secret, sessionSeed, c, h)
 }
+
+// OpenParsedWithPurposeKey verifies origin and opens the AEAD using an already
+// parsed header, precomputed state hash, and pre-derived purpose key.
+func (c Ciphertext) OpenParsedWithPurposeKey(purposeKey, sessionSeed []byte, h Header, s State, stateHash Hash, head State, live bool, now uint64) (Header, []byte, error) {
+	if _, _, err := c.verifyOriginParsed(s, stateHash, head, live, now, h); err != nil {
+		return h, nil, err
+	}
+	return openCipherWithPurposeKeyParsed(purposeKey, sessionSeed, c, h)
+}
+
 func (c Ciphertext) MarshalBinary() ([]byte, error) {
-	if _, err := c.Commitment(); err != nil || len(c.Origin) != 64 {
+	if err := c.checkLengths(); err != nil || len(c.Origin) != 64 {
+		return nil, ErrInvalid
+	}
+	if _, err := ParseHeader(c.Header); err != nil {
 		return nil, ErrInvalid
 	}
 	e := Encoder{}
@@ -495,8 +626,13 @@ func ParseWire(b []byte) (w Wire, err error) {
 	if d.done() != nil {
 		return w, ErrInvalid
 	}
-	_, err = w.MarshalBinary()
-	return w, err
+	if err := w.checkLengths(); err != nil || len(w.Origin) != 64 {
+		return w, ErrInvalid
+	}
+	if _, err := ParseHeader(w.Header); err != nil {
+		return w, ErrInvalid
+	}
+	return w, nil
 }
 func DerivePurposeKeyRaw(secret []byte, account string, domain Hash, contentEpoch uint64, purpose Purpose) ([]byte, error) {
 	if len(secret) != 32 || !deviceID(account) || domain == (Hash{}) || contentEpoch == 0 || purpose.Kind() == 0 {

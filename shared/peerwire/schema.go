@@ -1,7 +1,6 @@
 package peerwire
 
 import (
-	"bytes"
 	"strconv"
 	"strings"
 )
@@ -51,32 +50,17 @@ func NormalizeMessage(raw []byte, name string) ([]byte, error) {
 	return normalizeMessage(raw, name, "", 0, false)
 }
 func normalizeMessage(raw []byte, name, parent string, depth int, shape bool) ([]byte, error) {
-	rules, ok := schemaRules[name]
-	limit := 65536
-	if name == "LogicalFrame" {
-		limit = 1 << 20
-	}
-	if name == "Candidate" {
-		limit = 1024
-	}
-	if !ok || depth > 8 || len(raw) > limit {
+	cs, ok := compiledSchemas[name]
+	if !ok || depth > 8 || len(raw) > cs.limit {
 		return nil, ErrPacket
 	}
-	spec := map[uint64]schemaRule{}
 	values := map[uint64][]Field{}
-	var maxKnownTag uint64
-	for _, r := range rules {
-		spec[r.N] = r
-		if r.N > maxKnownTag {
-			maxKnownTag = r.N
-		}
-	}
 	allowUnknown := parent == "CapabilitySnapshot" && name == "MachineCapabilities"
 	unknownCount := 0
 	last := uint64(0)
 	read := func() (uint64, error) {
-		v, n := uvarint(raw)
-		if n <= 0 || !bytes.Equal(raw[:n], varint(v)) {
+		v, n, ok := readCanonicalUvarint(raw)
+		if !ok {
 			return 0, ErrPacket
 		}
 		raw = raw[n:]
@@ -88,9 +72,9 @@ func normalizeMessage(raw []byte, name, parent string, depth int, shape bool) ([
 			return nil, e
 		}
 		n, wire := tag>>3, tag&7
-		r, found := spec[n]
+		found := n <= cs.maxKnownTag && cs.byTag[n].present
 		if !found {
-			if !allowUnknown || n <= maxKnownTag || n > 1<<29-1 || (n >= 19000 && n <= 19999) || n < last || unknownCount >= 128 {
+			if !allowUnknown || n <= cs.maxKnownTag || n > 1<<29-1 || (n >= 19000 && n <= 19999) || n < last || unknownCount >= 128 {
 				return nil, ErrPacket
 			}
 			unknownCount++
@@ -121,14 +105,14 @@ func normalizeMessage(raw []byte, name, parent string, depth int, shape bool) ([
 			}
 			continue
 		}
-		if n < last || (!r.Repeated && len(values[n]) != 0) {
+		r := cs.byTag[n]
+		if n < last || (!r.repeated && len(values[n]) != 0) {
 			return nil, ErrPacket
 		}
 		last = n
-		numeric := r.Kind != "b" && !strings.HasPrefix(r.Kind, "m")
-		if numeric && wire == 0 {
+		if r.numeric && wire == 0 {
 			v, e := read()
-			if e != nil || v > scalarLimit(r.Kind) {
+			if e != nil || v > r.scalarLimit {
 				return nil, ErrPacket
 			}
 			values[n] = append(values[n], U(n, v))
@@ -139,25 +123,24 @@ func normalizeMessage(raw []byte, name, parent string, depth int, shape bool) ([
 			}
 			body := raw[:size]
 			raw = raw[size:]
-			if numeric {
-				if !r.Repeated {
+			if r.numeric {
+				if !r.repeated {
 					return nil, ErrPacket
 				}
 				for len(body) > 0 {
-					if len(values[n]) >= schemaLimit(name, n) {
+					if len(values[n]) >= r.itemLimit {
 						return nil, ErrPacket
 					}
-					v, k := uvarint(body)
-					if k <= 0 || !bytes.Equal(body[:k], varint(v)) || v > scalarLimit(r.Kind) {
+					v, k, ok := readCanonicalUvarint(body)
+					if !ok || v > r.scalarLimit {
 						return nil, ErrPacket
 					}
 					body = body[k:]
 					values[n] = append(values[n], U(n, v))
 				}
-			}
-			if !numeric {
-				if strings.HasPrefix(r.Kind, "m") {
-					if _, e := normalizeMessage(body, r.Kind[1:], name, depth+1, shape); e != nil {
+			} else {
+				if r.isMsg {
+					if _, e := normalizeMessage(body, r.subSchema, name, depth+1, shape); e != nil {
 						return nil, e
 					}
 				}
@@ -166,7 +149,7 @@ func normalizeMessage(raw []byte, name, parent string, depth int, shape bool) ([
 		} else {
 			return nil, ErrPacket
 		}
-		if len(values[n]) > schemaLimit(name, n) {
+		if len(values[n]) > r.itemLimit {
 			return nil, ErrPacket
 		}
 	}
@@ -174,28 +157,26 @@ func normalizeMessage(raw []byte, name, parent string, depth int, shape bool) ([
 		return nil, ErrPacket
 	}
 	var out []byte
-	for _, r := range rules {
-		list := values[r.N]
-		if len(list) == 0 && !r.Repeated && !strings.HasPrefix(r.Kind, "m") {
-			if r.Kind == "b" {
-				list = []Field{B(r.N, nil)}
+	for _, r := range cs.rules {
+		list := values[r.n]
+		if len(list) == 0 && !r.repeated && !r.isMsg {
+			if r.kind == "b" {
+				list = []Field{B(r.n, nil)}
 			} else {
-				list = []Field{U(r.N, 0)}
+				list = []Field{U(r.n, 0)}
 			}
 		}
 		for _, f := range list {
-			if shape {
-				if b, ok := schemaBounds[name][r.N]; ok {
-					v := f.U
-					if f.Bytes {
-						v = uint64(len(f.B))
-					}
-					if v < b[0] || v > b[1] {
-						return nil, ErrPacket
-					}
+			if shape && r.hasBounds {
+				v := f.U
+				if f.Bytes {
+					v = uint64(len(f.B))
+				}
+				if v < r.bounds[0] || v > r.bounds[1] {
+					return nil, ErrPacket
 				}
 			}
-			out = append(out, PB(f)...)
+			out = appendPBField(out, f)
 		}
 	}
 	return out, nil
