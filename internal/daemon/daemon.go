@@ -144,11 +144,14 @@ type Daemon struct {
 	inputBytes  int64 // queued + held text and in-progress reservations
 	inputQueues map[string]int64
 
-	scheduleVisible   []byte
-	scheduleRevision  uint64
-	schedulePublished uint64
-	schedulePublishAt time.Time
-	scheduleMu        sync.Mutex
+	scheduleVisible             []byte
+	scheduleRevision            uint64
+	schedulePublished           uint64
+	schedulePublishAt           time.Time
+	scheduleCursorDirty         bool
+	scheduleCursorDirtySince    time.Time
+	scheduleCursorFlushInterval time.Duration
+	scheduleMu                  sync.Mutex
 	tasks             map[string]*schedule.Task
 	// lateRuns names, by task ID, the execution that ended uncertain
 	// because its message was reported UNCONFIRMED and that a late record

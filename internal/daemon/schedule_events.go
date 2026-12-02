@@ -298,9 +298,9 @@ func scheduledNotificationTitle(run *schedule.Run) string {
 	return string([]rune(title)[:min(60, utf8.RuneCountInString(title))])
 }
 
-func recordRunNotification(run *schedule.Run, e *pb.Event) {
+func recordRunNotification(run *schedule.Run, e *pb.Event) bool {
 	if e.Seq <= run.NotificationSeq {
-		return
+		return false
 	}
 	n := e.GetScheduledNotification()
 	run.Notified, run.NotificationText = true, n.Text
@@ -314,6 +314,7 @@ func recordRunNotification(run *schedule.Run, e *pb.Event) {
 		source = "agent_and_daemon"
 	}
 	run.NotificationSource = source
+	return true
 }
 
 func scheduleNotificationSession(t *schedule.Task) string {

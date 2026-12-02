@@ -55,6 +55,8 @@ func (d *Daemon) loadSchedules() error {
 	}
 	d.scheduleRevision = state.Revision
 	d.scheduleVisible = visibleSchedules(state.Tasks)
+	d.scheduleCursorDirty = false
+	d.scheduleCursorDirtySince = time.Time{}
 	for id, t := range state.Tasks {
 		d.tasks[id] = t
 		if t.Active != nil && t.Active.Status == "dispatching" {
@@ -69,11 +71,28 @@ func (d *Daemon) loadSchedules() error {
 	}
 	return d.saveSchedulesLocked()
 }
+
+const defaultScheduleCursorFlushInterval = 20 * time.Second
+
+func (d *Daemon) scheduleCursorFlushIntervalOrDefault() time.Duration {
+	if d.scheduleCursorFlushInterval > 0 {
+		return d.scheduleCursorFlushInterval
+	}
+	return defaultScheduleCursorFlushInterval
+}
+
 func (d *Daemon) saveSchedulesLocked() error {
-	visible := visibleSchedules(d.tasks)
+	return d.saveSchedulesWithVisibilityLocked(true)
+}
+
+func (d *Daemon) saveSchedulesWithVisibilityLocked(recomputeVisible bool) error {
+	visible := d.scheduleVisible
 	revision := d.scheduleRevision
-	if !bytes.Equal(visible, d.scheduleVisible) {
-		revision++
+	if recomputeVisible {
+		visible = visibleSchedules(d.tasks)
+		if !bytes.Equal(visible, d.scheduleVisible) {
+			revision++
+		}
 	}
 	b, err := json.Marshal(struct {
 		Version  int                       `json:"version"`
@@ -86,8 +105,25 @@ func (d *Daemon) saveSchedulesLocked() error {
 	err = d.writeStateFile(filepath.Join(d.dir, "schedules.json"), b)
 	if err == nil || fileReplaced(err) {
 		d.scheduleRevision, d.scheduleVisible = revision, visible
+		d.scheduleCursorDirty = false
+		d.scheduleCursorDirtySince = time.Time{}
 	}
 	return err
+}
+
+func logSaveSchedulesError(err error) {
+	slog.Error("save scheduled tasks", "err", errClass(err))
+}
+
+func (d *Daemon) flushDirtyScheduleCursors() {
+	d.scheduleMu.Lock()
+	defer d.scheduleMu.Unlock()
+	if !d.scheduleCursorDirty {
+		return
+	}
+	if err := d.saveSchedulesWithVisibilityLocked(false); err != nil {
+		logSaveSchedulesError(err)
+	}
 }
 
 const (
@@ -853,7 +889,10 @@ func (d *Daemon) scheduleLoop(ctx context.Context) {
 	cleaning := map[string]bool{}
 	var cleaningMu sync.Mutex
 	var dispatches sync.WaitGroup
-	defer dispatches.Wait()
+	defer func() {
+		dispatches.Wait()
+		d.flushDirtyScheduleCursors()
+	}()
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -889,6 +928,25 @@ func (d *Daemon) prepareScheduledDispatches(now time.Time) []*schedule.Task {
 	return d.prepareScheduledDispatchesContext(context.Background(), now)
 }
 
+func (d *Daemon) taskNeedsTickWorkLocked(t *schedule.Task, now time.Time) bool {
+	if hasPendingScheduledFollowups(t) || hasPendingFinishNotifications(t) || t.Status == "waiting_turn" {
+		return true
+	}
+	if t.Active != nil {
+		return t.Active.Status != "uncertain" && t.Active.Status != "dispatching"
+	}
+	if t.ManualRequest != nil || d.lateRuns[t.ID] != "" {
+		return true
+	}
+	if t.Terminal() {
+		return false
+	}
+	if until := t.Spec.Trigger.Until; until != nil && (now.After(*until) || (t.NextRunAt != nil && t.NextRunAt.After(*until))) {
+		return true
+	}
+	return t.Status == "scheduled" && t.NextRunAt != nil && !now.Before(*t.NextRunAt)
+}
+
 func (d *Daemon) prepareScheduledDispatchesContext(ctx context.Context, now time.Time) []*schedule.Task {
 	d.refreshDueScheduleObservations(ctx, now)
 	if ctx.Err() != nil {
@@ -898,75 +956,127 @@ func (d *Daemon) prepareScheduledDispatchesContext(ctx context.Context, now time
 	if ctx.Err() != nil {
 		return nil
 	}
+	type pendingTaskSave struct {
+		id       string
+		prev     *schedule.Task
+		late     string
+		hadLate  bool
+		dispatch bool
+	}
 	var dispatches []*schedule.Task
+	var pending []pendingTaskSave
+	visibleChanged := false
+	anyCursorChanged := false
+
 	d.scheduleMu.Lock()
 	defer d.scheduleMu.Unlock()
 	for _, t := range d.tasks {
-		if t.Terminal() && t.Active == nil && t.ManualRequest == nil && d.lateRuns[t.ID] == "" && !hasPendingScheduledFollowups(t) && !hasPendingFinishNotifications(t) {
+		if !d.taskNeedsTickWorkLocked(t, now) {
 			continue
 		}
-		prev := schedule.Clone(t)
-		changed, dispatch := false, false
+		var prev *schedule.Task
+		ensurePrev := func() {
+			if prev == nil {
+				prev = schedule.Clone(t)
+			}
+		}
+		semantic, cursor, dispatch := false, false, false
 		late, hadLate := d.lateRuns[t.ID]
-		changed = d.watchScheduledFollowups(t)
+
+		s1, c1 := d.watchScheduledFollowupsDetailed(t, ensurePrev)
+		semantic = semantic || s1
+		cursor = cursor || c1
+
 		if t.Active != nil {
-			changed = d.watchScheduledRun(t, now) || changed
+			s2, c2 := d.watchScheduledRunDetailed(t, now, ensurePrev)
+			semantic = semantic || s2
+			cursor = cursor || c2
 		} else {
-			changed = d.reconfirmScheduledRun(t, now) || changed
+			s2, c2 := d.reconfirmScheduledRunDetailed(t, now, ensurePrev)
+			semantic = semantic || s2
+			cursor = cursor || c2
 		}
 		for i := range t.Runs {
-			changed = d.finishScheduledNotification(t.ID, &t.Runs[i]) || changed
+			if pendingFinishNotification(&t.Runs[i]) {
+				ensurePrev()
+				if d.finishScheduledNotification(t.ID, &t.Runs[i]) {
+					semantic = true
+				}
+			}
 		}
 		if t.Status == "waiting_turn" {
 			s, err := d.exact(t.AnchorSession)
 			if err != nil {
+				ensurePrev()
 				t.Status = "failed"
 				t.Reason = "source_session_missing"
-				changed = true
+				semantic = true
 			} else {
-				err := scanEventsSince(s.log, t.AnchorSeq, func(e *pb.Event) bool {
-					t.AnchorSeq = e.Seq
-					changed = true
-					if end := e.GetTurnEnded(); end != nil && (t.AnchorTurn == "" || e.TurnId == "" || e.TurnId == t.AnchorTurn) {
-						if end.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
-							t.Status = "paused"
-							t.Reason = "source_turn_interrupted"
-						} else {
-							at := now
-							if e.Time != nil {
-								at = e.Time.AsTime()
+				startAnchor := t.AnchorSeq
+				if s.log.LastSeq() > startAnchor {
+					err := scanEventsSince(s.log, startAnchor, func(e *pb.Event) bool {
+						if end := e.GetTurnEnded(); end != nil && (t.AnchorTurn == "" || e.TurnId == "" || e.TurnId == t.AnchorTurn) {
+							saved := t.AnchorSeq
+							t.AnchorSeq = startAnchor
+							ensurePrev()
+							t.AnchorSeq = saved
+							t.AnchorSeq = e.Seq
+							semantic = true
+							if end.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
+								t.Status = "paused"
+								t.Reason = "source_turn_interrupted"
+							} else {
+								at := now
+								if e.Time != nil {
+									at = e.Time.AsTime()
+								}
+								at = at.Add(time.Duration(t.Spec.Trigger.DelaySeconds) * time.Second)
+								t.NextRunAt = &at
+								t.Status = "scheduled"
 							}
-							at = at.Add(time.Duration(t.Spec.Trigger.DelaySeconds) * time.Second)
-							t.NextRunAt = &at
-							t.Status = "scheduled"
+							return false
 						}
-						return false
+						t.AnchorSeq = e.Seq
+						cursor = true
+						return true
+					})
+					if err != nil {
+						slog.Warn("scan scheduled source events", "session", t.AnchorSession, "err", errClass(err))
 					}
-					return true
-				})
-				if err != nil {
-					slog.Warn("scan scheduled source events", "session", t.AnchorSession, "err", errClass(err))
 				}
 				s.mu.Lock()
 				exited := s.meta.Exited
 				s.mu.Unlock()
 				if exited && t.Status == "waiting_turn" {
+					saved := t.AnchorSeq
+					t.AnchorSeq = startAnchor
+					ensurePrev()
+					t.AnchorSeq = saved
 					t.Status = "paused"
 					t.Reason = "source_exited_before_turn_end"
-					changed = true
+					semantic = true
 				}
 			}
 		}
-		if t.Active == nil && d.expireSchedule(t, now) {
-			changed = true
+		if t.Active == nil && !t.Terminal() {
+			if until := t.Spec.Trigger.Until; until != nil && (now.After(*until) || t.NextRunAt != nil && t.NextRunAt.After(*until)) {
+				ensurePrev()
+				if d.expireSchedule(t, now) {
+					semantic = true
+				}
+			}
 		}
 		if t.Active == nil && t.ManualRequest != nil {
-			var manualChanged bool
-			dispatch, manualChanged = d.prepareManualDispatch(t, now)
-			changed = changed || manualChanged
+			if d.lateRuns[t.ID] == "" && t.Status != "uncertain" {
+				ensurePrev()
+				var manualChanged bool
+				dispatch, manualChanged = d.prepareManualDispatch(t, now)
+				semantic = semantic || manualChanged
+			}
 		}
 		if t.Status == "scheduled" && t.Active == nil && t.NextRunAt != nil && !now.Before(*t.NextRunAt) {
-			changed = true
+			ensurePrev()
+			semantic = true
 			late := t.Spec.LateSeconds
 			if late == 0 {
 				late = 86400
@@ -1016,27 +1126,65 @@ func (d *Daemon) prepareScheduledDispatchesContext(ctx context.Context, now time
 				}
 			}
 		}
-		if changed {
-			if !bytes.Equal(visibleTask(prev), visibleTask(t)) {
+		if semantic {
+			if prev == nil || !bytes.Equal(visibleTask(prev), visibleTask(t)) {
 				touchTask(t, now)
+				visibleChanged = true
 			}
-			if err := d.saveSchedulesLocked(); err != nil {
-				if !fileReplaced(err) {
-					d.tasks[t.ID] = prev
-					if hadLate {
-						d.lateRuns[t.ID] = late
+			pending = append(pending, pendingTaskSave{
+				id:       t.ID,
+				prev:     prev,
+				late:     late,
+				hadLate:  hadLate,
+				dispatch: dispatch,
+			})
+		} else if cursor {
+			anyCursorChanged = true
+		}
+	}
+
+	if len(pending) > 0 {
+		if err := d.saveSchedulesWithVisibilityLocked(visibleChanged); err != nil {
+			if !fileReplaced(err) {
+				for _, p := range pending {
+					if p.prev != nil {
+						d.tasks[p.id] = p.prev
 					}
-				} else {
-					if t.Active != nil {
-						d.uncertainDispatchLocked(t, "could_not_persist_dispatch_result")
+					if p.hadLate {
+						d.lateRuns[p.id] = p.late
+					} else {
+						delete(d.lateRuns, p.id)
 					}
 				}
-				slog.Error("save scheduled tasks", "task", t.ID, "err", errClass(err))
-				continue
+			} else {
+				for _, p := range pending {
+					if cur := d.tasks[p.id]; cur != nil && cur.Active != nil {
+						d.uncertainDispatchLocked(cur, "could_not_persist_dispatch_result")
+					}
+				}
 			}
-			if dispatch {
-				dispatches = append(dispatches, schedule.Clone(t))
+			if anyCursorChanged && !d.scheduleCursorDirty {
+				d.scheduleCursorDirty = true
+				d.scheduleCursorDirtySince = now
 			}
+			logSaveSchedulesError(err)
+			return nil
+		}
+		for _, p := range pending {
+			if p.dispatch {
+				dispatches = append(dispatches, schedule.Clone(d.tasks[p.id]))
+			}
+		}
+		return dispatches
+	}
+
+	if anyCursorChanged && !d.scheduleCursorDirty {
+		d.scheduleCursorDirty = true
+		d.scheduleCursorDirtySince = now
+	}
+	if d.scheduleCursorDirty && !now.Before(d.scheduleCursorDirtySince.Add(d.scheduleCursorFlushIntervalOrDefault())) {
+		if err := d.saveSchedulesWithVisibilityLocked(false); err != nil {
+			logSaveSchedulesError(err)
 		}
 	}
 	return dispatches
@@ -1275,15 +1423,33 @@ func (d *Daemon) finishScheduledDispatch(ctx context.Context, snapshot *schedule
 
 const scheduledBackgroundTimeoutReason = "background_timeout"
 
-func (d *Daemon) watchScheduledRun(t *schedule.Task, now time.Time) (changed bool) {
+func (d *Daemon) watchScheduledRun(t *schedule.Task, now time.Time) bool {
+	semantic, cursor := d.watchScheduledRunDetailed(t, now, nil)
+	return semantic || cursor
+}
+
+func (d *Daemon) watchScheduledRunDetailed(t *schedule.Task, now time.Time, beforeSemantic func()) (semantic, cursor bool) {
 	run := t.Active
 	if run.Status == "uncertain" || run.Status == "dispatching" {
-		return false
+		return false, false
+	}
+	startAfter := run.AfterSeq
+	captureSemantic := func() {
+		if !semantic {
+			if beforeSemantic != nil {
+				saved := run.AfterSeq
+				run.AfterSeq = startAfter
+				beforeSemantic()
+				run.AfterSeq = saved
+			}
+			semantic = true
+		}
 	}
 	s, err := d.exact(run.SessionID)
 	if err != nil {
+		captureSemantic()
 		d.endScheduledRun(t, now, "failed", "execution_session_missing")
-		return true
+		return true, false
 	}
 	var priorEnd struct {
 		turnID  string
@@ -1291,124 +1457,146 @@ func (d *Daemon) watchScheduledRun(t *schedule.Task, now time.Time) (changed boo
 		reason  string
 		endedAt *time.Time
 	}
-	err = scanEventsSince(s.log, run.AfterSeq, func(e *pb.Event) bool {
-		run.AfterSeq = e.Seq
-		changed = true
-		if in := e.GetInputState(); in != nil && in.RequestId == run.RequestID {
-			run.InputPaused = in.Paused
-			switch in.Status {
-			case pb.InputStatus_INPUT_STATUS_SUBMITTED:
-				if run.Status == "queued" {
-					run.Status = "submitted"
+	if s.log.LastSeq() > startAfter {
+		err = scanEventsSince(s.log, startAfter, func(e *pb.Event) bool {
+			run.AfterSeq = e.Seq
+			cursor = true
+			if in := e.GetInputState(); in != nil && in.RequestId == run.RequestID {
+				if run.InputPaused != in.Paused {
+					captureSemantic()
+					run.InputPaused = in.Paused
 				}
-			case pb.InputStatus_INPUT_STATUS_UNCONFIRMED:
-				if d.lateRuns == nil {
-					d.lateRuns = map[string]string{}
-				}
-				if !run.Manual {
-					d.lateRuns[t.ID] = run.ID
-				}
-				d.endScheduledRun(t, now, "uncertain", unconfirmedRun)
-				return false
-			case pb.InputStatus_INPUT_STATUS_CANCELED:
-				d.endScheduledRun(t, now, "cancelled", "message_cancelled")
-				return false
-			case pb.InputStatus_INPUT_STATUS_FAILED, pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL:
-				d.endScheduledRun(t, now, "failed", "message_delivery_failed")
-				return false
-			}
-		}
-		if msg := e.GetUserMessage(); msg != nil && msg.RequestId == run.RequestID {
-			run.MessageSeen = true
-			run.TurnID = e.TurnId
-			run.Status = "running"
-		} else if run.MessageSeen {
-			human := humanOrigin(e.Origin) && (e.GetUserMessage() != nil || e.GetSessionState() != nil && e.GetSessionState().Detail == "resumed")
-			otherScheduled := e.GetUserMessage() != nil && e.Origin.GetScheduledRunId() != "" && e.Origin.GetScheduledRunId() != run.ID
-			if human || otherScheduled {
-				run.FollowupsClosed = true
-				if run.PendingStatus != "" {
-					endedAt := now
-					if run.PendingEndedAt != nil {
-						endedAt = *run.PendingEndedAt
+				switch in.Status {
+				case pb.InputStatus_INPUT_STATUS_SUBMITTED:
+					if run.Status == "queued" {
+						captureSemantic()
+						run.Status = "submitted"
 					}
-					d.endScheduledRun(t, endedAt, run.PendingStatus, run.PendingReason)
+				case pb.InputStatus_INPUT_STATUS_UNCONFIRMED:
+					captureSemantic()
+					if d.lateRuns == nil {
+						d.lateRuns = map[string]string{}
+					}
+					if !run.Manual {
+						d.lateRuns[t.ID] = run.ID
+					}
+					d.endScheduledRun(t, now, "uncertain", unconfirmedRun)
+					return false
+				case pb.InputStatus_INPUT_STATUS_CANCELED:
+					captureSemantic()
+					d.endScheduledRun(t, now, "cancelled", "message_cancelled")
+					return false
+				case pb.InputStatus_INPUT_STATUS_FAILED, pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL:
+					captureSemantic()
+					d.endScheduledRun(t, now, "failed", "message_delivery_failed")
 					return false
 				}
-				if priorEnd.status != "" && (e.TurnId == "" || priorEnd.turnID == "" || e.TurnId == priorEnd.turnID) {
-					endedAt := now
-					if priorEnd.endedAt != nil {
-						endedAt = *priorEnd.endedAt
-					}
-					d.endScheduledRun(t, endedAt, priorEnd.status, priorEnd.reason)
-					return false
-				}
-				run.HumanTakenOver = true
 			}
-		}
-		if e.GetTurnStarted() != nil && run.MessageSeen && !run.HumanTakenOver {
-			if run.PendingStatus != "" {
-				priorEnd.turnID = e.TurnId
-				priorEnd.status = run.PendingStatus
-				priorEnd.reason = run.PendingReason
-				priorEnd.endedAt = run.PendingEndedAt
-			}
-			if e.TurnId != "" {
+			if msg := e.GetUserMessage(); msg != nil && msg.RequestId == run.RequestID {
+				captureSemantic()
+				run.MessageSeen = true
 				run.TurnID = e.TurnId
+				run.Status = "running"
+			} else if run.MessageSeen {
+				human := humanOrigin(e.Origin) && (e.GetUserMessage() != nil || e.GetSessionState() != nil && e.GetSessionState().Detail == "resumed")
+				otherScheduled := e.GetUserMessage() != nil && e.Origin.GetScheduledRunId() != "" && e.Origin.GetScheduledRunId() != run.ID
+				if human || otherScheduled {
+					captureSemantic()
+					run.FollowupsClosed = true
+					if run.PendingStatus != "" {
+						endedAt := now
+						if run.PendingEndedAt != nil {
+							endedAt = *run.PendingEndedAt
+						}
+						d.endScheduledRun(t, endedAt, run.PendingStatus, run.PendingReason)
+						return false
+					}
+					if priorEnd.status != "" && (e.TurnId == "" || priorEnd.turnID == "" || e.TurnId == priorEnd.turnID) {
+						endedAt := now
+						if priorEnd.endedAt != nil {
+							endedAt = *priorEnd.endedAt
+						}
+						d.endScheduledRun(t, endedAt, priorEnd.status, priorEnd.reason)
+						return false
+					}
+					run.HumanTakenOver = true
+				}
 			}
-			run.PendingStatus = ""
-			run.PendingReason = ""
-			run.PendingEndedAt = nil
-			run.BackgroundWaitSince = nil
-		} else if e.GetTurnContext() == nil {
-			priorEnd.status = ""
-		}
-		if notice := e.GetScheduledNotification(); notice != nil && notice.RunId == run.ID {
-			recordRunNotification(run, e)
-		}
-		if msg := e.GetAgentMessage(); msg != nil && run.MessageSeen && !run.HumanTakenOver && (run.TurnID == "" || e.TurnId == "" || e.TurnId == run.TurnID) && msg.Phase == "final_answer" {
-			run.FinalSummary = finalRunSummary(msg.Text)
-		}
-		if end := e.GetTurnEnded(); end != nil && run.MessageSeen && (run.TurnID == "" || e.TurnId == "" || e.TurnId == run.TurnID) {
-			status := "completed"
-			reason := ""
-			if end.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
-				status = "interrupted"
-				reason = "execution_interrupted"
+			if e.GetTurnStarted() != nil && run.MessageSeen && !run.HumanTakenOver {
+				if run.PendingStatus != "" {
+					priorEnd.turnID = e.TurnId
+					priorEnd.status = run.PendingStatus
+					priorEnd.reason = run.PendingReason
+					priorEnd.endedAt = run.PendingEndedAt
+				}
+				if (e.TurnId != "" && run.TurnID != e.TurnId) || run.PendingStatus != "" || run.PendingReason != "" || run.PendingEndedAt != nil || run.BackgroundWaitSince != nil {
+					captureSemantic()
+				}
+				if e.TurnId != "" {
+					run.TurnID = e.TurnId
+				}
+				run.PendingStatus = ""
+				run.PendingReason = ""
+				run.PendingEndedAt = nil
+				run.BackgroundWaitSince = nil
+			} else if e.GetTurnContext() == nil {
+				priorEnd.status = ""
 			}
-			endedAt := now
-			if e.Time != nil {
-				endedAt = e.Time.AsTime()
+			if notice := e.GetScheduledNotification(); notice != nil && notice.RunId == run.ID && e.Seq > run.NotificationSeq {
+				captureSemantic()
+				recordRunNotification(run, e)
 			}
-			run.PendingStatus = status
-			run.PendingReason = reason
-			run.PendingEndedAt = &endedAt
-			waitSince := endedAt
-			run.BackgroundWaitSince = &waitSince
+			if msg := e.GetAgentMessage(); msg != nil && run.MessageSeen && !run.HumanTakenOver && (run.TurnID == "" || e.TurnId == "" || e.TurnId == run.TurnID) && msg.Phase == "final_answer" {
+				if next := finalRunSummary(msg.Text); run.FinalSummary != next {
+					captureSemantic()
+					run.FinalSummary = next
+				}
+			}
+			if end := e.GetTurnEnded(); end != nil && run.MessageSeen && (run.TurnID == "" || e.TurnId == "" || e.TurnId == run.TurnID) {
+				captureSemantic()
+				status := "completed"
+				reason := ""
+				if end.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
+					status = "interrupted"
+					reason = "execution_interrupted"
+				}
+				endedAt := now
+				if e.Time != nil {
+					endedAt = e.Time.AsTime()
+				}
+				run.PendingStatus = status
+				run.PendingReason = reason
+				run.PendingEndedAt = &endedAt
+				waitSince := endedAt
+				run.BackgroundWaitSince = &waitSince
+			}
+			return true
+		})
+		if err != nil {
+			slog.Warn("scan scheduled execution events", "session", run.SessionID, "err", errClass(err))
 		}
-		return true
-	})
-	if err != nil {
-		slog.Warn("scan scheduled execution events", "session", run.SessionID, "err", errClass(err))
 	}
 	if t.Active != run {
-		return true
+		return true, cursor
 	}
 	if !run.Manual {
-		status, reason := t.Status, t.Reason
+		nextStatus, nextReason := t.Status, t.Reason
 		// Cursor and message/turn identity are persisted together. Replaying after
 		// restart cannot mistake an unrelated earlier turn for this execution.
-		if run.InputPaused && t.Status != "cancelled" && (t.Status != "paused" || t.Reason == "execution_input_paused") {
-			t.Status = "paused"
-			t.Reason = "execution_input_paused"
-		} else if !run.InputPaused && t.Status == "paused" && t.Reason == "execution_input_paused" {
-			t.Status = run.Status
-			t.Reason = ""
+		if run.InputPaused && nextStatus != "cancelled" && (nextStatus != "paused" || nextReason == "execution_input_paused") {
+			nextStatus = "paused"
+			nextReason = "execution_input_paused"
+		} else if !run.InputPaused && nextStatus == "paused" && nextReason == "execution_input_paused" {
+			nextStatus = run.Status
+			nextReason = ""
 		}
-		if t.Status != "paused" && t.Status != "cancelled" {
-			t.Status = run.Status
+		if nextStatus != "paused" && nextStatus != "cancelled" {
+			nextStatus = run.Status
 		}
-		changed = changed || status != t.Status || reason != t.Reason
+		if nextStatus != t.Status || nextReason != t.Reason {
+			captureSemantic()
+			t.Status, t.Reason = nextStatus, nextReason
+		}
 	}
 	s.mu.Lock()
 	exited := s.meta.Exited
@@ -1416,22 +1604,25 @@ func (d *Daemon) watchScheduledRun(t *schedule.Task, now time.Time) (changed boo
 	backgroundPossible := s.backgroundPossible
 	s.mu.Unlock()
 	if run.PendingStatus != "" && (run.HumanTakenOver || (!running && !backgroundPossible)) {
+		captureSemantic()
 		endedAt := now
 		if run.PendingEndedAt != nil {
 			endedAt = *run.PendingEndedAt
 		}
 		d.endScheduledRun(t, endedAt, run.PendingStatus, run.PendingReason)
-		return true
+		return true, cursor
 	}
 	if exited {
+		captureSemantic()
 		d.endScheduledRun(t, now, "failed", "execution_session_exited")
-		return true
+		return true, cursor
 	}
 	if run.PendingStatus != "" && !running && backgroundPossible && run.BackgroundWaitSince != nil && !now.Before(run.BackgroundWaitSince.Add(d.scheduledBackgroundTimeout())) {
+		captureSemantic()
 		d.endScheduledRun(t, now, "failed", scheduledBackgroundTimeoutReason)
-		return true
+		return true, cursor
 	}
-	return changed
+	return semantic, cursor
 }
 
 // unconfirmedRun is why an execution ended uncertain when its message was
@@ -1447,10 +1638,15 @@ const unconfirmedRun = "message_submission_unconfirmed"
 // same, as one that was running when the task was paused. Any other
 // operation on the task moves on from that execution (scheduleCommand).
 func (d *Daemon) reconfirmScheduledRun(t *schedule.Task, now time.Time) bool {
+	semantic, _ := d.reconfirmScheduledRunDetailed(t, now, nil)
+	return semantic
+}
+
+func (d *Daemon) reconfirmScheduledRunDetailed(t *schedule.Task, now time.Time, beforeSemantic func()) (semantic, cursor bool) {
 	id, ok := d.lateRuns[t.ID]
 	paused := t.Status == "paused"
 	if t.Active != nil || !ok || !paused && (t.Status != "uncertain" || t.Reason != unconfirmedRun) || len(t.Runs) == 0 {
-		return false
+		return false, false
 	}
 	index := -1
 	for i := range t.Runs {
@@ -1460,21 +1656,30 @@ func (d *Daemon) reconfirmScheduledRun(t *schedule.Task, now time.Time) bool {
 		}
 	}
 	if index < 0 {
-		return false
+		return false, false
 	}
 	last := &t.Runs[index]
 	if last.Status != "uncertain" || last.Reason != unconfirmedRun {
-		return false
+		return false, false
 	}
 	s, err := d.exact(last.SessionID)
 	if err != nil {
-		return false
+		return false, false
 	}
-	changed := false
-	err = scanEventsSince(s.log, last.AfterSeq, func(e *pb.Event) bool {
-		last.AfterSeq = e.Seq
-		changed = true
+	startAfter := last.AfterSeq
+	if s.log.LastSeq() <= startAfter {
+		return false, false
+	}
+	err = scanEventsSince(s.log, startAfter, func(e *pb.Event) bool {
 		if in := e.GetInputState(); in != nil && in.RequestId == last.RequestID && in.Status == pb.InputStatus_INPUT_STATUS_SUBMITTED {
+			if beforeSemantic != nil {
+				saved := last.AfterSeq
+				last.AfterSeq = startAfter
+				beforeSemantic()
+				last.AfterSeq = saved
+			}
+			last.AfterSeq = e.Seq
+			semantic = true
 			run := *last
 			run.Status, run.Reason, run.EndedAt = "submitted", "", nil
 			t.Runs = append(t.Runs[:index], t.Runs[index+1:]...)
@@ -1483,15 +1688,17 @@ func (d *Daemon) reconfirmScheduledRun(t *schedule.Task, now time.Time) bool {
 				t.Status, t.Reason = run.Status, ""
 			}
 			delete(d.lateRuns, t.ID)
-			d.watchScheduledRun(t, now)
+			d.watchScheduledRunDetailed(t, now, nil)
 			return false
 		}
+		last.AfterSeq = e.Seq
+		cursor = true
 		return true
 	})
 	if err != nil {
 		slog.Warn("scan uncertain scheduled execution events", "session", last.SessionID, "err", errClass(err))
 	}
-	return changed
+	return semantic, cursor
 }
 func (d *Daemon) endScheduledRun(t *schedule.Task, now time.Time, status, reason string) {
 	manual := t.Active.Manual
@@ -1771,12 +1978,13 @@ func plainLinks(line string) string {
 	return b.String()
 }
 
-func (d *Daemon) watchScheduledFollowups(t *schedule.Task) bool {
-	changed := false
+func (d *Daemon) watchScheduledFollowupsDetailed(t *schedule.Task, beforeSemantic func()) (semantic, cursor bool) {
 	for i := range t.Runs {
-		changed = d.watchScheduledFollowup(&t.Runs[i]) || changed
+		s, c := d.watchScheduledFollowupDetailed(&t.Runs[i], beforeSemantic)
+		semantic = semantic || s
+		cursor = cursor || c
 	}
-	return changed
+	return semantic, cursor
 }
 
 func hasPendingScheduledFollowups(t *schedule.Task) bool {
@@ -1793,34 +2001,54 @@ func pendingScheduledFollowup(run *schedule.Run) bool {
 	return run.MessageSeen && !run.FollowupsClosed && run.SessionID != ""
 }
 
-func (d *Daemon) watchScheduledFollowup(run *schedule.Run) bool {
+func (d *Daemon) watchScheduledFollowupDetailed(run *schedule.Run, beforeSemantic func()) (semantic, cursor bool) {
 	if !pendingScheduledFollowup(run) {
-		return false
+		return false, false
 	}
 	s, err := d.exact(run.SessionID)
 	if err != nil {
-		return false
+		return false, false
 	}
-	changed := false
-	_ = scanEventsSince(s.log, run.AfterSeq, func(e *pb.Event) bool {
+	startAfter := run.AfterSeq
+	if s.log.LastSeq() <= startAfter {
+		return false, false
+	}
+	captureSemantic := func() {
+		if !semantic {
+			if beforeSemantic != nil {
+				saved := run.AfterSeq
+				run.AfterSeq = startAfter
+				beforeSemantic()
+				run.AfterSeq = saved
+			}
+			semantic = true
+		}
+	}
+	_ = scanEventsSince(s.log, startAfter, func(e *pb.Event) bool {
 		run.AfterSeq = e.Seq
-		changed = true
+		cursor = true
 		human := humanOrigin(e.Origin) && (e.GetUserMessage() != nil || e.GetSessionState() != nil && e.GetSessionState().Detail == "resumed")
 		if e.GetSessionState() != nil && e.GetSessionState().Status == pb.SessionStatus_SESSION_STATUS_EXITED {
+			captureSemantic()
 			run.FollowupsClosed = true
 			return false
 		}
 		if human || e.GetUserMessage() != nil && e.Origin.GetScheduledRunId() != "" && e.Origin.GetScheduledRunId() != run.ID {
+			captureSemantic()
 			run.FollowupsClosed = true
 			return false
 		}
-		if n := e.GetScheduledNotification(); n != nil && n.RunId == run.ID {
+		if n := e.GetScheduledNotification(); n != nil && n.RunId == run.ID && e.Seq > run.NotificationSeq {
+			captureSemantic()
 			recordRunNotification(run, e)
 		}
 		if m := e.GetAgentMessage(); m != nil && m.Phase == "final_answer" {
-			run.FinalSummary = finalRunSummary(m.Text)
+			if next := finalRunSummary(m.Text); run.FinalSummary != next {
+				captureSemantic()
+				run.FinalSummary = next
+			}
 		}
 		return true
 	})
-	return changed
+	return semantic, cursor
 }
