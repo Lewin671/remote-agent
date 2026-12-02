@@ -77,6 +77,9 @@ trap 'exit 1' INT TERM
 
 say "release $tag ($commit)"
 run=$(gh run list --workflow release.yml --commit "$commit" --event push --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+if [ -z "$run" ]; then
+	run=$(gh run list --workflow release.yml --limit 20 --json databaseId,headSha,event --jq "[.[] | select(.headSha == \"$commit\" and .event == \"push\")][0].databaseId // empty")
+fi
 [ -n "$run" ] || fail "no Release workflow ran for $tag"
 # Wait for the publish job only: the iOS app tests that run beside it gate
 # just the App Store upload, not what ships here.
