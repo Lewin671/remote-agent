@@ -6,6 +6,7 @@ import (
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
+	"io"
 	"net"
 	"net/url"
 	"os"
@@ -38,8 +39,20 @@ const (
 	directResultQueueMaxBytes = 2 << 20
 	directTermQueueMaxItems   = 128
 	directTermQueueMaxBytes   = 2 << 20
-	directLowMaxBuffered      = 16 << 10
+	directLowMaxBuffered          = 16 << 10
+	directMaintActiveInterval     = 25 * time.Millisecond
+	directMaintIdleInterval       = time.Second
+	directTailerReconcileInterval = time.Second
+	directKeyCacheLimit           = 64
 )
+
+type cachedSessionKey struct {
+	path    string
+	info    os.FileInfo
+	modTime time.Time
+	size    int64
+	key     []byte
+}
 
 type peerWriteItem struct {
 	raw      []byte
@@ -118,9 +131,14 @@ type directManager struct {
 	outgoing            [3]linkcore.FairQueue[*peerOutput]
 	queued              map[string]*directedUsage
 	queuedBytes         [2]int
-	tokens              [2]linkcore.Tokens
-	readWake, writeWake chan struct{}
-	path                transport.Path
+	tokens                                  [2]linkcore.Tokens
+	readWake, writeWake, maintWake, capWake chan struct{}
+	tailersDirty                            bool
+	maintTicks                              atomic.Uint64
+	keyCacheMu                              sync.Mutex
+	keyCache                                map[string]cachedSessionKey
+	keyReads                                atomic.Uint64
+	path                                    transport.Path
 	pathGeneration      atomic.Uint64
 	announced           uint64
 	stun                []string
@@ -153,7 +171,7 @@ func newDirectManager(d *dispatcher) (*directManager, error) {
 	_, _ = rand.Read(instance)
 	_, _ = rand.Read(boot)
 	ctx, cancel := context.WithCancel(d.ctx)
-	m := &directManager{d: d, self: &direct.Identity{ID: []byte(id), Role: 2, Sign: sign, Box: box, Instance: instance, Boot: boot}, policy: policy, pool: direct.NewPool(8), ctx: ctx, cancel: cancel, sessions: map[string]*directPeer{}, active: map[string]*directPeer{}, probeOwners: map[string]*directPeer{}, tailers: map[string]*directTailer{}, queued: map[string]*directedUsage{}, readWake: make(chan struct{}, 2), writeWake: make(chan struct{}, 1)}
+	m := &directManager{d: d, self: &direct.Identity{ID: []byte(id), Role: 2, Sign: sign, Box: box, Instance: instance, Boot: boot}, policy: policy, pool: direct.NewPool(8), ctx: ctx, cancel: cancel, sessions: map[string]*directPeer{}, active: map[string]*directPeer{}, probeOwners: map[string]*directPeer{}, tailers: map[string]*directTailer{}, queued: map[string]*directedUsage{}, readWake: make(chan struct{}, 2), writeWake: make(chan struct{}, 1), maintWake: make(chan struct{}, 1), capWake: make(chan struct{}, 1), keyCache: map[string]cachedSessionKey{}}
 	// The configured relay's own UDP service is the default. Deployments may
 	// explicitly select their own STUN host; no third-party service is used.
 	if address := os.Getenv("REMOTE_AGENT_STUN_URL"); address != "" {
@@ -245,6 +263,7 @@ func (m *directManager) attach(path transport.Path) (uint64, func()) {
 	m.path = path
 	m.mu.Unlock()
 	notify(m.writeWake)
+	notify(m.maintWake)
 	return generation, func() {
 		m.mu.Lock()
 		if m.pathGeneration.Load() == generation {
@@ -287,6 +306,8 @@ func (m *directManager) delivery(result *pb.PeerFrameResult, generation uint64) 
 		if m.active[owner.binding.Peer.ID] == owner {
 			delete(m.active, owner.binding.Peer.ID)
 		}
+		m.tailersDirty = true
+		notify(m.maintWake)
 		return
 	}
 	for _, p := range m.sessions {
@@ -446,6 +467,7 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 		evict.clearWrites()
 		evict.session.Close()
 		delete(m.active, evictID)
+		m.tailersDirty = true
 	}
 	count := 0
 	for _, p := range m.sessions {
@@ -473,6 +495,7 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 			if m.active[id] == existing {
 				delete(m.active, id)
 			}
+			m.tailersDirty = true
 		}
 	}
 	p := &directPeer{policyVersion: m.policy.version(id), initiated: initiate, binding: binding, codec: codec, peer: peer, connection: append([]byte(nil), connection...), expires: now + 10000 + devicesec.MaxClockSkew, writeWake: make(chan struct{}, 1)}
@@ -549,6 +572,7 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 						p.subSeq.Store(o.Context.Seq)
 						p.subscribed = seen
 						m.reconcileTailersLocked(initialAfter)
+						notify(m.maintWake)
 					}
 					m.mu.Unlock()
 				}
@@ -580,6 +604,8 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 				m.reconcileTailersLocked(nil)
 			}
 			m.mu.Unlock()
+			notify(m.maintWake)
+			notify(m.capWake)
 		},
 	}, initiate)
 	if err != nil {
@@ -589,7 +615,9 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 	m.sessions[string(connection)] = p
 	if current := m.active[id]; current == nil || !current.session.Active() {
 		m.active[id] = p
+		notify(m.capWake)
 	}
+	notify(m.maintWake)
 	return p
 }
 func (m *directManager) peerAllowed(peer *directPeer) bool {
@@ -791,6 +819,7 @@ func (m *directManager) readPath(peer *directPeer, use uint64, path *direct.Path
 				}
 				peer.writeMu.Unlock()
 				m.reconcileTailersLocked(nil)
+				notify(m.maintWake)
 			}
 			cur := m.active[peer.binding.Peer.ID]
 			notifyClosed := wasActive && (cur == nil || cur == peer)
@@ -907,6 +936,7 @@ func (m *directManager) sendFor(peer string, owner *directPeer, out direct.Outbo
 	m.queued[peer] = usage
 	m.queuedBytes[class] += len(data)
 	notify(m.writeWake)
+	notify(m.maintWake)
 	return true
 }
 func minTime(a, b time.Time) time.Time {
@@ -1011,104 +1041,149 @@ func (m *directManager) writeLoop() {
 	}
 }
 func (m *directManager) maintenance() {
-	t := time.NewTicker(25 * time.Millisecond)
-	defer t.Stop()
+	timer := time.NewTimer(directMaintActiveInterval)
+	defer timer.Stop()
+	var lastReconcile time.Time
 	for {
 		select {
 		case <-m.ctx.Done():
 			return
-		case <-t.C:
+		case <-timer.C:
+		case <-m.maintWake:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
 		}
-		capabilities := m.capabilities.Load()
-		m.mu.Lock()
-		if m.closed {
-			m.mu.Unlock()
+		if m.ctx.Err() != nil {
 			return
 		}
-		nowTime := m.nowTime()
-		now := uint64(nowTime.UnixMilli())
-		for key, p := range m.sessions {
+		active := m.maintenanceTick(&lastReconcile)
+		interval := directMaintIdleInterval
+		if active {
+			interval = directMaintActiveInterval
+		}
+		timer.Reset(interval)
+	}
+}
+
+func (m *directManager) maintenanceTick(lastReconcile *time.Time) bool {
+	m.maintTicks.Add(1)
+	capabilities := m.capabilities.Load()
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return false
+	}
+	nowTime := m.nowTime()
+	now := uint64(nowTime.UnixMilli())
+	for key, p := range m.sessions {
+		select {
+		case <-p.session.Done():
+			if len(p.subscribed) > 0 || m.active[p.binding.Peer.ID] == p {
+				m.tailersDirty = true
+			}
+			p.subscribed = nil
+			p.clearWrites()
+			for fid, owner := range m.probeOwners {
+				if owner == p {
+					delete(m.probeOwners, fid)
+				}
+			}
+			if m.active[p.binding.Peer.ID] == p {
+				delete(m.active, p.binding.Peer.ID)
+			}
+		default:
+		}
+		if now > p.session.RetainUntil() {
 			select {
 			case <-p.session.Done():
+				if len(p.subscribed) > 0 || m.active[p.binding.Peer.ID] == p {
+					m.tailersDirty = true
+				}
 				p.subscribed = nil
 				p.clearWrites()
-				for fid, owner := range m.probeOwners {
-					if owner == p {
-						delete(m.probeOwners, fid)
-					}
-				}
+				delete(m.sessions, key)
 				if m.active[p.binding.Peer.ID] == p {
 					delete(m.active, p.binding.Peer.ID)
 				}
 			default:
 			}
-			if now > p.session.RetainUntil() {
-				select {
-				case <-p.session.Done():
-					p.subscribed = nil
-					p.clearWrites()
-					delete(m.sessions, key)
-					if m.active[p.binding.Peer.ID] == p {
-						delete(m.active, p.binding.Peer.ID)
-					}
-				default:
-				}
-			}
 		}
+	}
+	if m.tailersDirty || ((len(m.tailers) > 0 || len(m.active) > 0) && (lastReconcile.IsZero() || nowTime.Sub(*lastReconcile) >= directTailerReconcileInterval)) {
 		m.reconcileTailersLocked(nil)
-		for i := range m.outgoing {
-			for {
-				q, ok := m.outgoing[i].Pop(func(q *peerOutput) bool { return !nowTime.Before(q.until) })
-				if !ok {
-					break
-				}
-				m.releaseOutputLocked(q)
-			}
-		}
-		for _, p := range m.active {
-			if p.session.Established() && p.session.Active() {
-				m.refreshPeerCapabilitiesLocked(p, capabilities, now, p.session.SendControl)
-			}
-		}
-		pathGeneration := m.pathGeneration.Load()
-		announce := m.path != nil && m.announced != pathGeneration
-		m.mu.Unlock()
-		if !announce || m.d.security.directFresh.Load() == nil {
-			continue
-		}
-		_, head, _ := m.d.security.endpoint.Snapshot()
-		allScoped := true
-		aborted := false
-		for _, member := range head.Core.Members {
-			if member.Kind != devicesec.Client {
-				continue
-			}
-			binding, codec, peer, ok := m.scope(member.ID)
+		m.tailersDirty = false
+		*lastReconcile = nowTime
+	}
+	for i := range m.outgoing {
+		for {
+			q, ok := m.outgoing[i].Pop(func(q *peerOutput) bool { return !nowTime.Before(q.until) })
 			if !ok {
-				allScoped = false
-				continue
-			}
-			m.mu.Lock()
-			if m.closed || m.pathGeneration.Load() != pathGeneration || m.path == nil {
-				aborted = true
-				m.mu.Unlock()
 				break
 			}
-			if m.active[member.ID] == nil && len(m.active) < 8 {
-				connection := make([]byte, 16)
-				_, _ = rand.Read(connection)
-				m.createLocked(binding, codec, peer, connection, true, now, now+10000)
-			} else if active := m.active[member.ID]; active != nil {
-				active.session.Discovered()
-			}
-			m.mu.Unlock()
+			m.releaseOutputLocked(q)
+		}
+	}
+	for _, p := range m.active {
+		if p != nil && p.session != nil && p.session.Established() && p.session.Active() {
+			m.refreshPeerCapabilitiesLocked(p, capabilities, now, p.session.SendControl)
+		}
+	}
+	pathGeneration := m.pathGeneration.Load()
+	announce := m.path != nil && m.announced != pathGeneration
+	active := m.hasActiveMaintenanceWorkLocked(announce)
+	m.mu.Unlock()
+	if !announce || m.d.security.directFresh.Load() == nil {
+		return active
+	}
+	_, head, _ := m.d.security.endpoint.Snapshot()
+	allScoped := true
+	aborted := false
+	for _, member := range head.Core.Members {
+		if member.Kind != devicesec.Client {
+			continue
+		}
+		binding, codec, peer, ok := m.scope(member.ID)
+		if !ok {
+			allScoped = false
+			continue
 		}
 		m.mu.Lock()
-		if !aborted && allScoped && m.pathGeneration.Load() == pathGeneration {
-			m.announced = pathGeneration
+		if m.closed || m.pathGeneration.Load() != pathGeneration || m.path == nil {
+			aborted = true
+			m.mu.Unlock()
+			break
+		}
+		if m.active[member.ID] == nil && len(m.active) < 8 {
+			connection := make([]byte, 16)
+			_, _ = rand.Read(connection)
+			m.createLocked(binding, codec, peer, connection, true, now, now+10000)
+		} else if activePeer := m.active[member.ID]; activePeer != nil {
+			activePeer.session.Discovered()
 		}
 		m.mu.Unlock()
 	}
+	m.mu.Lock()
+	if !aborted && allScoped && m.pathGeneration.Load() == pathGeneration {
+		m.announced = pathGeneration
+	}
+	active = m.hasActiveMaintenanceWorkLocked(m.path != nil && m.announced != m.pathGeneration.Load())
+	m.mu.Unlock()
+	return active
+}
+
+func (m *directManager) hasActiveMaintenanceWorkLocked(pendingAnnounce bool) bool {
+	return len(m.sessions) > 0 ||
+		len(m.active) > 0 ||
+		len(m.tailers) > 0 ||
+		m.outgoing[0].Len() > 0 ||
+		m.outgoing[1].Len() > 0 ||
+		m.outgoing[2].Len() > 0 ||
+		m.tailersDirty ||
+		pendingAnnounce
 }
 
 func (m *directManager) refreshPeerCapabilitiesLocked(p *directPeer, capabilities *pb.MachineCapabilities, now uint64, sendControl func(uint64, []byte) bool) {
@@ -1171,6 +1246,8 @@ func (m *directManager) choose(chosen *directPeer) {
 	}
 	m.active[chosen.binding.Peer.ID] = chosen
 	m.reconcileTailersLocked(nil)
+	notify(m.maintWake)
+	notify(m.capWake)
 }
 
 func (m *directManager) reconcileTailersLocked(initialAfter map[string]uint64) {
@@ -1190,6 +1267,7 @@ func (m *directManager) reconcileTailersLocked(initialAfter map[string]uint64) {
 		if _, ok := wanted[sid]; !ok {
 			tr.cancel()
 			delete(m.tailers, sid)
+			m.invalidateSessionKeyCache(sid)
 		}
 	}
 	for sid := range wanted {
@@ -1206,6 +1284,12 @@ func (m *directManager) reconcileTailersLocked(initialAfter map[string]uint64) {
 	}
 }
 
+func (m *directManager) invalidateSessionKeyCache(id string) {
+	m.keyCacheMu.Lock()
+	delete(m.keyCache, id)
+	m.keyCacheMu.Unlock()
+}
+
 func (m *directManager) readSessionKey(id string) ([]byte, bool) {
 	if m.d.endpoint == nil || m.d.endpoint.r == nil || m.d.endpoint.r.backend == nil {
 		return nil, false
@@ -1215,12 +1299,54 @@ func (m *directManager) readSessionKey(id string) ([]byte, bool) {
 		return nil, false
 	}
 	path := filepath.Join(dir, "relay.key")
-	m.d.endpoint.r.keyMu.Lock()
-	defer m.d.endpoint.r.keyMu.Unlock()
-	b, err := os.ReadFile(path)
-	if err != nil || len(b) != e2e.KeySize {
+	st, err := os.Stat(path)
+	if err != nil || st.Size() != e2e.KeySize {
+		m.invalidateSessionKeyCache(id)
 		return nil, false
 	}
+	m.keyCacheMu.Lock()
+	if cached, ok := m.keyCache[id]; ok &&
+		cached.path == path &&
+		cached.size == st.Size() &&
+		cached.modTime.Equal(st.ModTime()) &&
+		os.SameFile(cached.info, st) &&
+		len(cached.key) == e2e.KeySize {
+		key := cached.key
+		m.keyCacheMu.Unlock()
+		return key, true
+	}
+	m.keyCacheMu.Unlock()
+
+	m.d.endpoint.r.keyMu.Lock()
+	f, err := os.Open(path)
+	if err != nil {
+		m.d.endpoint.r.keyMu.Unlock()
+		m.invalidateSessionKeyCache(id)
+		return nil, false
+	}
+	fst, statErr := f.Stat()
+	b, readErr := io.ReadAll(io.LimitReader(f, e2e.KeySize+1))
+	_ = f.Close()
+	m.d.endpoint.r.keyMu.Unlock()
+	m.keyReads.Add(1)
+	if statErr != nil || readErr != nil || len(b) != e2e.KeySize {
+		m.invalidateSessionKeyCache(id)
+		return nil, false
+	}
+	m.keyCacheMu.Lock()
+	if m.keyCache == nil {
+		m.keyCache = make(map[string]cachedSessionKey)
+	} else if len(m.keyCache) >= directKeyCacheLimit {
+		clear(m.keyCache)
+	}
+	m.keyCache[id] = cachedSessionKey{
+		path:    path,
+		info:    fst,
+		modTime: fst.ModTime(),
+		size:    fst.Size(),
+		key:     b,
+	}
+	m.keyCacheMu.Unlock()
 	return b, true
 }
 
@@ -1346,21 +1472,42 @@ func (m *directManager) pushDirectEvent(ctx context.Context, key []byte, sid str
 	}
 }
 
+func (m *directManager) hasActivePeers() bool {
+	m.mu.Lock()
+	has := len(m.active) > 0
+	m.mu.Unlock()
+	return has
+}
+
 // Metadata reads are isolated from receipt expiry and membership refresh. A
 // backend stalled in publication cannot delay either transport deadline.
 func (m *directManager) capabilityLoop() {
-	timer := time.NewTicker(time.Second)
-	defer timer.Stop()
 	for {
+		if !m.hasActivePeers() {
+			select {
+			case <-m.ctx.Done():
+				return
+			case <-m.capWake:
+				continue
+			}
+		}
 		if m.d.endpoint != nil && m.d.endpoint.r != nil && m.d.endpoint.r.backend != nil {
 			meta := m.d.endpoint.r.backend.MachineMeta()
 			if caps := meta.GetCapabilities(); caps != nil {
-				m.capabilities.Store(proto.Clone(caps).(*pb.MachineCapabilities))
+				prev := m.capabilities.Load()
+				if !proto.Equal(prev, caps) {
+					m.capabilities.Store(proto.Clone(caps).(*pb.MachineCapabilities))
+					notify(m.maintWake)
+				}
 			}
 		}
+		timer := time.NewTimer(time.Second)
 		select {
 		case <-m.ctx.Done():
+			timer.Stop()
 			return
+		case <-m.capWake:
+			timer.Stop()
 		case <-timer.C:
 		}
 	}
