@@ -1,6 +1,7 @@
 package corebind
 
 import (
+	"sync"
 	"testing"
 
 	stdcorev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -122,4 +123,55 @@ func TestCoreRoundTrip(t *testing.T) {
 	if vm.GetHome() == nil || !vm.GetHome().CanStart {
 		t.Fatalf("unexpected HomeViewModel: %+v", vm.GetHome())
 	}
+}
+
+func TestCoreConcurrentDispatchViewClose(t *testing.T) {
+	c := New()
+	defer c.Close()
+
+	homeReq, err := proto.Marshal(&stdcorev1.Screen{Screen: &stdcorev1.Screen_Home{Home: &stdcorev1.HomeScreenRequest{}}})
+	if err != nil {
+		t.Fatalf("marshal Screen: %v", err)
+	}
+	connReq, err := proto.Marshal(&stdcorev1.Screen{Screen: &stdcorev1.Screen_Connection{Connection: &stdcorev1.ConnectionScreenRequest{}}})
+	if err != nil {
+		t.Fatalf("marshal Connection Screen: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	for g := range 6 {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := range 30 {
+				evBytes, err := proto.Marshal(&stdcorev1.Event{
+					NowMs:  int64(1_000 + id*100 + i),
+					MonoMs: int64(1_000 + id*100 + i),
+					Domain: &stdcorev1.Event_Lifecycle{Lifecycle: &stdcorev1.LifecycleEvent{Event: &stdcorev1.LifecycleEvent_ClockUpdated{
+						ClockUpdated: &stdcorev1.LocalCalendar{NowMs: int64(1_000 + id*100 + i)},
+					}}},
+				})
+				if err != nil {
+					t.Errorf("marshal event: %v", err)
+					return
+				}
+				if _, err := c.Dispatch(evBytes); err != nil {
+					t.Errorf("Dispatch: %v", err)
+					return
+				}
+				req := homeReq
+				if i%2 == 1 {
+					req = connReq
+				}
+				if _, err := c.View(req); err != nil {
+					t.Errorf("View: %v", err)
+					return
+				}
+				if i%10 == 0 {
+					c.Close()
+				}
+			}
+		}(g)
+	}
+	wg.Wait()
 }

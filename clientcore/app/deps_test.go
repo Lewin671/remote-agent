@@ -70,6 +70,9 @@ func TestCoreWasmDependencies(t *testing.T) {
 	timeGateways := map[string]bool{
 		coreModule + "clientcore/domain/schedule": true,
 	}
+	syncGateways := map[string]bool{
+		coreModule + "clientcore/corebind": true,
+	}
 	protoGateways := map[string]bool{
 		"google.golang.org/protobuf/proto":                   true,
 		"google.golang.org/protobuf/reflect/protoreflect":    true,
@@ -130,6 +133,9 @@ func TestCoreWasmDependencies(t *testing.T) {
 			}
 			if isCoreSansIOPkg(pkg) {
 				if imp == "time" && timeGateways[pkg] {
+					continue
+				}
+				if imp == "sync" && syncGateways[pkg] {
 					continue
 				}
 				if isDisallowedDirectImport(imp) {
@@ -256,7 +262,8 @@ func TestClientcoreNonTestImportsAndCalls(t *testing.T) {
 				t.Errorf("%s uses forbidden dot-import for %q", slash, imp)
 			}
 			allowedGateway := (imp == "time" || imp == "time/tzdata") && strings.HasPrefix(slash, "../domain/schedule/") ||
-				imp == "crypto/ecdh" && slash == "../corebind/crypto.go"
+				imp == "crypto/ecdh" && slash == "../corebind/crypto.go" ||
+				imp == "sync" && slash == "../corebind/core.go"
 			if !allowedGateway && (forbidden[imp] ||
 				strings.HasPrefix(imp, "os/") ||
 				strings.HasPrefix(imp, "net/") ||

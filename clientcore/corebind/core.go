@@ -2,6 +2,7 @@ package corebind
 
 import (
 	"errors"
+	"sync"
 
 	"github.com/Lewin671/remote-agent/clientcore/app"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -11,7 +12,10 @@ import (
 var errNilCore = errors.New("corebind: nil Core handle")
 
 // Core holds an initialized application core behind a gomobile-safe handle.
+// All exported methods serialize access to inner with mu so concurrent calls
+// from mobile UI/background threads cannot race on internal maps.
 type Core struct {
+	mu    sync.Mutex
 	inner *app.Core
 }
 
@@ -22,7 +26,7 @@ func New() *Core {
 
 // Dispatch processes a serialized Event protobuf and returns a serialized EffectBatch protobuf.
 func (c *Core) Dispatch(eventBytes []byte) ([]byte, error) {
-	if c == nil || c.inner == nil {
+	if c == nil {
 		return nil, errNilCore
 	}
 	var ev corev1.Event
@@ -31,13 +35,18 @@ func (c *Core) Dispatch(eventBytes []byte) ([]byte, error) {
 			return nil, err
 		}
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.inner == nil {
+		return nil, errNilCore
+	}
 	effects := c.inner.Dispatch(&ev)
 	return proto.Marshal(effects)
 }
 
 // View computes a serialized ViewModel protobuf for a serialized Screen protobuf.
 func (c *Core) View(screenBytes []byte) ([]byte, error) {
-	if c == nil || c.inner == nil {
+	if c == nil {
 		return nil, errNilCore
 	}
 	var sc corev1.Screen
@@ -45,6 +54,11 @@ func (c *Core) View(screenBytes []byte) ([]byte, error) {
 		if err := proto.Unmarshal(screenBytes, &sc); err != nil {
 			return nil, err
 		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.inner == nil {
+		return nil, errNilCore
 	}
 	vm, err := c.inner.View(&sc)
 	if err != nil {
@@ -55,7 +69,12 @@ func (c *Core) View(screenBytes []byte) ([]byte, error) {
 
 // Close releases internal state associated with Core.
 func (c *Core) Close() {
-	if c == nil || c.inner == nil {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.inner == nil {
 		return
 	}
 	c.inner.Close()
