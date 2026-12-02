@@ -17,8 +17,9 @@ import (
 // sees the session, a random image ID, the size and the times, nothing
 // else. Images are kept for a while (Config.ImageRetention) and each
 // account has a quota of stored bytes (its plan's), checked in the same
-// transaction as the insert. An expired image leaves a row without
-// its envelope, so that clients can tell "expired" from "never stored".
+// transaction as the insert. An expired image leaves a row without its
+// envelope for defaultImageTombstoneRetention, so that clients can tell
+// "expired" from "never stored" before the sweep deletes the tombstone row.
 
 const imageSchema = `
 CREATE TABLE IF NOT EXISTS images (
@@ -44,8 +45,9 @@ const imageUsageSQL = `SELECT COALESCE(SUM(bytes), 0) FROM images WHERE account_
 
 // Default image storage limits (architecture §17).
 const (
-	defaultImageRetention = 30 * 24 * time.Hour
-	defaultImageQuota     = 1 << 30
+	defaultImageRetention          = 30 * 24 * time.Hour
+	defaultImageTombstoneRetention = 90 * 24 * time.Hour
+	defaultImageQuota              = 1 << 30
 )
 
 var errQuota = errors.New("the account's image storage is full")
@@ -119,14 +121,25 @@ func (t *tstore) image(ctx context.Context, sessionID, imageID string) ([]byte, 
 	return env, expires, nil
 }
 
-// expireImages drops the envelopes of images past their time, keeping
-// the rows, in every account. It returns how many it dropped.
+// expireImages drops the envelopes of images past their time and physically
+// deletes tombstone rows older than defaultImageTombstoneRetention past their
+// expiry, in every account. It returns how many envelopes it dropped.
 func (s *store) expireImages(ctx context.Context) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `UPDATE images SET envelope = NULL WHERE envelope IS NOT NULL AND expires_ms <= ?`, nowMs())
+	now := nowMs()
+	res, err := s.db.ExecContext(ctx, `UPDATE images SET envelope = NULL WHERE envelope IS NOT NULL AND expires_ms <= ?`, now)
 	if err != nil {
 		return 0, err
 	}
-	return res.RowsAffected()
+	dropped, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if cutoff := now - defaultImageTombstoneRetention.Milliseconds(); cutoff > 0 {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM images WHERE envelope IS NULL AND expires_ms > 0 AND expires_ms < ?`, cutoff); err != nil {
+			return dropped, err
+		}
+	}
+	return dropped, nil
 }
 
 // expireLoop drops expired images and login tokens every hour until stop is closed.

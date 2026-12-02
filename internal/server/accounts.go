@@ -43,8 +43,8 @@ type plan struct {
 	// remembers for good; prefs the preference objects it stores.
 	revoked int
 	prefs   int
-	// imageRows bounds the images an account ever stored, expired ones
-	// included.
+	// imageRows bounds the images an account holds, retained expired
+	// tombstones included.
 	imageRows int
 	// streams bounds the account's open streams, a main and a terminal
 	// stream for each of its devices.

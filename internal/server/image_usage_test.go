@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -223,5 +226,89 @@ func TestAppendEventsDoesNotReadImages(t *testing.T) {
 	var events, last int
 	if err := s.db.QueryRow(`SELECT event_bytes, (SELECT COUNT(*) FROM events), (SELECT last_seq FROM sessions WHERE account_id = 'a') FROM accounts WHERE id = 'a'`).Scan(&stored, &events, &last); err != nil || stored != used || events != 2 || last != 2 {
 		t.Fatalf("quota rollback: bytes=%d events=%d last=%d: %v", stored, events, last, err)
+	}
+}
+
+func TestImageTombstoneRetentionAndGC(t *testing.T) {
+	ts := newTestServer(t)
+	mpriv, mid, _ := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_MACHINE, "setup")
+	cpriv, cid, _ := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "")
+	machine := remoteagentv1connect.NewMachineServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, mpriv, mid)))
+	client := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, cpriv, cid)))
+	ctx := context.Background()
+	putTestSession(t, ts, machine, mid, "s1")
+
+	const (
+		idLive        = "00000000000000000000000000000011"
+		idFreshExp    = "00000000000000000000000000000012"
+		idInsideWin   = "00000000000000000000000000000013"
+		idAncientExp  = "00000000000000000000000000000014"
+		idAncientTomb = "00000000000000000000000000000015"
+	)
+	for _, id := range []string{idLive, idFreshExp, idInsideWin, idAncientExp, idAncientTomb} {
+		if _, err := machine.PutImage(ctx, connect.NewRequest(&pb.PutImageRequest{
+			SessionId: "s1",
+			ImageId:   id,
+			Image:     sealImage(t, mid, "s1", id, 64),
+		})); err != nil {
+			t.Fatalf("PutImage(%s): %v", id, err)
+		}
+	}
+
+	now := nowMs()
+	// Backdate expires_ms so all 3 non-tombstone expired rows still have non-null envelopes
+	// before expireImages runs, and idAncientTomb is already a pre-swept ancient tombstone.
+	updates := []struct {
+		sql string
+		arg any
+		id  string
+	}{
+		{`UPDATE images SET expires_ms = ? WHERE image_id = ?`, now - time.Hour.Milliseconds(), idFreshExp},
+		{`UPDATE images SET expires_ms = ? WHERE image_id = ?`, now - (defaultImageTombstoneRetention - time.Hour).Milliseconds(), idInsideWin},
+		{`UPDATE images SET expires_ms = ? WHERE image_id = ?`, now - (defaultImageTombstoneRetention + time.Hour).Milliseconds(), idAncientExp},
+		{`UPDATE images SET envelope = NULL, expires_ms = ? WHERE image_id = ?`, now - (defaultImageTombstoneRetention + 2*time.Hour).Milliseconds(), idAncientTomb},
+	}
+	for _, u := range updates {
+		if _, err := ts.srv.store.db.ExecContext(ctx, u.sql, u.arg, u.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	dropped, err := ts.srv.store.expireImages(ctx)
+	if err != nil {
+		t.Fatalf("expireImages: %v", err)
+	}
+	if dropped != 3 {
+		t.Fatalf("dropped envelopes = %d, want 3", dropped)
+	}
+
+	// Live image is still served intact.
+	resLive, err := client.GetImage(ctx, connect.NewRequest(&pb.GetImageRequest{SessionId: "s1", ImageId: idLive}))
+	if err != nil || resLive.Msg.Expired || resLive.Msg.Image == nil {
+		t.Fatalf("live GetImage = (%+v, %v), want intact image", resLive, err)
+	}
+
+	// Freshly expired and inside-window images remain tombstones returning Expired: true.
+	for _, id := range []string{idFreshExp, idInsideWin} {
+		res, err := client.GetImage(ctx, connect.NewRequest(&pb.GetImageRequest{SessionId: "s1", ImageId: id}))
+		if err != nil || !res.Msg.Expired || res.Msg.Image != nil {
+			t.Fatalf("recent expired GetImage(%s) = (%+v, %v), want Expired=true", id, res, err)
+		}
+	}
+
+	// Ancient tombstones past defaultImageTombstoneRetention are physically deleted (CodeNotFound).
+	for _, id := range []string{idAncientExp, idAncientTomb} {
+		if _, err := client.GetImage(ctx, connect.NewRequest(&pb.GetImageRequest{SessionId: "s1", ImageId: id})); connect.CodeOf(err) != connect.CodeNotFound {
+			t.Fatalf("ancient tombstone GetImage(%s): err = %v, want CodeNotFound", id, err)
+		}
+	}
+
+	// Verify physical row count in images table dropped from 5 to 3.
+	var rowCount int
+	if err := ts.srv.store.db.QueryRow(`SELECT COUNT(*) FROM images`).Scan(&rowCount); err != nil {
+		t.Fatal(err)
+	}
+	if rowCount != 3 {
+		t.Fatalf("remaining image rows = %d, want 3", rowCount)
 	}
 }
