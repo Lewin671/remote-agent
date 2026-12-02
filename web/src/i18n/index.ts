@@ -25,6 +25,7 @@ export function resolveLocale(preference = "auto", system: readonly string[] = t
 const storageKey = "ra.language";
 const listeners = new Set<() => void>();
 let debugLocale: Locale | undefined;
+let catalogVersion = 0;
 function preference(): string {
   try { return localStorage.getItem(storageKey) ?? "auto"; } catch { return "auto"; }
 }
@@ -36,7 +37,7 @@ function changed() {
   const active = current();
   if (typeof document !== "undefined") document.documentElement.lang = active;
   if (selectionEnabled && typeof window !== "undefined" && !catalogs[active]) {
-    void loadLocale(active);
+    void loadLocale(active).catch(() => {});
   }
   listeners.forEach(fn => fn());
 }
@@ -50,6 +51,7 @@ export async function loadLocale(locale: Locale): Promise<void> {
     pending = loader().then(
       (mod) => {
         catalogs[locale] = mod.messages;
+        catalogVersion++;
         pendingLoads.delete(locale);
         changed();
       },
@@ -73,7 +75,7 @@ export const localeStore = {
   /** Test/development override, intentionally absent from the product settings. */
   overrideForTesting(value?: Locale) {
     debugLocale = value;
-    if (import.meta.env.DEV && value && !catalogs[value]) void loadLocale(value);
+    if (import.meta.env.DEV && value && !catalogs[value]) void loadLocale(value).catch(() => {});
     changed();
   },
 };
@@ -89,7 +91,11 @@ if (import.meta.env.MODE === "test") {
     }),
   );
 }
-export function useLocale(): Locale { return useSyncExternalStore(localeStore.subscribe, current, () => localeData.default); }
+function localeSnapshotKey(): string { return `${current()}:${catalogVersion}`; }
+export function useLocale(): Locale {
+  useSyncExternalStore(localeStore.subscribe, localeSnapshotKey, () => `${localeData.default}:0`);
+  return current();
+}
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 function pluralRules(locale: string): Intl.PluralRules {

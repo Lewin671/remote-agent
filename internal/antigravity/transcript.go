@@ -273,15 +273,23 @@ func (p *Parser) notePlanMessage(msg string) {
 		delete(p.planMessages, evicted)
 	}
 	if len(p.planMessageOrder) > 2*parserMapLimit {
-		n := 0
-		for _, k := range p.planMessageOrder {
-			if p.planMessages[k] {
-				p.planMessageOrder[n] = k
-				n++
+		seen := make(map[string]struct{}, len(p.planMessages))
+		compacted := make([]string, 0, len(p.planMessages))
+		for i := len(p.planMessageOrder) - 1; i >= 0; i-- {
+			k := p.planMessageOrder[i]
+			if !p.planMessages[k] {
+				continue
 			}
+			if _, ok := seen[k]; ok {
+				continue
+			}
+			seen[k] = struct{}{}
+			compacted = append(compacted, k)
 		}
-		clear(p.planMessageOrder[n:])
-		p.planMessageOrder = p.planMessageOrder[:n]
+		for i, j := 0, len(compacted)-1; i < j; i, j = i+1, j-1 {
+			compacted[i], compacted[j] = compacted[j], compacted[i]
+		}
+		p.planMessageOrder = compacted
 	}
 }
 func (p *Parser) Reported(e *pb.Event) bool {
