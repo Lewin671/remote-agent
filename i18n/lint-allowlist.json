@@ -5093,5 +5093,10 @@
     "path": "web/src/sw.js",
     "literal": "not found: ",
     "reason": "Internal service worker cache adoption exception caught by refresh(); never rendered to users."
+  },
+  {
+    "path": "internal/server/store.go",
+    "literal": "corrupt stored envelope: %w",
+    "reason": "Internal server SQLite envelope unmarshal error logged/wrapped as CodeInternal; never rendered directly as user UI copy."
   }
 ]
