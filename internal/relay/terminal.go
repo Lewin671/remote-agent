@@ -880,6 +880,14 @@ func (lt *liveTerminal) inputLoop() {
 	}
 }
 
+// preparedTermInput carries an already-authenticated capability and decoded
+// TerminalFrame from processInbound through linkcore's reorder queue to
+// acceptAndApplyAuthenticated so each frame is authenticated and decoded once.
+type preparedTermInput struct {
+	auth  *deviceauth.Authenticated
+	frame *pb.TerminalFrame
+}
+
 // processInbound verifies and reorders inbound terminal frames before invoking
 // Accept, replacing legacy seq <= last close-on-duplicate with duplicate ACK.
 func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
@@ -912,7 +920,7 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 		return true
 	}
 
-	// Authenticate (Ed25519 + AES-GCM + membership/lease) BEFORE reordering and BEFORE Accept.
+	// Authenticate (Ed25519 + AES-GCM + Unpack) BEFORE reordering and BEFORE Accept.
 	auth, err := lt.ep.security.endpoint.Authenticate(wire, lt.key, nowMs)
 	if errors.Is(err, deviceauth.ErrUnknown) {
 		if rerr := lt.ep.security.refreshWithin(lt.ctx, 5*time.Second); rerr == nil {
@@ -925,10 +933,7 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 		return fromDirect
 	}
 
-	plain, err := deviceauth.Unpack(auth.Header(), auth.Body())
-	if err != nil {
-		return fromDirect
-	}
+	plain := auth.Body()
 	f := &pb.TerminalFrame{}
 	if proto.Unmarshal(plain, f) != nil {
 		return fromDirect
@@ -948,7 +953,7 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 		IsInput:     isInput,
 		InputBytes:  inputBytes,
 		DeadlineMs:  h.Deadline,
-		RawEnvelope: raw,
+		Auth:        &preparedTermInput{auth: auth, frame: f},
 	})
 	var dupWM linkcore.TermWatermark
 	if action == linkcore.TermInputDuplicateACK {
@@ -1007,6 +1012,8 @@ func (lt *liveTerminal) executeContiguousInput(tf *linkcore.TermFrame) *linkcore
 		// Fail-stop is non-bypassable: subsequent Input frames are never injected into tmux.
 		outcome = linkcore.TermOutcomeInputBlocked
 		failureReason = 1
+	} else if prep, ok := tf.Auth.(*preparedTermInput); ok && prep != nil && prep.auth != nil && prep.frame != nil {
+		outcome, definitelyInjected, possiblyInjected, failureReason = lt.acceptAndApplyAuthenticated(prep.auth, prep.frame, tf, nowMs)
 	} else {
 		env := &pb.Envelope{}
 		if proto.Unmarshal(tf.RawEnvelope, env) != nil {
@@ -1073,22 +1080,38 @@ func (lt *liveTerminal) executeContiguousInput(tf *linkcore.TermFrame) *linkcore
 	return next
 }
 
+func (lt *liveTerminal) acceptAndApplyAuthenticated(auth *deviceauth.Authenticated, f *pb.TerminalFrame, tf *linkcore.TermFrame, nowMs uint64) (linkcore.TermOutcome, uint32, uint32, uint32) {
+	return lt.applyAccepted(tf, nowMs, f, func(apply func(devicesec.Header, []byte) (deviceauth.Completion, error)) ([]byte, error) {
+		return lt.ep.security.acceptAuthenticated(lt.ctx, auth, nowMs, apply)
+	})
+}
+
 func (lt *liveTerminal) acceptAndApplyFrame(wire devicesec.Wire, tf *linkcore.TermFrame, nowMs uint64) (linkcore.TermOutcome, uint32, uint32, uint32) {
+	return lt.applyAccepted(tf, nowMs, nil, func(apply func(devicesec.Header, []byte) (deviceauth.Completion, error)) ([]byte, error) {
+		return lt.ep.security.accept(lt.ctx, wire, lt.key, nowMs, apply)
+	})
+}
+
+func (lt *liveTerminal) applyAccepted(tf *linkcore.TermFrame, nowMs uint64, preParsed *pb.TerminalFrame, runAccept func(func(devicesec.Header, []byte) (deviceauth.Completion, error)) ([]byte, error)) (linkcore.TermOutcome, uint32, uint32, uint32) {
 	outcome := linkcore.TermOutcomeApplied
 	var definitelyInjected, possiblyInjected, failureReason uint32
 	callbackEntered := false
 
-	_, err := lt.ep.security.accept(lt.ctx, wire, lt.key, nowMs, func(h devicesec.Header, plain []byte) (deviceauth.Completion, error) {
+	_, err := runAccept(func(h devicesec.Header, plain []byte) (deviceauth.Completion, error) {
 		callbackEntered = true
-		plain, err := deviceauth.Unpack(h, plain)
-		if err != nil {
-			outcome = linkcore.TermOutcomeNonInputFailed
-			return deviceauth.Undetermined(), err
-		}
-		f := &pb.TerminalFrame{}
-		if proto.Unmarshal(plain, f) != nil {
-			outcome = linkcore.TermOutcomeNonInputFailed
-			return deviceauth.Undetermined(), devicesec.ErrInvalid
+		f := preParsed
+		if f == nil {
+			var err error
+			plain, err = deviceauth.Unpack(h, plain)
+			if err != nil {
+				outcome = linkcore.TermOutcomeNonInputFailed
+				return deviceauth.Undetermined(), err
+			}
+			f = &pb.TerminalFrame{}
+			if proto.Unmarshal(plain, f) != nil {
+				outcome = linkcore.TermOutcomeNonInputFailed
+				return deviceauth.Undetermined(), devicesec.ErrInvalid
+			}
 		}
 		switch k := f.Kind.(type) {
 		case *pb.TerminalFrame_Input:

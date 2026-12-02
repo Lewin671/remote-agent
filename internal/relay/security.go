@@ -176,6 +176,9 @@ func (s *securitySession) requestSync() {
 func (s *securitySession) accept(ctx context.Context, w devicesec.Wire, seed []byte, now uint64, fn func(devicesec.Header, []byte) (deviceauth.Completion, error)) ([]byte, error) {
 	return s.acceptWith(ctx, w, seed, now, nil, fn)
 }
+func (s *securitySession) acceptAuthenticated(ctx context.Context, auth *deviceauth.Authenticated, now uint64, fn func(devicesec.Header, []byte) (deviceauth.Completion, error)) ([]byte, error) {
+	return s.endpoint.AcceptAuthenticated(ctx, auth, now, s.acceptOptions(), fn)
+}
 func (s *securitySession) acceptWith(ctx context.Context, w devicesec.Wire, seed []byte, now uint64, acquire func(context.Context) (func(), error), fn func(devicesec.Header, []byte) (deviceauth.Completion, error)) ([]byte, error) {
 	options := s.acceptOptions()
 	options.Acquire = acquire

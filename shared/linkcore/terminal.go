@@ -104,6 +104,7 @@ type TermFrame struct {
 	InputBytes  uint32
 	PlainBytes  []byte // original business plaintext (preserved for re-encryption/re-auth)
 	RawEnvelope []byte // frozen sealed envelope bytes for dual-send/replay
+	Auth        any    // optional caller-owned pre-authenticated handle carried through reordering
 }
 
 // TermStatusSnapshot is an immutable bidirectional FlowState frozen at a serialized query or barrier point.
