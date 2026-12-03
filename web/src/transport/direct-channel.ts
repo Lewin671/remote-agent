@@ -76,7 +76,6 @@ export class DirectBudget {
     current.uses.add(use);
     return true;
   }
-  ownerAvailable(peer: string, owner: string) { return !this.peers.has(peer) || this.peers.get(peer)!.owner === owner; }
   release(peer: string, use: number) {
     const current = this.peers.get(peer);
     if (!current) return;
@@ -120,7 +119,6 @@ export interface ChannelOptions {
   stunError?: (code: number, address: string) => void;
   frame: (raw: Uint8Array<ArrayBuffer>) => void;
   closed: (reason?: string) => void;
-  open?: () => void;
   probeReply?: (raw: Uint8Array<ArrayBuffer>) => void;
   factory?: (config: RTCConfiguration) => RTCPeerConnection;
 }
@@ -226,7 +224,6 @@ export class DirectChannel {
       this.data.bufferedAmountLowThreshold = 32 << 10;
       options.dcState?.(true);
       this.wake();
-      options.open?.();
     };
     this.data.onclose = () => {
       if (this.ended) return;
@@ -341,7 +338,6 @@ export class DirectChannel {
       this.pc.connectionState !== "closed"
     );
   }
-  get queuedBytes() { return this.data.bufferedAmount; }
   get signal() { return this.lifetime.signal; }
 
   sendProbe(raw: Uint8Array<ArrayBuffer>): boolean {

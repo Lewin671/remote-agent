@@ -36,22 +36,6 @@ import { PathChanged, abortable, combineSignals } from "./recovery";
 const utf8Dec = new TextDecoder("utf-8", { fatal: true });
 const FAILED_STATS_TIMEOUT_MS = 300;
 
-/** Reads the bounded ServerFrame body without re-encoding signed peer bytes. */
-export function peerFrameBody(raw: Uint8Array<ArrayBuffer>, field: 11 | 12): Uint8Array<ArrayBuffer> | undefined {
-  if (raw.length > 65540 || raw[0] !== ((field << 3) | 2)) return;
-  let length = 0;
-  let shift = 0;
-  let at = 1;
-  for (; at < Math.min(raw.length, 5); at++, shift += 7) {
-    const v = raw[at];
-    length |= (v & 127) << shift;
-    if (!(v & 128)) {
-      if ((at > 1 && !v) || length > 65536 || length !== raw.length - at - 1) return;
-      return raw.slice(at + 1);
-    }
-  }
-}
-
 interface PcEntry {
   channel: DirectChannel;
   machineId: string;

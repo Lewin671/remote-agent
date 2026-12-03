@@ -1,8 +1,8 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvelopeSchema, HeaderSchema, PayloadKind } from "../gen/remoteagent/v1/envelope_pb";
-import { PeerFrameSchema, ServerFrameSchema } from "../gen/remoteagent/v1/relay_pb";
-import { FragmentSchema, PeerFrameDeliverySchema } from "../gen/remoteagent/v1/transport_pb";
+import { PeerFrameSchema } from "../gen/remoteagent/v1/relay_pb";
+import { FragmentSchema } from "../gen/remoteagent/v1/transport_pb";
 import type { Event as CoreEvent, TransportEvent } from "../gen/remoteagent/core/v1/app_pb";
 
 const unwrapTransport = (ev: CoreEvent): TransportEvent["event"] => {
@@ -22,29 +22,14 @@ import {
   DirectSignalSendEffectSchema,
   DirectStateKind,
 } from "../gen/remoteagent/core/v1/transport_pb";
-import { DirectExecutor, peerFrameBody } from "./direct-executor";
-import { PathChanged, scopedClient } from "./recovery";
+import { DirectExecutor } from "./direct-executor";
+import { PathChanged } from "./recovery";
 import { fakeRTC } from "../test/peer/fake-rtc";
 
 describe("DirectExecutor", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
-  });
-
-  it("extracts bounded ServerFrame peer bodies", () => {
-    const delivery = create(PeerFrameDeliverySchema, {
-      fromDevice: new Uint8Array(16).fill(1),
-      toDevice: new Uint8Array(16).fill(2),
-      sealed: Uint8Array.from([1, 2, 3, 4]),
-    });
-    const raw = toBinary(ServerFrameSchema, create(ServerFrameSchema, {
-      kind: { case: "peerFrameDelivery", value: delivery },
-    })) as Uint8Array<ArrayBuffer>;
-    const body = peerFrameBody(raw, 11);
-    expect(body).toBeDefined();
-    expect(fromBinary(PeerFrameDeliverySchema, body!).sealed).toEqual(Uint8Array.from([1, 2, 3, 4]));
-    expect(peerFrameBody(raw, 12)).toBeUndefined();
   });
 
   it("bridges signaling, PC lifecycle, stats without IPs, RPCs, and confirmed-only pushed events", async () => {
@@ -438,7 +423,7 @@ describe("DirectExecutor", () => {
     await freed;
     expect(exec.budget.acquire("mac", "7", 1)).toBe(false);
     exec.close();
-    expect(exec.budget.ownerAvailable("mac", "8")).toBe(true);
+    expect(exec.budget.acquire("mac", "8", 1)).toBe(true);
   });
 
   it("releases write budget promptly on pcClose even while sha256 digest is still pending", async () => {
@@ -482,7 +467,7 @@ describe("DirectExecutor", () => {
     for (let i = 0; i < 8; i++) await Promise.resolve();
     expect(freeSpy).toHaveBeenCalledWith("mac", 0, 1024, 1);
     exec.close();
-    expect(exec.budget.ownerAvailable("mac", "8")).toBe(true);
+    expect(exec.budget.acquire("mac", "8", 1)).toBe(true);
     releaseDigest(new ArrayBuffer(32));
   });
 
@@ -536,7 +521,7 @@ describe("DirectExecutor", () => {
     }
   });
 
-  it("works without AbortSignal.any on Safari < 17.4 in both sendRpc and scopedClient (audit #12)", async () => {
+  it("works without AbortSignal.any on Safari < 17.4 in sendRpc (audit #12)", async () => {
     const origAny = (AbortSignal as unknown as { any?: typeof AbortSignal.any }).any;
     Object.defineProperty(AbortSignal, "any", { value: undefined, configurable: true, writable: true });
     try {
@@ -592,30 +577,6 @@ describe("DirectExecutor", () => {
       const rpc2 = exec.sendRpc(42n, "req-abort", Uint8Array.from([1]), 2000n, () => {}, caller2.signal);
       caller2.abort(new Error("user canceled"));
       await expect(rpc2).rejects.toThrow(PathChanged);
-
-      // Verify scopedClient fallback combines two signals without AbortSignal.any.
-      const roundAc = new AbortController();
-      const callAc = new AbortController();
-      let seenSignal: AbortSignal | undefined;
-      const client = scopedClient({
-        async ping(_req: unknown, opts?: { signal?: AbortSignal }) {
-          seenSignal = opts?.signal;
-          return "ok";
-        },
-      }, roundAc.signal);
-      await expect(client.ping({}, { signal: callAc.signal })).resolves.toBe("ok");
-      expect(seenSignal?.aborted).toBe(false);
-
-      const roundAc2 = new AbortController();
-      const callAc2 = new AbortController();
-      const client2 = scopedClient({
-        async ping(_req: unknown, opts?: { signal?: AbortSignal }) {
-          seenSignal = opts?.signal;
-          callAc2.abort(new Error("call canceled"));
-          return seenSignal?.aborted;
-        },
-      }, roundAc2.signal);
-      await expect(client2.ping({}, { signal: callAc2.signal })).resolves.toBe(true);
 
       exec.close();
     } finally {

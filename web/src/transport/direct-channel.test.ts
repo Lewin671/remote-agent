@@ -153,7 +153,7 @@ describe("DirectChannel", () => {
       closed: () => { throw Error("fixture close observer"); },
     });
     expect(() => channel.close()).toThrow("fixture close observer");
-    expect(budget.ownerAvailable("peer", "3")).toBe(true);
+    expect(budget.acquire("peer", "3", 1)).toBe(true);
   });
 
   it("keeps PC open on transient disconnected state and defers close on failed state (audit #2)", () => {
@@ -328,14 +328,13 @@ describe("DirectChannel", () => {
 
     channel.close();
     // Old round must not retain budget ownership while SHA-256 is still pending.
-    expect(budget.ownerAvailable("peer", "2")).toBe(true);
     expect(budget.acquire("peer", "2", 1)).toBe(true);
 
     // Settling the aborted digest must not corrupt the new round's budget.
     resolveDigest(digest.buffer as ArrayBuffer);
     for (let i = 0; i < 6; i++) await Promise.resolve();
     budget.release("peer", 1);
-    expect(budget.ownerAvailable("peer", "3")).toBe(true);
+    expect(budget.acquire("peer", "3", 1)).toBe(true);
   });
 
   it("transfers reassembly reservation without doubling peak receive budget for 768 KiB messages (audit #6)", async () => {
@@ -394,7 +393,7 @@ describe("DirectChannel", () => {
     expect(received[0]!.byteLength).toBe(payload.byteLength);
     budget.free("peer", 1, preReserved, 1);
     channel.close();
-    expect(budget.ownerAvailable("peer", "2")).toBe(true);
+    expect(budget.acquire("peer", "2", 1)).toBe(true);
   });
 
   it("wakes write() via fallback tick when onbufferedamountlow is missed, closes on send throw, and detects silent channel close (audit #9)", async () => {

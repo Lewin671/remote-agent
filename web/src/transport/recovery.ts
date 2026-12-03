@@ -1,5 +1,3 @@
-import * as l10n from "../i18n";
-
 export class PathChanged extends Error {}
 
 /** Combines multiple AbortSignals with a fallback for Safari < 17.4 (lacking AbortSignal.any). */
@@ -38,38 +36,4 @@ export async function abortable<T>(operation: Promise<T>, signal?: AbortSignal):
   });
   try { return await Promise.race([operation, canceled]); }
   finally { signal.removeEventListener("abort", abort); }
-}
-
-/** An operation owner sets the deadline; callers may cancel only their wait. */
-export async function ownedRound<T>(owner: AbortController, ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const timer = setTimeout(() => owner.abort(new DOMException(l10n.t("errors.connection_timed_out"), "TimeoutError")), ms);
-  try { return await abortable(Promise.resolve().then(() => run(owner.signal)), owner.signal); }
-  finally { clearTimeout(timer); }
-}
-
-/** Carry the round's cancellation through all RPCs, including metadata CAS retries. */
-export function scopedClient<T extends object>(client: T, signal: AbortSignal): T {
-  return new Proxy(client, { get(target, key) {
-    const method = Reflect.get(target, key);
-    if (typeof method !== "function") return method;
-    return (request: unknown, options?: { signal?: AbortSignal }) => {
-      signal.throwIfAborted();
-      if (!options?.signal) {
-        return Reflect.apply(method, target, [request, { ...options, signal }]);
-      }
-      const combined = combineSignals([signal, options.signal]);
-      try {
-        const result = Reflect.apply(method, target, [request, { ...options, signal: combined.signal }]);
-        if (result && typeof (result as PromiseLike<unknown>).then === "function") {
-          void (result as Promise<unknown>).then(combined.dispose, combined.dispose);
-        } else {
-          combined.dispose();
-        }
-        return result;
-      } catch (err) {
-        combined.dispose();
-        throw err;
-      }
-    };
-  }});
 }

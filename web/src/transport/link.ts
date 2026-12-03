@@ -4,9 +4,6 @@ import type { Path } from "./path";
 /** Owns physical path readiness and active transport streams.
  * Command routing, retries, and direct session ownership live in shared Core. */
 export class Link {
-  private readonly listeners = new Set<() => void>();
-  subscribe(listener: () => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
-  changed() { cleanup(...this.listeners); }
   private readonly streams = new Set<{ end(reason: string, notify?: boolean): void }>();
   constructor(readonly path: Path) {}
 
@@ -25,7 +22,6 @@ export class Link {
     this.streams.add(stream);
     return stream;
   }
-  endRelayStreams(reason: string) { this.closeStreams(reason); }
   closeStreams(reason: string) {
     cleanup(...[...this.streams].map(stream => () => stream.end(reason)));
   }

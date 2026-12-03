@@ -260,10 +260,7 @@ export class Remote implements CoreExecutor {
 
   protected changed(_immediate = false) {
     this.version++;
-    cleanup(
-      () => this.deviceLink.changed(),
-      ...[...this.listeners],
-    );
+    cleanup(...[...this.listeners]);
   }
 
   private newDirectExecutor() {

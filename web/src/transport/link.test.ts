@@ -19,7 +19,7 @@ test("physical path endings are separate from Link's relay-only stream-close pol
   socket.onclose?.();
   expect(pathEnd).toHaveBeenCalledTimes(1);
   expect(productClose).not.toHaveBeenCalled();
-  link.endRelayStreams("closed");
+  link.closeStreams("closed");
   stream.end("late path callback");
   expect(productClose).toHaveBeenCalledExactlyOnceWith("closed");
   expect(stop).toHaveBeenCalledTimes(1);
