@@ -370,7 +370,9 @@ PY
   local cflags="-Wno-incompatible-pointer-types -I$work/shim -I$java_home/include -I$java_home/include/$jni_os"
   (
     cd "$work/mod"
-    GOPROXY=off go mod tidy
+    # Prefer offline tidy from the local module cache; fall back to normal tidy
+    # when CI restores a Go cache that omits transitive test-only deps (e.g. go-cmp).
+    GOPROXY=off go mod tidy 2>/dev/null || go mod tidy
     env CGO_ENABLED=1 ${host_cc:+CC="$host_cc"} CGO_CFLAGS="${CGO_CFLAGS:-} $cflags" \
       go build -trimpath -ldflags="-s -w" -buildmode=c-shared -o "$work/$lib_name" ./gobind
   )
