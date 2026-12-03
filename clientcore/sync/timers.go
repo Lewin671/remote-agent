@@ -1,6 +1,8 @@
 package sync
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -57,8 +59,16 @@ func (e *Engine) cancelTimer(ctx *StepContext, kind corev1.TimerKind, key string
 
 func (e *Engine) cancelAllTimers(ctx *StepContext) {
 	e.clearDirectTimerTracking()
+	if len(e.timers) == 0 {
+		return
+	}
+	entries := make([]timerEntry, 0, len(e.timers))
 	for tk, entry := range e.timers {
 		delete(e.timers, tk)
+		entries = append(entries, entry)
+	}
+	slices.SortFunc(entries, func(a, b timerEntry) int { return cmp.Compare(a.id, b.id) })
+	for _, entry := range entries {
 		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_CancelTimer{
 			CancelTimer: &corev1.CancelTimerEffect{
 				TimerId: entry.id,

@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
@@ -558,7 +559,8 @@ func (c *Coordinator) SetMainLeg(now int64, ready bool) []CoordEffect {
 	c.mainOnline = ready
 	c.handleEngine(now, MainLeg{Ready: ready})
 	if ready && !prev {
-		for _, ts := range c.terms {
+		for _, id := range c.sortedTermIDs() {
+			ts := c.terms[id]
 			w := ts.reopen.MainOnline(now, true, &c.termBudget)
 			c.applyTermWake(ts, w)
 		}
@@ -614,10 +616,17 @@ func (c *Coordinator) OnEngineTimer(now int64) []CoordEffect {
 func (c *Coordinator) OnSessionTimer(now int64) []CoordEffect {
 	c.prunePendingSignals(now)
 	c.PruneTickets(now)
-	for id := range c.pendingStarts {
-		if ps := c.pendingStarts[id]; now >= ps.deadlineAt {
-			delete(c.pendingStarts, id)
-			c.handleEngine(now, RoundEnded{Round: id, TimedOut: true})
+	if len(c.pendingStarts) > 0 {
+		startIDs := make([]RoundID, 0, len(c.pendingStarts))
+		for id := range c.pendingStarts {
+			startIDs = append(startIDs, id)
+		}
+		slices.Sort(startIDs)
+		for _, id := range startIDs {
+			if ps := c.pendingStarts[id]; now >= ps.deadlineAt {
+				delete(c.pendingStarts, id)
+				c.handleEngine(now, RoundEnded{Round: id, TimedOut: true})
+			}
 		}
 	}
 	ids := c.sortedRoundIDs()
@@ -1647,7 +1656,8 @@ func (c *Coordinator) TerminalManual(id string) []CoordEffect {
 
 // OnTerminalTimer evaluates due terminal reopen timers.
 func (c *Coordinator) OnTerminalTimer(now int64) []CoordEffect {
-	for _, ts := range c.terms {
+	for _, id := range c.sortedTermIDs() {
+		ts := c.terms[id]
 		if ts.hasTimer && now >= ts.nextAt {
 			ts.hasTimer = false
 			w := ts.reopen.Timer(now, c.mainOnline, &c.termBudget)
@@ -1655,6 +1665,15 @@ func (c *Coordinator) OnTerminalTimer(now int64) []CoordEffect {
 		}
 	}
 	return c.take()
+}
+
+func (c *Coordinator) sortedTermIDs() []string {
+	ids := make([]string, 0, len(c.terms))
+	for id := range c.terms {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 // ClearTerminal removes terminal state when a terminal UI disconnects/disposes.
@@ -2375,7 +2394,13 @@ func (c *Coordinator) closeRoundNow(now int64, r *coordRound) {
 			delete(c.signOps, opID)
 		}
 	}
-	for localID, pcID := range r.localToGlobal {
+	localIDs := make([]uint64, 0, len(r.localToGlobal))
+	for localID := range r.localToGlobal {
+		localIDs = append(localIDs, localID)
+	}
+	slices.Sort(localIDs)
+	for _, localID := range localIDs {
+		pcID := r.localToGlobal[localID]
 		delete(r.localToGlobal, localID)
 		if b := c.pcs[pcID]; b != nil {
 			c.handleEngine(now, DiagPathEnd{

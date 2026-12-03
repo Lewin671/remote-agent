@@ -2,6 +2,7 @@ package sync
 
 import (
 	"bytes"
+	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
@@ -244,7 +245,12 @@ func (e *Engine) CancelCommand(ctx *StepContext, requestID string) {
 	delete(e.inFlightCmds, requestID)
 	delete(e.retryReqByTimer, requestID)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, requestID)
+	aids := make([]string, 0, len(prep.PendingAttempts))
 	for aid := range prep.PendingAttempts {
+		aids = append(aids, aid)
+	}
+	slices.Sort(aids)
+	for _, aid := range aids {
 		delete(e.reqIDByAttempt, aid)
 		e.cancelRelayForwardAttempt(ctx, aid)
 		e.cancelDirectRpcAttempt(ctx, aid)
@@ -915,7 +921,12 @@ func (e *Engine) settleCommand(
 	delete(e.inFlightCmds, prep.RequestID)
 	delete(e.retryReqByTimer, prep.RequestID)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID)
+	aids := make([]string, 0, len(prep.PendingAttempts))
 	for aid := range prep.PendingAttempts {
+		aids = append(aids, aid)
+	}
+	slices.Sort(aids)
+	for _, aid := range aids {
 		delete(e.reqIDByAttempt, aid)
 		e.cancelRelayForwardAttempt(ctx, aid)
 	}

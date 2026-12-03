@@ -1322,7 +1322,13 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 	case *corev1.ScheduleEvent_ScheduleMarkRead:
 		if k.ScheduleMarkRead != nil {
 			if k.ScheduleMarkRead.AllFresh {
-				for mid, snap := range ss.Machines {
+				mids := make([]string, 0, len(ss.Machines))
+				for mid := range ss.Machines {
+					mids = append(mids, mid)
+				}
+				slices.Sort(mids)
+				for _, mid := range mids {
+					snap := ss.Machines[mid]
 					if snap == nil {
 						continue
 					}

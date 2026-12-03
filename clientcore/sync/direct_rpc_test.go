@@ -1297,6 +1297,42 @@ func TestDualSendDirectPreHandoffCancelAndRelayNotForwardedSettlesNotSent(t *tes
 	}
 }
 
+func TestCancelAllTimersDeterministicOrder(t *testing.T) {
+	runOnce := func() []uint64 {
+		e := NewEngine()
+		var ids []uint64
+		e.Run(func(ctx *StepContext) {
+			for i := 0; i < 12; i++ {
+				e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_DIRECT_SESSION, fmt.Sprintf("k-%02d", i), 1000)
+			}
+		})
+		res := e.Run(func(ctx *StepContext) {
+			e.cancelAllTimers(ctx)
+		})
+		for _, eff := range res.Effects {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil {
+				ids = append(ids, ct.TimerId)
+			}
+		}
+		return ids
+	}
+	want := runOnce()
+	if len(want) != 12 {
+		t.Fatalf("expected 12 cancel timer effects, got %d", len(want))
+	}
+	for i := 0; i < 20; i++ {
+		got := runOnce()
+		if len(got) != len(want) {
+			t.Fatalf("run %d: len mismatch %d vs %d", i, len(got), len(want))
+		}
+		for j := range want {
+			if got[j] != want[j] {
+				t.Fatalf("run %d: non-deterministic cancelAllTimers order: got=%v want=%v", i, got, want)
+			}
+		}
+	}
+}
+
 // Benchmarks for the DirectDc byte-pipe path.
 func BenchmarkDirectPushedEvents1000(b *testing.B) {
 	t := &testing.T{}

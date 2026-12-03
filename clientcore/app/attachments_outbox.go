@@ -1641,7 +1641,13 @@ func (c *Core) handleDraftForgetSession(ctx *sync.StepContext, act *corev1.Draft
 	}
 
 	// 2. Abort any active resend jobs for this session.
-	for rk, job := range mgr.resendJobs {
+	resendKeys := make([]string, 0, len(mgr.resendJobs))
+	for rk := range mgr.resendJobs {
+		resendKeys = append(resendKeys, rk)
+	}
+	slices.Sort(resendKeys)
+	for _, rk := range resendKeys {
+		job := mgr.resendJobs[rk]
 		if job != nil && job.sessionID == sid {
 			job.aborted = true
 			for _, it := range job.items {
@@ -1704,7 +1710,13 @@ func (c *Core) handleDraftClearAll(ctx *sync.StepContext) []*corev1.Effect {
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY, d.key)
 	}
 
-	for rk, job := range mgr.resendJobs {
+	resendKeys := make([]string, 0, len(mgr.resendJobs))
+	for rk := range mgr.resendJobs {
+		resendKeys = append(resendKeys, rk)
+	}
+	slices.Sort(resendKeys)
+	for _, rk := range resendKeys {
+		job := mgr.resendJobs[rk]
 		if job != nil {
 			job.aborted = true
 			for _, it := range job.items {

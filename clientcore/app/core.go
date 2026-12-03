@@ -4,6 +4,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/images"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -356,7 +357,12 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		}
 	}
 	if res.Dirty.Home && c.m.sessions != nil && len(c.m.sessions.opened) > 0 {
+		openedSids := make([]string, 0, len(c.m.sessions.opened))
 		for sid := range c.m.sessions.opened {
+			openedSids = append(openedSids, sid)
+		}
+		slices.Sort(openedSids)
+		for _, sid := range openedSids {
 			if sess := c.m.sync.SessionEntry(sid); sess != nil && sess.MachineID != "" {
 				c.maybeHydrateUsageCache(sess.MachineID, &effects)
 			}

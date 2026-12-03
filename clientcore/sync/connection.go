@@ -1,6 +1,8 @@
 package sync
 
 import (
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -527,12 +529,23 @@ func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent
 		e.startLoadPrefs(ctx)
 	}
 	e.updateLivePollers(ctx)
-	for sid, buf := range e.buffers {
+	bufSids := make([]string, 0, len(e.buffers))
+	for sid := range e.buffers {
+		bufSids = append(bufSids, sid)
+	}
+	slices.Sort(bufSids)
+	for _, sid := range bufSids {
+		buf := e.buffers[sid]
 		if e.watchedSessions[sid] || !buf.loaded {
 			e.startFetchEvents(ctx, sid)
 		}
 	}
+	watchSids := make([]string, 0, len(e.watchedSessions))
 	for sid := range e.watchedSessions {
+		watchSids = append(watchSids, sid)
+	}
+	slices.Sort(watchSids)
+	for _, sid := range watchSids {
 		if e.buffers[sid] == nil && e.sessions[sid] != nil {
 			e.startLoadEvents(ctx, sid)
 		}
