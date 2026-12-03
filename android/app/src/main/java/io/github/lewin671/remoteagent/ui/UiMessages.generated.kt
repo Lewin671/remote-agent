@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2135).apply {
+    HashMap<String, Int>(2134).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1506,7 +1506,6 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["tools.android_edit"] = R.string.tools_android_edit
     m["tools.android_processing"] = R.string.tools_android_processing
     m["tools.android_sync_suffix"] = R.string.tools_android_sync_suffix
-    m["tools.android_unconfirmed"] = R.string.tools_android_unconfirmed
     m["tools.background"] = R.string.tools_background
     m["tools.background_agent"] = R.string.tools_background_agent
     m["tools.background_returned"] = R.string.tools_background_returned
@@ -1631,10 +1630,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_type_other"] = R.string.transport_diag_type_other
     m["transport.diag_type_prflx"] = R.string.transport_diag_type_prflx
     m["transport.diag_type_relay"] = R.string.transport_diag_type_relay
+    m["transport.diag_type_srflx"] = R.string.transport_diag_type_srflx
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.diag_type_srflx"] = R.string.transport_diag_type_srflx
     m["transport.diag_use_file"] = R.string.transport_diag_use_file
     m["transport.diag_use_read"] = R.string.transport_diag_use_read
     m["transport.diag_verdict_all_failed"] = R.string.transport_diag_verdict_all_failed

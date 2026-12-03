@@ -4047,6 +4047,15 @@ public struct PBSessionToolCallItem: @unchecked Sendable {
     set {_uniqueStorage()._imageViews = newValue}
   }
 
+  public var statusLabel: PBCoreText {
+    get {return _storage._statusLabel ?? PBCoreText()}
+    set {_uniqueStorage()._statusLabel = newValue}
+  }
+  /// Returns true if `statusLabel` has been explicitly set.
+  public var hasStatusLabel: Bool {return _storage._statusLabel != nil}
+  /// Clears the value of `statusLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearStatusLabel() {_uniqueStorage()._statusLabel = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -10088,7 +10097,7 @@ extension PBSessionReasoningItem: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionToolCallItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}call_id\0\u{3}tool_kind\0\u{3}item_type\0\u{1}title\0\u{3}raw_input\0\u{1}detail\0\u{1}status\0\u{3}exit_code\0\u{3}has_exit_code\0\u{3}elapsed_ms\0\u{3}since_ms\0\u{3}frozen_at_ms\0\u{3}is_background\0\u{3}background_label\0\u{1}unconfirmed\0\u{3}no_result\0\u{3}decision_label\0\u{3}decision_allowed\0\u{4}\u{2}background_kind\0\u{3}background_id\0\u{1}seq\0\u{3}image_views\0\u{b}images\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}call_id\0\u{3}tool_kind\0\u{3}item_type\0\u{1}title\0\u{3}raw_input\0\u{1}detail\0\u{1}status\0\u{3}exit_code\0\u{3}has_exit_code\0\u{3}elapsed_ms\0\u{3}since_ms\0\u{3}frozen_at_ms\0\u{3}is_background\0\u{3}background_label\0\u{1}unconfirmed\0\u{3}no_result\0\u{3}decision_label\0\u{3}decision_allowed\0\u{4}\u{2}background_kind\0\u{3}background_id\0\u{1}seq\0\u{3}image_views\0\u{3}status_label\0\u{b}images\0\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _callID: String = String()
@@ -10113,6 +10122,7 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _decisionAllowed: Bool = false
     var _seq: UInt64 = 0
     var _imageViews: [PBSessionImageView] = []
+    var _statusLabel: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -10145,6 +10155,7 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _decisionAllowed = source._decisionAllowed
       _seq = source._seq
       _imageViews = source._imageViews
+      _statusLabel = source._statusLabel
     }
   }
 
@@ -10185,6 +10196,7 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 21: try { try decoder.decodeSingularStringField(value: &_storage._backgroundID) }()
         case 22: try { try decoder.decodeSingularUInt64Field(value: &_storage._seq) }()
         case 23: try { try decoder.decodeRepeatedMessageField(value: &_storage._imageViews) }()
+        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._statusLabel) }()
         default: break
         }
       }
@@ -10263,6 +10275,9 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if !_storage._imageViews.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._imageViews, fieldNumber: 23)
       }
+      try { if let v = _storage._statusLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -10294,6 +10309,7 @@ extension PBSessionToolCallItem: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._decisionAllowed != rhs_storage._decisionAllowed {return false}
         if _storage._seq != rhs_storage._seq {return false}
         if _storage._imageViews != rhs_storage._imageViews {return false}
+        if _storage._statusLabel != rhs_storage._statusLabel {return false}
         return true
       }
       if !storagesAreEqual {return false}

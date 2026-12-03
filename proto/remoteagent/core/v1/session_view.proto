@@ -686,6 +686,7 @@ message SessionToolCallItem {
   bool decision_allowed = 18;
   uint64 seq = 22;
   repeated SessionImageView image_views = 23;
+  Text status_label = 24;
 }
 
 message SessionToolGroupItem {

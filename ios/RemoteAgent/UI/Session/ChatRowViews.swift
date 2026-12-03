@@ -666,7 +666,7 @@ private struct TimelineToolRow: View {
             let label = call.hasBackgroundLabel ? call.backgroundLabel.rendered() : ""
             ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
         case .unconfirmed:
-            let meta = (call.noResult || call.sinceMs > 0) ? L10n.toolsWaitingSync() : L10n.toolsStatusUnknown()
+            let meta = call.hasStatusLabel ? call.statusLabel.rendered() : ""
             ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: meta)
         default:
             let ok = call.status == .ok

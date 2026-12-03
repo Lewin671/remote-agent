@@ -2084,7 +2084,6 @@
     <string name="tools_android_edit" formatted="false">"Edit"</string>
     <string name="tools_android_processing" formatted="false">"Processing"</string>
     <string name="tools_android_sync_suffix" formatted="false">" · Waiting for sync"</string>
-    <string name="tools_android_unconfirmed" formatted="false">"Status unconfirmed"</string>
     <string name="tools_background" formatted="false">"Running in background"</string>
     <string name="tools_background_agent" formatted="false">"Running in the background at the model’s request. Its completion time is unknown here; check the terminal."</string>
     <string name="tools_background_returned" formatted="false">"The call returned and the command moved to the background. Its completion time is unknown here; check the terminal."</string>

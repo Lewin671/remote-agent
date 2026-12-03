@@ -1253,14 +1253,20 @@ func buildToolCallView(
 ) *corev1.SessionToolCallItem {
 	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
 	unconfirmed := noResult
+	var statusLabel *corev1.Text
 	if toolFailed(tc) {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR
-	} else if noResult || toolUnknown(tc) {
+	} else if noResult {
+		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
+		statusLabel = text.Msg(text.KeyToolsWaitingSync)
+	} else if toolUnknown(tc) {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
 		unconfirmed = true
+		statusLabel = text.Msg(text.KeyToolsStatusUnknown)
 	}
 	if wentBg {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND
+		statusLabel = nil
 	}
 	var exitCode int32
 	var hasExit bool
@@ -1302,6 +1308,7 @@ func buildToolCallView(
 		Unconfirmed:     unconfirmed,
 		ImageViews:      images.BuildImageViews(tc.Images),
 		Seq:             e.Seq,
+		StatusLabel:     statusLabel,
 	}
 }
 
@@ -1319,8 +1326,10 @@ func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home str
 	}
 	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING
 	var frozenAtMs int64
+	var statusLabel *corev1.Text
 	if unfinished {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
+		statusLabel = text.Msg(text.KeyToolsWaitingSync)
 		if endedAtMs > 0 {
 			frozenAtMs = endedAtMs
 		}
@@ -1336,6 +1345,7 @@ func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home str
 		FrozenAtMs:  frozenAtMs,
 		Unconfirmed: unfinished,
 		Seq:         e.Seq,
+		StatusLabel: statusLabel,
 	}
 }
 

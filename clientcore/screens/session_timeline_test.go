@@ -459,5 +459,74 @@ func TestBuildTimelineToolCallStatusAndFolding(t *testing.T) {
 		if it == nil || it.CallId != wantID || it.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED || !it.Unconfirmed || it.NoResult {
 			t.Fatalf("item[%d] = %+v, want UNCONFIRMED (Unconfirmed=true, NoResult=false) for %s", i+2, items[i+2], wantID)
 		}
+		if it.GetStatusLabel().GetKey() != text.KeyToolsStatusUnknown {
+			t.Fatalf("item[%d] StatusLabel = %+v, want key %q", i+2, it.GetStatusLabel(), text.KeyToolsStatusUnknown)
+		}
+	}
+}
+
+func TestUnconfirmedToolStatusLabel(t *testing.T) {
+	cases := []struct {
+		name    string
+		build   func() *corev1.SessionToolCallItem
+		wantKey string
+	}{
+		{
+			name: "unfinished running tool gets waiting_sync",
+			build: func() *corev1.SessionToolCallItem {
+				ev := &v1.Event{Seq: 10}
+				rt := &projection.RunningTool{CallId: "r1", Title: "go test", Kind: v1.ToolKind_TOOL_KIND_COMMAND, SinceMs: 1000}
+				return buildRunningToolView(ev, rt, "", "", true, 2000)
+			},
+			wantKey: text.KeyToolsWaitingSync,
+		},
+		{
+			name: "tool call with noResult gets waiting_sync",
+			build: func() *corev1.SessionToolCallItem {
+				ev := &v1.Event{Seq: 11}
+				tc := &v1.ToolCall{CallId: "c1", Title: "go test", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "completed"}
+				return buildToolCallView(ev, tc, "", "", true, false, nil)
+			},
+			wantKey: text.KeyToolsWaitingSync,
+		},
+		{
+			name: "tool call with unknown status gets status_unknown",
+			build: func() *corev1.SessionToolCallItem {
+				ev := &v1.Event{Seq: 12}
+				tc := &v1.ToolCall{CallId: "c2", Title: "false", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "unknown"}
+				return buildToolCallView(ev, tc, "", "", false, false, nil)
+			},
+			wantKey: text.KeyToolsStatusUnknown,
+		},
+		{
+			name: "tool call with in_progress status gets status_unknown",
+			build: func() *corev1.SessionToolCallItem {
+				ev := &v1.Event{Seq: 13}
+				tc := &v1.ToolCall{CallId: "c3", Title: "sleep 10", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "in_progress"}
+				return buildToolCallView(ev, tc, "", "", false, false, nil)
+			},
+			wantKey: text.KeyToolsStatusUnknown,
+		},
+		{
+			name: "tool call with noResult and unknown status prioritizes waiting_sync",
+			build: func() *corev1.SessionToolCallItem {
+				ev := &v1.Event{Seq: 14}
+				tc := &v1.ToolCall{CallId: "c4", Title: "make", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "unknown"}
+				return buildToolCallView(ev, tc, "", "", true, false, nil)
+			},
+			wantKey: text.KeyToolsWaitingSync,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.build()
+			if got.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED {
+				t.Fatalf("Status = %v, want UNCONFIRMED", got.Status)
+			}
+			if got.GetStatusLabel().GetKey() != tc.wantKey {
+				t.Fatalf("StatusLabel = %+v, want key %q", got.GetStatusLabel(), tc.wantKey)
+			}
+		})
 	}
 }

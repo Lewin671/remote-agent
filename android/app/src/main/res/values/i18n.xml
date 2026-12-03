@@ -1991,7 +1991,6 @@
     <string name="tools_android_edit" formatted="false">"编辑"</string>
     <string name="tools_android_processing" formatted="false">"处理中"</string>
     <string name="tools_android_sync_suffix" formatted="false">" · 等待同步"</string>
-    <string name="tools_android_unconfirmed" formatted="false">"状态待确认"</string>
     <string name="tools_background" formatted="false">"后台运行"</string>
     <string name="tools_background_agent" formatted="false">"按模型的要求在后台运行；它什么时候结束这里不知道，请到终端确认。"</string>
     <string name="tools_background_returned" formatted="false">"调用已返回，命令转到了后台；它什么时候结束这里不知道，请到终端确认。"</string>

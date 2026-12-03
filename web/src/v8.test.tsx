@@ -154,17 +154,31 @@ it("shows background status without raw item types", async () => {
   expect(host.textContent).not.toContain("CommandExecution");
 });
 
-it("renders unknown command outcome as unconfirmed instead of success", async () => {
+it("renders unconfirmed tool statusLabel from core instead of success", async () => {
   const unknown = create(SessionToolCallItemSchema, {
     callId: "unk-1",
     toolKind: ToolKind.COMMAND,
     title: "false",
     status: SessionToolStatus.UNCONFIRMED,
     unconfirmed: true,
+    statusLabel: create(TextSchema, { key: "tools.status_unknown" }),
   });
   await mount(<ToolCallView item={unknown} />);
   expect(host.querySelector(".tool .ok")).toBeNull();
   expect(host.querySelector(".tool .muted")?.textContent).toBe("状态未知");
+
+  const waiting = create(SessionToolCallItemSchema, {
+    callId: "unk-2",
+    toolKind: ToolKind.COMMAND,
+    title: "go test",
+    status: SessionToolStatus.UNCONFIRMED,
+    unconfirmed: true,
+    sinceMs: BigInt(Date.now() - 5_000),
+    statusLabel: create(TextSchema, { key: "tools.waiting_sync" }),
+  });
+  await act(async () => root!.render(<ToolCallView item={waiting} />));
+  expect(host.querySelector(".tool .ok")).toBeNull();
+  expect(host.querySelector(".tool .muted")?.textContent).toBe("等待同步");
 });
 
 it("caps home running and other projects at five", async () => {

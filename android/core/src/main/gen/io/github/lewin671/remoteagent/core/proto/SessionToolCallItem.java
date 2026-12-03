@@ -891,6 +891,54 @@ public  final class SessionToolCallItem extends
     imageViews_.remove(index);
   }
 
+  public static final int STATUS_LABEL_FIELD_NUMBER = 24;
+  private io.github.lewin671.remoteagent.core.proto.Text statusLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasStatusLabel() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getStatusLabel() {
+    return statusLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setStatusLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    statusLabel_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeStatusLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (statusLabel_ != null &&
+        statusLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      statusLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(statusLabel_).mergeFrom(value).buildPartial();
+    } else {
+      statusLabel_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   */
+  private void clearStatusLabel() {
+    statusLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionToolCallItem parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1896,6 +1944,53 @@ public  final class SessionToolCallItem extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasStatusLabel() {
+      return instance.hasStatusLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getStatusLabel() {
+      return instance.getStatusLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+     */
+    public Builder setStatusLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setStatusLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+     */
+    public Builder setStatusLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setStatusLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+     */
+    public Builder mergeStatusLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeStatusLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+     */
+    public Builder clearStatusLabel() {  copyOnWrite();
+      instance.clearStatusLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionToolCallItem)
   }
   @java.lang.Override
@@ -1936,12 +2031,14 @@ public  final class SessionToolCallItem extends
             "seq_",
             "imageViews_",
             io.github.lewin671.remoteagent.core.proto.SessionImageView.class,
+            "statusLabel_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u0017\u0016\u0000\u0001\u0000\u0001\u0208\u0002\f" +
+              "\u0000\u0017\u0000\u0001\u0001\u0018\u0017\u0000\u0001\u0000\u0001\u0208\u0002\f" +
               "\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0208\u0007\f\b\u0004\t\u0007\n\u0002" +
               "\u000b\u0002\f\u0002\r\u0007\u000e\u1009\u0000\u000f\u0007\u0010\u0007\u0011\u1009" +
-              "\u0001\u0012\u0007\u0014\f\u0015\u0208\u0016\u0003\u0017\u001b";
+              "\u0001\u0012\u0007\u0014\f\u0015\u0208\u0016\u0003\u0017\u001b\u0018\u1009\u0002" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

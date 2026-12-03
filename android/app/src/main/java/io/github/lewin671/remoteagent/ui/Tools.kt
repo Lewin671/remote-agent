@@ -121,6 +121,7 @@ internal fun ToolCallRow(
     val body = commandOf(tool.toolKind, tool.title, tool.rawInput).ifEmpty { tool.detail }
     val decision = if (tool.hasDecisionLabel()) uiText(tool.decisionLabel) else ""
     val bgLabel = if (tool.hasBackgroundLabel()) uiText(tool.backgroundLabel) else ""
+    val statusLabel = if (tool.hasStatusLabel()) uiText(tool.statusLabel) else ""
     when (tool.status) {
         SessionToolStatus.SESSION_TOOL_STATUS_RUNNING -> {
             val t = now(1000)
@@ -142,9 +143,7 @@ internal fun ToolCallRow(
         }
         SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {
             ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
-                if (tool.noResult) NowRow(tool.title.lines().firstOrNull().orEmpty(), copy(UiMessages.toolsWaitingSync()), spin = false)
-                else if (tool.sinceMs == 0L) ToolLine(Lucide.LoaderCircle, p.ink3, tool.title.lines().firstOrNull().orEmpty(), meta = copy(UiMessages.toolsStatusUnknown()))
-                else ToolLine(Lucide.LoaderCircle, p.ink3, tool.title.lines().firstOrNull().orEmpty(), meta = copy(UiMessages.toolsAndroidUnconfirmed()))
+                ToolLine(Lucide.LoaderCircle, p.ink3, tool.title.lines().firstOrNull().orEmpty(), meta = statusLabel)
             }
         }
         SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND -> {

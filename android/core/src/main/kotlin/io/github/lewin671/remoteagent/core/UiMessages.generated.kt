@@ -1801,7 +1801,6 @@ object UiMessages {
     fun toolsAndroidEdit(): UiMessage = UiMessage("tools.android_edit")
     fun toolsAndroidProcessing(): UiMessage = UiMessage("tools.android_processing")
     fun toolsAndroidSyncSuffix(): UiMessage = UiMessage("tools.android_sync_suffix")
-    fun toolsAndroidUnconfirmed(): UiMessage = UiMessage("tools.android_unconfirmed")
     fun toolsBackground(): UiMessage = UiMessage("tools.background")
     fun toolsBackgroundAgent(): UiMessage = UiMessage("tools.background_agent")
     fun toolsBackgroundReturned(): UiMessage = UiMessage("tools.background_returned")

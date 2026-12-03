@@ -210,4 +210,15 @@ public interface SessionToolCallItemOrBuilder extends
    * <code>repeated .remoteagent.core.v1.SessionImageView image_views = 23 [json_name = "imageViews"];</code>
    */
   int getImageViewsCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   * @return Whether the statusLabel field is set.
+   */
+  boolean hasStatusLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
+   * @return The statusLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getStatusLabel();
 }

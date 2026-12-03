@@ -117,28 +117,14 @@ export function ToolCallView({
   const now = useNow(1000, isRunning && online && !frozenAt && since > 0);
   const decision = renderText(item.decisionLabel);
 
-  if (isRunning || (item.status === SessionToolStatus.UNCONFIRMED && since > 0)) {
-    const unsettled = item.status === SessionToolStatus.UNCONFIRMED;
+  if (isRunning) {
     const end = frozenAt > 0 ? frozenAt : online ? now : (lostAt ?? now);
     const ran = since > 0 ? i18n.t("tools.elapsed", { duration: formatClock(Math.max(0, end - since)) }) : "";
     const status = !online
       ? i18n.t("tools.elapsed_sync", { elapsed: ran ? ran + " · " : "" })
-      : unsettled
-        ? i18n.t("tools.background")
-        : awaitingApproval
-          ? i18n.t("list_state.approval")
-          : ran;
-    if (unsettled) {
-      return (
-        <CommandRow
-          name={item.callId}
-          title={runningPreview(item)}
-          text={commandOf(item)}
-          mark={<span className="sp faint" role="img" aria-label={i18n.t("tools.background")}><LoaderCircle /></span>}
-          meta={<span className="muted">{status}</span>}
-        />
-      );
-    }
+      : awaitingApproval
+        ? i18n.t("list_state.approval")
+        : ran;
     return (
       <CommandRow
         name={item.callId}
@@ -154,15 +140,13 @@ export function ToolCallView({
   if (item.status === SessionToolStatus.BACKGROUND || item.isBackground || item.status === SessionToolStatus.UNCONFIRMED) {
     const isUnconfirmed = item.status === SessionToolStatus.UNCONFIRMED;
     const label = isUnconfirmed
-      ? item.noResult
-        ? i18n.t("tools.waiting_sync")
-        : i18n.t("tools.status_unknown")
+      ? renderText(item.statusLabel)
       : renderText(item.backgroundLabel) || i18n.t("tools.background");
     return (
       <>
         <CommandRow
           name={item.callId}
-          title={item.title}
+          title={isUnconfirmed ? (item.title || runningPreview(item)) : item.title}
           text={commandOf(item)}
           mark={<span className="sp faint" role="img" aria-label={isUnconfirmed ? label : i18n.t("tools.background")}><LoaderCircle /></span>}
           meta={<span className="muted">{label}</span>}
