@@ -1031,6 +1031,10 @@ func TestSingleLegDirectNotForwardedWhenStoppedOrPastDeadline(t *testing.T) {
 		if res.Settled[0].Category != outcome.NotSent || res.Settled[0].Expired {
 			t.Fatalf("expected NotSent with expired=false when stopped before handoff, got %+v", res.Settled[0])
 		}
+		// Transfers treat only known transient codes as "wait for reconnect".
+		if res.Settled[0].ErrorCode != errCodeUnavailable || res.Settled[0].ErrorReason.Kind != world.ReasonNotConnected {
+			t.Fatalf("expected unavailable/not-connected when stopped before handoff, got %q %+v", res.Settled[0].ErrorCode, res.Settled[0].ErrorReason)
+		}
 	})
 }
 

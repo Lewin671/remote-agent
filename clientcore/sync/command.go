@@ -680,11 +680,9 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 					expired := prep.RecoveryDeadlineMs > 0 && e.nowMs >= prep.RecoveryDeadlineMs
 					e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeExpired, world.Reason{Kind: world.ReasonConnectionTimedOut}, expired)
 				} else {
-					code := ev.TransportCode
-					if code == "" {
-						code = errCodeUnavailable
-					}
-					e.settleCommand(ctx, prep, outcome.NotSent, nil, code, classifyTransportError(ev), false)
+					// Sync stopped before the command left this device: report it as a
+					// transient disconnect so transfers wait to reconnect instead of failing.
+					e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeUnavailable, world.Reason{Kind: world.ReasonNotConnected}, false)
 				}
 				return
 			}
