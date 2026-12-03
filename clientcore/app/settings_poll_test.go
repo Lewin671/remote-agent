@@ -1,8 +1,10 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -186,5 +188,400 @@ func TestMachineStatusWatchBeforeConnectedStartsPollOnStreamReady(t *testing.T) 
 	}
 	if !dispatched {
 		t.Fatal("expected StreamReady to start GetMachineStatus poll for pre-registered cached-online watch")
+	}
+}
+
+func setupLivePollCore(t *testing.T, startNowMs int64) (*Core, uint64) {
+	t.Helper()
+	c := New()
+	t.Cleanup(func() { c.Close() })
+
+	ids := make([]string, 80)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("poll-id-%d", i+1)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: startNowMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{
+				RandomIds:  ids,
+				UnitFloats: []float64{0.5, 0.5, 0.5, 0.5},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: startNowMs,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				HoldConnecting: proto.Bool(true),
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "dev-1",
+					AuthorityDeviceId: "dev-1",
+					LeaseEndMs:        startNowMs + 99_999_999,
+					TrustedMachineIds: []string{"m-1"},
+				},
+				Machines: []*corev1.DemoMachine{
+					{
+						MachineId: "m-1",
+						Online:    true,
+						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
+							Hostname:        "MacBook",
+							ProtocolVersion: 18,
+							Capabilities:    &v1.MachineCapabilities{MachineStatus: true},
+						}),
+					},
+				},
+			},
+		}}},
+	})
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs: startNowMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
+	c.Dispatch(&corev1.Event{
+		NowMs: startNowMs + 1,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: startNowMs + 1},
+		}}},
+	})
+	return c, legID
+}
+
+func findMachineStatusCmd(effects []*corev1.Effect) *corev1.DispatchCommandEffect {
+	for _, eff := range effects {
+		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.MachineId == "m-1" {
+			var cmd v1.Command
+			if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetGetMachineStatus() != nil {
+				return dc
+			}
+		}
+	}
+	return nil
+}
+
+func findNextPollSchedule(effects []*corev1.Effect) *corev1.ScheduleMachinePollEffect {
+	var found *corev1.ScheduleMachinePollEffect
+	for _, eff := range effects {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == "m-1" && !sp.Cancel {
+			found = sp
+		}
+	}
+	return found
+}
+
+func settleMachineStatus(c *Core, dc *corev1.DispatchCommandEffect, recvMs int64, st *v1.MachineStatus) *corev1.EffectBatch {
+	return c.Dispatch(&corev1.Event{
+		NowMs: recvMs,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:         dc.RequestId,
+				AttemptId:         dc.AttemptId,
+				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
+				AttemptBound:      true,
+				Signed:            true,
+				HashesMatch:       true,
+				OuterMatchesInner: true,
+				OuterOutcome:      "executed",
+				OuterReason:       "ok",
+				RawResult: testrelay.MustRaw(&v1.CommandResult{
+					Outcome:         "executed",
+					Reason:          "ok",
+					ResultAvailable: true,
+					Kind:            &v1.CommandResult_MachineStatus{MachineStatus: st},
+				}),
+			},
+		}}},
+	})
+}
+
+func viewMachineStatus(t *testing.T, c *Core) *corev1.MachineStatusViewModel {
+	t.Helper()
+	vm, err := c.View(&corev1.Screen{
+		Screen: &corev1.Screen_MachineStatus{
+			MachineStatus: &corev1.MachineStatusScreenRequest{MachineId: "m-1"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("View(MachineStatus): %v", err)
+	}
+	return vm.GetMachineStatus()
+}
+
+func TestMachineStatusPhaseLockAndPlaybackOffset(t *testing.T) {
+	const daemonEpoch = int64(100_000)
+
+	daemonSnapshot := func(arriveAtDaemon int64, includeServed bool) *v1.MachineStatus {
+		// Daemon samples every 2000ms starting at daemonEpoch.
+		idx := (arriveAtDaemon - daemonEpoch) / machine.PollIntervalLiveMs
+		if idx < 0 {
+			idx = 0
+		}
+		sampleMs := daemonEpoch + idx*machine.PollIntervalLiveMs
+		samples := make([]*v1.MachineSample, 0, 5)
+		for k := max(int64(0), idx-4); k <= idx; k++ {
+			ts := daemonEpoch + k*machine.PollIntervalLiveMs
+			samples = append(samples, &v1.MachineSample{TimeMs: ts, CpuPercent: 30, MemoryUsedBytes: 8 << 30})
+		}
+		st := &v1.MachineStatus{
+			ObservedMs:       sampleMs,
+			CpuPercent:       30,
+			Cores:            8,
+			MemoryUsedBytes:  8 << 30,
+			MemoryTotalBytes: 16 << 30,
+			Samples:          samples,
+		}
+		if includeServed {
+			st.ServedMs = arriveAtDaemon
+		}
+		return st
+	}
+
+	type scenario struct {
+		name            string
+		initialWatchMs  int64
+		polls           int
+		includeServed   bool
+		upDownForPoll   func(i int) (upMs, downMs int64)
+		assertFinal     func(t *testing.T, phases []int64, delays []int64, vm *corev1.MachineStatusViewModel)
+	}
+
+	cases := []scenario{
+		{
+			name:           "fixed_jitter_locks_phase_and_sets_offset",
+			initialWatchMs: daemonEpoch + 1100, // arrives at daemon at +1200 (phi=1200)
+			polls:          10,
+			includeServed:  true,
+			upDownForPoll:  func(int) (int64, int64) { return 100, 150 },
+			assertFinal: func(t *testing.T, phases []int64, _ []int64, vm *corev1.MachineStatusViewModel) {
+				lastPhi := phases[len(phases)-1]
+				if lastPhi < 260 || lastPhi > 340 {
+					t.Fatalf("expected locked phase in [260, 340], got %v", phases)
+				}
+				cpuChart := vm.GetCpu().GetChart()
+				memChart := vm.GetMemory().GetChart()
+				if !cpuChart.GetHasPlaybackOffset() || !memChart.GetHasPlaybackOffset() {
+					t.Fatalf("expected HasPlaybackOffset on both charts")
+				}
+				if cpuChart.GetPlaybackOffsetMs() != memChart.GetPlaybackOffsetMs() {
+					t.Fatalf("CPU/Memory offset mismatch: %d vs %d", cpuChart.GetPlaybackOffsetMs(), memChart.GetPlaybackOffsetMs())
+				}
+				// Expect offset ≈ p90(phi + down) + 2000 + 300, well within [2000, 5000].
+				off := cpuChart.GetPlaybackOffsetMs()
+				if off < 2500 || off > 3800 {
+					t.Fatalf("unexpected playback_offset_ms = %d", off)
+				}
+			},
+		},
+		{
+			name:           "occasional_3s_delay_spike_bounded_and_non_overlapping",
+			initialWatchMs: daemonEpoch + 200, // arrives at +300 (already locked)
+			polls:          30,
+			includeServed:  true,
+			upDownForPoll: func(i int) (int64, int64) {
+				if i == 5 {
+					return 100, 3_000 // single 3s downlink spike
+				}
+				return 100, 100
+			},
+			assertFinal: func(t *testing.T, phases []int64, _ []int64, vm *corev1.MachineStatusViewModel) {
+				off := vm.GetCpu().GetChart().GetPlaybackOffsetMs()
+				if off > machine.PollIntervalLiveMs+machine.PlaybackMaxExtraMs {
+					t.Fatalf("offset %d exceeded cap", off)
+				}
+				// Once the spike and its post-spike phase recovery age out of the 20-sample window,
+				// offset relaxes back to steady state (~2700ms).
+				if off < 2600 || off > 2800 {
+					t.Fatalf("expected steady offset in [2600, 2800] after spike ages out, got %d", off)
+				}
+				lastPhi := phases[len(phases)-1]
+				if lastPhi < 260 || lastPhi > 340 {
+					t.Fatalf("expected phase to recover into [260, 340] after 3s spike, got %v", phases)
+				}
+			},
+		},
+		{
+			name:           "no_served_ms_keeps_fixed_2s_cadence",
+			initialWatchMs: daemonEpoch + 1100,
+			polls:          6,
+			includeServed:  false,
+			upDownForPoll:  func(int) (int64, int64) { return 100, 150 },
+			assertFinal: func(t *testing.T, _ []int64, delays []int64, vm *corev1.MachineStatusViewModel) {
+				for i, d := range delays {
+					// Fixed 2000ms start-to-start minus 250ms RTT = 1750ms every time.
+					if d != 1750 {
+						t.Fatalf("poll %d delay = %d, want fixed 1750 without served_ms", i, d)
+					}
+				}
+				if !vm.GetCpu().GetChart().GetHasPlaybackOffset() {
+					t.Fatal("expected playback_offset_ms even when daemon omits served_ms")
+				}
+				if off := vm.GetCpu().GetChart().GetPlaybackOffsetMs(); off < 2000 || off > 5000 {
+					t.Fatalf("offset %d out of [2000, 5000]", off)
+				}
+			},
+		},
+		{
+			name:           "phase_wraparound_near_0_2000_converges_smoothly",
+			initialWatchMs: daemonEpoch + 1850, // arrives at daemon at +1950 (phi=1950, 50ms before tick)
+			polls:          8,
+			includeServed:  true,
+			upDownForPoll:  func(int) (int64, int64) { return 100, 100 },
+			assertFinal: func(t *testing.T, phases []int64, delays []int64, _ *corev1.MachineStatusViewModel) {
+				// First step from phi=1950: err=+350 -> adj=+175 -> start-to-start 2175 -> delay 1975.
+				if delays[0] != 1975 {
+					t.Fatalf("first wrap delay = %d, want 1975 (smoothly delaying across 0/2000 boundary)", delays[0])
+				}
+				lastPhi := phases[len(phases)-1]
+				if lastPhi < 260 || lastPhi > 340 {
+					t.Fatalf("expected wraparound convergence into [260, 340], got phases %v", phases)
+				}
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := setupLivePollCore(t, tc.initialWatchMs-100)
+			now := tc.initialWatchMs
+			batch := c.Dispatch(&corev1.Event{
+				NowMs: now,
+				Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+					MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+						MachineId: "m-1",
+						Visible:   true,
+						Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+					},
+				}}},
+			})
+
+			var phases []int64
+			var delays []int64
+			for i := 0; i < tc.polls; i++ {
+				dc := findMachineStatusCmd(batch.Effects)
+				if dc == nil {
+					t.Fatalf("poll %d: expected GetMachineStatus dispatch", i)
+				}
+				// Verify RPC timeout schedule is always 15s while busy.
+				timeoutSched := findNextPollSchedule(batch.Effects)
+				if timeoutSched == nil || timeoutSched.DelayMs != machine.RPCTimeoutMs {
+					t.Fatalf("poll %d: expected 15s timeout schedule while busy, got %+v", i, timeoutSched)
+				}
+
+				upMs, downMs := tc.upDownForPoll(i)
+				arriveAtDaemon := now + upMs
+				recvMs := arriveAtDaemon + downMs
+				st := daemonSnapshot(arriveAtDaemon, tc.includeServed)
+				phases = append(phases, (arriveAtDaemon-st.ObservedMs)%machine.PollIntervalLiveMs)
+
+				settled := settleMachineStatus(c, dc, recvMs, st)
+				sched := findNextPollSchedule(settled.Effects)
+				if sched == nil {
+					t.Fatalf("poll %d: expected next ScheduleMachinePoll effect", i)
+				}
+				delays = append(delays, sched.DelayMs)
+
+				now = recvMs + sched.DelayMs
+				batch = c.Dispatch(&corev1.Event{
+					NowMs: now,
+					Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusPollTick{
+						MachineStatusPollTick: &corev1.MachineStatusPollTickEvent{
+							MachineId:  "m-1",
+							Generation: sched.Generation,
+						},
+					}}},
+				})
+			}
+
+			tc.assertFinal(t, phases, delays, viewMachineStatus(t, c))
+		})
+	}
+}
+
+func TestMachineStatusVisibilityToggleResetsPlaybackBuffer(t *testing.T) {
+	const daemonEpoch = int64(200_000)
+	c, _ := setupLivePollCore(t, daemonEpoch-100)
+
+	// Start visible with high downlink delay (2500ms) so offset builds up near cap.
+	now := daemonEpoch + 200
+	batch := c.Dispatch(&corev1.Event{
+		NowMs: now,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	dc := findMachineStatusCmd(batch.Effects)
+	if dc == nil {
+		t.Fatal("expected initial poll")
+	}
+	settleMachineStatus(c, dc, daemonEpoch+2800, &v1.MachineStatus{
+		ObservedMs: daemonEpoch,
+		ServedMs:   daemonEpoch + 300,
+		CpuPercent: 20,
+		Cores:      8,
+		Samples:    []*v1.MachineSample{{TimeMs: daemonEpoch, CpuPercent: 20}},
+	})
+	highOffset := viewMachineStatus(t, c).GetCpu().GetChart().GetPlaybackOffsetMs()
+	if highOffset < 4500 {
+		t.Fatalf("expected high pre-hide offset >= 4500, got %d", highOffset)
+	}
+
+	// Hide page: playback buffer must reset and pending poll must be cancelled.
+	hideBatch := c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 3000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				MachineId: "m-1",
+				Visible:   false,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	var cancelled bool
+	for _, eff := range hideBatch.Effects {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == "m-1" && sp.Cancel {
+			cancelled = true
+		}
+	}
+	if !cancelled {
+		t.Fatal("expected hiding MachineStatus to cancel scheduled poll")
+	}
+	if viewMachineStatus(t, c).GetCpu().GetChart().GetHasPlaybackOffset() {
+		t.Fatal("expected HasPlaybackOffset=false immediately after visibility hide reset")
+	}
+
+	// Become visible again with low latency (100ms down): offset must reflect only fresh sample.
+	resumeAt := daemonEpoch + 10_200
+	resumeBatch := c.Dispatch(&corev1.Event{
+		NowMs: resumeAt,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	dc2 := findMachineStatusCmd(resumeBatch.Effects)
+	if dc2 == nil {
+		t.Fatal("expected immediate poll on visibility resume")
+	}
+	settleMachineStatus(c, dc2, daemonEpoch+10_400, &v1.MachineStatus{
+		ObservedMs: daemonEpoch + 10_000,
+		ServedMs:   daemonEpoch + 10_300,
+		CpuPercent: 25,
+		Cores:      8,
+		Samples:    []*v1.MachineSample{{TimeMs: daemonEpoch + 10_000, CpuPercent: 25}},
+	})
+	freshOffset := viewMachineStatus(t, c).GetCpu().GetChart().GetPlaybackOffsetMs()
+	if freshOffset != 2700 {
+		t.Fatalf("expected fresh post-resume offset = 2700 (not tainted by pre-hide 4500+), got %d", freshOffset)
 	}
 }

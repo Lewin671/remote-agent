@@ -859,8 +859,13 @@ type MachineChartView struct {
 	ScrubUnit         string                 `protobuf:"bytes,16,opt,name=scrub_unit,json=scrubUnit,proto3" json:"scrub_unit,omitempty"`
 	// Screen-reader value while scrubbing: the full sample value and its age.
 	ScrubA11YValue *Text `protobuf:"bytes,17,opt,name=scrub_a11y_value,json=scrubA11yValue,proto3" json:"scrub_a11y_value,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+	// Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+	// Valid when has_playback_offset is true.
+	PlaybackOffsetMs  int64 `protobuf:"varint,18,opt,name=playback_offset_ms,json=playbackOffsetMs,proto3" json:"playback_offset_ms,omitempty"`
+	HasPlaybackOffset bool  `protobuf:"varint,19,opt,name=has_playback_offset,json=hasPlaybackOffset,proto3" json:"has_playback_offset,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *MachineChartView) Reset() {
@@ -1003,6 +1008,20 @@ func (x *MachineChartView) GetScrubA11YValue() *Text {
 		return x.ScrubA11YValue
 	}
 	return nil
+}
+
+func (x *MachineChartView) GetPlaybackOffsetMs() int64 {
+	if x != nil {
+		return x.PlaybackOffsetMs
+	}
+	return 0
+}
+
+func (x *MachineChartView) GetHasPlaybackOffset() bool {
+	if x != nil {
+		return x.HasPlaybackOffset
+	}
+	return false
 }
 
 type MachineCpuSection struct {
@@ -3393,7 +3412,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"a11y_label\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\"B\n" +
 	"\x11MachineChartPoint\x12\x17\n" +
 	"\atime_ms\x18\x01 \x01(\x03R\x06timeMs\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x01R\x05value\"\xc9\x05\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value\"\xa7\x06\n" +
 	"\x10MachineChartView\x12\x18\n" +
 	"\avisible\x18\x01 \x01(\bR\avisible\x12>\n" +
 	"\x06points\x18\x02 \x03(\v2&.remoteagent.core.v1.MachineChartPointR\x06points\x12&\n" +
@@ -3413,7 +3432,9 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x10scrub_value_text\x18\x0f \x01(\tR\x0escrubValueText\x12\x1d\n" +
 	"\n" +
 	"scrub_unit\x18\x10 \x01(\tR\tscrubUnit\x12C\n" +
-	"\x10scrub_a11y_value\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0escrubA11yValueJ\x04\b\t\x10\n" +
+	"\x10scrub_a11y_value\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0escrubA11yValue\x12,\n" +
+	"\x12playback_offset_ms\x18\x12 \x01(\x03R\x10playbackOffsetMs\x12.\n" +
+	"\x13has_playback_offset\x18\x13 \x01(\bR\x11hasPlaybackOffsetJ\x04\b\t\x10\n" +
 	"R\vscrub_value\"\xe8\x02\n" +
 	"\x11MachineCpuSection\x12\x1b\n" +
 	"\thas_value\x18\x01 \x01(\bR\bhasValue\x121\n" +

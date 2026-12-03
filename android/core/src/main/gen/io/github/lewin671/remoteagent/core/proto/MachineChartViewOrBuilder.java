@@ -148,4 +148,22 @@ public interface MachineChartViewOrBuilder extends
    * @return The scrubA11yValue.
    */
   io.github.lewin671.remoteagent.core.proto.Text getScrubA11YValue();
+
+  /**
+   * <pre>
+   * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+   * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+   * Valid when has_playback_offset is true.
+   * </pre>
+   *
+   * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+   * @return The playbackOffsetMs.
+   */
+  long getPlaybackOffsetMs();
+
+  /**
+   * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+   * @return The hasPlaybackOffset.
+   */
+  boolean getHasPlaybackOffset();
 }

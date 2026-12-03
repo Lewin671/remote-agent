@@ -28,6 +28,7 @@ type MachinePollFeed struct {
 	Last         *v1.MachineStatus
 	ReceivedAtMs int64
 	CurveSinceMs int64
+	Playback     machine.PlaybackBuffer
 
 	Tab          corev1.MachineUsageTab
 	SessionOrder []string
@@ -147,6 +148,18 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 
 	cpuChart := machine.BuildChart(shown, chartVisible, curveSince, false, scrubCPUIdx, hasScrubCPU)
 	memChart := machine.BuildChart(shown, chartVisible, curveSince, true, scrubMemIdx, hasScrubMem)
+	if feed != nil {
+		if offsetMs, ok := feed.Playback.Offset(); ok {
+			if cpuChart.Visible {
+				cpuChart.PlaybackOffsetMs = offsetMs
+				cpuChart.HasPlaybackOffset = true
+			}
+			if memChart.Visible {
+				memChart.PlaybackOffsetMs = offsetMs
+				memChart.HasPlaybackOffset = true
+			}
+		}
+	}
 
 	vm.Rings = machine.BuildRings(hasDisplayData, shown)
 	vm.Cpu = machine.BuildCpuSection(shown, cpuChart)

@@ -250,11 +250,13 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 			},
 		}}),
 		)
+		var phaseAdjMs int64
 		if sc.Category == outcome.Executed && sc.Result != nil && sc.Result.GetMachineStatus() != nil {
 			val := proto.CloneOf(sc.Result.GetMachineStatus())
 			if feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_STALE ||
 				feed.State == corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE {
 				feed.CurveSinceMs = val.ObservedMs
+				feed.Playback.Reset()
 			}
 			feed.Last = val
 			feed.Failures = 0
@@ -263,6 +265,12 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 				feed.ReceivedAtMs = c.m.state.Cal.NowMs
 			} else {
 				feed.ReceivedAtMs = val.ObservedMs
+			}
+			if feed.Mode == corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE {
+				if c.m.state.Cal.NowMs > 0 {
+					feed.Playback.Observe(feed.StartedMs, c.m.state.Cal.NowMs, val)
+				}
+				phaseAdjMs = machine.PhaseAdjustmentMs(val.ServedMs, machine.LatestSampleTimeMs(val), machine.PollIntervalLiveMs)
 			}
 		} else {
 			if feed.Failures < machine.MaxFailures {
@@ -274,7 +282,7 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 				feed.State = corev1.MachinePollState_MACHINE_POLL_STATE_STALE
 			}
 		}
-		if eff := c.scheduleNextPollIfActive(meta.machineID, feed); eff != nil {
+		if eff := c.scheduleNextPollIfActive(meta.machineID, feed, phaseAdjMs); eff != nil {
 			out = append(out, eff)
 		}
 		c.m.settingsDirty.MachineStatus = true
@@ -346,19 +354,12 @@ func (c *Core) isPollActive(machineID string, feed *screens.MachinePollFeed) boo
 	return mac.Meta.Capabilities.MachineStatus
 }
 
-func (c *Core) scheduleNextPollIfActive(machineID string, feed *screens.MachinePollFeed) *corev1.Effect {
+func (c *Core) scheduleNextPollIfActive(machineID string, feed *screens.MachinePollFeed, phaseAdjMs int64) *corev1.Effect {
 	if !c.isPollActive(machineID, feed) {
 		return nil
 	}
 	interval := c.pollIntervalForMode(feed.Mode)
-	elapsed := int64(0)
-	if feed.StartedMs > 0 && c.m.state.Cal.NowMs > feed.StartedMs {
-		elapsed = c.m.state.Cal.NowMs - feed.StartedMs
-	}
-	delay := interval - elapsed
-	if delay < 0 {
-		delay = 0
-	}
+	delay := machine.NextPollDelayMs(interval, feed.StartedMs, c.m.state.Cal.NowMs, phaseAdjMs)
 	return transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 		ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
 			MachineId:  machineID,
@@ -475,6 +476,7 @@ func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *
 		feed.Generation++
 		feed.Busy = false
 		feed.ActiveReqID = ""
+		feed.Playback.Reset()
 		effects := []*corev1.Effect{
 			{
 				Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
@@ -531,9 +533,13 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		w := a.MachineStatusWatch
 		feed := extra.EnsureFeed(w.MachineId)
+		prevVisible := feed.Visible
 		prevMode := feed.Mode
 		feed.Visible = w.Visible
 		feed.Mode = w.Mode
+		if !w.Visible || prevVisible != w.Visible || prevMode != w.Mode {
+			feed.Playback.Reset()
+		}
 		effects = append(effects, c.reconcilePollFeed(ctx, w.MachineId, feed, prevMode != w.Mode)...)
 		if w.Visible {
 			c.maybeHydrateUsageCache(w.MachineId, &effects)
@@ -550,6 +556,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		feed.Busy = false
 		feed.ActiveReqID = ""
 		feed.Failures = 0
+		feed.Playback.Reset()
 		effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
 				MachineId:  id,
@@ -583,7 +590,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			}
 			c.m.settingsDirty.MachineStatus = true
 			c.m.settingsDirty.MachineSettings = true
-			if eff := c.scheduleNextPollIfActive(t.MachineId, feed); eff != nil {
+			if eff := c.scheduleNextPollIfActive(t.MachineId, feed, 0); eff != nil {
 				effects = append(effects, eff)
 			}
 			return effects, true

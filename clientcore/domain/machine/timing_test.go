@@ -1,0 +1,215 @@
+package machine
+
+import (
+	"testing"
+
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+)
+
+func TestPhaseAdjustmentMs(t *testing.T) {
+	cases := []struct {
+		name           string
+		servedMs       int64
+		latestSampleMs int64
+		want           int64
+	}{
+		{name: "no_served_ms_old_daemon", servedMs: 0, latestSampleMs: 10_000, want: 0},
+		{name: "no_sample_time", servedMs: 10_300, latestSampleMs: 0, want: 0},
+		{name: "clock_step_backwards", servedMs: 9_900, latestSampleMs: 10_000, want: 0},
+		{name: "exact_target_300", servedMs: 10_300, latestSampleMs: 10_000, want: 0},
+		{name: "within_deadband_low", servedMs: 10_260, latestSampleMs: 10_000, want: 0},
+		{name: "within_deadband_high", servedMs: 10_340, latestSampleMs: 10_000, want: 0},
+		{name: "slightly_early_100", servedMs: 10_100, latestSampleMs: 10_000, want: 100},
+		{name: "slightly_late_700", servedMs: 10_700, latestSampleMs: 10_000, want: -200},
+		{name: "wrap_just_before_boundary_1950", servedMs: 11_950, latestSampleMs: 10_000, want: 175},
+		{name: "wrap_at_boundary_0", servedMs: 10_000, latestSampleMs: 10_000, want: 150},
+		{name: "wrap_just_after_boundary_50", servedMs: 10_050, latestSampleMs: 10_000, want: 125},
+		{name: "antipode_1300_clamped_positive", servedMs: 11_300, latestSampleMs: 10_000, want: PollPhaseMaxStepMs},
+		{name: "far_late_1200_clamped_negative", servedMs: 11_200, latestSampleMs: 10_000, want: -PollPhaseMaxStepMs},
+		{name: "delayed_daemon_tick_2050_mod_wrap", servedMs: 12_050, latestSampleMs: 10_000, want: 125},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := PhaseAdjustmentMs(tc.servedMs, tc.latestSampleMs, PollIntervalLiveMs)
+			if got != tc.want {
+				t.Fatalf("PhaseAdjustmentMs(%d, %d, %d) = %d, want %d", tc.servedMs, tc.latestSampleMs, PollIntervalLiveMs, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPhaseConvergenceNoOscillation(t *testing.T) {
+	starts := []int64{0, 50, 200, 900, 1299, 1300, 1750, 1950, 1999}
+	for _, startPhi := range starts {
+		phi := startPhi
+		for step := 0; step < 12; step++ {
+			adj := PhaseAdjustmentMs(10_000+phi, 10_000, PollIntervalLiveMs)
+			phi = (phi + PollIntervalLiveMs + adj) % PollIntervalLiveMs
+		}
+		diff := phi - PollPhaseTargetMs
+		if diff < -PollPhaseDeadbandMs || diff > PollPhaseDeadbandMs {
+			t.Fatalf("start phi=%d did not converge into deadband around %d: ended at %d", startPhi, PollPhaseTargetMs, phi)
+		}
+		if nextAdj := PhaseAdjustmentMs(10_000+phi, 10_000, PollIntervalLiveMs); nextAdj != 0 {
+			t.Fatalf("start phi=%d oscillated after convergence: phi=%d nextAdj=%d", startPhi, phi, nextAdj)
+		}
+	}
+}
+
+func TestPlaybackBufferScenarios(t *testing.T) {
+	makeStatus := func(sampleMs, servedMs int64) *v1.MachineStatus {
+		return &v1.MachineStatus{
+			ObservedMs: sampleMs,
+			ServedMs:   servedMs,
+			Samples:    []*v1.MachineSample{{TimeMs: sampleMs, CpuPercent: 25}},
+		}
+	}
+
+	type obs struct {
+		startedMs int64
+		recvMs    int64
+		sampleMs  int64
+		servedMs  int64
+	}
+
+	cases := []struct {
+		name    string
+		entries []obs
+		wantMin int64
+		wantMax int64
+	}{
+		{
+			name: "fixed_jitter_450ms",
+			entries: func() []obs {
+				out := make([]obs, 20)
+				for i := range out {
+					s := int64(100_000 + i*2000)
+					out[i] = obs{startedMs: s + 200, servedMs: s + 300, recvMs: s + 450, sampleMs: s}
+				}
+				return out
+			}(),
+			wantMin: 2750,
+			wantMax: 2750,
+		},
+		{
+			name: "single_3s_spike_absorbed_by_p90",
+			entries: func() []obs {
+				out := make([]obs, 20)
+				for i := range out {
+					s := int64(100_000 + i*2000)
+					down := int64(150)
+					if i == 10 {
+						down = 3_000
+					}
+					out[i] = obs{startedMs: s + 200, servedMs: s + 300, recvMs: s + 300 + down, sampleMs: s}
+				}
+				return out
+			}(),
+			wantMin: 2750,
+			wantMax: 2750,
+		},
+		{
+			name: "repeated_3s_spikes_clamped_to_cap",
+			entries: func() []obs {
+				out := make([]obs, 20)
+				for i := range out {
+					s := int64(100_000 + i*2000)
+					down := int64(150)
+					if i >= 16 {
+						down = 3_200
+					}
+					out[i] = obs{startedMs: s + 200, servedMs: s + 300, recvMs: s + 300 + down, sampleMs: s}
+				}
+				return out
+			}(),
+			wantMin: PollIntervalLiveMs + PlaybackMaxExtraMs,
+			wantMax: PollIntervalLiveMs + PlaybackMaxExtraMs,
+		},
+		{
+			name: "no_served_ms_old_daemon_still_buffers",
+			entries: func() []obs {
+				out := make([]obs, 20)
+				for i := range out {
+					s := int64(100_000 + i*2000)
+					out[i] = obs{startedMs: s + 1000, servedMs: 0, recvMs: s + 1400, sampleMs: s}
+				}
+				return out
+			}(),
+			wantMin: 3700,
+			wantMax: 3700,
+		},
+		{
+			name: "positive_clock_skew_10s_preserves_physical_lag",
+			entries: func() []obs {
+				const skew = int64(10_000)
+				out := make([]obs, 10)
+				for i := range out {
+					s := int64(100_000 + i*2000)
+					out[i] = obs{startedMs: s + skew + 200, servedMs: s + 300, recvMs: s + skew + 400, sampleMs: s}
+				}
+				return out
+			}(),
+			wantMin: 12700,
+			wantMax: 12700,
+		},
+		{
+			name: "negative_clock_skew_10s_preserves_physical_lag",
+			entries: func() []obs {
+				const skew = int64(-10_000)
+				out := make([]obs, 10)
+				for i := range out {
+					s := int64(100_000 + i*2000)
+					out[i] = obs{startedMs: s + skew + 200, servedMs: s + 300, recvMs: s + skew + 400, sampleMs: s}
+				}
+				return out
+			}(),
+			wantMin: -7300,
+			wantMax: -7300,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf PlaybackBuffer
+			var got int64
+			var ok bool
+			for _, e := range tc.entries {
+				got, ok = buf.Observe(e.startedMs, e.recvMs, makeStatus(e.sampleMs, e.servedMs))
+			}
+			if !ok {
+				t.Fatal("expected hasOffset = true")
+			}
+			if got < tc.wantMin || got > tc.wantMax {
+				t.Fatalf("playback offset = %d, want in [%d, %d]", got, tc.wantMin, tc.wantMax)
+			}
+		})
+	}
+}
+
+func TestPlaybackBufferIgnoresDuplicateSampleAndResets(t *testing.T) {
+	var buf PlaybackBuffer
+	st := &v1.MachineStatus{
+		ObservedMs: 10_000,
+		ServedMs:   10_300,
+		Samples:    []*v1.MachineSample{{TimeMs: 10_000}},
+	}
+	first, ok := buf.Observe(10_200, 10_400, st)
+	if !ok || first != 2700 {
+		t.Fatalf("first Observe = (%d, %v), want (2700, true)", first, ok)
+	}
+	// Duplicate snapshot arriving 1.8s later with the same sample TimeMs must be ignored.
+	dup, ok := buf.Observe(12_000, 12_200, &v1.MachineStatus{
+		ObservedMs: 10_000,
+		ServedMs:   12_100,
+		Samples:    []*v1.MachineSample{{TimeMs: 10_000}},
+	})
+	if !ok || dup != first {
+		t.Fatalf("duplicate Observe changed offset to %d, want %d", dup, first)
+	}
+
+	buf.Reset()
+	if off, has := buf.Offset(); has || off != 0 {
+		t.Fatalf("after Reset: Offset() = (%d, %v), want (0, false)", off, has)
+	}
+}

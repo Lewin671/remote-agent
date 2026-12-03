@@ -715,6 +715,19 @@ public struct PBMachineChartView: @unchecked Sendable {
   /// Clears the value of `scrubA11YValue`. Subsequent reads from it will return its default value.
   public mutating func clearScrubA11YValue() {_uniqueStorage()._scrubA11YValue = nil}
 
+  /// Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+  /// Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+  /// Valid when has_playback_offset is true.
+  public var playbackOffsetMs: Int64 {
+    get {return _storage._playbackOffsetMs}
+    set {_uniqueStorage()._playbackOffsetMs = newValue}
+  }
+
+  public var hasPlaybackOffset_p: Bool {
+    get {return _storage._hasPlaybackOffset_p}
+    set {_uniqueStorage()._hasPlaybackOffset_p = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2326,7 +2339,7 @@ extension PBMachineChartPoint: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineChartView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}points\0\u{3}window_start_ms\0\u{3}window_end_ms\0\u{3}gap_threshold_ms\0\u{1}ceiling\0\u{3}has_scrub\0\u{3}scrub_index\0\u{4}\u{2}scrub_age\0\u{3}a11y_summary\0\u{3}can_step_prev\0\u{3}can_step_next\0\u{3}scrub_numeric_value\0\u{3}scrub_value_text\0\u{3}scrub_unit\0\u{3}scrub_a11y_value\0\u{b}scrub_value\0\u{c}\u{9}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}points\0\u{3}window_start_ms\0\u{3}window_end_ms\0\u{3}gap_threshold_ms\0\u{1}ceiling\0\u{3}has_scrub\0\u{3}scrub_index\0\u{4}\u{2}scrub_age\0\u{3}a11y_summary\0\u{3}can_step_prev\0\u{3}can_step_next\0\u{3}scrub_numeric_value\0\u{3}scrub_value_text\0\u{3}scrub_unit\0\u{3}scrub_a11y_value\0\u{3}playback_offset_ms\0\u{3}has_playback_offset\0\u{b}scrub_value\0\u{c}\u{9}\u{1}")
 
   fileprivate class _StorageClass {
     var _visible: Bool = false
@@ -2345,6 +2358,8 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _scrubValueText: String = String()
     var _scrubUnit: String = String()
     var _scrubA11YValue: PBCoreText? = nil
+    var _playbackOffsetMs: Int64 = 0
+    var _hasPlaybackOffset_p: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2371,6 +2386,8 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _scrubValueText = source._scrubValueText
       _scrubUnit = source._scrubUnit
       _scrubA11YValue = source._scrubA11YValue
+      _playbackOffsetMs = source._playbackOffsetMs
+      _hasPlaybackOffset_p = source._hasPlaybackOffset_p
     }
   }
 
@@ -2405,6 +2422,8 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._scrubValueText) }()
         case 16: try { try decoder.decodeSingularStringField(value: &_storage._scrubUnit) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._scrubA11YValue) }()
+        case 18: try { try decoder.decodeSingularInt64Field(value: &_storage._playbackOffsetMs) }()
+        case 19: try { try decoder.decodeSingularBoolField(value: &_storage._hasPlaybackOffset_p) }()
         default: break
         }
       }
@@ -2465,6 +2484,12 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._scrubA11YValue {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
       } }()
+      if _storage._playbackOffsetMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._playbackOffsetMs, fieldNumber: 18)
+      }
+      if _storage._hasPlaybackOffset_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasPlaybackOffset_p, fieldNumber: 19)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2490,6 +2515,8 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._scrubValueText != rhs_storage._scrubValueText {return false}
         if _storage._scrubUnit != rhs_storage._scrubUnit {return false}
         if _storage._scrubA11YValue != rhs_storage._scrubA11YValue {return false}
+        if _storage._playbackOffsetMs != rhs_storage._playbackOffsetMs {return false}
+        if _storage._hasPlaybackOffset_p != rhs_storage._hasPlaybackOffset_p {return false}
         return true
       }
       if !storagesAreEqual {return false}

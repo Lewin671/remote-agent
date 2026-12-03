@@ -134,6 +134,11 @@ message MachineChartView {
   string scrub_unit = 16;
   // Screen-reader value while scrubbing: the full sample value and its age.
   Text scrub_a11y_value = 17;
+  // Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+  // Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+  // Valid when has_playback_offset is true.
+  int64 playback_offset_ms = 18;
+  bool has_playback_offset = 19;
 }
 
 message MachineCpuSection {

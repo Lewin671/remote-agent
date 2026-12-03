@@ -637,6 +637,76 @@ public  final class MachineChartView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int PLAYBACK_OFFSET_MS_FIELD_NUMBER = 18;
+  private long playbackOffsetMs_;
+  /**
+   * <pre>
+   * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+   * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+   * Valid when has_playback_offset is true.
+   * </pre>
+   *
+   * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+   * @return The playbackOffsetMs.
+   */
+  @java.lang.Override
+  public long getPlaybackOffsetMs() {
+    return playbackOffsetMs_;
+  }
+  /**
+   * <pre>
+   * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+   * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+   * Valid when has_playback_offset is true.
+   * </pre>
+   *
+   * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+   * @param value The playbackOffsetMs to set.
+   */
+  private void setPlaybackOffsetMs(long value) {
+    
+    playbackOffsetMs_ = value;
+  }
+  /**
+   * <pre>
+   * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+   * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+   * Valid when has_playback_offset is true.
+   * </pre>
+   *
+   * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+   */
+  private void clearPlaybackOffsetMs() {
+
+    playbackOffsetMs_ = 0L;
+  }
+
+  public static final int HAS_PLAYBACK_OFFSET_FIELD_NUMBER = 19;
+  private boolean hasPlaybackOffset_;
+  /**
+   * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+   * @return The hasPlaybackOffset.
+   */
+  @java.lang.Override
+  public boolean getHasPlaybackOffset() {
+    return hasPlaybackOffset_;
+  }
+  /**
+   * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+   * @param value The hasPlaybackOffset to set.
+   */
+  private void setHasPlaybackOffset(boolean value) {
+    
+    hasPlaybackOffset_ = value;
+  }
+  /**
+   * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+   */
+  private void clearHasPlaybackOffset() {
+
+    hasPlaybackOffset_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineChartView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1379,6 +1449,80 @@ public  final class MachineChartView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+     * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+     * Valid when has_playback_offset is true.
+     * </pre>
+     *
+     * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+     * @return The playbackOffsetMs.
+     */
+    @java.lang.Override
+    public long getPlaybackOffsetMs() {
+      return instance.getPlaybackOffsetMs();
+    }
+    /**
+     * <pre>
+     * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+     * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+     * Valid when has_playback_offset is true.
+     * </pre>
+     *
+     * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+     * @param value The playbackOffsetMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPlaybackOffsetMs(long value) {
+      copyOnWrite();
+      instance.setPlaybackOffsetMs(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Recommended playback offset (ms): shell right-edge target = client wall clock (now_ms) - playback_offset_ms.
+     * Includes any client-daemon clock skew plus jitter buffer (~1 sample interval + high-percentile arrival delay + margin).
+     * Valid when has_playback_offset is true.
+     * </pre>
+     *
+     * <code>int64 playback_offset_ms = 18 [json_name = "playbackOffsetMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPlaybackOffsetMs() {
+      copyOnWrite();
+      instance.clearPlaybackOffsetMs();
+      return this;
+    }
+
+    /**
+     * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+     * @return The hasPlaybackOffset.
+     */
+    @java.lang.Override
+    public boolean getHasPlaybackOffset() {
+      return instance.getHasPlaybackOffset();
+    }
+    /**
+     * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+     * @param value The hasPlaybackOffset to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasPlaybackOffset(boolean value) {
+      copyOnWrite();
+      instance.setHasPlaybackOffset(value);
+      return this;
+    }
+    /**
+     * <code>bool has_playback_offset = 19 [json_name = "hasPlaybackOffset"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasPlaybackOffset() {
+      copyOnWrite();
+      instance.clearHasPlaybackOffset();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineChartView)
   }
   @java.lang.Override
@@ -1413,12 +1557,14 @@ public  final class MachineChartView extends
             "scrubValueText_",
             "scrubUnit_",
             "scrubA11YValue_",
+            "playbackOffsetMs_",
+            "hasPlaybackOffset_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0001\u0001\u0011\u0010\u0000\u0001\u0000\u0001\u0007\u0002\u001b" +
+              "\u0000\u0012\u0000\u0001\u0001\u0013\u0012\u0000\u0001\u0000\u0001\u0007\u0002\u001b" +
               "\u0003\u0002\u0004\u0002\u0005\u0002\u0006\u0000\u0007\u0007\b\u0004\n\u1009\u0000" +
               "\u000b\u1009\u0001\f\u0007\r\u0007\u000e\u0000\u000f\u0208\u0010\u0208\u0011\u1009" +
-              "\u0002";
+              "\u0002\u0012\u0002\u0013\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
