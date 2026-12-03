@@ -5,68 +5,8 @@ import Testing
 
 @testable import RemoteAgent
 
-/// What a test tells a fake command to answer, and what it was asked.
-private final class Script<Answer: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var answers: [Result<Answer, Error>] = []
-    private var count = 0
-
-    func then(_ answer: Answer) { lock.withLock { answers.append(.success(answer)) } }
-    func thenFail(_ error: Error) { lock.withLock { answers.append(.failure(error)) } }
-    var calls: Int { lock.withLock { count } }
-
-    func next() throws -> Answer {
-        let answer = lock.withLock { () -> Result<Answer, Error>? in
-            count += 1
-            return answers.isEmpty ? nil : answers.removeFirst()
-        }
-        guard let answer else { throw UserError("the test scripted no answer") }
-        return try answer.get()
-    }
-}
-
-@MainActor
-@Suite struct ConnectionCheckModelTests {
-    @Test func theServerIsTheMiddleOfThree() async {
-        let samples = Script<Int64>()
-        for ms in [900, 80, 120] as [Int64] { samples.then(ms) }
-        let check = ConnectionCheckModel(probes: ConnectionProbes(server: { try samples.next() }))
-        await check.measure()
-        // One slow first request does not make the line slow.
-        #expect(check.server == .ok(ms: 120))
-        #expect(!check.busy)
-    }
-
-    @Test func measuringAgainStartsOver() async {
-        let fail = Script<Int64>()
-        fail.thenFail(UserError("服务器返回 502"))
-        for ms in [40, 50, 60] as [Int64] { fail.then(ms) }
-        let check = ConnectionCheckModel(probes: ConnectionProbes(server: { try fail.next() }))
-        await check.measure()
-        #expect(check.server == .fail(error: "服务器返回 502"))
-        await check.measure()
-        #expect(check.server == .ok(ms: 50))
-    }
-
-    @Test func itIsBusyWhileItMeasures() async {
-        let gate = AsyncStream<Void>.makeStream()
-        let check = ConnectionCheckModel(probes: ConnectionProbes(server: {
-            for await _ in gate.stream { break }
-            return 10
-        }))
-        let running = Task { await check.measure() }
-        await eventually("busy") { check.busy }
-        #expect(check.server == .wait)
-        for _ in 0..<3 { gate.continuation.yield() }
-        gate.continuation.finish()
-        await running.value
-        #expect(!check.busy)
-        #expect(check.server == .ok(ms: 10))
-    }
-
-    @Test func slowIsCalledFromTheThresholdOn() {
-        #expect(slowServerMs == 500)
-        #expect(median([900, 80, 120]) == 120)
+@Suite struct LatencyFormattingTests {
+    @Test func formatsMillisecondsWithGrouping() {
         #expect(formatLatencyMs(1250) == "1,250")
     }
 }

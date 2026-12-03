@@ -255,6 +255,7 @@ actor CoreHost {
     var machinePollTimers: [String: ScheduledTimer] = [:]
     var ioTasks: [UUID: Task<Void, Never>] = [:]
     var inFlightDispatches: [String: [String: Task<Void, Never>]] = [:]
+    var demoRelayRpcTasks: [UInt64: Task<Void, Never>] = [:]
     let cacheChain = SerialChain()
     var clockTask: Task<Void, Never>?
     var renderSeq: UInt64 = 0
@@ -341,6 +342,7 @@ actor CoreHost {
         attachmentConfigured = false
         cancelAllMachinePollTimers()
         cancelAllInFlightDispatches()
+        cancelAllDemoRelayRpcTasks()
         cacheChain.cancelPending()
         sharedFileHandlers = nil
         attachmentHandlers = nil
@@ -532,6 +534,7 @@ actor CoreHost {
         cancelAllTimers()
         cancelAllMachinePollTimers()
         cancelAllInFlightDispatches()
+        cancelAllDemoRelayRpcTasks()
         cancelIOTasks()
         executor?.detachDirectStreams()
         await dispatch { $0.security.securityForeground = .with { $0.foreground = false } }
@@ -579,6 +582,7 @@ actor CoreHost {
         cancelAllTimers()
         cancelAllMachinePollTimers()
         cancelAllInFlightDispatches()
+        cancelAllDemoRelayRpcTasks()
         cancelIOTasks()
         cacheChain.cancelPending()
         sharedFileHandlers = nil

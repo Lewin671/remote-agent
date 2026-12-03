@@ -354,7 +354,14 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             draftStorageQueue: DraftStorageQueue(),
             demoMode: false,
             clock: { nowMs },
-            sleep: { _ in }
+            sleep: { _ in },
+            relayRpcOverride: { eff in
+                guard eff.method == .healthz else { return nil }
+                return PBRelayRpcResultEvent.with {
+                    $0.opID = eff.opID
+                    $0.httpStatus = 200
+                }
+            }
         )
         await host.attachAccount(
             executor: executor,
@@ -403,12 +410,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
 
         await host.dispatch(PBCoreEvent.with {
             $0.settings.connCheckStart = PBConnCheckStartEvent()
-        })
-        await host.dispatch(PBCoreEvent.with {
-            $0.settings.connCheckStatus = .with {
-                $0.serverState = .working
-                $0.latencyMs = 10
-            }
         })
         try await eventuallyAsync("dispatchCommandAttempt started") { executor.started.withLock { $0 } }
 

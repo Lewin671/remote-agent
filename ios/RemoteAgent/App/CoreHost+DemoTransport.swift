@@ -67,6 +67,62 @@ extension CoreHost {
     }
     #endif
 
+    // MARK: - Demo Relay RPC (/healthz) Responder
+
+    func handleDemoRelayRpc(_ eff: PBRelayRpcEffect) {
+        guard eff.method == .healthz else { return }
+        demoRelayRpcTasks.removeValue(forKey: eff.opID)?.cancel()
+        let opID = eff.opID
+        #if DEBUG
+        let state = demoWorld.connection == .connected ? SettingsDemo.state : "serverDown"
+        if state == "checking" {
+            return
+        }
+        let failed = state == "serverDown"
+        let delayMs: Int64 = state == "slow" ? 550 : (failed ? 20 : 25)
+        #else
+        let failed = false
+        let delayMs: Int64 = 25
+        #endif
+        let sleepFn = self.sleep
+        let task = Task { [weak self] in
+            do {
+                if delayMs > 0 { try await sleepFn(delayMs) }
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            await self.finishDemoHealthz(opID: opID, failed: failed)
+        }
+        demoRelayRpcTasks[opID] = task
+    }
+
+    private func finishDemoHealthz(opID: UInt64, failed: Bool) async {
+        guard demoRelayRpcTasks.removeValue(forKey: opID) != nil, !closed else { return }
+        await dispatch {
+            $0.transport.relayRpcResult = .with {
+                $0.opID = opID
+                if failed {
+                    $0.connectCode = 4 // deadline_exceeded -> connection.no_response
+                    $0.networkError = true
+                } else {
+                    $0.httpStatus = 200
+                }
+            }
+        }
+    }
+
+    func cancelDemoRelayRpc(_ eff: PBRelayRpcCancelEffect) {
+        demoRelayRpcTasks.removeValue(forKey: eff.opID)?.cancel()
+    }
+
+    func cancelAllDemoRelayRpcTasks() {
+        for task in demoRelayRpcTasks.values {
+            task.cancel()
+        }
+        demoRelayRpcTasks.removeAll()
+    }
+
     // MARK: - Demo Command Dispatch Responder
 
     func handleDemoDispatchCommand(_ c: PBCoreDispatchCommandEffect) async -> Bool {

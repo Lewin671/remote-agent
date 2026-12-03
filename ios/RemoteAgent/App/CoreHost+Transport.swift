@@ -202,8 +202,19 @@ extension CoreHost {
 
     func handleTransportEffect(_ outer: PBCoreEffect) async -> Bool {
         switch outer.transport.effect {
-        case .relayRpc, .relayRpcCancel:
-            guard !demoMode else { return true }
+        case .relayRpc(let eff):
+            if demoMode {
+                handleDemoRelayRpc(eff)
+                return true
+            }
+            _ = sharedSecurityExecutor?.handleEffect(outer)
+            return true
+
+        case .relayRpcCancel(let eff):
+            if demoMode {
+                cancelDemoRelayRpc(eff)
+                return true
+            }
             _ = sharedSecurityExecutor?.handleEffect(outer)
             return true
 

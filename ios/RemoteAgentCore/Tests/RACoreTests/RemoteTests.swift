@@ -413,15 +413,5 @@ extension SyncServerTests {
                 }
             }
         }
-
-        @Test func measuresTheWayToTheServer() async throws {
-            try await world { w in
-                let r = try await w.client()
-                try await r.hydrateExecutorState()
-                #expect(try await r.pingServer() >= 0)
-                w.server.stop()
-                await #expect(throws: (any Error).self) { try await r.pingServer(timeoutMs: 2_000) }
-            }
-        }
     }
 }

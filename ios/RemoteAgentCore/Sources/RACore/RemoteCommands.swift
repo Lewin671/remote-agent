@@ -96,28 +96,6 @@ extension Remote {
         }
     }
 
-    // MARK: - Core Probes
-
-    public nonisolated func pingServer(timeoutMs: Int64 = 8_000) async throws -> Int64 {
-        var request = URLRequest(url: URL(string: origin.server + "/healthz")!)
-        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
-        let http = self.http
-        let started = ContinuousClock.now
-        do {
-            let status = try await withTimeout(timeoutMs, sleep: sleep) { [request] in
-                try await http.data(for: request).1.statusCode
-            }
-            if !(200..<300).contains(status) {
-                throw UserError(L10nMessage.errorsServerReturned(value: String(describing: status)))
-            }
-        } catch is TimedOut {
-            throw UserError(L10nMessage.connectionNoResponse())
-        } catch let e as URLError where e.code == .timedOut {
-            throw UserError(L10nMessage.connectionNoResponse())
-        }
-        return (ContinuousClock.now - started).milliseconds
-    }
-
     // --- images (fetched, decrypted, and validated in Go clientcore) ---
 
     public func image(_ sid: String, imageId: String) async throws -> ImageResult {

@@ -4,13 +4,6 @@ import Testing
 
 @testable import RACore
 
-@Suite(.timeLimit(.minutes(2))) struct PingTests {
-    @Test func oneSlowSampleDoesNotMakeTheLineSlow() {
-        #expect(median([900, 80, 95]) == 95)
-        #expect(median([70]) == 70)
-    }
-}
-
 @Suite(.timeLimit(.minutes(2))) struct ErrorTextTests {
     @Test func aRequestThatNeverLeftThePhoneNamesTheNetworkNotTheResolver() {
         let cause = URLError(.cannotFindHost)
