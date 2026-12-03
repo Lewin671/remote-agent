@@ -3207,3 +3207,164 @@ func TestExitPushUnregisterCoreRelayRpcModes(t *testing.T) {
 		}
 	})
 }
+
+// F5: Offline/cold-start exit when CachedAuthToken() == "" in WEB_PUSH/FCM mode
+// must still emit local UnregisterPushOnExitEffect immediately so local push
+// subscriptions are cleaned up even when WorkflowSyncNow times out after 3s.
+func TestExitOfflineNoCachedTokenStillEmitsLocalUnregisterPush(t *testing.T) {
+	for _, mode := range []corev1.ExitPushUnregisterMode{
+		corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH,
+		corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM,
+	} {
+		t.Run(mode.String(), func(t *testing.T) {
+			c := New()
+			recBytes, devEdPub, devXPub, _, _ := bootstrapCoreToReady(t, c, "https://acct-a.example.com", "en", 60_000)
+			c.clientCfg.exitPushUnregisterMode = mode
+			if tok := c.m.sync.SecurityEngine().CachedAuthToken(); tok != "" {
+				t.Fatalf("expected empty initial cached token, got %q", tok)
+			}
+
+			reqBatch := c.Dispatch(&corev1.Event{
+				NowMs:  60_100,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
+			})
+			st1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+			c.Dispatch(&corev1.Event{
+				NowMs: 60_110,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					OpId: st1.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+					Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+				}}}},
+			})
+			confBatch := c.Dispatch(&corev1.Event{
+				NowMs:  60_200,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
+			})
+			st2 := findStorageEffect(confBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+			execBatch := c.Dispatch(&corev1.Event{
+				NowMs: 60_210,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					OpId: st2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+					Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+				}}}},
+			})
+
+			pushEff := findUnregisterPushEffect(execBatch)
+			if pushEff == nil || pushEff.OpId == 0 {
+				t.Fatalf("F5: expected immediate local UnregisterPushOnExitEffect when CachedAuthToken is empty, got %+v", execBatch.Effects)
+			}
+			var timerEff *corev1.ScheduleTimerEffect
+			for _, eff := range execBatch.Effects {
+				if te := eff.GetLifecycle().GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
+					timerEff = te
+				}
+			}
+			if timerEff == nil {
+				t.Fatal("expected exit push unregister 3s timer")
+			}
+
+			// Shell acks local push unregister while WorkflowSyncNow is still stuck offline:
+			// Core must wait for WorkflowSyncNow (bounded by 3s timer), not clear early.
+			bAck := c.Dispatch(&corev1.Event{
+				NowMs: 60_220,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+					PushUnregistered: &corev1.PushUnregisteredEvent{OpId: pushEff.OpId},
+				}}},
+			})
+			if findStorageEffect(bAck, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
+				t.Fatal("must keep waiting for WorkflowSyncNow until 3s timer fires")
+			}
+
+			// 3s timer fires -> proceeds to ClearSecurity (with local push already unregistered).
+			bTimeout := c.Dispatch(&corev1.Event{
+				NowMs: 63_210,
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+					TimerFired: &corev1.TimerFiredEvent{TimerId: timerEff.TimerId, Kind: timerEff.Kind, Key: timerEff.Key},
+				}}},
+			})
+			if findStorageEffect(bTimeout, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) == nil {
+				t.Fatal("expected CLEAR_ALL after 3s timeout")
+			}
+		})
+	}
+}
+
+// 2.4-3: If ClearSecurity fails during exit and user clicks ExitConfirm again to retry,
+// the retry runs a fresh push unregister + ClearSecurity chain cleanly.
+func TestExitClearSecurityFailureRetryStillUnregistersPush(t *testing.T) {
+	c := New()
+	recBytes, devEdPub, devXPub, _, _ := bootstrapCoreToReady(t, c, "https://acct-a.example.com", "en", 70_000)
+	c.clientCfg.exitPushUnregisterMode = corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY
+
+	reqBatch := c.Dispatch(&corev1.Event{
+		NowMs:  70_100,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT}}}},
+	})
+	st1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+	c.Dispatch(&corev1.Event{
+		NowMs: 70_110,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			OpId: st1.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+		}}}},
+	})
+	conf1 := c.Dispatch(&corev1.Event{
+		NowMs:  70_200,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
+	})
+	st2 := findStorageEffect(conf1, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+	exec1 := c.Dispatch(&corev1.Event{
+		NowMs: 70_210,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			OpId: st2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+		}}}},
+	})
+	push1 := findUnregisterPushEffect(exec1)
+	if push1 == nil {
+		t.Fatal("expected first UnregisterPushOnExitEffect")
+	}
+	clear1Batch := c.Dispatch(&corev1.Event{
+		NowMs:  70_220,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{PushUnregistered: &corev1.PushUnregisteredEvent{OpId: push1.OpId}}}},
+	})
+	clear1 := findStorageEffect(clear1Batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL)
+	if clear1 == nil {
+		t.Fatal("expected first CLEAR_ALL")
+	}
+	// Fail ClearSecurity -> ExitConfirm enters FAILED step.
+	c.Dispatch(&corev1.Event{
+		NowMs: 70_230,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			OpId: clear1.OpId, Error: "disk locked",
+		}}}},
+	})
+	if v := mustViewExitConfirm(t, c); v.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED {
+		t.Fatalf("expected FAILED step after ClearSecurity failure, got %v", v.Step)
+	}
+
+	// User retries ExitConfirm -> must re-emit UnregisterPushOnExitEffect and then CLEAR_ALL.
+	conf2 := c.Dispatch(&corev1.Event{
+		NowMs:  70_300,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{ExitConfirm: &corev1.ExitConfirmAction{Confirm: true}}}},
+	})
+	st3 := findStorageEffect(conf2, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+	exec2 := c.Dispatch(&corev1.Event{
+		NowMs: 70_310,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+			OpId: st3.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+			Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+		}}}},
+	})
+	push2 := findUnregisterPushEffect(exec2)
+	if push2 == nil || push2.OpId == push1.OpId {
+		t.Fatalf("expected fresh UnregisterPushOnExitEffect on retry, got %+v", push2)
+	}
+	clear2Batch := c.Dispatch(&corev1.Event{
+		NowMs:  70_320,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{PushUnregistered: &corev1.PushUnregisteredEvent{OpId: push2.OpId}}}},
+	})
+	if findStorageEffect(clear2Batch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) == nil {
+		t.Fatal("expected second CLEAR_ALL on retry")
+	}
+}

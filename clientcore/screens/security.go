@@ -42,6 +42,7 @@ type SecurityExitState struct {
 	ErrorText      *corev1.Text
 	PushOpID       uint64
 	PushRpcOpID    uint64
+	PushSyncOpID   uint64
 	CacheOpID      uint64
 	PreserveServer string
 }

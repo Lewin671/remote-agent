@@ -1675,31 +1675,29 @@ func (c *Core) exitPushNeedsRelayRPC() bool {
 		mode == corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM
 }
 
-func (c *Core) emitExitPushUnregister(ctx *sync.StepContext, pushOpID uint64, srv, tok string) []*corev1.Effect {
+func (c *Core) emitExitPushRelayRPC(ctx *sync.StepContext, srv, tok string) {
+	if tok == "" {
+		return
+	}
 	ui := &c.m.ensureSec().ui
 	switch c.exitPushUnregisterMode() {
 	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH:
-		if tok != "" {
-			reqBytes, _ := proto.Marshal(&v1.SetPushSubscriptionRequest{})
-			ui.Exit.PushRpcOpID = c.m.sync.StartExitPushUnregister(
-				ctx, srv, tok,
-				corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION,
-				reqBytes,
-				exitPushUnregisterTimeoutMs,
-			)
-		}
+		reqBytes, _ := proto.Marshal(&v1.SetPushSubscriptionRequest{})
+		ui.Exit.PushRpcOpID = c.m.sync.StartExitPushUnregister(
+			ctx, srv, tok,
+			corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION,
+			reqBytes,
+			exitPushUnregisterTimeoutMs,
+		)
 	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM:
-		if tok != "" {
-			reqBytes, _ := proto.Marshal(&v1.SetPushTargetRequest{Type: v1.PushType_PUSH_TYPE_FCM})
-			ui.Exit.PushRpcOpID = c.m.sync.StartExitPushUnregister(
-				ctx, srv, tok,
-				corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET,
-				reqBytes,
-				exitPushUnregisterTimeoutMs,
-			)
-		}
+		reqBytes, _ := proto.Marshal(&v1.SetPushTargetRequest{Type: v1.PushType_PUSH_TYPE_FCM})
+		ui.Exit.PushRpcOpID = c.m.sync.StartExitPushUnregister(
+			ctx, srv, tok,
+			corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET,
+			reqBytes,
+			exitPushUnregisterTimeoutMs,
+		)
 	}
-	return unregisterPushEffect(pushOpID)
 }
 
 func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
@@ -1715,22 +1713,29 @@ func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 		pushOpID := c.allocSecEffectOpID()
 		ui.Exit.PushOpID = pushOpID
 		ui.Exit.PushRpcOpID = 0
+		ui.Exit.PushSyncOpID = 0
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey, exitPushUnregisterTimeoutMs)
-		if !c.exitPushNeedsRelayRPC() {
-			return c.emitExitPushUnregister(ctx, pushOpID, srv, "")
-		}
-		tok := c.m.sync.SecurityEngine().CachedAuthToken()
-		if tok == "" && ui.Status != nil && ui.Status.DeviceId != "" {
-			c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
-				func(cbCtx *sync.StepContext, _ *security.WorkflowResult, _ *corev1.Text) []*corev1.Effect {
-					if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushOpID != pushOpID {
+		if c.exitPushNeedsRelayRPC() {
+			tok := c.m.sync.SecurityEngine().CachedAuthToken()
+			if tok == "" && ui.Status != nil && ui.Status.DeviceId != "" {
+				ui.Exit.PushSyncOpID = pushOpID
+				c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
+					func(cbCtx *sync.StepContext, _ *security.WorkflowResult, _ *corev1.Text) []*corev1.Effect {
+						if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushSyncOpID != pushOpID {
+							return nil
+						}
+						ui.Exit.PushSyncOpID = 0
+						c.emitExitPushRelayRPC(cbCtx, srv, c.m.sync.SecurityEngine().CachedAuthToken())
+						c.maybeFinishExitPushUnregister(cbCtx)
 						return nil
-					}
-					return c.emitExitPushUnregister(cbCtx, pushOpID, srv, c.m.sync.SecurityEngine().CachedAuthToken())
-				})
-			return nil
+					})
+			} else {
+				c.emitExitPushRelayRPC(ctx, srv, tok)
+			}
 		}
-		return c.emitExitPushUnregister(ctx, pushOpID, srv, tok)
+		// Always emit local push unregistration immediately so offline SyncNow
+		// timeouts never leave local browser/FCM push subscriptions registered.
+		return unregisterPushEffect(pushOpID)
 	}
 	c.proceedExitClearSecurity(ctx)
 	return nil
@@ -1741,7 +1746,7 @@ func (c *Core) maybeFinishExitPushUnregister(ctx *sync.StepContext) {
 	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
 		return
 	}
-	if ui.Exit.PushOpID != 0 || ui.Exit.PushRpcOpID != 0 {
+	if ui.Exit.PushOpID != 0 || ui.Exit.PushRpcOpID != 0 || ui.Exit.PushSyncOpID != 0 {
 		return
 	}
 	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey)
@@ -1769,7 +1774,7 @@ func (c *Core) handleExitPushRpcDone(ctx *sync.StepContext, opID uint64) {
 
 func (c *Core) handleExitPushUnregisterTimeout(ctx *sync.StepContext) []*corev1.Effect {
 	ui := &c.m.ensureSec().ui
-	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || (ui.Exit.PushOpID == 0 && ui.Exit.PushRpcOpID == 0) {
+	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || (ui.Exit.PushOpID == 0 && ui.Exit.PushRpcOpID == 0 && ui.Exit.PushSyncOpID == 0) {
 		return nil
 	}
 	if ui.Exit.PushRpcOpID != 0 {
@@ -1777,6 +1782,7 @@ func (c *Core) handleExitPushUnregisterTimeout(ctx *sync.StepContext) []*corev1.
 		ui.Exit.PushRpcOpID = 0
 	}
 	ui.Exit.PushOpID = 0
+	ui.Exit.PushSyncOpID = 0
 	c.proceedExitClearSecurity(ctx)
 	return nil
 }
