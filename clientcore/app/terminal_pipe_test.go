@@ -10,6 +10,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
+	clientsync "github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -1741,5 +1742,104 @@ func TestTerminalPipe_LegPipeWireRoundTrip(t *testing.T) {
 	}
 	if hdr.Purpose != devicesec.TerminalInput || hdr.Seq != 1 || string(tf.GetInput()) != "leg-wire-check" {
 		t.Fatalf("daemon-verified wire frame mismatch: hdr=%+v input=%q", hdr, string(tf.GetInput()))
+	}
+}
+
+// TestDecorateTerminalStateEffects_MatchesMainReasonCodeCopy verifies that for
+// every reason_code produced on main when ReasonText is empty, the structured
+// TerminalReasonFromCode -> decorateTerminalStateEffects pipeline selects the
+// exact same localized message key as main's string switch.
+// Intentional exception: "deadline_exceeded" maps to the timeout copy instead
+// of the generic dropped copy.
+func TestDecorateTerminalStateEffects_MatchesMainReasonCodeCopy(t *testing.T) {
+	mainKeyForCode := func(code string) string {
+		switch code {
+		case "conflict":
+			return text.KeyErrorsTerminalFramesAreOutOfOrder
+		case "replay_overflow":
+			return text.KeyTerminalReplayOverflow
+		case "backlog":
+			return text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay
+		case "input_backlog":
+			return text.KeyErrorsTerminalInputBacklogReconnect
+		case "not_found":
+			return text.KeyCommonCannotFindThisSession
+		case "canceled":
+			return text.KeyErrorsTerminalConnectionCanceled
+		case "closed":
+			return text.KeyErrorsTerminalConnectionClosed
+		case "connect_error":
+			return text.KeyErrorsCannotConnectToTerminal
+		case "timeout":
+			return text.KeyErrorsTerminalConnectionTimedOutReconnect
+		case "lease":
+			return text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew
+		case "unavailable":
+			return text.KeyErrorsWaitingForTheOwningComputerToUpdateTheCurrentRemote
+		case "invalid", "untrusted":
+			return text.KeyErrorsInvalidCiphertextSignatureKeyOrContentVerificationFailed
+		default:
+			return text.KeyErrorsTerminalConnectionDropped
+		}
+	}
+
+	// All reason_codes that can reach TERMINAL_LIFECYCLE_STATE_CLOSED on main.
+	codes := []struct {
+		code            string
+		intentionalKey  string // non-empty only for approved intentional changes vs main
+	}{
+		{code: "conflict"},
+		{code: "replay_overflow"},
+		{code: "backlog"},
+		{code: "input_backlog"},
+		{code: "not_found"},
+		{code: "canceled"},
+		{code: "closed"},
+		{code: "connect_error"},
+		{code: "socket_error"},
+		{code: "timeout"},
+		{code: "deadline_exceeded", intentionalKey: text.KeyErrorsTerminalConnectionTimedOutReconnect}, // intentional: treat RPC deadline_exceeded as timeout
+		{code: "lease"},
+		{code: "unavailable"},
+		{code: "invalid"},
+		{code: "untrusted"},
+		{code: "open_failed"},
+		{code: "capacity"},
+		{code: "network"},
+		{code: "unresolved_host"},
+		{code: "unauthenticated"},
+		{code: "permission_denied"},
+		{code: "relay_closed"},
+		{code: "no_leg"},
+		{code: "reconnect_timeout"},
+		{code: "output_gap_timeout"},
+		{code: "input_cache_full"},
+		{code: "failed"},
+		{code: ""},
+	}
+
+	for _, tc := range codes {
+		name := tc.code
+		if name == "" {
+			name = "empty"
+		}
+		t.Run(name, func(t *testing.T) {
+			wantKey := mainKeyForCode(tc.code)
+			if tc.intentionalKey != "" {
+				wantKey = tc.intentionalKey
+			}
+			st := &corev1.TerminalStateChangedEffect{
+				State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+				Reason:     clientsync.TerminalReasonFromCode(tc.code),
+				ReasonCode: tc.code,
+			}
+			effs := []*corev1.Effect{{Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{
+				Effect: &corev1.TransportEffect_TerminalStateChanged{TerminalStateChanged: st},
+			}}}}
+			decorateTerminalStateEffects(effs)
+			if st.ReasonText == nil || st.ReasonText.Key != wantKey {
+				t.Fatalf("reason_code=%q (enum=%v): got key %q, want %q", tc.code, st.Reason, st.GetReasonText().GetKey(), wantKey)
+			}
+		})
 	}
 }

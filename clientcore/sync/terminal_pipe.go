@@ -36,7 +36,9 @@ const (
 	TerminalOpenTimeoutMs          = 20_000
 )
 
-func terminalReasonFromCode(code string) corev1.TerminalStateReason {
+// TerminalReasonFromCode maps a terminal reason_code string to its structured
+// TerminalStateReason enum.
+func TerminalReasonFromCode(code string) corev1.TerminalStateReason {
 	switch code {
 	case "closed":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED
@@ -50,7 +52,7 @@ func terminalReasonFromCode(code string) corev1.TerminalStateReason {
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_CANCELED
 	case "not_found":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND
-	case "unavailable", "open_failed", "capacity", "network", "unresolved_host":
+	case "unavailable":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNAVAILABLE
 	case "unauthenticated", "permission_denied":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNAUTHENTICATED
@@ -64,7 +66,7 @@ func terminalReasonFromCode(code string) corev1.TerminalStateReason {
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW
 	case "backlog":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG
-	case "input_backlog", "input_cache_full", "frame_too_large":
+	case "input_backlog", "frame_too_large":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG
 	case "input_fail_stop", "stream_failed", "reconcile_confirm":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
@@ -470,7 +472,7 @@ func (e *Engine) cleanupClosedTerminal(ctx *StepContext, ts *activeTerminal, not
 }
 
 func (e *Engine) failTerminalOpen(ctx *StepContext, ts *activeTerminal, reasonCode string, errText *corev1.Text) {
-	e.failTerminalOpenWithReason(ctx, ts, terminalReasonFromCode(reasonCode), reasonCode, errText)
+	e.failTerminalOpenWithReason(ctx, ts, TerminalReasonFromCode(reasonCode), reasonCode, errText)
 }
 
 func (e *Engine) failTerminalOpenWithReason(
@@ -1134,7 +1136,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	if eff.State == transport.TermStateClosed {
 		e.cleanupClosedTerminal(ctx, ts, false)
 		reasonCode := eff.Reason
-		reason := terminalReasonFromCode(eff.Reason)
+		reason := TerminalReasonFromCode(eff.Reason)
 		var reasonText *corev1.Text
 		if eff.Reason != "conflict" && eff.Reason != "replay_overflow" && eff.Reason != "input_backlog" && eff.Reason != "backlog" {
 			if ts.lastSocketErr != "" {

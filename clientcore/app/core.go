@@ -337,7 +337,7 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED:
 					st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionClosed)
 				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR:
-					if st.OpenSettled && !st.OpenOk {
+					if st.ReasonCode == "connect_error" || (st.OpenSettled && !st.OpenOk) {
 						st.ReasonText = text.Msg(text.KeyErrorsCannotConnectToTerminal)
 					} else {
 						st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionDropped)
