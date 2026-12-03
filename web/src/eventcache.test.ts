@@ -233,3 +233,60 @@ it("clears and rebuilds cleanly when upgrading from schema v2 to v3 without migr
   expect(boot.machines).toEqual([]);
   expect(boot.sessions).toEqual([]);
 });
+
+it("resets stampedAccountSig on onversionchange and only stamps after transaction commit", async () => {
+  const factory = new IDBFactory();
+  vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+
+  // 1. Seed initial machine -> stamps ACCOUNT.
+  const m1 = new Uint8Array([1, 2]);
+  await cache.putMachine("m1", m1, ACCOUNT);
+  expect((await cache.readBootstrap(ACCOUNT)).machines).toEqual([m1]);
+
+  // Simulate another tab deleting/upgrading the database, firing onversionchange on our open connection.
+  await new Promise<void>((resolve, reject) => {
+    const req = factory.deleteDatabase("remote-agent-events");
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+
+  // Writing again under the same ACCOUNT must re-stamp values["account"] in the recreated DB.
+  const m2 = new Uint8Array([3, 4]);
+  await cache.putMachine("m2", m2, ACCOUNT);
+  expect((await cache.readBootstrap(ACCOUNT)).machines).toEqual([m2]);
+
+  // 2. Abort a first write transaction on a fresh DB: stampedAccountSig must NOT be set before commit.
+  await clearEventCache();
+  const openOrig = factory.open.bind(factory);
+  let abortOnce = true;
+  vi.spyOn(factory, "open").mockImplementation((...args) => {
+    const req = openOrig(...args);
+    const origDesc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(req), "onsuccess");
+    req.addEventListener("success", () => {
+      const db = req.result;
+      const origTx = db.transaction.bind(db);
+      db.transaction = ((storeNames: string | Iterable<string>, mode?: IDBTransactionMode) => {
+        const tx = origTx(storeNames, mode);
+        if (abortOnce && mode === "readwrite") {
+          abortOnce = false;
+          const origPut = tx.objectStore("machines").put.bind(tx.objectStore("machines"));
+          tx.objectStore("machines").put = (...putArgs: Parameters<IDBObjectStore["put"]>) => {
+            const r = origPut(...putArgs);
+            tx.abort();
+            return r;
+          };
+        }
+        return tx;
+      }) as typeof db.transaction;
+    });
+    void origDesc;
+    return req;
+  });
+
+  await expect(cache.putMachine("m-abort", new Uint8Array([5]), ACCOUNT)).rejects.toBeDefined();
+  const m3 = new Uint8Array([6, 7]);
+  await cache.putMachine("m3", m3, ACCOUNT);
+  expect((await cache.readBootstrap(ACCOUNT)).machines).toEqual([m3]);
+});

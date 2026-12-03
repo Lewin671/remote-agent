@@ -93,6 +93,7 @@ let opening: Promise<IDBDatabase> | undefined;
 let trimJob: Promise<void> | undefined;
 let trimTimer: ReturnType<typeof setTimeout> | undefined;
 let stampedAccountSig: string | undefined;
+let dbEpoch = 0;
 const openSessions = new Set<string>();
 
 function accountSig(account: CacheAccountKey): string {
@@ -132,6 +133,8 @@ function db(): Promise<IDBDatabase> {
       req.result.onversionchange = () => {
         req.result.close();
         opening = undefined;
+        stampedAccountSig = undefined;
+        dbEpoch++;
       };
       resolve(req.result);
     };
@@ -177,7 +180,6 @@ async function ensureAccountInTx(tx: IDBTransaction, account: CacheAccountKey): 
     values.delete("prefs");
   }
   values.put({ deviceId: account.deviceId, server: account.server }, ACCOUNT_KEY);
-  stampedAccountSig = sig;
 }
 
 function readPrevBytes(store: IDBObjectStore, range: IDBKeyRange, cap: number): Promise<Uint8Array[]> {
@@ -293,26 +295,34 @@ const idbCache: EventCache = {
 
   async putMachine(machineId, raw, account) {
     if (!machineId || raw.byteLength === 0) return;
-    const needsStamp = stampedAccountSig !== accountSig(account);
+    const sig = accountSig(account);
+    const epoch = dbEpoch;
+    const needsStamp = stampedAccountSig !== sig;
     const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [MACHINES], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     tx.objectStore(MACHINES).put(raw, machineId);
     await done(tx);
+    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
   },
 
   async putSession(sessionId, machineId, raw, account) {
     if (!sessionId || raw.byteLength === 0) return;
-    const needsStamp = stampedAccountSig !== accountSig(account);
+    const sig = accountSig(account);
+    const epoch = dbEpoch;
+    const needsStamp = stampedAccountSig !== sig;
     const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     const rec: SessionRecord = { sessionId, machineId, raw, listed: true };
     tx.objectStore(SESSIONS).put(rec);
     await done(tx);
+    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
   },
 
   async keepSessionOwner(sessionId, machineId, account) {
     if (!sessionId || !machineId) return;
-    const needsStamp = stampedAccountSig !== accountSig(account);
+    const sig = accountSig(account);
+    const epoch = dbEpoch;
+    const needsStamp = stampedAccountSig !== sig;
     const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     const store = tx.objectStore(SESSIONS);
@@ -321,15 +331,19 @@ const idbCache: EventCache = {
       store.put({ sessionId, machineId, listed: false } satisfies SessionRecord);
     }
     await done(tx);
+    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
   },
 
   async putPrefs(raw, account) {
     if (raw.byteLength === 0) return;
-    const needsStamp = stampedAccountSig !== accountSig(account);
+    const sig = accountSig(account);
+    const epoch = dbEpoch;
+    const needsStamp = stampedAccountSig !== sig;
     const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [VALUES], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     tx.objectStore(VALUES).put({ bytes: raw, deviceId: account.deviceId, server: account.server }, "prefs");
     await done(tx);
+    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
   },
 
   async unlistSession(sessionId) {
@@ -378,6 +392,7 @@ const idbCache: EventCache = {
   },
 
   async readBootstrap(account) {
+    const epoch = dbEpoch;
     const tx = (await db()).transaction([MACHINES, SESSIONS, VALUES], "readonly");
     const values = tx.objectStore(VALUES);
     const [storedAccount, existingKey, rawMachines, allSessions, keptPrefs] = await Promise.all([
@@ -391,7 +406,7 @@ const idbCache: EventCache = {
     if (!accountMatches(storedAccount, account)) {
       return { scopeHmacKey, machines: [], sessions: [] };
     }
-    stampedAccountSig = accountSig(account);
+    if (epoch === dbEpoch) stampedAccountSig = accountSig(account);
     const machines = rawMachines.filter((b) => b instanceof Uint8Array && b.byteLength > 0);
     const sessions: Uint8Array[] = [];
     for (const row of allSessions) {
@@ -456,6 +471,7 @@ export async function clearEventCache(): Promise<void> {
   trimTimer = undefined;
   openSessions.clear();
   stampedAccountSig = undefined;
+  dbEpoch++;
   await trimJob?.catch(() => undefined);
   const openPromise = opening;
   opening = undefined;
