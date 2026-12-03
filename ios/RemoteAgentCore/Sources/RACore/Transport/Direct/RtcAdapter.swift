@@ -6,7 +6,6 @@ import RAProto
 // pass through untouched; Core validates and drives signaling.
 
 public protocol DirectPreferenceStore: Sendable {
-    func isEnabled(server: String, deviceId: String, machineId: String) -> Bool
     func setEnabled(server: String, deviceId: String, machineId: String, enabled: Bool) throws
     func allEnabled(server: String, deviceId: String) -> [String: Bool]
 }
@@ -26,12 +25,6 @@ public struct UserDefaultsDirectPreferences: DirectPreferenceStore, @unchecked S
 
     private func prefix(_ s: String, _ d: String) -> String { "remote-agent-direct:\(s):\(d):" }
     private func key(_ s: String, _ d: String, _ m: String) -> String { prefix(s, d) + m }
-
-    public func isEnabled(server: String, deviceId: String, machineId: String) -> Bool {
-        lock.withLock {
-            defaults.string(forKey: key(server, deviceId, machineId)) != "off"
-        }
-    }
 
     public func setEnabled(server: String, deviceId: String, machineId: String, enabled: Bool) throws {
         lock.withLock {

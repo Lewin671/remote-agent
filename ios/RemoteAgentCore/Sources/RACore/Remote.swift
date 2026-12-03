@@ -252,9 +252,6 @@ public final actor Remote {
             dispatchEvent: { ev in
                 eventChain.run { await holder.remote?.emitSecurityCoreEvent(ev) }
             },
-            setForegroundFn: { fg in
-                eventChain.run { await holder.remote?.setSecurityForeground(fg) }
-            },
             isClosedFn: { closedFlag.withLock { $0 } }
         )
         self.directGate = gate

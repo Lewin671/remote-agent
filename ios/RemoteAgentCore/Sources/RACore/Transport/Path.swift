@@ -5,13 +5,10 @@ struct PathEnd: Sendable {
     var error: Error?
 }
 
-protocol TerminalSocket: Sendable {
+protocol FrameStream: AnyObject, Sendable {
     func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void)
     func cancel()
     func close()
-}
-
-protocol FrameStream: AnyObject, TerminalSocket {
     func opened() async -> Bool
     func receive() async throws -> Data
     func ended() async -> PathEnd

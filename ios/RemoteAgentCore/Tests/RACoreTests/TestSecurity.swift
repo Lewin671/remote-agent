@@ -600,7 +600,6 @@ final class TestCoreDriver: @unchecked Sendable {
                 if r.hasStatus { onStatusSnapshot?(r.status) }
             case .securityStatusChanged(let s):
                 if s.hasStatus {
-                    client.handleStatusChanged(s.status)
                     onStatusSnapshot?(s.status)
                 }
             case .securityTokenUpdated(let t):
@@ -802,6 +801,13 @@ func deviceId(publicKey: Data) -> String { sha256(publicKey).prefix(16).hex }
 
 func loginMessage(_ challenge: Data) -> Data { Data("remote-agent/v1/login\u{0}".utf8) + challenge }
 
+extension SecurityClient {
+    @discardableResult
+    func bootstrap() async throws -> PBSecurityWorkflowStatus {
+        try await runAction { $0.bootstrap = PBSecurityActionEmpty() }.status
+    }
+}
+
 extension Remote {
     func hydrateCoreSessions() async throws -> [String] {
         guard let driver = TestCoreDriverRegistry.driver(for: self) else {
@@ -865,12 +871,6 @@ final class TestSecurityNode: @unchecked Sendable {
             dispatchEvent: { ev in
                 let drv = box.lock.withLock { box.closed ? nil : box.driver }
                 drv?.enqueueEvent(ev)
-            },
-            setForegroundFn: { fg in
-                let drv = box.lock.withLock { box.closed ? nil : box.driver }
-                drv?.enqueueEvent(PBCoreEvent.with {
-                    $0.security.securityForeground = .with { $0.foreground = fg }
-                })
             },
             isClosedFn: { box.lock.withLock { box.closed } }
         )

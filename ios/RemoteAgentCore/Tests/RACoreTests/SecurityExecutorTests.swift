@@ -145,7 +145,6 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         let dispatched = TestLatch()
         let client = SecurityClient(
             dispatchEvent: { _ in Task { await dispatched.open() } },
-            setForegroundFn: { _ in },
             isClosedFn: { false }
         )
         let waiter = Task { try await client.bootstrap() }

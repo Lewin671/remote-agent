@@ -102,31 +102,20 @@ func awaitWaiter<R: Sendable>(
 public final class SecurityClient: @unchecked Sendable {
     private let lock = NSLock()
     private let dispatchEvent: @Sendable (PBCoreEvent) -> Void
-    private let setForegroundFn: @Sendable (Bool) -> Void
     private let isClosedFn: @Sendable () -> Bool
     private var nextActionID: UInt64 = 1
     private var waiters: [UInt64: ContinuationWaiter<PBSecurityWorkflowResultEffect>] = [:]
-    private var statusBox: PBSecurityWorkflowStatus?
 
     public init(
         dispatchEvent: @escaping @Sendable (PBCoreEvent) -> Void,
-        setForegroundFn: @escaping @Sendable (Bool) -> Void,
         isClosedFn: @escaping @Sendable () -> Bool
     ) {
         self.dispatchEvent = dispatchEvent
-        self.setForegroundFn = setForegroundFn
         self.isClosedFn = isClosedFn
     }
 
-    public var currentStatus: PBSecurityWorkflowStatus? {
-        lock.withLock { statusBox }
-    }
-
     public func handleWorkflowResult(_ res: PBSecurityWorkflowResultEffect) {
-        let waiter = lock.withLock { () -> ContinuationWaiter<PBSecurityWorkflowResultEffect>? in
-            if res.hasStatus { statusBox = res.status }
-            return waiters.removeValue(forKey: res.actionID)
-        }
+        let waiter = lock.withLock { waiters.removeValue(forKey: res.actionID) }
         guard let waiter else { return }
         if !res.ok {
             let msg = translateSecurityErrorMessage(res)
@@ -142,10 +131,6 @@ public final class SecurityClient: @unchecked Sendable {
         }
     }
 
-    public func handleStatusChanged(_ status: PBSecurityWorkflowStatus) {
-        lock.withLock { statusBox = status }
-    }
-
     public func rejectAll(reason: String = "security client closed") {
         let pending = lock.withLock { () -> [ContinuationWaiter<PBSecurityWorkflowResultEffect>] in
             let all = Array(waiters.values)
@@ -154,10 +139,6 @@ public final class SecurityClient: @unchecked Sendable {
         }
         let err = SecurityWorkflowError(message: reason, code: .canceled, retryable: false)
         for waiter in pending { waiter.resolve(.failure(err)) }
-    }
-
-    public func setForeground(_ active: Bool) {
-        setForegroundFn(active)
     }
 
     private static let closedErr = SecurityWorkflowError(message: "security client closed", code: .canceled, retryable: false)
@@ -193,11 +174,6 @@ public final class SecurityClient: @unchecked Sendable {
 
     private func str(_ value: String, _ set: @Sendable (inout PBSecurityWorkflowActionEvent, PBSecurityStringAction) -> Void) async throws -> PBSecurityWorkflowResultEffect {
         try await runAction { set(&$0, .with { $0.value = value }) }
-    }
-
-    @discardableResult
-    public func bootstrap() async throws -> PBSecurityWorkflowStatus {
-        try await empty { $0.bootstrap = $1 }.status
     }
 
     public func removeDevice(_ deviceId: String) async throws {

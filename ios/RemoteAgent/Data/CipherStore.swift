@@ -99,12 +99,6 @@ final class CipherStore: CipherCache {
     /// Closes the database. The store is not used afterwards.
     func close() throws { try pool.close() }
 
-    /// Removes this account's cache from the disk.
-    func erase() throws {
-        try pool.close()
-        try FileManager.default.removeItem(at: directory)
-    }
-
     /// Logging out: removes every account's cache under `root`. Stores opened from it must be closed first.
     static func eraseAll(root: URL = CipherStore.defaultRoot) throws {
         try removeItemIfPresent(at: root)
@@ -297,14 +291,6 @@ final class CipherStore: CipherCache {
     }
 
     // MARK: Beyond the protocol
-
-    /// The highest sequence number stored for a session, 0 when it has no events: where fetching resumes.
-    func cursor(sessionId: String) async -> UInt64 {
-        await read(0) { db in
-            let seq = try Int64.fetchOne(db, sql: "SELECT seq FROM cursors WHERE sessionId = ?", arguments: [sessionId])
-            return UInt64(bitPattern: seq ?? 0)
-        }
-    }
 
     /// Bytes the image envelopes take on disk.
     var imageBytes: Int64 { images.used }

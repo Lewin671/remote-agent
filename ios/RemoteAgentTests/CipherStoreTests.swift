@@ -102,10 +102,7 @@ private struct Stop: Error {}
         #expect(await store.sessions() == [session("s3", machine: "b")])
         #expect(await store.events(sessionId: "s1").isEmpty)
         #expect(await store.events(sessionId: "s2").isEmpty)
-        #expect(await store.cursor(sessionId: "s1") == 0)
-        #expect(await store.cursor(sessionId: "s2") == 0)
         #expect(await store.events(sessionId: "s3").count == 2)
-        #expect(await store.cursor(sessionId: "s3") == 2)
     }
 
     @Test func sessionsAreListedUnlistedAndRemoved() async throws {
@@ -129,7 +126,6 @@ private struct Stop: Error {}
         await store.removeSession(id: "s1")
         #expect(await store.sessions() == [session("s2", machine: "a")])
         #expect(await store.events(sessionId: "s1").isEmpty)
-        #expect(await store.cursor(sessionId: "s1") == 0)
     }
 
     @Test func keepOwnerNotesASessionWithoutListingItOrTouchingOneAlreadyNoted() async throws {
@@ -151,14 +147,8 @@ private struct Stop: Error {}
         #expect(await store.events(sessionId: "s") == [event(1), event(2), event(3)])
         #expect(await store.events(sessionId: "other") == [event(7)])
         #expect(await store.events(sessionId: "none").isEmpty)
-        // The cursor is the highest number stored, and an older batch does not take it back.
-        #expect(await store.cursor(sessionId: "s") == 3)
-        await store.putEvents(sessionId: "s", events: [event(2)])
-        #expect(await store.cursor(sessionId: "s") == 3)
-        #expect(await store.cursor(sessionId: "none") == 0)
-        // Nothing to store is not an error and makes no cursor.
         await store.putEvents(sessionId: "empty", events: [])
-        #expect(await store.cursor(sessionId: "empty") == 0)
+        #expect(await store.events(sessionId: "empty").isEmpty)
     }
 
     @Test func droppingASessionsEventsLeavesTheSessionListedAndTakesAFreshCopy() async throws {
@@ -170,7 +160,6 @@ private struct Stop: Error {}
         await store.putEvents(sessionId: "other", events: [event(7)])
         await store.dropEvents(sessionId: "s")
         #expect(await store.events(sessionId: "s").isEmpty)
-        #expect(await store.cursor(sessionId: "s") == 0)
         #expect(await store.sessions() == [session("s", machine: "a")])
         #expect(await store.events(sessionId: "other") == [event(7)])
         // What is stored after that is the copy fetched again.
@@ -186,17 +175,14 @@ private struct Stop: Error {}
             try await store.storeEvents(sessionId: "s", events: [self.event(3), self.event(4)]) { throw Stop() }
         }
         #expect(await store.events(sessionId: "s") == [event(1), event(2)])
-        #expect(await store.cursor(sessionId: "s") == 2)
-        // A first batch that fails leaves neither events nor a cursor.
+        // A first batch that fails leaves no events.
         await #expect(throws: Stop.self) {
             try await store.storeEvents(sessionId: "new", events: [self.event(1)]) { throw Stop() }
         }
         #expect(await store.events(sessionId: "new").isEmpty)
-        #expect(await store.cursor(sessionId: "new") == 0)
         // And the same batch goes in whole when nothing stops it.
         try await store.storeEvents(sessionId: "s", events: [event(3), event(4)])
         #expect(await store.events(sessionId: "s").map(\.seq) == [1, 2, 3, 4])
-        #expect(await store.cursor(sessionId: "s") == 4)
     }
 
     @Test func blobsAreKeptByName() async throws {
@@ -254,7 +240,6 @@ private struct Stop: Error {}
         #expect(await store.machines() == [machine("a")])
         #expect(await store.sessions() == [session("s1", machine: "a")])
         #expect(await store.events(sessionId: "s1") == [event(1), event(2)])
-        #expect(await store.cursor(sessionId: "s1") == 2)
         #expect(await store.blob(name: "project-prefs") == Data([7]))
         #expect(await store.image(key: "img") == Data([8, 9]))
         // The unlisted owner is still known: its machine going takes its events.
@@ -277,7 +262,6 @@ private struct Stop: Error {}
         store = try open()
         #expect(await store.machines().isEmpty)
         #expect(await store.events(sessionId: "s").isEmpty)
-        #expect(await store.cursor(sessionId: "s") == 0)
         await store.putMachine(machine("b"))
         #expect(await store.machines() == [machine("b")])
         try store.close()
@@ -295,10 +279,7 @@ private struct Stop: Error {}
         #expect(await b.machines().isEmpty)
         #expect(a.directory != b.directory)
 
-        try b.erase()
-        #expect(!FileManager.default.fileExists(atPath: b.directory.path))
-        #expect(await a.machines() == [machine("only-a")])
-
+        try b.close()
         try a.close()
         try CipherStore.eraseAll(root: root)
         #expect(!FileManager.default.fileExists(atPath: root.path))

@@ -125,9 +125,6 @@ extension CoreHost {
             dispatchEvent: { ev in
                 Task { await holder.host?.dispatch(ev) }
             },
-            setForegroundFn: { fg in
-                holder.host?.enqueueLifecycle { await $0.setSecurityForeground(fg) }
-            },
             isClosedFn: { closedFlag.withLock { $0 } }
         )
         let host = CoreHost(
@@ -466,13 +463,10 @@ extension CoreHost {
 
         case .securityStatusChanged(let stEff):
             guard !demoMode else { return true }
-            if stEff.hasStatus {
+            if stEff.hasStatus, let exec = executor {
                 let st = stEff.status
-                sharedSecurityClient?.handleStatusChanged(st)
-                if let exec = executor {
-                    spawnIO { _ in
-                        await exec.applySecurityStatusSnapshot(st)
-                    }
+                spawnIO { _ in
+                    await exec.applySecurityStatusSnapshot(st)
                 }
             }
             return true

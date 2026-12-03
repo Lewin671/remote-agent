@@ -96,7 +96,6 @@ final class E2EFactory: RtcFactory, @unchecked Sendable {
 }
 
 struct E2EOff: DirectPreferenceStore {
-    func isEnabled(server: String, deviceId: String, machineId: String) -> Bool { false }
     func setEnabled(server: String, deviceId: String, machineId: String, enabled: Bool) throws {}
 }
 

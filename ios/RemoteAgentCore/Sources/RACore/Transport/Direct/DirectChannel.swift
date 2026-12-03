@@ -101,11 +101,6 @@ final class DirectBudget: @unchecked Sendable {
         return true
     }
 
-    func ownerAvailable(_ peer: String, _ owner: String) -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        return peers[peer] == nil || peers[peer]!.owner == owner
-    }
-
     func release(_ peer: String, _ use: Int) {
         lock.lock(); defer { lock.unlock() }
         if var current = peers[peer] {
@@ -168,7 +163,6 @@ struct DirectChannelOptions: Sendable {
     var stunError: (@Sendable (Int, String) -> Void)? = nil
     var frame: @Sendable (Data) -> Void
     var closed: @Sendable () -> Void
-    var open: (@Sendable () -> Void)? = nil
     var probeReply: (@Sendable (Data) -> Void)? = nil
     var clock: @Sendable () -> UInt64 = { UInt64(Date().timeIntervalSince1970 * 1000) }
     var monotonic: @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 }
@@ -249,7 +243,6 @@ final class DirectChannel: @unchecked Sendable {
         }
         return isConfirmed && !isFailedOrClosed && valid() && data.state == .open
     }
-    var usable: Bool { lock.withLock { confirmed && !ended } && data.state == .open }
     var isClosed: Bool { isEnded }
 
     // MARK: SDK events
@@ -287,7 +280,6 @@ final class DirectChannel: @unchecked Sendable {
         if data.state == .open {
             wake.signal()
             options.dcState?(true)
-            options.open?()
         } else if data.state == .closed {
             options.dcState?(false)
             close()
@@ -351,14 +343,6 @@ final class DirectChannel: @unchecked Sendable {
         guard valid() else { throw PathChanged() }
         let text = try validateMinimalSDP(raw)
         try await pc.setRemoteDescription(offer: offer, sdp: text)
-        guard valid() else { throw PathChanged() }
-    }
-
-    func addCandidate(_ candidate: RtcIceCandidate?) async throws {
-        guard valid() else { throw PathChanged() }
-        if let candidate {
-            try await pc.addIceCandidate(candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex, usernameFragment: "")
-        }
         guard valid() else { throw PathChanged() }
     }
 
