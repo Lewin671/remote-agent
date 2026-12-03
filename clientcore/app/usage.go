@@ -286,7 +286,7 @@ func (c *Core) viewUsage(req *corev1.UsageScreenRequest) (*corev1.ViewModel, err
 		if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
 			effReq.Preset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
 		}
-	} else if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM && len(cal.DayStartsMs) > 0 {
+	} else if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM && hasUsageCalendar(cal) {
 		win := resolveUsageWindow(cal, effReq.Preset, effReq.CustomStartMs, effReq.CustomEndMs)
 		effReq.CustomStartMs = win.customStartMs
 		effReq.CustomEndMs = win.customEndMs
@@ -403,7 +403,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		c.m.usageActive = true
 		params := c.m.lastUsageParams[id]
 		if params != nil {
-			if cal := c.m.sync.Calendar(); len(cal.DayStartsMs) > 0 && params.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+			if cal := c.m.sync.Calendar(); hasUsageCalendar(cal) && params.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
 				win := resolveUsageWindow(cal, params.Preset, params.CustomStartMs, params.CustomEndMs)
 				refreshed := proto.CloneOf(params)
 				refreshed.CustomStartMs = win.customStartMs

@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -1160,5 +1161,155 @@ func TestCoreUsageWindowRulesAndShellDefaults(t *testing.T) {
 	uvmM1AfterSwitch, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
 	if uvmM1AfterSwitch.GetUsage().GetPreset() != v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS {
 		t.Fatalf("switching away from m-1 must reset m-1 preset to SEVEN_DAYS, got %v", uvmM1AfterSwitch.GetUsage().GetPreset())
+	}
+}
+
+// F12 (usage): When calendar has TodayStartMs > 0 without DayStartsMs, viewUsage
+// and UsageScreenRetry must align CUSTOM start/end identically to UsageScreenOpen
+// (using hasUsageCalendar(cal) instead of len(cal.DayStartsMs) > 0) so cached
+// custom range results hit cleanly.
+func TestUsageCustomWindowAlignmentWithoutDayStartsMs(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedDualCLIMachine(t, c)
+
+	todayMs := int64(1_791_590_400_000) // 2026-10-10 00:00:00 UTC
+	c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 6*usageHourMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{
+				NowMs:        todayMs + 6*usageHourMs,
+				TodayStartMs: todayMs,
+			},
+		}}},
+	})
+
+	unalignedStart := todayMs - 2*usageDayMs + 3*usageHourMs
+	unalignedEnd := todayMs + 4*usageHourMs
+	expectedStart := todayMs - 2*usageDayMs
+	expectedEnd := todayMs
+
+	openBatch := c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 6*usageHourMs + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
+				MachineId:     "m-1",
+				Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM,
+				CustomStartMs: unalignedStart,
+				CustomEndMs:   unalignedEnd,
+			},
+		}}},
+	})
+	var dc *corev1.DispatchCommandEffect
+	for _, eff := range openBatch.Effects {
+		if d := eff.GetTransport().GetDispatchCommand(); d != nil {
+			var cmd v1.Command
+			if err := proto.Unmarshal(d.CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
+				dc = d
+			}
+		}
+	}
+	if dc == nil {
+		t.Fatal("expected GetUsageStats dispatch")
+	}
+	settleUpdateSettings(c, dc, todayMs+6*usageHourMs+20, &v1.CommandResult{
+		Outcome:         "executed",
+		ResultAvailable: true,
+		Kind: &v1.CommandResult_UsageStats{
+			UsageStats: &v1.UsageStatsResponse{
+				Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM,
+				Granularity:   v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_DAY,
+				GeneratedAtMs: todayMs + 6*usageHourMs + 15,
+				Series: []*v1.UsageSeries{{
+					Agent: v1.Agent_AGENT_CLAUDE,
+					Model: "claude-sonnet-4-6",
+					Current: &v1.UsagePeriodSummary{
+						UncachedInputTokens: 1234,
+						OutputTokens:        567,
+						UsageRequestCount:   1,
+					},
+				}},
+			},
+		},
+	}, "")
+
+	// Querying View with explicit CUSTOM + unaligned bounds must hit the aligned cached range!
+	uvm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{
+		MachineId:     "m-1",
+		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM,
+		CustomStartMs: unalignedStart,
+		CustomEndMs:   unalignedEnd,
+	}}})
+	if err != nil {
+		t.Fatalf("View(Usage): %v", err)
+	}
+	u := uvm.GetUsage()
+	if u.CustomStartMs != expectedStart || u.CustomEndMs != expectedEnd {
+		t.Fatalf("F12: expected aligned custom bounds [%d, %d], got [%d, %d]", expectedStart, expectedEnd, u.CustomStartMs, u.CustomEndMs)
+	}
+	if !u.GetHasAnyUsage() || len(u.GetRows()) != 1 {
+		t.Fatalf("F12: expected cache hit on aligned custom bounds, got hasAnyUsage=%v rows=%d loading=%v", u.GetHasAnyUsage(), len(u.GetRows()), u.Loading)
+	}
+}
+
+// 2.4-4: Verify 23h (spring-forward) and 25h (fall-back) DST day bucket boundaries
+// for TODAY (hourly) and SEVEN_DAYS (quarter-day) presets.
+func TestUsageDSTSpringAndFallBucketBoundaries(t *testing.T) {
+	base := int64(1_791_590_400_000)
+	// Build a 15-day DayStartsMs calendar where today is index 10:
+	// - day 10 (today) is 23h (spring forward)
+	// - day 8 (within 7d window) is 25h (fall back)
+	dayStarts := make([]int64, 16)
+	dayStarts[0] = base
+	for i := 1; i < len(dayStarts); i++ {
+		dur := usageDayMs
+		if i-1 == 10 {
+			dur = 23 * usageHourMs
+		} else if i-1 == 8 {
+			dur = 25 * usageHourMs
+		}
+		dayStarts[i] = dayStarts[i-1] + dur
+	}
+	cal23 := lists.Calendar{
+		TodayStartMs: dayStarts[10],
+		NowMs:        dayStarts[10] + 5*usageHourMs,
+		DayStartsMs:  dayStarts,
+	}
+	winToday23 := resolveUsageWindow(cal23, v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY, 0, 0)
+	if len(winToday23.bucketBoundsMs) != 24 {
+		t.Fatalf("23h spring-forward TODAY expected 24 bounds (23 hourly buckets), got %d", len(winToday23.bucketBoundsMs))
+	}
+	if winToday23.bucketBoundsMs[0] != dayStarts[10] || winToday23.bucketBoundsMs[23] != dayStarts[11] {
+		t.Fatalf("23h TODAY bounds endpoints mismatch: [%d..%d] want [%d..%d]",
+			winToday23.bucketBoundsMs[0], winToday23.bucketBoundsMs[23], dayStarts[10], dayStarts[11])
+	}
+
+	win7d := resolveUsageWindow(cal23, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0)
+	if len(win7d.bucketBoundsMs) != 29 {
+		t.Fatalf("SEVEN_DAYS across 23h/25h DST days expected 29 bounds (28 quarter-day buckets), got %d", len(win7d.bucketBoundsMs))
+	}
+	if win7d.bucketBoundsMs[0] != dayStarts[4] || win7d.bucketBoundsMs[28] != dayStarts[11] {
+		t.Fatalf("SEVEN_DAYS DST endpoints mismatch: [%d..%d] want [%d..%d]",
+			win7d.bucketBoundsMs[0], win7d.bucketBoundsMs[28], dayStarts[4], dayStarts[11])
+	}
+	for i := 1; i < len(win7d.bucketBoundsMs); i++ {
+		if win7d.bucketBoundsMs[i] <= win7d.bucketBoundsMs[i-1] {
+			t.Fatalf("non-monotonic SEVEN_DAYS bucket bound at %d: %v", i, win7d.bucketBoundsMs)
+		}
+	}
+
+	// Make today the 25h fall-back day (index 8).
+	cal25 := lists.Calendar{
+		TodayStartMs: dayStarts[8],
+		NowMs:        dayStarts[8] + 5*usageHourMs,
+		DayStartsMs:  dayStarts,
+	}
+	winToday25 := resolveUsageWindow(cal25, v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY, 0, 0)
+	if len(winToday25.bucketBoundsMs) != 26 {
+		t.Fatalf("25h fall-back TODAY expected 26 bounds (25 hourly buckets), got %d", len(winToday25.bucketBoundsMs))
+	}
+	if winToday25.bucketBoundsMs[0] != dayStarts[8] || winToday25.bucketBoundsMs[25] != dayStarts[9] {
+		t.Fatalf("25h TODAY bounds endpoints mismatch: [%d..%d] want [%d..%d]",
+			winToday25.bucketBoundsMs[0], winToday25.bucketBoundsMs[25], dayStarts[8], dayStarts[9])
 	}
 }
