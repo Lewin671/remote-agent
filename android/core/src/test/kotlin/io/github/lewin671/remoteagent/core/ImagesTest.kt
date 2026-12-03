@@ -56,9 +56,8 @@ class ImagesTest {
 
     @Test
     fun readsTheOrientationOfAJpeg() {
-        assertEquals(6, jpegOrientation(exifJpeg(6)))
-        assertEquals(1, jpegOrientation(picture("jpg")))
         assertEquals(6, orientationOf(exifJpeg(6)))
+        assertEquals(1, orientationOf(picture("jpg")))
     }
 
     @Test
@@ -110,7 +109,7 @@ class ImagesTest {
         assertFalse(contains(out, "taken at home"))
         assertFalse(contains(out, "LOCATION"))
         assertEquals(40, ImageIO.read(ByteArrayInputStream(out)).width)
-        assertEquals(6, pngOrientation(pngWith(pngChunk("eXIf", tiff(6)))))
+        assertEquals(6, orientationOf(pngWith(pngChunk("eXIf", tiff(6)))))
         assertNull(stripOriginal(pngWith(pngChunk("eXIf", tiff(6)))))
     }
 
@@ -141,7 +140,7 @@ class ImagesTest {
         assertEquals(out.size - 8, (out[4].toInt() and 0xff) or ((out[5].toInt() and 0xff) shl 8))
         assertEquals(0, out[20].toInt() and 0x0C)
         assertTrue(contains(out, "VP8L"))
-        assertEquals(6, webpOrientation(webp(riffChunk("VP8X", vp8x), riffChunk("EXIF", tiff(6)))))
+        assertEquals(6, orientationOf(webp(riffChunk("VP8X", vp8x), riffChunk("EXIF", tiff(6)))))
     }
 
     @Test

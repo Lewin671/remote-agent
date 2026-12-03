@@ -50,13 +50,6 @@ fun detectFormat(b: ByteArray): ImageFormat? {
     return formatFromCore(Corebind.sniffImageFormat(head))
 }
 
-/** The orientation (1 to 8) a TIFF/Exif block records; 1 when it says none or cannot be read. */
-fun tiffOrientation(t: ByteArray, off: Int = 0, end: Int = t.size): Int {
-    if (off < 0 || end < off || end > t.size || end - off < 8) return 1
-    val slice = if (off == 0 && end == t.size) t else t.copyOfRange(off, end)
-    return Corebind.tiffOrientation(slice)
-}
-
 /** In-place 8-byte SWAR scan for the first real JPEG marker after entropy-coded data; -1 on EOF. */
 private fun scanJpegEntropy(b: ByteArray, pos: Int): Int {
     val len = b.size
@@ -191,26 +184,13 @@ private fun spliceImagePlan(src: ByteArray, done: ByteArray): ByteArray {
     return out
 }
 
-private fun inspectOrientation(b: ByteArray, expectedFormat: Int): Int {
-    return try {
-        val done = runImagePlan(b, IMG_MODE_INSPECT, expectedFormat) { throw IllegalStateException() }
-        done[2].toInt() and 0xff
-    } catch (_: Throwable) {
-        1
-    }
-}
-
-/** A JPEG's Exif orientation, 1 when none. */
-fun jpegOrientation(b: ByteArray): Int = inspectOrientation(b, IMG_FMT_JPEG)
-
-/** A PNG's orientation from its eXIf chunk, 1 when none. */
-fun pngOrientation(b: ByteArray): Int = inspectOrientation(b, IMG_FMT_PNG)
-
-/** A WebP's orientation from its EXIF chunk, 1 when none. */
-fun webpOrientation(b: ByteArray): Int = inspectOrientation(b, IMG_FMT_WEBP)
-
 /** An image's orientation, by format; 1 for GIF and anything without one. */
-fun orientationOf(b: ByteArray): Int = inspectOrientation(b, IMG_FMT_UNKNOWN)
+fun orientationOf(b: ByteArray): Int = try {
+    val done = runImagePlan(b, IMG_MODE_INSPECT, IMG_FMT_UNKNOWN) { throw IllegalStateException() }
+    done[2].toInt() and 0xff
+} catch (_: Throwable) {
+    1
+}
 
 /** A JPEG without its metadata (EXIF, XMP, IPTC, comments, trailing data); JFIF/ICC/Adobe stay. */
 fun stripJpeg(b: ByteArray): ByteArray {

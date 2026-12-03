@@ -150,9 +150,7 @@ class CoreHost(
     val securityClient: SecurityClient by lazy {
         SecurityClient(
             dispatchEvent = ::dispatch,
-            setForegroundFn = { sendSecurityForeground(it) },
             isClosedFn = { closed.get() },
-            onDismissUpgradeNotice = { onDismissUpgradeNotice() },
             messageResolver = { resolveUiMessage(it) },
         )
     }

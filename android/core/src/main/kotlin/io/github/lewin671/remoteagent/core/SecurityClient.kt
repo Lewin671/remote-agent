@@ -72,9 +72,7 @@ fun translateSecurityErrorMessage(
  */
 class SecurityClient(
     private val dispatchEvent: (CoreEvent) -> Unit,
-    private val setForegroundFn: (Boolean) -> Unit,
     private val isClosedFn: () -> Boolean,
-    private val onDismissUpgradeNotice: (() -> Unit)? = null,
     private val messageResolver: MessageResolver = { it.key },
 ) {
     private val nextActionId = AtomicLong(1L)
@@ -155,8 +153,6 @@ class SecurityClient(
     private suspend fun str(v: String, set: SecurityWorkflowActionEvent.Builder.(SecurityStringAction) -> Unit) =
         run { set(SecurityStringAction.newBuilder().setValue(v).build()) }
 
-    internal fun notifyDismissUpgradeNotice() { onDismissUpgradeNotice?.invoke() }
-
     suspend fun bootstrap(): SecurityWorkflowStatus = empty { setBootstrap(it) }.status
 
     suspend fun getStatus(): SecurityWorkflowStatus = empty { setGetStatus(it) }.status
@@ -190,9 +186,5 @@ class SecurityClient(
                     .setDescription(description).setDescribeSelfOnly(describeSelfOnly).build(),
             )
         }
-    }
-
-    fun setForeground(active: Boolean) {
-        setForegroundFn(active)
     }
 }

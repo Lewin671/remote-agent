@@ -14,7 +14,7 @@ import io.github.lewin671.remoteagent.core.proto.SecurityWorkflowStatus
 
 /** Test-only SecurityClient workflow helpers (production flows use semantic screen actions). */
 internal suspend fun SecurityClient.dismissUpgradeNotice(): SecurityWorkflowStatus =
-    run { setDismissUpgradeNotice(SecurityActionEmpty.getDefaultInstance()) }.status.also { notifyDismissUpgradeNotice() }
+    run { setDismissUpgradeNotice(SecurityActionEmpty.getDefaultInstance()) }.status
 
 internal suspend fun SecurityClient.prepareCreation(server: String, storagePersisted: Boolean = true): String =
     run {

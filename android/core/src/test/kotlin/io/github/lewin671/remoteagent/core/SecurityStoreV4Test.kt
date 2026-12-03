@@ -170,6 +170,7 @@ class SecurityStoreV4Test {
             assertTrue(st1.legacyRepairNotice)
 
             val dismissed = host1.securityClient.dismissUpgradeNotice()
+            host1.onDismissUpgradeNotice()
             assertFalse(dismissed.legacyRepairNotice)
 
             val prep = host1.securityClient.prepareCreation("https://example.com", storagePersisted = true)

@@ -85,7 +85,6 @@ interface SecurityStoreV4Backend {
     fun clearUpgradeNotice()
     fun detectAndClearLegacy(): Boolean
     fun clearAll()
-    fun onBatchCommitResult(hasError: Boolean) {}
 }
 
 /**

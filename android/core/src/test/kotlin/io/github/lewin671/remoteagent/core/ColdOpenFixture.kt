@@ -311,8 +311,10 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
             .build()
     }
 
+    private val loginRefreshMarginMs = 86_400_000L
+
     fun saved(): MemoryTokens = MemoryTokens(fixture.newPhoneStore()).apply {
-        saved = LoginToken(token, fixture.now + 3 * LOGIN_REFRESH_MARGIN_MS)
+        saved = LoginToken(token, fixture.now + 3 * loginRefreshMarginMs)
     }
 
     fun remote(
@@ -362,7 +364,7 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
                 check(login.deviceId == fixture.phoneId && login.protocolVersion == RELAY_PROTOCOL_VERSION)
                 check(Corebind.ed25519Verify(fixture.phoneEdPub, loginMessage(login.challenge.toByteArray()), login.signature.toByteArray()))
                 token = "credential-${++minted}"
-                LoginResponse.newBuilder().setToken(token).setExpiresMs(fixture.now + 3 * LOGIN_REFRESH_MARGIN_MS).build()
+                LoginResponse.newBuilder().setToken(token).setExpiresMs(fixture.now + 3 * loginRefreshMarginMs).build()
             }
             "ListMachines" -> ListMachinesResponse.newBuilder().addAllMachines(machineRows).build()
             "GetSecurityStates" -> GetSecurityStatesResponse.newBuilder().setHeadEpoch(2L).build()

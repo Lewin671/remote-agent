@@ -42,13 +42,10 @@ object Api {
 }
 
 /** A daemon's answer, or a failure to get one. [code] is a Connect code name. */
-enum class CommandFailureKind { RAW, CONNECTION_DROPPED, REPLY_UNVERIFIED, UNKNOWN, COMPUTER_OFFLINE, IMAGE_MISSING, EXECUTED_RESULT_UNAVAILABLE, IDENTITY_CONFLICT }
-
 class CommandException(
     val code: String,
     message: String,
     val fromDaemon: Boolean = false,
-    val failureKind: CommandFailureKind = CommandFailureKind.RAW,
     override val imageKind: io.github.lewin671.remoteagent.core.proto.ImageProblemKind? = null,
 ) : Exception(message), MessageFailure {
     override var display: MessageText = when (code) {
@@ -62,9 +59,8 @@ class CommandException(
         code: String,
         message: MessageText,
         fromDaemon: Boolean = false,
-        failureKind: CommandFailureKind = CommandFailureKind.RAW,
         imageKind: io.github.lewin671.remoteagent.core.proto.ImageProblemKind? = null,
-    ) : this(code, "command_failure", fromDaemon, failureKind, imageKind) {
+    ) : this(code, "command_failure", fromDaemon, imageKind) {
         display = message
     }
 

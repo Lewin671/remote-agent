@@ -23,6 +23,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 
+internal const val LOGIN_CONTEXT = "remote-agent/v1/login\u0000"
+
+internal fun loginMessage(challenge: ByteArray): ByteArray = LOGIN_CONTEXT.toByteArray() + challenge
+
+internal fun String.unhex(): ByteArray {
+    require(length % 2 == 0) { "odd hex length" }
+    return ByteArray(length / 2) { i -> substring(2 * i, 2 * i + 2).toInt(16).toByte() }
+}
+
 internal fun deviceIdForEdPublic(edPublic: ByteArray): String =
     sha256(edPublic).copyOf(16).hex()
 

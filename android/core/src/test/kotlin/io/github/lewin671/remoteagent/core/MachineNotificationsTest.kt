@@ -4,23 +4,6 @@ import io.github.lewin671.remoteagent.proto.*
 import org.junit.Assert.*
 import org.junit.Test
 
-class MachineNotificationsTest {
-    @Test
-    fun oldServerKeepsExistingKinds() {
-        val base = listOf(
-            NotifyKind.NOTIFY_KIND_ATTENTION,
-            NotifyKind.NOTIFY_KIND_TURN_ENDED,
-            NotifyKind.NOTIFY_KIND_SECURITY,
-            NotifyKind.NOTIFY_KIND_SCHEDULED,
-        )
-        val old = GetPushKeyResponse.newBuilder().setPublicKey("old-server").build()
-        val requested = machineNotificationKinds(base + NotifyKind.NOTIFY_KIND_MACHINE_DISK, old.machineDiskNotifications)
-        assertEquals(base, requested)
-        assertTrue(requested.all { it.number <= 4 })
-        assertEquals(base + NotifyKind.NOTIFY_KIND_MACHINE_DISK, machineNotificationKinds(base, true))
-    }
-}
-
 class MachineNotificationReceiverTest {
     @get:org.junit.Rule val hangGuard = hangGuard()
 
