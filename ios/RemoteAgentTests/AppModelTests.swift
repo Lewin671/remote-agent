@@ -763,27 +763,6 @@ final class Harness {
         }
     }
 
-    @Test func networkChangesAreJudgedByWhatChanged() {
-        let none = NetworkPath(available: false, interface: "")
-        let wifi = NetworkPath(available: true, interface: "en0")
-        let cell = NetworkPath(available: true, interface: "pdp_ip0")
-        #expect(NetworkChange.from(.unknown, to: wifi) == .none)
-        #expect(NetworkChange.from(.unknown, to: none) == .lost)
-        #expect(NetworkChange.from(none, to: none) == .none)
-        #expect(NetworkChange.from(none, to: wifi) == .gained)
-        #expect(NetworkChange.from(wifi, to: cell) == .gained)
-        #expect(NetworkChange.from(wifi, to: wifi) == .none)
-    }
-
-    @Test func networkCapabilitiesChangingOnTheSameInterfaceAreNotIgnored() {
-        let old = NetworkPath(available: true, interface: "en0", ipv4: true, ipv6: false, dns: true, expensive: false, constrained: false)
-        var next = old; next.ipv6 = true
-        #expect(NetworkChange.from(old, to: next) == .gained)
-        next = old; next.constrained = true
-        #expect(NetworkChange.from(old, to: next) == .gained)
-        #expect(NetworkChange.from(next, to: next) == .none)
-    }
-
     @Test func rapidNetworkChangesPreserveExactFifoOrder() async throws {
         let h = Harness(); defer { h.cleanUp() }
         try await h.activateSyntheticAccount()

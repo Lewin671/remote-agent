@@ -138,7 +138,7 @@ func hostMonoMs() -> Int64 {
 
 /// Owns `CoreClient`, feeds system/UI/transport events into Core, and executes every
 /// `Effect` emitted by Core across the transport, media, storage, and security subdomains.
-actor CoreHost: SyncEngine {
+actor CoreHost {
     struct TimerKey: Hashable {
         let kind: PBCoreTimerKind
         let key: String
@@ -239,8 +239,6 @@ actor CoreHost: SyncEngine {
     var demoMode: Bool
     var started = false
     var foregrounded = false
-    var lastNetworkAvailable = true
-    var lastNetworkSignature = ""
 
     var activeProjectKey = ""
     var activeNewSessionProjectKey = ""
@@ -261,13 +259,11 @@ actor CoreHost: SyncEngine {
     var sessionWatches: [UUID: SessionWatchEntry] = [:]
     var sessionWatchOrder: [UUID] = []
     var activeScheduleDetail: (machineID: String, taskID: String)?
-    var activeScheduleFormKey = ""
     var scheduleStripWatches: [UUID: String] = [:]
     var activeDirPickers: [UUID: String] = [:]
     var machineStatusWatches: [UUID: MachineStatusWatchEntry] = [:]
     var activeDirectDiagnosticsID = ""
     var activeSubscreens: Set<PBCoreScreenTarget> = []
-    var dirtyLazyScreens: Set<PBCoreScreenTarget> = []
     var hasRenderedSettings = false
     var pendingRenderTargets: Set<PBCoreScreenTarget> = []
     var renderInFlight = false
@@ -278,7 +274,6 @@ actor CoreHost: SyncEngine {
     var terminalHistoryRequestListeners: [String: (token: UUID, handler: @MainActor @Sendable (PBCoreTerminalHistorySendRequestEffect) -> Void)] = [:]
     var terminalHistoryUpdatedListeners: [String: (token: UUID, handler: @MainActor @Sendable (PBCoreTerminalHistoryUpdatedEffect) -> Void)] = [:]
     var onPersistClientPrefs: (@MainActor @Sendable (PBPersistClientPrefsEffect) -> Void)?
-    var deviceDescription: @MainActor @Sendable () -> String = { "" }
     #if DEBUG
     var demoCommandResponder: (@Sendable (PBCoreDispatchCommandEffect, PBCommand) -> DemoCommandAction?)?
     var demoDaemonSettings: PBDaemonSettings?
@@ -404,10 +399,8 @@ actor CoreHost: SyncEngine {
         activeClientDetailID = ""
         usageMachineID = ""
         activeScheduleDetail = nil
-        activeScheduleFormKey = ""
         activeDirectDiagnosticsID = ""
         activeSubscreens.removeAll()
-        dirtyLazyScreens.removeAll()
         hasRenderedSettings = false
         pendingRenderTargets.removeAll()
         terminalReopenListeners.removeAll()
@@ -445,7 +438,7 @@ actor CoreHost: SyncEngine {
         ))
     }
 
-    // MARK: - SyncEngine Conformance & Lifecycle
+    // MARK: - Lifecycle
 
     @discardableResult
     nonisolated func enqueueLifecycle(_ op: @escaping @Sendable (CoreHost) async -> Void) -> Task<Void, Never> {
@@ -480,10 +473,6 @@ actor CoreHost: SyncEngine {
         closedFlag.withLock { $0 = true }
         lifecycleChain.cancelAndClear()
         Task { await self.closeAsync() }
-    }
-
-    func setDeviceDescription(_ provider: @escaping @MainActor @Sendable () -> String) {
-        deviceDescription = provider
     }
 
     func setNavigateHandler(_ handler: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void) {
@@ -610,10 +599,6 @@ actor CoreHost: SyncEngine {
 
     func handleNetworkChange(signature: String, available: Bool) async {
         guard !closed else { return }
-        lastNetworkAvailable = available
-        if !signature.isEmpty {
-            lastNetworkSignature = signature
-        }
         await dispatch {
             $0.lifecycle.networkChanged = .with { $0.available = available; $0.signature = signature }
         }
@@ -845,12 +830,7 @@ actor CoreHost: SyncEngine {
     }
 
     private func shouldRenderLazy(_ target: PBCoreScreenTarget, active: Bool, fromRender: Bool) -> Bool {
-        if fromRender && !active {
-            dirtyLazyScreens.insert(target)
-            return false
-        }
-        dirtyLazyScreens.remove(target)
-        return true
+        !(fromRender && !active)
     }
 
     private static func isDemoAllowedTimer(_ kind: PBCoreTimerKind) -> Bool {
@@ -937,7 +917,7 @@ actor CoreHost: SyncEngine {
         if targets.contains(.scheduleForm) {
             if shouldRenderLazy(.scheduleForm, active: activeSubscreens.contains(.scheduleForm), fromRender: fromRender) {
                 scheduleFormVM = try? client.view(PBCoreScreen.with {
-                    $0.scheduleForm = .with { $0.formKey = activeScheduleFormKey }
+                    $0.scheduleForm = PBScheduleFormScreenRequest()
                 }).scheduleForm
             }
         }

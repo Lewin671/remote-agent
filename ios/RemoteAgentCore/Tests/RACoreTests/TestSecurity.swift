@@ -424,10 +424,8 @@ func fixtureRemote(
     log: @escaping @Sendable (String) -> Void = { _ in },
     clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
     sleep: @escaping Sleeper = realSleep,
-    jitter: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
     frameQueue: Int = 1024,
     frameQueueBytes: Int = 32 << 20,
-    streamOpenMs: Int64 = 15_000,
     securityStore: (any SecurityStoreV4)? = nil
 ) throws -> Remote {
     let remote = try Remote(
@@ -437,10 +435,8 @@ func fixtureRemote(
         log: log,
         clock: clock,
         sleep: sleep,
-        jitter: jitter,
         frameQueue: frameQueue,
         frameQueueBytes: frameQueueBytes,
-        streamOpenMs: streamOpenMs,
         securityStore: securityStore
             ?? TestSecurity.find(account.server)?.store(account.deviceId)
             ?? MemorySecurityStoreV4(),

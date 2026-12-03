@@ -13,7 +13,6 @@ extension Remote {
     }
 
     public func setSecurityForeground(_ foreground: Bool) async {
-        foregroundActive = foreground
         await emitSecurityCoreEvent(PBCoreEvent.with {
             $0.security.securityForeground = .with { $0.foreground = foreground }
         })
@@ -21,18 +20,15 @@ extension Remote {
 
     public func applySecurityTokenUpdated(_ eff: PBSecurityTokenUpdatedEffect) {
         if eff.cleared {
-            cachedToken = nil
             securityStore.clearLoginToken(server: account.server, deviceId: account.deviceId)
             return
         }
         let saved = SavedLogin(token: eff.token, expiresMs: eff.expiresMs)
-        cachedToken = saved
         securityStore.saveLoginToken(saved, server: account.server, deviceId: account.deviceId)
     }
 
     public func applySecurityStatusSnapshot(_ status: PBSecurityWorkflowStatus) async {
         if status.removed {
-            cachedToken = nil
             securityStore.clearLoginToken(server: account.server, deviceId: account.deviceId)
         }
     }

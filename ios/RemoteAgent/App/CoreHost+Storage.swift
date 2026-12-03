@@ -731,7 +731,6 @@ extension CoreHost {
     ) async {
         guard !closed else { return }
         activeSubscreens.insert(.scheduleForm)
-        activeScheduleFormKey = ""
         let tz = TimeZone.current.identifier
         await dispatch {
             $0.schedules.scheduleFormOpen = .with {

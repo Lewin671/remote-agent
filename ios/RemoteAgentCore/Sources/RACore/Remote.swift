@@ -114,13 +114,10 @@ public final actor Remote {
     private let frameQueue: Int
     private let frameQueueBytes: Int
 
-    // Token cache owned by Core's security engine (updated solely via SecurityTokenUpdatedEffect).
-    var cachedToken: SavedLogin?
     var closed = false
 
     // Stream executor state (keyed by Core's leg_id)
     private var streamLegs: [UInt64: StreamLeg] = [:]
-    private var activeLegId: UInt64?
 
     // Security Workflow & Direct Gate state
     let directGate: DirectEventQueueGate
@@ -134,7 +131,6 @@ public final actor Remote {
             if watchedSessionIds != oldValue { directGate.updateWatched(watchedSessionIds) }
         }
     }
-    var foregroundActive = true
 
     // Hooks installed by CoreHost so Core receives executor events and drives direct transport.
     var hostHooks: CoreHooks?
@@ -165,10 +161,8 @@ public final actor Remote {
         log: @escaping @Sendable (String) -> Void = { _ in },
         clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sleep: @escaping Sleeper = realSleep,
-        jitter: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         frameQueue: Int = 1024,
         frameQueueBytes: Int = 32 << 20,
-        streamOpenMs: Int64 = 15_000,
         securityStore: (any SecurityStoreV4)? = nil,
         securityExecutor: SecurityExecutor? = nil,
         securityClient: SecurityClient? = nil,
@@ -185,10 +179,8 @@ public final actor Remote {
             log: log,
             clock: clock,
             sleep: sleep,
-            jitter: jitter,
             frameQueue: frameQueue,
             frameQueueBytes: frameQueueBytes,
-            streamOpenMs: streamOpenMs,
             securityStore: securityStore,
             securityExecutor: securityExecutor,
             securityClient: securityClient,
@@ -208,10 +200,8 @@ public final actor Remote {
         log: @escaping @Sendable (String) -> Void = { _ in },
         clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sleep: @escaping Sleeper = realSleep,
-        jitter: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         frameQueue: Int = 1024,
         frameQueueBytes: Int = 32 << 20,
-        streamOpenMs: Int64 = 15_000,
         securityStore: (any SecurityStoreV4)? = nil,
         securityExecutor: SecurityExecutor? = nil,
         securityClient: SecurityClient? = nil,
@@ -411,9 +401,6 @@ public final actor Remote {
 
     public func closeStream(legId: UInt64) {
         guard let leg = streamLegs.removeValue(forKey: legId) else { return }
-        if activeLegId == legId {
-            activeLegId = nil
-        }
         directExecutor.detachLeg(leg.socket)
         leg.stop()
     }
@@ -426,7 +413,6 @@ public final actor Remote {
     ) async {
         guard let leg = streamLegs[legId] else { return }
         if await leg.socket.opened(), !closed, !leg.closed, streamLegs[legId] === leg {
-            activeLegId = legId
             directExecutor.attachLeg(leg.socket)
         }
         for await bytes in frames {
@@ -440,7 +426,6 @@ public final actor Remote {
         directExecutor.detachLeg(leg.socket)
         guard streamLegs[legId] === leg else { return }
         streamLegs.removeValue(forKey: legId)
-        if activeLegId == legId { activeLegId = nil }
         let end = await leg.socket.ended()
         guard !closed && !leg.closed else { return }
         var closedEvent = PBCoreStreamClosedEvent()
@@ -523,7 +508,6 @@ public final actor Remote {
             leg.stop()
         }
         streamLegs.removeAll()
-        activeLegId = nil
         deviceLink.closeStreams()
         directExecutor.close()
         let closeHook = hostHooks?.onClose
@@ -533,10 +517,6 @@ public final actor Remote {
 
     public func refreshDevices() async {
         await hostHooks?.onRefreshDevices()
-    }
-
-    func report(_ e: Error) {
-        log("remote-agent: " + errorText(e))
     }
 }
 

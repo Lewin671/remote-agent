@@ -633,7 +633,6 @@ final class AppModel {
         )
         let imageCenter = ImageCenter.install(remote: remote, coreHost: host, pending: pendingScope)
         let sharedCenter = SharedFileCenter.install(remote: remote, coreHost: host, root: parts.storage.sharedFileRoot)
-        await host.setDeviceDescription(parts.deviceDescription)
         let cleanup: @Sendable (String) async -> Void = { [weak ctx] sid in
             guard let ctx else { return }
             await ctx.coreHost.forgetDraftSession(sid)

@@ -93,11 +93,11 @@ final class World: @unchecked Sendable {
 
     func remote(
         _ account: Account, http: HTTP? = nil, cache: (any CipherCache)? = nil,
-        frameQueue: Int = 1024, frameQueueBytes: Int = 32 << 20, streamOpenMs: Int64 = 15_000
+        frameQueue: Int = 1024, frameQueueBytes: Int = 32 << 20
     ) async throws -> Remote {
         let r = try fixtureRemote(
             account: account, http: http ?? self.http, cache: cache, frameQueue: frameQueue,
-            frameQueueBytes: frameQueueBytes, streamOpenMs: streamOpenMs,
+            frameQueueBytes: frameQueueBytes,
             securityStore: TestSecurity.find(server.url)?.store(account.deviceId))
         try await attachTestCoreDriver(to: r)
         onClose { r.close() }

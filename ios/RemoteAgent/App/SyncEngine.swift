@@ -1,31 +1,8 @@
-// What the app's store needs of the sync engine and of the system, each
-// behind a small protocol so that the store's rules (when to connect, when
-// to stop, what a lost network means) are tested without a server, a radio
-// or a Keychain prompt.
+// Network path observation and local account storage wiring.
 import Foundation
 import Network
 import RACore
 import os
-
-/// The part of `Remote` the lifecycle drives. `Remote` is the only real one;
-/// tests wrap a `Remote` that is never started and count the calls.
-protocol SyncEngine: AnyObject, Sendable {
-    var account: Account { get }
-    func start()
-    func stop()
-    func setNetwork(_ available: Bool)
-    func networkChanged(_ signature: String, available: Bool)
-    func reconnectNow()
-    func retryLogin()
-    func close()
-}
-
-extension SyncEngine {
-    func networkChanged(_ signature: String, available: Bool) {
-        setNetwork(available)
-        if available { reconnectNow() }
-    }
-}
 
 /// What the system says of this device's network. It is evidence, not
 /// proof: a path that looks fine may reach nothing, and one that looks down
@@ -71,24 +48,6 @@ final class SystemNetwork: NetworkWatching {
     }
 
     func stop() { monitor.cancel() }
-}
-
-/// What a network change asks of the engine, by the rules of Android's
-/// callback: a network that came or changed is told and reconnected on at
-/// once, one that went is only told. Updates that change nothing do nothing:
-/// NWPathMonitor reports far more often than the route changes, and each
-/// reconnect drops the stream in use.
-enum NetworkChange: Equatable {
-    case none
-    case lost
-    case gained
-
-    static func from(_ old: NetworkPath, to new: NetworkPath) -> NetworkChange {
-        if !new.available { return old.available ? .lost : .none }
-        if !old.available { return .gained }
-        // Still up, over something else: Wi-Fi to cellular, or another Wi-Fi.
-        return !old.interface.isEmpty && old != new ? .gained : .none
-    }
 }
 
 /// Where the account and everything stored for it live. The real one is the
