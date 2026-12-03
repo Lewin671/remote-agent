@@ -76,7 +76,9 @@ internal class DirectExecutor(
         private var jobsCancelled = false
 
         fun closeSendQueue() {
-            sendQueue.close()
+            // cancel(), not close(): it drops buffered sends through onUndeliveredElement so
+            // fire-and-forget sends (send_id 0, untracked in activeSends) release their budget.
+            sendQueue.cancel()
             sendWorker?.cancel()
         }
 
