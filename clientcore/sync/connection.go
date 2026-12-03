@@ -96,6 +96,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		if len(e.buffers) > 0 {
 			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_HISTORY_SWEEP, "", HistorySweepIntervalMs)
 		}
+		e.rescheduleTerminalOpenTimers(ctx)
 		if len(e.prefsQueue) > 0 && e.prefsQueue[0].ActiveOpID == 0 {
 			e.startNextPrefsOp(ctx)
 		}

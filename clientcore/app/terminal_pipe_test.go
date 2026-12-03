@@ -2053,3 +2053,138 @@ func TestTerminalPipe_LargeInputChunkedInOrder(t *testing.T) {
 		t.Fatalf("reassembled input mismatch: got len=%d want len=%d", len(reassembled), len(payload))
 	}
 }
+
+func TestTerminalPipe_StartLifecycleReschedulesOpenTimerWithRemainingMono(t *testing.T) {
+	setupOpening := func(t *testing.T, sid string, openMono int64) (*Core, string, int64) {
+		t.Helper()
+		c, _, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 10, MonoMs: openMono - 500,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: true},
+			}}},
+		})
+		seed := bytes.Repeat([]byte{0x7B}, 32)
+		seedSessionInCore(t, c, dom, s1, sec, trusted, sid, seed, nil, nowMs+50)
+		randBytes := make([]byte, 512)
+		_, _ = rand.Read(randBytes)
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 60, MonoMs: openMono - 200,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+				EntropyProvided: &corev1.EntropyProvided{
+					RandomIds:   []string{"stream-start-0001"},
+					UnitFloats:  []float64{0.4},
+					RandomBytes: randBytes,
+				},
+			}}},
+		})
+		startBatch := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 61, MonoMs: openMono - 100,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		for q := append([]*corev1.Effect(nil), startBatch.Effects...); len(q) > 0; {
+			eff := q[0]
+			q = q[1:]
+			if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+				next := c.Dispatch(&corev1.Event{
+					NowMs: nowMs + 62, MonoMs: openMono - 90,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+							OpId:                st.OpId,
+							Found:               true,
+							LoginToken:          "term-start-tok",
+							LoginTokenExpiresMs: nowMs + 7*24*3600*1000,
+						},
+					}}},
+				})
+				q = append(q, next.Effects...)
+			}
+		}
+		bOpen := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 100, MonoMs: openMono,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 31, SessionId: sid},
+			}}},
+		})
+		var streamID string
+		for _, eff := range bOpen.Effects {
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				streamID = os.StreamId
+			}
+		}
+		if streamID == "" {
+			t.Fatal("expected TerminalOpenSocketEffect")
+		}
+		return c, streamID, nowMs + 100
+	}
+
+	t.Run("remaining_budget_rescheduled", func(t *testing.T) {
+		c, streamID, nowMs := setupOpening(t, "s-start-rem", 2_000)
+
+		// Lifecycle START arrives 6s after TerminalOpen -> must reschedule with remaining 14,000ms.
+		bStart := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 6_000, MonoMs: 8_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		var rescheduled *corev1.ScheduleTimerEffect
+		for _, eff := range bStart.Effects {
+			if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil &&
+				tm.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN && tm.Key == streamID {
+				rescheduled = tm
+			}
+		}
+		if rescheduled == nil || rescheduled.DelayMs != 14_000 {
+			t.Fatalf("expected rescheduled TIMER_KIND_TERMINAL_OPEN with delay_ms=14000, got %+v", rescheduled)
+		}
+
+		// Firing the rescheduled timer settles with TIMEOUT.
+		bFire := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 20_000, MonoMs: 22_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: rescheduled.TimerId,
+					Kind:    corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN,
+					Key:     rescheduled.Key,
+				},
+			}}},
+		})
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range bFire.Effects {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+		}
+		if st == nil || !st.OpenSettled || st.OpenOk || st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT {
+			t.Fatalf("expected TIMEOUT after rescheduled open timer fired, got %+v", st)
+		}
+	})
+
+	t.Run("expired_deadline_fails_immediately_on_start", func(t *testing.T) {
+		c, streamID, nowMs := setupOpening(t, "s-start-exp", 2_000)
+
+		// Lifecycle START arrives 23s after TerminalOpen (>20s deadline) -> fails immediately with TIMEOUT.
+		bStart := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 23_000, MonoMs: 25_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range bStart.Effects {
+			if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil &&
+				tm.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN && tm.Key == streamID {
+				t.Fatalf("already-expired open must not reschedule timer, got %+v", tm)
+			}
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil && s.StreamId == streamID {
+				st = s
+			}
+		}
+		if st == nil || !st.OpenSettled || st.OpenOk || st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT {
+			t.Fatalf("expected immediate TIMEOUT on START past deadline, got %+v", st)
+		}
+	})
+}

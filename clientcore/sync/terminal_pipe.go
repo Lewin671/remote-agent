@@ -101,6 +101,8 @@ type activeTerminal struct {
 	initialLegOpened       bool
 	openReqID              string
 	openConfirmed          bool
+	hasOpenTimer           bool
+	openDeadlineMonoMs     int64
 	reconnecting           bool
 	closed                 bool
 	lastSocketErr          string
@@ -198,6 +200,8 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 	}
 	e.activeTerminals[streamID] = ts
 	if e.terminalLegPipe {
+		ts.hasOpenTimer = true
+		ts.openDeadlineMonoMs = e.monoMs + TerminalOpenTimeoutMs
 		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID, TerminalOpenTimeoutMs)
 	}
 
@@ -253,7 +257,33 @@ func (e *Engine) onTerminalOpenTimer(ctx *StepContext, streamID string) {
 	if ts == nil || ts.closed || ts.openConfirmed {
 		return
 	}
+	ts.hasOpenTimer = false
+	ts.openDeadlineMonoMs = 0
 	e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT, "timeout", nil)
+}
+
+func (e *Engine) rescheduleTerminalOpenTimers(ctx *StepContext) {
+	if len(e.activeTerminals) == 0 {
+		return
+	}
+	list := make([]*activeTerminal, 0, len(e.activeTerminals))
+	for _, ts := range e.activeTerminals {
+		if ts != nil && !ts.closed && !ts.openConfirmed && ts.hasOpenTimer {
+			list = append(list, ts)
+		}
+	}
+	slices.SortFunc(list, func(a, b *activeTerminal) int { return cmp.Compare(a.streamID, b.streamID) })
+	for _, ts := range list {
+		if ts.closed || ts.openConfirmed || !ts.hasOpenTimer {
+			continue
+		}
+		rem := ts.openDeadlineMonoMs - e.monoMs
+		if rem <= 0 {
+			e.onTerminalOpenTimer(ctx, ts.streamID)
+			continue
+		}
+		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID, rem)
+	}
 }
 
 func (e *Engine) emitTerminalInitialSocket(ctx *StepContext, ts *activeTerminal, token string) {
@@ -426,6 +456,8 @@ func (e *Engine) onTerminalOpenCmdSettled(
 	ts.openReqID = ""
 	if cat == outcome.Executed && errCode == "" {
 		ts.openConfirmed = true
+		ts.hasOpenTimer = false
+		ts.openDeadlineMonoMs = 0
 		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID)
 		// H-B: signal Coordinator that daemon confirmed OpenTerminal so direct AttachPath fires now.
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
@@ -465,6 +497,8 @@ func (e *Engine) cleanupClosedTerminal(ctx *StepContext, ts *activeTerminal, not
 	ts.closed = true
 	ts.openLegs = nil
 	ts.activeLegID = nil
+	ts.hasOpenTimer = false
+	ts.openDeadlineMonoMs = 0
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID)
 	clearTerminalQueues(ts)
 	if ts.openReqID != "" {
