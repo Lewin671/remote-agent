@@ -84,6 +84,10 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
 
     private let state = OSAllocatedUnfairLock(initialState: State())
 
+    var pendingCount: Int {
+        state.withLock { $0.pending.count }
+    }
+
     func allocateOpId() -> UInt64 {
         state.withLock { s in
             let id = s.nextOpId
@@ -237,6 +241,9 @@ extension Remote {
     /// (`TerminalOpenAction` / `TerminalOpenSocketEffect` / `TerminalInboundBytesEvent` /
     /// `TerminalInputAction` / `TerminalDeliverOutputEffect` / `TerminalStateChangedEffect`).
     public func openTerminal(_ sid: String, listener: any TermListener, terminalId: String = "") async throws -> TermConn {
+        guard !self.closed, !isClosedFlag else {
+            throw UserError(L10nMessage.errorsIosTerminalClosed())
+        }
         let opId = activeTerminals.allocateOpId()
         let openedWaiter = ContinuationWaiter<Void>()
         let openedSettled = OSAllocatedUnfairLock(initialState: false)
@@ -489,6 +496,10 @@ extension Remote {
             },
             onStateChanged: onStateChanged
         ))
+        if closed.withLock({ $0 }) {
+            terminals.unregisterPending(opId)
+            throw UserError(L10nMessage.errorsIosTerminalClosed())
+        }
 
         do {
             await emitCoreEvent(PBCoreEvent.with {

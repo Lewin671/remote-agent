@@ -100,6 +100,7 @@ public final actor Remote {
     public nonisolated let securityExecutor: SecurityExecutor
     public nonisolated let securityClient: SecurityClient
     private nonisolated let closedLock = OSAllocatedUnfairLock(initialState: false)
+    nonisolated var isClosedFlag: Bool { closedLock.withLock { $0 } }
     nonisolated let directPreferences: any DirectPreferenceStore
     public nonisolated let directServerHost: String
     public nonisolated let directConfiguredStun: String

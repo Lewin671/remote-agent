@@ -1059,4 +1059,37 @@ import os
             #expect(got.transportError == expectTransportErr)
         }
     }
+
+    /// G5-7: calling `openTerminal` on a closed `Remote` must reject immediately without
+    /// leaking `activeTerminals.pending` entries or emitting `terminalOpen`.
+    @Test func openTerminalOnClosedRemoteThrowsWithoutLeakingPendingEntry() async throws {
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        let openEvents = Mailbox<PBTerminalOpenAction>()
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { ev in
+                if case .transport(let tr)? = ev.domain, case .terminalOpen(let req)? = tr.event {
+                    openEvents.put(req)
+                }
+            }
+        ))
+
+        remote.close()
+        do {
+            _ = try await remote.openTerminal("s-closed", listener: RecordingListener())
+            Issue.record("expected openTerminal on closed Remote to throw")
+        } catch {
+            // Expected failure.
+        }
+        #expect(remote.activeTerminals.pendingCount == 0)
+        #expect(openEvents.all.isEmpty)
+    }
 }
