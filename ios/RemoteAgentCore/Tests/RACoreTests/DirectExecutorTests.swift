@@ -160,8 +160,8 @@ import Testing
         await exec.dcReadStats(.with { $0.pcID = 101 })
         #expect(emitted.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 101 }; return false })
 
-        // Closing 101 by Core must NOT emit directPcClosed for 101; peer 102 sees transient
-        // disconnected without prematurely closing, then closes when it transitions to failed.
+        // Closing 101 by Core must NOT emit directPcClosed for 101; peer 102 reports
+        // disconnected and failed states without locally closing, and only closes on closed.
         exec.pcClose(.with { $0.pcID = 101; $0.reason = "done" })
         try await emitted.wait { items in
             items.contains(where: {
@@ -171,6 +171,14 @@ import Testing
         }
         #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false })
         pc102.listener.onConnectionStateChange(.failed)
+        try await emitted.wait { items in
+            items.contains(where: {
+                if case .directPcState(let s)? = $0.transport.event { return s.pcID == 102 && s.kind == .conn && s.value == "failed" }
+                return false
+            })
+        }
+        #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false })
+        pc102.listener.onConnectionStateChange(.closed)
         try await emitted.wait { items in
             items.contains(where: { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false })
         }
@@ -343,39 +351,36 @@ import Testing
         #expect(receivedSeqs.items == expected)
     }
 
-    @Test(.timeLimit(.minutes(1))) func preservesStatsBeforeClosingFailedPcAndEnforcesBoundedTimeout() async throws {
+    @Test(.timeLimit(.minutes(1))) func reportsFailedStateWithoutClosingAndHandlesMissingOrLateStats() async throws {
         let net = FakeRtcNet()
         let factory = FakeRtcFactory(net: net)
         let emitted = Recorder<PBCoreEvent>()
-        let timeoutGate = TestLatch()
-        let timeoutEntered = TestLatch()
 
         let exec = DirectExecutor(
             emit: { ev in emitted.append(ev) },
             onPushedEvent: { _, _, _, _, _ in },
             factory: factory,
-            sleep: { _ in
-                await timeoutEntered.open()
-                try await timeoutGate.wait()
-            },
-            failedStatsTimeoutMs: 300,
             closeDispatch: { $0() }
         )
-        defer {
-            Task { await timeoutGate.open() }
-            exec.close()
-        }
+        defer { exec.close() }
 
-        // Case 1: disconnected does NOT close PC; failed waits for readStats and emits directDcStats before directPcClosed.
+        // Missing PC reports failed=true immediately so Core can end its failure-close wait.
+        await exec.dcReadStats(.with { $0.pcID = 999 })
+        #expect(emitted.items.contains {
+            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 999 && s.failed }
+            return false
+        })
+
+        // Disconnected and failed only emit DirectPcState(CONN, ...) without locally closing the PC.
         exec.pcCreate(.with {
             $0.roundID = 50; $0.machineID = "mac"; $0.pcID = 501; $0.use = 1; $0.generation = 1
         })
         let pc1 = try #require(net.all.last)
-        let statsGate1 = TestLatch()
-        let statsEntered1 = TestLatch()
+        let statsGate = TestLatch()
+        let statsEntered = TestLatch()
         pc1.readStatsHandler = {
-            await statsEntered1.open()
-            try? await statsGate1.wait()
+            await statsEntered.open()
+            try? await statsGate.wait()
             return PBCoreDirectStatsReport.with { $0.iceState = "failed" }
         }
         try #require(pc1.channels[0]).set(.open)
@@ -383,75 +388,47 @@ import Testing
         exec.pcConfirm(.with { $0.pcID = 501; $0.machineID = "mac"; $0.use = 1 })
 
         pc1.listener.onConnectionStateChange(.disconnected)
-        #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false })
-
         pc1.listener.onConnectionStateChange(.failed)
-        try await statsEntered1.wait(timeoutMs: 2_000, label: "stats entered on pc1 failure")
-        // Still not closed while stats is in flight and timeout hasn't fired.
+        #expect(emitted.items.contains {
+            if case .directPcState(let s)? = $0.transport.event { return s.pcID == 501 && s.kind == .conn && s.value == "disconnected" }
+            return false
+        })
+        #expect(emitted.items.contains {
+            if case .directPcState(let s)? = $0.transport.event { return s.pcID == 501 && s.kind == .conn && s.value == "failed" }
+            return false
+        })
         #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false })
 
-        // Release stats: directDcStats must arrive before directPcClosed.
-        await statsGate1.open()
-        try await emitted.wait { items in
-            items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false }
-        }
-        let statsIdx = try #require(emitted.items.firstIndex {
-            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 501 && s.report.iceState == "failed" }
+        // Core-driven dcReadStats succeeds while PC is open, then Core pcClose closes cleanly.
+        let statsTask = Task { await exec.dcReadStats(.with { $0.pcID = 501 }) }
+        try await statsEntered.wait(timeoutMs: 2_000, label: "stats entered on pc1")
+        await statsGate.open()
+        await statsTask.value
+        #expect(emitted.items.contains {
+            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 501 && !s.failed && s.report.iceState == "failed" }
             return false
         })
-        let closedIdx = try #require(emitted.items.firstIndex {
-            if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }
-            return false
-        })
-        #expect(statsIdx < closedIdx)
+        exec.pcClose(.with { $0.pcID = 501; $0.reason = "pc_failed" })
+        #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false })
 
-        // Case 2: hung readStats is bounded by failedStatsTimeoutMs; late stats resolution is abandoned.
-        let timeoutGate2 = TestLatch()
-        let timeoutEntered2 = TestLatch()
-        let emitted2 = Recorder<PBCoreEvent>()
-        let exec2 = DirectExecutor(
-            emit: { ev in emitted2.append(ev) },
-            onPushedEvent: { _, _, _, _, _ in },
-            factory: factory,
-            sleep: { _ in
-                await timeoutEntered2.open()
-                try await timeoutGate2.wait()
-            },
-            failedStatsTimeoutMs: 300,
-            closeDispatch: { $0() }
-        )
-        defer {
-            Task { await timeoutGate2.open() }
-            exec2.close()
-        }
-
-        exec2.pcCreate(.with {
+        // Late stats resolving after Core pcClose must be dropped.
+        exec.pcCreate(.with {
             $0.roundID = 51; $0.machineID = "mac"; $0.pcID = 502; $0.use = 1; $0.generation = 1
         })
         let pc2 = try #require(net.all.last)
-        let hungStatsGate = TestLatch()
+        let hungEntered = TestLatch()
+        let hungGate = TestLatch()
         pc2.readStatsHandler = {
-            try? await hungStatsGate.wait()
+            await hungEntered.open()
+            try? await hungGate.wait()
             return PBCoreDirectStatsReport.with { $0.iceState = "late-hung" }
         }
-        try #require(pc2.channels[0]).set(.open)
-        pc2.listener.onConnectionStateChange(.connected)
-        exec2.pcConfirm(.with { $0.pcID = 502; $0.machineID = "mac"; $0.use = 1 })
-
-        pc2.listener.onConnectionStateChange(.failed)
-        try await timeoutEntered2.wait(timeoutMs: 2_000, label: "failure timeout armed")
-        #expect(!emitted2.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 502 }; return false })
-
-        // Fire the bounded timeout: PC closes without waiting for hung stats.
-        await timeoutGate2.open()
-        try await emitted2.wait { items in
-            items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 502 }; return false }
-        }
-
-        // Now release hung stats and verify late directDcStats is abandoned.
-        await hungStatsGate.open()
-        await Task.yield()
-        #expect(!emitted2.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 502 }; return false })
+        let lateStatsTask = Task { await exec.dcReadStats(.with { $0.pcID = 502 }) }
+        try await hungEntered.wait(timeoutMs: 2_000, label: "hung stats entered on pc2")
+        exec.pcClose(.with { $0.pcID = 502; $0.reason = "pc_failed" })
+        await hungGate.open()
+        await lateStatsTask.value
+        #expect(!emitted.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 502 }; return false })
     }
 
     @Test(.timeLimit(.minutes(1))) func directSignalFramesBypassBlockedMainStreamQueue() async throws {
