@@ -519,7 +519,7 @@ final class TestCoreDriver: @unchecked Sendable {
     func viewHome() -> PBCoreHomeViewModel? {
         queue.sync {
             guard !isClosed() else { return nil }
-            let screen = PBCoreScreen.with { $0.home = .with { $0.endedLimit = 50 } }
+            let screen = PBCoreScreen.with { $0.home = PBCoreHomeScreenRequest() }
             return try? core.view(screen).home
         }
     }

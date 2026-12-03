@@ -554,7 +554,13 @@ extension CoreHost {
                 $0.scanLocal = SharedFileDebug.fake
             }
         }
-        _ = await stepDemo { $0.lifecycle.clockUpdated = Self.makeLocalCalendar(nowMs: clock()) }
+        _ = await stepDemo {
+            $0.lifecycle.clockUpdated = Self.makeLocalCalendar(
+                nowMs: clock(),
+                monthHistory: calendarMonthHistory,
+                dayHistory: calendarDayHistory
+            )
+        }
         _ = await stepDemo { $0.schedules.scheduleLocalContext = Self.makeScheduleLocalContext(nowMs: clock()) }
         _ = await stepDemo { $0.lifecycle.localeChanged = .with { $0.uiLocale = MessageLocale.current } }
         _ = await stepDemo { $0.lifecycle.networkChanged = .with { $0.signature = "demo-wifi"; $0.available = true } }

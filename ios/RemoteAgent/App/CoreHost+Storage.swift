@@ -174,130 +174,6 @@ final class PriorityEscalatingSerialQueue: @unchecked Sendable {
 }
 
 extension CoreHost {
-    static let usageRetentionDays = 90
-
-    struct UsageOpenParams: Equatable, Sendable {
-        let preset: PBUsageRangePreset
-        let customStartMs: Int64
-        let customEndMs: Int64
-        let timezone: String
-        let tzOffsetMinutes: Int32
-        let bucketBoundsMs: [Int64]
-        let prevStartMs: Int64
-    }
-
-    nonisolated static func clampUsageCustomRange(
-        startMs: Int64,
-        endMs: Int64,
-        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
-    ) -> (startMs: Int64, endMs: Int64) {
-        let cal = Calendar.current
-        let nowDate = Date(timeIntervalSince1970: Double(nowMs) / 1000.0)
-        let todayStartDate = cal.startOfDay(for: nowDate)
-        let minDayDate = cal.date(byAdding: .day, value: -(usageRetentionDays - 1), to: todayStartDate) ?? todayStartDate
-        let defaultStartDate = cal.date(byAdding: .day, value: -6, to: todayStartDate) ?? todayStartDate
-        let rawStartDate = startMs > 0 ? cal.startOfDay(for: Date(timeIntervalSince1970: Double(startMs) / 1000.0)) : defaultStartDate
-        let rawEndDate = endMs > 0 ? cal.startOfDay(for: Date(timeIntervalSince1970: Double(endMs) / 1000.0)) : todayStartDate
-        var sDay = rawStartDate
-        var eDay = rawEndDate < sDay ? sDay : rawEndDate
-        if sDay < minDayDate { sDay = minDayDate }
-        if eDay > todayStartDate { eDay = todayStartDate }
-        if eDay < sDay { sDay = eDay }
-        return (
-            Int64(sDay.timeIntervalSince1970 * 1000),
-            Int64(eDay.timeIntervalSince1970 * 1000)
-        )
-    }
-
-    nonisolated static func buildUsageOpenParams(
-        preset: PBUsageRangePreset,
-        customStartMs: Int64 = 0,
-        customEndMs: Int64 = 0,
-        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
-    ) -> UsageOpenParams {
-        let cal = Calendar.current
-        let tz = TimeZone.current
-        let effectivePreset = preset == .unspecified ? .sevenDays : preset
-        let nowDate = Date(timeIntervalSince1970: Double(nowMs) / 1000.0)
-        let todayStartDate = cal.startOfDay(for: nowDate)
-        let tomorrowStartDate = cal.date(byAdding: .day, value: 1, to: todayStartDate) ?? todayStartDate.addingTimeInterval(86_400)
-
-        let startDayDate: Date
-        let endExclDate: Date
-        var normCustomStart: Int64 = 0
-        var normCustomEnd: Int64 = 0
-
-        switch effectivePreset {
-        case .today:
-            startDayDate = todayStartDate
-            endExclDate = tomorrowStartDate
-        case .thirtyDays:
-            startDayDate = cal.date(byAdding: .day, value: -29, to: todayStartDate) ?? todayStartDate
-            endExclDate = tomorrowStartDate
-        case .custom:
-            let clamped = clampUsageCustomRange(startMs: customStartMs, endMs: customEndMs, nowMs: nowMs)
-            normCustomStart = clamped.startMs
-            normCustomEnd = clamped.endMs
-            startDayDate = cal.startOfDay(for: Date(timeIntervalSince1970: Double(clamped.startMs) / 1000.0))
-            let endIncDate = cal.startOfDay(for: Date(timeIntervalSince1970: Double(clamped.endMs) / 1000.0))
-            endExclDate = cal.date(byAdding: .day, value: 1, to: endIncDate) ?? endIncDate.addingTimeInterval(86_400)
-        default:
-            startDayDate = cal.date(byAdding: .day, value: -6, to: todayStartDate) ?? todayStartDate
-            endExclDate = tomorrowStartDate
-        }
-
-        var numDays = 0
-        var cursor = startDayDate
-        while cursor < endExclDate && numDays <= usageRetentionDays + 2 {
-            numDays += 1
-            guard let next = cal.date(byAdding: .day, value: 1, to: cursor), next > cursor else { break }
-            cursor = next
-        }
-
-        var bounds: [Int64] = []
-        if numDays <= 1 {
-            let startMs = Int64(startDayDate.timeIntervalSince1970 * 1000)
-            let endMs = Int64(endExclDate.timeIntervalSince1970 * 1000)
-            var cur = startMs
-            while cur < endMs {
-                bounds.append(cur)
-                cur += 3_600_000
-            }
-            bounds.append(endMs)
-        } else if numDays <= 7 {
-            var day = startDayDate
-            while day < endExclDate {
-                guard let nextDay = cal.date(byAdding: .day, value: 1, to: day), nextDay > day else { break }
-                let dayMs = day.timeIntervalSince1970 * 1000.0
-                let spanMs = nextDay.timeIntervalSince1970 * 1000.0 - dayMs
-                for q in 0..<4 {
-                    bounds.append(Int64((dayMs + (spanMs * Double(q)) / 4.0).rounded()))
-                }
-                day = nextDay
-            }
-            bounds.append(Int64(endExclDate.timeIntervalSince1970 * 1000))
-        } else {
-            var day = startDayDate
-            while day < endExclDate {
-                bounds.append(Int64(day.timeIntervalSince1970 * 1000))
-                guard let nextDay = cal.date(byAdding: .day, value: 1, to: day), nextDay > day else { break }
-                day = nextDay
-            }
-            bounds.append(Int64(endExclDate.timeIntervalSince1970 * 1000))
-        }
-
-        let prevStartDate = cal.date(byAdding: .day, value: -max(1, numDays), to: startDayDate) ?? startDayDate
-        return UsageOpenParams(
-            preset: effectivePreset,
-            customStartMs: normCustomStart,
-            customEndMs: normCustomEnd,
-            timezone: tz.identifier,
-            tzOffsetMinutes: Int32(tz.secondsFromGMT(for: nowDate) / 60),
-            bucketBoundsMs: bounds,
-            prevStartMs: Int64(prevStartDate.timeIntervalSince1970 * 1000)
-        )
-    }
-
     static func makeScheduleLocalContext(nowMs: Int64, timeZone: TimeZone = .current) -> PBScheduleLocalContextEvent {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
@@ -312,9 +188,14 @@ extension CoreHost {
         }
     }
 
-    static func makeLocalCalendar(nowMs: Int64) -> PBCoreLocalCalendar {
+    static func makeLocalCalendar(
+        nowMs: Int64,
+        monthHistory: Int = 0,
+        dayHistory: Int = 0,
+        timeZone: TimeZone = .current
+    ) -> PBCoreLocalCalendar {
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .current
+        cal.timeZone = timeZone
         cal.firstWeekday = 2 // Monday-start week matching clientcore
         let now = Date(timeIntervalSince1970: Double(nowMs) / 1000)
         let today = cal.startOfDay(for: now)
@@ -324,16 +205,26 @@ extension CoreHost {
         let nowYear = Int32(cal.component(.year, from: now))
 
         var months: [PBCoreMonthStart] = []
-        months.reserveCapacity(50)
-        if let thisMonthStart = cal.date(from: cal.dateComponents([.year, .month], from: today)) {
-            for offset in -48...1 {
-                if let monthDate = cal.date(byAdding: .month, value: offset, to: thisMonthStart) {
+        if monthHistory > 0, let thisMonthStart = cal.date(from: cal.dateComponents([.year, .month], from: today)) {
+            months.reserveCapacity(monthHistory)
+            for i in stride(from: monthHistory - 1, through: 0, by: -1) {
+                if let monthDate = cal.date(byAdding: .month, value: -i, to: thisMonthStart) {
                     let comps = cal.dateComponents([.year, .month], from: monthDate)
                     months.append(PBCoreMonthStart.with {
                         $0.year = Int32(comps.year ?? Int(nowYear))
                         $0.month = Int32(comps.month ?? 1)
                         $0.startMs = Int64(monthDate.timeIntervalSince1970 * 1000)
                     })
+                }
+            }
+        }
+
+        var dayStartsMs: [Int64] = []
+        if dayHistory > 0 {
+            dayStartsMs.reserveCapacity(dayHistory + 1)
+            for off in -(dayHistory - 1)...1 {
+                if let dayDate = cal.date(byAdding: .day, value: off, to: today) {
+                    dayStartsMs.append(Int64(dayDate.timeIntervalSince1970 * 1000))
                 }
             }
         }
@@ -345,6 +236,10 @@ extension CoreHost {
             $0.weekStartMs = Int64(weekStart.timeIntervalSince1970 * 1000)
             $0.nowYear = nowYear
             $0.months = months
+            $0.timezone = timeZone.identifier
+            $0.tzOffsetMinutes = Int32(timeZone.secondsFromGMT(for: now) / 60)
+            $0.hasTzOffset_p = true
+            $0.dayStartsMs = dayStartsMs
         }
     }
 
@@ -447,44 +342,40 @@ extension CoreHost {
         machineID: String,
         focusAgent: PBAgent = .unspecified,
         focusModel: String = "",
-        preset: PBUsageRangePreset? = nil,
-        customStartMs: Int64? = nil,
-        customEndMs: Int64? = nil
+        preset: PBUsageRangePreset = .unspecified,
+        customStartMs: Int64 = 0,
+        customEndMs: Int64 = 0
     ) async {
         guard !closed, !machineID.isEmpty else { return }
-        let switchingMachine = usageMachineID != machineID
         usageMachineID = machineID
         usageFocusAgent = focusAgent
         usageFocusModel = focusModel
-        if let preset {
-            usagePreset = preset == .unspecified ? .sevenDays : preset
-        } else if switchingMachine {
-            usagePreset = .sevenDays
-        }
-        if let customStartMs { usageCustomStartMs = customStartMs }
-        if let customEndMs { usageCustomEndMs = customEndMs }
-        await dispatchUsageScreenOpen(applyFocus: true)
+        await dispatchUsageScreenOpen(
+            preset: preset,
+            customStartMs: customStartMs,
+            customEndMs: customEndMs,
+            applyFocus: true
+        )
     }
 
     func usageSelectRange(_ preset: PBUsageRangePreset) async {
         guard !closed, !usageMachineID.isEmpty else { return }
-        let next = preset == .unspecified ? .sevenDays : preset
-        usagePreset = next
-        if next == .custom {
-            let clamped = Self.clampUsageCustomRange(startMs: usageCustomStartMs, endMs: usageCustomEndMs, nowMs: clock())
-            usageCustomStartMs = clamped.startMs
-            usageCustomEndMs = clamped.endMs
-        }
-        await dispatchUsageScreenOpen(applyFocus: false)
+        await dispatchUsageScreenOpen(
+            preset: preset,
+            customStartMs: 0,
+            customEndMs: 0,
+            applyFocus: false
+        )
     }
 
     func usageSelectCustomDates(startMs: Int64, endMs: Int64) async {
         guard !closed, !usageMachineID.isEmpty else { return }
-        let clamped = Self.clampUsageCustomRange(startMs: startMs, endMs: endMs, nowMs: clock())
-        usagePreset = .custom
-        usageCustomStartMs = clamped.startMs
-        usageCustomEndMs = clamped.endMs
-        await dispatchUsageScreenOpen(applyFocus: false)
+        await dispatchUsageScreenOpen(
+            preset: .custom,
+            customStartMs: startMs,
+            customEndMs: endMs,
+            applyFocus: false
+        )
     }
 
     func usageSelectSort(machineID: String, sortBy: PBCoreUsageSortColumn) async {
@@ -524,27 +415,22 @@ extension CoreHost {
         await dispatch { $0.settings.usageScreenRetry = .with { $0.machineID = machineID } }
     }
 
-    func dispatchUsageScreenOpen(applyFocus: Bool) async {
+    func dispatchUsageScreenOpen(
+        preset: PBUsageRangePreset,
+        customStartMs: Int64,
+        customEndMs: Int64,
+        applyFocus: Bool
+    ) async {
         guard !usageMachineID.isEmpty else { return }
-        let params = Self.buildUsageOpenParams(
-            preset: usagePreset,
-            customStartMs: usageCustomStartMs,
-            customEndMs: usageCustomEndMs,
-            nowMs: clock()
-        )
         let machineID = usageMachineID
         let fAgent = usageFocusAgent
         let fModel = usageFocusModel
         await dispatch {
             $0.settings.usageScreenOpen = .with {
                 $0.machineID = machineID
-                $0.preset = params.preset
-                $0.customStartMs = params.customStartMs
-                $0.customEndMs = params.customEndMs
-                $0.timezone = params.timezone
-                $0.tzOffsetMinutes = params.tzOffsetMinutes
-                $0.bucketBoundsMs = params.bucketBoundsMs
-                $0.prevStartMs = params.prevStartMs
+                $0.preset = preset
+                $0.customStartMs = customStartMs
+                $0.customEndMs = customEndMs
                 $0.applyFocus = applyFocus
                 $0.focusAgent = fAgent
                 $0.focusModel = fModel

@@ -193,11 +193,7 @@ struct UsageScreen: View {
         UsageScreenContent(
             vm: effective,
             onRefresh: {
-                await context.coreHost.openUsageScreen(
-                    machineID: machineID,
-                    focusAgent: focusAgent,
-                    focusModel: focusModel
-                )
+                await context.coreHost.retryUsageScreen(machineID: machineID)
             },
             onSelectRange: { preset in
                 Task { await context.coreHost.usageSelectRange(preset) }
@@ -262,8 +258,11 @@ struct UsageScreenContent: View {
     }
 
     private var clampedRange: (startMs: Int64, endMs: Int64) {
-        let rawEnd = (vm.endMs > vm.startMs && vm.endMs > 0) ? vm.endMs - 1 : vm.endMs
-        return CoreHost.clampUsageCustomRange(startMs: vm.startMs, endMs: rawEnd)
+        let startMs = vm.customStartMs != 0 ? vm.customStartMs : vm.startMs
+        let endMs = vm.customEndMs != 0
+            ? vm.customEndMs
+            : ((vm.endMs > vm.startMs && vm.endMs > 0) ? vm.endMs - 1 : vm.endMs)
+        return (startMs, endMs)
     }
 
     var body: some View {
@@ -584,8 +583,7 @@ struct UsageScreenContent: View {
             customSheetOpen = false
             let sMs = Int64(Calendar.current.startOfDay(for: draftStartDate).timeIntervalSince1970 * 1000)
             let eMs = Int64(Calendar.current.startOfDay(for: draftEndDate).timeIntervalSince1970 * 1000)
-            let clamped = CoreHost.clampUsageCustomRange(startMs: sMs, endMs: eMs)
-            onSelectCustomDates(clamped.startMs, clamped.endMs)
+            onSelectCustomDates(sMs, eMs)
         }
         GroupCard {
             DatePicker(
@@ -594,12 +592,15 @@ struct UsageScreenContent: View {
                 in: bounds.min...bounds.max,
                 displayedComponents: .date
             )
+            .onChange(of: draftStartDate) { _, newStart in
+                if draftEndDate < newStart { draftEndDate = newStart }
+            }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             DatePicker(
                 L10n.usageCustomEndLabel(),
                 selection: $draftEndDate,
-                in: draftStartDate...bounds.max,
+                in: min(draftStartDate, bounds.max)...bounds.max,
                 displayedComponents: .date
             )
             .padding(.horizontal, 14)
@@ -609,16 +610,22 @@ struct UsageScreenContent: View {
     }
 
     private func customPickerDateBounds() -> (min: Date, max: Date) {
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        let minDay = cal.date(byAdding: .day, value: -(CoreHost.usageRetentionDays - 1), to: today) ?? today
-        return (minDay, today)
+        let maxDate = vm.maxDayMs != 0
+            ? Date(timeIntervalSince1970: Double(vm.maxDayMs) / 1000.0)
+            : Calendar.current.startOfDay(for: Date())
+        let minDate = vm.minDayMs != 0
+            ? Date(timeIntervalSince1970: Double(vm.minDayMs) / 1000.0)
+            : maxDate
+        return minDate <= maxDate ? (minDate, maxDate) : (maxDate, maxDate)
     }
 
     private func syncDraftCustomDates() {
-        let clamped = clampedRange
-        draftStartDate = Date(timeIntervalSince1970: Double(clamped.startMs) / 1000.0)
-        draftEndDate = Date(timeIntervalSince1970: Double(clamped.endMs) / 1000.0)
+        let bounds = customPickerDateBounds()
+        let range = clampedRange
+        let start = range.startMs != 0 ? Date(timeIntervalSince1970: Double(range.startMs) / 1000.0) : bounds.min
+        let end = range.endMs != 0 ? Date(timeIntervalSince1970: Double(range.endMs) / 1000.0) : bounds.max
+        draftStartDate = min(max(start, bounds.min), bounds.max)
+        draftEndDate = min(max(end, draftStartDate), bounds.max)
     }
 }
 

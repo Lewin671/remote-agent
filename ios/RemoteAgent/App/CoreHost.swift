@@ -218,10 +218,9 @@ actor CoreHost {
     var usageMachineID = ""
     var usageFocusAgent: PBAgent = .unspecified
     var usageFocusModel = ""
-    var usagePreset: PBUsageRangePreset = .sevenDays
-    var usageCustomStartMs: Int64 = 0
-    var usageCustomEndMs: Int64 = 0
     var usageHydratedMachines: Set<String> = []
+    let calendarMonthHistory: Int
+    let calendarDayHistory: Int
     var sessionWatches: [UUID: SessionWatchEntry] = [:]
     var sessionWatchOrder: [UUID] = []
     var activeScheduleDetail: (machineID: String, taskID: String)?
@@ -291,6 +290,9 @@ actor CoreHost {
         onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
     ) {
         self.client = client
+        let shellReqs = (try? client.view(PBCoreScreen.with { $0.appRoot = PBAppRootScreenRequest() }).appRoot)?.shellRequirements
+        self.calendarMonthHistory = Int(shellReqs?.calendarMonthHistory ?? 0)
+        self.calendarDayHistory = Int(shellReqs?.calendarDayHistory ?? 0)
         self.executor = executor
         self.accountBox = OSAllocatedUnfairLock(initialState: executor?.account ?? Account(server: "", deviceId: "", accountId: ""))
         self.sharedSecurityExecutor = sharedSecurityExecutor
@@ -850,7 +852,7 @@ actor CoreHost {
         var scheduleStripVMs: [String: PBScheduleSessionStripViewModel] = [:]
 
         if targets.contains(.home) {
-            homeVM = try? client.view(PBCoreScreen.with { $0.home = .with { $0.endedLimit = 50 } }).home
+            homeVM = try? client.view(PBCoreScreen.with { $0.home = PBCoreHomeScreenRequest() }).home
         }
         if targets.contains(.project) {
             let key = activeProjectKey
@@ -858,14 +860,14 @@ actor CoreHost {
             if !key.isEmpty || manage {
                 projectVM = try? client.view(PBCoreScreen.with {
                     $0.project = .with {
-                        $0.projectKey = key; $0.manage = manage; $0.endedLimit = 50; $0.machineID = activeManageMachineID
+                        $0.projectKey = key; $0.manage = manage; $0.machineID = activeManageMachineID
                     }
                 }).project
             }
             for pickerKey in Set(activeDirPickers.values) {
                 if let vm = try? client.view(PBCoreScreen.with {
                     $0.project = .with {
-                        $0.manage = true; $0.endedLimit = 50; $0.machineID = activeManageMachineID; $0.pickerKey = pickerKey
+                        $0.manage = true; $0.machineID = activeManageMachineID; $0.pickerKey = pickerKey
                     }
                 }).project, vm.hasManage {
                     dirPickerVMs[pickerKey] = vm.manage.dirPicker
@@ -957,13 +959,9 @@ actor CoreHost {
             }).quota
         }
         if targets.contains(.usage), !usageMachineID.isEmpty {
-            let clamped = usagePreset == .custom
-                ? Self.clampUsageCustomRange(startMs: usageCustomStartMs, endMs: usageCustomEndMs, nowMs: clock())
-                : (startMs: Int64(0), endMs: Int64(0))
             usageVM = try? client.view(PBCoreScreen.with {
                 $0.usage = .with {
                     $0.machineID = usageMachineID; $0.focusAgent = usageFocusAgent; $0.focusModel = usageFocusModel
-                    $0.preset = usagePreset; $0.customStartMs = clamped.startMs; $0.customEndMs = clamped.endMs
                 }
             }).usage
         }
@@ -1094,7 +1092,11 @@ actor CoreHost {
 
     func dispatchClockUpdated() async {
         let nowMs = clock()
-        let cal = Self.makeLocalCalendar(nowMs: nowMs)
+        let cal = Self.makeLocalCalendar(
+            nowMs: nowMs,
+            monthHistory: calendarMonthHistory,
+            dayHistory: calendarDayHistory
+        )
         let sched = Self.makeScheduleLocalContext(nowMs: nowMs)
         // Two events: `lifecycle` and `schedules` are distinct branches of `Event.domain`,
         // so setting both on one event keeps only the last and Core never gets the calendar.

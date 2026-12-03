@@ -6,7 +6,6 @@ import SwiftUI
 
 private let attentionMax = 3
 private let runningMax = 5
-private let endedPage = 30
 
 struct HomeScreen: View {
     @Environment(Navigator.self) private var nav
@@ -33,7 +32,7 @@ struct HomeScreen: View {
             filterText: $filterText,
             onOpenScope: { menu = true },
             onRetryLoad: { context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() } },
-            onLoadMoreEnded: { context.dispatch { $0.navigation.homeLoadMoreEnded.step = Int32(endedPage) } },
+            onLoadMoreEnded: { context.dispatch { $0.navigation.homeLoadMoreEnded = PBCoreHomeLoadMoreEndedAction() } },
             onOpenSession: { sid in nav.open(.session(id: sid)) },
             onOpenAddDevice: { nav.open(.addDevice()) },
             onOpenSecurity: { nav.open(.accountSecurity) }
@@ -290,7 +289,7 @@ struct HomeContent: View {
             .padding(.top, 13)
             .padding(.bottom, 4)
             .accessibilityIdentifier("timeline-tail")
-            .task(id: "\(home.endedTotal):\(home.hasMoreEnded_p)") {
+            .task(id: "\(home.endedLimit):\(home.endedTotal):\(home.hasMoreEnded_p)") {
                 if tail.kind == .moreEnded || tail.kind == .moreOnServer || home.hasMoreEnded_p {
                     onLoadMoreEnded()
                 }

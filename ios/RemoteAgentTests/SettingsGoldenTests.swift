@@ -201,19 +201,15 @@ import UIKit
         #expect(stats.series.allSatisfy { $0.previous.usageRequestCount >= 3 })
     }
 
-    @Test func usageOpenParamsWorkAcrossPresets() {
+    @Test func localCalendarPopulatesRequirementsAndAgentSlugsMapCleanly() throws {
         let nowMs: Int64 = 1_760_000_000_000
-        let today = CoreHost.buildUsageOpenParams(preset: .today, nowMs: nowMs)
-        #expect(today.bucketBoundsMs.count == 25)
-        let seven = CoreHost.buildUsageOpenParams(preset: .sevenDays, nowMs: nowMs)
-        #expect(seven.bucketBoundsMs.count == 29)
-        let thirty = CoreHost.buildUsageOpenParams(preset: .thirtyDays, nowMs: nowMs)
-        #expect(thirty.bucketBoundsMs.count == 31)
-
-        let tooOldStart = nowMs - Int64(180) * 86_400_000
-        let clamped = CoreHost.clampUsageCustomRange(startMs: tooOldStart, endMs: nowMs + 5 * 86_400_000, nowMs: nowMs)
-        #expect(clamped.startMs >= tooOldStart)
-        #expect(clamped.endMs <= nowMs)
+        let tz = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let cal = CoreHost.makeLocalCalendar(nowMs: nowMs, monthHistory: 36, dayHistory: 180, timeZone: tz)
+        #expect(cal.months.count == 36)
+        #expect(cal.dayStartsMs.count == 181)
+        #expect(cal.timezone == "America/Los_Angeles")
+        #expect(cal.hasTzOffset_p)
+        #expect(cal.dayStartsMs[179] == cal.todayStartMs)
 
         #expect(MachineScreenContent<EmptyView>.parseAgentSlug("claude") == .claude)
         #expect(MachineScreenContent<EmptyView>.parseAgentSlug("codex") == .codex)
