@@ -53,16 +53,13 @@ private final class FakeChunkServer: @unchecked Sendable {
     }
 }
 
+/// Waits for the next event; hang protection is the suite's `.timeLimit`, not a wall-clock race.
 private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
-    await withTaskGroup(of: T?.self) { group in
-        group.addTask { var iterator = events.makeAsyncIterator(); return await iterator.next() }
-        group.addTask { try? await Task.sleep(for: .seconds(5)); return nil }
-        defer { group.cancelAll() }
-        return await group.next() ?? nil
-    }
+    var iterator = events.makeAsyncIterator()
+    return await iterator.next()
 }
 
-@MainActor @Suite struct SharedFilesTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) struct SharedFilesTests {
     private let content = Data((0..<2500).map { UInt8($0 % 251) })
     private let key = SharedFileKey(sessionId: "s1", fileId: "f1")
 
