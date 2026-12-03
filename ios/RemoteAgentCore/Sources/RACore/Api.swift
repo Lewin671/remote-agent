@@ -49,12 +49,13 @@ public final class HTTP: Sendable {
         session.finishTasksAndInvalidate()
     }
 
-    /// The timeouts the protocol expects: Forward waits up to 30 s, so no
-    /// answer for 45 s is a dead request. Nothing is cached or remembered
-    /// between requests; everything the app keeps goes through its own stores.
+    /// Request deadlines are enforced per-call from Core's `timeout_ms` (and WebSocket
+    /// open/liveness timers), so the shared session leaves `timeoutIntervalForRequest`
+    /// uncapped. Nothing is cached or remembered between requests; everything the app
+    /// keeps goes through its own stores.
     public static func defaultConfiguration() -> URLSessionConfiguration {
         let c = URLSessionConfiguration.ephemeral
-        c.timeoutIntervalForRequest = 45
+        c.timeoutIntervalForRequest = TimeInterval(Int32.max)
         c.waitsForConnectivity = false
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.urlCache = nil

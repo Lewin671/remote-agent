@@ -170,6 +170,9 @@ public final class SecurityExecutor: @unchecked Sendable {
         oldTask?.cancel()
     }
 
+    /// Cancels an in-flight relay RPC without emitting a redundant `RelayRpcResultEvent`:
+    /// Core removes `relayRpcOps[opID]` / `tasks[opID]` synchronously before emitting
+    /// `RelayRpcCancelEffect`, so any late canceled event would be dropped by Core.
     public func cancelRelayRpc(_ eff: PBRelayRpcCancelEffect) {
         let task = lock.withLock { activeRelayTasks.removeValue(forKey: eff.opID)?.task }
         task?.cancel()
@@ -238,6 +241,9 @@ public final class SecurityExecutor: @unchecked Sendable {
         }
         do {
             var req = URLRequest(url: url)
+            req.timeoutInterval = timeoutMs > 0
+                ? TimeInterval(timeoutMs) / 1000.0
+                : TimeInterval(Int32.max)
             if path == "/healthz" {
                 req.httpMethod = "GET"
                 req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
@@ -284,15 +290,49 @@ public final class SecurityExecutor: @unchecked Sendable {
             if Task.isCancelled { return nil }
             out.transportErrorKind = .canceled
             return out
-        } catch let e as URLError where e.code == .timedOut {
-            out.transportErrorKind = .timeout
-            return out
         } catch {
             if Task.isCancelled { return nil }
-            out.transportErrorKind = unresolvedHost(error) ? .dnsUnresolved : .network
+            if Self.isRelayTimeoutError(error) {
+                out.transportErrorKind = .timeout
+                return out
+            }
+            out.transportErrorKind = Self.isRelayDnsUnresolvedError(error) ? .dnsUnresolved : .network
             out.diagnosticMessage = coreErrorDetail(error)
             return out
         }
+    }
+
+    /// True for URLSession or POSIX socket timeouts (including wrapped underlying errors).
+    static func isRelayTimeoutError(_ error: Error) -> Bool {
+        var current: Error? = error
+        var depth = 0
+        while let err = current, depth < 8 {
+            if err is TimedOut { return true }
+            let ns = err as NSError
+            if ns.domain == NSURLErrorDomain, ns.code == NSURLErrorTimedOut { return true }
+            if ns.domain == NSPOSIXErrorDomain, Int32(ns.code) == ETIMEDOUT { return true }
+            current = ns.userInfo[NSUnderlyingErrorKey] as? Error
+            depth += 1
+        }
+        return false
+    }
+
+    /// True only for genuine DNS resolution failures; local offline states
+    /// (`notConnectedToInternet`, `dataNotAllowed`, `internationalRoamingOff`) classify as `.network`.
+    static func isRelayDnsUnresolvedError(_ error: Error) -> Bool {
+        var current: Error? = error
+        var depth = 0
+        while let err = current, depth < 8 {
+            let ns = err as NSError
+            if ns.domain == NSURLErrorDomain,
+               ns.code == NSURLErrorCannotFindHost || ns.code == NSURLErrorDNSLookupFailed
+            {
+                return true
+            }
+            current = ns.userInfo[NSUnderlyingErrorKey] as? Error
+            depth += 1
+        }
+        return false
     }
 
     private func spawnAsync(_ work: @escaping @Sendable () async -> Void) {

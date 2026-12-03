@@ -38,10 +38,14 @@ private final class StalledRPCProtocol: URLProtocol, @unchecked Sendable {
 }
 
 private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
-    private static let errors = OSAllocatedUnfairLock<[String: URLError.Code]>(initialState: [:])
+    private static let errors = OSAllocatedUnfairLock<[String: NSError]>(initialState: [:])
 
     static func register(host: String, code: URLError.Code) {
-        errors.withLock { $0[host] = code }
+        errors.withLock { $0[host] = URLError(code) as NSError }
+    }
+
+    static func register(host: String, error: NSError) {
+        errors.withLock { $0[host] = error }
     }
 
     static func unregister(host: String) {
@@ -51,8 +55,34 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
-        let code = request.url?.host.flatMap { host in Self.errors.withLock { $0[host] } } ?? .timedOut
-        client?.urlProtocol(self, didFailWithError: URLError(code))
+        let error = request.url?.host.flatMap { host in Self.errors.withLock { $0[host] } } ?? (URLError(.timedOut) as NSError)
+        client?.urlProtocol(self, didFailWithError: error)
+    }
+    override func stopLoading() {}
+}
+
+private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable {
+    private static let captured = OSAllocatedUnfairLock<[String: TimeInterval]>(initialState: [:])
+
+    static func takeTimeout(forHost host: String) -> TimeInterval? {
+        captured.withLock { $0.removeValue(forKey: host) }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        if let host = request.url?.host {
+            Self.captured.withLock { $0[host] = request.timeoutInterval }
+        }
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "application/proto"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data())
+        client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
 }
@@ -283,6 +313,114 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         #expect(timedOutRes.opID == 82)
         #expect(timedOutRes.transportErrorKind == .timeout)
         try await stallTimeoutStopped.wait(timeoutMs: 5_000, label: "timed out relay rpc cancelled")
+    }
+
+    @Test func relayRpcTimeoutPosixDnsAndInvalidUrlSemantics() async throws {
+        // 1. timeout_ms > 45s is not truncated; timeout_ms <= 0 imposes no 45s/60s cap.
+        let inspectCfg = HTTP.defaultConfiguration()
+        inspectCfg.protocolClasses = [TimeoutInspectRPCProtocol.self]
+        let inspectMailbox = Mailbox<PBCoreEvent>()
+        let inspectExec = SecurityExecutor(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(configuration: inspectCfg),
+            allowPlainHttp: false,
+            emit: { inspectMailbox.put($0) }
+        )
+        defer { inspectExec.close() }
+
+        let longHost = "long-to-\(UUID().uuidString.lowercased()).example.com"
+        inspectExec.relayRpc(.with {
+            $0.opID = 101
+            $0.method = .forward
+            $0.path = "/remoteagent.v1.ClientService/Forward"
+            $0.server = "https://\(longHost)"
+            $0.timeoutMs = 90_000
+        })
+        let longRes = try await inspectMailbox.take().transport.relayRpcResult
+        #expect(longRes.opID == 101 && longRes.transportErrorKind == .none)
+        #expect(TimeoutInspectRPCProtocol.takeTimeout(forHost: longHost) == 90.0)
+
+        let unlimitedHost = "no-to-\(UUID().uuidString.lowercased()).example.com"
+        inspectExec.relayRpc(.with {
+            $0.opID = 102
+            $0.method = .forward
+            $0.path = "/remoteagent.v1.ClientService/Forward"
+            $0.server = "https://\(unlimitedHost)"
+            $0.timeoutMs = 0
+        })
+        let unlimitedRes = try await inspectMailbox.take().transport.relayRpcResult
+        #expect(unlimitedRes.opID == 102 && unlimitedRes.transportErrorKind == .none)
+        #expect((TimeoutInspectRPCProtocol.takeTimeout(forHost: unlimitedHost) ?? 0) > 60.0)
+
+        // 2. Invalid server URL classifies as INVALID_INPUT with non-localized ASCII detail.
+        inspectExec.relayRpc(.with {
+            $0.opID = 103
+            $0.method = .getSecurityStates
+            $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
+            $0.server = "http://relay.example.com"
+            $0.timeoutMs = 5_000
+        })
+        let badSchemeRes = try await inspectMailbox.take().transport.relayRpcResult
+        #expect(badSchemeRes.opID == 103)
+        #expect(badSchemeRes.transportErrorKind == .invalidInput)
+        #expect(badSchemeRes.diagnosticMessage == "invalid server url")
+
+        // 3. POSIX ETIMEDOUT -> TIMEOUT; only true DNS failures -> DNS_UNRESOLVED;
+        //    local offline errors -> NETWORK with non-localized ASCII detail.
+        let errCfg = HTTP.defaultConfiguration()
+        errCfg.protocolClasses = [ScriptedErrorRPCProtocol.self]
+        let posixHost = "posix-to-\(UUID().uuidString.lowercased()).example.com"
+        let dnsLookupHost = "dns-lookup-\(UUID().uuidString.lowercased()).example.com"
+        let offlineHost = "offline-\(UUID().uuidString.lowercased()).example.com"
+        let dataNotAllowedHost = "nodata-\(UUID().uuidString.lowercased()).example.com"
+        let roamingHost = "roaming-\(UUID().uuidString.lowercased()).example.com"
+        ScriptedErrorRPCProtocol.register(
+            host: posixHost,
+            error: NSError(domain: NSPOSIXErrorDomain, code: Int(ETIMEDOUT))
+        )
+        ScriptedErrorRPCProtocol.register(host: dnsLookupHost, code: .dnsLookupFailed)
+        ScriptedErrorRPCProtocol.register(host: offlineHost, code: .notConnectedToInternet)
+        ScriptedErrorRPCProtocol.register(host: dataNotAllowedHost, code: .dataNotAllowed)
+        ScriptedErrorRPCProtocol.register(host: roamingHost, code: .internationalRoamingOff)
+        defer {
+            ScriptedErrorRPCProtocol.unregister(host: posixHost)
+            ScriptedErrorRPCProtocol.unregister(host: dnsLookupHost)
+            ScriptedErrorRPCProtocol.unregister(host: offlineHost)
+            ScriptedErrorRPCProtocol.unregister(host: dataNotAllowedHost)
+            ScriptedErrorRPCProtocol.unregister(host: roamingHost)
+        }
+
+        let errMailbox = Mailbox<PBCoreEvent>()
+        let errExec = SecurityExecutor(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(configuration: errCfg),
+            allowPlainHttp: true,
+            emit: { errMailbox.put($0) }
+        )
+        defer { errExec.close() }
+
+        let cases: [(UInt64, String, PBRelayTransportErrorKind)] = [
+            (201, posixHost, .timeout),
+            (202, dnsLookupHost, .dnsUnresolved),
+            (203, offlineHost, .network),
+            (204, dataNotAllowedHost, .network),
+            (205, roamingHost, .network),
+        ]
+        for (opID, host, expectedKind) in cases {
+            errExec.relayRpc(.with {
+                $0.opID = opID
+                $0.method = .getSecurityStates
+                $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
+                $0.server = "https://\(host)"
+                $0.timeoutMs = 5_000
+            })
+            let res = try await errMailbox.take().transport.relayRpcResult
+            #expect(res.opID == opID)
+            #expect(res.transportErrorKind == expectedKind, "host=\(host)")
+            if expectedKind != .timeout {
+                #expect(res.diagnosticMessage.hasPrefix("\(NSURLErrorDomain):"))
+            }
+        }
     }
 
     @Test func relayRpcRoundTripHeadersErrorDetailsCancelAndBootstrapToken() async throws {
