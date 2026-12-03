@@ -13,6 +13,7 @@ const (
 	maxPendingSignalsTotal   = 64
 	maxPendingSignalsPerPeer = 8
 	lateStatsSampleLeadMs    = 1500
+	failedStatsTimeoutMs     = 300
 	// CoordEntropyRefillBytes is the chunk requested from the shell's OS CSPRNG.
 	CoordEntropyRefillBytes = entropy.RefillBytes
 	// CoordEntropyLowWater triggers proactive background refill before exhaustion.
@@ -214,19 +215,22 @@ type pendingInboundSignal struct {
 }
 
 type pcBinding struct {
-	roundID        RoundID
-	localID        uint64
-	use            Use
-	confirmed      bool
-	closedNotified bool
-	lastConnState  string
-	lastIceState   string
-	probe          linkcore.ProbeTracker
-	probeSamples   []ProbeSample
-	dcRxFrames     int64
-	dcRxBytes      int64
-	hasLastRx      bool
-	lastRxAt       int64
+	roundID          RoundID
+	localID          uint64
+	use              Use
+	confirmed        bool
+	closedNotified   bool
+	statsInFlight    bool
+	closingOnFailure bool
+	failCloseAt      int64
+	lastConnState    string
+	lastIceState     string
+	probe            linkcore.ProbeTracker
+	probeSamples     []ProbeSample
+	dcRxFrames       int64
+	dcRxBytes        int64
+	hasLastRx        bool
+	lastRxAt         int64
 }
 
 func (b *pcBinding) probeStats(now int64) ProbeStats {
@@ -639,9 +643,78 @@ func (c *Coordinator) OnSessionTimer(now int64) []CoordEffect {
 			continue
 		}
 	}
+	c.stepFailedPcClosers(now)
 	c.stepProbeTrackers(now)
 	c.stepClientTerminals(now)
 	return c.take()
+}
+
+func (c *Coordinator) requestPcStats(pcID uint64, b *pcBinding, r *coordRound) {
+	if b == nil || r == nil || b.statsInFlight {
+		return
+	}
+	b.statsInFlight = true
+	c.emit(CoordDcReadStats{PCID: pcID, RoundID: r.id, Use: b.use})
+}
+
+func (c *Coordinator) stepFailedPcClosers(now int64) {
+	if len(c.pcs) == 0 {
+		return
+	}
+	pcIDs := make([]uint64, 0, len(c.pcs))
+	for id, b := range c.pcs {
+		if b != nil && b.closingOnFailure && b.failCloseAt > 0 && now >= b.failCloseAt {
+			pcIDs = append(pcIDs, id)
+		}
+	}
+	for i := 1; i < len(pcIDs); i++ {
+		for j := i; j > 0 && pcIDs[j] < pcIDs[j-1]; j-- {
+			pcIDs[j], pcIDs[j-1] = pcIDs[j-1], pcIDs[j]
+		}
+	}
+	for _, pcID := range pcIDs {
+		b, r := c.lookupPC(pcID)
+		if b == nil || !b.closingOnFailure || b.failCloseAt <= 0 || now < b.failCloseAt {
+			continue
+		}
+		c.finishFailedPcClose(now, r, b, pcID)
+	}
+}
+
+func (c *Coordinator) finishFailedPcClose(now int64, r *coordRound, b *pcBinding, pcID uint64) {
+	b.closingOnFailure = false
+	b.failCloseAt = 0
+	b.statsInFlight = false
+	c.handleEngine(now, DiagPathEnd{
+		Round:  r.id,
+		Use:    b.use,
+		Cause:  ClosePCFailed,
+		Probes: b.probeStats(now),
+		Rx:     b.rxStats(now),
+	})
+	b.probe.Reset()
+	b.probeSamples = nil
+	r.dcOpen[b.use] = false
+	delete(r.localToGlobal, b.localID)
+	if r.globalPC[b.use] == pcID {
+		r.globalPC[b.use] = 0
+	}
+	c.markPCClosed(now, r, b, pcID)
+	delete(c.pcs, pcID)
+	c.emit(CoordPcClose{PCID: pcID, Reason: "pc_failed"})
+	if !r.ended {
+		_ = c.stepSession(now, r, linkcore.PCClosed{ID: b.localID})
+		if !b.confirmed {
+			_ = c.stepSession(now, r, linkcore.PCStateChanged{
+				ID:    b.localID,
+				State: linkcore.PCFailed,
+				Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
+			})
+		}
+		if r.deadlineTicked && r.globalPC[UseRead] == 0 && r.globalPC[UseBulk] == 0 {
+			_ = c.stepSession(now, r, linkcore.Tick{})
+		}
+	}
 }
 
 func (c *Coordinator) stepProbeTrackers(now int64) {
@@ -1220,20 +1293,28 @@ func (c *Coordinator) OnPcState(now int64, pcID uint64, kind StateKind, value st
 		c.handleEngine(now, DiagSampleWanted{Round: r.id, Use: b.use})
 	}
 	if kind == StateConn {
-		st := linkcore.PCOther
 		switch value {
 		case "connected":
-			st = linkcore.PCConnected
+			_ = c.stepSession(now, r, linkcore.PCStateChanged{
+				ID:    b.localID,
+				State: linkcore.PCConnected,
+				Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
+			})
 		case "disconnected":
-			st = linkcore.PCDisconnected
+			// Do not close or reset the PC on disconnected: allow ICE to self-heal.
 		case "failed":
-			st = linkcore.PCFailed
+			if !b.closingOnFailure {
+				b.closingOnFailure = true
+				b.failCloseAt = now + failedStatsTimeoutMs
+				c.requestPcStats(pcID, b, r)
+			}
+		default:
+			_ = c.stepSession(now, r, linkcore.PCStateChanged{
+				ID:    b.localID,
+				State: linkcore.PCOther,
+				Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
+			})
 		}
-		_ = c.stepSession(now, r, linkcore.PCStateChanged{
-			ID:    b.localID,
-			State: st,
-			Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
-		})
 	}
 	return c.take()
 }
@@ -1362,7 +1443,11 @@ func (c *Coordinator) OnDcStats(now int64, pcID uint64, report *StatsReport) []C
 	if b == nil {
 		return nil
 	}
+	b.statsInFlight = false
 	c.handleEngine(now, DiagStats{Round: r.id, Use: b.use, Report: report})
+	if b.closingOnFailure {
+		c.finishFailedPcClose(now, r, b, pcID)
+	}
 	return c.take()
 }
 
@@ -1391,14 +1476,16 @@ func (c *Coordinator) PrepareAttempt(now int64, machineID string, h Hint, deadli
 			if r := c.rounds[ticket.Round]; r != nil {
 				u := useOf(h)
 				if pcID := r.globalPC[u]; pcID != 0 {
-					c.nextTicketID++
-					tid := c.nextTicketID
-					c.tickets[tid] = trackedTicket{ticket: ticket, useDirect: true, pcID: pcID, deadlineMs: ticketDeadline}
-					return RouteDecision{
-						UseDirect: true,
-						PCID:      pcID,
-						TicketID:  tid,
-						TimeoutMs: AttemptTimeoutMs(deadlineMs, now),
+					if b := c.pcs[pcID]; b != nil && !b.closingOnFailure {
+						c.nextTicketID++
+						tid := c.nextTicketID
+						c.tickets[tid] = trackedTicket{ticket: ticket, useDirect: true, pcID: pcID, deadlineMs: ticketDeadline}
+						return RouteDecision{
+							UseDirect: true,
+							PCID:      pcID,
+							TicketID:  tid,
+							TimeoutMs: AttemptTimeoutMs(deadlineMs, now),
+						}
 					}
 				}
 			}
@@ -1423,6 +1510,9 @@ func (c *Coordinator) PrepareInteractive(now int64, machineID string, deadlineMs
 	}
 	pcID := r.globalPC[UseRead]
 	if pcID == 0 {
+		return RouteDecision{}, false
+	}
+	if b := c.pcs[pcID]; b == nil || b.closingOnFailure {
 		return RouteDecision{}, false
 	}
 	ticketDeadline := deadlineMs
@@ -1603,7 +1693,17 @@ func (c *Coordinator) NextTimers(now int64) (engineAt int64, engineOK bool, sess
 		addSess(s.deadline)
 	}
 	for _, b := range c.pcs {
-		if b == nil || !b.confirmed {
+		if b == nil {
+			continue
+		}
+		if b.closingOnFailure && b.failCloseAt > 0 {
+			d := b.failCloseAt
+			if d < now {
+				d = now
+			}
+			addSess(d)
+		}
+		if !b.confirmed {
 			continue
 		}
 		r := c.rounds[b.roundID]
@@ -1672,7 +1772,19 @@ func (c *Coordinator) NextTimers(now int64) (engineAt int64, engineOK bool, sess
 
 // Query helpers delegated to Engine:
 func (c *Coordinator) Ready(now int64, machineID string, h Hint) bool {
-	return c.engine.Ready(now, machineID, h)
+	if !c.engine.Ready(now, machineID, h) {
+		return false
+	}
+	if p := c.engine.peers[machineID]; p != nil {
+		if r := c.rounds[p.id]; r != nil {
+			if pcID := r.globalPC[useOf(h)]; pcID != 0 {
+				if b := c.pcs[pcID]; b != nil && b.closingOnFailure {
+					return false
+				}
+			}
+		}
+	}
+	return true
 }
 func (c *Coordinator) Status(now int64, machineID string) Status {
 	st := c.engine.Status(now, machineID)
@@ -1784,7 +1896,11 @@ func (c *Coordinator) applyEngineEffects(now int64, effs []Effect, observe func(
 		case ReadStats:
 			if r := c.rounds[eff.Round]; r != nil && eff.Use != UseBoth {
 				if pcID := r.globalPC[eff.Use]; pcID != 0 {
-					c.emit(CoordDcReadStats{PCID: pcID, RoundID: r.id, Use: eff.Use})
+					if b := c.pcs[pcID]; b != nil {
+						c.requestPcStats(pcID, b, r)
+					} else {
+						c.engine.Handle(now, DiagStats{Round: eff.Round, Use: eff.Use, Report: nil})
+					}
 				} else {
 					c.engine.Handle(now, DiagStats{Round: eff.Round, Use: eff.Use, Report: nil})
 				}

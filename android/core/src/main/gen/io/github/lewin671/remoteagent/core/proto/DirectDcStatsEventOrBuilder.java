@@ -26,4 +26,15 @@ public interface DirectDcStatsEventOrBuilder extends
    * @return The report.
    */
   io.github.lewin671.remoteagent.core.proto.DirectStatsReport getReport();
+
+  /**
+   * <pre>
+   * Set when getStats failed or the PC was unavailable, so Core can end a
+   * failure-close stats wait immediately without waiting for the 300ms timeout.
+   * </pre>
+   *
+   * <code>bool failed = 3 [json_name = "failed"];</code>
+   * @return The failed.
+   */
+  boolean getFailed();
 }

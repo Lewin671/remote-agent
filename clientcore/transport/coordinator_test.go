@@ -1204,6 +1204,7 @@ func TestCoordinatorSamplesUnconfirmedSiblingPC(t *testing.T) {
 	}
 	if b := coord.pcs[bulkPC]; b != nil {
 		b.confirmed = false
+		b.statsInFlight = false
 	}
 	// Reset diagnostic sampling state on UseBulk attempt so we observe new ReadStats requests.
 	rounds, _, _ := coord.Diagnostics(r.machine)
@@ -1319,5 +1320,185 @@ func TestCoordinatorProbeTimeoutRecordsLostAndProbeStats(t *testing.T) {
 	}
 	if rpc.Rx.Frames != 3 || rpc.Rx.Bytes != 5120 || !rpc.Rx.HasLastRx || rpc.Rx.LastRxAgoMs != 1300 {
 		t.Fatalf("unexpected rx stats: %+v", rpc.Rx)
+	}
+}
+
+func TestCoordinatorDirectPcFailureTeardown(t *testing.T) {
+	countEffects := func(effs []CoordEffect, pcID uint64) (stats int, closeReasons []string) {
+		for _, e := range effs {
+			switch x := e.(type) {
+			case CoordDcReadStats:
+				if x.PCID == pcID {
+					stats++
+				}
+			case CoordPcClose:
+				if x.PCID == pcID {
+					closeReasons = append(closeReasons, x.Reason)
+				}
+			}
+		}
+		return stats, closeReasons
+	}
+	sampleReport := &StatsReport{
+		DTLS: "failed",
+		DC:   "open",
+		Locals: []StatsCandidate{
+			{ID: "l1", Type: "host", Address: "10.0.0.1"},
+		},
+		Remotes: []StatsCandidate{
+			{ID: "r1", Type: "srflx", Address: "203.0.113.5"},
+		},
+		Pairs: []StatsPair{
+			{Local: "l1", Remote: "r1", State: "failed", Nominated: true, Selected: true},
+		},
+	}
+
+	cases := []struct {
+		name string
+		run  func(t *testing.T, coord *Coordinator, now int64, machineID string, readPC uint64)
+	}{
+		{
+			name: "disconnected_recovers_connected_no_close",
+			run: func(t *testing.T, coord *Coordinator, now int64, machineID string, readPC uint64) {
+				effs := coord.OnPcState(now+10, readPC, StateConn, "disconnected")
+				_, closes := countEffects(effs, readPC)
+				if len(closes) != 0 {
+					t.Fatalf("disconnected must not close PC, got closes=%v", closes)
+				}
+				if coord.pcs[readPC] == nil {
+					t.Fatalf("disconnected must keep pc %d alive", readPC)
+				}
+				// Advance past 300ms: still must not close.
+				_, closes = countEffects(coord.OnSessionTimer(now+400), readPC)
+				if len(closes) != 0 {
+					t.Fatalf("disconnected timer must not close PC, got closes=%v", closes)
+				}
+				// ICE self-heals back to connected.
+				_, closes = countEffects(coord.OnPcState(now+450, readPC, StateConn, "connected"), readPC)
+				if len(closes) != 0 || coord.pcs[readPC] == nil {
+					t.Fatalf("expected PC %d to remain open after recovery, closes=%v", readPC, closes)
+				}
+				if !coord.Ready(now+450, machineID, Hint{Use: UseRead}) {
+					t.Fatalf("expected read path to remain ready after disconnected->connected recovery")
+				}
+			},
+		},
+		{
+			name: "failed_stats_arrives_first",
+			run: func(t *testing.T, coord *Coordinator, now int64, machineID string, readPC uint64) {
+				tFail := now + 10
+				effs := coord.OnPcState(tFail, readPC, StateConn, "failed")
+				stats, closes := countEffects(effs, readPC)
+				if stats != 1 || len(closes) != 0 {
+					t.Fatalf("failed should emit 1 stats read and defer close; got stats=%d closes=%v", stats, closes)
+				}
+				if coord.Ready(tFail, machineID, Hint{Use: UseRead}) {
+					t.Fatalf("failed PC must stop accepting direct routing while awaiting stats")
+				}
+				_, _, sessAt, sessOK, _, _ := coord.NextTimers(tFail)
+				if !sessOK || sessAt > tFail+failedStatsTimeoutMs {
+					t.Fatalf("expected session timer <= %d, got ok=%v at=%d", tFail+failedStatsTimeoutMs, sessOK, sessAt)
+				}
+				// Stats arrives before 300ms -> closes immediately with pc_failed.
+				effs = coord.OnDcStats(tFail+50, readPC, sampleReport)
+				_, closes = countEffects(effs, readPC)
+				if len(closes) != 1 || closes[0] != "pc_failed" {
+					t.Fatalf("expected single pc_failed close when stats arrives, got %v", closes)
+				}
+				if coord.pcs[readPC] != nil {
+					t.Fatalf("expected PC %d deleted after failure close", readPC)
+				}
+				// Advancing past 300ms must not emit another close.
+				_, closes = countEffects(coord.OnSessionTimer(tFail+failedStatsTimeoutMs+50), readPC)
+				if len(closes) != 0 {
+					t.Fatalf("expected no second close at timeout after stats closed PC, got %v", closes)
+				}
+			},
+		},
+		{
+			name: "failed_stats_error_ends_wait_immediately",
+			run: func(t *testing.T, coord *Coordinator, now int64, _ string, readPC uint64) {
+				tFail := now + 10
+				stats, closes := countEffects(coord.OnPcState(tFail, readPC, StateConn, "failed"), readPC)
+				if stats != 1 || len(closes) != 0 {
+					t.Fatalf("expected 1 stats read and no immediate close, got stats=%d closes=%v", stats, closes)
+				}
+				// Failed/empty stats report ends the 300ms wait immediately.
+				_, closes = countEffects(coord.OnDcStats(tFail+20, readPC, nil), readPC)
+				if len(closes) != 1 || closes[0] != "pc_failed" {
+					t.Fatalf("expected immediate pc_failed close on failed stats, got %v", closes)
+				}
+			},
+		},
+		{
+			name: "failed_timeout_300ms",
+			run: func(t *testing.T, coord *Coordinator, now int64, _ string, readPC uint64) {
+				tFail := now + 10
+				stats, closes := countEffects(coord.OnPcState(tFail, readPC, StateConn, "failed"), readPC)
+				if stats != 1 || len(closes) != 0 {
+					t.Fatalf("expected 1 stats read and deferred close, got stats=%d closes=%v", stats, closes)
+				}
+				_, closes = countEffects(coord.OnSessionTimer(tFail+failedStatsTimeoutMs-1), readPC)
+				if len(closes) != 0 || coord.pcs[readPC] == nil {
+					t.Fatalf("must not close before 300ms timeout, got closes=%v", closes)
+				}
+				_, closes = countEffects(coord.OnSessionTimer(tFail+failedStatsTimeoutMs), readPC)
+				if len(closes) != 1 || closes[0] != "pc_failed" {
+					t.Fatalf("expected pc_failed close at 300ms timeout, got %v", closes)
+				}
+			},
+		},
+		{
+			name: "duplicate_failed_dedupes_stats_and_timer",
+			run: func(t *testing.T, coord *Coordinator, now int64, _ string, readPC uint64) {
+				tFail := now + 10
+				stats1, closes1 := countEffects(coord.OnPcState(tFail, readPC, StateConn, "failed"), readPC)
+				if stats1 != 1 || len(closes1) != 0 {
+					t.Fatalf("first failed: got stats=%d closes=%v", stats1, closes1)
+				}
+				// Second failed at +100ms must not emit another stats read or push out deadline.
+				stats2, closes2 := countEffects(coord.OnPcState(tFail+100, readPC, StateConn, "failed"), readPC)
+				if stats2 != 0 || len(closes2) != 0 {
+					t.Fatalf("duplicate failed must be deduped, got stats=%d closes=%v", stats2, closes2)
+				}
+				// Original deadline tFail+300ms still fires once.
+				_, closes3 := countEffects(coord.OnSessionTimer(tFail+failedStatsTimeoutMs), readPC)
+				if len(closes3) != 1 || closes3[0] != "pc_failed" {
+					t.Fatalf("expected single pc_failed close at original 300ms deadline, got %v", closes3)
+				}
+			},
+		},
+		{
+			name: "late_stats_after_close_ignored",
+			run: func(t *testing.T, coord *Coordinator, now int64, _ string, readPC uint64) {
+				tFail := now + 10
+				_ = coord.OnPcState(tFail, readPC, StateConn, "failed")
+				_, closes := countEffects(coord.OnSessionTimer(tFail+failedStatsTimeoutMs), readPC)
+				if len(closes) != 1 || closes[0] != "pc_failed" {
+					t.Fatalf("expected pc_failed close at timeout, got %v", closes)
+				}
+				// Late stats arriving after PC closed must be completely ignored.
+				lateEffs := coord.OnDcStats(tFail+failedStatsTimeoutMs+100, readPC, sampleReport)
+				if len(lateEffs) != 0 {
+					t.Fatalf("expected late stats after close to be ignored, got %+v", lateEffs)
+				}
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+			r := coord.rounds[rid]
+			readPC := r.globalPC[UseRead]
+			if readPC == 0 {
+				t.Fatal("expected established read PC")
+			}
+			// Drain any in-flight stats from establishment so each case starts cleanly.
+			if coord.pcs[readPC].statsInFlight {
+				_ = coord.OnDcStats(now+1, readPC, sampleReport)
+			}
+			tc.run(t, coord, now, r.machine, readPC)
+		})
 	}
 }

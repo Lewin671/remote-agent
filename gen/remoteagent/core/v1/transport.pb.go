@@ -1310,9 +1310,12 @@ func (x *DirectDcStateEvent) GetOpen() bool {
 }
 
 type DirectDcStatsEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PcId          uint64                 `protobuf:"varint,1,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
-	Report        *DirectStatsReport     `protobuf:"bytes,2,opt,name=report,proto3" json:"report,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	PcId   uint64                 `protobuf:"varint,1,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
+	Report *DirectStatsReport     `protobuf:"bytes,2,opt,name=report,proto3" json:"report,omitempty"`
+	// Set when getStats failed or the PC was unavailable, so Core can end a
+	// failure-close stats wait immediately without waiting for the 300ms timeout.
+	Failed        bool `protobuf:"varint,3,opt,name=failed,proto3" json:"failed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1359,6 +1362,13 @@ func (x *DirectDcStatsEvent) GetReport() *DirectStatsReport {
 		return x.Report
 	}
 	return nil
+}
+
+func (x *DirectDcStatsEvent) GetFailed() bool {
+	if x != nil {
+		return x.Failed
+	}
+	return false
 }
 
 type DirectRetryNowAction struct {
@@ -2407,10 +2417,11 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"=\n" +
 	"\x12DirectDcStateEvent\x12\x13\n" +
 	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\x12\x12\n" +
-	"\x04open\x18\x02 \x01(\bR\x04open\"i\n" +
+	"\x04open\x18\x02 \x01(\bR\x04open\"\x81\x01\n" +
 	"\x12DirectDcStatsEvent\x12\x13\n" +
 	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\x12>\n" +
-	"\x06report\x18\x02 \x01(\v2&.remoteagent.core.v1.DirectStatsReportR\x06report\"5\n" +
+	"\x06report\x18\x02 \x01(\v2&.remoteagent.core.v1.DirectStatsReportR\x06report\x12\x16\n" +
+	"\x06failed\x18\x03 \x01(\bR\x06failed\"5\n" +
 	"\x14DirectRetryNowAction\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"?\n" +

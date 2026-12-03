@@ -18,7 +18,6 @@ import {
   DirectPcRemoteSetEventSchema,
   DirectPcStateEventSchema,
   DirectPcStunErrorEventSchema,
-  DirectStateKind,
   type DirectDcReadStatsEffect,
   type DirectPcAddCandidatesEffect,
   type DirectPcCloseEffect,
@@ -35,7 +34,6 @@ import { errorName } from "../crypto";
 import { PathChanged, abortable, combineSignals } from "./recovery";
 
 const utf8Dec = new TextDecoder("utf-8", { fatal: true });
-const FAILED_STATS_TIMEOUT_MS = 300;
 
 interface PcEntry {
   channel: DirectChannel;
@@ -43,8 +41,6 @@ interface PcEntry {
   use: number;
   confirmed: boolean;
   closedByCore: boolean;
-  statsInFlight?: Promise<void>;
-  closingOnFailure?: boolean;
 }
 
 interface PendingRpc {
@@ -161,9 +157,6 @@ export class DirectExecutor {
         state: (kind, value) => {
           if (this.closed || this.pcs.get(eff.pcId) !== entry) return;
           this.emit({ case: "directPcState", value: create(DirectPcStateEventSchema, { pcId: eff.pcId, kind, value }) });
-          if (kind === DirectStateKind.CONN && value === "failed" && this.pcs.get(eff.pcId) === entry) {
-            this.closeOnFailure(eff.pcId, entry);
-          }
         },
         dcState: (open) => {
           if (this.closed || this.pcs.get(eff.pcId) !== entry) return;
@@ -285,46 +278,19 @@ export class DirectExecutor {
   async dcReadStats(eff: DirectDcReadStatsEffect): Promise<void> {
     const entry = this.pcs.get(eff.pcId);
     if (!entry) {
-      this.emit({ case: "directDcStats", value: create(DirectDcStatsEventSchema, { pcId: eff.pcId }) });
+      this.emit({ case: "directDcStats", value: create(DirectDcStatsEventSchema, { pcId: eff.pcId, failed: true }) });
       return;
     }
-    await (entry.statsInFlight ?? this.readStatsForEntry(eff.pcId, entry));
-  }
-
-  private readStatsForEntry(pcId: bigint, entry: PcEntry): Promise<void> {
-    const task = (async () => {
+    try {
       const report = await entry.channel.readStats();
-      if (!this.closed && this.pcs.get(pcId) === entry) {
-        this.emit({ case: "directDcStats", value: create(DirectDcStatsEventSchema, { pcId, report }) });
+      if (!this.closed && this.pcs.get(eff.pcId) === entry) {
+        this.emit({ case: "directDcStats", value: create(DirectDcStatsEventSchema, { pcId: eff.pcId, report }) });
       }
-    })();
-    entry.statsInFlight = task;
-    return task.finally(() => {
-      if (entry.statsInFlight === task) entry.statsInFlight = undefined;
-    });
-  }
-
-  private closeOnFailure(pcId: bigint, entry: PcEntry) {
-    if (entry.closingOnFailure) return;
-    entry.closingOnFailure = true;
-    const stats = entry.statsInFlight ?? this.readStatsForEntry(pcId, entry);
-    let done = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onAbort = () => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-    };
-    const settle = () => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      entry.channel.signal.removeEventListener("abort", onAbort);
-      if (!this.closed && this.pcs.get(pcId) === entry) entry.channel.close("pc_failed");
-    };
-    entry.channel.signal.addEventListener("abort", onAbort, { once: true });
-    timer = setTimeout(settle, FAILED_STATS_TIMEOUT_MS);
-    void stats.then(settle, settle);
+    } catch {
+      if (!this.closed && this.pcs.get(eff.pcId) === entry) {
+        this.emit({ case: "directDcStats", value: create(DirectDcStatsEventSchema, { pcId: eff.pcId, failed: true }) });
+      }
+    }
   }
 
   async sendRpc(

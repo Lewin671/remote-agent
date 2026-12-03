@@ -533,6 +533,10 @@ public struct PBCoreDirectDcStatsEvent: Sendable {
   /// Clears the value of `report`. Subsequent reads from it will return its default value.
   public mutating func clearReport() {self._report = nil}
 
+  /// Set when getStats failed or the PC was unavailable, so Core can end a
+  /// failure-close stats wait immediately without waiting for the 300ms timeout.
+  public var failed: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1499,7 +1503,7 @@ extension PBCoreDirectDcStateEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBCoreDirectDcStatsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectDcStatsEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pc_id\0\u{1}report\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pc_id\0\u{1}report\0\u{1}failed\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1509,6 +1513,7 @@ extension PBCoreDirectDcStatsEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.pcID) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._report) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.failed) }()
       default: break
       }
     }
@@ -1525,12 +1530,16 @@ extension PBCoreDirectDcStatsEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
     try { if let v = self._report {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
+    if self.failed != false {
+      try visitor.visitSingularBoolField(value: self.failed, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreDirectDcStatsEvent, rhs: PBCoreDirectDcStatsEvent) -> Bool {
     if lhs.pcID != rhs.pcID {return false}
     if lhs._report != rhs._report {return false}
+    if lhs.failed != rhs.failed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

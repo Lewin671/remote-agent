@@ -184,19 +184,12 @@ describe("DirectExecutor", () => {
     exec.close();
   });
 
-  it("preserves getStats before closing a failed confirmed PC and does not close on disconnected (audit #2)", async () => {
+  it("reports disconnected and failed connectionState to Core without locally closing the PC", async () => {
     const sdk = fakeRTC();
     const events: TransportEvent["event"][] = [];
-    let resolveStats!: (val: { forEach: (cb: (v: Record<string, unknown>) => void) => void }) => void;
 
     const exec = new DirectExecutor({
-      emit: (ev) => {
-        const inner = unwrapTransport(ev);
-        events.push(inner);
-        if (inner.case === "directPcState" && inner.value.kind === DirectStateKind.CONN && inner.value.value === "failed") {
-          void exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: inner.value.pcId }));
-        }
-      },
+      emit: (ev) => events.push(unwrapTransport(ev)),
       onPushedEvent: () => {},
       factory: sdk.factory,
     });
@@ -216,42 +209,37 @@ describe("DirectExecutor", () => {
     pc.state("connected");
     exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 21n, machineId: "mac", use: 1 }));
 
-    // Transient disconnected must not emit directPcClosed or close the PC.
+    // Transient disconnected must only emit DirectPcState(CONN, "disconnected").
     pc.state("disconnected");
+    expect(events.some((e) => e.case === "directPcState" && e.value.kind === DirectStateKind.CONN && e.value.value === "disconnected")).toBe(true);
     expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
     expect(pc.connectionState).toBe("disconnected");
 
-    // Failed on confirmed PC must wait for in-flight dcReadStats before closing and emitting directPcClosed.
-    let closedBeforeStats = false;
-    const origClose = pc.close.bind(pc);
-    pc.close = () => {
-      if (!events.some((e) => e.case === "directDcStats")) closedBeforeStats = true;
-      origClose();
-    };
-    pc.getStats.mockImplementationOnce(() => new Promise((res) => { resolveStats = res; }));
-
+    // Failed must only emit DirectPcState(CONN, "failed"); Core owns stats sampling and close timing.
     pc.state("failed");
-    expect(closedBeforeStats).toBe(false);
+    expect(events.some((e) => e.case === "directPcState" && e.value.kind === DirectStateKind.CONN && e.value.value === "failed")).toBe(true);
     expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
+    expect(pc.connectionState).toBe("failed");
 
+    // Core-driven dcReadStats then pcClose closes the PC cleanly.
+    let resolveStats!: (val: { forEach: (cb: (v: Record<string, unknown>) => void) => void }) => void;
+    pc.getStats.mockImplementationOnce(() => new Promise((res) => { resolveStats = res; }));
+    const statsTask = exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: 21n }));
     const rows = [
       { id: "lc", type: "local-candidate", candidateType: "host", address: "10.0.0.2" },
       { id: "rc", type: "remote-candidate", candidateType: "srflx", address: "203.0.113.9" },
       { id: "cp", type: "candidate-pair", localCandidateId: "lc", remoteCandidateId: "rc", nominated: true, state: "failed" },
     ];
     resolveStats({ forEach: (cb) => rows.forEach(cb) });
+    await statsTask;
+    expect(events.some((e) => e.case === "directDcStats" && e.value.pcId === 21n && !e.value.failed)).toBe(true);
 
-    await vi.waitFor(() => expect(events.some((e) => e.case === "directPcClosed")).toBe(true));
-    const statsIdx = events.findIndex((e) => e.case === "directDcStats");
-    const closedIdx = events.findIndex((e) => e.case === "directPcClosed");
-    expect(statsIdx).toBeGreaterThan(-1);
-    expect(statsIdx).toBeLessThan(closedIdx);
-    expect(closedBeforeStats).toBe(false);
+    exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 21n, reason: "pc_failed" }));
+    expect(pc.connectionState).toBe("closed");
     exec.close();
   });
 
-  it("closes failed PC after bounded getStats even without Core dcReadStats and abandons hung stats at 300ms timeout (audit #2)", async () => {
-    vi.useFakeTimers();
+  it("reports failed stats for missing PCs, drops late stats after Core pcClose, and closes immediately on connectionState=closed", async () => {
     const sdk = fakeRTC();
     const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
@@ -260,30 +248,11 @@ describe("DirectExecutor", () => {
       factory: sdk.factory,
     });
 
-    // Case 1: unconfirmed PC fails without Core calling dcReadStats -> still reads stats once, emits directDcStats before directPcClosed, and closes PC.
-    exec.pcCreate(create(DirectPcCreateEffectSchema, {
-      pcId: 22n,
-      machineId: "mac",
-      roundId: 1n,
-      use: 1,
-      generation: 1n,
-      stunServers: [],
-    }));
-    const pc1 = sdk.pcs[0]!;
-    pc1.report = [
-      { id: "lc", type: "local-candidate", candidateType: "host", address: "10.0.0.2" },
-      { id: "rc", type: "remote-candidate", candidateType: "srflx", address: "203.0.113.9" },
-      { id: "cp", type: "candidate-pair", localCandidateId: "lc", remoteCandidateId: "rc", nominated: true, state: "failed" },
-    ];
-    pc1.state("failed");
-    await vi.advanceTimersByTimeAsync(10);
-    const stats1Idx = events.findIndex((e) => e.case === "directDcStats" && e.value.pcId === 22n);
-    const closed1Idx = events.findIndex((e) => e.case === "directPcClosed" && e.value.pcId === 22n);
-    expect(stats1Idx).toBeGreaterThan(-1);
-    expect(closed1Idx).toBeGreaterThan(stats1Idx);
-    expect(pc1.connectionState).toBe("closed");
+    // Missing PC reports failed=true immediately so Core can end its failure-close wait.
+    await exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: 99n }));
+    expect(events.some((e) => e.case === "directDcStats" && e.value.pcId === 99n && e.value.failed)).toBe(true);
 
-    // Case 2: confirmed PC fails with hung getStats -> times out at 300ms, closes PC, emits directPcClosed, and drops late stats.
+    // Late stats resolving after Core pcClose must be dropped.
     events.length = 0;
     exec.pcCreate(create(DirectPcCreateEffectSchema, {
       pcId: 23n,
@@ -293,31 +262,19 @@ describe("DirectExecutor", () => {
       generation: 1n,
       stunServers: [],
     }));
-    const pc2 = sdk.pcs[1]!;
-    const dc2 = pc2.channels[0]!;
-    dc2.readyState = "open";
-    dc2.onopen?.();
-    pc2.state("connected");
-    exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 23n, machineId: "mac", use: 1 }));
-
+    const pc2 = sdk.pcs[0]!;
     let resolveHungStats!: (val: { forEach: (cb: (v: Record<string, unknown>) => void) => void }) => void;
     pc2.getStats.mockImplementationOnce(() => new Promise((res) => { resolveHungStats = res; }));
 
-    pc2.state("failed");
-    await vi.advanceTimersByTimeAsync(299);
-    expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
-    expect(pc2.connectionState).toBe("failed");
-
-    await vi.advanceTimersByTimeAsync(1);
-    expect(events.some((e) => e.case === "directPcClosed" && e.value.pcId === 23n)).toBe(true);
+    const pendingStats = exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: 23n }));
+    exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 23n, reason: "pc_failed" }));
     expect(pc2.connectionState).toBe("closed");
 
-    // Late resolution of hung getStats must be abandoned (no directDcStats after directPcClosed).
     resolveHungStats({ forEach: () => {} });
-    await vi.advanceTimersByTimeAsync(10);
+    await pendingStats;
     expect(events.some((e) => e.case === "directDcStats" && e.value.pcId === 23n)).toBe(false);
 
-    // Case 3: connectionState=closed still closes immediately.
+    // connectionState=closed still closes immediately and reports directPcClosed.
     events.length = 0;
     exec.pcCreate(create(DirectPcCreateEffectSchema, {
       pcId: 24n,
@@ -327,7 +284,7 @@ describe("DirectExecutor", () => {
       generation: 1n,
       stunServers: [],
     }));
-    const pc3 = sdk.pcs[2]!;
+    const pc3 = sdk.pcs[1]!;
     pc3.state("closed");
     expect(events.some((e) => e.case === "directPcClosed" && e.value.pcId === 24n)).toBe(true);
     exec.close();

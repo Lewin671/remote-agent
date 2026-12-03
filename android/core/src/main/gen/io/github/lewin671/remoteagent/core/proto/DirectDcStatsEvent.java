@@ -91,6 +91,47 @@ public  final class DirectDcStatsEvent extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
+  public static final int FAILED_FIELD_NUMBER = 3;
+  private boolean failed_;
+  /**
+   * <pre>
+   * Set when getStats failed or the PC was unavailable, so Core can end a
+   * failure-close stats wait immediately without waiting for the 300ms timeout.
+   * </pre>
+   *
+   * <code>bool failed = 3 [json_name = "failed"];</code>
+   * @return The failed.
+   */
+  @java.lang.Override
+  public boolean getFailed() {
+    return failed_;
+  }
+  /**
+   * <pre>
+   * Set when getStats failed or the PC was unavailable, so Core can end a
+   * failure-close stats wait immediately without waiting for the 300ms timeout.
+   * </pre>
+   *
+   * <code>bool failed = 3 [json_name = "failed"];</code>
+   * @param value The failed to set.
+   */
+  private void setFailed(boolean value) {
+    
+    failed_ = value;
+  }
+  /**
+   * <pre>
+   * Set when getStats failed or the PC was unavailable, so Core can end a
+   * failure-close stats wait immediately without waiting for the 300ms timeout.
+   * </pre>
+   *
+   * <code>bool failed = 3 [json_name = "failed"];</code>
+   */
+  private void clearFailed() {
+
+    failed_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DirectDcStatsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -263,6 +304,49 @@ public  final class DirectDcStatsEvent extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Set when getStats failed or the PC was unavailable, so Core can end a
+     * failure-close stats wait immediately without waiting for the 300ms timeout.
+     * </pre>
+     *
+     * <code>bool failed = 3 [json_name = "failed"];</code>
+     * @return The failed.
+     */
+    @java.lang.Override
+    public boolean getFailed() {
+      return instance.getFailed();
+    }
+    /**
+     * <pre>
+     * Set when getStats failed or the PC was unavailable, so Core can end a
+     * failure-close stats wait immediately without waiting for the 300ms timeout.
+     * </pre>
+     *
+     * <code>bool failed = 3 [json_name = "failed"];</code>
+     * @param value The failed to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailed(boolean value) {
+      copyOnWrite();
+      instance.setFailed(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Set when getStats failed or the PC was unavailable, so Core can end a
+     * failure-close stats wait immediately without waiting for the 300ms timeout.
+     * </pre>
+     *
+     * <code>bool failed = 3 [json_name = "failed"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFailed() {
+      copyOnWrite();
+      instance.clearFailed();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirectDcStatsEvent)
   }
   @java.lang.Override
@@ -282,10 +366,11 @@ public  final class DirectDcStatsEvent extends
             "bitField0_",
             "pcId_",
             "report_",
+            "failed_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0001\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0003\u0002\u1009" +
-              "\u0000";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0003\u0002\u1009" +
+              "\u0000\u0003\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

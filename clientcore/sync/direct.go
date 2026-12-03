@@ -230,7 +230,7 @@ func (e *Engine) handleDirectDcStats(ctx *StepContext, ev *corev1.DirectDcStatsE
 		return
 	}
 	var report *transport.StatsReport
-	if ev.Report != nil {
+	if !ev.Failed && ev.Report != nil {
 		report = convertDirectStatsReport(ev.Report)
 	}
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().OnDcStats(e.nowMs, ev.PcId, report))
