@@ -491,6 +491,14 @@ final class TestCoreDriver: @unchecked Sendable {
             enqueueEvent(PBCoreEvent.with { $0.security.securityConfig = initialConfig })
         }
         if startSync {
+            enqueueEvent(PBCoreEvent.with {
+                $0.transport.transportConfig = .with {
+                    $0.supported = false
+                    $0.protocolVersion = UInt32(peerProtocolVersion)
+                    $0.platformAgent = "ios"
+                    $0.terminalLegPipe = true
+                }
+            })
             enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .start })
         }
     }
@@ -667,7 +675,7 @@ final class TestCoreDriver: @unchecked Sendable {
                     }
                 })
             case .directDcSendMessage, .directDcCancelSend,
-                 .terminalDirectSend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
+                 .terminalRelaySend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
                 onTerminalEffect?(eff)
             default:
                 break
@@ -733,7 +741,7 @@ func attachTestCoreDriver(
             switch eff.transport.effect {
             case .directDcSendMessage(let e)?: remote.handleDirectDcSendMessage(e)
             case .directDcCancelSend(let e)?: remote.handleDirectDcCancelSend(e)
-            case .terminalDirectSend(let e)?: remote.handleTerminalDirectSend(e)
+            case .terminalRelaySend(let e)?: remote.handleTerminalRelaySend(e)
             case .terminalOpenSocket(let e)?: remote.handleTerminalOpenSocket(e)
             case .terminalCloseSocket(let e)?: remote.handleTerminalCloseSocket(e)
             case .terminalDeliverOutput(let e)?: remote.handleTerminalDeliverOutput(e)

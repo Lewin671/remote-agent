@@ -389,7 +389,7 @@ import Testing
         #expect(emitted.items.contains { if case .directPcDescription(let d)? = $0.transport.event { return d.pcID == 301 && d.ok }; return false })
     }
 
-    @Test(.timeLimit(.minutes(1))) func sendTerminalFramePreservesStrictFifoOrderUnderRapidCalls() async throws {
+    @Test(.timeLimit(.minutes(1))) func dcSendMessageFireAndForgetPreservesStrictFifoOrderUnderRapidCalls() async throws {
         let net = FakeRtcNet()
         let factory = FakeRtcFactory(net: net)
         let emitted = Recorder<PBCoreEvent>()
@@ -406,7 +406,7 @@ import Testing
         )
         defer { exec.close() }
 
-        // Create paired use=1 PCs: 401 sends via sendTerminalFrame, 402 emits DirectDcMessageReceived.
+        // Create paired use=1 PCs: 401 sends via dcSendMessage(sendID: 0), 402 emits DirectDcMessageReceived.
         exec.pcCreate(.with {
             $0.roundID = 40; $0.machineID = "m1"; $0.pcID = 401; $0.use = 1; $0.generation = 1; $0.stunServers = ["stun:127.0.0.1:3478"]
         })
@@ -448,13 +448,19 @@ import Testing
             let payloadSize = seq.isMultiple(of: 10) ? 20_000 : 32
             let raw = Data("seq-\(seq):".utf8) + Data(repeating: UInt8(truncatingIfNeeded: seq), count: payloadSize)
             expected.append(raw)
-            exec.sendTerminalFrame(pcId: 401, raw: raw)
+            exec.dcSendMessage(.with { $0.pcID = 401; $0.sendID = 0; $0.payload = raw })
         }
 
-        // Release backpressure and verify every frame arrives strictly in FIFO call order.
+        // Release backpressure and verify every frame arrives strictly in FIFO call order
+        // without emitting DirectDcSendResultEvent for fire-and-forget (sendID == 0).
         senderDc.setBufferedAmount(0)
         try await receivedFrames.wait { $0.count == totalFrames }
         #expect(receivedFrames.items == expected)
+        let sendResults = emitted.items.filter {
+            if case .directDcSendResult? = $0.transport.event { return true }
+            return false
+        }
+        #expect(sendResults.isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1))) func reportsFailedStateWithoutClosingAndHandlesMissingOrLateStats() async throws {

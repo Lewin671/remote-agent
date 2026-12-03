@@ -361,15 +361,6 @@ final class DirectExecutor: @unchecked Sendable {
         _ = ch?.sendProbe(eff.raw)
     }
 
-    func sendTerminalFrame(pcId: UInt64, raw: Data) {
-        let ch: DirectChannel? = lock.withLock {
-            guard let entry = pcs[pcId], entry.confirmed, entry.use == 1 else { return nil }
-            return entry.channel
-        }
-        guard let ch else { return }
-        _ = ch.enqueueWrite(raw)
-    }
-
     func dcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {
         let (entry, ch) = lock.withLock { () -> (PcEntry?, DirectChannel?) in
             guard !closed, let e = pcs[eff.pcID] else { return (nil, nil) }

@@ -55,14 +55,8 @@ extension Remote {
         directExecutor.pcSendProbe(eff)
     }
 
-    public nonisolated func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect) {
-        activeTerminals.onSentOut(streamId: eff.streamID)
-        if eff.sendRelay {
-            activeTerminals.sendRelay(streamId: eff.streamID, raw: eff.sealedEnvelope)
-        }
-        if eff.directPcID > 0 {
-            directExecutor.sendTerminalFrame(pcId: eff.directPcID, raw: eff.sealedEnvelope)
-        }
+    public nonisolated func handleTerminalRelaySend(_ eff: PBTerminalRelaySendEffect) {
+        activeTerminals.handleRelaySend(eff)
     }
 
     public nonisolated func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect) {

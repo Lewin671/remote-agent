@@ -334,8 +334,8 @@ extension CoreHost {
             resumeRetryNowWaiters(machineID: eff.machineID, started: eff.started)
             return true
 
-        case .terminalDirectSend(let eff):
-            executor?.handleTerminalDirectSend(eff)
+        case .terminalRelaySend(let eff):
+            executor?.handleTerminalRelaySend(eff)
             return true
 
         case .terminalOpenSocket(let eff):

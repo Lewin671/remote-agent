@@ -6,59 +6,49 @@ import os
 @testable import RACore
 
 @Suite(.timeLimit(.minutes(2))) struct TerminalPipeTests {
-    @Test func terminalBacklogEnforcesInboundAndOutboundBudgetsAndReleasesCredits() {
+    @Test func terminalBacklogHonorsCoreInboundLimitsAndReleasesCredits() {
         let backlog = TerminalBacklog()
+        backlog.configure(maxFrames: 4, maxBytes: 4096, maxFrameBytes: 2048)
 
-        // Inbound: single frame > 1 MiB rejected immediately.
-        #expect(!backlog.reserveInbound(bytes: TerminalPipeLimits.maxInboundFrameBytes + 1))
+        // Single frame > configured maxFrameBytes rejected immediately.
+        #expect(!backlog.reserveInbound(bytes: 2049))
 
-        // Inbound: 128 small frames succeed; 129th fails until consumed credits are released.
-        for _ in 0..<TerminalPipeLimits.maxInboundPendingFrames {
-            #expect(backlog.reserveInbound(bytes: 1024))
+        // 4 small frames succeed; 5th fails until consumed credits are released.
+        for _ in 0..<4 {
+            #expect(backlog.reserveInbound(bytes: 512))
         }
-        #expect(!backlog.reserveInbound(bytes: 1024))
-        backlog.releaseInbound(frames: 2, bytes: 2048)
-        #expect(backlog.reserveInbound(bytes: 1024))
-        #expect(backlog.reserveInbound(bytes: 1024))
-        #expect(!backlog.reserveInbound(bytes: 1024))
-        backlog.releaseInbound(frames: 128, bytes: 128 * 1024)
+        #expect(!backlog.reserveInbound(bytes: 512))
+        backlog.releaseInbound(frames: 2, bytes: 1024)
+        #expect(backlog.reserveInbound(bytes: 512))
+        #expect(backlog.reserveInbound(bytes: 512))
+        #expect(!backlog.reserveInbound(bytes: 512))
+        backlog.releaseInbound(frames: 4, bytes: 2048)
 
-        // Inbound: byte budget cap (2 MiB) enforced across multi-frame bursts.
-        #expect(backlog.reserveInbound(bytes: 1 << 20))
-        #expect(backlog.reserveInbound(bytes: 1 << 20))
+        // Byte budget cap enforced across multi-frame bursts.
+        #expect(backlog.reserveInbound(bytes: 2048))
+        #expect(backlog.reserveInbound(bytes: 2048))
         #expect(!backlog.reserveInbound(bytes: 1))
-        backlog.releaseInbound(frames: 1, bytes: 1 << 20)
-        #expect(backlog.reserveInbound(bytes: 1 << 20))
-
-        // Outbound: single frame > 64 KiB rejected; 64 frames succeed; 65th fails until release.
-        #expect(!backlog.reserveOutbound(bytes: TerminalPipeLimits.maxOutboundFrameBytes + 1))
-        for _ in 0..<TerminalPipeLimits.maxOutboundPendingFrames {
-            #expect(backlog.reserveOutbound(bytes: 64))
-        }
-        #expect(!backlog.reserveOutbound(bytes: 64))
-        backlog.releaseOutboundOne()
-        #expect(backlog.reserveOutbound(bytes: 64))
-        #expect(!backlog.reserveOutbound(bytes: 64))
+        backlog.releaseInbound(frames: 1, bytes: 2048)
+        #expect(backlog.reserveInbound(bytes: 2048))
     }
 
-    @Test func activeTerminalRegistryRoutesPendingOpenDeliverAndState() {
+    @Test func activeTerminalRegistryRoutesPendingOpenDeliverRelayAndCloseByLeg() {
         let registry = ActiveTerminalRegistry()
         let opId = registry.allocateOpId()
         let openedStream = OSAllocatedUnfairLock<String>(initialState: "")
         let delivered = Mailbox<PBTerminalDeliverOutputEffect>()
         let states = Mailbox<PBTerminalStateChangedEffect>()
-        let sentCount = Counter()
-        let closedSockets = Counter()
+        let relaySends = Mailbox<(Data, Data)>()
+        let closedLegs = Mailbox<Data>()
 
         registry.registerPending(opId, ActiveTerminalRegistry.PendingOpen(
             onOpenSocket: { eff in
                 openedStream.withLock { $0 = eff.streamID }
                 registry.unregisterPending(opId)
                 registry.register(eff.streamID, ActiveTerminalRegistry.Entry(
-                    sendRelay: { _ in },
-                    onSentOut: { sentCount.increment() },
+                    onRelaySend: { leg, raw in relaySends.put((leg, raw)) },
                     onOpenSocket: { _ in },
-                    onCloseSocket: { closedSockets.increment() },
+                    onCloseSocket: { leg in closedLegs.put(leg) },
                     onDeliver: { delivered.put($0) },
                     onStateChanged: { states.put($0) }
                 ))
@@ -73,8 +63,15 @@ import os
         })
         #expect(openedStream.withLock { $0 } == "term-1")
 
-        registry.onSentOut(streamId: "term-1")
-        #expect(sentCount.value == 1)
+        let legA = Data([0x01, 0x02])
+        let payload = Data([0xDE, 0xAD])
+        registry.handleRelaySend(.with {
+            $0.streamID = "term-1"
+            $0.legID = legA
+            $0.sealedEnvelope = payload
+        })
+        #expect(relaySends.all.count == 1)
+        #expect(relaySends.all[0].0 == legA && relaySends.all[0].1 == payload)
 
         let deliverEff = PBTerminalDeliverOutputEffect.with {
             $0.streamID = "term-1"
@@ -93,8 +90,9 @@ import os
         registry.handleStateChanged(stateEff)
         #expect(states.all == [stateEff])
 
+        registry.handleCloseSocket(.with { $0.streamID = "term-1"; $0.legID = legA })
         registry.handleCloseSocket(.with { $0.streamID = "term-1" })
-        #expect(closedSockets.value == 1)
+        #expect(closedLegs.all == [legA, Data()])
     }
 
     @Test func sessionImageFetchMapsStatusAndWritesEncryptedCacheEnvelope() async throws {
@@ -187,92 +185,94 @@ import os
         #expect(try await remote.image("s1", imageId: "bad") == .corrupt(why: "bad image bytes"))
     }
 
+    private final class FakeFrameStream: FrameStream, @unchecked Sendable {
+        let route: String
+        let hello: Data
+        let sent = Mailbox<Data>()
+        let canceled = Counter()
+        let closed = Counter()
+        private let inboundStream: AsyncThrowingStream<Data, Error>
+        private let inboundCont: AsyncThrowingStream<Data, Error>.Continuation
+        private let endedLatch = TestLatch()
+        private let openResult: Bool
+
+        init(route: String, hello: Data, openResult: Bool = true) {
+            self.route = route
+            self.hello = hello
+            self.openResult = openResult
+            let (s, c) = AsyncThrowingStream<Data, Error>.makeStream()
+            self.inboundStream = s
+            self.inboundCont = c
+        }
+
+        func pushInbound(_ raw: Data) {
+            inboundCont.yield(raw)
+        }
+
+        func finishInbound() {
+            inboundCont.finish()
+            Task { await endedLatch.open() }
+        }
+
+        func opened() async -> Bool { openResult }
+
+        func receive() async throws -> Data {
+            var iter = inboundStream.makeAsyncIterator()
+            guard let next = try await iter.next() else {
+                throw URLError(.networkConnectionLost)
+            }
+            return next
+        }
+
+        func ended() async -> PathEnd {
+            try? await endedLatch.wait(timeoutMs: 5_000, label: "fake stream ended")
+            return PathEnd()
+        }
+
+        func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void) {
+            sent.put(data)
+            done(nil)
+        }
+
+        func cancel() {
+            canceled.increment()
+            finishInbound()
+        }
+
+        func close() {
+            closed.increment()
+            finishInbound()
+        }
+    }
+
+    private final class FakePath: Path, @unchecked Sendable {
+        private let lock = NSLock()
+        private var created: [FakeFrameStream] = []
+        private let openResult: Bool
+
+        init(openResult: Bool = true) { self.openResult = openResult }
+
+        var streams: [FakeFrameStream] { lock.withLock { created } }
+
+        func openStream(_ route: String, hello: Data) -> any FrameStream {
+            let s = FakeFrameStream(route: route, hello: hello, openResult: openResult)
+            lock.withLock { created.append(s) }
+            return s
+        }
+    }
+
+    private final class RecordingListener: TermListener, @unchecked Sendable {
+        let frames = Mailbox<PBTerminalFrame>()
+        let closes = Mailbox<String>()
+        func onFrame(_ frame: PBTerminalFrame) { frames.put(frame) }
+        func onClose(_ reason: String) { closes.put(reason) }
+    }
+
     /// Full byte-pipe round-trip test using `installCoreHooks` + a fake `FrameStream`:
     /// open -> OpenSocket -> FIFO inbound bytes -> DeliverOutput releases backlog credits ->
-    /// FIFO TerminalInputAction with exact streamID -> CloseSocket & close() -> open failure settling.
+    /// FIFO TerminalInputAction (including >64 frames without shell outPendingFrames trap) ->
+    /// CloseSocket & close() -> open failure settling.
     @Test func terminalPipeRoundTripPreservesOrderReleasesBacklogAndSettlesFailure() async throws {
-        final class FakeFrameStream: FrameStream, @unchecked Sendable {
-            let route: String
-            let hello: Data
-            let sent = Mailbox<Data>()
-            let canceled = Counter()
-            let closed = Counter()
-            private let inboundStream: AsyncThrowingStream<Data, Error>
-            private let inboundCont: AsyncThrowingStream<Data, Error>.Continuation
-            private let endedLatch = TestLatch()
-            private let openResult: Bool
-
-            init(route: String, hello: Data, openResult: Bool = true) {
-                self.route = route
-                self.hello = hello
-                self.openResult = openResult
-                let (s, c) = AsyncThrowingStream<Data, Error>.makeStream()
-                self.inboundStream = s
-                self.inboundCont = c
-            }
-
-            func pushInbound(_ raw: Data) {
-                inboundCont.yield(raw)
-            }
-
-            func finishInbound() {
-                inboundCont.finish()
-                Task { await endedLatch.open() }
-            }
-
-            func opened() async -> Bool { openResult }
-
-            func receive() async throws -> Data {
-                var iter = inboundStream.makeAsyncIterator()
-                guard let next = try await iter.next() else {
-                    throw URLError(.networkConnectionLost)
-                }
-                return next
-            }
-
-            func ended() async -> PathEnd {
-                try? await endedLatch.wait(timeoutMs: 5_000, label: "fake stream ended")
-                return PathEnd()
-            }
-
-            func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void) {
-                sent.put(data)
-                done(nil)
-            }
-
-            func cancel() {
-                canceled.increment()
-                finishInbound()
-            }
-
-            func close() {
-                closed.increment()
-                finishInbound()
-            }
-        }
-
-        final class FakePath: Path, @unchecked Sendable {
-            private let lock = NSLock()
-            private var created: [FakeFrameStream] = []
-            private let openResult: Bool
-
-            init(openResult: Bool = true) { self.openResult = openResult }
-
-            var streams: [FakeFrameStream] { lock.withLock { created } }
-
-            func openStream(_ route: String, hello: Data) -> any FrameStream {
-                let s = FakeFrameStream(route: route, hello: hello, openResult: openResult)
-                lock.withLock { created.append(s) }
-                return s
-            }
-        }
-
-        final class RecordingListener: TermListener, @unchecked Sendable {
-            let frames = Mailbox<PBTerminalFrame>()
-            let closes = Mailbox<String>()
-            func onFrame(_ frame: PBTerminalFrame) { frames.put(frame) }
-            func onClose(_ reason: String) { closes.put(reason) }
-        }
 
         let fakePath = FakePath()
         let remote = try Remote(
@@ -316,6 +316,9 @@ import os
                             $0.legID = legBytes
                             $0.helloBytes = expectedHello
                             $0.isInitial = true
+                            $0.maxInboundFrames = 128
+                            $0.maxInboundBytes = 2 << 20
+                            $0.maxInboundFrameBytes = 1 << 20
                         })
                     case .terminalSocket(let s)?:
                         socketEvents.put(s)
@@ -371,7 +374,7 @@ import os
             collected1.append(try await inboundEvents.take())
         }
         #expect(collected1.map { String(decoding: $0.rawEnvelope, as: UTF8.self) } == (0..<wave1).map { "in-\($0)" })
-        #expect(collected1.allSatisfy { $0.streamID == streamID && !$0.fromDirect })
+        #expect(collected1.allSatisfy { $0.streamID == streamID })
 
         let wave1Bytes = UInt32(collected1.reduce(0) { $0 + $1.rawEnvelope.count })
         remote.handleTerminalDeliverOutput(.with {
@@ -398,8 +401,9 @@ import os
         #expect(collected2.map { String(decoding: $0.rawEnvelope, as: UTF8.self) } == (wave1..<(wave1 + wave2)).map { "in-\($0)" })
         #expect(listener.closes.all.isEmpty)
 
-        // 3. Rapid outbound inputs emit TerminalInputAction with exact streamID in strict FIFO order.
-        let outCount = 30
+        // 3. Rapid outbound inputs (>64 frames, with no shell outPendingFrames limit) emit
+        // TerminalInputAction with exact streamID in strict FIFO order without tripping backlog.
+        let outCount = 80
         for i in 0..<outCount {
             conn.send(.with { $0.input = Data("k-\(i)".utf8) })
         }
@@ -409,6 +413,7 @@ import os
         }
         #expect(gotInputs.allSatisfy { $0.streamID == streamID })
         #expect(gotInputs.map { String(decoding: $0.input, as: UTF8.self) } == (0..<outCount).map { "k-\($0)" })
+        #expect(listener.closes.all.isEmpty)
 
         // 4. CloseSocket cancels underlying socket; conn.close() emits TerminalCloseAction.
         remote.handleTerminalCloseSocket(.with { $0.streamID = streamID })
@@ -460,5 +465,292 @@ import os
             #expect(err.code == "not_found")
             #expect(err.message == "session missing")
         }
+    }
+
+    /// Per-leg socket map: opening leg B does NOT self-close leg A; relay sends route strictly
+    /// by leg_id; closing leg A leaves leg B alive and emits no stale close event; empty leg_id
+    /// closes all sockets.
+    @Test func terminalPipeRoutesSocketsAndRelaySendsByLegID() async throws {
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        defer { remote.close() }
+
+        let socketEvents = Mailbox<PBTerminalSocketEvent>()
+        let streamID = "term-legs"
+        let legA = Data([0x01, 0x0A])
+        let legB = Data([0x02, 0x0B])
+        let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .transport(let tr):
+                    switch tr.event {
+                    case .terminalOpen(let req)?:
+                        openedOp.withLock { $0 = req.opID }
+                        remote?.handleTerminalOpenSocket(.with {
+                            $0.opID = req.opID
+                            $0.streamID = streamID
+                            $0.legID = legA
+                            $0.helloBytes = Data([0x01])
+                            $0.isInitial = true
+                        })
+                    case .terminalSocket(let s)?:
+                        socketEvents.put(s)
+                        if s.opened && s.legID == legA {
+                            remote?.handleTerminalStateChanged(.with {
+                                $0.opID = openedOp.withLock { $0 }
+                                $0.streamID = streamID
+                                $0.openSettled = true
+                                $0.openOk = true
+                            })
+                        }
+                    default:
+                        break
+                    }
+                default:
+                    break
+                }
+            }
+        ))
+
+        let conn = try await remote.openTerminal("s-legs", listener: RecordingListener())
+        let openA = try await socketEvents.take()
+        #expect(openA.opened && openA.legID == legA)
+        let sockA = fakePath.streams[0]
+
+        // Opening leg B must NOT auto-close leg A.
+        remote.handleTerminalOpenSocket(.with {
+            $0.streamID = streamID
+            $0.legID = legB
+            $0.helloBytes = Data([0x02])
+            $0.isInitial = false
+        })
+        let openB = try await socketEvents.take()
+        #expect(openB.opened && openB.legID == legB)
+        #expect(fakePath.streams.count == 2)
+        let sockB = fakePath.streams[1]
+        #expect(sockA.canceled.value == 0 && sockA.closed.value == 0)
+
+        // Relay sends route strictly to the named leg.
+        remote.handleTerminalRelaySend(.with {
+            $0.streamID = streamID
+            $0.legID = legA
+            $0.sealedEnvelope = Data("for-A".utf8)
+        })
+        remote.handleTerminalRelaySend(.with {
+            $0.streamID = streamID
+            $0.legID = legB
+            $0.sealedEnvelope = Data("for-B".utf8)
+        })
+        #expect(try await sockA.sent.take() == Data("for-A".utf8))
+        #expect(try await sockB.sent.take() == Data("for-B".utf8))
+        #expect(sockA.sent.all.isEmpty && sockB.sent.all.isEmpty)
+
+        // Selective close of leg A cancels ONLY leg A; leg B stays open and usable.
+        remote.handleTerminalCloseSocket(.with {
+            $0.streamID = streamID
+            $0.legID = legA
+        })
+        #expect(sockA.canceled.value == 1)
+        #expect(sockB.canceled.value == 0)
+
+        remote.handleTerminalRelaySend(.with {
+            $0.streamID = streamID
+            $0.legID = legA
+            $0.sealedEnvelope = Data("dropped".utf8)
+        })
+        remote.handleTerminalRelaySend(.with {
+            $0.streamID = streamID
+            $0.legID = legB
+            $0.sealedEnvelope = Data("still-B".utf8)
+        })
+        #expect(try await sockB.sent.take() == Data("still-B".utf8))
+        #expect(sockA.sent.all.isEmpty)
+
+        // Empty leg_id closes all remaining sockets.
+        remote.handleTerminalCloseSocket(.with { $0.streamID = streamID })
+        #expect(sockB.canceled.value == 1)
+        conn.close()
+        // Neither selective close nor close-all emitted a stale closed socket event.
+        #expect(socketEvents.all.filter(\.closed).isEmpty)
+    }
+
+    /// Re-opening an already tracked leg_id cancels the old socket before overwriting and
+    /// does not emit a stale closed event for the replaced socket.
+    @Test func terminalPipeClosesExistingSocketBeforeOverwritingDuplicateLegID() async throws {
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        defer { remote.close() }
+
+        let socketEvents = Mailbox<PBTerminalSocketEvent>()
+        let streamID = "term-dup"
+        let dupLeg = Data([0x09, 0x08])
+        let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+        let settled = OSAllocatedUnfairLock(initialState: false)
+
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .transport(let tr):
+                    switch tr.event {
+                    case .terminalOpen(let req)?:
+                        openedOp.withLock { $0 = req.opID }
+                        remote?.handleTerminalOpenSocket(.with {
+                            $0.opID = req.opID
+                            $0.streamID = streamID
+                            $0.legID = dupLeg
+                            $0.helloBytes = Data([0x01])
+                            $0.isInitial = true
+                        })
+                    case .terminalSocket(let s)?:
+                        socketEvents.put(s)
+                        if s.opened && settled.withLock({ v in
+                            guard !v else { return false }
+                            v = true
+                            return true
+                        }) {
+                            remote?.handleTerminalStateChanged(.with {
+                                $0.opID = openedOp.withLock { $0 }
+                                $0.streamID = streamID
+                                $0.openSettled = true
+                                $0.openOk = true
+                            })
+                        }
+                    default:
+                        break
+                    }
+                default:
+                    break
+                }
+            }
+        ))
+
+        let conn = try await remote.openTerminal("s-dup", listener: RecordingListener())
+        _ = try await socketEvents.take()
+        let sock1 = fakePath.streams[0]
+
+        // Re-open the same leg_id -> sock1 is canceled before overwrite, no stale closed event.
+        remote.handleTerminalOpenSocket(.with {
+            $0.streamID = streamID
+            $0.legID = dupLeg
+            $0.helloBytes = Data([0x02])
+            $0.isInitial = false
+        })
+        let reopenEv = try await socketEvents.take()
+        #expect(reopenEv.opened && reopenEv.legID == dupLeg)
+        #expect(fakePath.streams.count == 2)
+        let sock2 = fakePath.streams[1]
+        #expect(sock1.canceled.value == 1)
+        #expect(socketEvents.all.filter(\.closed).isEmpty)
+
+        remote.handleTerminalRelaySend(.with {
+            $0.streamID = streamID
+            $0.legID = dupLeg
+            $0.sealedEnvelope = Data([0x99])
+        })
+        #expect(try await sock2.sent.take() == Data([0x99]))
+        #expect(sock1.sent.all.isEmpty)
+        conn.close()
+    }
+
+    /// Inbound backpressure limits come from TerminalOpenSocketEffect rather than shell constants.
+    @Test func terminalPipeHonorsCoreInboundLimitsFromOpenSocketEffect() async throws {
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        defer { remote.close() }
+
+        let streamID = "term-limits"
+        let leg = Data([0x05])
+        let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .transport(let tr):
+                    switch tr.event {
+                    case .terminalOpen(let req)?:
+                        openedOp.withLock { $0 = req.opID }
+                        remote?.handleTerminalOpenSocket(.with {
+                            $0.opID = req.opID
+                            $0.streamID = streamID
+                            $0.legID = leg
+                            $0.helloBytes = Data([0x01])
+                            $0.isInitial = true
+                            $0.maxInboundFrames = 2
+                            $0.maxInboundBytes = 4096
+                            $0.maxInboundFrameBytes = 1024
+                        })
+                    case .terminalSocket(let s)?:
+                        if s.opened {
+                            remote?.handleTerminalStateChanged(.with {
+                                $0.opID = openedOp.withLock { $0 }
+                                $0.streamID = streamID
+                                $0.openSettled = true
+                                $0.openOk = true
+                            })
+                        }
+                    default:
+                        break
+                    }
+                default:
+                    break
+                }
+            }
+        ))
+
+        let listener = RecordingListener()
+        let conn = try await remote.openTerminal("s-limits", listener: listener)
+        defer { conn.close() }
+        let sock = fakePath.streams[0]
+        sock.pushInbound(Data("1".utf8))
+        sock.pushInbound(Data("2".utf8))
+        sock.pushInbound(Data("3".utf8))
+        let closeReason = try await listener.closes.take()
+        #expect(closeReason == L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay())
     }
 }

@@ -490,6 +490,7 @@ extension CoreHost {
                 $0.account = account.accountId
                 $0.protocolVersion = UInt32(peerProtocolVersion)
                 $0.platformAgent = "ios"
+                $0.terminalLegPipe = true
             }
         }
         let secSeed = demoSecuritySeed()

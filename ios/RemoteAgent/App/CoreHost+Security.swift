@@ -34,7 +34,7 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async
     func handleDirectDcSendMessage(_ eff: PBCoreDirectDcSendMessageEffect)
     func handleDirectDcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect)
-    func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect)
+    func handleTerminalRelaySend(_ eff: PBTerminalRelaySendEffect)
     func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect)
     func handleTerminalCloseSocket(_ eff: PBTerminalCloseSocketEffect)
     func handleTerminalDeliverOutput(_ eff: PBTerminalDeliverOutputEffect)
@@ -66,7 +66,7 @@ extension CoreHostExecutor {
     func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {}
     func handleDirectDcSendMessage(_ eff: PBCoreDirectDcSendMessageEffect) {}
     func handleDirectDcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect) {}
-    func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect) {}
+    func handleTerminalRelaySend(_ eff: PBTerminalRelaySendEffect) {}
     func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect) {}
     func handleTerminalCloseSocket(_ eff: PBTerminalCloseSocketEffect) {}
     func handleTerminalDeliverOutput(_ eff: PBTerminalDeliverOutputEffect) {}

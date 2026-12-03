@@ -29,13 +29,7 @@ public extension TermListener {
     func onRebuildConfirmed() {}
 }
 
-/// Bounded shell-side terminal pipe budgets aligned with Android (Remote.kt).
 enum TerminalPipeLimits {
-    static let maxInboundFrameBytes = 1 << 20        // 1 MiB single frame
-    static let maxInboundPendingFrames = 128         // 128 unacknowledged frames
-    static let maxInboundPendingBytes = 2 << 20      // 2 MiB unacknowledged bytes
-    static let maxOutboundFrameBytes = 64 * 1024     // 64 KiB single outbound frame
-    static let maxOutboundPendingFrames = 64         // 64 unacknowledged outbound frames
     static let socketFailureCodes: Set<String> = ["socket_error", "closed"]
 }
 
@@ -48,10 +42,9 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
     }
 
     struct Entry: Sendable {
-        let sendRelay: @Sendable (Data) -> Void
-        let onSentOut: @Sendable () -> Void
+        let onRelaySend: @Sendable (Data, Data) -> Void
         let onOpenSocket: @Sendable (PBTerminalOpenSocketEffect) -> Void
-        let onCloseSocket: @Sendable () -> Void
+        let onCloseSocket: @Sendable (Data) -> Void
         let onDeliver: @Sendable (PBTerminalDeliverOutputEffect) -> Void
         let onStateChanged: @Sendable (PBTerminalStateChangedEffect) -> Void
     }
@@ -100,7 +93,7 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
 
     func handleCloseSocket(_ eff: PBTerminalCloseSocketEffect) {
         let active = state.withLock { $0.active[eff.streamID] }
-        active?.onCloseSocket()
+        active?.onCloseSocket(eff.legID)
     }
 
     func handleDeliverOutput(_ eff: PBTerminalDeliverOutputEffect) {
@@ -121,14 +114,9 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
         target?(eff)
     }
 
-    func sendRelay(streamId: String, raw: Data) {
-        let active = state.withLock { $0.active[streamId] }
-        active?.sendRelay(raw)
-    }
-
-    func onSentOut(streamId: String) {
-        let active = state.withLock { $0.active[streamId] }
-        active?.onSentOut()
+    func handleRelaySend(_ eff: PBTerminalRelaySendEffect) {
+        let active = state.withLock { $0.active[eff.streamID] }
+        active?.onRelaySend(eff.legID, eff.sealedEnvelope)
     }
 }
 
@@ -160,52 +148,45 @@ public final class TermConn: Sendable {
     }
 }
 
-/// Thread-safe inbound/outbound terminal backlog tracker enforcing bounded memory
-/// before frames cross into Go clientcore.
+/// Thread-safe inbound terminal backlog tracker enforcing Core-configured memory limits
+/// before inbound frames cross into Go clientcore.
 final class TerminalBacklog: Sendable {
-    private struct Counts {
+    private struct State {
         var inFrames = 0
         var inBytes = 0
-        var outFrames = 0
+        var maxFrames = 512
+        var maxBytes = 2 << 20
+        var maxFrameBytes = 1 << 20
     }
 
-    private let counts = OSAllocatedUnfairLock(initialState: Counts())
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func configure(maxFrames: UInt32, maxBytes: UInt32, maxFrameBytes: UInt32) {
+        state.withLock { s in
+            if maxFrames > 0 { s.maxFrames = Int(maxFrames) }
+            if maxBytes > 0 { s.maxBytes = Int(maxBytes) }
+            if maxFrameBytes > 0 { s.maxFrameBytes = Int(maxFrameBytes) }
+        }
+    }
 
     func reserveInbound(bytes: Int) -> Bool {
-        guard bytes <= TerminalPipeLimits.maxInboundFrameBytes else { return false }
-        return counts.withLock { c in
-            if c.inFrames + 1 > TerminalPipeLimits.maxInboundPendingFrames
-                || c.inBytes + bytes > TerminalPipeLimits.maxInboundPendingBytes
+        state.withLock { s in
+            if bytes > s.maxFrameBytes
+                || s.inFrames + 1 > s.maxFrames
+                || s.inBytes + bytes > s.maxBytes
             {
                 return false
             }
-            c.inFrames += 1
-            c.inBytes += bytes
+            s.inFrames += 1
+            s.inBytes += bytes
             return true
         }
     }
 
     func releaseInbound(frames: UInt32, bytes: UInt32) {
-        counts.withLock { c in
-            c.inFrames = max(0, c.inFrames - Int(frames))
-            c.inBytes = max(0, c.inBytes - Int(bytes))
-        }
-    }
-
-    func reserveOutbound(bytes: Int) -> Bool {
-        guard bytes <= TerminalPipeLimits.maxOutboundFrameBytes else { return false }
-        return counts.withLock { c in
-            if c.outFrames + 1 > TerminalPipeLimits.maxOutboundPendingFrames {
-                return false
-            }
-            c.outFrames += 1
-            return true
-        }
-    }
-
-    func releaseOutboundOne() {
-        counts.withLock { c in
-            c.outFrames = max(0, c.outFrames - 1)
+        state.withLock { s in
+            s.inFrames = max(0, s.inFrames - Int(frames))
+            s.inBytes = max(0, s.inBytes - Int(bytes))
         }
     }
 }
@@ -220,7 +201,7 @@ extension Remote {
         let openedSettled = OSAllocatedUnfairLock(initialState: false)
         let closed = OSAllocatedUnfairLock(initialState: false)
         let streamIdBox = OSAllocatedUnfairLock<String>(initialState: "")
-        let socketsState = OSAllocatedUnfairLock<(active: (any FrameStream)?, all: [any FrameStream])>(initialState: (nil, []))
+        let sockets = OSAllocatedUnfairLock<[Data: any FrameStream]>(initialState: [:])
         let backlog = TerminalBacklog()
         let inboundChain = SerialChain()
         let outboundChain = SerialChain()
@@ -235,14 +216,19 @@ extension Remote {
             if first { openedWaiter.resolve(result) }
         }
 
-        let cancelAllSockets: @Sendable () -> Void = {
-            let list = socketsState.withLock { s -> [any FrameStream] in
-                let cur = s.all
-                s.all.removeAll()
-                s.active = nil
-                return cur
+        let closeSocket: @Sendable (Data) -> Void = { legId in
+            let toCancel: [any FrameStream] = sockets.withLock { map in
+                if legId.isEmpty {
+                    let all = Array(map.values)
+                    map.removeAll()
+                    return all
+                }
+                if let existing = map.removeValue(forKey: legId) {
+                    return [existing]
+                }
+                return []
             }
-            for ws in list { ws.cancel() }
+            for ws in toCancel { ws.cancel() }
         }
 
         let stream = deviceLink.openStream(stop: { [weak self] _ in
@@ -257,7 +243,7 @@ extension Remote {
             if !sidStr.isEmpty {
                 terminals.unregister(sidStr)
             }
-            cancelAllSockets()
+            closeSocket(Data())
             settleOpen(.failure(UserError(L10nMessage.errorsIosTerminalClosed())))
             Task { [weak self] in
                 await self?.emitCoreEvent(PBCoreEvent.with {
@@ -289,15 +275,21 @@ extension Remote {
 
         let openSocket: @Sendable (PBTerminalOpenSocketEffect) -> Void = { [weak self] eff in
             guard let self, !closed.withLock({ $0 }) else { return }
+            backlog.configure(
+                maxFrames: eff.maxInboundFrames,
+                maxBytes: eff.maxInboundBytes,
+                maxFrameBytes: eff.maxInboundFrameBytes
+            )
             let sidStr = eff.streamID
             let legBytes = eff.legID
             let nextSock = self.deviceLink.relay.openStream("/v1/term", hello: eff.helloBytes)
-            let added = socketsState.withLock { s -> Bool in
-                guard !closed.withLock({ $0 }) else { return false }
-                s.all.append(nextSock)
-                if eff.isInitial { s.active = nextSock }
-                return true
+            let (added, prev): (Bool, (any FrameStream)?) = sockets.withLock { map in
+                guard !closed.withLock({ $0 }) else { return (false, nil) }
+                let old = map[legBytes]
+                map[legBytes] = nextSock
+                return (true, old)
             }
+            prev?.cancel()
             guard added else {
                 nextSock.cancel()
                 return
@@ -305,24 +297,15 @@ extension Remote {
 
             Task.detached { [weak self] in
                 guard let self else { return }
-                let sleep = self.sleep
-                let timeoutTask = Task {
-                    if (try? await sleep(20_000)) != nil { nextSock.cancel() }
-                }
                 let isOpen = await nextSock.opened()
-                timeoutTask.cancel()
-                guard isOpen, !closed.withLock({ $0 }) else {
+                guard isOpen else {
                     nextSock.cancel()
-                    socketsState.withLock { s in
-                        s.all.removeAll { $0 as AnyObject === nextSock as AnyObject }
-                        if s.active as AnyObject? === nextSock as AnyObject { s.active = nil }
+                    let wasCurrent = sockets.withLock { map -> Bool in
+                        guard map[legBytes] as AnyObject? === nextSock as AnyObject else { return false }
+                        map.removeValue(forKey: legBytes)
+                        return true
                     }
-                    guard !closed.withLock({ $0 }) else { return }
-                    if !openedSettled.withLock({ $0 }) && eff.isInitial {
-                        settleOpen(.failure(UserError(L10nMessage.errorsCannotConnectToTerminal())))
-                        stream.end()
-                        return
-                    }
+                    guard wasCurrent, !closed.withLock({ $0 }) else { return }
                     let end = await nextSock.ended()
                     await self.emitCoreEvent(PBCoreEvent.with {
                         $0.transport.terminalSocket = .with {
@@ -330,22 +313,23 @@ extension Remote {
                             $0.legID = legBytes
                             $0.closed = true
                             $0.policyViolation = end.closeCode == policyViolation
-                            if let err = end.error { $0.error = coreErrorDetail(err) }
+                            if let err = end.error {
+                                $0.error = coreErrorDetail(err)
+                            } else {
+                                $0.transportError = true
+                            }
                         }
                     })
                     return
                 }
 
-                let prev = socketsState.withLock { s -> (any FrameStream)? in
-                    let old = s.active
-                    s.active = nextSock
-                    if let old, old as AnyObject !== nextSock as AnyObject {
-                        s.all.removeAll { $0 as AnyObject === old as AnyObject }
-                        return old
-                    }
-                    return nil
+                let stillCurrent = sockets.withLock { map in
+                    !closed.withLock({ $0 }) && map[legBytes] as AnyObject? === nextSock as AnyObject
                 }
-                prev?.close()
+                guard stillCurrent else {
+                    nextSock.cancel()
+                    return
+                }
 
                 await self.emitCoreEvent(PBCoreEvent.with {
                     $0.transport.terminalSocket = .with {
@@ -357,13 +341,17 @@ extension Remote {
 
                 while let bytes = try? await nextSock.receive() {
                     if closed.withLock({ $0 }) { break }
-                    let isCurrent = socketsState.withLock { $0.active as AnyObject? === nextSock as AnyObject }
+                    let isCurrent = sockets.withLock { $0[legBytes] as AnyObject? === nextSock as AnyObject }
                     guard isCurrent else { break }
                     sendInbound(sidStr, bytes)
                 }
 
-                let isCurrent = socketsState.withLock { $0.active as AnyObject? === nextSock as AnyObject }
-                guard isCurrent, !closed.withLock({ $0 }) else { return }
+                let wasCurrent = sockets.withLock { map -> Bool in
+                    guard map[legBytes] as AnyObject? === nextSock as AnyObject else { return false }
+                    map.removeValue(forKey: legBytes)
+                    return true
+                }
+                guard wasCurrent, !closed.withLock({ $0 }) else { return }
                 let end = await nextSock.ended()
                 await self.emitCoreEvent(PBCoreEvent.with {
                     $0.transport.terminalSocket = .with {
@@ -449,16 +437,13 @@ extension Remote {
                 streamIdBox.withLock { $0 = eff.streamID }
                 terminals.unregisterPending(opId)
                 terminals.register(eff.streamID, ActiveTerminalRegistry.Entry(
-                    sendRelay: { raw in
+                    onRelaySend: { legId, raw in
                         guard !closed.withLock({ $0 }) else { return }
-                        let sock = socketsState.withLock { $0.active }
+                        let sock = sockets.withLock { $0[legId] }
                         sock?.send(raw) { _ in }
                     },
-                    onSentOut: {
-                        backlog.releaseOutboundOne()
-                    },
                     onOpenSocket: openSocket,
-                    onCloseSocket: cancelAllSockets,
+                    onCloseSocket: closeSocket,
                     onDeliver: onDeliver,
                     onStateChanged: onStateChanged
                 ))
@@ -475,21 +460,16 @@ extension Remote {
                     $0.terminalID = terminalId
                 }
             })
-            try await withTimeout(20_000, sleep: sleep) {
-                try await withTaskCancellationHandler {
-                    try await withCheckedThrowingContinuation { cont in
-                        _ = openedWaiter.install(cont)
-                    }
-                } onCancel: {
-                    settleOpen(.failure(CancellationError()))
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { cont in
+                    _ = openedWaiter.install(cont)
                 }
+            } onCancel: {
+                settleOpen(.failure(CancellationError()))
             }
             if closed.withLock({ $0 }) {
                 throw UserError(L10nMessage.errorsIosTerminalClosed())
             }
-        } catch is TimedOut {
-            stream.end()
-            throw UserError(L10nMessage.errorsCannotConnectToTerminal())
         } catch {
             stream.end()
             throw error
@@ -499,11 +479,6 @@ extension Remote {
         return TermConn(
             sendFrame: { [weak self] frame in
                 guard let self, !closed.withLock({ $0 }) else { return }
-                let size = (try? frame.serializedData().count) ?? 0
-                guard backlog.reserveOutbound(bytes: size) else {
-                    finish(L10n.errorsTerminalInputBacklogReconnect())
-                    return
-                }
                 var action = PBTerminalInputAction()
                 action.streamID = sidStr
                 switch frame.kind {
@@ -521,7 +496,6 @@ extension Remote {
                         $0.cursor = h.cursor
                     }
                 default:
-                    backlog.releaseOutboundOne()
                     return
                 }
                 let finalAction = action
