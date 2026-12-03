@@ -242,7 +242,7 @@ RelayPath 的指令由客户端 HTTPS `Forward` 经 server 转给 daemon 主 Web
 
 遵守以下约束：
 
-- **核心持有全部业务规则与状态机**：连接与重连、命令槽位与重试去重、列表过滤排序、草稿与附件编排、安全向导与轮询、直连 PC 失败退场（`disconnected` 等待 ICE 自愈；`failed` 发出在途去重的 `getStats` 采样并起 300 ms 核心定时器，先到者触发 `pc_failed` 关闭）、连接检测 `/healthz` 探测（3 次顺序探测、8 s 超时、中位数与 `>= 500 ms` 判慢）、用量 90 天裁剪/分桶/切机器重置、日历跨度（`AppRootViewModel.shell_requirements` 声明 36 个月与 180 天含明日共 181 个本地午夜）以及结束会话分页默认每页 30 条都只在 `clientcore` 实现一次、测一次；壳内不新增业务状态机或二次转换层（如把核心视图模型再映射成壳自有的领域对象）。
+- **核心持有全部业务规则与状态机**：连接与重连、命令槽位与重试去重、列表过滤排序、草稿与附件编排、安全向导与轮询、中继一元 RPC 超时与结构化错码归一化（壳只回报原始 HTTP 响应或 `RelayTransportErrorKind`，不手填 Connect 数字码）、直连字节管道上的信令帧/`Envelope` 编解码与在途 RPC 路由、直连 PC 失败退场（`disconnected` 等待 ICE 自愈；`failed` 发出在途去重的 `getStats` 采样并起 300 ms 核心定时器，先到者触发 `pc_failed` 关闭）、退出账号时的中继推送注销 RPC 与网页通知偏好回滚、连接检测 `/healthz` 探测（3 次顺序探测、8 s 超时、中位数与 `>= 500 ms` 判慢）、用量 90 天裁剪/分桶/切机器重置、日历跨度（`AppRootViewModel.shell_requirements` 声明 36 个月与 180 天含明日共 181 个本地午夜）以及结束会话分页默认每页 30 条都只在 `clientcore` 实现一次、测一次；壳内不新增业务状态机或二次转换层（如把核心视图模型再映射成壳自有的领域对象）。`DispatchCommandEffect` / `CommandOutcomeEvent` 仅保留给无密钥的 Demo 模式与金样夹具使用。
 - **契约类型边界**：`proto/remoteagent/core/v1/*` 的视图模型、屏幕请求与界面意图事件禁止引用 `remoteagent.v1` 下的任何协议 `message` 或响应内嵌 `enum`（仅白名单内的顶层领域 `enum` 可复用）；执行器 `Effect` 与结果 `Event` 传递线上数据时使用不透明 `bytes`（或已封印密文字节）。该边界由 `clientcore/app/boundary_test.go` 自动化测试守护，历史白名单只减不增。
 - **跨边界预算与热路径隔离**：终端 PTY 字节流与大文件分片走执行器专用管道直达终端渲染器或磁盘，不经过核心视图模型。
 - **单核心生命周期**：App 从启动第一帧（含未建号、配对加入、紧急恢复、设备被移除等状态）起只运行唯一一个 `Core` 实例，不为登录前向导或退出检查另起第二个驱动循环。
@@ -307,8 +307,8 @@ Android 和 iOS 解锁后私钥字节在内存里，可以交给核心直接用�
 2. `sync`：连接状态机与重连、机器和会话目录、分页、事件缓冲与补缺口、偏好、指令生命周期进核心，壳的 Remote 退成传输、密钥、存储和计时器的执行器（与第 1 步一起交付）
 3. session 界面：聊天行、审批、提问、队列、计划，复用 `projection`
 4. schedules、machine status、quota、settings
-5. `security`：S5（信封、成员链、租约、HPKE/加密门入 `clientcore/security` 与 `shared/devicesec`）与 S6（持久安全操作状态机、建号/配对/删除/轮换/交接/恢复流程及统一 v4 本地安全记录管理）已在独立分支完成、拆除 `SecCall` 过渡桥接并完成状态机与三端壳去重瘦身；各端仅保留平台安全存储适配、`Key*`/`CryptoBatch` 密钥执行器与界面，坚持「核心里不自写加密原语」；协议仍保持 `17`、daemon 存储格式不变，客户端遇到旧格式本地安全记录时清掉本地安全记录并提示按正常流程重新配对（不写迁移代码）
-6. 附件上传与共享文件下载的状态机（`clientcore/app/attachments*.go`、`shared_files.go`，规则在 `domain/attachments`、`domain/sharedfiles`）；直连的选路策略（路径可用性、退回与等待、指令两路同发与终端恢复重连的状态机）已按 S4 迁入 `clientcore/transport` 与 `sync`，网页、Android、iOS 三端均已完成接线并拆除过渡桥接，各端仅保留平台原生 WebRTC / WebSocket / Timer / 密钥 / 加密执行器
+5. `security`：信封、成员链、租约、HPKE/加密门、持久安全操作状态机、建号/配对/删除/轮换/交接/恢复流程、统一 v4 本地安全记录管理与退出推送注销均在 `clientcore/security`、`clientcore/app` 与 `shared/devicesec` 中实现；各端仅保留平台安全存储适配、`Key*`/`CryptoBatch` 密钥执行器、本地推送清理与界面，坚持「核心里不自写加密原语」；客户端遇到旧格式本地安全记录时清掉本地安全记录并提示按正常流程重新配对（不写迁移代码）
+6. 附件上传与共享文件下载的状态机（`clientcore/app/attachments*.go`、`shared_files.go`，规则在 `domain/attachments`、`domain/sharedfiles`）；直连选路策略、信令与 DataChannel 字节管道（路径可用性、退回与等待、指令两路同发、在途直连 RPC/推送事件限流与终端恢复重连）均在 `clientcore/transport` 与 `sync` 中实现，三端壳仅保留平台原生 WebRTC / WebSocket / HTTP / Timer / 密钥 / 加密字节执行器
 7. Markdown 和终端 SGR 的解析（渲染留在壳）：终端回看历史与 SGR 已在 `clientcore/domain/termhistory`；Markdown 块级、行内与保守 LaTeX 数学公式解析已迁入 `clientcore/domain/markdown`（会话与定时等视图模型预带解析好的 `MarkdownDocument` 保持行渲染零跨边界调用，独立本地 `.md` 查看器经无状态 `ParseMarkdown` 单次解析，三端壳仅保留纯视图渲染器）
 
 同步必须先于各界面进核心：第 1 步曾让同步留在壳里、由宿主把壳的状态翻成 Event，三端宿主各写了 600 到 1100 行翻译代码，产品代码不减反增。界面迁移只在核心已持有它所需的状态之后进行。
