@@ -1259,4 +1259,10 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       host.dispose();
     }
   });
+
+  it("keeps image codecs out of attachment-executor's static import graph", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/attachment-executor.ts", "utf8");
+    expect(src).not.toMatch(/^\s*import\b[^;]*from\s+["']\.\/(images|imagecodec\/jpeg)["']/m);
+  });
 });

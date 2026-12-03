@@ -21,7 +21,7 @@ import {
   type DraftStorageWriteEffect,
 } from "./gen/remoteagent/core/v1/attachments_pb";
 import { ImageFormat } from "./gen/remoteagent/v1/event_pb";
-import { browserBackend, compressImage, ImageError, prepareOriginal } from "./images";
+import { ImageError } from "./imagecodec/error";
 import { mimeOf } from "./imageview";
 import { PartialTruncatedError, StreamingSha256 } from "./shared-file-sha256";
 import { hasQuotaExceeded } from "./shared-file-store";
@@ -80,25 +80,8 @@ async function sha256Bytes(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> 
   return hasher.digest() as Uint8Array<ArrayBuffer>;
 }
 
-async function defaultPrepareImage(
-  blob: Blob,
-  opts: {
-    original: boolean;
-    maxOriginalBytes: number;
-    maxDimensionPx: number;
-    maxCompressedBytes: number;
-  },
-): Promise<PreparedImageOutput> {
-  if (opts.original) {
-    const p = await prepareOriginal(blob, opts.maxOriginalBytes);
-    return { bytes: p.bytes, format: p.format, width: p.width, height: p.height };
-  }
-  const p = await compressImage(blob, browserBackend, {
-    maxDimensionPx: opts.maxDimensionPx,
-    maxCompressedBytes: opts.maxCompressedBytes,
-  });
-  return { bytes: p.bytes, format: p.format, width: p.width, height: p.height };
-}
+const defaultPrepareImage: ImagePrepareFn = (blob, opts) =>
+  import("./core/attachment-prepare-default").then((m) => m.prepareImageDefault(blob, opts));
 
 async function makeThumbnailBlob(prepared: PreparedImageOutput): Promise<{ blob: Blob; ext: string }> {
   const mime = mimeOf(formatToProto(prepared.format)) || "image/jpeg";
