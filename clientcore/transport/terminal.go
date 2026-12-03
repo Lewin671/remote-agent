@@ -3,6 +3,7 @@ package transport
 import (
 	"bytes"
 	"errors"
+	"slices"
 
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
@@ -875,8 +876,21 @@ func (c *Coordinator) maybeAttachDirectTerminal(now int64, ct *clientTermStream)
 	c.sendAttachDirectPath(now, r, pcID, gen, ct)
 }
 
+func (c *Coordinator) sortedTermStreamIDs() []string {
+	if len(c.termStreams) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(c.termStreams))
+	for id := range c.termStreams {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
+}
+
 func (c *Coordinator) attachDirectTerminalsForMachine(now int64, machineID string) {
-	for _, ct := range c.termStreams {
+	for _, id := range c.sortedTermStreamIDs() {
+		ct := c.termStreams[id]
 		if ct != nil && ct.machineID == machineID {
 			c.maybeAttachDirectTerminal(now, ct)
 		}
@@ -911,7 +925,8 @@ func (c *Coordinator) onTerminalAttachUnsupported(now int64, r *coordRound, stre
 }
 
 func (c *Coordinator) detachDirectTerminalsForPC(now int64, pcID uint64) {
-	for _, ct := range c.termStreams {
+	for _, id := range c.sortedTermStreamIDs() {
+		ct := c.termStreams[id]
 		if ct != nil && ct.directAttached && ct.directPCID == pcID {
 			ct.directAttached = false
 			ct.directPCID = 0
@@ -945,7 +960,8 @@ func (c *Coordinator) sendClientOutputAck(now int64, ct *clientTermStream) {
 func (c *Coordinator) stepClientTerminals(now int64) {
 	c.pruneEarlyOutputs(now)
 	var expiredIDs []string
-	for id, ct := range c.termStreams {
+	for _, id := range c.sortedTermStreamIDs() {
+		ct := c.termStreams[id]
 		if ct == nil {
 			continue
 		}

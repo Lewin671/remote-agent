@@ -339,10 +339,15 @@ func (e *Engine) dropMachine(ctx *StepContext, machineID string) {
 		},
 	}}),
 	)
+	var toRemove []string
 	for sid, s := range e.sessions {
 		if s != nil && s.MachineID == machineID {
-			e.removeSession(ctx, sid, true)
+			toRemove = append(toRemove, sid)
 		}
+	}
+	slices.Sort(toRemove)
+	for _, sid := range toRemove {
+		e.removeSession(ctx, sid, true)
 	}
 }
 

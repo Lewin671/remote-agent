@@ -1,6 +1,8 @@
 package sync
 
 import (
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -23,20 +25,31 @@ func (e *Engine) canPollLive(sid string) bool {
 }
 
 func (e *Engine) updateLivePollers(ctx *StepContext) {
-	// Cancel pollers that are no longer eligible.
+	watched := make([]string, 0, len(e.watchedSessions))
 	for sid := range e.watchedSessions {
+		watched = append(watched, sid)
+	}
+	slices.Sort(watched)
+
+	// Cancel pollers that are no longer eligible.
+	for _, sid := range watched {
 		if !e.canPollLive(sid) {
 			e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, sid)
 		}
 	}
+	var staleTimers []string
 	for tk := range e.timers {
 		if tk.kind == corev1.TimerKind_TIMER_KIND_LIVE_POLL && !e.canPollLive(tk.key) {
-			e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, tk.key)
+			staleTimers = append(staleTimers, tk.key)
 		}
+	}
+	slices.Sort(staleTimers)
+	for _, key := range staleTimers {
+		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, key)
 	}
 
 	// Start immediate poll for newly eligible watched sessions without active poller or request.
-	for sid := range e.watchedSessions {
+	for _, sid := range watched {
 		if !e.canPollLive(sid) {
 			continue
 		}

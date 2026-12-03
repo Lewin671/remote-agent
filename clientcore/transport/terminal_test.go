@@ -1146,3 +1146,54 @@ func TestCoordinatorTerminalInputBackpressureAndUnrecoverableClose(t *testing.T)
 		t.Fatalf("expected unrecoverable oversized frame to close with input_cache_full, got %+v", overEffs)
 	}
 }
+
+func TestCoordinatorTermStreamsDeterministicOrder(t *testing.T) {
+	for iter := 0; iter < 20; iter++ {
+		coord := NewCoordinator(CoordConfig{Supported: true, ProtocolVersion: 18})
+		now := int64(1_000_000)
+		ids := []string{"term-d", "term-b", "term-a", "term-c", "term-e"}
+		for _, id := range ids {
+			_ = coord.TerminalDirectOpen(now, id, "m1", "s1", []byte("leg-"+id))
+			ct := coord.termStreams[id]
+			ct.relayOpen = false
+			ct.directAttached = true
+			ct.directPCID = 77
+			ct.phase3Used = true
+		}
+		coord.detachDirectTerminalsForPC(now+10, 77)
+		effs := coord.take()
+		var got []string
+		for _, e := range effs {
+			if st, ok := e.(CoordTerminalState); ok && st.State == TermStateReconnecting {
+				got = append(got, st.StreamID)
+			}
+		}
+		want := []string{"term-a", "term-b", "term-c", "term-d", "term-e"}
+		if len(got) != len(want) {
+			t.Fatalf("iter %d: got %v want %v", iter, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("iter %d: non-deterministic detachDirectTerminalsForPC order: got %v want %v", iter, got, want)
+			}
+		}
+
+		// Also verify stepClientTerminals emits reconnect_timeout closes in sorted order.
+		coord.stepClientTerminals(now + 10 + termDisconnectTimeoutMs)
+		stepEffs := coord.take()
+		var closed []string
+		for _, e := range stepEffs {
+			if st, ok := e.(CoordTerminalState); ok && st.State == TermStateClosed && st.Reason == "reconnect_timeout" {
+				closed = append(closed, st.StreamID)
+			}
+		}
+		if len(closed) != len(want) {
+			t.Fatalf("iter %d: step got %v want %v", iter, closed, want)
+		}
+		for i := range want {
+			if closed[i] != want[i] {
+				t.Fatalf("iter %d: non-deterministic stepClientTerminals order: got %v want %v", iter, closed, want)
+			}
+		}
+	}
+}

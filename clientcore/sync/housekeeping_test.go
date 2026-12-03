@@ -173,3 +173,89 @@ func TestPruneUntrustedCachesEmptyTrustedMapPrunesAll(t *testing.T) {
 		t.Fatalf("expected all machines pruned when TrustedMachines is empty, got %v", schedDel)
 	}
 }
+
+func TestDeterministicMapOrder_DropMachineLivePollersTrimHistory(t *testing.T) {
+	t.Run("dropMachine_emits_session_deletes_sorted", func(t *testing.T) {
+		for iter := 0; iter < 20; iter++ {
+			eng := NewEngine()
+			eng.machines["m1"] = &MachineEntry{Machine: lists.Machine{ID: "m1", Online: true}}
+			for _, sid := range []string{"s-d", "s-b", "s-a", "s-c", "s-e"} {
+				eng.sessions[sid] = &SessionEntry{Session: lists.Session{ID: sid, MachineID: "m1"}}
+			}
+			ctx := &StepContext{}
+			eng.dropMachine(ctx, "m1")
+			var removed []string
+			for _, eff := range ctx.Raw {
+				if cd := eff.GetStorage().GetCacheDelete(); cd != nil {
+					if sid := cd.GetRemoveSessionId(); sid != "" {
+						removed = append(removed, sid)
+					}
+				}
+			}
+			want := []string{"s-a", "s-b", "s-c", "s-d", "s-e"}
+			if len(removed) != len(want) {
+				t.Fatalf("iter %d: got %v, want %v", iter, removed, want)
+			}
+			for i := range want {
+				if removed[i] != want[i] {
+					t.Fatalf("iter %d: non-deterministic dropMachine order: got %v, want %v", iter, removed, want)
+				}
+			}
+		}
+	})
+
+	t.Run("updateLivePollers_cancels_timers_sorted", func(t *testing.T) {
+		for iter := 0; iter < 20; iter++ {
+			eng := NewEngine()
+			idBySid := map[string]uint64{"s-a": 1, "s-b": 2, "s-c": 3, "s-d": 4, "s-e": 5}
+			for _, sid := range []string{"s-d", "s-b", "s-a", "s-c", "s-e"} {
+				eng.watchedSessions[sid] = true
+				eng.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_LIVE_POLL, key: sid}] = timerEntry{id: idBySid[sid]}
+			}
+			ctx := &StepContext{}
+			eng.updateLivePollers(ctx)
+			var canceled []uint64
+			for _, eff := range ctx.Raw {
+				if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil {
+					canceled = append(canceled, ct.TimerId)
+				}
+			}
+			want := []uint64{1, 2, 3, 4, 5}
+			if len(canceled) != len(want) {
+				t.Fatalf("iter %d: got %v, want %v", iter, canceled, want)
+			}
+			for i := range want {
+				if canceled[i] != want[i] {
+					t.Fatalf("iter %d: non-deterministic updateLivePollers cancel order: got %v, want %v", iter, canceled, want)
+				}
+			}
+		}
+	})
+
+	t.Run("trimHistory_breaks_equal_timestamp_ties_by_sid", func(t *testing.T) {
+		for iter := 0; iter < 20; iter++ {
+			eng := NewEngine()
+			eng.monoMs = 1_000
+			// Add HistoryIdleCount + 3 idle sessions with identical usedAtMs -> lowest 3 lexicographical sids must be evicted.
+			sids := make([]string, 0, HistoryIdleCount+3)
+			for i := 0; i < HistoryIdleCount+3; i++ {
+				sid := "s-" + string(rune('a'+i))
+				sids = append(sids, sid)
+				eng.sessions[sid] = &SessionEntry{Session: lists.Session{ID: sid, MachineID: "m1"}}
+				eng.buffers[sid] = &EventBuffer{usedAtMs: 900, approxBytes: 100}
+			}
+			ctx := &StepContext{}
+			eng.trimHistory(ctx)
+			for i := 0; i < 3; i++ {
+				if _, ok := eng.buffers[sids[i]]; ok {
+					t.Fatalf("iter %d: expected %s evicted deterministically on tie", iter, sids[i])
+				}
+			}
+			for i := 3; i < len(sids); i++ {
+				if _, ok := eng.buffers[sids[i]]; !ok {
+					t.Fatalf("iter %d: expected %s retained deterministically on tie", iter, sids[i])
+				}
+			}
+		}
+	})
+}

@@ -1825,7 +1825,7 @@ func (e *Engine) trimHistory(ctx *StepContext) {
 		totalBytes += b.approxBytes
 	}
 	slices.SortFunc(idle, func(a, b idleEntry) int {
-		return cmp.Compare(a.buf.usedAtMs, b.buf.usedAtMs)
+		return cmp.Or(cmp.Compare(a.buf.usedAtMs, b.buf.usedAtMs), cmp.Compare(a.sid, b.sid))
 	})
 	count := len(idle)
 	for _, it := range idle {
