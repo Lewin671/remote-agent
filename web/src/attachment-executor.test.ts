@@ -938,4 +938,325 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     expect(await storeC.acquireStorageLock()).toBe(true);
     storeC.releaseStorageLock();
   });
+
+  it("new-session submit only clears images carried by the request and preserves images added while createSession is in flight", async () => {
+    const { toBinary } = await import("@bufbuild/protobuf");
+    const { CoreHost, newSessionDraftScope } = await import("./core/host");
+    const { CommandOutcomeEventSchema, EventSchema, OutcomeSource, SyncLifecycleActionSchema, SyncLifecycleKind } = await import("./gen/remoteagent/core/v1/app_pb");
+    const { RelayRpcResultEventSchema } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
+    const { DemoMachineSchema, DemoSecuritySchema, SeedDemoWorldEventSchema } = await import("./gen/remoteagent/core/v1/security_pb");
+    const { Agent, ImageFormat } = await import("./gen/remoteagent/v1/event_pb");
+    const { MachineCapabilitiesSchema } = await import("./gen/remoteagent/v1/capabilities_pb");
+    const { BlobKind, BlobWriteState, BlobWriteStatusSchema } = await import("./gen/remoteagent/v1/local_pb");
+    const { CommandSchema, CommandResultSchema, MachineMetaSchema } = await import("./gen/remoteagent/v1/remote_pb");
+    const { PEER_PROTOCOL_VERSION } = await import("./protocol");
+    const { fromBinary } = await import("@bufbuild/protobuf");
+
+    const projectKey = "/work/demo-project";
+    const store = new MemoryAttachmentStore();
+    const createRequests: Array<{ imageIds: string[]; prompt: string; resolve: (sessionId: string) => void }> = [];
+    const transfers = new Map<string, { totalBytes: bigint; persistedBytes: bigint; kind: number }>();
+    let uploadSeq = 0;
+
+    const okOutcome = (
+      eff: { requestId: string; attemptId: string },
+      result: Parameters<typeof create<typeof CommandResultSchema>>[1],
+    ) =>
+      create(CommandOutcomeEventSchema, {
+        requestId: eff.requestId,
+        attemptId: eff.attemptId,
+        source: OutcomeSource.DAEMON,
+        attemptBound: true,
+        signed: true,
+        hashesMatch: true,
+        outerMatchesInner: true,
+        outerOutcome: "executed",
+        outerReason: "executed",
+        rawResult: toBinary(
+          CommandResultSchema,
+          create(CommandResultSchema, { outcome: "executed", reason: "executed", resultAvailable: true, ...result }),
+        ),
+      });
+
+    const host = new CoreHost(undefined, {
+      attachmentStore: store,
+      prepareImage: async (blob) => ({
+        bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, blob.size & 0xff, 1, 2, 3]),
+        format: "png",
+        width: 16,
+        height: 12,
+      }),
+      executor: {
+        openStreamLeg(legId, _token, callbacks) {
+          callbacks.onReady(legId, BigInt(Date.now()));
+        },
+        closeStreamLeg() {},
+        async readBootstrapCache() { return undefined as never; },
+        async readEventsCache() { return undefined as never; },
+        async writeCache() {},
+        async deleteCache() {},
+        relayRpc(eff) {
+          queueMicrotask(() => {
+            host.dispatch(
+              create(EventSchema, {
+                domain: {
+                  case: "transport",
+                  value: {
+                    event: {
+                      case: "relayRpcResult",
+                      value: create(RelayRpcResultEventSchema, { opId: eff.opId }),
+                    },
+                  },
+                },
+              }),
+            );
+          });
+        },
+        async executeCommandAttempt(eff) {
+          const cmd = fromBinary(CommandSchema, eff.commandBytes);
+          switch (cmd.kind.case) {
+            case "getSettings":
+              return okOutcome(eff, {
+                kind: {
+                  case: "getSettings",
+                  value: {
+                    settings: {},
+                  },
+                },
+              });
+            case "listModels":
+              return okOutcome(eff, {
+                kind: {
+                  case: "listModels",
+                  value: {
+                    models: [],
+                    defaultModel: "gpt-5",
+                  },
+                },
+              });
+            case "beginBlobWrite": {
+              const id = cmd.kind.value.transferId || `tr-${++uploadSeq}`;
+              const kind = cmd.kind.value.target?.target.case === "attachmentFile" ? BlobKind.ATTACHMENT_FILE : BlobKind.ATTACHMENT_IMAGE;
+              transfers.set(id, { totalBytes: cmd.kind.value.totalBytes, persistedBytes: 0n, kind });
+              return okOutcome(eff, {
+                kind: {
+                  case: "beginBlobWrite",
+                  value: {
+                    status: create(BlobWriteStatusSchema, {
+                      transferId: id,
+                      kind,
+                      state: BlobWriteState.RECEIVING,
+                      persistedBytes: 0n,
+                      totalBytes: cmd.kind.value.totalBytes,
+                      expiresMs: BigInt(Date.now() + 3_600_000),
+                      blobChunkBytes: 768 * 1024,
+                    }),
+                  },
+                },
+              });
+            }
+            case "writeBlobChunk": {
+              const tr = transfers.get(cmd.kind.value.transferId);
+              const persisted = tr ? (cmd.kind.value.offset + BigInt(cmd.kind.value.data.byteLength) > tr.totalBytes ? tr.totalBytes : cmd.kind.value.offset + BigInt(cmd.kind.value.data.byteLength)) : 0n;
+              if (tr) tr.persistedBytes = persisted;
+              return okOutcome(eff, {
+                kind: {
+                  case: "writeBlobChunk",
+                  value: {
+                    status: create(BlobWriteStatusSchema, {
+                      transferId: cmd.kind.value.transferId,
+                      kind: tr?.kind ?? BlobKind.ATTACHMENT_IMAGE,
+                      state: BlobWriteState.RECEIVING,
+                      persistedBytes: persisted,
+                      totalBytes: tr?.totalBytes ?? persisted,
+                      expiresMs: BigInt(Date.now() + 3_600_000),
+                      blobChunkBytes: 768 * 1024,
+                    }),
+                  },
+                },
+              });
+            }
+            case "commitBlobWrite": {
+              const tr = transfers.get(cmd.kind.value.transferId);
+              return okOutcome(eff, {
+                kind: {
+                  case: "commitBlobWrite",
+                  value: {
+                    status: create(BlobWriteStatusSchema, {
+                      transferId: cmd.kind.value.transferId,
+                      kind: tr?.kind ?? BlobKind.ATTACHMENT_IMAGE,
+                      state: BlobWriteState.COMPLETE,
+                      persistedBytes: tr?.totalBytes ?? 0n,
+                      totalBytes: tr?.totalBytes ?? 0n,
+                      expiresMs: BigInt(Date.now() + 86_400_000),
+                      blobChunkBytes: 768 * 1024,
+                      committed: { case: "imageId", value: `img-${cmd.kind.value.transferId}` },
+                      width: 16,
+                      height: 12,
+                    }),
+                  },
+                },
+              });
+            }
+            case "createSession": {
+              const req = cmd.kind.value;
+              const sessionId = await new Promise<string>((resolve) => {
+                createRequests.push({
+                  imageIds: [...req.imageIds],
+                  prompt: req.prompt,
+                  resolve,
+                });
+              });
+              return okOutcome(eff, {
+                kind: {
+                  case: "createSession",
+                  value: { session: { id: sessionId, cwd: projectKey, agent: Agent.CODEX } },
+                },
+              });
+            }
+            default:
+              return okOutcome(eff, {});
+          }
+        },
+      },
+    });
+
+    try {
+      host.dispatch(
+        create(EventSchema, {
+          domain: {
+            case: "security",
+            value: {
+              event: {
+                case: "seedDemoWorld",
+                value: create(SeedDemoWorldEventSchema, {
+                  clearDirectReports: true,
+                  security: create(DemoSecuritySchema, {
+                    isMember: true,
+                    selfDeviceId: "dev-1",
+                    authorityDeviceId: "dev-1",
+                    leaseEndMs: BigInt(Date.now() + 86_400_000),
+                    trustedMachineIds: ["mac"],
+                    trustedClientIds: ["dev-1"],
+                  }),
+                  machines: [
+                    create(DemoMachineSchema, {
+                      machineId: "mac",
+                      online: true,
+                      rawMeta: toBinary(
+                        MachineMetaSchema,
+                        create(MachineMetaSchema, {
+                          hostname: "MacBook",
+                          protocolVersion: PEER_PROTOCOL_VERSION,
+                          projects: [{ path: projectKey }],
+                          capabilities: create(MachineCapabilitiesSchema, {
+                            imageUpload: true,
+                            maxImagesPerMessage: 4,
+                            maxUploadBytes: 10n * 1024n * 1024n,
+                            uploadFormats: [ImageFormat.PNG, ImageFormat.JPEG],
+                            blobChunkBytes: 768 * 1024,
+                          }),
+                        }),
+                      ),
+                    }),
+                  ],
+                }),
+              },
+            },
+          },
+        }),
+      );
+
+      host.dispatch(
+        create(EventSchema, {
+          domain: {
+            case: "lifecycle",
+            value: {
+              event: {
+                case: "syncLifecycle",
+                value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.START }),
+              },
+            },
+          },
+        }),
+      );
+
+      const scope = newSessionDraftScope(projectKey);
+      host.newSessionOpen(projectKey);
+      host.draftOpen(scope, "mac");
+      await host.attachments.whenIdle();
+
+      await vi.waitFor(() => {
+        expect(host.viewNewSession(projectKey).settled).toBe(true);
+      });
+
+      // 1. Add first image to the new-session draft and wait for upload to complete.
+      const firstFile = new File(["first-image-bytes"], "first.png", { type: "image/png" });
+      host.stageAndAddDraftItems(
+        scope,
+        [{ file: firstFile, name: firstFile.name, mimeType: firstFile.type, sizeBytes: firstFile.size }],
+        false,
+      );
+      await vi.waitFor(() => {
+        const d = host.viewAttachmentDraft(scope).draft;
+        expect(d?.ready).toBe(true);
+        expect(d?.items).toHaveLength(1);
+      });
+      const firstItem = host.viewAttachmentDraft(scope).draft!.items[0];
+      expect(firstItem.displayName).toBe("first.png");
+      const firstThumbRef = firstItem.thumbRef;
+      expect(await store.getLocalBlob(firstThumbRef)).toBeDefined();
+
+      // 2. Submit new session; createSession stays in flight.
+      host.newSessionSubmit(projectKey);
+      await vi.waitFor(() => expect(createRequests).toHaveLength(1));
+      expect(createRequests[0].imageIds).toHaveLength(1);
+      const firstRemoteId = createRequests[0].imageIds[0];
+
+      // 3. While the first createSession request is still in flight, add a second image for the next draft.
+      const secondFile = new File(["second-image-bytes-longer"], "second.png", { type: "image/png" });
+      host.stageAndAddDraftItems(
+        scope,
+        [{ file: secondFile, name: secondFile.name, mimeType: secondFile.type, sizeBytes: secondFile.size }],
+        false,
+      );
+      host.draftSetText(scope, "next draft prompt");
+      await vi.waitFor(() => {
+        const d = host.viewAttachmentDraft(scope).draft;
+        expect(d?.ready).toBe(true);
+        expect(d?.items).toHaveLength(2);
+      });
+      const secondItem = host.viewAttachmentDraft(scope).draft!.items.find((it) => it.displayName === "second.png")!;
+      expect(secondItem).toBeDefined();
+      const secondThumbRef = secondItem.thumbRef;
+
+      // 4. First createSession succeeds: only the carried image is removed; the newly added image and text stay.
+      createRequests[0].resolve("sess-first");
+      await vi.waitFor(() => {
+        const d = host.viewAttachmentDraft(scope).draft;
+        expect(d?.items).toHaveLength(1);
+        expect(d?.items[0].displayName).toBe("second.png");
+      });
+      await host.attachments.whenIdle();
+
+      const remainingDraft = host.viewAttachmentDraft(scope).draft!;
+      expect(remainingDraft.text).toBe("next draft prompt");
+      expect(await store.getLocalBlob(firstThumbRef)).toBeUndefined();
+      expect(await store.getLocalBlob(secondThumbRef)).toBeDefined();
+
+      // 5. Submitting again carries only the second image.
+      host.newSessionSubmit(projectKey);
+      await vi.waitFor(() => expect(createRequests).toHaveLength(2));
+      expect(createRequests[1].prompt).toBe("next draft prompt");
+      expect(createRequests[1].imageIds).toHaveLength(1);
+      expect(createRequests[1].imageIds[0]).not.toBe(firstRemoteId);
+      createRequests[1].resolve("sess-second");
+      await vi.waitFor(() => {
+        expect(host.viewAttachmentDraft(scope).draft?.items).toHaveLength(0);
+      });
+    } finally {
+      for (const req of createRequests) req.resolve("cleanup");
+      host.dispose();
+    }
+  });
 });
