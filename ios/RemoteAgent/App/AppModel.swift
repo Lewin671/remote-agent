@@ -311,14 +311,12 @@ final class AppModel {
         let host = ensureCoreHost()
         if !clientInitDispatched {
             clientInitDispatched = true
-            let descProvider = parts.deviceDescription
-            let desc = descProvider()
+            let desc = parts.deviceDescription()
             let fg = foreground
             let netAvail = path.available
             let netSig = hasObservedPath ? path.signature : ""
             let defServer = lastServer
             host.enqueueLifecycle { host in
-                await host.setDeviceDescription(descProvider)
                 await host.clientInit(
                     platform: "ios",
                     deviceDescription: desc,

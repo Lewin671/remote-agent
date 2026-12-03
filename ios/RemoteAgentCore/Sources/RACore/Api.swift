@@ -197,6 +197,10 @@ public struct CommandError: Error, LocalizedError, Equatable, Sendable, CustomSt
         self.outcomeDetail = outcomeDetail
     }
 
+    /// Reconciliation retains the original request for unknown results, missing
+    /// bodies and identity conflicts. The explicit outcome remains authoritative.
+    public var needsResultRefresh: Bool { conflictKind == "identity" || (outcome == .executed && !resultAvailable) }
+    public var unknown: Bool { outcome == .unknown || needsResultRefresh }
     public static func == (lhs: CommandError, rhs: CommandError) -> Bool { lhs.localized == rhs.localized && lhs.code == rhs.code && lhs.fromDaemon == rhs.fromDaemon && lhs.readOnly == rhs.readOnly && lhs.outcomeDetail == rhs.outcomeDetail && lhs.outcome == rhs.outcome && lhs.conflictKind == rhs.conflictKind && lhs.resultAvailable == rhs.resultAvailable }
     public var errorDescription: String? { message }
     public var description: String { message }
