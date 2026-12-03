@@ -424,7 +424,7 @@ func (e *Engine) handleDirectDcMessageReceived(ctx *StepContext, ev *corev1.Dire
 		if ts == nil || ts.closed || ts.machineID != machineID {
 			return
 		}
-		e.handleTerminalInboundEnvelope(ctx, ts, &env, rawLen, true, ev.PcId, false)
+		e.handleTerminalInboundEnvelope(ctx, ts, &env, rawLen, true, ev.PcId)
 		return
 	}
 

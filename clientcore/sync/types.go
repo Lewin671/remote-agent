@@ -561,7 +561,6 @@ type Engine struct {
 
 	transportCoord           *transport.Coordinator
 	platformAgent            string
-	terminalLegPipe          bool
 	nextDirectSendSeq        uint64
 	directPendingRpc         map[directRpcKey]*pendingDirectRpc
 	directPendingBySendID    map[uint64]*pendingDirectRpc
@@ -913,8 +912,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 			e.handleTransportConfig(ctx, k.TransportConfig)
 		case *corev1.TransportEvent_DirectPreferencesLoaded:
 			e.handleDirectPreferencesLoaded(ctx, k.DirectPreferencesLoaded)
-		case *corev1.TransportEvent_DirectSignalReceived:
-			e.handleDirectSignalReceived(ctx, k.DirectSignalReceived)
 		case *corev1.TransportEvent_DirectSignalDelivery:
 			e.handleDirectSignalDelivery(ctx, k.DirectSignalDelivery)
 		case *corev1.TransportEvent_DirectPcCreated:

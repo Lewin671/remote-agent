@@ -558,7 +558,7 @@ func TestTerminalFinishSealPlumbsDeadlineMsDirectly(t *testing.T) {
 	res := e.EndStep(prev, ctx)
 	sawSend := false
 	for _, eff := range res.Effects {
-		if tsEff := eff.GetTransport().GetTerminalDirectSend(); tsEff != nil && tsEff.StreamId == streamID {
+		if tsEff := eff.GetTransport().GetTerminalRelaySend(); tsEff != nil && tsEff.StreamId == streamID {
 			sawSend = true
 		}
 	}

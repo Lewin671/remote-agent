@@ -368,7 +368,7 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 				MonoMs: 2200 + int64(i)*10,
 				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{TerminalInput: tc.act}}},
 			})
-			var sent *corev1.TerminalDirectSendEffect
+			var sent *corev1.TerminalRelaySendEffect
 			queue := b.Effects
 			for len(queue) > 0 {
 				eff := queue[0]
@@ -381,12 +381,12 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 						Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: sig}}}},
 					})
 					queue = append(queue, next.Effects...)
-				} else if ds := eff.GetTransport().GetTerminalDirectSend(); ds != nil {
-					sent = ds
+				} else if rs := eff.GetTransport().GetTerminalRelaySend(); rs != nil {
+					sent = rs
 				}
 			}
-			if sent == nil || !sent.SendRelay || len(sent.SealedEnvelope) == 0 {
-				t.Fatalf("expected TerminalDirectSendEffect, got %+v", sent)
+			if sent == nil || len(sent.LegId) == 0 || len(sent.SealedEnvelope) == 0 {
+				t.Fatalf("expected TerminalRelaySendEffect, got %+v", sent)
 			}
 			hdr, plain := openDaemonEnvelopeWithSeed(t, sent.SealedEnvelope, sec, seed, phone.edP)
 			if hdr.Purpose != tc.wantPurpose || hdr.Seq != tc.wantSeq || hdr.Session != "s-term" || hdr.Request != streamID || hdr.Machine != trusted.id {
@@ -501,29 +501,9 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	wrongSeed := bytes.Repeat([]byte{0x88}, 32)
 	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-neg-t", seed, nil, nowMs+50)
 
-	// Case 1: Tampered direct frame is silently dropped without closing stream; tampered relay frame closes stream!
+	// Case 1: Wrong Purpose (Event instead of TerminalOutput) on relay -> closes stream!
 	streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-neg-t", "", nowMs+100)
 	outBytes, _ := proto.Marshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Output{Output: []byte("ok")}})
-	tamperedEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.TerminalOutput, trusted.id, "s-neg-t", streamID, 1)
-	tamperedEnv.Ciphertext[0] ^= 0xff
-	tamperedRaw, _ := proto.Marshal(tamperedEnv)
-
-	bDirectBad := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 120, MonoMs: 1300,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
-			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: tamperedRaw, FromDirect: true, PcId: 1},
-		}}},
-	})
-	for _, eff := range bDirectBad.Effects {
-		if d := eff.GetTransport().GetTerminalDeliverOutput(); d != nil && len(d.Frames) > 0 {
-			t.Fatalf("tampered direct frame must not deliver output frames, got %+v", d)
-		}
-		if eff.GetTransport().GetTerminalStateChanged() != nil {
-			t.Fatalf("tampered direct frame must not close stream, got %+v", eff)
-		}
-	}
-
-	// Wrong Purpose (Event instead of TerminalOutput) on relay -> closes stream!
 	wrongPurposeEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, outBytes, devicesec.Event, trusted.id, "s-neg-t", "", 1)
 	wrongPurposeRaw, _ := proto.Marshal(wrongPurposeEnv)
 	bWrongP := c.Dispatch(&corev1.Event{
@@ -588,7 +568,7 @@ func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 		}
 	}
 	if closedState == nil || closedState.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
-		closedState.ReasonCode != "conflict" || closedState.GetReasonText().GetKey() != text.KeyErrorsTerminalFramesAreOutOfOrder {
+		closedState.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_CONFLICT || closedState.GetReasonText().GetKey() != text.KeyErrorsTerminalFramesAreOutOfOrder {
 		t.Fatalf("expected conflict CLOSED with KeyErrorsTerminalFramesAreOutOfOrder, got %+v", closedState)
 	}
 }
@@ -611,7 +591,7 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 		}}},
 	})
 	batches := 0
-	var sent *corev1.TerminalDirectSendEffect
+	var sent *corev1.TerminalRelaySendEffect
 	queue := bIn.Effects
 	for len(queue) > 0 {
 		eff := queue[0]
@@ -645,14 +625,14 @@ func TestTerminalPipe_WebCryptoBatchOver16KiB(t *testing.T) {
 			}
 		case *corev1.Effect_Transport:
 			switch k := _dom.Transport.GetEffect().(type) {
-			case *corev1.TransportEffect_TerminalDirectSend:
-				sent = k.TerminalDirectSend
+			case *corev1.TransportEffect_TerminalRelaySend:
+				sent = k.TerminalRelaySend
 			}
 		}
 
 	}
 	if batches != 1 || sent == nil {
-		t.Fatalf("expected 1 CryptoBatch + TerminalDirectSendEffect for >16 KiB input, got batches=%d sent=%v", batches, sent != nil)
+		t.Fatalf("expected 1 CryptoBatch + TerminalRelaySendEffect for >16 KiB input, got batches=%d sent=%v", batches, sent != nil)
 	}
 	hdr, plain := openDaemonEnvelopeWithSeed(t, sent.SealedEnvelope, sec, seed, phone.edP)
 	var tf v1.TerminalFrame
@@ -812,7 +792,7 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 			}
 		}
 		if st == nil || st.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
-			st.ReasonCode != "backlog" || st.GetReasonText().GetKey() != text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay {
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG || st.GetReasonText().GetKey() != text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay {
 			t.Fatalf("expected backlog close on 513th frame, got %+v", st)
 		}
 	})
@@ -841,7 +821,7 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 				}
 			}
 		}
-		if closed == nil || closed.ReasonCode != "backlog" || closed.GetReasonText().GetKey() != text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay {
+		if closed == nil || closed.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG || closed.GetReasonText().GetKey() != text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay {
 			t.Fatalf("expected 2 MiB byte cap backlog close, got %+v", closed)
 		}
 	})
@@ -890,7 +870,7 @@ func TestTerminalPipe_BackpressureCapsInboundAndOutbound(t *testing.T) {
 			}
 		}
 		if st == nil || st.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
-			st.ReasonCode != "input_backlog" || st.GetReasonText().GetKey() != text.KeyErrorsTerminalInputBacklogReconnect {
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG || st.GetReasonText().GetKey() != text.KeyErrorsTerminalInputBacklogReconnect {
 			t.Fatalf("expected input_backlog close on 65th outbound frame, got %+v", st)
 		}
 	})
@@ -1019,7 +999,7 @@ func TestTerminalPipe_InputSealErrNeedEntropyRetriesAfterEntropyProvided(t *test
 					}}}},
 				})
 				q = append(q, next.Effects...)
-			} else if eff.GetTransport().GetTerminalDirectSend() != nil {
+			} else if eff.GetTransport().GetTerminalRelaySend() != nil {
 				sent = true
 			}
 		}
@@ -1039,7 +1019,7 @@ func TestTerminalPipe_InputSealErrNeedEntropyRetriesAfterEntropyProvided(t *test
 		NowMs: nowMs + 300, MonoMs: 2300,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: rb}}}},
 	})
-	var sent *corev1.TerminalDirectSendEffect
+	var sent *corev1.TerminalRelaySendEffect
 	for q := append([]*corev1.Effect(nil), b2.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
@@ -1051,12 +1031,12 @@ func TestTerminalPipe_InputSealErrNeedEntropyRetriesAfterEntropyProvided(t *test
 				}}}},
 			})
 			q = append(q, next.Effects...)
-		} else if s := eff.GetTransport().GetTerminalDirectSend(); s != nil {
+		} else if s := eff.GetTransport().GetTerminalRelaySend(); s != nil {
 			sent = s
 		}
 	}
 	if sent == nil {
-		t.Fatal("expected TerminalDirectSendEffect after EntropyProvided")
+		t.Fatal("expected TerminalRelaySendEffect after EntropyProvided")
 	}
 	hdr, plain := openDaemonEnvelopeWithSeed(t, sent.SealedEnvelope, sec, seed, phone.edP)
 	if hdr.Seq != stalledSeq {
@@ -1179,7 +1159,7 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 	})
 
 	// Missing sessionSeed: TerminalOpen refuses to open (not_found), and if seeds are cleared mid-stream,
-	// outbound TerminalInput fails and closes the terminal without emitting TerminalDirectSendEffect.
+	// outbound TerminalInput fails and closes the terminal without emitting TerminalRelaySendEffect.
 	t.Run("outbound_missing_seed", func(t *testing.T) {
 		c2, phone2, trusted2, _, _, dom2, s12, sec2, _, _, now2 := setupOpaqueCacheTestCore(t, true)
 		// 1. Session with valid Meta but NO SessionKey cannot open a terminal.
@@ -1205,7 +1185,7 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 			if eff.GetTransport().GetTerminalOpenSocket() != nil {
 				t.Fatal("TerminalOpen must NOT open socket when sessionSeed is missing")
 			}
-			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.OpenSettled && !st.OpenOk && st.ReasonCode == "not_found" {
+			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.OpenSettled && !st.OpenOk && st.Reason == corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND {
 				openFailed = true
 			}
 		}
@@ -1240,8 +1220,8 @@ func TestTerminalPipe_NegativeRelayTamperReplaySeqJumpMismatchAndMissingSeed(t *
 		})
 		var closed bool
 		for _, eff := range b.Effects {
-			if eff.GetTransport().GetTerminalDirectSend() != nil {
-				t.Fatal("outbound input with missing sessionSeed must NOT emit TerminalDirectSendEffect")
+			if eff.GetTransport().GetTerminalRelaySend() != nil || eff.GetTransport().GetDirectDcSendMessage() != nil {
+				t.Fatal("outbound input with missing sessionSeed must NOT emit send effects")
 			}
 			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
 				closed = true
@@ -1278,7 +1258,7 @@ func TestTerminalPipe_DaemonWireRoundTrip(t *testing.T) {
 				}}}},
 			})
 			q = append(q, next.Effects...)
-		} else if s := eff.GetTransport().GetTerminalDirectSend(); s != nil {
+		} else if s := eff.GetTransport().GetTerminalRelaySend(); s != nil {
 			sealedIn = s.SealedEnvelope
 		}
 	}
@@ -1315,24 +1295,24 @@ func TestTerminalPipe_DaemonWireRoundTrip(t *testing.T) {
 
 func TestDecorateTerminalStateEffectsReasonTexts(t *testing.T) {
 	cases := []struct {
-		name       string
-		reasonCode string
-		literal    string
-		wantKey    string
-		wantArg    string
+		name    string
+		reason  corev1.TerminalStateReason
+		literal string
+		wantKey string
+		wantArg string
 	}{
-		{name: "conflict", reasonCode: "conflict", wantKey: text.KeyErrorsTerminalFramesAreOutOfOrder},
-		{name: "replay_overflow", reasonCode: "replay_overflow", wantKey: text.KeyTerminalReplayOverflow},
-		{name: "input_backlog", reasonCode: "input_backlog", wantKey: text.KeyErrorsTerminalInputBacklogReconnect},
-		{name: "backlog", reasonCode: "backlog", wantKey: text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay},
-		{name: "socket_error", reasonCode: "socket_error", literal: "eof", wantKey: text.KeyErrorsTerminalConnectionDroppedReason, wantArg: "eof"},
-		{name: "unknown_default", reasonCode: "mystery", wantKey: text.KeyErrorsTerminalConnectionDropped},
+		{name: "conflict", reason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_CONFLICT, wantKey: text.KeyErrorsTerminalFramesAreOutOfOrder},
+		{name: "replay_overflow", reason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW, wantKey: text.KeyTerminalReplayOverflow},
+		{name: "input_backlog", reason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, wantKey: text.KeyErrorsTerminalInputBacklogReconnect},
+		{name: "backlog", reason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG, wantKey: text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay},
+		{name: "socket_error", reason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR, literal: "eof", wantKey: text.KeyErrorsTerminalConnectionDroppedReason, wantArg: "eof"},
+		{name: "unknown_default", reason: corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED, wantKey: text.KeyErrorsTerminalConnectionDropped},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			st := &corev1.TerminalStateChangedEffect{
-				State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
-				ReasonCode: tc.reasonCode,
+				State:  corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+				Reason: tc.reason,
 			}
 			if tc.literal != "" {
 				st.ReasonText = &corev1.Text{Literal: tc.literal}
@@ -1340,11 +1320,11 @@ func TestDecorateTerminalStateEffectsReasonTexts(t *testing.T) {
 			effs := []*corev1.Effect{{Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalStateChanged{TerminalStateChanged: st}}}}}
 			decorateTerminalStateEffects(effs)
 			if st.ReasonText == nil || st.ReasonText.Key != tc.wantKey {
-				t.Fatalf("ReasonCode=%q -> ReasonText=%+v, want key %q", tc.reasonCode, st.ReasonText, tc.wantKey)
+				t.Fatalf("Reason=%v -> ReasonText=%+v, want key %q", tc.reason, st.ReasonText, tc.wantKey)
 			}
 			if tc.wantArg != "" {
 				if len(st.ReasonText.Args) != 1 || st.ReasonText.Args[0].GetStrValue() != tc.wantArg {
-					t.Fatalf("ReasonCode=%q -> args=%+v, want %q", tc.reasonCode, st.ReasonText.Args, tc.wantArg)
+					t.Fatalf("Reason=%v -> args=%+v, want %q", tc.reason, st.ReasonText.Args, tc.wantArg)
 				}
 			}
 		})
@@ -1358,7 +1338,7 @@ func TestTerminalPipe_OpenTimeout20sAndTransportError(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 10, MonoMs: 1210,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-				TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: true},
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true},
 			}}},
 		})
 		seed := bytes.Repeat([]byte{0x71}, 32)
@@ -1732,8 +1712,7 @@ func TestTerminalPipe_LegPipeWireRoundTrip(t *testing.T) {
 		NowMs: nowMs + 10, MonoMs: 1010,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
 			TransportConfig: &corev1.TransportConfigEvent{
-				Supported:       true,
-				TerminalLegPipe: true,
+				Supported: true,
 			},
 		}}},
 	})
@@ -1754,9 +1733,6 @@ func TestTerminalPipe_LegPipeWireRoundTrip(t *testing.T) {
 	for q := append([]*corev1.Effect(nil), bIn.Effects...); len(q) > 0; {
 		eff := q[0]
 		q = q[1:]
-		if eff.GetTransport().GetTerminalDirectSend() != nil {
-			t.Fatalf("terminal_leg_pipe=true must not emit TerminalDirectSendEffect: %+v", eff)
-		}
 		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
 			next := c.Dispatch(&corev1.Event{
 				NowMs: nowMs + 201, MonoMs: 2001,
@@ -1869,9 +1845,9 @@ func TestDecorateTerminalStateEffects_MatchesMainReasonCodeCopy(t *testing.T) {
 				wantKey = tc.intentionalKey
 			}
 			st := &corev1.TerminalStateChangedEffect{
-				State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
-				Reason:     clientsync.TerminalReasonFromCode(tc.code),
-				ReasonCode: tc.code,
+				State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+				Reason:      clientsync.TerminalReasonFromCode(tc.code),
+				OpenSettled: tc.code == "connect_error",
 			}
 			effs := []*corev1.Effect{{Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{
 				Effect: &corev1.TransportEffect_TerminalStateChanged{TerminalStateChanged: st},
@@ -1884,93 +1860,12 @@ func TestDecorateTerminalStateEffects_MatchesMainReasonCodeCopy(t *testing.T) {
 	}
 }
 
-func TestTerminalPipe_LegacyContractEmitsNoOpenTimer(t *testing.T) {
-	c, _, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
-	// Legacy contract (Android/iOS): TransportConfigEvent leaves terminal_leg_pipe=false.
-	c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 10, MonoMs: 1010,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-			TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: false},
-		}}},
-	})
-	seed := bytes.Repeat([]byte{0x79}, 32)
-	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-legacy-to", seed, nil, nowMs+50)
-	randBytes := make([]byte, 512)
-	_, _ = rand.Read(randBytes)
-	c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 60, MonoMs: 1060,
-		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
-			EntropyProvided: &corev1.EntropyProvided{
-				RandomIds:   []string{"stream-legacy-0001"},
-				UnitFloats:  []float64{0.3},
-				RandomBytes: randBytes,
-			},
-		}}},
-	})
-	startBatch := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 61, MonoMs: 1061,
-		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
-			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
-		}}},
-	})
-	for q := append([]*corev1.Effect(nil), startBatch.Effects...); len(q) > 0; {
-		eff := q[0]
-		q = q[1:]
-		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
-			next := c.Dispatch(&corev1.Event{
-				NowMs: nowMs + 62, MonoMs: 1062,
-				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
-					SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-						OpId:                st.OpId,
-						Found:               true,
-						LoginToken:          "term-legacy-tok",
-						LoginTokenExpiresMs: nowMs + 7*24*3600*1000,
-					},
-				}}},
-			})
-			q = append(q, next.Effects...)
-		}
-	}
-
-	bOpen := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 100, MonoMs: 1100,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
-			TerminalOpen: &corev1.TerminalOpenAction{OpId: 21, SessionId: "s-legacy-to"},
-		}}},
-	})
-	var openSock *corev1.TerminalOpenSocketEffect
-	for _, eff := range bOpen.Effects {
-		if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil && tm.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
-			t.Fatalf("legacy contract (terminal_leg_pipe=false) must NOT schedule TIMER_KIND_TERMINAL_OPEN, got %+v", tm)
-		}
-		if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
-			openSock = os
-		}
-	}
-	if openSock == nil {
-		t.Fatal("expected TerminalOpenSocketEffect on legacy contract")
-	}
-
-	// Closing must also not emit a spurious CancelTimerEffect for TIMER_KIND_TERMINAL_OPEN.
-	bClose := c.Dispatch(&corev1.Event{
-		NowMs: nowMs + 120, MonoMs: 1120,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalClose{
-			TerminalClose: &corev1.TerminalCloseAction{StreamId: openSock.StreamId, OpId: 21},
-		}}},
-	})
-	for _, eff := range bClose.Effects {
-		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
-			t.Fatalf("legacy contract must NOT emit CancelTimerEffect for TIMER_KIND_TERMINAL_OPEN, got %+v", ct)
-		}
-	}
-}
-
 func TestTerminalPipe_LargeInputChunkedInOrder(t *testing.T) {
 	c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
 	c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 10, MonoMs: 1010,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-			TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: true},
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true},
 		}}},
 	})
 	seed := bytes.Repeat([]byte{0x7A}, 32)
@@ -2061,7 +1956,7 @@ func TestTerminalPipe_StartLifecycleReschedulesOpenTimerWithRemainingMono(t *tes
 		c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 10, MonoMs: openMono - 500,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-				TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: true},
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true},
 			}}},
 		})
 		seed := bytes.Repeat([]byte{0x7B}, 32)

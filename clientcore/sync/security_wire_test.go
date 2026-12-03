@@ -22,6 +22,7 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -934,8 +935,9 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 		for len(daemonToClient) > 0 {
 			raw := daemonToClient[0]
 			daemonToClient = daemonToClient[1:]
+			rawFrame := protowire.AppendBytes(protowire.AppendTag(nil, 11, protowire.BytesType), raw)
 			drainEffects(h.step(&corev1.Event{
-				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectSignalReceived{DirectSignalReceived: &corev1.DirectSignalReceivedEvent{Raw: raw}}}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: legID, RawServerFrame: rawFrame}}}},
 			}).Effects)
 		}
 		for pcID, cpc := range clientPCs {

@@ -18,6 +18,7 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -737,8 +738,9 @@ func (h *directSyncHarness) driveDirectHandshake() {
 		for len(daemonToClient) > 0 {
 			raw := daemonToClient[0]
 			daemonToClient = daemonToClient[1:]
+			rawFrame := protowire.AppendBytes(protowire.AppendTag(nil, 11, protowire.BytesType), raw)
 			drainEffects(h.step(&corev1.Event{
-				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectSignalReceived{DirectSignalReceived: &corev1.DirectSignalReceivedEvent{Raw: raw}}}},
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: h.eng.legID, RawServerFrame: rawFrame}}}},
 			}).Effects)
 		}
 		for pcID, cpc := range clientPCs {
@@ -1332,8 +1334,8 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 			gotInputConfirm = st
 		}
 	}
-	if gotInputConfirm == nil || gotInputConfirm.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT || gotInputConfirm.ReasonCode != "stream_failed" {
-		t.Fatalf("expected input confirmation CONFIRM_INPUT/stream_failed, got %+v", gotInputConfirm)
+	if gotInputConfirm == nil || gotInputConfirm.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT || gotInputConfirm.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP {
+		t.Fatalf("expected input confirmation CONFIRM_INPUT/INPUT_FAIL_STOP, got %+v", gotInputConfirm)
 	}
 
 	// Emit CoordTerminalState(TermStateInstanceChange, NeedsConfirmation=true) -> CONFIRM_RESTART.
@@ -1353,8 +1355,8 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 			gotRestartConfirm = st
 		}
 	}
-	if gotRestartConfirm == nil || gotRestartConfirm.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART || gotRestartConfirm.ReasonCode != "daemon_unavailable" {
-		t.Fatalf("expected restart confirmation CONFIRM_RESTART/daemon_unavailable, got %+v", gotRestartConfirm)
+	if gotRestartConfirm == nil || gotRestartConfirm.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART || gotRestartConfirm.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INSTANCE_CHANGED {
+		t.Fatalf("expected restart confirmation CONFIRM_RESTART/INSTANCE_CHANGED, got %+v", gotRestartConfirm)
 	}
 
 	// Dispatch TerminalConfirmRebuildAction -> emits TERMINAL_LIFECYCLE_STATE_REBUILD("rebuild_confirmed").
@@ -1369,8 +1371,8 @@ func TestSyncDirectTerminalConfirmationFlowM4(t *testing.T) {
 			gotRebuild = st
 		}
 	}
-	if gotRebuild == nil || gotRebuild.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD || gotRebuild.ReasonCode != "rebuild_confirmed" {
-		t.Fatalf("expected TERMINAL_LIFECYCLE_STATE_REBUILD(rebuild_confirmed), got %+v", gotRebuild)
+	if gotRebuild == nil || gotRebuild.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD || gotRebuild.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED {
+		t.Fatalf("expected TERMINAL_LIFECYCLE_STATE_REBUILD(REBUILD_CONFIRMED), got %+v", gotRebuild)
 	}
 }
 
@@ -1408,9 +1410,13 @@ func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
 			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: relayLeg, Closed: true},
 		}}},
 	})
+	var replLeg []byte
 	for _, eff := range dropRelay.Effects {
 		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			t.Fatalf("expected no TerminalStateChangedEffect while DirectPath leg remains open, got %+v", st)
+		}
+		if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil && os.StreamId == streamID {
+			replLeg = os.LegId
 		}
 	}
 
@@ -1425,13 +1431,18 @@ func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
 		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
 			gotReconnecting = st
 		}
+		if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil && os.StreamId == streamID {
+			replLeg = os.LegId
+		}
 	}
-	if gotReconnecting == nil || gotReconnecting.OpId != 101 || gotReconnecting.ReasonCode != "reconnecting" {
-		t.Fatalf("expected immediate reconnecting TerminalStateChangedEffect when both legs drop, got %+v", gotReconnecting)
+	if gotReconnecting == nil || gotReconnecting.OpId != 101 || gotReconnecting.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECOVERING || gotReconnecting.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECOVERING {
+		t.Fatalf("expected immediate RECOVERING TerminalStateChangedEffect when both legs drop, got %+v", gotReconnecting)
+	}
+	if len(replLeg) == 0 {
+		t.Fatalf("expected Core to request a replacement relay leg via TerminalOpenSocketEffect")
 	}
 
 	// Replacement relay leg opens -> emits reconciled so the shell restores live state without reopening tmux.
-	replLeg := []byte("relay00000000102")
 	reattach := h.step(&corev1.Event{
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
 			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: replLeg, Opened: true},
@@ -1443,8 +1454,8 @@ func TestSyncDirectTerminalReconnectingAndReconciledStateEffect(t *testing.T) {
 			gotReconciled = st
 		}
 	}
-	if gotReconciled == nil || gotReconciled.OpId != 101 || gotReconciled.ReasonCode != "reconciled" {
-		t.Fatalf("expected reconciled TerminalStateChangedEffect on leg recovery, got %+v", gotReconciled)
+	if gotReconciled == nil || gotReconciled.OpId != 101 || gotReconciled.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECONCILED || gotReconciled.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED {
+		t.Fatalf("expected RECONCILED TerminalStateChangedEffect on leg recovery, got %+v", gotReconciled)
 	}
 }
 

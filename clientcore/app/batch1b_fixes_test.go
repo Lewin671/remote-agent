@@ -94,9 +94,9 @@ func TestProcessSecurityEffectsDecoratesExtraAndMergesDirty(t *testing.T) {
 		return []*corev1.Effect{
 			{Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalStateChanged{
 				TerminalStateChanged: &corev1.TerminalStateChangedEffect{
-					StreamId:   "term-1",
-					State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
-					ReasonCode: "conflict",
+					StreamId: "term-1",
+					State:    corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+					Reason:   corev1.TerminalStateReason_TERMINAL_STATE_REASON_CONFLICT,
 				},
 			}}}},
 			{Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionImageLoaded{

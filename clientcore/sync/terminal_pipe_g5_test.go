@@ -8,26 +8,24 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
-func TestTerminalPipeG5_DirectDcSendMessageAndTransitionalMode(t *testing.T) {
+func TestTerminalPipeG5_RelayAndDirectDcSendMessage(t *testing.T) {
 	payload := []byte("sealed-terminal-input-envelope")
 	legID := []byte("leg-0001")
 
-	t.Run("migrated_leg_pipe_dual_send_and_direct_only", func(t *testing.T) {
+	t.Run("dual_send_and_direct_only", func(t *testing.T) {
 		e := NewEngine()
 		e.HandleEvent(&corev1.Event{
 			NowMs:  10_000,
 			MonoMs: 1_000,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
 				TransportConfig: &corev1.TransportConfigEvent{
-					Supported:       true,
-					TerminalLegPipe: true,
+					Supported: true,
 				},
 			}}},
 		})
 
 		// Dual-send: emits TerminalRelaySendEffect (with exact leg_id) AND
-		// DirectDcSendMessageEffect (send_id=0 fire-and-forget) with identical bytes,
-		// and ZERO TerminalDirectSendEffect.
+		// DirectDcSendMessageEffect (send_id=0 fire-and-forget) with identical bytes.
 		prev, ctx := e.BeginStep()
 		e.emitCoordEffects(ctx, []transport.CoordEffect{
 			transport.CoordTerminalSend{
@@ -43,9 +41,6 @@ func TestTerminalPipeG5_DirectDcSendMessageAndTransitionalMode(t *testing.T) {
 		var relaySend *corev1.TerminalRelaySendEffect
 		var dcSend *corev1.DirectDcSendMessageEffect
 		for _, eff := range res.Effects {
-			if eff.GetTransport().GetTerminalDirectSend() != nil {
-				t.Fatalf("migrated terminal_leg_pipe must not emit TerminalDirectSendEffect: %+v", eff)
-			}
 			if r := eff.GetTransport().GetTerminalRelaySend(); r != nil {
 				relaySend = r
 			}
@@ -75,9 +70,6 @@ func TestTerminalPipeG5_DirectDcSendMessageAndTransitionalMode(t *testing.T) {
 		var relaySend2 *corev1.TerminalRelaySendEffect
 		var dcSend2 *corev1.DirectDcSendMessageEffect
 		for _, eff := range res2.Effects {
-			if eff.GetTransport().GetTerminalDirectSend() != nil {
-				t.Fatalf("migrated terminal_leg_pipe must not emit TerminalDirectSendEffect: %+v", eff)
-			}
 			if r := eff.GetTransport().GetTerminalRelaySend(); r != nil {
 				relaySend2 = r
 			}
@@ -92,35 +84,6 @@ func TestTerminalPipeG5_DirectDcSendMessageAndTransitionalMode(t *testing.T) {
 			t.Fatalf("unexpected direct-only DirectDcSendMessageEffect: %+v", dcSend2)
 		}
 	})
-
-	t.Run("transitional_android_ios_keeps_terminal_direct_send", func(t *testing.T) {
-		e := NewEngine()
-		// Default TerminalLegPipe=false preserves TerminalDirectSendEffect so Android/iOS
-		// outPendingFrames keeps decrementing until those shells migrate.
-		prev, ctx := e.BeginStep()
-		e.emitCoordEffects(ctx, []transport.CoordEffect{
-			transport.CoordTerminalSend{
-				StreamID:       "stream-legacy",
-				SendRelay:      false,
-				DirectPCID:     77,
-				SealedEnvelope: payload,
-			},
-		})
-		res := e.EndStep(prev, ctx)
-
-		var legacy *corev1.TerminalDirectSendEffect
-		for _, eff := range res.Effects {
-			if eff.GetTransport().GetTerminalRelaySend() != nil || eff.GetTransport().GetDirectDcSendMessage() != nil {
-				t.Fatalf("transitional mode must not emit split terminal send effects: %+v", eff)
-			}
-			if s := eff.GetTransport().GetTerminalDirectSend(); s != nil {
-				legacy = s
-			}
-		}
-		if legacy == nil || legacy.StreamId != "stream-legacy" || legacy.DirectPcId != 77 || !bytes.Equal(legacy.SealedEnvelope, payload) {
-			t.Fatalf("expected transitional TerminalDirectSendEffect, got %+v", legacy)
-		}
-	})
 }
 
 func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testing.T) {
@@ -128,10 +91,9 @@ func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testin
 	leg2 := []byte("leg-replace-0002")
 	staleLeg := []byte("leg-stale-999999")
 
-	t.Run("migrated_leg_pipe_closes_old_leg_and_stale_leg", func(t *testing.T) {
+	t.Run("closes_old_leg_and_stale_leg", func(t *testing.T) {
 		e := NewEngine()
 		e.nowMs = 10_000
-		e.terminalLegPipe = true
 		ts := &activeTerminal{
 			opID:             1,
 			streamID:         "stream-leg",
@@ -230,43 +192,6 @@ func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testin
 			t.Fatalf("stale leg open must not alter requestedLegs, got %v", ts.requestedLegs)
 		}
 	})
-
-	t.Run("transitional_mode_does_not_emit_per_leg_close_for_android_ios", func(t *testing.T) {
-		e := NewEngine()
-		e.nowMs = 10_000
-		e.terminalLegPipe = false
-		ts := &activeTerminal{
-			opID:             1,
-			streamID:         "stream-legacy-leg",
-			sessionID:        "sess-1",
-			machineID:        "mac-1",
-			initialLegID:     bytes.Clone(leg1),
-			requestedLegs:    map[string]bool{string(leg1): true, string(leg2): true},
-			initialLegOpened: true,
-			openConfirmed:    true,
-			legTokens:        map[string]string{string(leg1): "tok-1"},
-		}
-		e.activeTerminals = map[string]*activeTerminal{"stream-legacy-leg": ts}
-		_ = e.ensureTransportCoord().TerminalDirectOpen(e.nowMs, ts.streamID, ts.machineID, ts.sessionID, leg1)
-		_ = e.ensureTransportCoord().TerminalDirectLeg(e.nowMs, ts.streamID, leg1, false, true, 0)
-
-		_, res := e.HandleEvent(&corev1.Event{
-			NowMs:  10_050,
-			MonoMs: 1_050,
-			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
-				TerminalSocket: &corev1.TerminalSocketEvent{
-					StreamId: ts.streamID,
-					LegId:    leg2,
-					Opened:   true,
-				},
-			}}},
-		})
-		for _, eff := range res.Effects {
-			if cs := eff.GetTransport().GetTerminalCloseSocket(); cs != nil {
-				t.Fatalf("transitional mode must not emit per-leg TerminalCloseSocketEffect (Android/iOS ignore leg_id and close all): %+v", cs)
-			}
-		}
-	})
 }
 
 func TestTerminalPipeG5_StructuredRecoveringAndReconciledStates(t *testing.T) {
@@ -341,7 +266,6 @@ func TestTerminalPipeG5_ClosedSupersededLegDoesNotPolluteLastSocketErr(t *testin
 
 	e := NewEngine()
 	e.nowMs = 10_000
-	e.terminalLegPipe = true
 	ts := &activeTerminal{
 		opID:             10,
 		streamID:         "stream-stale-err",

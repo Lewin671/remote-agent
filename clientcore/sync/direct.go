@@ -88,7 +88,6 @@ func (e *Engine) handleTransportConfig(ctx *StepContext, ev *corev1.TransportCon
 	}
 	c := e.ensureTransportCoord()
 	e.platformAgent = ev.PlatformAgent
-	e.terminalLegPipe = ev.TerminalLegPipe
 	pv := uint64(ev.ProtocolVersion)
 	if pv == 0 {
 		pv = uint64(PeerVersion)
@@ -132,13 +131,6 @@ func (e *Engine) handleDirectPreferencesLoaded(ctx *StepContext, ev *corev1.Dire
 	}
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().LoadPreferences(e.nowMs, e.directPrefs))
 	ctx.Dirty.MarkDirect()
-}
-
-func (e *Engine) handleDirectSignalReceived(ctx *StepContext, ev *corev1.DirectSignalReceivedEvent) {
-	if ev == nil || len(ev.Raw) == 0 {
-		return
-	}
-	e.emitCoordEffects(ctx, e.ensureTransportCoord().OnSignalReceived(e.nowMs, ev.Raw))
 }
 
 func (e *Engine) handleDirectSignalDelivery(ctx *StepContext, ev *corev1.DirectSignalDeliveryEvent) {
@@ -548,36 +540,22 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			)
 
 		case transport.CoordTerminalSend:
-			if e.terminalLegPipe {
-				if eff.SendRelay && len(eff.RelayLegID) > 0 {
-					ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalRelaySend{
-						TerminalRelaySend: &corev1.TerminalRelaySendEffect{
-							StreamId:       eff.StreamID,
-							LegId:          bytes.Clone(eff.RelayLegID),
-							SealedEnvelope: eff.SealedEnvelope,
-						},
-					}}),
-					)
-				}
-				if eff.DirectPCID > 0 {
-					ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectDcSendMessage{
-						DirectDcSendMessage: &corev1.DirectDcSendMessageEffect{
-							PcId:    eff.DirectPCID,
-							SendId:  0,
-							Payload: eff.SealedEnvelope,
-						},
-					}}),
-					)
-				}
-			} else {
-				// Transitional (G5): keep TerminalDirectSendEffect for unmigrated
-				// Android/iOS shells whose outPendingFrames counter decrements on it.
-				ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalDirectSend{
-					TerminalDirectSend: &corev1.TerminalDirectSendEffect{
+			if eff.SendRelay && len(eff.RelayLegID) > 0 {
+				ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalRelaySend{
+					TerminalRelaySend: &corev1.TerminalRelaySendEffect{
 						StreamId:       eff.StreamID,
-						SendRelay:      eff.SendRelay,
-						DirectPcId:     eff.DirectPCID,
+						LegId:          bytes.Clone(eff.RelayLegID),
 						SealedEnvelope: eff.SealedEnvelope,
+					},
+				}}),
+				)
+			}
+			if eff.DirectPCID > 0 {
+				ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectDcSendMessage{
+					DirectDcSendMessage: &corev1.DirectDcSendMessageEffect{
+						PcId:    eff.DirectPCID,
+						SendId:  0,
+						Payload: eff.SealedEnvelope,
 					},
 				}}),
 				)

@@ -288,34 +288,6 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 			continue
 		}
 		reason := st.Reason
-		if reason == corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED && st.ReasonCode != "" {
-			switch st.ReasonCode {
-			case "conflict":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_CONFLICT
-			case "replay_overflow":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW
-			case "backlog":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG
-			case "input_backlog":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG
-			case "not_found":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND
-			case "canceled":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_CANCELED
-			case "closed":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED
-			case "connect_error", "socket_error":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
-			case "timeout":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT
-			case "lease":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_LEASE_EXPIRED
-			case "unavailable":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNAVAILABLE
-			case "invalid", "untrusted":
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INVALID
-			}
-		}
 		if st.ReasonText == nil {
 			switch st.State {
 			case corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD:
@@ -337,7 +309,7 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED:
 					st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionClosed)
 				case corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR:
-					if st.ReasonCode == "connect_error" || (st.OpenSettled && !st.OpenOk) {
+					if st.OpenSettled && !st.OpenOk {
 						st.ReasonText = text.Msg(text.KeyErrorsCannotConnectToTerminal)
 					} else {
 						st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionDropped)
