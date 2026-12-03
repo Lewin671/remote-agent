@@ -1,0 +1,157 @@
+package io.github.lewin671.remoteagent.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.lewin671.remoteagent.core.MessageResolver
+import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.ClientIconKind
+
+/** A switch as the mockup draws it: 42 × 25, green when on. */
+@Composable
+fun Sw(on: Boolean) {
+    val p = pal
+    Box(
+        Modifier.size(width = 42.dp, height = 25.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (on) p.green else p.fill2)
+            .padding(2.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(Modifier.size(21.dp).clip(CircleShape).background(Color.White))
+    }
+}
+
+/** A row with a switch; [sub] explains it under the title. */
+@Composable
+fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val p = pal
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .toggleable(value = value, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(start = 18.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // The same row as GRow (design-system §6 列表行): 17 over 13, 18 in from the card's edge.
+        Column(Modifier.weight(1f)) {
+            Text(title, style = T.s17, color = p.ink)
+            if (sub.isNotEmpty()) Text(sub, style = T.s13, color = p.ink2)
+        }
+        Sw(value)
+    }
+}
+
+internal fun clientIconForKind(kind: ClientIconKind): ImageVector = when (kind) {
+    ClientIconKind.CLIENT_ICON_KIND_TABLET -> Lucide.Tablet
+    ClientIconKind.CLIENT_ICON_KIND_BROWSER -> Lucide.Globe
+    ClientIconKind.CLIENT_ICON_KIND_DESKTOP -> Lucide.Laptop
+    else -> Lucide.Smartphone
+}
+
+@Composable
+internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifier = Modifier) {
+    if (code.isEmpty()) return
+    val p = pal
+    Box(
+        modifier
+            .semantics { if (a11y.isNotEmpty()) contentDescription = a11y }
+            .clip(Radii.R6)
+            .background(p.fill)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(code, style = T.mono12, color = p.ink2, maxLines = 1)
+    }
+}
+
+/**
+ * One setting's few values at the right of its row (外观): a grey capsule with the chosen one raised.
+ */
+@Composable
+fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
+    val p = pal
+    Row(
+        Modifier.clip(Radii.R14).background(p.fill2).padding(2.dp).selectableGroup().alpha(if (enabled) 1f else .45f),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items.forEachIndexed { i, s ->
+            val on = i == selected
+            Box(
+                Modifier.widthIn(min = 56.dp)
+                    .heightIn(min = 32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (on) (if (p.paper == Color.White) p.paper else p.fill2)
+                        else Color.Transparent,
+                    )
+                    .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onSelect(i) }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(s, style = if (on) T.s13b else T.s13, color = if (on) p.ink else p.ink2)
+            }
+        }
+    }
+}
+
+/** A choice from a few options in an adaptive sheet/dialog: a mode, a timeout, a limit. */
+@Composable
+internal fun ChoiceSheet(
+    title: String,
+    options: List<Pair<String, String?>>,
+    selected: Int,
+    enabled: (Int) -> Boolean = { true },
+    danger: (Int) -> Boolean = { false },
+    footer: String? = null,
+    onPick: (Int) -> Unit,
+    onClose: () -> Unit,
+) {
+    AdaptiveSheet(onClose) {
+        SheetHead(title, if (wideWindow()) uiText(UiMessages.commonCancel()) else null, onClose)
+        SheetList { options.forEachIndexed { i, (label, desc) ->
+            val ok = enabled(i)
+            ListItem(
+                label,
+                desc,
+                checked = i == selected,
+                enabled = ok,
+                danger = danger(i),
+                last = i == options.size - 1,
+                onClick = if (ok) ({ onPick(i) }) else null,
+            )
+        } }
+        if (!footer.isNullOrEmpty()) {
+            Hint(footer)
+        }
+    }
+}
+
+internal fun imageBytes(n: Long, copy: MessageResolver = ::sessionText) =
+    if (n in 1 until 104858) copy(UiMessages.settingsLessThan01Mib())
+    else if (n >= 1L shl 30) "%.1f GiB".format(n / 1073741824.0)
+    else "%.1f MiB".format(n / 1048576.0)
