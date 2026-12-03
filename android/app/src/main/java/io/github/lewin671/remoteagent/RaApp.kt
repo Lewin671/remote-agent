@@ -144,6 +144,7 @@ class RaApp : Application() {
     private val accountLock = Mutex()
     @Volatile private var online = true
     private var networkSignature: String? = null
+    private var networkSnapshot: NetworkSnapshot? = null
 
     /**
      * Returns the process-wide lazy singleton [CoreHost], creating it on first foreground UI entry
@@ -258,8 +259,8 @@ class RaApp : Application() {
         // Without a network at start no callback comes.
         val connectivity = getSystemService(ConnectivityManager::class.java)
         observeCurrentNetwork(connectivity)
-        val networkCoalescer = NetworkObservationCoalescer(scope) { signature, available ->
-            observeNetwork(signature, available)
+        val networkCoalescer = NetworkObservationCoalescer<NetworkSnapshot>(scope) { snapshot, _ ->
+            observeNetwork(snapshot)
         }
         connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             private var current: Network? = connectivity.activeNetwork
@@ -267,10 +268,9 @@ class RaApp : Application() {
             private var capabilities: NetworkCapabilities? = current?.let(connectivity::getNetworkCapabilities)
             private fun scheduleChanged() {
                 val network = current
-                val available = network != null
                 // Account attachment and observations share the main actor's order.
-                val signature = networkIdentity(network, properties, capabilities)
-                networkCoalescer.schedule(signature, available)
+                val snapshot = networkSnapshot(network, properties, capabilities)
+                networkCoalescer.schedule(snapshot, snapshot.available)
             }
             override fun onAvailable(network: Network) {
                 if (current != network) {
@@ -298,7 +298,8 @@ class RaApp : Application() {
                 properties = null
                 capabilities = null
                 if (next == null) {
-                    networkCoalescer.emitNow(networkIdentity(null, null, null), false)
+                    val offline = networkSnapshot(null, null, null)
+                    networkCoalescer.emitNow(offline, false)
                 } else {
                     scheduleChanged()
                 }
@@ -322,17 +323,30 @@ class RaApp : Application() {
     private fun observeCurrentNetwork(connectivity: ConnectivityManager) {
         val network = connectivity.activeNetwork
         observeNetwork(
-            networkIdentity(
+            networkSnapshot(
                 network,
                 network?.let(connectivity::getLinkProperties),
                 network?.let(connectivity::getNetworkCapabilities),
             ),
-            network != null,
         )
+    }
+
+    /** Called on the app's main dispatcher; absorbs late additive IPv6 SLAAC updates on the same IPv4 network. */
+    internal fun observeNetwork(snapshot: NetworkSnapshot) {
+        val prev = networkSnapshot
+        if (prev != null && isAdditiveIpv6Supplement(prev, snapshot)) {
+            networkSnapshot = snapshot
+            return
+        }
+        networkSnapshot = snapshot
+        observeNetwork(snapshot.signature, snapshot.available)
     }
 
     /** Called on the app's main dispatcher, including observations before account loading. */
     internal fun observeNetwork(signature: String, available: Boolean) {
+        if (networkSnapshot?.signature != signature || networkSnapshot?.available != available) {
+            networkSnapshot = null
+        }
         if (networkSignature == signature && online == available) return
         networkSignature = signature
         online = available
