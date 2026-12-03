@@ -3,7 +3,7 @@ import { type Envelope } from "./gen/remoteagent/v1/envelope_pb";
 import { Code, ConnectError } from "./test/remote-fixture";
 import { afterEach, expect, it, vi } from "vitest";
 import { newRequestID } from "./crypto";
-import { patchSyncState, readyStreamFrame, SyntheticRemote, demoSessions, remoteConnState } from "./test/remote-fixture";
+import { changePrefs, patchSyncState, readyStreamFrame, SyntheticRemote, demoSessions, remoteConnState } from "./test/remote-fixture";
 const liveFixtures: SyntheticRemote[] = [];
 async function probe() {
   const r = await SyntheticRemote.create();
@@ -54,10 +54,10 @@ it("preserves concurrent project edits through server CAS", async () => {
     r.start();
     await vi.waitFor(() => expect(getCoreHost(r).viewConnection().connected).toBe(true));
   }
-  await a.changePrefs("pin", "/synthetic/foo");
+  await changePrefs(a, "pin", "/synthetic/foo");
   await Promise.all([
-    a.changePrefs("hide", "/synthetic/blog"),
-    b.changePrefs("pin", "/synthetic/billing"),
+    changePrefs(a, "hide", "/synthetic/blog"),
+    changePrefs(b, "pin", "/synthetic/billing"),
   ]);
   const { fromBinary } = await import("@bufbuild/protobuf");
   const { ProjectPrefsSchema } = await import("./gen/remoteagent/v1/remote_pb");
@@ -238,7 +238,8 @@ it("stops and says so once the server no longer knows this device", async () => 
     }
 
     // Asked to try again after joining was restored on the server.
-    gone.retryLogin();
+    const { getCoreHost } = await import("./core/host");
+    getCoreHost(gone).retryLogin();
     await vi.waitFor(() =>
       expect(calls.filter((c) => c === "Login")).toHaveLength(3),
     );
@@ -350,7 +351,7 @@ it("bootstraps current owner state from a checkpoint without loading a history p
 it("installs the updated head and valid lease through Core sync after a head change", async () => {
   const r = await probe();
   const other = await r.addClient();
-  const before = await r.getSecurityStatus();
+  const before = await r.securityClient.getStatus();
   await r.world.fixture.remove([other.account.deviceId]);
   const synced = await r.syncSecurityNow();
   expect(synced.headEpoch).toBeGreaterThan(before.headEpoch);
@@ -433,7 +434,7 @@ it("seals terminal frames with purpose-specific domains and a default deadline",
 
 it("does not run a duplicate shell-side 12s security sync timer (Core drives AuthorizeEveryMs) (audit opt 1)", async () => {
   const r = await probe();
-  const status = await r.getSecurityStatus();
+  const status = await r.securityClient.getStatus();
   const host = (r as unknown as {
     ensureHost(): {
       start(): void;
@@ -610,7 +611,7 @@ it("stores signed schedule cache via writeScheduleCache and decrypts via readSch
 it("updates security status and trusted machine count when sync pulls a newly enrolled machine", async () => {
   const r = await probe();
   const { getCoreHost } = await import("./core/host");
-  const before = await r.getSecurityStatus();
+  const before = await r.securityClient.getStatus();
   const enrolled = await r.world.fixture.enroll(r.world.fixture.phone.json.member, 1);
   const updated = await r.syncSecurityNow();
   expect(updated.headEpoch).toBeGreaterThan(before.headEpoch);

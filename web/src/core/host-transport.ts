@@ -8,7 +8,6 @@ import type { WebSecurityExecutor } from "./security-executor";
 import {
   CommandOutcomeEventSchema,
   OutcomeSource,
-  ProjectKeyActionSchema,
   ScreenTarget,
   StreamClosedEventSchema,
   type CacheBootstrapLoadedEvent,
@@ -132,7 +131,6 @@ export interface HostBridge {
   setForeground(active: boolean): void;
   setNetwork(available: boolean, signature?: string): void;
   reconnectNow(networkChanged?: boolean): void;
-  retryLogin(): void;
   loadMoreSessions(): Promise<boolean>;
   retryList(): void;
   retryPrefs(): void;
@@ -152,7 +150,6 @@ export interface HostBridge {
   terminalInput(req: MessageInitShape<typeof TerminalInputActionSchema>): void;
   terminalConfirmRebuild(streamId: string): void;
   readonly securityClient: SecurityClient;
-  changeProjectPref(kind: "pin" | "unpin" | "hide" | "unhide", path: string): void;
   dispatchEvent(ev: Event, onProcessed?: () => void): void;
   subscribe(target: ScreenTarget, fn: () => void): () => void;
   viewConnection(): ConnectionViewModel;
@@ -232,7 +229,6 @@ export interface HostTransportContext {
   setForeground(active: boolean): void;
   setNetwork(available: boolean, signature?: string): void;
   reconnectNow(): void;
-  retryLogin(): void;
   loadMoreSessions(): Promise<boolean>;
   retryList(): void;
   retryPrefs(): void;
@@ -279,7 +275,6 @@ export class HostTransportBridge {
       setForeground: (active) => this.ctx.setForeground(active),
       setNetwork: (available, signature) => this.ctx.setNetwork(available, signature),
       reconnectNow: () => this.ctx.reconnectNow(),
-      retryLogin: () => this.ctx.retryLogin(),
       loadMoreSessions: () => this.ctx.loadMoreSessions(),
       retryList: () => this.ctx.retryList(),
       retryPrefs: () => this.ctx.retryPrefs(),
@@ -310,11 +305,6 @@ export class HostTransportBridge {
           value: create(TerminalConfirmRebuildActionSchema, { streamId }),
         }),
       securityClient: this.ctx.getSecurityClient(),
-      changeProjectPref: (kind, path) =>
-        this.ctx.dispatchNavigation({
-          case: kind === "pin" || kind === "unpin" ? "projectTogglePin" : "projectToggleHide",
-          value: create(ProjectKeyActionSchema, { projectKey: path }),
-        }),
       dispatchEvent: (ev, onProcessed) => this.ctx.dispatch(ev, onProcessed),
       subscribe: (target, fn) => this.ctx.subscribe(target, fn),
       viewConnection: () => this.ctx.viewConnection(),

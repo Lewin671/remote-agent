@@ -133,6 +133,21 @@ export function readyStreamFrame(serverTimeMs = BigInt(Date.now())): Uint8Array<
   ) as Uint8Array<ArrayBuffer>;
 }
 
+export function changePrefs(r: Remote, kind: "pin" | "unpin" | "hide" | "unhide", path: string): Promise<boolean> {
+  const host = getCoreHost(r);
+  if (kind === "pin" || kind === "unpin") host.projectTogglePin(path);
+  else host.projectToggleHide(path);
+  if (!host.viewHome(1).prefsBanner?.syncing) return Promise.resolve(true);
+  return new Promise<boolean>((resolve) => {
+    const unsub = host.subscribe(ScreenTarget.HOME, () => {
+      if (!host.viewHome(1).prefsBanner?.syncing) {
+        unsub();
+        resolve(true);
+      }
+    });
+  });
+}
+
 export function demoMachines(r: Remote): ReadonlyMap<string, TestMachineView> {
   const host = r as unknown as { demoMachines?: Map<string, TestMachineView>; testMachines?: Map<string, TestMachineView> };
   return host.demoMachines ?? host.testMachines ?? new Map();
@@ -292,7 +307,7 @@ export class SyntheticRemote extends Remote {
       }
       return rpcHolder.handle!(url, body, init?.signal ?? undefined);
     };
-    super(member.account, undefined, undefined, undefined, undefined, member.store, fetchFn);
+    super(member.account, undefined, undefined, member.store, fetchFn);
     this.seed = seed;
     rpcHolder.handle = (url, body, signal) => this.handleMockRpc(url, body, signal);
     this.defaults = {

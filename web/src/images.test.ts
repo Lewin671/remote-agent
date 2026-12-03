@@ -1,7 +1,6 @@
 import { t as message } from "./i18n";
 import { describe, expect, it } from "vitest";
 import {
-  chunkBytes,
   compressImage,
   ImageError,
   imageSize,
@@ -10,7 +9,6 @@ import {
   prepareOriginal,
   readOrientation,
   rotateJpegLossless,
-  sha256Hex,
   sniffFormat,
   stripMetadata,
   type ImageBackend,
@@ -214,28 +212,6 @@ describe("stripMetadata", () => {
       expect(() => stripMetadata(b, f)).toThrow(ImageError);
     }
     expect(() => stripMetadata(ftyp("heic"), "heic")).toThrow(expect.objectContaining({ code: "unsupported" }));
-  });
-});
-
-describe("bytes", () => {
-  it("splits into chunks that cover everything once", () => {
-    const b = Uint8Array.from({ length: 2500 }, (_, i) => i & 0xff);
-    const chunks = chunkBytes(b, 1000);
-    expect(chunks.map((c) => [c.offset, c.data.length])).toEqual([
-      [0, 1000],
-      [1000, 1000],
-      [2000, 500],
-    ]);
-    expect(concat(...chunks.map((c) => c.data))).toEqual(b);
-    expect(chunkBytes(b.subarray(0, 2000), 1000)).toHaveLength(2);
-    expect(chunkBytes(new Uint8Array(0), 1000)).toEqual([]);
-    expect(() => chunkBytes(b, 0)).toThrow();
-    // A 20 MiB original at Core's 768 KiB chunk size goes in 27 pieces.
-    expect(Math.ceil((20 * 1024 * 1024) / (768 * 1024))).toBe(27);
-  });
-
-  it("hashes with SHA-256", async () => {
-    expect(await sha256Hex(text.encode("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 });
 

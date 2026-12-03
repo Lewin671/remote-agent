@@ -15,7 +15,7 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
   const { store, record } = await createTestSecurityStore(config.record, seed, config.server);
   const settled = new Map<string, () => void>();
   class MeasurementRemote extends Remote {
-    constructor() { super({ server: config.server, deviceId: record.memberID, accountId: record.pin.account }, undefined, undefined, undefined, undefined, store); }
+    constructor() { super({ server: config.server, deviceId: record.memberID, accountId: record.pin.account }, undefined, undefined, store); }
     override async executeCommandAttempt(eff: Parameters<Remote["executeCommandAttempt"]>[0], signal?: AbortSignal) {
       const out = await super.executeCommandAttempt(eff, signal);
       for (const [key, resolve] of settled) {

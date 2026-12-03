@@ -255,7 +255,6 @@ export class CoreHost {
       setForeground: (active) => this.setForeground(active),
       setNetwork: (available, sig) => this.setNetwork(available, sig),
       reconnectNow: () => this.reconnectNow(),
-      retryLogin: () => this.retryLogin(),
       loadMoreSessions: () => this.loadMoreSessions(),
       retryList: () => this.retryList(),
       retryPrefs: () => this.retryPrefs(),

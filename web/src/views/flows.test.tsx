@@ -8,7 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ANDROID, DemoRemote } from "../dev/demo";
 import { DemoSessionSchema, SeedDemoWorldEventSchema } from "../gen/remoteagent/core/v1/security_pb";
-import { patchSyncState, demoMachines, demoSessions, isPrefsReady, isPrefsSyncing, isRemoteListed } from "../test/remote-fixture";
+import { changePrefs, patchSyncState, demoMachines, demoSessions, isPrefsReady, isPrefsSyncing, isRemoteListed } from "../test/remote-fixture";
 import { create, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { getCoreHost, sessionDraftScope, useCoreHost, useSessionView } from "../core/host";
@@ -2252,7 +2252,7 @@ describe("project management (v2)", () => {
     const r = demo();
     await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
     const shop = "/Users/me/Code/shop";
-    await r.changePrefs("hide", shop);
+    await changePrefs(r, "hide", shop);
     mount(<ManagePage remote={r} go={() => undefined} onBack={() => undefined} />);
     expect(names(".plist .pi b")).not.toContain("shop");
     await click(button(/新项目…/));
@@ -2292,7 +2292,7 @@ describe("project management (v2)", () => {
   it("keeps a removed project out of the new-session picker and asks to add it again first", async () => {
     const r = demo();
     await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
-    await r.changePrefs("hide", "/Users/me/Code/shop");
+    await changePrefs(r, "hide", "/Users/me/Code/shop");
     const { ProjectPicker } = await import("./NewSession");
     mount(<ProjectPicker remote={r} onPick={() => undefined} onNew={() => undefined} onClose={() => undefined} />);
     expect(host.textContent).not.toContain("~/Code/shop");
@@ -2998,7 +2998,7 @@ it("asks to add a project again when it is removed while its draft is on the wid
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => {
-    await r.changePrefs("hide", "/Users/me/Code/foo");
+    await changePrefs(r, "hide", "/Users/me/Code/foo");
   });
   expect(host.textContent).toContain(message("projects.removed", {}, "zh-CN"));
   expect(host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.start")}"]`)!.disabled).toBe(true);
@@ -3455,7 +3455,7 @@ describe("phone composer pickers", () => {
     const r = demo();
     mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
     await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toContain("GPT-6-Astra · medium"));
-    const save = vi.spyOn(r, "changePrefs");
+    const save = vi.spyOn(getCoreHost(r), "projectToggleHide");
     await fromMenu("新会话设置");
     await click(button("ultra"));
     expect(host.querySelector(".project-summary")?.textContent).toBe("GPT-6-Astra · ultra");
@@ -3878,7 +3878,7 @@ describe("the home timeline and its scope (client-v27)", () => {
     saveScope("/Users/me/Code/shop", r);
     mount(<Home remote={r} go={() => undefined} />);
     expect(host.querySelector(".tbar .scope b")?.textContent).toBe("shop");
-    await act(async () => { await r.changePrefs("hide", "/Users/me/Code/shop"); });
+    await act(async () => { await changePrefs(r, "hide", "/Users/me/Code/shop"); });
     expect(host.querySelector(".tbar .scope b")?.textContent).toBe(message("home.all_projects", {}, "zh-CN"));
   });
 
@@ -4354,7 +4354,7 @@ describe("adding devices on the current authority", () => {
 describe("client names", () => {
   it("calls an unnamed client by what it runs on and asks for no name", async () => {
     const r = demo();
-    await vi.waitFor(() => expect(r.devicesStatus).toBe("ready"));
+    await vi.waitFor(() => expect(getCoreHost(r).viewDevices().clients.length).toBeGreaterThan(0));
     const { DevicesPage } = await import("./Settings");
     mount(<DevicesPage remote={r} go={() => undefined} onBack={() => undefined} />);
     const names = [...host.querySelectorAll(".row.client .client-info")].map((x) => x.firstChild?.textContent);
@@ -4366,7 +4366,7 @@ describe("client names", () => {
 describe("devices in settings", () => {
   it("renders Plan B standalone computer cards with quota bars cleanly", async () => {
     const r = demo();
-    await vi.waitFor(() => expect(r.devicesStatus).toBe("ready"));
+    await vi.waitFor(() => expect(getCoreHost(r).viewDevices().clients.length).toBeGreaterThan(0));
     const { Settings, ClientsPage } = await import("./Settings");
     mount(<Settings remote={r} go={() => undefined} />);
     const cards = [...host.querySelectorAll<HTMLButtonElement>(".mc-grid button.mc")];

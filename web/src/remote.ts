@@ -82,7 +82,6 @@ import {
   type ScheduleSeenToken,
 } from "./gen/remoteagent/core/v1/schedules_view_pb";
 import type { WatchedSessionRoute } from "./gen/remoteagent/core/v1/connection_view_pb";
-import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
 import type { SharedFileStore } from "./shared-file-store";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./core/security-executor";
 
@@ -136,9 +135,6 @@ export interface TermConn { send(frame: MessageInitShape<typeof TerminalFrameSch
 
 const IMAGE_CACHE = 40;
 const OPEN_TIMEOUT_MS = 15_000;
-const SESSION_PAGE = 50;
-export { SESSION_PAGE };
-export const PREFS_OBJECT = "project-prefs";
 const SCOPE_STORAGE_KEY = "ra-scope";
 const SCOPE_HMAC_KEY_VALUE = "scope-hmac-key";
 
@@ -165,7 +161,6 @@ export class Remote implements CoreExecutor {
 
   private watchedSessions = new Map<string, string>();
   private securityStatusSnapshot?: SecurityWorkflowStatus;
-  authorityDeviceId = "";
 
   directExec: DirectExecutor;
   readonly sharedFileStore?: SharedFileStore;
@@ -184,7 +179,6 @@ export class Remote implements CoreExecutor {
 
   network = typeof navigator === "undefined" || navigator.onLine !== false;
   removalVerified = false;
-  devicesStatus: "loading" | "ready" | "error" = "loading";
   focusProject = "";
   readonly draftMachines = new Map<string, string>();
   readonly termFirst = new Set<string>();
@@ -197,8 +191,6 @@ export class Remote implements CoreExecutor {
     readonly account: StoredAccount,
     private cache?: EventCache,
     initialStatus?: SecurityWorkflowStatus,
-    protected readonly historyPageSize = 500,
-    protected readonly sessionPageSize = SESSION_PAGE,
     store: SecurityStoreV4 = securityStoreV4,
     fetchFn: typeof fetch = relayFetch,
   ) {
@@ -325,7 +317,6 @@ export class Remote implements CoreExecutor {
   private applySecurityStatusSnapshot(status: SecurityWorkflowStatus) {
     const prevRemoved = this.removed;
     this.securityStatusSnapshot = status;
-    if (status.isAuthority && status.deviceId) this.authorityDeviceId = status.deviceId;
     if (status.removed && !this.removalVerified) {
       this.removalVerified = true;
       this.clearLocalToken();
@@ -348,10 +339,6 @@ export class Remote implements CoreExecutor {
 
   reconnectNow(networkChanged = false) {
     this.ensureHost().reconnectNow(networkChanged);
-  }
-
-  retryLogin() {
-    this.ensureHost().retryLogin();
   }
 
   loadMoreSessions(): Promise<boolean> {
@@ -402,24 +389,7 @@ export class Remote implements CoreExecutor {
     );
   }
 
-  changePrefs(kind: "pin" | "unpin" | "hide" | "unhide", path: string) {
-    const host = this.ensureHost();
-    host.changeProjectPref(kind, path);
-    if (!host.viewHome(1).prefsBanner?.syncing) {
-      return Promise.resolve(true);
-    }
-    return new Promise<boolean>((resolve) => {
-      const unsub = host.subscribe(ScreenTarget.HOME, () => {
-        if (!host.viewHome(1).prefsBanner?.syncing) {
-          unsub();
-          resolve(true);
-        }
-      });
-    });
-  }
-
   get removed(): boolean { return Boolean(this.hostBridge?.viewConnection().removed || this.securityStatusSnapshot?.removed || this.removalVerified); }
-  get securityStatus(): SecurityWorkflowStatus | undefined { return this.securityStatusSnapshot; }
   get securityClient(): SecurityClient { return this.ensureHost().securityClient; }
   demoFlag(_name: string): boolean { return false; }
 
@@ -1075,7 +1045,6 @@ export class Remote implements CoreExecutor {
   }
 
   cachedImage(sid: string, imageId: string): ImageResult | undefined { return this.imageCache.get(sid + "/" + imageId); }
-  authHeader(): string { return "Bearer " + this.token; }
   async pushKey(): Promise<string> {
     return (await this.ensureHost().pushRpc({ getKey: true })).publicKey;
   }
@@ -1108,18 +1077,10 @@ export class Remote implements CoreExecutor {
     try {
       await this.ensureHost().securityClient.syncNow(false, this.token);
       await this.ensureHost().refreshDevices();
-      this.devicesStatus = "ready";
       this.changed();
     } catch {
-      this.devicesStatus = "error";
       this.changed();
     }
-  }
-
-  async getSecurityStatus(): Promise<SecurityWorkflowStatus> {
-    const st = await this.ensureHost().securityClient.getStatus();
-    this.applySecurityStatusSnapshot(st);
-    return st;
   }
 
   async removeDevice(id: string) {

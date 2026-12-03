@@ -148,9 +148,6 @@ import {
   DemoSessionEventsSchema,
   DemoSessionSchema,
   SeedDemoWorldEventSchema,
-  SecurityBootstrapKind,
-  SecurityWorkflowStatusSchema,
-  type SecurityWorkflowStatus,
 } from "../gen/remoteagent/core/v1/security_pb";
 import { DeviceKind } from "../gen/remoteagent/v1/relay_pb";
 import {
@@ -2383,35 +2380,13 @@ export class DemoRemote extends Remote {
   private demoRecoveryPending = false;
   private demoRecoveryReadyMs = 0n;
   private demoLeaseEndMs = 0n;
-  private demoHasProfile = true;
-  private demoNeedsRotation = false;
-
-  override get securityStatus(): SecurityWorkflowStatus {
-    return create(SecurityWorkflowStatusSchema, {
-      bootstrap: SecurityBootstrapKind.READY,
-      isMember: !this.removedDemoDevices.has(ME),
-      isAuthority: this.authorityDeviceId === ME,
-      removed: this.removedDemoDevices.has(ME),
-      server: this.account.server,
-      deviceId: this.account.deviceId,
-      accountId: this.account.accountId ?? ME,
-      headEpoch: 1n,
-      leaseEndMs: this.demoLeaseEndMs,
-      leaseValid: this.demoLeaseEndMs > BigInt(Date.now()),
-      recoveryPending: this.demoRecoveryPending,
-      recoveryReadyMs: this.demoRecoveryReadyMs,
-      needsRecoveryCodeRotation: this.demoNeedsRotation,
-      hasAccountPublicProfile: this.demoHasProfile,
-      hasHandoffOffer: (this.metas.get(ME)?.meta.handoffRecoveryEd?.length ?? 0) === 32,
-    });
-  }
+  private authorityDeviceId = "";
 
   private async demoWork() {
     await this.pause(200);
     if (this.opts.get("security") === "fail") throw new Error("没能保存安全操作，请重试");
   }
 
-  override async getSecurityStatus() { return this.securityStatus; }
   override async removeDevice(id: string) { await this.demoWork(); this.removedDemoDevices.add(id); await this.loadDevices(); }
   override async deleteMachineRecords(id: string) { await this.demoWork(); this.demoMachines.delete(id); this.syncDemoToCore(); }
 
@@ -2420,8 +2395,6 @@ export class DemoRemote extends Remote {
     this.demoRecoveryPending = this.opts.get("recovery") === "pending";
     this.demoRecoveryReadyMs = BigInt(Date.now() + 47 * 60 * min);
     this.demoLeaseEndMs = BigInt(Date.now() + 48 * 60 * min);
-    this.demoHasProfile = this.opts.get("public") !== "missing";
-    this.demoNeedsRotation = this.opts.has("rotation");
     if (this.opts.has("archive")) this.removedDemoDevices.add("mini");
   }
 
@@ -3792,7 +3765,6 @@ export class DemoRemote extends Remote {
     }
     for (const id of this.removedDemoDevices) this.demoDevices.delete(id);
     if (this.opts.get("role") === "machine" && this.demoDevices.get(ME)) this.demoDevices.get(ME)!.kind = DeviceKind.MACHINE;
-    this.devicesStatus = "ready";
     this.syncDemoToCore();
   }
 

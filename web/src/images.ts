@@ -19,8 +19,6 @@ import * as l10n from "./i18n";
 //   stripMetadata(bytes, format): Uint8Array            throws ImageError
 //   imageSize(bytes, format): { width, height }         stored size, before orientation
 //   rotateJpegLossless(bytes, orientation): Uint8Array | undefined
-//   chunkBytes(bytes, maxChunk): { offset, data }[]
-//   sha256Hex(bytes): Promise<string>
 //   orientationMatrix(orientation, w, h): canvas transform for drawing upright
 //
 // Browser API (canvas; takes an optional ImageBackend so tests can fake it):
@@ -67,25 +65,6 @@ export interface OriginalImage {
 }
 
 // ------------------------------------------------------------ bytes
-
-/**
- * Splits bytes into consecutive pieces of at most maxChunk bytes. The
- * pieces are views into bytes, not copies. Empty input gives no pieces.
- */
-export function chunkBytes(bytes: Uint8Array, maxChunk: number): { offset: number; data: Uint8Array }[] {
-  if (!(maxChunk >= 1)) throw new RangeError("maxChunk must be positive");
-  const out: { offset: number; data: Uint8Array }[] = [];
-  for (let offset = 0; offset < bytes.length; offset += maxChunk) {
-    out.push({ offset, data: bytes.subarray(offset, offset + maxChunk) });
-  }
-  return out;
-}
-
-/** Lowercase hex SHA-256, as the daemon checks after reassembling chunks. */
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>));
-  return Array.from(d, (x) => x.toString(16).padStart(2, "0")).join("");
-}
 
 /**
  * The canvas transform [a, b, c, d, e, f] that draws a w x h image stored

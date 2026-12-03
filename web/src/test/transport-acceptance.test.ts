@@ -15,7 +15,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
  const data=JSON.parse(readFileSync(root+"/web-bootstrap.json","utf8"));
  const seed=Uint8Array.from(Buffer.from(data.seed,"base64"));
  const { store, record } = await createTestSecurityStore(data.record, seed, data.server);
- class DriverRemote extends Remote { constructor(){super({server:data.server,deviceId:record.memberID,accountId:record.pin.account},undefined,undefined,undefined,undefined,store);} }
+ class DriverRemote extends Remote { constructor(){super({server:data.server,deviceId:record.memberID,accountId:record.pin.account},undefined,undefined,store);} }
  const remote=new DriverRemote();
  const host=getCoreHost(remote);
  await host.securityClient.bootstrap();
