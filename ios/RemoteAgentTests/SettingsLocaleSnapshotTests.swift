@@ -62,7 +62,7 @@ import UIKit
                     ("local-errors", AnyView(ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             Text(L10n.securityAccountSecurity())
-                            Text(errorText(SecurityFailure.lease))
+                            Text(L10n.errorsIosRemoteControlExpiredSavingChangesSessionControlAndNew())
                             Text(L10n.imageThisImageCouldNotBeProcessed())
                         }.padding(16)
                     }))

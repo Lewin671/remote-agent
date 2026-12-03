@@ -2,15 +2,6 @@ import Foundation
 import os
 import RAProto
 
-extension CommandError {
-    public static func unknownBecause(_ reason: String) -> CommandError {
-        CommandError(
-            unknownOutcome,
-            L10nMessage.errorsIosUnsureWhetherTheComputerExecutedThis(value: String(describing: reason)),
-            outcomeDetail: reason, outcome: .unknown)
-    }
-}
-
 /// A display copy fetched for viewing: its pixels, or why there are none.
 public enum ImageResult: Equatable, Sendable {
     case loaded(PBImagePayload)

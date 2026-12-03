@@ -32,7 +32,7 @@ private actor SecurityMockRelay {
             case .registerDevice:
                 let req = try PBRegisterDeviceRequest(serializedBytes: eff.requestBytes)
                 let reg = try PBDeviceRegistration(serializedBytes: req.registration)
-                let devId = deviceId(publicKey: reg.devicePublicKey)
+                let devId = sha256(reg.devicePublicKey).prefix(16).hex
                 devicePubs[devId] = reg.devicePublicKey
                 if approverPub.isEmpty { approverPub = reg.devicePublicKey }
                 res.responseBytes = try PBRegisterDeviceResponse.with { $0.deviceID = devId }.serializedData()

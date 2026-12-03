@@ -225,12 +225,6 @@ private let exifHeader = Data("Exif\0\0".utf8)
         #expect(try stripOriginal(heic) == nil)
     }
 
-    @Test func compressionShrinksTheLongSideOnly() {
-        #expect(fitLongSide(w: 4032, h: 3024, max: 2048) == (2048, 1536))
-        #expect(fitLongSide(w: 3024, h: 4032, max: 2048) == (1536, 2048))
-        #expect(fitLongSide(w: 800, h: 600, max: 2048) == (800, 600))
-    }
-
     // --- not in Android's tests ---
 
     @Test func theSharedFixturesReadAsTheWebClientReadsThem() throws {

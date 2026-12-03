@@ -798,10 +798,14 @@ private enum TestCoreDriverRegistry {
     }
 }
 
+func deviceId(publicKey: Data) -> String { sha256(publicKey).prefix(16).hex }
+
+func loginMessage(_ challenge: Data) -> Data { Data("remote-agent/v1/login\u{0}".utf8) + challenge }
+
 extension Remote {
     func hydrateCoreSessions() async throws -> [String] {
         guard let driver = TestCoreDriverRegistry.driver(for: self) else {
-            throw SecurityFailure.storage
+            throw CoreClientError.unavailable
         }
         driver.enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .reconnectNow })
         let deadline = Date().addingTimeInterval(10)

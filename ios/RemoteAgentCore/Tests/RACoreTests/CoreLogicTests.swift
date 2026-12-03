@@ -16,7 +16,6 @@ import Testing
         let cause = URLError(.cannotFindHost)
         #expect(errorText(cause) == L10n.errorsIosCannotFindTheServerCheckYourNetwork())
         #expect(unresolvedHost(cause))
-        #expect(detailText(cause).hasPrefix("NSURLErrorDomain -1003: "))
         #expect(!unresolvedHost(URLError(.timedOut)))
     }
 
@@ -42,13 +41,8 @@ import Testing
     @Test func anErrorOfTheAppsOwnIsSaidInItsOwnWords() {
         #expect(errorText(CommandError("unimplemented", "这台电脑不支持")) == "这台电脑不支持")
         #expect(errorText(UserError(L10nMessage.errorsConnectionTimedOutReconnecting())) == L10n.errorsConnectionTimedOutReconnecting())
-        #expect(detailText(UserError(L10nMessage.errorsDisconnectedFromServer())) == L10n.errorsDisconnectedFromServer())
-        #expect(errorText(OpenError("envelope does not open")) == "envelope does not open")
-        #expect(
-            detailText(OpenError("envelope does not open")) == "OpenError: envelope does not open")
         // One without words is called by its type, never by NSError's sentence about it.
         struct Wordless: Error {}
         #expect(errorText(Wordless()) == "Wordless")
-        #expect(detailText(Wordless()) == "Wordless")
     }
 }

@@ -2,27 +2,11 @@
 // envelope cryptographic verification and signing run inside Go `clientcore`.
 import Foundation
 import RAProto
-import SwiftProtobuf
-
-public let loginContext = "remote-agent/v1/login\u{0}"
-
-public struct CryptoError: Error, CustomStringConvertible, Equatable {
-    let localized: LocalizedMessage
-    public var description: String { localized.resolve() }
-    public init(_ description: String) { localized = LocalizedMessage(raw: description) }
-    public init(_ description: LocalizedMessage) { localized = description }
-    public static func == (lhs: CryptoError, rhs: CryptoError) -> Bool { lhs.localized == rhs.localized }
-}
 
 /// Derives an account-scoped subkey without needing any raw account root key.
 public func deriveScopeKey(key: Data, purpose: String) -> Data {
     hkdf(secret: key, salt: nil, info: Data("remote-agent/v1/\(purpose)".utf8), size: keySize)
 }
-
-/// A device is named by the first 16 bytes of its public key's SHA-256.
-public func deviceId(publicKey: Data) -> String { sha256(publicKey).prefix(16).hex }
-
-public func loginMessage(_ challenge: Data) -> Data { Data(loginContext.utf8) + challenge }
 
 /// A message for the person using the app, in their language.
 public struct UserError: Error, LocalizedError, Equatable, CustomStringConvertible {
@@ -81,38 +65,6 @@ extension Data {
     }
 }
 
-public struct OpenError: Error, Equatable, CustomStringConvertible {
-    let localized: LocalizedMessage
-    public var description: String { localized.resolve() }
-    public init(_ description: String) { localized = LocalizedMessage(raw: description) }
-    public init(_ description: LocalizedMessage) { localized = description }
-    public static func == (lhs: OpenError, rhs: OpenError) -> Bool { lhs.localized == rhs.localized }
-}
-
-/// Where an envelope must have been found; unset fields are not checked, except kind.
-public struct Place: Sendable {
-    public var kind: PBPayloadKind
-    public var machineId = ""
-    public var sessionId = ""
-    public var seq: UInt64 = 0
-    public var requestId = ""
-
-    public init(_ kind: PBPayloadKind, machineId: String = "", sessionId: String = "", seq: UInt64 = 0, requestId: String = "") {
-        self.kind = kind
-        self.machineId = machineId
-        self.sessionId = sessionId
-        self.seq = seq
-        self.requestId = requestId
-    }
-}
-
 public func newRequestId() -> String { randomBytes(16).hex }
 
 public var retiredHistoryError: String { L10n.errorsThisHistoryUsesAnOldEncryptionFormatAndCan() }
-public struct UnsupportedHistoryError: Error, LocalizedError, Sendable {
-    public init() {}
-    public var errorDescription: String? { retiredHistoryError }
-}
-func rejectRetiredHistory(_ envelope: PBEnvelope) throws {
-    if try PBHeader(serializedBytes: envelope.header).version == 1 { throw UnsupportedHistoryError() }
-}

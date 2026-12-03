@@ -22,23 +22,8 @@ extension ServerTests {
                 $0.events = .with { $0.opID = 1; $0.sessionID = "s1"; $0.limit = 50 }
             }).lifecycle.cacheEventsLoaded
             #expect(events.rawEvents.count == 1)
-            let decodedEvent = try PBStoredEvent(serializedBytes: events.rawEvents[0])
-            #expect(throws: UnsupportedHistoryError.self) {
-                try rejectRetiredHistory(decodedEvent.envelope)
-            }
             #expect(await cache.events(sessionId: "s1").count == 1)
             #expect(try await r.image("s1", imageId: "retired") == .retiredHistory)
-        }
-    }
-}
-
-@Suite(.timeLimit(.minutes(2))) struct RetiredHistoryTests {
-    @Test func oldRecordKindsHaveIdenticalErrors() throws {
-        for kind: PBPayloadKind in [.sessionKey, .sessionMeta, .event, .image] {
-            var header = PBHeader(); header.version = 1; header.kind = kind
-            var envelope = PBEnvelope(); envelope.header = try header.serializedData()
-            do { try rejectRetiredHistory(envelope); Issue.record("accepted old history") }
-            catch { #expect(errorText(error) == retiredHistoryError) }
         }
     }
 }

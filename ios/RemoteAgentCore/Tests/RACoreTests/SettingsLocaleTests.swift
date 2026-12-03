@@ -15,7 +15,7 @@ import Testing
             #expect(failure.message == L10n.settingsSaveError(reason: raw))
             #expect(failure.message.contains(raw))
             #expect(command.message == L10n.securityInvalidPairingKey())
-            #expect(command.code == "test" && !command.fromDaemon && !command.unknown)
+            #expect(command.code == "test" && !command.fromDaemon && command.outcome == .notSent)
             #expect(UserError(raw).message == raw)
         }
     }

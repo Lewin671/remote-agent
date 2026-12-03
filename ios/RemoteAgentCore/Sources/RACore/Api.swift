@@ -30,16 +30,6 @@ public let realSleep: Sleeper = { ms in
     try await Task.sleep(nanoseconds: overflow ? UInt64.max : ns)
 }
 
-public enum SecurityFailure: Error, Equatable, Sendable {
-    case invalid, stale, lease, unavailable, untrusted, conflict, capacity, storage, clock
-}
-
-public enum SecurityPurpose: UInt32, Sendable {
-    case event = 1, sessionMeta = 2, sessionKey = 3, machineMeta = 4, command = 5, result = 6,
-         terminalOutput = 7, terminalInput = 8, notify = 10, image = 11, prefs = 12,
-         deviceMeta = 13, terminalResize = 14, terminalHistory = 15
-}
-
 /// The app's one HTTP stack: requests, RPCs and WebSockets share its
 /// connections. It never follows a redirect, so that a login, a registration
 /// or a pairing body is not replayed at another URL, and a WebSocket's hello
@@ -207,11 +197,6 @@ public struct CommandError: Error, LocalizedError, Equatable, Sendable, CustomSt
         self.outcomeDetail = outcomeDetail
     }
 
-    /// Reconciliation retains the original request for unknown results, missing
-    /// bodies and identity conflicts. The explicit outcome remains authoritative.
-    public var needsResultRefresh: Bool { conflictKind == "identity" || (outcome == .executed && !resultAvailable) }
-    public var unknown: Bool { outcome == .unknown || needsResultRefresh }
-    public var canRetryUpload: Bool { outcome == .unknown || (outcome == .notSent && code == "network") }
     public static func == (lhs: CommandError, rhs: CommandError) -> Bool { lhs.localized == rhs.localized && lhs.code == rhs.code && lhs.fromDaemon == rhs.fromDaemon && lhs.readOnly == rhs.readOnly && lhs.outcomeDetail == rhs.outcomeDetail && lhs.outcome == rhs.outcome && lhs.conflictKind == rhs.conflictKind && lhs.resultAvailable == rhs.resultAvailable }
     public var errorDescription: String? { message }
     public var description: String { message }
@@ -223,8 +208,6 @@ public struct CommandError: Error, LocalizedError, Equatable, Sendable, CustomSt
     public static let internalFailure = "internal"
     public static let canceled = "canceled"
 }
-
-public func uncertain(_ error: Error) -> Bool { (error as? CommandError)?.unknown ?? false }
 
 /// What kept a request from getting an answer, as far as the system says.
 enum NetworkFailure: Equatable {
@@ -296,33 +279,9 @@ private func ownText(_ e: Error) -> String {
 
 /// Short text for an error, without content.
 public func errorText(_ e: Error) -> String {
-    if let f = e as? SecurityFailure {
-        switch f {
-        case .lease: return L10n.errorsIosRemoteControlExpiredSavingChangesSessionControlAndNew()
-        case .unavailable: return L10n.errorsWaitingForTheOwningComputerToUpdateTheCurrentRemote()
-        case .invalid, .untrusted: return L10n.errorsInvalidCiphertextSignatureKeyOrContentVerificationFailed()
-        case .conflict: return L10n.errorsMembershipChainConflictSecurityOperationsStoppedVerifyDevicesAnd()
-        default: break
-        }
-    }
     if let sw = e as? SecurityWorkflowError { return sw.message }
     if let c = e as? CommandError { return c.message }
     return networkText(e) ?? ownText(e)
-}
-
-/// The failure as the system worded it, for the details of a lost connection; without content.
-public func detailText(_ e: Error) -> String {
-    // A message of the app's own has no kind worth naming.
-    if e is UserError { return ownText(e) }
-    let ns = e as NSError
-    let kind: String
-    if isCocoa(e) {
-        kind = ns.domain + " " + String(ns.code)
-    } else {
-        kind = String(describing: type(of: e))
-    }
-    let text = ownText(e)
-    return text == kind ? kind : "\(kind): \(text)"
 }
 
 /// The server's address did not resolve: on a phone, the network is down whatever the status bar shows.

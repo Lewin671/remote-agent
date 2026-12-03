@@ -68,15 +68,3 @@ public func encodeScopeToken(scopeKey: String, hmacKey: Data) -> String {
     if scopeKey.isEmpty { return "all" }
     return "project:" + hmacSha256(key: hmacKey, Data(scopeKey.utf8)).hex
 }
-
-/// Resolves a stored scope token against candidate project keys.
-public func decodeScopeToken(_ token: String?, hmacKey: Data, keys: [String]) -> String? {
-    guard let token, !token.isEmpty else { return nil }
-    if token == "all" { return "all" }
-    for key in keys where !key.isEmpty {
-        if encodeScopeToken(scopeKey: key, hmacKey: hmacKey) == token {
-            return key
-        }
-    }
-    return nil
-}

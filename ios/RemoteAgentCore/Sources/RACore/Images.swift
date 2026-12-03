@@ -285,14 +285,6 @@ public func stripOriginal(_ data: Data) throws -> Data? {
     }
 }
 
-/// The size of a picture shrunk so its long side is at most `max`; never enlarged.
-public func fitLongSide(w: Int, h: Int, max: Int) -> (w: Int, h: Int) {
-    let long = Swift.max(w, h)
-    if long <= max || long == 0 { return (w, h) }
-    let scale = Double(max) / Double(long)
-    return (Swift.max(1, Int((Double(w) * scale + 0.5).rounded(.down))), Swift.max(1, Int((Double(h) * scale + 0.5).rounded(.down))))
-}
-
 /// Orientations 5 to 8 swap width and height.
 public func swapsSides(orientation: Int) -> Bool { (5...8).contains(orientation) }
 
