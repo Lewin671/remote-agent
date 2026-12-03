@@ -21,6 +21,14 @@ Codex adapter 依赖的行为都是实测出来的，会随 Codex 版本变化�
 
 rollout 路径：`~/.codex/sessions/YYYY/MM/DD/rollout-<时间>-<session id>.jsonl`。
 
+**命令结果与退出码**（2026-12-02，只读核对本地 257 份 rollout，只提取结构字段；涵盖 `0.142.0-alpha.1` 1 份、`0.166.0` 255 份、`0.167.0-alpha.3.2` 1 份无命令调用）：
+
+| 版本 | 记录位置 | 退出码与失败信号 | 仍在运行 / 拿不到退出码 |
+|---|---|---|---|
+| `0.166.0` | `event_msg.item_completed` 的 `CommandExecution` | `status` 为 `completed`（15,526 条均带 `exit_code=0`）或 `failed`（1,691 条均带非零 `exit_code`），另带 `duration` | `status` 为 `in_progress`（6 条）不带 `exit_code` |
+| `0.166.0` | `custom_tool_call`（`exec`）对应的 `custom_tool_call_output`（或 `wait` 的 `function_call_output`），当此前没有 `CommandExecution` 条目时 | `Script failed` 表示脚本本身失败；`Script completed` 仅表示外层脚本未抛异常，其 `Output:` 正文里来自 `tools.exec_command` / `tools.write_stdin` 的 JSON 或逐行 JSONL（可包在 `Promise.allSettled` 的 `value` / `result` 中）含 `chunk_id` 与 `wall_time_seconds`，结束时带整型 `exit_code`（含非零失败） | 含 `session_id` 而无 `exit_code` 时表示命令已超时让出到后台 PTY（后续结束时再写 `CommandExecution`，`process_id` 对应 `session_id`）；脚本只输出纯文本或空正文时不带 `exit_code` |
+| `0.142.0-alpha.1` | `function_call`（`exec_command` / `write_stdin`）对应的 `function_call_output`（无 `CommandExecution`） | `Output:` 之前的头行写 `Wall time: <秒> seconds` 与 `Process exited with code <N>` | 头行写 `Process running with session ID <ID>` 时仍在运行；头行缺失上述字段时无退出码 |
+
 **图片**：会话里出现的图片都以 base64 data URL 内嵌在 rollout 里，不是文件引用。按本机 0.105 到 0.159 的 rollout 统计（2026-09-29，只读历史记录，没有专门复现）：
 
 | 来源 | 记录 | 说明 |

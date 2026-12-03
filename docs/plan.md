@@ -11,7 +11,7 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成。**所有
 | 部分 | 已实现 | 验证到哪 | 还缺什么 |
 |---|---|---|---|
 | 电脑状态与磁盘保护（协议 14，v0.73.0） | daemon/macOS/Linux 采样、磁盘保护、四端轮询与通知接收逻辑 | 自动测试和隔离原生 CLI 取数，见 [验收记录](acceptance-notes.md#电脑状态核心复核2026-11-13)；约束见 [architecture §21](architecture.md#21-电脑状态与磁盘保护) | iOS 的状态视图、主页提醒、启动失败卡和应急预留行已按界面稿接好（模拟器示例数据与界面测试，没连真实电脑，真机未验），真机与真实电脑验收仍缺；网页和 Android 的状态视图、主页提醒、启动失败卡和附件存储的应急预留行已按界面稿接好并随 v0.73.0 上线（Android 另在 Pixel 3 上连隔离的真实电脑验过，系统推送的真实投递未验）；iOS 系统推送传输适配仍未实现（磁盘提醒的系统通知 iOS 没做） |
-| daemon 和本地命令（Codex） | 托管会话、注入、rollout 解析、审批、提问、计划、中断、切换模型和模式、压缩、恢复、`doctor`；事件提交错误返回调用方，存储故障与持久解析诊断仅本机可查询 | 真实 CLI（`scripts/acceptance.sh`，[记录](acceptance-notes.md#2-本地和端到端p0-到-p2)） | Codex 0.159.2 的命令结果没有退出码，失败的命令显示成 ✓（见「待确认」） |
+| daemon 和本地命令（Codex） | 托管会话、注入、rollout 解析、审批、提问、计划、中断、切换模型和模式、压缩、恢复、`doctor`；事件提交错误返回调用方，存储故障与持久解析诊断仅本机可查询；命令结果已按 `CommandExecution`、`exec` 结构化 JSON 与直接 `exec_command` 头行解析失败状态、退出码、超时转后台和未知兜底 | 真实 CLI（`scripts/acceptance.sh`，[记录](acceptance-notes.md#2-本地和端到端p0-到-p2)）；命令结果解析为 `0.142.0-alpha.1` / `0.166.0` rollout 结构核对与自动测试 | Codex 0.166.0 的完整 `remote-agent doctor` 与三端真机/界面复验 |
 | daemon（Claude Code） | 和 Codex 同等的全部操作，外加账户额度采集、退出结算和首条输出前中断恢复；模型列表、档位、上下文窗口和 auto 是否可用都读 Claude Code 的模型目录（它自己的缓存和编进 daemon 的副本取较新的），模型按具体 ID 选择 | 真实 CLI（`scripts/acceptance-claude.sh`，[记录](acceptance-notes.md#3-claude-code)） | 网页和原生客户端的直接界面操作；图片、auto 模式、审批超时、压缩、分叉 |
 | Antigravity（agy） | daemon 与协议 14、网页/Android/iOS 的多 CLI 界面已整合完成（[architecture §19](architecture.md#19-接入-antigravity)） | agy 1.5.0 真实加密端到端与 doctor；本机 Chrome 直接操作的新建、消息、审批、额度及会话设置；三端自动检查，见[整合验收](acceptance-notes.md#antigravity-三端整合与网页直接验收2026-11-04) | 原生客户端真机与直接界面操作；源会话退出后的 MCP 定时派发、API 计费来源仍待验证。审计修复的真实双图与自然计划流程见[复验](acceptance-notes.md#antigravity-审计修复复验2026-11-04) |
 | server 和端到端加密 | 设备登记和登录、密文存储和转发、配对、Web Push 和 FCM、图片存取和配额、会话列表分页、信封内层压缩；一台中继上的多个账户、开放注册和账户管理（[architecture](architecture.md#一台中继上的多个账户)） | 自动测试，加线上 server 的手动验收；协议版本 3 的分页和压缩在线上账户里用网页走过一遍（[记录](acceptance-notes.md#8-v9-以后的界面改动)）；多账户：自动测试，加一次旧库迁移的本地演练 | 协议版本 3 在 Android、Safari、多项目和断线重连下的验收；多账户在公共中继上由别人走一遍「试用」流程 |
@@ -59,7 +59,7 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成。**所有
 4. **文件附件的三端联合验收**。按 [session-files.md](session-files.md) 和「待确认 › 文件附件」，在独立测试环境补真机、云文件提供器、大文件内存峰值及断连恢复。验收标准：逐项记录环境、直接界面操作与调试触发的区别、真实 CLI 结果及资源占用；修复确认的问题，未覆盖的流程继续明确标为未验证。
 5. **任意客户端管理的联合验收**。按 [architecture §9](architecture.md#9-账户设备和密钥) 和 [AGENTS.md](../AGENTS.md)，在独立 `RA_DEV_DIR` 从无账户环境开始，用网页新建账户、加入真实电脑并经 server → daemon → tmux 操作真实 CLI。验收三端六条有向交接、设备移除/档案重接/删除、创建及恢复断点、72 小时租约与 48 小时否决；网页手机宽/宽屏及亮暗主题、iOS/iPad 与通知/锁屏分别核实，未验证部分保留限制。
 6. **真机验收**。在自己的 Android 手机和 iPhone（PWA）上走一遍，清单在「待确认 › 真机」。验收标准：清单里每一项有结论，问题修掉或记进本文
-7. **Codex 0.159.2 的命令结果**。按新格式解析退出码或失败，再把 0.159.2 列为已验证版本。验收标准：失败的命令在客户端显示 ✕ 和退出码，`remote-agent doctor` 通过
+7. **Codex 命令结果与 0.166.0 复验**。daemon 解析、共享核心与三端未知状态展示已完成（已按 `0.142.0-alpha.1` / `0.166.0` rollout 核对 `CommandExecution`、`exec` 结构化 JSON 和 `exec_command` 头行，失败命令带 `failed` 与退出码、让出 PTY 记超时转后台、拿不到退出码记 `unknown`，见 [codex-notes §1](codex-notes.md#1-数据从哪读)）。剩下：在隔离环境对 `codex-cli 0.166.0` 跑通完整 `remote-agent doctor` 并在客户端实看失败与未知命令显示，再把 0.166.0 列为已验证版本。
 8. **定时任务的联合验收**。三端功能已在整合分支实现；按「待确认 › 定时任务」补真机、跨电脑、睡眠/DST 与 Codex 路线。验收标准：各项有环境、操作方式和结果，修复已确认问题；尚未覆盖的项目继续明确标为未验证。设计见 [architecture §18](architecture.md#18-定时任务)，现有证据见[整合记录](acceptance-notes.md#定时任务三端整合2026-10-24)
 9. **历史快照与向上分段分页的真实长会话验收**。v0.110.0 已在 daemon、server、`clientcore` 与三端落地 E2EE 历史快照（`shared/sessionproj` 确定性归约 + 压缩密文单槽快照）与按需向上分页（`before_seq` / `include_snapshot` / `has_earlier`），冷打开不再需要从序号 1 拉完整历史，本地缓存按机器撤销一并清理。剩下：真实长会话与真机下的快照恢复、向上分页及断线补齐联合验收。三端共同规则和共享向量见 [共同规则](architecture.md#客户端状态推导的共同规则)
 10. **v8 以后的界面改动补验收**。两端逐屏对照 client-v38（网页的 v8 改动也没有逐屏对照过），并连真实 CLI 走一遍设置类页面
@@ -211,7 +211,6 @@ v61 整理时按当前代码核对，网页主视图 `MachineStatus.tsx` 曲线�
 
 **Codex 待实测**
 
-- 0.159.2 把执行命令记成通用的 `ToolCall`（结果是 `Script completed … Output:`），没有退出码；新格式里失败怎么表示
 - `auto_review` 直接拒绝时，模型是否会在对话里请求批准（目前没复现出来）
 - 模型提问：多个问题时按编号是否逐题前进；`None of the above` 加备注怎么按；非 Plan 模式下模型会不会用这两个工具
 - `[notice]` 下除 `hide_rate_limit_model_nudge` 以外的几个开关是否有效
