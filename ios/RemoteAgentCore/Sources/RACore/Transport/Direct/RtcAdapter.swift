@@ -95,13 +95,13 @@ public protocol RtcPeerConnection: AnyObject, Sendable {
     func setLocalDescription(offer: Bool, sdp: String) async throws
     func setRemoteDescription(offer: Bool, sdp: String) async throws
     func addIceCandidate(_ candidate: String, sdpMid: String, sdpMLineIndex: Int, usernameFragment: String) async throws
-    func readStats() async -> PBCoreDirectStatsReport
+    func readStats() async -> PBCoreDirectStatsReport?
     var maxMessageSize: Int? { get }
     func close()
 }
 
 extension RtcPeerConnection {
-    public func readStats() async -> PBCoreDirectStatsReport { PBCoreDirectStatsReport() }
+    public func readStats() async -> PBCoreDirectStatsReport? { PBCoreDirectStatsReport() }
 }
 
 public protocol RtcFactory: Sendable {

@@ -47,7 +47,7 @@ import Testing
             candidate: { _ in },
             state: { _, _ in },
             frame: { _ in },
-            closed: { closedA.withValue { $0 = true } },
+            closed: { _ in closedA.withValue { $0 = true } },
             monotonic: { virtualNow.get() },
             autoTick: false,
             closeDispatch: { block in pendingCloses.withValue { $0.append(block) } }
@@ -67,7 +67,7 @@ import Testing
                 deliveredB.withValue { $0.append(data) }
                 deliveredSignal.signal()
             },
-            closed: {
+            closed: { _ in
                 closedB.withValue { $0 = true }
                 closedBSignal.signal()
             },
@@ -144,7 +144,7 @@ import Testing
             candidate: { _ in },
             state: { _, _ in },
             frame: { _ in },
-            closed: { closedA.withValue { $0 = true } },
+            closed: { _ in closedA.withValue { $0 = true } },
             monotonic: { virtualNow.get() },
             autoTick: false
         ))
@@ -160,7 +160,7 @@ import Testing
             candidate: { _ in },
             state: { _, _ in },
             frame: { _ in },
-            closed: {},
+            closed: { _ in },
             monotonic: { virtualNow.get() },
             autoTick: false
         ))
@@ -203,7 +203,7 @@ import Testing
             candidate: { _ in },
             state: { k, v in states.withValue { $0.append((k, v)) } },
             frame: { _ in },
-            closed: { closedCount.withValue { $0 += 1 } },
+            closed: { _ in closedCount.withValue { $0 += 1 } },
             autoTick: false,
             closeDispatch: { $0() }
         ))
@@ -260,7 +260,7 @@ import Testing
                 }
                 if count == 1 { Task { await delivered.open() } }
             },
-            closed: {},
+            closed: { _ in },
             autoTick: false,
             closeDispatch: { $0() }
         ))
@@ -320,7 +320,7 @@ import Testing
                 received128.withValue { $0.append(raw) }
                 Task { await delivered128.open() }
             },
-            closed: {},
+            closed: { _ in },
             autoTick: false,
             closeDispatch: { $0() }
         ))

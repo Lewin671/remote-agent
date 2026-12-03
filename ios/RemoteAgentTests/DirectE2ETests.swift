@@ -77,7 +77,7 @@ final class E2EFactory: RtcFactory, @unchecked Sendable {
             do { try await real.addIceCandidate(candidate, sdpMid: sdpMid, sdpMLineIndex: sdpMLineIndex, usernameFragment: usernameFragment) }
             catch { owner.log("pc\(n) addIceCandidate FAILED \(error)"); throw error }
         }
-        func readStats() async -> PBCoreDirectStatsReport { await real.readStats() }
+        func readStats() async -> PBCoreDirectStatsReport? { await real.readStats() }
         func close() { real.close() }
     }
     final class SpyChannel: RtcDataChannel, @unchecked Sendable {

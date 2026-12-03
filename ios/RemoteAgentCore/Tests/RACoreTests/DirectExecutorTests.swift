@@ -534,6 +534,30 @@ import Testing
         await hungGate.open()
         await lateStatsTask.value
         #expect(!emitted.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 502 }; return false })
+
+        // Stats timeout/failure (nil report) on an active PC reports failed=true so Core ends its wait early.
+        exec.pcCreate(.with {
+            $0.roundID = 52; $0.machineID = "mac"; $0.pcID = 503; $0.use = 1; $0.generation = 1
+        })
+        let pc3 = try #require(net.all.last)
+        pc3.readStatsHandler = { nil }
+        await exec.dcReadStats(.with { $0.pcID = 503 })
+        #expect(emitted.items.contains {
+            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 503 && s.failed }
+            return false
+        })
+
+        // Local close propagates a non-empty close reason in DirectPcClosedEvent.
+        try #require(pc3.channels[0]).set(.open)
+        pc3.listener.onConnectionStateChange(.connected)
+        exec.pcConfirm(.with { $0.pcID = 503; $0.machineID = "mac"; $0.use = 1 })
+        try #require(pc3.channels[0]).set(.closed)
+        #expect(emitted.items.contains {
+            if case .directPcClosed(let c)? = $0.transport.event {
+                return c.pcID == 503 && c.reason == "dc0_closed"
+            }
+            return false
+        })
     }
 
     @Test(.timeLimit(.minutes(1))) func directSignalFramesBypassBlockedMainStreamQueue() async throws {

@@ -153,7 +153,7 @@ struct DirectChannelOptions: Sendable {
     var dcState: (@Sendable (Bool) -> Void)? = nil
     var stunError: (@Sendable (Int, String) -> Void)? = nil
     var frame: @Sendable (Data) -> Void
-    var closed: @Sendable () -> Void
+    var closed: @Sendable (String) -> Void
     var probeReply: (@Sendable (Data) -> Void)? = nil
     var clock: @Sendable () -> UInt64 = { UInt64(Date().timeIntervalSince1970 * 1000) }
     var monotonic: @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 }
@@ -212,7 +212,7 @@ final class DirectChannel: @unchecked Sendable {
         Task.detached { [weak self] in
             for await raw in stream {
                 guard let self, self.valid() else { break }
-                do { try self.receive(raw) } catch { self.close(); break }
+                do { try self.receive(raw) } catch { self.close("receive_error"); break }
             }
         }
         if options.autoTick {
@@ -255,7 +255,7 @@ final class DirectChannel: @unchecked Sendable {
         case .closed: "closed"
         }
         options.state(.conn, stateToken)
-        if state == .closed { close() }
+        if state == .closed { close("pc_closed") }
     }
     fileprivate func iceConnState(_ state: String) {
         if valid() && !state.isEmpty { options.state(.ice, state) }
@@ -273,16 +273,16 @@ final class DirectChannel: @unchecked Sendable {
             options.dcState?(true)
         } else if data.state == .closed {
             options.dcState?(false)
-            close()
+            close("dc0_closed")
         }
     }
     fileprivate func dataDrained() { if data.bufferedAmount <= 32 << 10 { wake.signal() } }
     fileprivate func dataMessage(_ raw: Data) {
         guard valid() else { return }
-        if raw.count > frameBytes { close(); return }
+        if raw.count > frameBytes { close("frame_oversize"); return }
         incoming.yield(raw)
     }
-    fileprivate func probeChanged() { if valid() && probe.state == .closed { close() } }
+    fileprivate func probeChanged() { if valid() && probe.state == .closed { close("dc1_closed") } }
     fileprivate func probeMessage(_ raw: Data) {
         guard ready, raw.count == 17 else { return }
         let bytes = [UInt8](raw)
@@ -298,16 +298,16 @@ final class DirectChannel: @unchecked Sendable {
     func sendProbe(_ raw: Data) -> Bool {
         guard ready, probe.state == .open, raw.count == 17 else { return false }
         if !probe.send(raw) {
-            close()
+            close("probe_send_failed")
             return false
         }
         return true
     }
 
     func tickOnce() {
-        guard valid() else { close(); return }
+        guard valid() else { close("core_close"); return }
         if lock.withLock({ confirmed }) && (data.state == .closed || probe.state == .closed) {
-            close()
+            close(data.state == .closed ? "dc0_closed" : "dc1_closed")
             return
         }
         let now = options.monotonic()
@@ -355,8 +355,8 @@ final class DirectChannel: @unchecked Sendable {
         for raw in queued { deliver(raw) }
     }
 
-    func readStats() async -> PBCoreDirectStatsReport {
-        guard valid() else { return PBCoreDirectStatsReport() }
+    func readStats() async -> PBCoreDirectStatsReport? {
+        guard valid() else { return nil }
         return await pc.readStats()
     }
 
@@ -425,7 +425,7 @@ final class DirectChannel: @unchecked Sendable {
             let maximum = pc.maxMessageSize ?? frameBytes
             guard frame.count <= frameBytes, maximum <= 0 || frame.count <= maximum else { throw PathChanged() }
             if index == 0 { try handoff() }
-            if !data.send(frame) { close(); throw PathChanged() }
+            if !data.send(frame) { close("dc_send_failed"); throw PathChanged() }
         }
     }
 
@@ -450,7 +450,7 @@ final class DirectChannel: @unchecked Sendable {
         if part.count != Int(frame.count) || part.length != Int(frame.ciphertextLength) || part.hash != hash { lock.unlock(); return }
         if let old = part.parts[Int(frame.index)] {
             lock.unlock()
-            if old != piece { close() }
+            if old != piece { close("frame_conflict") }
             return
         }
         if part.bytes + piece.count > part.length || !options.budget.reserve(options.peer, owner, options.use, 1, piece.count, 1) {
@@ -497,7 +497,7 @@ final class DirectChannel: @unchecked Sendable {
         if valid() && lock.withLock({ confirmed }) { options.frame(raw) }
     }
 
-    func close() {
+    func close(_ reason: String = "core_close") {
         var parts: [Partial] = [], held: [Data] = []
         lock.lock()
         if ended { lock.unlock(); return }
@@ -508,7 +508,7 @@ final class DirectChannel: @unchecked Sendable {
         for part in parts { options.budget.free(options.peer, 1, part.bytes, part.parts.count) }
         for raw in held { options.budget.free(options.peer, 1, raw.count, 1) }
         wake.signal(); incoming.finish(); tick?.cancel()
-        cleanup({ [options] in options.closed() }, { [self] in releaseReservation() })
+        cleanup({ [options] in options.closed(reason) }, { [self] in releaseReservation() })
         let peerConn = pc
         // PeerConnection.close() can block inside libwebrtc locks; never stall callers or Swift's cooperative pool.
         options.closeDispatch { peerConn?.close() }
@@ -527,7 +527,7 @@ final class DirectChannel: @unchecked Sendable {
         func onIceCandidate(_ c: RtcIceCandidate) { owner?.peerCandidate(c) }
         func onIceGatheringComplete() { owner?.peerGathered() }
         func onConnectionStateChange(_ s: RtcPeerState) { owner?.peerState(s) }
-        func onUnexpectedDataChannel() { owner?.close() }
+        func onUnexpectedDataChannel() { owner?.close("unexpected_dc") }
         func onIceConnectionStateChange(_ state: String) { owner?.iceConnState(state) }
         func onIceGatheringStateChange(_ state: String) { owner?.iceGatherState(state) }
         func onIceCandidateError(code: Int, address: String) { owner?.iceCandidateError(code: code, address: address) }

@@ -130,7 +130,7 @@ final class DirectExecutor: @unchecked Sendable {
         }
         if let prev {
             failActiveSends(for: prev, error: "pc_replaced")
-            prev.channel?.close()
+            prev.channel?.close("pc_replaced")
         }
         let entry = PcEntry(machineId: eff.machineID, use: Int(eff.use))
         // Register before constructing DirectChannel so synchronous SDK callbacks never miss the entry.
@@ -195,17 +195,21 @@ final class DirectExecutor: @unchecked Sendable {
                     guard let entry else { return }
                     self?.handleDcFrame(pcId: pcID, entry: entry, raw: raw)
                 },
-                closed: { [weak self, weak entry] in
+                closed: { [weak self, weak entry] reason in
                     guard let self, let entry else { return }
                     let closedByCore = self.lock.withLock { () -> Bool in
                         if self.pcs[pcID] === entry { self.pcs.removeValue(forKey: pcID) }
                         return entry.closedByCore
                     }
+                    let effectiveReason = reason.isEmpty ? "pc_closed" : reason
                     // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
-                    self.failActiveSends(for: entry, error: "pc_closed")
+                    self.failActiveSends(for: entry, error: effectiveReason)
                     if !closedByCore {
                         self.emitEvent {
-                            $0.transport.directPcClosed = .with { $0.pcID = pcID }
+                            $0.transport.directPcClosed = .with {
+                                $0.pcID = pcID
+                                $0.reason = effectiveReason
+                            }
                         }
                     }
                 },
@@ -346,8 +350,9 @@ final class DirectExecutor: @unchecked Sendable {
             return removed
         }
         if let entry {
-            failActiveSends(for: entry, error: eff.reason.isEmpty ? "pc_closed" : eff.reason)
-            entry.channel?.close()
+            let reason = eff.reason.isEmpty ? "pc_closed" : eff.reason
+            failActiveSends(for: entry, error: reason)
+            entry.channel?.close(reason)
         }
     }
 
@@ -385,7 +390,11 @@ final class DirectExecutor: @unchecked Sendable {
             emitEvent {
                 $0.transport.directDcStats = .with {
                     $0.pcID = eff.pcID
-                    $0.report = report
+                    if let report {
+                        $0.report = report
+                    } else {
+                        $0.failed = true
+                    }
                 }
             }
         }
@@ -598,7 +607,7 @@ final class DirectExecutor: @unchecked Sendable {
         for task in tasks { task.cancel() }
         for entry in channels {
             entry.channel?.wakeWriters()
-            entry.channel?.close()
+            entry.channel?.close("executor_closed")
         }
     }
 }

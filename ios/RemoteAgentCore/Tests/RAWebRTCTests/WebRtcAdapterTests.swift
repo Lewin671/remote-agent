@@ -249,4 +249,51 @@ import Testing
         #expect(immediate == "zero-timeout")
         #expect(zeroStart.invocations == 0)
     }
+
+    @Test func parseDirectStatsReportMarksSelectedCandidatePair() {
+        let records: [DirectStatsRecord] = [
+            DirectStatsRecord(id: "lc1", type: "local-candidate", values: ["candidateType": "host", "address": "192.0.2.1"]),
+            DirectStatsRecord(id: "rc1", type: "remote-candidate", values: ["candidateType": "srflx", "address": "203.0.113.5"]),
+            DirectStatsRecord(id: "lc2", type: "local-candidate", values: ["candidateType": "host", "address": "2001:db8::1"]),
+            DirectStatsRecord(id: "rc2", type: "remote-candidate", values: ["candidateType": "host", "address": "2001:db8::2"]),
+            DirectStatsRecord(id: "tr1", type: "transport", values: ["dtlsState": "connected", "selectedCandidatePairId": "cp1"]),
+            DirectStatsRecord(id: "dc0", type: "data-channel", values: ["dataChannelIdentifier": NSNumber(value: 0), "state": "open"]),
+            DirectStatsRecord(id: "cp1", type: "candidate-pair", values: [
+                "localCandidateId": "lc1",
+                "remoteCandidateId": "rc1",
+                "nominated": NSNumber(value: true),
+                "state": "succeeded",
+                "requestsSent": NSNumber(value: 4),
+                "responsesReceived": NSNumber(value: 4),
+                "currentRoundTripTime": NSNumber(value: 0.015),
+            ]),
+            DirectStatsRecord(id: "cp2", type: "candidate-pair", values: [
+                "localCandidateId": "lc2",
+                "remoteCandidateId": "rc2",
+                "nominated": NSNumber(value: false),
+                "selected": NSNumber(value: false),
+                "state": "waiting",
+            ]),
+        ]
+        let report = parseDirectStatsReport(iceState: "connected", records: records)
+        #expect(report.iceState == "connected")
+        #expect(report.dtlsState == "connected")
+        #expect(report.dcState == "open")
+        #expect(report.pairs.count == 2)
+        let selectedPairs = report.pairs.filter(\.selected)
+        #expect(selectedPairs.count == 1)
+        #expect(selectedPairs[0].localType == .host && selectedPairs[0].localFamily == .v4)
+        #expect(selectedPairs[0].remoteType == .srflx && selectedPairs[0].remoteFamily == .v4)
+        #expect(selectedPairs[0].nominated)
+        #expect(selectedPairs[0].hasCurrentRtt_p && selectedPairs[0].currentRttSeconds == 0.015)
+
+        // Fallback to pair-level `selected` boolean when transport omits `selectedCandidatePairId`.
+        let fallback = parseDirectStatsReport(iceState: "connected", records: [
+            DirectStatsRecord(id: "cp-fallback", type: "candidate-pair", values: [
+                "selected": NSNumber(value: true),
+                "state": "succeeded",
+            ]),
+        ])
+        #expect(fallback.pairs.count == 1 && fallback.pairs[0].selected)
+    }
 }

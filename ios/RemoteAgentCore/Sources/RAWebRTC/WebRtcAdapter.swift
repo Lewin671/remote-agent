@@ -284,6 +284,69 @@ private func statsInt(_ value: Any?) -> Int32 {
     (value as? NSNumber)?.int32Value ?? 0
 }
 
+struct DirectStatsRecord {
+    let id: String
+    let type: String
+    let values: [String: Any]
+}
+
+func parseDirectStatsReport(iceState: String, records: [DirectStatsRecord]) -> PBCoreDirectStatsReport {
+    var dtlsState = ""
+    var dcState = ""
+    var selectedPairId = ""
+    var locals: [String: (PBCoreDirectCandType, PBCoreDirectCandFamily)] = [:]
+    var remotes: [String: (PBCoreDirectCandType, PBCoreDirectCandFamily)] = [:]
+    var rawPairs: [DirectStatsRecord] = []
+    for s in records {
+        let m = s.values
+        switch s.type {
+        case "local-candidate", "remote-candidate":
+            let address = m["address"] ?? m["ip"]
+            let info = (statsCandType(m["candidateType"]), statsCandFamily(address))
+            if s.type == "local-candidate" { locals[s.id] = info } else { remotes[s.id] = info }
+        case "candidate-pair":
+            rawPairs.append(s)
+        case "transport":
+            if let st = m["dtlsState"] as? String, !st.isEmpty { dtlsState = st }
+            if let sp = m["selectedCandidatePairId"] as? String, !sp.isEmpty { selectedPairId = sp }
+        case "data-channel":
+            let dcId = (m["dataChannelIdentifier"] as? NSNumber)?.intValue
+            if let st = m["state"] as? String, !st.isEmpty, dcId == nil || dcId == 0 {
+                dcState = st
+            }
+        default:
+            break
+        }
+    }
+    var out = PBCoreDirectStatsReport()
+    out.iceState = iceState
+    out.dtlsState = dtlsState
+    out.dcState = dcState
+    out.pairs = rawPairs.map { p in
+        let m = p.values
+        let localInfo = (m["localCandidateId"] as? String).flatMap { locals[$0] } ?? (.unspecified, .unspecified)
+        let remoteInfo = (m["remoteCandidateId"] as? String).flatMap { remotes[$0] } ?? (.unspecified, .unspecified)
+        let rtt = (m["currentRoundTripTime"] as? NSNumber)?.doubleValue
+        var pair = PBCoreDirectStatsPair()
+        pair.localType = localInfo.0
+        pair.localFamily = localInfo.1
+        pair.remoteType = remoteInfo.0
+        pair.remoteFamily = remoteInfo.1
+        pair.nominated = (m["nominated"] as? NSNumber)?.boolValue ?? false
+        pair.selected = (!selectedPairId.isEmpty && p.id == selectedPairId)
+            || ((m["selected"] as? NSNumber)?.boolValue ?? false)
+        pair.state = (m["state"] as? String) ?? ""
+        pair.requestsSent = statsInt(m["requestsSent"])
+        pair.responsesReceived = statsInt(m["responsesReceived"])
+        if let rtt, rtt.isFinite {
+            pair.hasCurrentRtt_p = true
+            pair.currentRttSeconds = rtt
+        }
+        return pair
+    }
+    return out
+}
+
 private final class PeerObserver: NSObject, RTCPeerConnectionDelegate, @unchecked Sendable {
     let listener: any RtcPeerListener
     weak var pc: RTCPeerConnection?
@@ -428,70 +491,21 @@ private final class PeerConnection: RtcPeerConnection, @unchecked Sendable {
             }
         }
     }
-    func readStats() async -> PBCoreDirectStatsReport {
+    func readStats() async -> PBCoreDirectStatsReport? {
         if pending.isClosed {
-            return PBCoreDirectStatsReport()
+            return nil
         }
         let iceState = iceConnString(pc.iceConnectionState)
-        let timeoutFallback: @Sendable () -> PBCoreDirectStatsReport = {
-            PBCoreDirectStatsReport.with { $0.iceState = iceState }
-        }
         return await pending.awaitWithTimeout(
             timeoutMs: statsTimeoutMs,
-            fallback: timeoutFallback,
-            onClose: { PBCoreDirectStatsReport() }
+            fallback: { nil },
+            onClose: { nil }
         ) { resolve in
             pc.statistics { report in
-                var dtlsState = ""
-                var dcState = ""
-                var locals: [String: (PBCoreDirectCandType, PBCoreDirectCandFamily)] = [:]
-                var remotes: [String: (PBCoreDirectCandType, PBCoreDirectCandFamily)] = [:]
-                var rawPairs: [RTCStatistics] = []
-                for s in report.statistics.values {
-                    let m = s.values
-                    switch s.type {
-                    case "local-candidate", "remote-candidate":
-                        let address = m["address"] ?? m["ip"]
-                        let info = (statsCandType(m["candidateType"]), statsCandFamily(address))
-                        if s.type == "local-candidate" { locals[s.id] = info } else { remotes[s.id] = info }
-                    case "candidate-pair":
-                        rawPairs.append(s)
-                    case "transport":
-                        if let st = m["dtlsState"] as? String, !st.isEmpty { dtlsState = st }
-                    case "data-channel":
-                        let dcId = (m["dataChannelIdentifier"] as? NSNumber)?.intValue
-                        if let st = m["state"] as? String, !st.isEmpty, dcId == nil || dcId == 0 {
-                            dcState = st
-                        }
-                    default:
-                        break
-                    }
+                let records = report.statistics.values.map { s in
+                    DirectStatsRecord(id: s.id, type: s.type, values: s.values)
                 }
-                var out = PBCoreDirectStatsReport()
-                out.iceState = iceState
-                out.dtlsState = dtlsState
-                out.dcState = dcState
-                out.pairs = rawPairs.map { p in
-                    let m = p.values
-                    let localInfo = (m["localCandidateId"] as? String).flatMap { locals[$0] } ?? (.unspecified, .unspecified)
-                    let remoteInfo = (m["remoteCandidateId"] as? String).flatMap { remotes[$0] } ?? (.unspecified, .unspecified)
-                    let rtt = (m["currentRoundTripTime"] as? NSNumber)?.doubleValue
-                    var pair = PBCoreDirectStatsPair()
-                    pair.localType = localInfo.0
-                    pair.localFamily = localInfo.1
-                    pair.remoteType = remoteInfo.0
-                    pair.remoteFamily = remoteInfo.1
-                    pair.nominated = (m["nominated"] as? NSNumber)?.boolValue ?? false
-                    pair.state = (m["state"] as? String) ?? ""
-                    pair.requestsSent = statsInt(m["requestsSent"])
-                    pair.responsesReceived = statsInt(m["responsesReceived"])
-                    if let rtt, rtt.isFinite {
-                        pair.hasCurrentRtt_p = true
-                        pair.currentRttSeconds = rtt
-                    }
-                    return pair
-                }
-                resolve(out)
+                resolve(parseDirectStatsReport(iceState: iceState, records: records))
             }
         }
     }

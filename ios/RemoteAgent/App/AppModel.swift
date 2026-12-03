@@ -531,6 +531,9 @@ final class AppModel {
         generation += 1
         let store = await unloadAccountRuntime(clearPendingMedia: true)
         parts.discardLibraryVideos()
+        // Setup-reset paths (corrupt bootstrap / pending create with no server) skip
+        // UnregisterPushOnExitEffect and jump straight to ClearAccountCachesEffect;
+        // unregisterForRemoteNotifications() is idempotent when already called on normal exit.
         parts.unregisterRemoteNotifications()
         parts.clearNotifications()
         let storage = parts.storage
