@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.core
 
+import io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind
 import io.github.lewin671.remoteagent.proto.GetChallengeRequest
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -46,14 +47,16 @@ class TransportSecurityTest {
         for (server in listOf("http://relay.example", "http://192.168.1.2:8080", "https://user:password@relay.example")) {
             try { Secret.checkServer(server, allowPlainHttp = true); fail("Accepted insecure origin") }
             catch (_: IllegalArgumentException) { }
-            val res = runCatching {
-                executeRelayRpcUnary(
-                    http = OkHttpClient(),
-                    path = "/remoteagent.v1.AuthService/GetChallenge",
-                    server = server,
-                )
-            }
-            assertTrue("Expected insecure origin rejected for $server", res.isFailure)
+            val res = executeRelayRpcUnary(
+                http = OkHttpClient(),
+                path = "/remoteagent.v1.AuthService/GetChallenge",
+                server = server,
+            )
+            assertEquals(
+                "Expected insecure origin rejected as INVALID_INPUT for $server",
+                RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT,
+                res.transportErrorKind,
+            )
         }
         assertEquals("http://10.0.2.2:8080", Secret.checkServer("http://10.0.2.2:8080", allowPlainHttp = true))
     }

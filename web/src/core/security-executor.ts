@@ -38,6 +38,7 @@ import { loadLoginToken, SecurityStoreV4, securityStoreV4 } from "./security-sto
 
 const RELAY_EPOCH_HEADER = "Remote-Agent-Relay-Epoch";
 const HEALTHZ_PATH = "/healthz";
+const DEFAULT_RELAY_RPC_TIMEOUT_MS = 45_000;
 
 export interface RelayRpcUnaryParams {
   opId?: bigint;
@@ -70,6 +71,16 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
       diagnosticMessage: "missing relay server",
     });
   }
+  let baseUrl: string;
+  try {
+    baseUrl = apiBase(server);
+  } catch (err) {
+    return create(RelayRpcResultEventSchema, {
+      opId,
+      transportErrorKind: RelayTransportErrorKind.INVALID_INPUT,
+      diagnosticMessage: errorMessage(err),
+    });
+  }
   const ctrl = new AbortController();
   let timedOut = false;
   const onExternalAbort = () => ctrl.abort(params.signal?.reason);
@@ -77,12 +88,11 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
     if (params.signal.aborted) ctrl.abort(params.signal.reason);
     else params.signal.addEventListener("abort", onExternalAbort, { once: true });
   }
-  const timer = params.timeoutMs && params.timeoutMs > 0
-    ? setTimeout(() => {
-        timedOut = true;
-        ctrl.abort(new Error("timeout"));
-      }, params.timeoutMs)
-    : undefined;
+  const effectiveTimeoutMs = params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : DEFAULT_RELAY_RPC_TIMEOUT_MS;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort(new Error("timeout"));
+  }, effectiveTimeoutMs);
   try {
     const isHealthz = path === HEALTHZ_PATH;
     const headers: Record<string, string> = isHealthz
@@ -90,7 +100,7 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
       : { "Content-Type": "application/proto", "Connect-Protocol-Version": "1" };
     if (!isHealthz && params.authToken) headers["Authorization"] = `Bearer ${params.authToken}`;
     if (!isHealthz && params.attemptHeader) headers["Remote-Agent-Attempt"] = params.attemptHeader;
-    const res = await (params.fetch ?? relayFetch)(apiBase(server) + path, {
+    const res = await (params.fetch ?? relayFetch)(baseUrl + path, {
       method: isHealthz ? "GET" : "POST",
       ...(isHealthz ? { cache: "no-store" as const } : { body: new Uint8Array(params.requestBytes ?? new Uint8Array()) }),
       headers,
@@ -180,7 +190,7 @@ export function dispatchSecurityEffect(
  */
 export class WebSecurityExecutor {
   private readonly caches = new Map<string, Promise<CryptoKey>>();
-  private readonly activeRpcs = new Map<bigint, AbortController>();
+  private readonly activeRpcs = new Map<bigint, { ctrl: AbortController; canceled: boolean }>();
   private readonly store: SecurityStoreV4;
   private readonly fetchFn: typeof fetch;
   private readonly defaultServer?: string;
@@ -206,7 +216,10 @@ export class WebSecurityExecutor {
 
   close() {
     this.closed = true;
-    for (const ctrl of this.activeRpcs.values()) ctrl.abort(new Error("closed"));
+    for (const entry of this.activeRpcs.values()) {
+      entry.canceled = true;
+      entry.ctrl.abort(new Error("closed"));
+    }
     this.activeRpcs.clear();
     this.caches.clear();
   }
@@ -315,10 +328,11 @@ export class WebSecurityExecutor {
   }
 
   relayRpcCancel(eff: RelayRpcCancelEffect): void {
-    const ctrl = this.activeRpcs.get(eff.opId);
-    if (ctrl) {
+    const entry = this.activeRpcs.get(eff.opId);
+    if (entry) {
+      entry.canceled = true;
       this.activeRpcs.delete(eff.opId);
-      ctrl.abort(new DOMException("canceled", "AbortError"));
+      entry.ctrl.abort(new DOMException("canceled", "AbortError"));
     }
   }
 
@@ -332,8 +346,8 @@ export class WebSecurityExecutor {
     requestBytes?: Uint8Array;
     trackCancel?: boolean;
   }): Promise<RelayRpcResultEvent> {
-    const ctrl = params.trackCancel ? new AbortController() : undefined;
-    if (ctrl) this.activeRpcs.set(params.opId, ctrl);
+    const entry = params.trackCancel ? { ctrl: new AbortController(), canceled: false } : undefined;
+    if (entry) this.activeRpcs.set(params.opId, entry);
     try {
       return await executeRelayRpcUnary({
         opId: params.opId,
@@ -344,27 +358,37 @@ export class WebSecurityExecutor {
         attemptHeader: params.attemptHeader,
         requestBytes: params.requestBytes,
         fetch: this.fetchFn,
-        signal: ctrl?.signal,
+        signal: entry?.ctrl.signal,
       });
     } finally {
-      if (ctrl && this.activeRpcs.get(params.opId) === ctrl) {
+      if (entry && this.activeRpcs.get(params.opId) === entry) {
         this.activeRpcs.delete(params.opId);
       }
     }
   }
 
   async relayRpc(eff: RelayRpcEffect): Promise<void> {
-    const res = await this.executeUnary({
-      opId: eff.opId,
-      path: eff.path,
-      server: eff.server,
-      authToken: eff.authToken,
-      timeoutMs: Number(eff.timeoutMs),
-      attemptHeader: eff.attemptHeader,
-      requestBytes: eff.requestBytes,
-      trackCancel: true,
-    });
-    if (!this.closed) {
+    const entry = { ctrl: new AbortController(), canceled: false };
+    this.activeRpcs.set(eff.opId, entry);
+    let res: RelayRpcResultEvent;
+    try {
+      res = await executeRelayRpcUnary({
+        opId: eff.opId,
+        path: eff.path,
+        server: eff.server || this.defaultServer || "",
+        authToken: eff.authToken,
+        timeoutMs: Number(eff.timeoutMs),
+        attemptHeader: eff.attemptHeader,
+        requestBytes: eff.requestBytes,
+        fetch: this.fetchFn,
+        signal: entry.ctrl.signal,
+      });
+    } finally {
+      if (this.activeRpcs.get(eff.opId) === entry) {
+        this.activeRpcs.delete(eff.opId);
+      }
+    }
+    if (!this.closed && !entry.canceled) {
       this.options.emit(
         create(CoreEventSchema, {
           domain: { case: "transport", value: { event: { case: "relayRpcResult", value: res } } },

@@ -320,6 +320,66 @@ describe("WebSecurityExecutor", () => {
       vi.useRealTimers();
     }
   });
+
+  it("classifies invalid server URL as INVALID_INPUT, enforces default timeout when timeoutMs<=0, and suppresses result on relayRpcCancel (F11)", async () => {
+    // 1) Invalid / insecure server URL -> INVALID_INPUT (not NETWORK).
+    for (const badServer of ["http://relay.example", "ftp://relay.example", "not a url"]) {
+      const bad = await executeRelayRpcUnary({
+        opId: 201n,
+        path: "/healthz",
+        server: badServer,
+        timeoutMs: 5000,
+      });
+      expect(bad.transportErrorKind).toBe(RelayTransportErrorKind.INVALID_INPUT);
+    }
+
+    // 2) timeoutMs <= 0 still enforces the default whole-call timeout (45s), never unbounded.
+    vi.useFakeTimers();
+    try {
+      const pending = executeRelayRpcUnary({
+        opId: 202n,
+        path: "/healthz",
+        server: "https://example.com",
+        timeoutMs: 0,
+        fetch: (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+          }),
+      });
+      await vi.advanceTimersByTimeAsync(45_000);
+      const res = await pending;
+      expect(res.transportErrorKind).toBe(RelayTransportErrorKind.TIMEOUT);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    // 3) relayRpcCancel aborts the in-flight request without emitting a redundant RelayRpcResultEvent.
+    const emitted: CoreEvent[] = [];
+    let aborted = false;
+    const exec = new WebSecurityExecutor({
+      emit: (ev) => emitted.push(ev),
+      fetch: (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            aborted = true;
+            reject(new DOMException("aborted", "AbortError"));
+          }, { once: true });
+        }),
+    });
+    const p = exec.relayRpc(
+      create(RelayRpcEffectSchema, {
+        opId: 203n,
+        method: RelayRpcMethod.HEALTHZ,
+        path: "/healthz",
+        server: "https://example.com",
+        timeoutMs: 5000n,
+      }),
+    );
+    exec.relayRpcCancel({ opId: 203n } as never);
+    await p;
+    expect(aborted).toBe(true);
+    expect(emitted).toHaveLength(0);
+  });
 });
 
 describe("CoreHost cold-boot security ordering", () => {

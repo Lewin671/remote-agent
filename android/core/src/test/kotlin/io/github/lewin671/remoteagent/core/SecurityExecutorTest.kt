@@ -289,4 +289,44 @@ class SecurityExecutorTest {
         assertEquals(102L, timeoutEv.opId)
         assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, timeoutEv.transportErrorKind)
     }
+
+    @Test
+    fun executeRelayRpcUnaryInvalidUrlAndWholeCallTimeoutSemantics(): Unit = kotlinx.coroutines.runBlocking {
+        // 1) Invalid URL returns INVALID_INPUT directly without throwing.
+        val badUrl = executeRelayRpcUnary(
+            http = okhttp3.OkHttpClient(),
+            path = "/healthz",
+            server = "ftp://relay.example.com",
+            opId = 201L,
+        )
+        assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT, badUrl.transportErrorKind)
+
+        // 2) Whole-call timeout_ms overrides shorter per-phase readTimeout on base OkHttpClient
+        // (prevents 45s readTimeout truncation when Core sets timeout_ms > 45s).
+        val shortReadBase = okhttp3.OkHttpClient.Builder()
+            .readTimeout(40, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .build()
+        java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress()).use { server ->
+            server.soTimeout = 3000
+            val served = java.util.concurrent.CompletableFuture.runAsync {
+                server.accept().use { sock ->
+                    val reader = sock.getInputStream().bufferedReader()
+                    while (!reader.readLine().isNullOrEmpty()) { }
+                    Thread.sleep(120)
+                    val resp = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                    sock.getOutputStream().write(resp.toByteArray())
+                }
+            }
+            val ev = executeRelayRpcUnary(
+                http = shortReadBase,
+                path = "/healthz",
+                server = "http://127.0.0.1:${server.localPort}",
+                timeoutMs = 1_500L,
+                opId = 202L,
+            )
+            served.get(5, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, ev.transportErrorKind)
+            assertArrayEquals("ok".toByteArray(), ev.responseBytes.toByteArray())
+        }
+    }
 }

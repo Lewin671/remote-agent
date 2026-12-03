@@ -54,11 +54,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 private val PROTO_MEDIA_TYPE = "application/proto".toMediaType()
+private const val DEFAULT_RELAY_RPC_TIMEOUT_MS = 45_000L
 
 private fun errorMessage(t: Throwable): String = t.message?.takeIf { it.isNotEmpty() } ?: t.javaClass.simpleName
 
 private fun buildRpcHttpClient(http: OkHttpClient): OkHttpClient =
     http.newBuilder()
+        .connectTimeout(0L, TimeUnit.MILLISECONDS)
+        .readTimeout(0L, TimeUnit.MILLISECONDS)
+        .writeTimeout(0L, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(false)
         .followRedirects(false)
         .followSslRedirects(false)
@@ -243,11 +247,11 @@ class SecurityExecutor(
     }
 
     private fun rpcClientForTimeout(timeoutMs: Long): OkHttpClient {
-        if (timeoutMs <= 0L) return rpcHttp
-        timedRpcClients[timeoutMs]?.let { return it }
-        val built = rpcHttp.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+        val effectiveMs = if (timeoutMs > 0L) timeoutMs else DEFAULT_RELAY_RPC_TIMEOUT_MS
+        timedRpcClients[effectiveMs]?.let { return it }
+        val built = rpcHttp.newBuilder().callTimeout(effectiveMs, TimeUnit.MILLISECONDS).build()
         if (timedRpcClients.size < MAX_TIMED_RPC_CLIENTS) {
-            return timedRpcClients.putIfAbsent(timeoutMs, built) ?: built
+            return timedRpcClients.putIfAbsent(effectiveMs, built) ?: built
         }
         return built
     }
@@ -319,9 +323,13 @@ suspend fun executeRelayRpcUnary(
     if (server.isEmpty()) {
         return relayRpcErr(opId, RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT, "missing relay server")
     }
-    val url = Secret.checkServer(server, allowPlainHttp = allowPlainHttp).trimEnd('/') + path
+    val reqBuilder = try {
+        val url = Secret.checkServer(server, allowPlainHttp = allowPlainHttp).trimEnd('/') + path
+        Request.Builder().url(url)
+    } catch (e: IllegalArgumentException) {
+        return relayRpcErr(opId, RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT, errorMessage(e))
+    }
     val isHealthz = path == "/healthz"
-    val reqBuilder = Request.Builder().url(url)
     if (isHealthz) {
         reqBuilder.header("Cache-Control", "no-store").get()
     } else {
@@ -335,10 +343,11 @@ suspend fun executeRelayRpcUnary(
             .post(requestBytes.toRequestBody(PROTO_MEDIA_TYPE))
     }
     val baseHttp = if (preconfiguredHttp) http else buildRpcHttpClient(http)
-    val client = if (timeoutMs > 0L) {
-        baseHttp.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
-    } else {
+    val client = if (preconfiguredHttp) {
         baseHttp
+    } else {
+        val effectiveTimeoutMs = if (timeoutMs > 0L) timeoutMs else DEFAULT_RELAY_RPC_TIMEOUT_MS
+        baseHttp.newBuilder().callTimeout(effectiveTimeoutMs, TimeUnit.MILLISECONDS).build()
     }
     return suspendCancellableCoroutine { cont ->
         val call = client.newCall(reqBuilder.build())
