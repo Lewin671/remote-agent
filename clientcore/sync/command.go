@@ -420,6 +420,14 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 			return
 		}
 	}
+	if !e.demoMode && e.directDcBytePipe && prep.SealedEnvelope == nil {
+		if prep.Dispatch.HasPrior() {
+			e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonReplyUnverified}, false)
+		} else {
+			e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeFailedPrecond, world.PlainReason("missing sealed command"), false)
+		}
+		return
+	}
 	if prep.ActiveLegs == nil {
 		prep.ActiveLegs = make(map[string]*CommandLeg)
 	} else {

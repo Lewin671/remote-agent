@@ -600,6 +600,65 @@ func TestDirectBytePipeInboundEventSeqAndRateGate(t *testing.T) {
 	}
 }
 
+func TestDirectBytePipeMissingSealedEnvelopeSettlesImmediately(t *testing.T) {
+	// Migrated byte-pipe shell with unlocked/nil secEngine must settle immediately as
+	// NotSent(failed_precondition) rather than falling back to legacy DispatchCommandEffect.
+	for _, priorUnknown := range []bool{false, true} {
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList("s-missing")
+		h.driveDirectHandshake()
+		enableBytePipe(h)
+		// Detach security engine to simulate missing/unlocked security domain when command is emitted.
+		h.eng.secEngine = nil
+
+		var reqID string
+		var res StepResult
+		res = h.eng.Run(func(ctx *StepContext) {
+			id, ok := h.eng.SubmitCommand(ctx, SubmitCommandParams{
+				MachineID: h.daemon.id,
+				Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+			})
+			if !ok {
+				t.Fatal("expected SubmitCommand to be accepted")
+			}
+			reqID = id
+		})
+		if priorUnknown {
+			// Exercise the priorUnknown branch directly via emitCommandAttempt.
+			prep := &PreparedCommand{
+				RequestID: "req-prior-unknown",
+				MachineID: h.daemon.id,
+				Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+			}
+			prep.Dispatch.PriorUnknown = true
+			res = h.eng.Run(func(ctx *StepContext) {
+				h.eng.emitCommandAttempt(ctx, prep, true)
+			})
+			reqID = prep.RequestID
+		}
+		for _, eff := range res.Effects {
+			if eff.GetTransport().GetDispatchCommand() != nil {
+				t.Fatal("migrated byte-pipe shell must NOT receive legacy DispatchCommandEffect when SealedEnvelope is nil")
+			}
+			if eff.GetTransport().GetDirectDcSendMessage() != nil || eff.GetTransport().GetRelayRpc() != nil {
+				t.Fatal("unsealed command must not emit transport send effects")
+			}
+		}
+		if len(res.Settled) != 1 || res.Settled[0].RequestID != reqID {
+			t.Fatalf("expected 1 settled command for %q, got %+v", reqID, res.Settled)
+		}
+		if priorUnknown {
+			if res.Settled[0].Category != outcome.Unknown {
+				t.Fatalf("priorUnknown=true category = %v, want Unknown", res.Settled[0].Category)
+			}
+		} else {
+			if res.Settled[0].Category != outcome.NotSent || res.Settled[0].ErrorCode != errCodeFailedPrecond {
+				t.Fatalf("priorUnknown=false settled = %+v, want NotSent/failed_precondition", res.Settled[0])
+			}
+		}
+	}
+}
+
 func TestDirectBytePipeInboundTerminalOutput(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-term")

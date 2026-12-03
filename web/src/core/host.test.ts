@@ -658,3 +658,39 @@ test("flushRenders skips unsubscribed/uncached settings targets and unrelated wa
     host.unwatchSession("s1");
   }
 });
+
+test("HostTransportBridge reports LOCAL NotForwarded when dispatchCommand has no executeCommandAttempt hook", () => {
+  const host = new CoreHost(undefined, {
+    executor: {
+      openStreamLeg() {},
+      closeStreamLeg() {},
+      async readBootstrapCache(opId) { return create(CacheBootstrapLoadedEventSchema, { opId }); },
+      async readEventsCache(opId, sessionId) { return create(CacheEventsLoadedEventSchema, { opId, sessionId }); },
+      async writeCache() {},
+      async deleteCache() {},
+    },
+  });
+  hosts.push(host);
+  const dispatched: Array<string | undefined> = [];
+  const outcomes: Array<{ requestId: string; attemptId: string; notForwarded: boolean; transportCode: string }> = [];
+  const origDispatch = (host as unknown as { dispatchTransport(ev: { case?: string; value?: unknown }): void }).dispatchTransport.bind(host);
+  vi.spyOn(host as unknown as { dispatchTransport(ev: { case?: string; value?: unknown }): void }, "dispatchTransport").mockImplementation((ev) => {
+    dispatched.push(ev.case);
+    if (ev.case === "commandOutcome" && ev.value) {
+      const v = ev.value as { requestId: string; attemptId: string; notForwarded: boolean; transportCode: string };
+      outcomes.push({ requestId: v.requestId, attemptId: v.attemptId, notForwarded: v.notForwarded, transportCode: v.transportCode });
+    }
+    origDispatch(ev);
+  });
+  const transport = (host as unknown as { transport: { handleEffect(eff: unknown): boolean } }).transport;
+  transport.handleEffect({
+    effect: {
+      case: "dispatchCommand",
+      value: { requestId: "req-missing-hook", attemptId: "att-1" },
+    },
+  });
+  expect(dispatched).toContain("commandOutcome");
+  expect(outcomes).toEqual([
+    { requestId: "req-missing-hook", attemptId: "att-1", notForwarded: true, transportCode: "failed_precondition" },
+  ]);
+});

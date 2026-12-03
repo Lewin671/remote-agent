@@ -732,8 +732,21 @@ export class HostTransportBridge {
       }
 
       case "dispatchCommand": {
-        if (!exec?.executeCommandAttempt) return true;
         const cmdEff = val.value;
+        if (!exec?.executeCommandAttempt) {
+          this.ctx.dispatchTransport({
+            case: "commandOutcome",
+            value: create(CommandOutcomeEventSchema, {
+              requestId: cmdEff.requestId,
+              attemptId: cmdEff.attemptId,
+              source: OutcomeSource.LOCAL,
+              notForwarded: true,
+              transportCode: "failed_precondition",
+              transportDetail: "missing command executor",
+            }),
+          });
+          return true;
+        }
         const ac = new AbortController();
         let byAttempt = this.inFlightDispatches.get(cmdEff.requestId);
         if (!byAttempt) {
