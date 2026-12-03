@@ -37,6 +37,7 @@ const (
 type CoordTerminalSend struct {
 	StreamID       string
 	SendRelay      bool
+	RelayLegID     []byte
 	DirectPCID     uint64
 	SealedEnvelope []byte
 }
@@ -411,9 +412,14 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 		}
 	}
 
+	var relayLeg []byte
+	if ct.relayOpen && ct.relayLegID != "" {
+		relayLeg = []byte(ct.relayLegID)
+	}
 	c.emit(CoordTerminalSend{
 		StreamID:       streamID,
 		SendRelay:      ct.relayOpen,
+		RelayLegID:     relayLeg,
 		DirectPCID:     directPC,
 		SealedEnvelope: sealedEnvelope,
 	})
@@ -1126,9 +1132,14 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 				if hasDirect {
 					dpc = pcID
 				}
+				var relayLeg []byte
+				if ct.relayOpen && ct.relayLegID != "" {
+					relayLeg = []byte(ct.relayLegID)
+				}
 				c.emit(CoordTerminalSend{
 					StreamID:       ct.streamID,
 					SendRelay:      ct.relayOpen,
+					RelayLegID:     relayLeg,
 					DirectPCID:     dpc,
 					SealedEnvelope: f.RawEnvelope,
 				})

@@ -185,6 +185,7 @@ enum TimerKind {
   TIMER_KIND_DRAFT_EXPIRY = 19;
   TIMER_KIND_TERMINAL_HISTORY_TIMEOUT = 20;
   TIMER_KIND_UI_TRANSIENT = 21;
+  TIMER_KIND_TERMINAL_OPEN = 22;
 }
 
 message TimerFiredEvent {
@@ -907,6 +908,7 @@ message TransportEffect {
     TerminalStateChangedEffect terminal_state_changed = 29;
     DirectDcSendMessageEffect direct_dc_send_message = 30;
     DirectDcCancelSendEffect direct_dc_cancel_send = 31;
+    TerminalRelaySendEffect terminal_relay_send = 32;
   }
 }
 

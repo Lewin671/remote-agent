@@ -374,7 +374,7 @@ func TestTerminalIterativeDrain512FramesNoDeepRecursion(t *testing.T) {
 	}
 
 	// Also verify pumpTerminalSendQueue iterative drain + backing-array zeroing on 64 queued frames.
-	sendBacking := make([]*pendingTermSend, maxTerminalSendQueueFrames)
+	sendBacking := make([]*pendingTermSend, TerminalMaxOutboundQueueFrames)
 	for i := range sendBacking {
 		sendBacking[i] = &pendingTermSend{
 			purpose:    devicesec.TerminalInput,
@@ -423,7 +423,7 @@ func TestTerminalIterativeDrain512FramesNoDeepRecursion(t *testing.T) {
 	sendRes := e.EndStep(prev2, ctx2)
 
 	// Drive async KeySign effects emitted by SealEnvelopeTag until all 64 frames finish sealing.
-	for step := 0; step < maxTerminalSendQueueFrames+4 && ts.sendPendingFrames > 0; step++ {
+	for step := 0; step < TerminalMaxOutboundQueueFrames+4 && ts.sendPendingFrames > 0; step++ {
 		var signEff *corev1.SecurityKeySignEffect
 		for _, eff := range sendRes.Effects {
 			if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
@@ -449,8 +449,8 @@ func TestTerminalIterativeDrain512FramesNoDeepRecursion(t *testing.T) {
 	if ts.sendQueue != nil || ts.sendPendingFrames != 0 {
 		t.Fatalf("expected drained sendQueue, got len=%d pending=%d", len(ts.sendQueue), ts.sendPendingFrames)
 	}
-	if sealCalls != maxTerminalSendQueueFrames {
-		t.Fatalf("expected %d sealed frames, got %d", maxTerminalSendQueueFrames, sealCalls)
+	if sealCalls != TerminalMaxOutboundQueueFrames {
+		t.Fatalf("expected %d sealed frames, got %d", TerminalMaxOutboundQueueFrames, sealCalls)
 	}
 	if maxSendDepth > 1 {
 		t.Fatalf("expected non-recursive send drain (pumpTerminalSendQueue stack depth <= 1), got %d", maxSendDepth)

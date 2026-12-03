@@ -1482,7 +1482,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 		if e.liveness != nil {
 			e.liveness.OnFrame(e.monoMs, false)
 		}
-		e.handleDirectSignalReceived(ctx, &corev1.DirectSignalReceivedEvent{Raw: rawDelivery})
+		e.emitCoordEffects(ctx, e.ensureTransportCoord().OnSignalReceived(e.nowMs, rawDelivery))
 		return
 	} else if len(rawResult) > 0 {
 		if e.liveness != nil {

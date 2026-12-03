@@ -173,6 +173,102 @@ public  final class TerminalOpenSocketEffect extends
     isInitial_ = false;
   }
 
+  public static final int MAX_INBOUND_FRAMES_FIELD_NUMBER = 6;
+  private int maxInboundFrames_;
+  /**
+   * <pre>
+   * Core-owned unified inbound backpressure limits for this stream; shells
+   * enforce them before forwarding TerminalInboundBytesEvent and release on
+   * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+   * </pre>
+   *
+   * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+   * @return The maxInboundFrames.
+   */
+  @java.lang.Override
+  public int getMaxInboundFrames() {
+    return maxInboundFrames_;
+  }
+  /**
+   * <pre>
+   * Core-owned unified inbound backpressure limits for this stream; shells
+   * enforce them before forwarding TerminalInboundBytesEvent and release on
+   * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+   * </pre>
+   *
+   * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+   * @param value The maxInboundFrames to set.
+   */
+  private void setMaxInboundFrames(int value) {
+    
+    maxInboundFrames_ = value;
+  }
+  /**
+   * <pre>
+   * Core-owned unified inbound backpressure limits for this stream; shells
+   * enforce them before forwarding TerminalInboundBytesEvent and release on
+   * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+   * </pre>
+   *
+   * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+   */
+  private void clearMaxInboundFrames() {
+
+    maxInboundFrames_ = 0;
+  }
+
+  public static final int MAX_INBOUND_BYTES_FIELD_NUMBER = 7;
+  private int maxInboundBytes_;
+  /**
+   * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+   * @return The maxInboundBytes.
+   */
+  @java.lang.Override
+  public int getMaxInboundBytes() {
+    return maxInboundBytes_;
+  }
+  /**
+   * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+   * @param value The maxInboundBytes to set.
+   */
+  private void setMaxInboundBytes(int value) {
+    
+    maxInboundBytes_ = value;
+  }
+  /**
+   * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+   */
+  private void clearMaxInboundBytes() {
+
+    maxInboundBytes_ = 0;
+  }
+
+  public static final int MAX_INBOUND_FRAME_BYTES_FIELD_NUMBER = 8;
+  private int maxInboundFrameBytes_;
+  /**
+   * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+   * @return The maxInboundFrameBytes.
+   */
+  @java.lang.Override
+  public int getMaxInboundFrameBytes() {
+    return maxInboundFrameBytes_;
+  }
+  /**
+   * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+   * @param value The maxInboundFrameBytes to set.
+   */
+  private void setMaxInboundFrameBytes(int value) {
+    
+    maxInboundFrameBytes_ = value;
+  }
+  /**
+   * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+   */
+  private void clearMaxInboundFrameBytes() {
+
+    maxInboundFrameBytes_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TerminalOpenSocketEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -431,6 +527,108 @@ public  final class TerminalOpenSocketEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Core-owned unified inbound backpressure limits for this stream; shells
+     * enforce them before forwarding TerminalInboundBytesEvent and release on
+     * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+     * </pre>
+     *
+     * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+     * @return The maxInboundFrames.
+     */
+    @java.lang.Override
+    public int getMaxInboundFrames() {
+      return instance.getMaxInboundFrames();
+    }
+    /**
+     * <pre>
+     * Core-owned unified inbound backpressure limits for this stream; shells
+     * enforce them before forwarding TerminalInboundBytesEvent and release on
+     * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+     * </pre>
+     *
+     * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+     * @param value The maxInboundFrames to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxInboundFrames(int value) {
+      copyOnWrite();
+      instance.setMaxInboundFrames(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Core-owned unified inbound backpressure limits for this stream; shells
+     * enforce them before forwarding TerminalInboundBytesEvent and release on
+     * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+     * </pre>
+     *
+     * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxInboundFrames() {
+      copyOnWrite();
+      instance.clearMaxInboundFrames();
+      return this;
+    }
+
+    /**
+     * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+     * @return The maxInboundBytes.
+     */
+    @java.lang.Override
+    public int getMaxInboundBytes() {
+      return instance.getMaxInboundBytes();
+    }
+    /**
+     * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+     * @param value The maxInboundBytes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxInboundBytes(int value) {
+      copyOnWrite();
+      instance.setMaxInboundBytes(value);
+      return this;
+    }
+    /**
+     * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxInboundBytes() {
+      copyOnWrite();
+      instance.clearMaxInboundBytes();
+      return this;
+    }
+
+    /**
+     * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+     * @return The maxInboundFrameBytes.
+     */
+    @java.lang.Override
+    public int getMaxInboundFrameBytes() {
+      return instance.getMaxInboundFrameBytes();
+    }
+    /**
+     * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+     * @param value The maxInboundFrameBytes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxInboundFrameBytes(int value) {
+      copyOnWrite();
+      instance.setMaxInboundFrameBytes(value);
+      return this;
+    }
+    /**
+     * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxInboundFrameBytes() {
+      copyOnWrite();
+      instance.clearMaxInboundFrameBytes();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalOpenSocketEffect)
   }
   @java.lang.Override
@@ -452,10 +650,13 @@ public  final class TerminalOpenSocketEffect extends
             "legId_",
             "helloBytes_",
             "isInitial_",
+            "maxInboundFrames_",
+            "maxInboundBytes_",
+            "maxInboundFrameBytes_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
-              "\u0003\n\u0004\n\u0005\u0007";
+              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\n" +
+              "\u0004\n\u0005\u0007\u0006\u000b\u0007\u000b\b\u000b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

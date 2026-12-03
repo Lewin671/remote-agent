@@ -2,8 +2,10 @@ package sync
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"errors"
+	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -23,26 +25,79 @@ type DeliveredTermHistoryPage struct {
 }
 
 const (
-	maxTerminalOpenQueueFrames = 512
-	maxTerminalOpenQueueBytes  = 2 * 1024 * 1024
-	maxTerminalOpenBatchFrames = 64
-	maxTerminalSendQueueFrames = 64
+	// Unified terminal pipe limits (single source of truth across Core and all
+	// shells; inbound caps are also delivered on TerminalOpenSocketEffect).
+	TerminalMaxInboundFrameBytes   = 1 * 1024 * 1024
+	TerminalMaxInboundQueueFrames  = 512
+	TerminalMaxInboundQueueBytes   = 2 * 1024 * 1024
+	maxTerminalOpenBatchFrames     = 64
+	TerminalMaxOutboundFrameBytes  = 64 * 1024
+	TerminalMaxOutboundQueueFrames = 64
+	TerminalOpenTimeoutMs          = 20_000
 )
 
+func terminalReasonFromCode(code string) corev1.TerminalStateReason {
+	switch code {
+	case "closed":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED
+	case "relay_closed", "no_leg", "reconnect_timeout", "output_gap_timeout":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED
+	case "socket_error", "connect_error":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
+	case "timeout", "deadline_exceeded":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT
+	case "canceled":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_CANCELED
+	case "not_found":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND
+	case "unavailable", "open_failed", "capacity", "network", "unresolved_host":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNAVAILABLE
+	case "unauthenticated", "permission_denied":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNAUTHENTICATED
+	case "lease":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_LEASE_EXPIRED
+	case "invalid", "untrusted":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INVALID
+	case "conflict":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_CONFLICT
+	case "replay_overflow":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW
+	case "backlog":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG
+	case "input_backlog", "input_cache_full", "frame_too_large":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG
+	case "input_fail_stop", "stream_failed", "reconcile_confirm":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
+	case "attach_unsupported", "barrier_timeout", "barrier_final", "daemon_unavailable", "barrier_entropy":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INSTANCE_CHANGED
+	case "rebuild_confirmed":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED
+	case "reconnecting":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECOVERING
+	case "reconciled":
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED
+	default:
+		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED
+	}
+}
+
 type activeTerminal struct {
-	opID             uint64
-	streamID         string
-	sessionID        string
-	machineID        string
-	terminalID       string
-	initialLegID     []byte
-	initialLegOpened bool
-	openReqID        string
-	openConfirmed    bool
-	reconnecting     bool
-	closed           bool
-	lastSocketErr    string
-	legTokens        map[string]string
+	opID                   uint64
+	streamID               string
+	sessionID              string
+	machineID              string
+	terminalID             string
+	initialLegID           []byte
+	activeLegID            []byte
+	openLegs               map[string]bool
+	initialLegOpened       bool
+	openReqID              string
+	openConfirmed          bool
+	reconnecting           bool
+	closed                 bool
+	lastSocketErr          string
+	lastSocketTransportErr bool
+	legTokens              map[string]string
 
 	nextOutSeq        uint64
 	sendInFlight      bool
@@ -83,6 +138,7 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:        act.OpId,
 			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			Reason:      corev1.TerminalStateReason_TERMINAL_STATE_REASON_UNAVAILABLE,
 			ReasonCode:  errCodeUnavailable,
 			OpenSettled: true,
 			OpenOk:      false,
@@ -99,6 +155,7 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:        act.OpId,
 			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			Reason:      corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND,
 			ReasonCode:  "not_found",
 			OpenSettled: true,
 			OpenOk:      false,
@@ -109,6 +166,7 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:        act.OpId,
 			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			Reason:      corev1.TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND,
 			ReasonCode:  "not_found",
 			OpenSettled: true,
 			OpenOk:      false,
@@ -124,12 +182,14 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 		machineID:    machineID,
 		terminalID:   act.TerminalId,
 		initialLegID: legID,
+		openLegs:     make(map[string]bool),
 		legTokens:    make(map[string]string),
 	}
 	if e.activeTerminals == nil {
 		e.activeTerminals = make(map[string]*activeTerminal)
 	}
 	e.activeTerminals[streamID] = ts
+	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID, TerminalOpenTimeoutMs)
 
 	if e.needsTerminalAuthRefresh() && e.running && !e.removed {
 		forceLogin := e.cachedToken != ""
@@ -175,11 +235,27 @@ func (e *Engine) finishTerminalAuth(ctx *StepContext, streamID string, res secur
 	e.emitTerminalInitialSocket(ctx, ts, res.Token)
 }
 
+func (e *Engine) onTerminalOpenTimer(ctx *StepContext, streamID string) {
+	if streamID == "" {
+		return
+	}
+	ts := e.activeTerminals[streamID]
+	if ts == nil || ts.closed || ts.openConfirmed {
+		return
+	}
+	e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT, "timeout", nil)
+}
+
 func (e *Engine) emitTerminalInitialSocket(ctx *StepContext, ts *activeTerminal, token string) {
 	if ts.legTokens == nil {
 		ts.legTokens = make(map[string]string)
 	}
+	if ts.openLegs == nil {
+		ts.openLegs = make(map[string]bool)
+	}
 	ts.legTokens[string(ts.initialLegID)] = token
+	ts.openLegs[string(ts.initialLegID)] = true
+	ts.activeLegID = bytes.Clone(ts.initialLegID)
 	helloBytes := mustMarshal((&v1.TermHello{
 		Token:     token,
 		StreamId:  ts.streamID,
@@ -187,11 +263,24 @@ func (e *Engine) emitTerminalInitialSocket(ctx *StepContext, ts *activeTerminal,
 	}))
 	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalOpenSocket{
 		TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
-			OpId:       ts.opID,
-			StreamId:   ts.streamID,
-			LegId:      bytes.Clone(ts.initialLegID),
-			HelloBytes: helloBytes,
-			IsInitial:  true,
+			OpId:                 ts.opID,
+			StreamId:             ts.streamID,
+			LegId:                bytes.Clone(ts.initialLegID),
+			HelloBytes:           helloBytes,
+			IsInitial:            true,
+			MaxInboundFrames:     TerminalMaxInboundQueueFrames,
+			MaxInboundBytes:      TerminalMaxInboundQueueBytes,
+			MaxInboundFrameBytes: TerminalMaxInboundFrameBytes,
+		},
+	}}),
+	)
+}
+
+func (e *Engine) emitTerminalCloseLeg(ctx *StepContext, streamID string, legID []byte) {
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalCloseSocket{
+		TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{
+			StreamId: streamID,
+			LegId:    bytes.Clone(legID),
 		},
 	}}),
 	)
@@ -244,28 +333,66 @@ func (e *Engine) handleTerminalSocket(ctx *StepContext, ev *corev1.TerminalSocke
 			e.terminalOpenByReqID[reqID] = ts.streamID
 			return
 		}
-		if ts.openConfirmed {
-			e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
-				e.nowMs, ts.streamID, ev.LegId, false, true, 0,
-			))
-		}
-		return
-	}
-	if ev.Closed {
 		if !ts.openConfirmed {
-			if isInitialLeg {
-				var errText *corev1.Text
-				code := "closed"
-				if ev.Error != "" {
-					code = "socket_error"
-					errText = &corev1.Text{Literal: ev.Error}
-				}
-				e.failTerminalOpen(ctx, ts, code, errText)
+			if e.terminalLegPipe && !isInitialLeg && len(ev.LegId) > 0 {
+				e.emitTerminalCloseLeg(ctx, ts.streamID, ev.LegId)
 			}
 			return
 		}
+		legKey := string(ev.LegId)
+		if e.terminalLegPipe && len(ev.LegId) > 0 {
+			if len(ts.openLegs) > 0 && !ts.openLegs[legKey] {
+				e.emitTerminalCloseLeg(ctx, ts.streamID, ev.LegId)
+				return
+			}
+			var superseded []string
+			for k := range ts.openLegs {
+				if k != legKey {
+					superseded = append(superseded, k)
+				}
+			}
+			slices.Sort(superseded)
+			for _, old := range superseded {
+				delete(ts.openLegs, old)
+				e.emitTerminalCloseLeg(ctx, ts.streamID, []byte(old))
+			}
+			if ts.openLegs == nil {
+				ts.openLegs = make(map[string]bool)
+			}
+			ts.openLegs[legKey] = true
+		}
+		ts.activeLegID = bytes.Clone(ev.LegId)
+		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
+			e.nowMs, ts.streamID, ev.LegId, false, true, 0,
+		))
+		return
+	}
+	if ev.Closed {
+		delete(ts.openLegs, string(ev.LegId))
+		if !ts.openConfirmed {
+			if isInitialLeg {
+				var errText *corev1.Text
+				reason := corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED
+				code := "closed"
+				if ev.Error != "" {
+					reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
+					code = "socket_error"
+					errText = &corev1.Text{Literal: ev.Error}
+				} else if ev.TransportError {
+					reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
+					code = "connect_error"
+				}
+				e.failTerminalOpenWithReason(ctx, ts, reason, code, errText)
+			}
+			return
+		}
+		if bytes.Equal(ev.LegId, ts.activeLegID) {
+			ts.activeLegID = nil
+		}
 		if ev.Error != "" {
 			ts.lastSocketErr = ev.Error
+		} else if ev.TransportError {
+			ts.lastSocketTransportErr = true
 		}
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
 			e.nowMs, ts.streamID, ev.LegId, false, false, 0,
@@ -289,6 +416,7 @@ func (e *Engine) onTerminalOpenCmdSettled(
 	ts.openReqID = ""
 	if cat == outcome.Executed && errCode == "" {
 		ts.openConfirmed = true
+		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID)
 		// H-B: signal Coordinator that daemon confirmed OpenTerminal so direct AttachPath fires now.
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
 			e.nowMs, ts.streamID, ts.initialLegID, false, true, 0,
@@ -325,6 +453,9 @@ func clearTerminalQueues(ts *activeTerminal) {
 
 func (e *Engine) cleanupClosedTerminal(ctx *StepContext, ts *activeTerminal, notifyCoord bool) {
 	ts.closed = true
+	ts.openLegs = nil
+	ts.activeLegID = nil
+	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID)
 	clearTerminalQueues(ts)
 	if ts.openReqID != "" {
 		delete(e.terminalOpenByReqID, ts.openReqID)
@@ -335,15 +466,20 @@ func (e *Engine) cleanupClosedTerminal(ctx *StepContext, ts *activeTerminal, not
 	if notifyCoord && ts.initialLegOpened {
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectClose(e.nowMs, ts.streamID))
 	}
-	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalCloseSocket{
-		TerminalCloseSocket: &corev1.TerminalCloseSocketEffect{
-			StreamId: ts.streamID,
-		},
-	}}),
-	)
+	e.emitTerminalCloseLeg(ctx, ts.streamID, nil)
 }
 
 func (e *Engine) failTerminalOpen(ctx *StepContext, ts *activeTerminal, reasonCode string, errText *corev1.Text) {
+	e.failTerminalOpenWithReason(ctx, ts, terminalReasonFromCode(reasonCode), reasonCode, errText)
+}
+
+func (e *Engine) failTerminalOpenWithReason(
+	ctx *StepContext,
+	ts *activeTerminal,
+	reason corev1.TerminalStateReason,
+	reasonCode string,
+	errText *corev1.Text,
+) {
 	if ts == nil || ts.closed {
 		return
 	}
@@ -352,6 +488,7 @@ func (e *Engine) failTerminalOpen(ctx *StepContext, ts *activeTerminal, reasonCo
 		OpId:        ts.opID,
 		StreamId:    ts.streamID,
 		State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+		Reason:      reason,
 		ReasonCode:  reasonCode,
 		ReasonText:  errText,
 		OpenSettled: !ts.openConfirmed,
@@ -385,6 +522,7 @@ func (e *Engine) handleTerminalClose(ctx *StepContext, act *corev1.TerminalClose
 			OpId:        ts.opID,
 			StreamId:    ts.streamID,
 			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			Reason:      corev1.TerminalStateReason_TERMINAL_STATE_REASON_CANCELED,
 			ReasonCode:  "canceled",
 			OpenSettled: true,
 			OpenOk:      false,
@@ -400,8 +538,9 @@ func (e *Engine) closeAllActiveTerminals(ctx *StepContext) {
 	for _, ts := range e.activeTerminals {
 		list = append(list, ts)
 	}
+	slices.SortFunc(list, func(a, b *activeTerminal) int { return cmp.Compare(a.streamID, b.streamID) })
 	for _, ts := range list {
-		e.failTerminalOpen(ctx, ts, "closed", nil)
+		e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_CLOSED, "closed", nil)
 	}
 }
 
@@ -447,8 +586,8 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 	default:
 		return
 	}
-	if ts.sendPendingFrames >= maxTerminalSendQueueFrames {
-		e.failTerminalOpen(ctx, ts, "input_backlog", nil)
+	if ts.sendPendingFrames >= TerminalMaxOutboundQueueFrames || proto.Size(&frame) > TerminalMaxOutboundFrameBytes {
+		e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, "input_backlog", nil)
 		return
 	}
 	frameBytes := mustMarshal(&frame)
@@ -462,8 +601,18 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 }
 
 func (e *Engine) resumeEntropyWaitingTerminals(ctx *StepContext) {
+	if len(e.activeTerminals) == 0 {
+		return
+	}
+	list := make([]*activeTerminal, 0, len(e.activeTerminals))
 	for _, ts := range e.activeTerminals {
 		if ts != nil && !ts.closed && ts.waitingEntropy {
+			list = append(list, ts)
+		}
+	}
+	slices.SortFunc(list, func(a, b *activeTerminal) int { return cmp.Compare(a.streamID, b.streamID) })
+	for _, ts := range list {
+		if !ts.closed && ts.waitingEntropy {
 			ts.waitingEntropy = false
 			e.pumpTerminalSendQueue(ctx, ts)
 		}
@@ -563,10 +712,21 @@ func (e *Engine) handleTerminalInboundBytes(ctx *StepContext, ev *corev1.Termina
 		return
 	}
 	rawLen := len(ev.RawEnvelope)
+	if rawLen > TerminalMaxInboundFrameBytes {
+		if !ev.FromDirect {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG, "backlog", nil)
+			return
+		}
+		if ev.PcId != 0 && e.transportCoord != nil {
+			e.transportCoord.RecordDCRx(e.nowMs, ev.PcId, 1, int64(rawLen))
+		}
+		e.emitTerminalConsumedAck(ctx, ts.streamID, 1, rawLen)
+		return
+	}
 	var env v1.Envelope
 	if err := proto.Unmarshal(ev.RawEnvelope, &env); err != nil {
 		if !ev.FromDirect {
-			e.failTerminalOpen(ctx, ts, "invalid", nil)
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INVALID, "invalid", nil)
 			return
 		}
 		if ev.PcId != 0 && rawLen > 0 && e.transportCoord != nil {
@@ -593,13 +753,23 @@ func (e *Engine) handleTerminalInboundEnvelope(
 	if fromDirect && pcID != 0 && rawLen > 0 && e.transportCoord != nil {
 		e.transportCoord.RecordDCRx(e.nowMs, pcID, 1, int64(rawLen))
 	}
-	if ts.openPendingFrames >= maxTerminalOpenQueueFrames || ts.openPendingBytes+rawLen > maxTerminalOpenQueueBytes {
-		e.failTerminalOpen(ctx, ts, "backlog", nil)
+	if rawLen > TerminalMaxInboundFrameBytes {
+		if !fromDirect {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG, "backlog", nil)
+			return
+		}
+		if shellAccounted {
+			e.emitTerminalConsumedAck(ctx, ts.streamID, 1, rawLen)
+		}
+		return
+	}
+	if ts.openPendingFrames >= TerminalMaxInboundQueueFrames || ts.openPendingBytes+rawLen > TerminalMaxInboundQueueBytes {
+		e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG, "backlog", nil)
 		return
 	}
 	if devicesec.HasUnknownFields(env) {
 		if !fromDirect {
-			e.failTerminalOpen(ctx, ts, "invalid", nil)
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INVALID, "invalid", nil)
 			return
 		}
 		if shellAccounted {
@@ -874,7 +1044,11 @@ func (e *Engine) emitTerminalAttachSocket(ctx *StepContext, ts *activeTerminal, 
 	if ts.legTokens == nil {
 		ts.legTokens = make(map[string]string)
 	}
+	if ts.openLegs == nil {
+		ts.openLegs = make(map[string]bool)
+	}
 	ts.legTokens[string(legID)] = token
+	ts.openLegs[string(legID)] = true
 	helloBytes := mustMarshal((&v1.TermHello{
 		Token:     token,
 		StreamId:  string(legID),
@@ -882,11 +1056,14 @@ func (e *Engine) emitTerminalAttachSocket(ctx *StepContext, ts *activeTerminal, 
 	}))
 	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalOpenSocket{
 		TerminalOpenSocket: &corev1.TerminalOpenSocketEffect{
-			OpId:       ts.opID,
-			StreamId:   ts.streamID,
-			LegId:      bytes.Clone(legID),
-			HelloBytes: helloBytes,
-			IsInitial:  false,
+			OpId:                 ts.opID,
+			StreamId:             ts.streamID,
+			LegId:                bytes.Clone(legID),
+			HelloBytes:           helloBytes,
+			IsInitial:            false,
+			MaxInboundFrames:     TerminalMaxInboundQueueFrames,
+			MaxInboundBytes:      TerminalMaxInboundQueueBytes,
+			MaxInboundFrameBytes: TerminalMaxInboundFrameBytes,
 		},
 	}}),
 	)
@@ -903,13 +1080,16 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	if eff.NeedsConfirmation {
 		ts.reconnecting = false
 		nextState := corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
+		nextReason := corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
 		if eff.State == transport.TermStateInstanceChange {
 			nextState = corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART
+			nextReason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INSTANCE_CHANGED
 		}
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:       ts.opID,
 			StreamId:   eff.StreamID,
 			State:      nextState,
+			Reason:     nextReason,
 			ReasonCode: eff.Reason,
 		})
 		return true
@@ -920,6 +1100,8 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 				OpId:       ts.opID,
 				StreamId:   eff.StreamID,
+				State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECOVERING,
+				Reason:     corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECOVERING,
 				ReasonCode: "reconnecting",
 			})
 		}
@@ -931,6 +1113,8 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 				OpId:       ts.opID,
 				StreamId:   eff.StreamID,
+				State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECONCILED,
+				Reason:     corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED,
 				ReasonCode: "reconciled",
 			})
 		}
@@ -942,6 +1126,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			OpId:       ts.opID,
 			StreamId:   eff.StreamID,
 			State:      corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD,
+			Reason:     corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED,
 			ReasonCode: "rebuild_confirmed",
 		})
 		return true
@@ -949,15 +1134,23 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	if eff.State == transport.TermStateClosed {
 		e.cleanupClosedTerminal(ctx, ts, false)
 		reasonCode := eff.Reason
+		reason := terminalReasonFromCode(eff.Reason)
 		var reasonText *corev1.Text
-		if eff.Reason != "conflict" && eff.Reason != "replay_overflow" && eff.Reason != "input_backlog" && eff.Reason != "backlog" && ts.lastSocketErr != "" {
-			reasonCode = "socket_error"
-			reasonText = &corev1.Text{Literal: ts.lastSocketErr}
+		if eff.Reason != "conflict" && eff.Reason != "replay_overflow" && eff.Reason != "input_backlog" && eff.Reason != "backlog" {
+			if ts.lastSocketErr != "" {
+				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
+				reasonCode = "socket_error"
+				reasonText = &corev1.Text{Literal: ts.lastSocketErr}
+			} else if ts.lastSocketTransportErr {
+				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
+				reasonCode = "socket_error"
+			}
 		}
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:        ts.opID,
 			StreamId:    eff.StreamID,
 			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			Reason:      reason,
 			ReasonCode:  reasonCode,
 			ReasonText:  reasonText,
 			OpenSettled: !ts.openConfirmed,

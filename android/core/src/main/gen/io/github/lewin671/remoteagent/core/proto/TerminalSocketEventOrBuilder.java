@@ -57,4 +57,16 @@ public interface TerminalSocketEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getErrorBytes();
+
+  /**
+   * <pre>
+   * Set when the underlying socket failed with a transport error without a
+   * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+   * shell-localized copy into Core.
+   * </pre>
+   *
+   * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+   * @return The transportError.
+   */
+  boolean getTransportError();
 }

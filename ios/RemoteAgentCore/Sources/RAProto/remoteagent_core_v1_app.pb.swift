@@ -99,6 +99,7 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case draftExpiry // = 19
   case terminalHistoryTimeout // = 20
   case uiTransient // = 21
+  case terminalOpen // = 22
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -129,6 +130,7 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 19: self = .draftExpiry
     case 20: self = .terminalHistoryTimeout
     case 21: self = .uiTransient
+    case 22: self = .terminalOpen
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -157,6 +159,7 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .draftExpiry: return 19
     case .terminalHistoryTimeout: return 20
     case .uiTransient: return 21
+    case .terminalOpen: return 22
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -185,6 +188,7 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .draftExpiry,
     .terminalHistoryTimeout,
     .uiTransient,
+    .terminalOpen,
   ]
 
 }
@@ -4975,6 +4979,14 @@ public struct PBCoreTransportEffect: Sendable {
     set {effect = .directDcCancelSend(newValue)}
   }
 
+  public var terminalRelaySend: PBTerminalRelaySendEffect {
+    get {
+      if case .terminalRelaySend(let v)? = effect {return v}
+      return PBTerminalRelaySendEffect()
+    }
+    set {effect = .terminalRelaySend(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Effect: Equatable, Sendable {
@@ -5007,6 +5019,7 @@ public struct PBCoreTransportEffect: Sendable {
     case terminalStateChanged(PBTerminalStateChangedEffect)
     case directDcSendMessage(PBCoreDirectDcSendMessageEffect)
     case directDcCancelSend(PBCoreDirectDcCancelSendEffect)
+    case terminalRelaySend(PBTerminalRelaySendEffect)
 
   }
 
@@ -5264,7 +5277,7 @@ extension PBCoreSyncLifecycleKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreTimerKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{1}TIMER_KIND_SESSION_UNDO\0\u{1}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{1}TIMER_KIND_TERMINAL_REOPEN\0\u{1}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{1}TIMER_KIND_SESSION_UNDO\0\u{1}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{1}TIMER_KIND_TERMINAL_REOPEN\0\u{1}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0\u{1}TIMER_KIND_TERMINAL_OPEN\0")
 }
 
 extension PBCoreOutcomeSource: SwiftProtobuf._ProtoNameProviding {
@@ -13799,7 +13812,7 @@ extension PBCoreMediaEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{4}\u{2}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{b}cancel_dispatch\0\u{b}watched_sessions\0\u{c}\u{4}\u{1}\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{4}\u{2}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{3}terminal_relay_send\0\u{b}cancel_dispatch\0\u{b}watched_sessions\0\u{c}\u{4}\u{1}\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14184,6 +14197,19 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
           self.effect = .directDcCancelSend(v)
         }
       }()
+      case 32: try {
+        var v: PBTerminalRelaySendEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .terminalRelaySend(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .terminalRelaySend(v)
+        }
+      }()
       default: break
       }
     }
@@ -14310,6 +14336,10 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .directDcCancelSend?: try {
       guard case .directDcCancelSend(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .terminalRelaySend?: try {
+      guard case .terminalRelaySend(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
     }()
     case nil: break
     }

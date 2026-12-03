@@ -308,11 +308,19 @@ public struct PBCoreTransportConfigEvent: Sendable {
 
   public var platformAgent: String = String()
 
+  /// Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
+  /// DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
+  /// TerminalCloseSocketEffect (with shell outPendingFrames removed).
+  /// Android/iOS 迁移后删除并默认启用。
+  public var terminalLegPipe: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
+/// Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
+/// arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
 public struct PBCoreDirectSignalReceivedEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -779,6 +787,9 @@ public struct PBCoreDirectPcSendProbeEffect: Sendable {
   public init() {}
 }
 
+/// Transitional (G5): kept for Android/iOS until they migrate to
+/// TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
+/// their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
 public struct PBCoreTerminalDirectSendEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1060,7 +1071,7 @@ extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportConfigEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}account\0\u{3}protocol_version\0\u{3}server_host\0\u{3}configured_stun\0\u{3}platform_agent\0\u{b}direct_dc_byte_pipe\0\u{c}\u{7}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}account\0\u{3}protocol_version\0\u{3}server_host\0\u{3}configured_stun\0\u{3}platform_agent\0\u{4}\u{2}terminal_leg_pipe\0\u{b}direct_dc_byte_pipe\0\u{c}\u{7}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1074,6 +1085,7 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 4: try { try decoder.decodeSingularStringField(value: &self.serverHost) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.configuredStun) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.platformAgent) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.terminalLegPipe) }()
       default: break
       }
     }
@@ -1098,6 +1110,9 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if !self.platformAgent.isEmpty {
       try visitor.visitSingularStringField(value: self.platformAgent, fieldNumber: 6)
     }
+    if self.terminalLegPipe != false {
+      try visitor.visitSingularBoolField(value: self.terminalLegPipe, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1108,6 +1123,7 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.serverHost != rhs.serverHost {return false}
     if lhs.configuredStun != rhs.configuredStun {return false}
     if lhs.platformAgent != rhs.platformAgent {return false}
+    if lhs.terminalLegPipe != rhs.terminalLegPipe {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

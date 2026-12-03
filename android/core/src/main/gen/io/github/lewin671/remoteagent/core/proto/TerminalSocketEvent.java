@@ -220,6 +220,50 @@ public  final class TerminalSocketEvent extends
 
   }
 
+  public static final int TRANSPORT_ERROR_FIELD_NUMBER = 7;
+  private boolean transportError_;
+  /**
+   * <pre>
+   * Set when the underlying socket failed with a transport error without a
+   * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+   * shell-localized copy into Core.
+   * </pre>
+   *
+   * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+   * @return The transportError.
+   */
+  @java.lang.Override
+  public boolean getTransportError() {
+    return transportError_;
+  }
+  /**
+   * <pre>
+   * Set when the underlying socket failed with a transport error without a
+   * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+   * shell-localized copy into Core.
+   * </pre>
+   *
+   * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+   * @param value The transportError to set.
+   */
+  private void setTransportError(boolean value) {
+    
+    transportError_ = value;
+  }
+  /**
+   * <pre>
+   * Set when the underlying socket failed with a transport error without a
+   * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+   * shell-localized copy into Core.
+   * </pre>
+   *
+   * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+   */
+  private void clearTransportError() {
+
+    transportError_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TerminalSocketEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -527,6 +571,52 @@ public  final class TerminalSocketEvent extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Set when the underlying socket failed with a transport error without a
+     * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+     * shell-localized copy into Core.
+     * </pre>
+     *
+     * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+     * @return The transportError.
+     */
+    @java.lang.Override
+    public boolean getTransportError() {
+      return instance.getTransportError();
+    }
+    /**
+     * <pre>
+     * Set when the underlying socket failed with a transport error without a
+     * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+     * shell-localized copy into Core.
+     * </pre>
+     *
+     * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+     * @param value The transportError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTransportError(boolean value) {
+      copyOnWrite();
+      instance.setTransportError(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Set when the underlying socket failed with a transport error without a
+     * diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+     * shell-localized copy into Core.
+     * </pre>
+     *
+     * <code>bool transport_error = 7 [json_name = "transportError"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTransportError() {
+      copyOnWrite();
+      instance.clearTransportError();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalSocketEvent)
   }
   @java.lang.Override
@@ -549,10 +639,11 @@ public  final class TerminalSocketEvent extends
             "closed_",
             "policyViolation_",
             "error_",
+            "transportError_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

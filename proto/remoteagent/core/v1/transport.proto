@@ -79,8 +79,15 @@ message TransportConfigEvent {
   string server_host = 4;
   string configured_stun = 5;
   string platform_agent = 6;
+  // Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
+  // DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
+  // TerminalCloseSocketEffect (with shell outPendingFrames removed).
+  // Android/iOS 迁移后删除并默认启用。
+  bool terminal_leg_pipe = 8;
 }
 
+// Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
+// arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
 message DirectSignalReceivedEvent {
   bytes raw = 1;
 }
@@ -259,6 +266,9 @@ message DirectPcSendProbeEffect {
   bytes raw = 2;
 }
 
+// Transitional (G5): kept for Android/iOS until they migrate to
+// TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
+// their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
 message TerminalDirectSendEffect {
   string stream_id = 1;
   bool send_relay = 2;

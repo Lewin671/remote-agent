@@ -478,6 +478,8 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
             terminalHistoryUpdatedListeners[eff.terminalId]?.invoke(eff)
         }
         TransportEffect.EffectCase.TERMINAL_DIRECT_SEND -> onTerminalDirectSend(effect.terminalDirectSend)
+        // Transitional stub until Android migrates to terminal_leg_pipe=true (G5).
+        TransportEffect.EffectCase.TERMINAL_RELAY_SEND -> Unit
         TransportEffect.EffectCase.TERMINAL_OPEN_SOCKET -> onTerminalOpenSocket(effect.terminalOpenSocket)
         TransportEffect.EffectCase.TERMINAL_CLOSE_SOCKET -> onTerminalCloseSocket(effect.terminalCloseSocket)
         TransportEffect.EffectCase.TERMINAL_DELIVER_OUTPUT -> onTerminalDeliverOutput(effect.terminalDeliverOutput)

@@ -1349,3 +1349,397 @@ func TestDecorateTerminalStateEffectsReasonTexts(t *testing.T) {
 		})
 	}
 }
+
+func TestTerminalPipe_OpenTimeout20sAndTransportError(t *testing.T) {
+	setupReady := func(t *testing.T, sid string) (*Core, appTestActor, int64) {
+		t.Helper()
+		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		seed := bytes.Repeat([]byte{0x71}, 32)
+		seedSessionInCore(t, c, dom, s1, sec, trusted, sid, seed, nil, nowMs+50)
+		randBytes := make([]byte, 512)
+		_, _ = rand.Read(randBytes)
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 60, MonoMs: 1260,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+				EntropyProvided: &corev1.EntropyProvided{
+					RandomIds:   []string{"stream-to-00000001", "req-open-to-000001", "att-open-to-000001"},
+					UnitFloats:  []float64{0.2, 0.5, 0.8},
+					RandomBytes: randBytes,
+				},
+			}}},
+		})
+		startBatch := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 61, MonoMs: 1261,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		for q := append([]*corev1.Effect(nil), startBatch.Effects...); len(q) > 0; {
+			eff := q[0]
+			q = q[1:]
+			if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+				next := c.Dispatch(&corev1.Event{
+					NowMs: nowMs + 62, MonoMs: 1262,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+							OpId:                st.OpId,
+							Found:               true,
+							LoginToken:          "term-to-tok",
+							LoginTokenExpiresMs: nowMs + 7*24*3600*1000,
+						},
+					}}},
+				})
+				q = append(q, next.Effects...)
+			}
+		}
+		return c, phone, nowMs + 100
+	}
+
+	t.Run("socket_dial_timeout", func(t *testing.T) {
+		c, _, nowMs := setupReady(t, "s-to-dial")
+		bOpen := c.Dispatch(&corev1.Event{
+			NowMs: nowMs, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 11, SessionId: "s-to-dial"},
+			}}},
+		})
+		var openTimer *corev1.ScheduleTimerEffect
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range bOpen.Effects {
+			if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil && tm.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
+				openTimer = tm
+			}
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		if openSock == nil {
+			t.Fatal("expected TerminalOpenSocketEffect")
+		}
+		if openSock.MaxInboundFrames != 512 || openSock.MaxInboundBytes != 2<<20 || openSock.MaxInboundFrameBytes != 1<<20 {
+			t.Fatalf("unexpected unified inbound limits on TerminalOpenSocketEffect: %+v", openSock)
+		}
+		if openTimer == nil || openTimer.DelayMs != 20_000 || openTimer.Key != openSock.StreamId {
+			t.Fatalf("expected 20s TIMER_KIND_TERMINAL_OPEN for stream %q, got %+v", openSock.StreamId, openTimer)
+		}
+
+		// Fire the 20s open timer before socket opens -> closes socket and settles with TIMEOUT.
+		bFired := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 20_000, MonoMs: 22_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: openTimer.TimerId,
+					Kind:    corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN,
+					Key:     openTimer.Key,
+				},
+			}}},
+		})
+		var closeSock *corev1.TerminalCloseSocketEffect
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range bFired.Effects {
+			if cs := eff.GetTransport().GetTerminalCloseSocket(); cs != nil {
+				closeSock = cs
+			}
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+		}
+		if closeSock == nil || closeSock.StreamId != openSock.StreamId || len(closeSock.LegId) != 0 {
+			t.Fatalf("expected close-all TerminalCloseSocketEffect, got %+v", closeSock)
+		}
+		if st == nil || !st.OpenSettled || st.OpenOk ||
+			st.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT ||
+			st.GetOpenError().GetKey() != text.KeyErrorsTerminalConnectionTimedOutReconnect {
+			t.Fatalf("expected settled TIMEOUT state with localized error, got %+v", st)
+		}
+	})
+
+	t.Run("open_rpc_timeout_cancels_inflight_forward", func(t *testing.T) {
+		c, phone, nowMs := setupReady(t, "s-to-rpc")
+		bOpen := c.Dispatch(&corev1.Event{
+			NowMs: nowMs, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 12, SessionId: "s-to-rpc"},
+			}}},
+		})
+		var openTimer *corev1.ScheduleTimerEffect
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range bOpen.Effects {
+			if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil && tm.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
+				openTimer = tm
+			}
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		if openTimer == nil || openSock == nil {
+			t.Fatalf("missing open timer or socket: timer=%v sock=%v", openTimer, openSock)
+		}
+
+		// Socket opens -> Core signs and submits OpenTerminal FORWARD RPC, leaving it in-flight.
+		bSock := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 50, MonoMs: 2050,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: openSock.StreamId, LegId: openSock.LegId, Opened: true},
+			}}},
+		})
+		var fwdOpID uint64
+		for q := append([]*corev1.Effect(nil), bSock.Effects...); len(q) > 0; {
+			eff := q[0]
+			q = q[1:]
+			if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
+				next := c.Dispatch(&corev1.Event{
+					NowMs: nowMs + 51, MonoMs: 2051,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+						SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: ed25519.Sign(phone.ed, ks.Message)},
+					}}},
+				})
+				q = append(q, next.Effects...)
+			} else if r := eff.GetTransport().GetRelayRpc(); r != nil {
+				switch r.Method {
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ:
+					next := c.Dispatch(&corev1.Event{
+						NowMs: nowMs + 52, MonoMs: 2052,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: r.OpId, RelayEpoch: "epoch-1"},
+						}}},
+					})
+					q = append(q, next.Effects...)
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD:
+					fwdOpID = r.OpId
+				}
+			}
+		}
+		if fwdOpID == 0 {
+			t.Fatal("expected in-flight OpenTerminal FORWARD RelayRpcEffect")
+		}
+
+		// Fire 20s open timer while OpenTerminal RPC is still pending -> cancels RPC and settles TIMEOUT.
+		bFired := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 20_000, MonoMs: 22_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: openTimer.TimerId,
+					Kind:    corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN,
+					Key:     openTimer.Key,
+				},
+			}}},
+		})
+		var canceledRPC bool
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range bFired.Effects {
+			if rc := eff.GetTransport().GetRelayRpcCancel(); rc != nil && rc.OpId == fwdOpID {
+				canceledRPC = true
+			}
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+		}
+		if !canceledRPC {
+			t.Fatalf("expected RelayRpcCancelEffect for op %d on open timeout", fwdOpID)
+		}
+		if st == nil || !st.OpenSettled || st.OpenOk || st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT {
+			t.Fatalf("expected settled TIMEOUT state, got %+v", st)
+		}
+	})
+
+	t.Run("initial_socket_transport_error_localized_in_core", func(t *testing.T) {
+		c, _, nowMs := setupReady(t, "s-to-err")
+		bOpen := c.Dispatch(&corev1.Event{
+			NowMs: nowMs, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 13, SessionId: "s-to-err"},
+			}}},
+		})
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range bOpen.Effects {
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		bErr := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 100, MonoMs: 2100,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{
+					StreamId:       openSock.StreamId,
+					LegId:          openSock.LegId,
+					Closed:         true,
+					TransportError: true,
+				},
+			}}},
+		})
+		var st *corev1.TerminalStateChangedEffect
+		var canceledTimer bool
+		for _, eff := range bErr.Effects {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN && ct.Key == openSock.StreamId {
+				canceledTimer = true
+			}
+		}
+		if !canceledTimer {
+			t.Fatal("expected TIMER_KIND_TERMINAL_OPEN to be canceled on initial socket error")
+		}
+		if st == nil || !st.OpenSettled || st.OpenOk ||
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR ||
+			st.GetOpenError().GetKey() != text.KeyErrorsCannotConnectToTerminal {
+			t.Fatalf("expected SOCKET_ERROR with KeyErrorsCannotConnectToTerminal, got %+v", st)
+		}
+	})
+}
+
+func TestTerminalPipe_Outbound64KiBAndInbound1MiBCaps(t *testing.T) {
+	t.Run("outbound_over_64KiB_rejected_before_sealing", func(t *testing.T) {
+		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		seed := bytes.Repeat([]byte{0x72}, 32)
+		seedSessionInCore(t, c, dom, s1, sec, trusted, "s-cap-out", seed, nil, nowMs+50)
+		streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-cap-out", "", nowMs+100)
+
+		// Serialized TerminalFrame with 65536 bytes of input exceeds 64 KiB by protobuf tag+len overhead.
+		tooBig := bytes.Repeat([]byte("A"), 64*1024)
+		b := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 200, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: tooBig},
+				},
+			}}},
+		})
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range b.Effects {
+			if eff.GetSecurity().GetSecurityKeySign() != nil || eff.GetSecurity().GetSecurityCryptoBatch() != nil {
+				t.Fatalf("oversized >64 KiB frame must be rejected before sealing: %+v", eff)
+			}
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+		}
+		if st == nil || st.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG ||
+			st.GetReasonText().GetKey() != text.KeyErrorsTerminalInputBacklogReconnect {
+			t.Fatalf("expected INPUT_BACKLOG close for >64 KiB outbound frame, got %+v", st)
+		}
+	})
+
+	t.Run("outbound_within_64KiB_accepted", func(t *testing.T) {
+		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		seed := bytes.Repeat([]byte{0x73}, 32)
+		seedSessionInCore(t, c, dom, s1, sec, trusted, "s-cap-ok", seed, nil, nowMs+50)
+		streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-cap-ok", "", nowMs+100)
+
+		// 64 KiB - 16 bytes leaves room for protobuf field tag + length varint <= 64 KiB.
+		justRight := bytes.Repeat([]byte("B"), 64*1024-16)
+		b := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 200, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: justRight},
+				},
+			}}},
+		})
+		var sawSign bool
+		for _, eff := range b.Effects {
+			if eff.GetTransport().GetTerminalStateChanged() != nil {
+				t.Fatalf("<=64 KiB frame must not close stream: %+v", eff)
+			}
+			if eff.GetSecurity().GetSecurityKeySign() != nil {
+				sawSign = true
+			}
+		}
+		if !sawSign {
+			t.Fatal("expected <=64 KiB outbound frame to proceed to sealing")
+		}
+	})
+
+	t.Run("inbound_over_1MiB_rejected", func(t *testing.T) {
+		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		seed := bytes.Repeat([]byte{0x74}, 32)
+		seedSessionInCore(t, c, dom, s1, sec, trusted, "s-cap-in", seed, nil, nowMs+50)
+		streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-cap-in", "", nowMs+100)
+
+		oversizedRaw := make([]byte, (1<<20)+1)
+		b := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 200, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
+				TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{
+					StreamId:    streamID,
+					RawEnvelope: oversizedRaw,
+				},
+			}}},
+		})
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range b.Effects {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+		}
+		if st == nil || st.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG ||
+			st.GetReasonText().GetKey() != text.KeyErrorsTerminalOutputBacklogReconnectForTheLatestDisplay {
+			t.Fatalf("expected OUTPUT_BACKLOG close for >1 MiB inbound frame, got %+v", st)
+		}
+	})
+}
+
+func TestTerminalPipe_LegPipeWireRoundTrip(t *testing.T) {
+	c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 10, MonoMs: 1010,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{
+				Supported:       true,
+				TerminalLegPipe: true,
+			},
+		}}},
+	})
+	seed := bytes.Repeat([]byte{0x75}, 32)
+	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-legwire", seed, nil, nowMs+50)
+	streamID, initLegID := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-legwire", "", nowMs+100)
+
+	bIn := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 200, MonoMs: 2000,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+			TerminalInput: &corev1.TerminalInputAction{
+				StreamId: streamID,
+				Kind:     &corev1.TerminalInputAction_Input{Input: []byte("leg-wire-check")},
+			},
+		}}},
+	})
+	var relaySend *corev1.TerminalRelaySendEffect
+	for q := append([]*corev1.Effect(nil), bIn.Effects...); len(q) > 0; {
+		eff := q[0]
+		q = q[1:]
+		if eff.GetTransport().GetTerminalDirectSend() != nil {
+			t.Fatalf("terminal_leg_pipe=true must not emit TerminalDirectSendEffect: %+v", eff)
+		}
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
+			next := c.Dispatch(&corev1.Event{
+				NowMs: nowMs + 201, MonoMs: 2001,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+					SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+						OpId:      ks.OpId,
+						Signature: ed25519.Sign(phone.ed, ks.Message),
+					},
+				}}},
+			})
+			q = append(q, next.Effects...)
+		} else if rs := eff.GetTransport().GetTerminalRelaySend(); rs != nil {
+			relaySend = rs
+		}
+	}
+	if relaySend == nil || relaySend.StreamId != streamID || !bytes.Equal(relaySend.LegId, initLegID) {
+		t.Fatalf("expected TerminalRelaySendEffect on initial leg %q, got %+v", initLegID, relaySend)
+	}
+	hdr, plain := openDaemonEnvelopeWithSeed(t, relaySend.SealedEnvelope, sec, seed, phone.edP)
+	var tf v1.TerminalFrame
+	if err := proto.Unmarshal(plain, &tf); err != nil {
+		t.Fatalf("unmarshal daemon TerminalFrame: %v", err)
+	}
+	if hdr.Purpose != devicesec.TerminalInput || hdr.Seq != 1 || string(tf.GetInput()) != "leg-wire-check" {
+		t.Fatalf("daemon-verified wire frame mismatch: hdr=%+v input=%q", hdr, string(tf.GetInput()))
+	}
+}

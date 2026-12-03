@@ -182,6 +182,35 @@ enum TerminalLifecycleState {
   TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART = 5;
   TERMINAL_LIFECYCLE_STATE_REBUILD = 6;
   TERMINAL_LIFECYCLE_STATE_CLOSED = 7;
+  // Both relay and direct paths dropped on a Phase 3 stream; Core is running bounded recovery.
+  TERMINAL_LIFECYCLE_STATE_RECOVERING = 8;
+  // Recovery succeeded and the logical stream returned to live delivery.
+  TERMINAL_LIFECYCLE_STATE_RECONCILED = 9;
+}
+
+// Structured terminal state / close reason replacing shell string comparisons
+// on reason_code (e.g. "reconnecting", "reconciled", "socket_error", "closed").
+enum TerminalStateReason {
+  TERMINAL_STATE_REASON_UNSPECIFIED = 0;
+  TERMINAL_STATE_REASON_CLOSED = 1;
+  TERMINAL_STATE_REASON_DROPPED = 2;
+  TERMINAL_STATE_REASON_SOCKET_ERROR = 3;
+  TERMINAL_STATE_REASON_TIMEOUT = 4;
+  TERMINAL_STATE_REASON_CANCELED = 5;
+  TERMINAL_STATE_REASON_NOT_FOUND = 6;
+  TERMINAL_STATE_REASON_UNAVAILABLE = 7;
+  TERMINAL_STATE_REASON_UNAUTHENTICATED = 8;
+  TERMINAL_STATE_REASON_LEASE_EXPIRED = 9;
+  TERMINAL_STATE_REASON_INVALID = 10;
+  TERMINAL_STATE_REASON_CONFLICT = 11;
+  TERMINAL_STATE_REASON_REPLAY_OVERFLOW = 12;
+  TERMINAL_STATE_REASON_OUTPUT_BACKLOG = 13;
+  TERMINAL_STATE_REASON_INPUT_BACKLOG = 14;
+  TERMINAL_STATE_REASON_INPUT_FAIL_STOP = 15;
+  TERMINAL_STATE_REASON_INSTANCE_CHANGED = 16;
+  TERMINAL_STATE_REASON_REBUILD_CONFIRMED = 17;
+  TERMINAL_STATE_REASON_RECOVERING = 18;
+  TERMINAL_STATE_REASON_RECONCILED = 19;
 }
 
 message TerminalOpenAction {
@@ -206,11 +235,18 @@ message TerminalSocketEvent {
   bool closed = 4;
   bool policy_violation = 5;
   string error = 6;
+  // Set when the underlying socket failed with a transport error without a
+  // diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+  // shell-localized copy into Core.
+  bool transport_error = 7;
 }
 
 message TerminalInboundBytesEvent {
   string stream_id = 1;
   bytes raw_envelope = 2;
+  // Transitional (G2/G5): unused once direct terminal output arrives via
+  // DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+  // P3 收尾与其他过渡契约一起删除。
   bool from_direct = 3;
   uint64 pc_id = 4;
 }
@@ -245,12 +281,27 @@ message TerminalOpenSocketEffect {
   bytes leg_id = 3;
   bytes hello_bytes = 4;
   bool is_initial = 5;
+  // Core-owned unified inbound backpressure limits for this stream; shells
+  // enforce them before forwarding TerminalInboundBytesEvent and release on
+  // TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+  uint32 max_inbound_frames = 6;
+  uint32 max_inbound_bytes = 7;
+  uint32 max_inbound_frame_bytes = 8;
 }
 
 message TerminalCloseSocketEffect {
   string stream_id = 1;
-  // Empty closes all sockets for stream_id.
+  // Empty closes all sockets for stream_id; non-empty closes only that leg_id.
   bytes leg_id = 2;
+}
+
+// Sends a sealed terminal envelope on the specific relay WebSocket identified
+// by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
+// direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+message TerminalRelaySendEffect {
+  string stream_id = 1;
+  bytes leg_id = 2;
+  bytes sealed_envelope = 3;
 }
 
 message TerminalSnapshotFrame {
@@ -284,8 +335,11 @@ message TerminalStateChangedEffect {
   string stream_id = 2;
   TerminalLifecycleState state = 3;
   Text reason_text = 4;
+  // Transitional (G5): kept for Android/iOS until they switch to `reason`
+  // (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
   string reason_code = 5;
   bool open_settled = 6;
   bool open_ok = 7;
   Text open_error = 8;
+  TerminalStateReason reason = 9;
 }

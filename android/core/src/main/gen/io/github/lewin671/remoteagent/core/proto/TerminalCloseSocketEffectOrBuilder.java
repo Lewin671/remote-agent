@@ -24,7 +24,7 @@ public interface TerminalCloseSocketEffectOrBuilder extends
 
   /**
    * <pre>
-   * Empty closes all sockets for stream_id.
+   * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
    * </pre>
    *
    * <code>bytes leg_id = 2 [json_name = "legId"];</code>

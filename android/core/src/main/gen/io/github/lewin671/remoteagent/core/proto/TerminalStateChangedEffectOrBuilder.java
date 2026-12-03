@@ -51,11 +51,21 @@ public interface TerminalStateChangedEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getReasonText();
 
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    * @return The reasonCode.
    */
   java.lang.String getReasonCode();
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    * @return The bytes for reasonCode.
    */
@@ -84,4 +94,15 @@ public interface TerminalStateChangedEffectOrBuilder extends
    * @return The openError.
    */
   io.github.lewin671.remoteagent.core.proto.Text getOpenError();
+
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   * @return The enum numeric value on the wire for reason.
+   */
+  int getReasonValue();
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  io.github.lewin671.remoteagent.core.proto.TerminalStateReason getReason();
 }

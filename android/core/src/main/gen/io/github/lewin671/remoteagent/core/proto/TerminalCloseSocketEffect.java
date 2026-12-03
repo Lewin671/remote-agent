@@ -70,7 +70,7 @@ public  final class TerminalCloseSocketEffect extends
   private com.google.protobuf.ByteString legId_;
   /**
    * <pre>
-   * Empty closes all sockets for stream_id.
+   * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
    * </pre>
    *
    * <code>bytes leg_id = 2 [json_name = "legId"];</code>
@@ -82,7 +82,7 @@ public  final class TerminalCloseSocketEffect extends
   }
   /**
    * <pre>
-   * Empty closes all sockets for stream_id.
+   * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
    * </pre>
    *
    * <code>bytes leg_id = 2 [json_name = "legId"];</code>
@@ -95,7 +95,7 @@ public  final class TerminalCloseSocketEffect extends
   }
   /**
    * <pre>
-   * Empty closes all sockets for stream_id.
+   * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
    * </pre>
    *
    * <code>bytes leg_id = 2 [json_name = "legId"];</code>
@@ -253,7 +253,7 @@ public  final class TerminalCloseSocketEffect extends
 
     /**
      * <pre>
-     * Empty closes all sockets for stream_id.
+     * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
      * </pre>
      *
      * <code>bytes leg_id = 2 [json_name = "legId"];</code>
@@ -265,7 +265,7 @@ public  final class TerminalCloseSocketEffect extends
     }
     /**
      * <pre>
-     * Empty closes all sockets for stream_id.
+     * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
      * </pre>
      *
      * <code>bytes leg_id = 2 [json_name = "legId"];</code>
@@ -279,7 +279,7 @@ public  final class TerminalCloseSocketEffect extends
     }
     /**
      * <pre>
-     * Empty closes all sockets for stream_id.
+     * Empty closes all sockets for stream_id; non-empty closes only that leg_id.
      * </pre>
      *
      * <code>bytes leg_id = 2 [json_name = "legId"];</code>

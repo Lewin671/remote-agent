@@ -96,6 +96,12 @@ public  final class TerminalInboundBytesEvent extends
   public static final int FROM_DIRECT_FIELD_NUMBER = 3;
   private boolean fromDirect_;
   /**
+   * <pre>
+   * Transitional (G2/G5): unused once direct terminal output arrives via
+   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+   * P3 收尾与其他过渡契约一起删除。
+   * </pre>
+   *
    * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
    * @return The fromDirect.
    */
@@ -104,6 +110,12 @@ public  final class TerminalInboundBytesEvent extends
     return fromDirect_;
   }
   /**
+   * <pre>
+   * Transitional (G2/G5): unused once direct terminal output arrives via
+   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+   * P3 收尾与其他过渡契约一起删除。
+   * </pre>
+   *
    * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
    * @param value The fromDirect to set.
    */
@@ -112,6 +124,12 @@ public  final class TerminalInboundBytesEvent extends
     fromDirect_ = value;
   }
   /**
+   * <pre>
+   * Transitional (G2/G5): unused once direct terminal output arrives via
+   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+   * P3 收尾与其他过渡契约一起删除。
+   * </pre>
+   *
    * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
    */
   private void clearFromDirect() {
@@ -320,6 +338,12 @@ public  final class TerminalInboundBytesEvent extends
     }
 
     /**
+     * <pre>
+     * Transitional (G2/G5): unused once direct terminal output arrives via
+     * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+     * P3 收尾与其他过渡契约一起删除。
+     * </pre>
+     *
      * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
      * @return The fromDirect.
      */
@@ -328,6 +352,12 @@ public  final class TerminalInboundBytesEvent extends
       return instance.getFromDirect();
     }
     /**
+     * <pre>
+     * Transitional (G2/G5): unused once direct terminal output arrives via
+     * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+     * P3 收尾与其他过渡契约一起删除。
+     * </pre>
+     *
      * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
      * @param value The fromDirect to set.
      * @return This builder for chaining.
@@ -338,6 +368,12 @@ public  final class TerminalInboundBytesEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G2/G5): unused once direct terminal output arrives via
+     * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+     * P3 收尾与其他过渡契约一起删除。
+     * </pre>
+     *
      * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
      * @return This builder for chaining.
      */

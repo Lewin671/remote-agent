@@ -6,6 +6,11 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
+ * arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.DirectSignalReceivedEvent}
  */
 @com.google.protobuf.Generated
@@ -128,6 +133,11 @@ public  final class DirectSignalReceivedEvent extends
   }
 
   /**
+   * <pre>
+   * Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
+   * arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.DirectSignalReceivedEvent}
    */
   public static final class Builder extends

@@ -48,6 +48,7 @@ public  final class TransportEffect extends
     TERMINAL_STATE_CHANGED(29),
     DIRECT_DC_SEND_MESSAGE(30),
     DIRECT_DC_CANCEL_SEND(31),
+    TERMINAL_RELAY_SEND(32),
     EFFECT_NOT_SET(0);
     private final int value;
     private EffectCase(int value) {
@@ -92,6 +93,7 @@ public  final class TransportEffect extends
         case 29: return TERMINAL_STATE_CHANGED;
         case 30: return DIRECT_DC_SEND_MESSAGE;
         case 31: return DIRECT_DC_CANCEL_SEND;
+        case 32: return TERMINAL_RELAY_SEND;
         case 0: return EFFECT_NOT_SET;
         default: return null;
       }
@@ -1621,6 +1623,58 @@ public  final class TransportEffect extends
     }
   }
 
+  public static final int TERMINAL_RELAY_SEND_FIELD_NUMBER = 32;
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   */
+  @java.lang.Override
+  public boolean hasTerminalRelaySend() {
+    return effectCase_ == 32;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect getTerminalRelaySend() {
+    if (effectCase_ == 32) {
+       return (io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect) effect_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTerminalRelaySend(io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect value) {
+    value.getClass();  // minimal bytecode null check
+    effect_ = value;
+    effectCase_ = 32;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeTerminalRelaySend(io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect value) {
+    value.getClass();  // minimal bytecode null check
+    if (effectCase_ == 32 &&
+        effect_ != io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.getDefaultInstance()) {
+      effect_ = io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect) effect_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      effect_ = value;
+    }
+    effectCase_ = 32;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   */
+  private void clearTerminalRelaySend() {
+    if (effectCase_ == 32) {
+      effectCase_ = 0;
+      effect_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TransportEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3122,6 +3176,54 @@ public  final class TransportEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+     */
+    @java.lang.Override
+    public boolean hasTerminalRelaySend() {
+      return instance.hasTerminalRelaySend();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect getTerminalRelaySend() {
+      return instance.getTerminalRelaySend();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+     */
+    public Builder setTerminalRelaySend(io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect value) {
+      copyOnWrite();
+      instance.setTerminalRelaySend(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+     */
+    public Builder setTerminalRelaySend(
+        io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTerminalRelaySend(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+     */
+    public Builder mergeTerminalRelaySend(io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect value) {
+      copyOnWrite();
+      instance.mergeTerminalRelaySend(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+     */
+    public Builder clearTerminalRelaySend() {
+      copyOnWrite();
+      instance.clearTerminalRelaySend();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TransportEffect)
   }
   @java.lang.Override
@@ -3169,14 +3271,15 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.class,
             io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.class,
             io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.class,
+            io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.class,
           };
           java.lang.String info =
-              "\u0000\u001d\u0001\u0000\u0001\u001f\u001d\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b" +
-              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
-              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
-              "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
-              "<\u0000";
+              "\u0000\u001e\u0001\u0000\u0001 \u001e\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000" +
+              "\u0003<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b<\u0000" +
+              "\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
+              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
+              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
+              " <\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

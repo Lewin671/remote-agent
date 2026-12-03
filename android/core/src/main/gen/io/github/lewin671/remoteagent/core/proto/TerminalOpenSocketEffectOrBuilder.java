@@ -45,4 +45,28 @@ public interface TerminalOpenSocketEffectOrBuilder extends
    * @return The isInitial.
    */
   boolean getIsInitial();
+
+  /**
+   * <pre>
+   * Core-owned unified inbound backpressure limits for this stream; shells
+   * enforce them before forwarding TerminalInboundBytesEvent and release on
+   * TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+   * </pre>
+   *
+   * <code>uint32 max_inbound_frames = 6 [json_name = "maxInboundFrames"];</code>
+   * @return The maxInboundFrames.
+   */
+  int getMaxInboundFrames();
+
+  /**
+   * <code>uint32 max_inbound_bytes = 7 [json_name = "maxInboundBytes"];</code>
+   * @return The maxInboundBytes.
+   */
+  int getMaxInboundBytes();
+
+  /**
+   * <code>uint32 max_inbound_frame_bytes = 8 [json_name = "maxInboundFrameBytes"];</code>
+   * @return The maxInboundFrameBytes.
+   */
+  int getMaxInboundFrameBytes();
 }

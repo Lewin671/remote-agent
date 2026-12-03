@@ -6,6 +6,12 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transitional (G5): kept for Android/iOS until they migrate to
+ * TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
+ * their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.TerminalDirectSendEffect}
  */
 @com.google.protobuf.Generated
@@ -229,6 +235,12 @@ public  final class TerminalDirectSendEffect extends
   }
 
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they migrate to
+   * TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
+   * their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.TerminalDirectSendEffect}
    */
   public static final class Builder extends

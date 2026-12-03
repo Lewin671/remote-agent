@@ -294,6 +294,10 @@ const (
 	TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART TerminalLifecycleState = 5
 	TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD         TerminalLifecycleState = 6
 	TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED          TerminalLifecycleState = 7
+	// Both relay and direct paths dropped on a Phase 3 stream; Core is running bounded recovery.
+	TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECOVERING TerminalLifecycleState = 8
+	// Recovery succeeded and the logical stream returned to live delivery.
+	TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECONCILED TerminalLifecycleState = 9
 )
 
 // Enum value maps for TerminalLifecycleState.
@@ -304,6 +308,8 @@ var (
 		5: "TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART",
 		6: "TERMINAL_LIFECYCLE_STATE_REBUILD",
 		7: "TERMINAL_LIFECYCLE_STATE_CLOSED",
+		8: "TERMINAL_LIFECYCLE_STATE_RECOVERING",
+		9: "TERMINAL_LIFECYCLE_STATE_RECONCILED",
 	}
 	TerminalLifecycleState_value = map[string]int32{
 		"TERMINAL_LIFECYCLE_STATE_UNSPECIFIED":     0,
@@ -311,6 +317,8 @@ var (
 		"TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART": 5,
 		"TERMINAL_LIFECYCLE_STATE_REBUILD":         6,
 		"TERMINAL_LIFECYCLE_STATE_CLOSED":          7,
+		"TERMINAL_LIFECYCLE_STATE_RECOVERING":      8,
+		"TERMINAL_LIFECYCLE_STATE_RECONCILED":      9,
 	}
 )
 
@@ -339,6 +347,108 @@ func (x TerminalLifecycleState) Number() protoreflect.EnumNumber {
 // Deprecated: Use TerminalLifecycleState.Descriptor instead.
 func (TerminalLifecycleState) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{3}
+}
+
+// Structured terminal state / close reason replacing shell string comparisons
+// on reason_code (e.g. "reconnecting", "reconciled", "socket_error", "closed").
+type TerminalStateReason int32
+
+const (
+	TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED       TerminalStateReason = 0
+	TerminalStateReason_TERMINAL_STATE_REASON_CLOSED            TerminalStateReason = 1
+	TerminalStateReason_TERMINAL_STATE_REASON_DROPPED           TerminalStateReason = 2
+	TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR      TerminalStateReason = 3
+	TerminalStateReason_TERMINAL_STATE_REASON_TIMEOUT           TerminalStateReason = 4
+	TerminalStateReason_TERMINAL_STATE_REASON_CANCELED          TerminalStateReason = 5
+	TerminalStateReason_TERMINAL_STATE_REASON_NOT_FOUND         TerminalStateReason = 6
+	TerminalStateReason_TERMINAL_STATE_REASON_UNAVAILABLE       TerminalStateReason = 7
+	TerminalStateReason_TERMINAL_STATE_REASON_UNAUTHENTICATED   TerminalStateReason = 8
+	TerminalStateReason_TERMINAL_STATE_REASON_LEASE_EXPIRED     TerminalStateReason = 9
+	TerminalStateReason_TERMINAL_STATE_REASON_INVALID           TerminalStateReason = 10
+	TerminalStateReason_TERMINAL_STATE_REASON_CONFLICT          TerminalStateReason = 11
+	TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW   TerminalStateReason = 12
+	TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG    TerminalStateReason = 13
+	TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG     TerminalStateReason = 14
+	TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP   TerminalStateReason = 15
+	TerminalStateReason_TERMINAL_STATE_REASON_INSTANCE_CHANGED  TerminalStateReason = 16
+	TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED TerminalStateReason = 17
+	TerminalStateReason_TERMINAL_STATE_REASON_RECOVERING        TerminalStateReason = 18
+	TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED        TerminalStateReason = 19
+)
+
+// Enum value maps for TerminalStateReason.
+var (
+	TerminalStateReason_name = map[int32]string{
+		0:  "TERMINAL_STATE_REASON_UNSPECIFIED",
+		1:  "TERMINAL_STATE_REASON_CLOSED",
+		2:  "TERMINAL_STATE_REASON_DROPPED",
+		3:  "TERMINAL_STATE_REASON_SOCKET_ERROR",
+		4:  "TERMINAL_STATE_REASON_TIMEOUT",
+		5:  "TERMINAL_STATE_REASON_CANCELED",
+		6:  "TERMINAL_STATE_REASON_NOT_FOUND",
+		7:  "TERMINAL_STATE_REASON_UNAVAILABLE",
+		8:  "TERMINAL_STATE_REASON_UNAUTHENTICATED",
+		9:  "TERMINAL_STATE_REASON_LEASE_EXPIRED",
+		10: "TERMINAL_STATE_REASON_INVALID",
+		11: "TERMINAL_STATE_REASON_CONFLICT",
+		12: "TERMINAL_STATE_REASON_REPLAY_OVERFLOW",
+		13: "TERMINAL_STATE_REASON_OUTPUT_BACKLOG",
+		14: "TERMINAL_STATE_REASON_INPUT_BACKLOG",
+		15: "TERMINAL_STATE_REASON_INPUT_FAIL_STOP",
+		16: "TERMINAL_STATE_REASON_INSTANCE_CHANGED",
+		17: "TERMINAL_STATE_REASON_REBUILD_CONFIRMED",
+		18: "TERMINAL_STATE_REASON_RECOVERING",
+		19: "TERMINAL_STATE_REASON_RECONCILED",
+	}
+	TerminalStateReason_value = map[string]int32{
+		"TERMINAL_STATE_REASON_UNSPECIFIED":       0,
+		"TERMINAL_STATE_REASON_CLOSED":            1,
+		"TERMINAL_STATE_REASON_DROPPED":           2,
+		"TERMINAL_STATE_REASON_SOCKET_ERROR":      3,
+		"TERMINAL_STATE_REASON_TIMEOUT":           4,
+		"TERMINAL_STATE_REASON_CANCELED":          5,
+		"TERMINAL_STATE_REASON_NOT_FOUND":         6,
+		"TERMINAL_STATE_REASON_UNAVAILABLE":       7,
+		"TERMINAL_STATE_REASON_UNAUTHENTICATED":   8,
+		"TERMINAL_STATE_REASON_LEASE_EXPIRED":     9,
+		"TERMINAL_STATE_REASON_INVALID":           10,
+		"TERMINAL_STATE_REASON_CONFLICT":          11,
+		"TERMINAL_STATE_REASON_REPLAY_OVERFLOW":   12,
+		"TERMINAL_STATE_REASON_OUTPUT_BACKLOG":    13,
+		"TERMINAL_STATE_REASON_INPUT_BACKLOG":     14,
+		"TERMINAL_STATE_REASON_INPUT_FAIL_STOP":   15,
+		"TERMINAL_STATE_REASON_INSTANCE_CHANGED":  16,
+		"TERMINAL_STATE_REASON_REBUILD_CONFIRMED": 17,
+		"TERMINAL_STATE_REASON_RECOVERING":        18,
+		"TERMINAL_STATE_REASON_RECONCILED":        19,
+	}
+)
+
+func (x TerminalStateReason) Enum() *TerminalStateReason {
+	p := new(TerminalStateReason)
+	*p = x
+	return p
+}
+
+func (x TerminalStateReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TerminalStateReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_relay_pipe_proto_enumTypes[4].Descriptor()
+}
+
+func (TerminalStateReason) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_relay_pipe_proto_enumTypes[4]
+}
+
+func (x TerminalStateReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TerminalStateReason.Descriptor instead.
+func (TerminalStateReason) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{4}
 }
 
 // Universal unary HTTP/Connect byte-pipe effect. The shell sends request_bytes
@@ -1275,8 +1385,12 @@ type TerminalSocketEvent struct {
 	Closed          bool                   `protobuf:"varint,4,opt,name=closed,proto3" json:"closed,omitempty"`
 	PolicyViolation bool                   `protobuf:"varint,5,opt,name=policy_violation,json=policyViolation,proto3" json:"policy_violation,omitempty"`
 	Error           string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Set when the underlying socket failed with a transport error without a
+	// diagnostic detail string (e.g. browser WebSocket onerror), avoiding passing
+	// shell-localized copy into Core.
+	TransportError bool `protobuf:"varint,7,opt,name=transport_error,json=transportError,proto3" json:"transport_error,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *TerminalSocketEvent) Reset() {
@@ -1351,12 +1465,22 @@ func (x *TerminalSocketEvent) GetError() string {
 	return ""
 }
 
+func (x *TerminalSocketEvent) GetTransportError() bool {
+	if x != nil {
+		return x.TransportError
+	}
+	return false
+}
+
 type TerminalInboundBytesEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StreamId      string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	RawEnvelope   []byte                 `protobuf:"bytes,2,opt,name=raw_envelope,json=rawEnvelope,proto3" json:"raw_envelope,omitempty"`
-	FromDirect    bool                   `protobuf:"varint,3,opt,name=from_direct,json=fromDirect,proto3" json:"from_direct,omitempty"`
-	PcId          uint64                 `protobuf:"varint,4,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	StreamId    string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	RawEnvelope []byte                 `protobuf:"bytes,2,opt,name=raw_envelope,json=rawEnvelope,proto3" json:"raw_envelope,omitempty"`
+	// Transitional (G2/G5): unused once direct terminal output arrives via
+	// DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+	// P3 收尾与其他过渡契约一起删除。
+	FromDirect    bool   `protobuf:"varint,3,opt,name=from_direct,json=fromDirect,proto3" json:"from_direct,omitempty"`
+	PcId          uint64 `protobuf:"varint,4,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1682,14 +1806,20 @@ func (x *TerminalConfirmRebuildAction) GetStreamId() string {
 }
 
 type TerminalOpenSocketEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	StreamId      string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	LegId         []byte                 `protobuf:"bytes,3,opt,name=leg_id,json=legId,proto3" json:"leg_id,omitempty"`
-	HelloBytes    []byte                 `protobuf:"bytes,4,opt,name=hello_bytes,json=helloBytes,proto3" json:"hello_bytes,omitempty"`
-	IsInitial     bool                   `protobuf:"varint,5,opt,name=is_initial,json=isInitial,proto3" json:"is_initial,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	OpId       uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	StreamId   string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	LegId      []byte                 `protobuf:"bytes,3,opt,name=leg_id,json=legId,proto3" json:"leg_id,omitempty"`
+	HelloBytes []byte                 `protobuf:"bytes,4,opt,name=hello_bytes,json=helloBytes,proto3" json:"hello_bytes,omitempty"`
+	IsInitial  bool                   `protobuf:"varint,5,opt,name=is_initial,json=isInitial,proto3" json:"is_initial,omitempty"`
+	// Core-owned unified inbound backpressure limits for this stream; shells
+	// enforce them before forwarding TerminalInboundBytesEvent and release on
+	// TerminalDeliverOutputEffect.consumed_{frames,bytes}.
+	MaxInboundFrames     uint32 `protobuf:"varint,6,opt,name=max_inbound_frames,json=maxInboundFrames,proto3" json:"max_inbound_frames,omitempty"`
+	MaxInboundBytes      uint32 `protobuf:"varint,7,opt,name=max_inbound_bytes,json=maxInboundBytes,proto3" json:"max_inbound_bytes,omitempty"`
+	MaxInboundFrameBytes uint32 `protobuf:"varint,8,opt,name=max_inbound_frame_bytes,json=maxInboundFrameBytes,proto3" json:"max_inbound_frame_bytes,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *TerminalOpenSocketEffect) Reset() {
@@ -1757,10 +1887,31 @@ func (x *TerminalOpenSocketEffect) GetIsInitial() bool {
 	return false
 }
 
+func (x *TerminalOpenSocketEffect) GetMaxInboundFrames() uint32 {
+	if x != nil {
+		return x.MaxInboundFrames
+	}
+	return 0
+}
+
+func (x *TerminalOpenSocketEffect) GetMaxInboundBytes() uint32 {
+	if x != nil {
+		return x.MaxInboundBytes
+	}
+	return 0
+}
+
+func (x *TerminalOpenSocketEffect) GetMaxInboundFrameBytes() uint32 {
+	if x != nil {
+		return x.MaxInboundFrameBytes
+	}
+	return 0
+}
+
 type TerminalCloseSocketEffect struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	StreamId string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	// Empty closes all sockets for stream_id.
+	// Empty closes all sockets for stream_id; non-empty closes only that leg_id.
 	LegId         []byte `protobuf:"bytes,2,opt,name=leg_id,json=legId,proto3" json:"leg_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1810,6 +1961,69 @@ func (x *TerminalCloseSocketEffect) GetLegId() []byte {
 	return nil
 }
 
+// Sends a sealed terminal envelope on the specific relay WebSocket identified
+// by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
+// direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+type TerminalRelaySendEffect struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	StreamId       string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	LegId          []byte                 `protobuf:"bytes,2,opt,name=leg_id,json=legId,proto3" json:"leg_id,omitempty"`
+	SealedEnvelope []byte                 `protobuf:"bytes,3,opt,name=sealed_envelope,json=sealedEnvelope,proto3" json:"sealed_envelope,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *TerminalRelaySendEffect) Reset() {
+	*x = TerminalRelaySendEffect{}
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalRelaySendEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalRelaySendEffect) ProtoMessage() {}
+
+func (x *TerminalRelaySendEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalRelaySendEffect.ProtoReflect.Descriptor instead.
+func (*TerminalRelaySendEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *TerminalRelaySendEffect) GetStreamId() string {
+	if x != nil {
+		return x.StreamId
+	}
+	return ""
+}
+
+func (x *TerminalRelaySendEffect) GetLegId() []byte {
+	if x != nil {
+		return x.LegId
+	}
+	return nil
+}
+
+func (x *TerminalRelaySendEffect) GetSealedEnvelope() []byte {
+	if x != nil {
+		return x.SealedEnvelope
+	}
+	return nil
+}
+
 type TerminalSnapshotFrame struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cols          int32                  `protobuf:"varint,1,opt,name=cols,proto3" json:"cols,omitempty"`
@@ -1821,7 +2035,7 @@ type TerminalSnapshotFrame struct {
 
 func (x *TerminalSnapshotFrame) Reset() {
 	*x = TerminalSnapshotFrame{}
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1833,7 +2047,7 @@ func (x *TerminalSnapshotFrame) String() string {
 func (*TerminalSnapshotFrame) ProtoMessage() {}
 
 func (x *TerminalSnapshotFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1846,7 +2060,7 @@ func (x *TerminalSnapshotFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalSnapshotFrame.ProtoReflect.Descriptor instead.
 func (*TerminalSnapshotFrame) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *TerminalSnapshotFrame) GetCols() int32 {
@@ -1884,7 +2098,7 @@ type TerminalDeliveredFrame struct {
 
 func (x *TerminalDeliveredFrame) Reset() {
 	*x = TerminalDeliveredFrame{}
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1896,7 +2110,7 @@ func (x *TerminalDeliveredFrame) String() string {
 func (*TerminalDeliveredFrame) ProtoMessage() {}
 
 func (x *TerminalDeliveredFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1909,7 +2123,7 @@ func (x *TerminalDeliveredFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalDeliveredFrame.ProtoReflect.Descriptor instead.
 func (*TerminalDeliveredFrame) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TerminalDeliveredFrame) GetKind() isTerminalDeliveredFrame_Kind {
@@ -1985,7 +2199,7 @@ type TerminalDeliverOutputEffect struct {
 
 func (x *TerminalDeliverOutputEffect) Reset() {
 	*x = TerminalDeliverOutputEffect{}
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1997,7 +2211,7 @@ func (x *TerminalDeliverOutputEffect) String() string {
 func (*TerminalDeliverOutputEffect) ProtoMessage() {}
 
 func (x *TerminalDeliverOutputEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2010,7 +2224,7 @@ func (x *TerminalDeliverOutputEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalDeliverOutputEffect.ProtoReflect.Descriptor instead.
 func (*TerminalDeliverOutputEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *TerminalDeliverOutputEffect) GetStreamId() string {
@@ -2042,22 +2256,25 @@ func (x *TerminalDeliverOutputEffect) GetConsumedBytes() uint32 {
 }
 
 type TerminalStateChangedEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	StreamId      string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	State         TerminalLifecycleState `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.TerminalLifecycleState" json:"state,omitempty"`
-	ReasonText    *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
-	ReasonCode    string                 `protobuf:"bytes,5,opt,name=reason_code,json=reasonCode,proto3" json:"reason_code,omitempty"`
-	OpenSettled   bool                   `protobuf:"varint,6,opt,name=open_settled,json=openSettled,proto3" json:"open_settled,omitempty"`
-	OpenOk        bool                   `protobuf:"varint,7,opt,name=open_ok,json=openOk,proto3" json:"open_ok,omitempty"`
-	OpenError     *Text                  `protobuf:"bytes,8,opt,name=open_error,json=openError,proto3" json:"open_error,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	OpId       uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	StreamId   string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	State      TerminalLifecycleState `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.TerminalLifecycleState" json:"state,omitempty"`
+	ReasonText *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
+	// Transitional (G5): kept for Android/iOS until they switch to `reason`
+	// (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+	ReasonCode    string              `protobuf:"bytes,5,opt,name=reason_code,json=reasonCode,proto3" json:"reason_code,omitempty"`
+	OpenSettled   bool                `protobuf:"varint,6,opt,name=open_settled,json=openSettled,proto3" json:"open_settled,omitempty"`
+	OpenOk        bool                `protobuf:"varint,7,opt,name=open_ok,json=openOk,proto3" json:"open_ok,omitempty"`
+	OpenError     *Text               `protobuf:"bytes,8,opt,name=open_error,json=openError,proto3" json:"open_error,omitempty"`
+	Reason        TerminalStateReason `protobuf:"varint,9,opt,name=reason,proto3,enum=remoteagent.core.v1.TerminalStateReason" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TerminalStateChangedEffect) Reset() {
 	*x = TerminalStateChangedEffect{}
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2069,7 +2286,7 @@ func (x *TerminalStateChangedEffect) String() string {
 func (*TerminalStateChangedEffect) ProtoMessage() {}
 
 func (x *TerminalStateChangedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_relay_pipe_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2082,7 +2299,7 @@ func (x *TerminalStateChangedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalStateChangedEffect.ProtoReflect.Descriptor instead.
 func (*TerminalStateChangedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TerminalStateChangedEffect) GetOpId() uint64 {
@@ -2139,6 +2356,13 @@ func (x *TerminalStateChangedEffect) GetOpenError() *Text {
 		return x.OpenError
 	}
 	return nil
+}
+
+func (x *TerminalStateChangedEffect) GetReason() TerminalStateReason {
+	if x != nil {
+		return x.Reason
+	}
+	return TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED
 }
 
 var File_remoteagent_core_v1_relay_pipe_proto protoreflect.FileDescriptor
@@ -2233,14 +2457,15 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"terminalId\"G\n" +
 	"\x13TerminalCloseAction\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x13\n" +
-	"\x05op_id\x18\x02 \x01(\x04R\x04opId\"\xba\x01\n" +
+	"\x05op_id\x18\x02 \x01(\x04R\x04opId\"\xe3\x01\n" +
 	"\x13TerminalSocketEvent\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x15\n" +
 	"\x06leg_id\x18\x02 \x01(\fR\x05legId\x12\x16\n" +
 	"\x06opened\x18\x03 \x01(\bR\x06opened\x12\x16\n" +
 	"\x06closed\x18\x04 \x01(\bR\x06closed\x12)\n" +
 	"\x10policy_violation\x18\x05 \x01(\bR\x0fpolicyViolation\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"\x91\x01\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\x12'\n" +
+	"\x0ftransport_error\x18\a \x01(\bR\x0etransportError\"\x91\x01\n" +
 	"\x19TerminalInboundBytesEvent\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12!\n" +
 	"\fraw_envelope\x18\x02 \x01(\fR\vrawEnvelope\x12\x1f\n" +
@@ -2262,7 +2487,7 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\ahistory\x18\x04 \x01(\v2).remoteagent.core.v1.TerminalHistoryInputH\x00R\ahistoryB\x06\n" +
 	"\x04kind\";\n" +
 	"\x1cTerminalConfirmRebuildAction\x12\x1b\n" +
-	"\tstream_id\x18\x01 \x01(\tR\bstreamId\"\xa3\x01\n" +
+	"\tstream_id\x18\x01 \x01(\tR\bstreamId\"\xb4\x02\n" +
 	"\x18TerminalOpenSocketEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1b\n" +
 	"\tstream_id\x18\x02 \x01(\tR\bstreamId\x12\x15\n" +
@@ -2270,10 +2495,17 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\vhello_bytes\x18\x04 \x01(\fR\n" +
 	"helloBytes\x12\x1d\n" +
 	"\n" +
-	"is_initial\x18\x05 \x01(\bR\tisInitial\"O\n" +
+	"is_initial\x18\x05 \x01(\bR\tisInitial\x12,\n" +
+	"\x12max_inbound_frames\x18\x06 \x01(\rR\x10maxInboundFrames\x12*\n" +
+	"\x11max_inbound_bytes\x18\a \x01(\rR\x0fmaxInboundBytes\x125\n" +
+	"\x17max_inbound_frame_bytes\x18\b \x01(\rR\x14maxInboundFrameBytes\"O\n" +
 	"\x19TerminalCloseSocketEffect\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x15\n" +
-	"\x06leg_id\x18\x02 \x01(\fR\x05legId\"S\n" +
+	"\x06leg_id\x18\x02 \x01(\fR\x05legId\"v\n" +
+	"\x17TerminalRelaySendEffect\x12\x1b\n" +
+	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x15\n" +
+	"\x06leg_id\x18\x02 \x01(\fR\x05legId\x12'\n" +
+	"\x0fsealed_envelope\x18\x03 \x01(\fR\x0esealedEnvelope\"S\n" +
 	"\x15TerminalSnapshotFrame\x12\x12\n" +
 	"\x04cols\x18\x01 \x01(\x05R\x04cols\x12\x12\n" +
 	"\x04rows\x18\x02 \x01(\x05R\x04rows\x12\x12\n" +
@@ -2287,7 +2519,7 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12C\n" +
 	"\x06frames\x18\x02 \x03(\v2+.remoteagent.core.v1.TerminalDeliveredFrameR\x06frames\x12'\n" +
 	"\x0fconsumed_frames\x18\x03 \x01(\rR\x0econsumedFrames\x12%\n" +
-	"\x0econsumed_bytes\x18\x04 \x01(\rR\rconsumedBytes\"\xe4\x02\n" +
+	"\x0econsumed_bytes\x18\x04 \x01(\rR\rconsumedBytes\"\xa6\x03\n" +
 	"\x1aTerminalStateChangedEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1b\n" +
 	"\tstream_id\x18\x02 \x01(\tR\bstreamId\x12A\n" +
@@ -2299,7 +2531,8 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\fopen_settled\x18\x06 \x01(\bR\vopenSettled\x12\x17\n" +
 	"\aopen_ok\x18\a \x01(\bR\x06openOk\x128\n" +
 	"\n" +
-	"open_error\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\topenError*\x8f\n" +
+	"open_error\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\topenError\x12@\n" +
+	"\x06reason\x18\t \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\x06reason*\x8f\n" +
 	"\n" +
 	"\x0eRelayRpcMethod\x12 \n" +
 	"\x1cRELAY_RPC_METHOD_UNSPECIFIED\x10\x00\x12(\n" +
@@ -2350,13 +2583,37 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"!SESSION_IMAGE_LOAD_STATUS_EXPIRED\x10\x02\x12%\n" +
 	"!SESSION_IMAGE_LOAD_STATUS_MISSING\x10\x03\x12!\n" +
 	"\x1dSESSION_IMAGE_LOAD_STATUS_BAD\x10\x04\x12#\n" +
-	"\x1fSESSION_IMAGE_LOAD_STATUS_ERROR\x10\x05*\xe4\x02\n" +
+	"\x1fSESSION_IMAGE_LOAD_STATUS_ERROR\x10\x05*\xb6\x03\n" +
 	"\x16TerminalLifecycleState\x12(\n" +
 	"$TERMINAL_LIFECYCLE_STATE_UNSPECIFIED\x10\x00\x12*\n" +
 	"&TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT\x10\x04\x12,\n" +
 	"(TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART\x10\x05\x12$\n" +
 	" TERMINAL_LIFECYCLE_STATE_REBUILD\x10\x06\x12#\n" +
-	"\x1fTERMINAL_LIFECYCLE_STATE_CLOSED\x10\a\"\x04\b\x01\x10\x01\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*#TERMINAL_LIFECYCLE_STATE_CONNECTING*\x1dTERMINAL_LIFECYCLE_STATE_LIVE*%TERMINAL_LIFECYCLE_STATE_RECONNECTINGB\xd8\x01\n" +
+	"\x1fTERMINAL_LIFECYCLE_STATE_CLOSED\x10\a\x12'\n" +
+	"#TERMINAL_LIFECYCLE_STATE_RECOVERING\x10\b\x12'\n" +
+	"#TERMINAL_LIFECYCLE_STATE_RECONCILED\x10\t\"\x04\b\x01\x10\x01\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*#TERMINAL_LIFECYCLE_STATE_CONNECTING*\x1dTERMINAL_LIFECYCLE_STATE_LIVE*%TERMINAL_LIFECYCLE_STATE_RECONNECTING*\xa5\x06\n" +
+	"\x13TerminalStateReason\x12%\n" +
+	"!TERMINAL_STATE_REASON_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cTERMINAL_STATE_REASON_CLOSED\x10\x01\x12!\n" +
+	"\x1dTERMINAL_STATE_REASON_DROPPED\x10\x02\x12&\n" +
+	"\"TERMINAL_STATE_REASON_SOCKET_ERROR\x10\x03\x12!\n" +
+	"\x1dTERMINAL_STATE_REASON_TIMEOUT\x10\x04\x12\"\n" +
+	"\x1eTERMINAL_STATE_REASON_CANCELED\x10\x05\x12#\n" +
+	"\x1fTERMINAL_STATE_REASON_NOT_FOUND\x10\x06\x12%\n" +
+	"!TERMINAL_STATE_REASON_UNAVAILABLE\x10\a\x12)\n" +
+	"%TERMINAL_STATE_REASON_UNAUTHENTICATED\x10\b\x12'\n" +
+	"#TERMINAL_STATE_REASON_LEASE_EXPIRED\x10\t\x12!\n" +
+	"\x1dTERMINAL_STATE_REASON_INVALID\x10\n" +
+	"\x12\"\n" +
+	"\x1eTERMINAL_STATE_REASON_CONFLICT\x10\v\x12)\n" +
+	"%TERMINAL_STATE_REASON_REPLAY_OVERFLOW\x10\f\x12(\n" +
+	"$TERMINAL_STATE_REASON_OUTPUT_BACKLOG\x10\r\x12'\n" +
+	"#TERMINAL_STATE_REASON_INPUT_BACKLOG\x10\x0e\x12)\n" +
+	"%TERMINAL_STATE_REASON_INPUT_FAIL_STOP\x10\x0f\x12*\n" +
+	"&TERMINAL_STATE_REASON_INSTANCE_CHANGED\x10\x10\x12+\n" +
+	"'TERMINAL_STATE_REASON_REBUILD_CONFIRMED\x10\x11\x12$\n" +
+	" TERMINAL_STATE_REASON_RECOVERING\x10\x12\x12$\n" +
+	" TERMINAL_STATE_REASON_RECONCILED\x10\x13B\xd8\x01\n" +
 	"\x17com.remoteagent.core.v1B\x0eRelayPipeProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -2371,60 +2628,63 @@ func file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_relay_pipe_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_relay_pipe_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_remoteagent_core_v1_relay_pipe_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_remoteagent_core_v1_relay_pipe_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_remoteagent_core_v1_relay_pipe_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_remoteagent_core_v1_relay_pipe_proto_goTypes = []any{
 	(RelayRpcMethod)(0),                  // 0: remoteagent.core.v1.RelayRpcMethod
 	(RelayTransportErrorKind)(0),         // 1: remoteagent.core.v1.RelayTransportErrorKind
 	(SessionImageLoadStatus)(0),          // 2: remoteagent.core.v1.SessionImageLoadStatus
 	(TerminalLifecycleState)(0),          // 3: remoteagent.core.v1.TerminalLifecycleState
-	(*RelayRpcEffect)(nil),               // 4: remoteagent.core.v1.RelayRpcEffect
-	(*RelayRpcCancelEffect)(nil),         // 5: remoteagent.core.v1.RelayRpcCancelEffect
-	(*RelayRpcResultEvent)(nil),          // 6: remoteagent.core.v1.RelayRpcResultEvent
-	(*StreamRawFrameEvent)(nil),          // 7: remoteagent.core.v1.StreamRawFrameEvent
-	(*RefreshDevicesAction)(nil),         // 8: remoteagent.core.v1.RefreshDevicesAction
-	(*PushRpcAction)(nil),                // 9: remoteagent.core.v1.PushRpcAction
-	(*PushRpcResultEffect)(nil),          // 10: remoteagent.core.v1.PushRpcResultEffect
-	(*ScheduleCacheBlob)(nil),            // 11: remoteagent.core.v1.ScheduleCacheBlob
-	(*SessionFetchImageAction)(nil),      // 12: remoteagent.core.v1.SessionFetchImageAction
-	(*SessionImageLoadedEffect)(nil),     // 13: remoteagent.core.v1.SessionImageLoadedEffect
-	(*TerminalOpenAction)(nil),           // 14: remoteagent.core.v1.TerminalOpenAction
-	(*TerminalCloseAction)(nil),          // 15: remoteagent.core.v1.TerminalCloseAction
-	(*TerminalSocketEvent)(nil),          // 16: remoteagent.core.v1.TerminalSocketEvent
-	(*TerminalInboundBytesEvent)(nil),    // 17: remoteagent.core.v1.TerminalInboundBytesEvent
-	(*TerminalResizeInput)(nil),          // 18: remoteagent.core.v1.TerminalResizeInput
-	(*TerminalHistoryInput)(nil),         // 19: remoteagent.core.v1.TerminalHistoryInput
-	(*TerminalInputAction)(nil),          // 20: remoteagent.core.v1.TerminalInputAction
-	(*TerminalConfirmRebuildAction)(nil), // 21: remoteagent.core.v1.TerminalConfirmRebuildAction
-	(*TerminalOpenSocketEffect)(nil),     // 22: remoteagent.core.v1.TerminalOpenSocketEffect
-	(*TerminalCloseSocketEffect)(nil),    // 23: remoteagent.core.v1.TerminalCloseSocketEffect
-	(*TerminalSnapshotFrame)(nil),        // 24: remoteagent.core.v1.TerminalSnapshotFrame
-	(*TerminalDeliveredFrame)(nil),       // 25: remoteagent.core.v1.TerminalDeliveredFrame
-	(*TerminalDeliverOutputEffect)(nil),  // 26: remoteagent.core.v1.TerminalDeliverOutputEffect
-	(*TerminalStateChangedEffect)(nil),   // 27: remoteagent.core.v1.TerminalStateChangedEffect
-	(v1.NotifyKind)(0),                   // 28: remoteagent.v1.NotifyKind
-	(v1.ImageFormat)(0),                  // 29: remoteagent.v1.ImageFormat
-	(*Text)(nil),                         // 30: remoteagent.core.v1.Text
+	(TerminalStateReason)(0),             // 4: remoteagent.core.v1.TerminalStateReason
+	(*RelayRpcEffect)(nil),               // 5: remoteagent.core.v1.RelayRpcEffect
+	(*RelayRpcCancelEffect)(nil),         // 6: remoteagent.core.v1.RelayRpcCancelEffect
+	(*RelayRpcResultEvent)(nil),          // 7: remoteagent.core.v1.RelayRpcResultEvent
+	(*StreamRawFrameEvent)(nil),          // 8: remoteagent.core.v1.StreamRawFrameEvent
+	(*RefreshDevicesAction)(nil),         // 9: remoteagent.core.v1.RefreshDevicesAction
+	(*PushRpcAction)(nil),                // 10: remoteagent.core.v1.PushRpcAction
+	(*PushRpcResultEffect)(nil),          // 11: remoteagent.core.v1.PushRpcResultEffect
+	(*ScheduleCacheBlob)(nil),            // 12: remoteagent.core.v1.ScheduleCacheBlob
+	(*SessionFetchImageAction)(nil),      // 13: remoteagent.core.v1.SessionFetchImageAction
+	(*SessionImageLoadedEffect)(nil),     // 14: remoteagent.core.v1.SessionImageLoadedEffect
+	(*TerminalOpenAction)(nil),           // 15: remoteagent.core.v1.TerminalOpenAction
+	(*TerminalCloseAction)(nil),          // 16: remoteagent.core.v1.TerminalCloseAction
+	(*TerminalSocketEvent)(nil),          // 17: remoteagent.core.v1.TerminalSocketEvent
+	(*TerminalInboundBytesEvent)(nil),    // 18: remoteagent.core.v1.TerminalInboundBytesEvent
+	(*TerminalResizeInput)(nil),          // 19: remoteagent.core.v1.TerminalResizeInput
+	(*TerminalHistoryInput)(nil),         // 20: remoteagent.core.v1.TerminalHistoryInput
+	(*TerminalInputAction)(nil),          // 21: remoteagent.core.v1.TerminalInputAction
+	(*TerminalConfirmRebuildAction)(nil), // 22: remoteagent.core.v1.TerminalConfirmRebuildAction
+	(*TerminalOpenSocketEffect)(nil),     // 23: remoteagent.core.v1.TerminalOpenSocketEffect
+	(*TerminalCloseSocketEffect)(nil),    // 24: remoteagent.core.v1.TerminalCloseSocketEffect
+	(*TerminalRelaySendEffect)(nil),      // 25: remoteagent.core.v1.TerminalRelaySendEffect
+	(*TerminalSnapshotFrame)(nil),        // 26: remoteagent.core.v1.TerminalSnapshotFrame
+	(*TerminalDeliveredFrame)(nil),       // 27: remoteagent.core.v1.TerminalDeliveredFrame
+	(*TerminalDeliverOutputEffect)(nil),  // 28: remoteagent.core.v1.TerminalDeliverOutputEffect
+	(*TerminalStateChangedEffect)(nil),   // 29: remoteagent.core.v1.TerminalStateChangedEffect
+	(v1.NotifyKind)(0),                   // 30: remoteagent.v1.NotifyKind
+	(v1.ImageFormat)(0),                  // 31: remoteagent.v1.ImageFormat
+	(*Text)(nil),                         // 32: remoteagent.core.v1.Text
 }
 var file_remoteagent_core_v1_relay_pipe_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.RelayRpcEffect.method:type_name -> remoteagent.core.v1.RelayRpcMethod
 	1,  // 1: remoteagent.core.v1.RelayRpcResultEvent.transport_error_kind:type_name -> remoteagent.core.v1.RelayTransportErrorKind
-	28, // 2: remoteagent.core.v1.PushRpcAction.kinds:type_name -> remoteagent.v1.NotifyKind
+	30, // 2: remoteagent.core.v1.PushRpcAction.kinds:type_name -> remoteagent.v1.NotifyKind
 	2,  // 3: remoteagent.core.v1.SessionImageLoadedEffect.status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
-	29, // 4: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
-	30, // 5: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
-	18, // 6: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
-	19, // 7: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
-	24, // 8: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
-	25, // 9: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
+	31, // 4: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
+	32, // 5: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
+	19, // 6: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
+	20, // 7: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
+	26, // 8: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
+	27, // 9: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
 	3,  // 10: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
-	30, // 11: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
-	30, // 12: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	32, // 11: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
+	32, // 12: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
+	4,  // 13: remoteagent.core.v1.TerminalStateChangedEffect.reason:type_name -> remoteagent.core.v1.TerminalStateReason
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_relay_pipe_proto_init() }
@@ -2438,7 +2698,7 @@ func file_remoteagent_core_v1_relay_pipe_proto_init() {
 		(*TerminalInputAction_Resize)(nil),
 		(*TerminalInputAction_History)(nil),
 	}
-	file_remoteagent_core_v1_relay_pipe_proto_msgTypes[21].OneofWrappers = []any{
+	file_remoteagent_core_v1_relay_pipe_proto_msgTypes[22].OneofWrappers = []any{
 		(*TerminalDeliveredFrame_Output)(nil),
 		(*TerminalDeliveredFrame_Snapshot)(nil),
 		(*TerminalDeliveredFrame_Closed)(nil),
@@ -2448,8 +2708,8 @@ func file_remoteagent_core_v1_relay_pipe_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_relay_pipe_proto_rawDesc), len(file_remoteagent_core_v1_relay_pipe_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   24,
+			NumEnums:      5,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -186,6 +186,11 @@ public  final class TerminalStateChangedEffect extends
   public static final int REASON_CODE_FIELD_NUMBER = 5;
   private java.lang.String reasonCode_;
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    * @return The reasonCode.
    */
@@ -194,6 +199,11 @@ public  final class TerminalStateChangedEffect extends
     return reasonCode_;
   }
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    * @return The bytes for reasonCode.
    */
@@ -203,6 +213,11 @@ public  final class TerminalStateChangedEffect extends
     return com.google.protobuf.ByteString.copyFromUtf8(reasonCode_);
   }
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    * @param value The reasonCode to set.
    */
@@ -214,6 +229,11 @@ public  final class TerminalStateChangedEffect extends
     reasonCode_ = value;
   }
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    */
   private void clearReasonCode() {
@@ -221,6 +241,11 @@ public  final class TerminalStateChangedEffect extends
     reasonCode_ = getDefaultInstance().getReasonCode();
   }
   /**
+   * <pre>
+   * Transitional (G5): kept for Android/iOS until they switch to `reason`
+   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
    * @param value The bytes for reasonCode to set.
    */
@@ -329,6 +354,48 @@ public  final class TerminalStateChangedEffect extends
   private void clearOpenError() {
     openError_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int REASON_FIELD_NUMBER = 9;
+  private int reason_;
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   * @return The enum numeric value on the wire for reason.
+   */
+  @java.lang.Override
+  public int getReasonValue() {
+    return reason_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TerminalStateReason getReason() {
+    io.github.lewin671.remoteagent.core.proto.TerminalStateReason result = io.github.lewin671.remoteagent.core.proto.TerminalStateReason.forNumber(reason_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.TerminalStateReason.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   * @param value The enum numeric value on the wire for reason to set.
+   */
+  private void setReasonValue(int value) {
+      reason_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   * @param value The reason to set.
+   */
+  private void setReason(io.github.lewin671.remoteagent.core.proto.TerminalStateReason value) {
+    reason_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+   */
+  private void clearReason() {
+
+    reason_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect parseFrom(
@@ -599,6 +666,11 @@ public  final class TerminalStateChangedEffect extends
     }
 
     /**
+     * <pre>
+     * Transitional (G5): kept for Android/iOS until they switch to `reason`
+     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
      * @return The reasonCode.
      */
@@ -607,6 +679,11 @@ public  final class TerminalStateChangedEffect extends
       return instance.getReasonCode();
     }
     /**
+     * <pre>
+     * Transitional (G5): kept for Android/iOS until they switch to `reason`
+     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
      * @return The bytes for reasonCode.
      */
@@ -616,6 +693,11 @@ public  final class TerminalStateChangedEffect extends
       return instance.getReasonCodeBytes();
     }
     /**
+     * <pre>
+     * Transitional (G5): kept for Android/iOS until they switch to `reason`
+     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
      * @param value The reasonCode to set.
      * @return This builder for chaining.
@@ -627,6 +709,11 @@ public  final class TerminalStateChangedEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G5): kept for Android/iOS until they switch to `reason`
+     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
      * @return This builder for chaining.
      */
@@ -636,6 +723,11 @@ public  final class TerminalStateChangedEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G5): kept for Android/iOS until they switch to `reason`
+     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
      * @param value The bytes for reasonCode to set.
      * @return This builder for chaining.
@@ -750,6 +842,52 @@ public  final class TerminalStateChangedEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+     * @return The enum numeric value on the wire for reason.
+     */
+    @java.lang.Override
+    public int getReasonValue() {
+      return instance.getReasonValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+     * @param value The reason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReasonValue(int value) {
+      copyOnWrite();
+      instance.setReasonValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+     * @return The reason.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TerminalStateReason getReason() {
+      return instance.getReason();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+     * @param value The enum numeric value on the wire for reason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setReason(io.github.lewin671.remoteagent.core.proto.TerminalStateReason value) {
+      copyOnWrite();
+      instance.setReason(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TerminalStateReason reason = 9 [json_name = "reason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReason() {
+      copyOnWrite();
+      instance.clearReason();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalStateChangedEffect)
   }
   @java.lang.Override
@@ -775,10 +913,11 @@ public  final class TerminalStateChangedEffect extends
             "openSettled_",
             "openOk_",
             "openError_",
+            "reason_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\f" +
-              "\u0004\u1009\u0000\u0005\u0208\u0006\u0007\u0007\u0007\b\u1009\u0001";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\f" +
+              "\u0004\u1009\u0000\u0005\u0208\u0006\u0007\u0007\u0007\b\u1009\u0001\t\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

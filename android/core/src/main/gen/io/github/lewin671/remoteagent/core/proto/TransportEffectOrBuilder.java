@@ -329,5 +329,16 @@ public interface TransportEffectOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect getDirectDcCancelSend();
 
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   * @return Whether the terminalRelaySend field is set.
+   */
+  boolean hasTerminalRelaySend();
+  /**
+   * <code>.remoteagent.core.v1.TerminalRelaySendEffect terminal_relay_send = 32 [json_name = "terminalRelaySend"];</code>
+   * @return The terminalRelaySend.
+   */
+  io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect getTerminalRelaySend();
+
   public io.github.lewin671.remoteagent.core.proto.TransportEffect.EffectCase getEffectCase();
 }

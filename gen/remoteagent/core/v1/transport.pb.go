@@ -564,6 +564,11 @@ type TransportConfigEvent struct {
 	ServerHost      string                 `protobuf:"bytes,4,opt,name=server_host,json=serverHost,proto3" json:"server_host,omitempty"`
 	ConfiguredStun  string                 `protobuf:"bytes,5,opt,name=configured_stun,json=configuredStun,proto3" json:"configured_stun,omitempty"`
 	PlatformAgent   string                 `protobuf:"bytes,6,opt,name=platform_agent,json=platformAgent,proto3" json:"platform_agent,omitempty"`
+	// Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
+	// DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
+	// TerminalCloseSocketEffect (with shell outPendingFrames removed).
+	// Android/iOS 迁移后删除并默认启用。
+	TerminalLegPipe bool `protobuf:"varint,8,opt,name=terminal_leg_pipe,json=terminalLegPipe,proto3" json:"terminal_leg_pipe,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -640,6 +645,15 @@ func (x *TransportConfigEvent) GetPlatformAgent() string {
 	return ""
 }
 
+func (x *TransportConfigEvent) GetTerminalLegPipe() bool {
+	if x != nil {
+		return x.TerminalLegPipe
+	}
+	return false
+}
+
+// Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
+// arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
 type DirectSignalReceivedEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Raw           []byte                 `protobuf:"bytes,1,opt,name=raw,proto3" json:"raw,omitempty"`
@@ -2315,6 +2329,9 @@ func (x *DirectPcSendProbeEffect) GetRaw() []byte {
 	return nil
 }
 
+// Transitional (G5): kept for Android/iOS until they migrate to
+// TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
+// their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
 type TerminalDirectSendEffect struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	StreamId       string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
@@ -2536,7 +2553,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\n" +
 	"dtls_state\x18\x02 \x01(\tR\tdtlsState\x12\x19\n" +
 	"\bdc_state\x18\x03 \x01(\tR\adcState\x12:\n" +
-	"\x05pairs\x18\x04 \x03(\v2$.remoteagent.core.v1.DirectStatsPairR\x05pairs\"\x85\x02\n" +
+	"\x05pairs\x18\x04 \x03(\v2$.remoteagent.core.v1.DirectStatsPairR\x05pairs\"\xb1\x02\n" +
 	"\x14TransportConfigEvent\x12\x1c\n" +
 	"\tsupported\x18\x01 \x01(\bR\tsupported\x12\x18\n" +
 	"\aaccount\x18\x02 \x01(\tR\aaccount\x12)\n" +
@@ -2544,7 +2561,8 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\vserver_host\x18\x04 \x01(\tR\n" +
 	"serverHost\x12'\n" +
 	"\x0fconfigured_stun\x18\x05 \x01(\tR\x0econfiguredStun\x12%\n" +
-	"\x0eplatform_agent\x18\x06 \x01(\tR\rplatformAgentJ\x04\b\a\x10\bR\x13direct_dc_byte_pipe\"-\n" +
+	"\x0eplatform_agent\x18\x06 \x01(\tR\rplatformAgent\x12*\n" +
+	"\x11terminal_leg_pipe\x18\b \x01(\bR\x0fterminalLegPipeJ\x04\b\a\x10\bR\x13direct_dc_byte_pipe\"-\n" +
 	"\x19DirectSignalReceivedEvent\x12\x10\n" +
 	"\x03raw\x18\x01 \x01(\fR\x03raw\"t\n" +
 	"\x19DirectSignalDeliveryEvent\x12\x19\n" +

@@ -29,6 +29,12 @@ public interface TerminalInboundBytesEventOrBuilder extends
   com.google.protobuf.ByteString getRawEnvelope();
 
   /**
+   * <pre>
+   * Transitional (G2/G5): unused once direct terminal output arrives via
+   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
+   * P3 收尾与其他过渡契约一起删除。
+   * </pre>
+   *
    * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
    * @return The fromDirect.
    */

@@ -31,6 +31,22 @@ public enum TerminalLifecycleState
    * <code>TERMINAL_LIFECYCLE_STATE_CLOSED = 7;</code>
    */
   TERMINAL_LIFECYCLE_STATE_CLOSED(7),
+  /**
+   * <pre>
+   * Both relay and direct paths dropped on a Phase 3 stream; Core is running bounded recovery.
+   * </pre>
+   *
+   * <code>TERMINAL_LIFECYCLE_STATE_RECOVERING = 8;</code>
+   */
+  TERMINAL_LIFECYCLE_STATE_RECOVERING(8),
+  /**
+   * <pre>
+   * Recovery succeeded and the logical stream returned to live delivery.
+   * </pre>
+   *
+   * <code>TERMINAL_LIFECYCLE_STATE_RECONCILED = 9;</code>
+   */
+  TERMINAL_LIFECYCLE_STATE_RECONCILED(9),
   UNRECOGNIZED(-1),
   ;
 
@@ -54,6 +70,22 @@ public enum TerminalLifecycleState
    * <code>TERMINAL_LIFECYCLE_STATE_CLOSED = 7;</code>
    */
   public static final int TERMINAL_LIFECYCLE_STATE_CLOSED_VALUE = 7;
+  /**
+   * <pre>
+   * Both relay and direct paths dropped on a Phase 3 stream; Core is running bounded recovery.
+   * </pre>
+   *
+   * <code>TERMINAL_LIFECYCLE_STATE_RECOVERING = 8;</code>
+   */
+  public static final int TERMINAL_LIFECYCLE_STATE_RECOVERING_VALUE = 8;
+  /**
+   * <pre>
+   * Recovery succeeded and the logical stream returned to live delivery.
+   * </pre>
+   *
+   * <code>TERMINAL_LIFECYCLE_STATE_RECONCILED = 9;</code>
+   */
+  public static final int TERMINAL_LIFECYCLE_STATE_RECONCILED_VALUE = 9;
 
 
   @java.lang.Override
@@ -82,6 +114,8 @@ public enum TerminalLifecycleState
       case 5: return TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART;
       case 6: return TERMINAL_LIFECYCLE_STATE_REBUILD;
       case 7: return TERMINAL_LIFECYCLE_STATE_CLOSED;
+      case 8: return TERMINAL_LIFECYCLE_STATE_RECOVERING;
+      case 9: return TERMINAL_LIFECYCLE_STATE_RECONCILED;
       default: return null;
     }
   }
