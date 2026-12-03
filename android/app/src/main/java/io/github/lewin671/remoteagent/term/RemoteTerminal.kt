@@ -122,6 +122,8 @@ class RemoteTerminal(
 
     /** This connection's first snapshot is on the screen. */
     private var pictured = false
+    /** Core reported RECOVERING (both legs dropped during bounded recovery); cleared on RECONCILED or fresh snapshot. */
+    private var recovering = false
     private var job: Job? = null
     private var generation = 0
 
@@ -207,6 +209,7 @@ class RemoteTerminal(
         }
         _state.value = State.Connecting
         pictured = false
+        recovering = false
         fit.reset()
         _fitted.value = false
         autoFit = !released
@@ -224,6 +227,7 @@ class RemoteTerminal(
                     override fun onConfirmRebuild(kind: TermConfirmKind) {
                         main.post {
                             if (gen == generation && _state.value !is State.Closed) {
+                                recovering = false
                                 _state.value = State.ConfirmRebuild(kind)
                             }
                         }
@@ -232,8 +236,21 @@ class RemoteTerminal(
                     override fun onRebuildConfirmed() {
                         main.post {
                             if (gen == generation && active) {
+                                recovering = false
                                 openAttempt()
                             }
+                        }
+                    }
+
+                    override fun onRecovering() {
+                        main.post {
+                            if (gen == generation) handleRecovering()
+                        }
+                    }
+
+                    override fun onReconciled() {
+                        main.post {
+                            if (gen == generation) handleReconciled()
                         }
                     }
                 }, terminalId)
@@ -267,6 +284,7 @@ class RemoteTerminal(
     private fun apply(f: TerminalDeliveredFrame) {
         when (f.kindCase) {
             TerminalDeliveredFrame.KindCase.SNAPSHOT -> {
+                recovering = false
                 val s = f.snapshot
                 session.snapshot(s.cols, s.rows, s.data.toByteArray())
                 _size.value = s.cols to s.rows
@@ -281,6 +299,7 @@ class RemoteTerminal(
             }
             // The daemon says why before it hangs up; the end of the connection that follows says less.
             TerminalDeliveredFrame.KindCase.CLOSED -> {
+                recovering = false
                 remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
                 if (_state.value !is State.Closed) {
                     val opened = conn != null
@@ -319,13 +338,44 @@ class RemoteTerminal(
         _fitted.value = fit.fitted
     }
 
+    private fun isReachableOrWaiting(): Boolean {
+        val header = remote.currentSessionView(sessionId)?.header
+        val connState = remote.coreHost.connectionView.value
+        val online = if (header != null && header.found) header.terminalReady else connState.connected
+        val waiting = if (header != null && header.found) header.terminalWaiting else (!online && (connState.reachabilityUnknown || connState.displayGrace))
+        return online || waiting
+    }
+
+    internal fun handleRecovering() {
+        if (_state.value is State.Closed || _state.value is State.ConfirmRebuild) return
+        recovering = true
+        if (!isReachableOrWaiting()) {
+            val wasOpened = conn != null
+            remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
+            val previous = conn
+            conn = null
+            previous?.close()
+            _state.value = State.Closed(UiMessages.terminalAndroidClosed().messageText())
+            reportClosed(wasOpened)
+        } else if (_state.value == State.Live) {
+            _state.value = State.Connecting
+        }
+    }
+
+    internal fun handleReconciled() {
+        recovering = false
+        if (pictured && conn != null && _state.value == State.Connecting) {
+            goLive()
+        }
+    }
+
     /**
      * The first snapshot and the connection arrive in either order: the
      * snapshot can be here before the opening command has answered. Live,
      * and fitted, once both are here; until then keys would go nowhere.
      */
     private fun goLive() {
-        if (!pictured || conn == null) return
+        if (!pictured || conn == null || recovering) return
         if (_state.value == State.Connecting) _state.value = State.Live
         fitOnOpen()
         if (!liveNotified) {
@@ -362,6 +412,7 @@ class RemoteTerminal(
     fun close() {
         active = false
         liveNotified = false
+        recovering = false
         unsubReopen?.invoke()
         unsubReopen = null
         remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_DISPOSED, false)

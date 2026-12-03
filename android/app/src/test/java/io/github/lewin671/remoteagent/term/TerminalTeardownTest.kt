@@ -128,4 +128,145 @@ class TerminalTeardownTest {
         }
     }
 
+    @Test fun recoveringKeepsSessionShowsConnectingDisablesInputAndReconciledRestoresLive() {
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.showForTest(
+            RemoteState(
+                conn = ConnState.ONLINE,
+                machines = mapOf("machine" to MachineView("machine", true, 0)),
+                sessions = mapOf("session" to SessionView("session", "machine")),
+            ),
+        )
+        val scope = CoroutineScope(SupervisorJob())
+        val terminal = RemoteTerminal(remote, "session", scope)
+        val sentInputs = mutableListOf<String>()
+        var closes = 0
+        val connection = fakeTermConn(
+            onInput = { sentInputs.add(it.decodeToString()) },
+            onClose = { closes++ },
+        )
+        val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
+        val applyMethod = RemoteTerminal::class.java.getDeclaredMethod("apply", TerminalDeliveredFrame::class.java).apply { isAccessible = true }
+        try {
+            connField.set(terminal, connection)
+            applyMethod.invoke(
+                terminal,
+                TerminalDeliveredFrame.newBuilder()
+                    .setSnapshot(
+                        io.github.lewin671.remoteagent.core.proto.TerminalSnapshotFrame.newBuilder()
+                            .setCols(80)
+                            .setRows(24),
+                    )
+                    .build(),
+            )
+            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            terminal.sendText("a")
+            assertEquals(listOf("a"), sentInputs)
+
+            // Enter RECOVERING while reachable (or in grace): keeps conn open, switches to Connecting, blocks input.
+            terminal.handleRecovering()
+            assertEquals(RemoteTerminal.State.Connecting, terminal.state.value)
+            assertEquals(0, closes)
+            assertSame(connection, connField.get(terminal))
+            terminal.sendText("blocked")
+            assertEquals(listOf("a"), sentInputs)
+
+            // RECONCILED restores Live and input without reopening.
+            terminal.handleReconciled()
+            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            assertEquals(0, closes)
+            terminal.sendText("b")
+            assertEquals(listOf("a", "b"), sentInputs)
+        } finally {
+            terminal.close(); scope.cancel(); remote.close()
+        }
+    }
+
+    @Test fun recoveringClosesImmediatelyWhenMainIsOfflinePastGrace() {
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.coreHost.showViewsForTest(
+            connection = RemoteState(
+                conn = ConnState.OFFLINE,
+                displayGrace = false,
+                reachabilityUnknown = false,
+            ).toTestConnectionViewModel(),
+        )
+        val scope = CoroutineScope(SupervisorJob())
+        val terminal = RemoteTerminal(remote, "session", scope)
+        var closes = 0
+        val connection = fakeTermConn(onClose = { closes++ })
+        val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
+        val applyMethod = RemoteTerminal::class.java.getDeclaredMethod("apply", TerminalDeliveredFrame::class.java).apply { isAccessible = true }
+        try {
+            connField.set(terminal, connection)
+            applyMethod.invoke(
+                terminal,
+                TerminalDeliveredFrame.newBuilder()
+                    .setSnapshot(
+                        io.github.lewin671.remoteagent.core.proto.TerminalSnapshotFrame.newBuilder()
+                            .setCols(80)
+                            .setRows(24),
+                    )
+                    .build(),
+            )
+            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+
+            terminal.handleRecovering()
+            assertEquals(1, closes)
+            assertNull(connField.get(terminal))
+            assertTrue(terminal.state.value is RemoteTerminal.State.Closed)
+        } finally {
+            terminal.close(); scope.cancel(); remote.close()
+        }
+    }
+
+    @Test fun recoveringDuringDisplayGraceKeepsSessionUntilReconciled() {
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.coreHost.showViewsForTest(
+            connection = RemoteState(
+                conn = ConnState.OFFLINE,
+                displayGrace = true,
+                reachabilityUnknown = false,
+            ).toTestConnectionViewModel(),
+        )
+        val scope = CoroutineScope(SupervisorJob())
+        val terminal = RemoteTerminal(remote, "session", scope)
+        var closes = 0
+        val sentInputs = mutableListOf<String>()
+        val connection = fakeTermConn(
+            onInput = { sentInputs.add(it.decodeToString()) },
+            onClose = { closes++ },
+        )
+        val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
+        val applyMethod = RemoteTerminal::class.java.getDeclaredMethod("apply", TerminalDeliveredFrame::class.java).apply { isAccessible = true }
+        try {
+            connField.set(terminal, connection)
+            applyMethod.invoke(
+                terminal,
+                TerminalDeliveredFrame.newBuilder()
+                    .setSnapshot(
+                        io.github.lewin671.remoteagent.core.proto.TerminalSnapshotFrame.newBuilder()
+                            .setCols(80)
+                            .setRows(24),
+                    )
+                    .build(),
+            )
+            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+
+            terminal.handleRecovering()
+            assertEquals(0, closes)
+            assertSame(connection, connField.get(terminal))
+            assertEquals(RemoteTerminal.State.Connecting, terminal.state.value)
+            terminal.sendText("ignored")
+            assertTrue(sentInputs.isEmpty())
+
+            terminal.handleReconciled()
+            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            terminal.sendText("ok")
+            assertEquals(listOf("ok"), sentInputs)
+        } finally {
+            terminal.close(); scope.cancel(); remote.close()
+        }
+    }
+
 }
