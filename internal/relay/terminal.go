@@ -74,6 +74,12 @@ type pendingDirectAttach struct {
 	expiresAt time.Time
 }
 
+type pendingRelayAttach struct {
+	gen            uint64
+	streamID       string
+	clientRendered uint64
+}
+
 type terminalHub struct {
 	mu                       sync.Mutex
 	registry                 *linkcore.TerminalRegistry
@@ -85,6 +91,7 @@ type terminalHub struct {
 	nowFn                    func() time.Time
 	zeroLegTTL               time.Duration
 	beforeRecordOutputReplay atomic.Pointer[func(streamID string, seq uint64)]
+	beforeRelayAttachDial    atomic.Pointer[func(ctx context.Context, streamID string, gen uint64)]
 }
 
 func (h *terminalHub) now() time.Time {
@@ -271,6 +278,8 @@ type liveTerminal struct {
 	relayGen              uint64
 	relayAttachGen        uint64
 	relayDialInFlight     int
+	relayDialCancel       context.CancelFunc
+	pendingRelayAttach    *pendingRelayAttach
 	relayCancel           context.CancelFunc
 	pendingFallbackReplay []linkcore.TermFrame
 	pendingFallbackGen    uint64
@@ -1448,140 +1457,229 @@ func (c *endpoint) handleDirectTerminalControl(m *directManager, p *directPeer, 
 		reqGen := msg.PathGeneration
 		clientRendered := msg.State.ToClient.Processed
 		lt.mu.Lock()
-		if reqGen <= lt.relayAttachGen || lt.relayDialInFlight >= 1 {
+		if reqGen <= lt.relayAttachGen {
 			lt.mu.Unlock()
 			return receipt()
 		}
-		prevAttachGen := lt.relayAttachGen
+		if lt.shutdown || lt.closed.Load() {
+			lt.mu.Unlock()
+			return 0, nil
+		}
+		if lt.relayDialInFlight >= 1 {
+			lt.relayAttachGen = reqGen
+			lt.pendingRelayAttach = &pendingRelayAttach{
+				gen:            reqGen,
+				streamID:       relayStreamID,
+				clientRendered: clientRendered,
+			}
+			cancelDial := lt.relayDialCancel
+			lt.mu.Unlock()
+			if cancelDial != nil {
+				cancelDial()
+			}
+			return receipt()
+		}
 		lt.relayAttachGen = reqGen
-		lt.relayDialInFlight++
+		lt.relayDialInFlight = 1
+		initial := pendingRelayAttach{
+			gen:            reqGen,
+			streamID:       relayStreamID,
+			clientRendered: clientRendered,
+		}
 		lt.mu.Unlock()
 
 		if !c.link.Run(func(runCtx context.Context) {
-			dialSucceeded := false
+			cur := initial
+			finished := false
 			defer func() {
+				if finished {
+					return
+				}
 				lt.mu.Lock()
-				lt.relayDialInFlight--
-				// N5: roll back relayAttachGen if dial failed so a retry at the same or higher gen is accepted.
-				if !dialSucceeded && lt.relayAttachGen == reqGen {
-					lt.relayAttachGen = prevAttachGen
+				lt.relayDialInFlight = 0
+				lt.relayDialCancel = nil
+				lt.pendingRelayAttach = nil
+				if lt.relayAttachGen > lt.relayGen {
+					lt.relayAttachGen = lt.relayGen
 				}
 				lt.mu.Unlock()
 			}()
-			dialCtx, dialCancel := context.WithTimeout(lt.ctx, 20*time.Second)
-			defer dialCancel()
-			newPath, err := c.link.Router.OpenStream(dialCtx, transport.StreamRoute{ID: relayStreamID})
-			if err != nil {
-				return
-			}
-			dialSucceeded = true
-			if lt.closed.Load() || lt.ctx.Err() != nil {
-				newPath.Close()
-				return
-			}
 
-			// Hold relayWriteMu across leg install and replay flush so no concurrent
-			// sendOutput can write newer seqs onto newPath before replayFrames finish,
-			// while keeping lt.mu unlocked across all network I/O.
-			lt.relayWriteMu.Lock()
-			lt.mu.Lock()
-			if lt.shutdown || lt.closed.Load() || lt.ctx.Err() != nil || reqGen < lt.relayAttachGen {
-				lt.mu.Unlock()
-				lt.relayWriteMu.Unlock()
-				newPath.Close()
-				return
-			}
-			oldCancel := lt.relayCancel
-			oldPath := lt.relayPath
-			lt.relayGen = reqGen
-			lt.relayPath = newPath
-			lt.relayLegID = relayStreamID
-			lt.pendingFallbackReplay = nil
-			lt.pendingFallbackGen = 0
-			legCtx, legCancel := context.WithCancel(lt.ctx)
-			lt.relayCancel = legCancel
-			_ = lt.stream.AttachLeg("relay", relayStreamID, hub.instance, reqGen)
-			lt.noteLegStateLocked(hub.now())
-			var replayFrames []linkcore.TermFrame
-			var replayErr error
-			var replayOverflow bool
-			replayFrom := clientRendered + 1
-			replayTo := lt.outSeq
-			if clientRendered < lt.outSeq {
-				lt.relayWrittenSeq = clientRendered
-				replayFrames, replayErr = lt.collectReplayFramesLocked(uint64(hub.now().UnixMilli()), replayFrom, replayTo)
-				replayOverflow = replayErr != nil
-				if replayOverflow {
-					lt.explicitClosed = true
-					lt.relayWrittenSeq = lt.outSeq
+			for {
+				if lt.closed.Load() || lt.ctx.Err() != nil {
+					return
 				}
-			} else {
-				lt.relayWrittenSeq = lt.outSeq
-			}
-			lt.mu.Unlock()
-
-			if oldCancel != nil {
-				oldCancel()
-			}
-			if oldPath != nil {
-				oldPath.Close()
-			}
-			if replayOverflow {
-				lt.relayWriteMu.Unlock()
-				lt.abortReplayOverflow(newPath, replayFrom, replayTo, replayErr)
-				return
-			}
-
-			var replayWriteErr error
-			for _, f := range replayFrames {
-				if lt.closed.Load() || legCtx.Err() != nil {
-					replayWriteErr = context.Canceled
-					break
-				}
-				wctx, wcancel := context.WithTimeout(legCtx, 10*time.Second)
-				werr := newPath.Write(wctx, f.RawEnvelope)
-				wcancel()
-				if werr != nil {
-					replayWriteErr = werr
-					break
-				}
+				dialCtx, dialCancel := context.WithTimeout(lt.ctx, 20*time.Second)
 				lt.mu.Lock()
-				if lt.relayPath == newPath && lt.relayGen == reqGen {
-					lt.noteRelayWrittenLocked(f.Seq)
+				if lt.pendingRelayAttach != nil && lt.pendingRelayAttach.gen > cur.gen {
+					cur = *lt.pendingRelayAttach
+					lt.pendingRelayAttach = nil
+					lt.mu.Unlock()
+					dialCancel()
+					continue
+				}
+				lt.relayDialCancel = dialCancel
+				lt.mu.Unlock()
+
+				if fn := hub.beforeRelayAttachDial.Load(); fn != nil && *fn != nil {
+					(*fn)(dialCtx, lt.streamID, cur.gen)
+				}
+				newPath, err := c.link.Router.OpenStream(dialCtx, transport.StreamRoute{ID: cur.streamID})
+				dialCancel()
+
+				lt.mu.Lock()
+				lt.relayDialCancel = nil
+				if err != nil {
+					if lt.pendingRelayAttach != nil {
+						cur = *lt.pendingRelayAttach
+						lt.pendingRelayAttach = nil
+						lt.mu.Unlock()
+						continue
+					}
+					// N5: roll back relayAttachGen if dial failed so a retry at the same or higher gen is accepted.
+					if lt.relayAttachGen == cur.gen {
+						lt.relayAttachGen = lt.relayGen
+					}
+					lt.relayDialInFlight = 0
+					finished = true
+					lt.mu.Unlock()
+					return
+				}
+				if lt.pendingRelayAttach != nil && lt.pendingRelayAttach.gen > cur.gen {
+					cur = *lt.pendingRelayAttach
+					lt.pendingRelayAttach = nil
+					lt.mu.Unlock()
+					newPath.Close()
+					continue
 				}
 				lt.mu.Unlock()
-			}
-			if replayWriteErr != nil {
-				shouldCancel := lt.detachRelayLeg(newPath, reqGen)
-				lt.relayWriteMu.Unlock()
-				legCancel()
-				newPath.Close()
-				if shouldCancel {
-					lt.cancel()
-				}
-				return
-			}
 
-			lt.mu.Lock()
-			started := false
-			if lt.relayPath == newPath && lt.relayGen == reqGen {
-				started = lt.startWorkerLocked(func() {
-					lt.readRelayLeg(legCtx, newPath, reqGen)
-				})
-			}
-			lt.mu.Unlock()
-			lt.relayWriteMu.Unlock()
-			if !started {
-				legCancel()
-				newPath.Close()
+				if lt.closed.Load() || lt.ctx.Err() != nil {
+					newPath.Close()
+					return
+				}
+
+				// Hold relayWriteMu across leg install and replay flush so no concurrent
+				// sendOutput can write newer seqs onto newPath before replayFrames finish,
+				// while keeping lt.mu unlocked across all network I/O.
+				lt.relayWriteMu.Lock()
+				lt.mu.Lock()
+				if lt.shutdown || lt.closed.Load() || lt.ctx.Err() != nil || cur.gen < lt.relayAttachGen {
+					lt.mu.Unlock()
+					lt.relayWriteMu.Unlock()
+					newPath.Close()
+				} else {
+					oldCancel := lt.relayCancel
+					oldPath := lt.relayPath
+					lt.relayGen = cur.gen
+					lt.relayPath = newPath
+					lt.relayLegID = cur.streamID
+					lt.pendingFallbackReplay = nil
+					lt.pendingFallbackGen = 0
+					legCtx, legCancel := context.WithCancel(lt.ctx)
+					lt.relayCancel = legCancel
+					_ = lt.stream.AttachLeg("relay", cur.streamID, hub.instance, cur.gen)
+					lt.noteLegStateLocked(hub.now())
+					var replayFrames []linkcore.TermFrame
+					var replayErr error
+					var replayOverflow bool
+					replayFrom := cur.clientRendered + 1
+					replayTo := lt.outSeq
+					if cur.clientRendered < lt.outSeq {
+						lt.relayWrittenSeq = cur.clientRendered
+						replayFrames, replayErr = lt.collectReplayFramesLocked(uint64(hub.now().UnixMilli()), replayFrom, replayTo)
+						replayOverflow = replayErr != nil
+						if replayOverflow {
+							lt.explicitClosed = true
+							lt.relayWrittenSeq = lt.outSeq
+						}
+					} else {
+						lt.relayWrittenSeq = lt.outSeq
+					}
+					lt.mu.Unlock()
+
+					if oldCancel != nil {
+						oldCancel()
+					}
+					if oldPath != nil {
+						oldPath.Close()
+					}
+					if replayOverflow {
+						lt.relayWriteMu.Unlock()
+						lt.abortReplayOverflow(newPath, replayFrom, replayTo, replayErr)
+						return
+					}
+
+					var replayWriteErr error
+					for _, f := range replayFrames {
+						if lt.closed.Load() || legCtx.Err() != nil {
+							replayWriteErr = context.Canceled
+							break
+						}
+						wctx, wcancel := context.WithTimeout(legCtx, 10*time.Second)
+						werr := newPath.Write(wctx, f.RawEnvelope)
+						wcancel()
+						if werr != nil {
+							replayWriteErr = werr
+							break
+						}
+						lt.mu.Lock()
+						if lt.relayPath == newPath && lt.relayGen == cur.gen {
+							lt.noteRelayWrittenLocked(f.Seq)
+						}
+						lt.mu.Unlock()
+					}
+					if replayWriteErr != nil {
+						shouldCancel := lt.detachRelayLeg(newPath, cur.gen)
+						lt.relayWriteMu.Unlock()
+						legCancel()
+						newPath.Close()
+						if shouldCancel {
+							lt.cancel()
+						}
+					} else {
+						lt.mu.Lock()
+						started := false
+						if lt.relayPath == newPath && lt.relayGen == cur.gen {
+							started = lt.startWorkerLocked(func() {
+								lt.readRelayLeg(legCtx, newPath, cur.gen)
+							})
+						}
+						lt.mu.Unlock()
+						lt.relayWriteMu.Unlock()
+						if !started {
+							legCancel()
+							newPath.Close()
+						}
+					}
+				}
+
+				lt.mu.Lock()
+				if lt.pendingRelayAttach != nil && !lt.shutdown && !lt.closed.Load() && lt.ctx.Err() == nil {
+					cur = *lt.pendingRelayAttach
+					lt.pendingRelayAttach = nil
+					lt.mu.Unlock()
+					continue
+				}
+				if lt.relayAttachGen > lt.relayGen {
+					lt.relayAttachGen = lt.relayGen
+				}
+				lt.pendingRelayAttach = nil
+				lt.relayDialInFlight = 0
+				finished = true
+				lt.mu.Unlock()
+				return
 			}
 		}) {
 			lt.mu.Lock()
-			lt.relayDialInFlight--
-			if lt.relayAttachGen == reqGen {
-				lt.relayAttachGen = prevAttachGen
+			lt.relayDialInFlight = 0
+			lt.relayDialCancel = nil
+			lt.pendingRelayAttach = nil
+			if lt.relayAttachGen > lt.relayGen {
+				lt.relayAttachGen = lt.relayGen
 			}
 			lt.mu.Unlock()
+			return 0, nil
 		}
 		return receipt()
 

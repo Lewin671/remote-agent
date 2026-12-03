@@ -237,6 +237,17 @@ func SetTerminalBeforeRecordOutputForTest(r *Relay, fn func(streamID string, seq
 	}
 	h.beforeRecordOutputReplay.Store(&fn)
 }
+func SetTerminalBeforeRelayAttachDialForTest(r *Relay, fn func(ctx context.Context, streamID string, gen uint64)) {
+	h := r.termHubRef.Load()
+	if h == nil {
+		return
+	}
+	if fn == nil {
+		h.beforeRelayAttachDial.Store(nil)
+		return
+	}
+	h.beforeRelayAttachDial.Store(&fn)
+}
 
 // ProbeEchoHarnessForTest wraps an in-process daemon endpoint with an authority
 // client and a removable second member for negative admission tests.

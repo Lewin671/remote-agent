@@ -109,6 +109,7 @@ type directManager struct {
 	authLastSweep    time.Time
 	inMu             sync.Mutex
 	inClosed         bool
+	inFlightPeers    map[string]struct{}
 	inboundPeers     map[string]*peerRates
 	inboundAccount   [2]linkcore.Tokens
 
@@ -171,7 +172,7 @@ func newDirectManager(d *dispatcher) (*directManager, error) {
 	_, _ = rand.Read(instance)
 	_, _ = rand.Read(boot)
 	ctx, cancel := context.WithCancel(d.ctx)
-	m := &directManager{d: d, self: &direct.Identity{ID: []byte(id), Role: 2, Sign: sign, Box: box, Instance: instance, Boot: boot}, policy: policy, pool: direct.NewPool(8), ctx: ctx, cancel: cancel, sessions: map[string]*directPeer{}, active: map[string]*directPeer{}, probeOwners: map[string]*directPeer{}, tailers: map[string]*directTailer{}, queued: map[string]*directedUsage{}, readWake: make(chan struct{}, 2), writeWake: make(chan struct{}, 1), maintWake: make(chan struct{}, 1), capWake: make(chan struct{}, 1), keyCache: map[string]cachedSessionKey{}}
+	m := &directManager{d: d, self: &direct.Identity{ID: []byte(id), Role: 2, Sign: sign, Box: box, Instance: instance, Boot: boot}, policy: policy, pool: direct.NewPool(8), ctx: ctx, cancel: cancel, inFlightPeers: map[string]struct{}{}, sessions: map[string]*directPeer{}, active: map[string]*directPeer{}, probeOwners: map[string]*directPeer{}, tailers: map[string]*directTailer{}, queued: map[string]*directedUsage{}, readWake: make(chan struct{}, 2), writeWake: make(chan struct{}, 1), maintWake: make(chan struct{}, 1), capWake: make(chan struct{}, 1), keyCache: map[string]cachedSessionKey{}}
 	// The configured relay's own UDP service is the default. Deployments may
 	// explicitly select their own STUN host; no third-party service is used.
 	if address := os.Getenv("REMOTE_AGENT_STUN_URL"); address != "" {
@@ -335,14 +336,37 @@ type openCandidate struct {
 	conn []byte
 }
 
-func (m *directManager) readLoop() {
-	for {
-		m.inMu.Lock()
-		input, ok := m.incoming.Pop(func(*peerInput) bool { return true })
+func (m *directManager) popIncoming() (*peerInput, bool) {
+	m.inMu.Lock()
+	defer m.inMu.Unlock()
+	input, ok := m.incoming.Pop(func(v *peerInput) bool {
+		_, busy := m.inFlightPeers[v.peer]
+		return !busy
+	})
+	if ok {
+		if m.inFlightPeers == nil {
+			m.inFlightPeers = map[string]struct{}{}
+		}
+		m.inFlightPeers[input.peer] = struct{}{}
 		if m.incoming.Len() > 0 {
 			notify(m.readWake)
 		}
-		m.inMu.Unlock()
+	}
+	return input, ok
+}
+
+func (m *directManager) finishIncoming(peer string) {
+	m.inMu.Lock()
+	delete(m.inFlightPeers, peer)
+	if m.incoming.Len() > 0 {
+		notify(m.readWake)
+	}
+	m.inMu.Unlock()
+}
+
+func (m *directManager) readLoop() {
+	for {
+		input, ok := m.popIncoming()
 		if !ok {
 			select {
 			case <-m.ctx.Done():
@@ -351,98 +375,106 @@ func (m *directManager) readLoop() {
 				continue
 			}
 		}
-		if m.ctx.Err() != nil {
+		if !m.processIncoming(input) {
 			return
 		}
-		binding, codec, peer, ok := m.scope(input.peer)
-		if !ok {
+	}
+}
+
+func (m *directManager) processIncoming(input *peerInput) bool {
+	defer m.finishIncoming(input.peer)
+	if m.ctx.Err() != nil {
+		return false
+	}
+	binding, codec, peer, ok := m.scope(input.peer)
+	if !ok {
+		return true
+	}
+	nowTime := m.nowTime()
+	now := uint64(nowTime.UnixMilli())
+
+	// Snapshot candidate sessions for this peer without holding m.mu during crypto.
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return false
+	}
+	var candidates []openCandidate
+	active := m.active[input.peer]
+	if active != nil && active.binding == binding && active.session != nil {
+		candidates = append(candidates, openCandidate{peer: active, pub: active.session.Peer(), conn: active.connection})
+	}
+	for _, p := range m.sessions {
+		if p == active || p.binding != binding || p.session == nil {
 			continue
 		}
-		nowTime := m.nowTime()
-		now := uint64(nowTime.UnixMilli())
+		candidates = append(candidates, openCandidate{peer: p, pub: p.session.Peer(), conn: p.connection})
+	}
+	m.mu.Unlock()
 
-		// Snapshot candidate sessions for this peer without holding m.mu during crypto.
-		m.mu.Lock()
-		if m.closed {
-			m.mu.Unlock()
-			return
+	var opened peerwire.Opened
+	var matched *directPeer
+	var isBootstrap bool
+	var openedOK bool
+
+	if len(candidates) == 0 {
+		if o, err := m.self.Open(codec, input.raw, peer, now); err == nil && o.Context.Class == 1 && (o.Type == 1 || o.Type == 2) {
+			opened = o
+			isBootstrap = true
+			openedOK = true
 		}
-		var candidates []openCandidate
-		active := m.active[input.peer]
-		if active != nil && active.binding == binding && active.session != nil {
-			candidates = append(candidates, openCandidate{peer: active, pub: active.session.Peer(), conn: active.connection})
-		}
-		for _, p := range m.sessions {
-			if p == active || p.binding != binding || p.session == nil {
+	} else {
+		for _, c := range candidates {
+			o, err := m.self.Open(codec, input.raw, c.pub, now)
+			if err != nil {
 				continue
 			}
-			candidates = append(candidates, openCandidate{peer: p, pub: p.session.Peer(), conn: p.connection})
-		}
-		m.mu.Unlock()
-
-		var opened peerwire.Opened
-		var matched *directPeer
-		var isBootstrap bool
-		var openedOK bool
-
-		if len(candidates) == 0 {
-			if o, err := m.self.Open(codec, input.raw, peer, now); err == nil && o.Context.Class == 1 && (o.Type == 1 || o.Type == 2) {
+			if o.Context.Class == 1 && (o.Type == 1 || o.Type == 2) {
 				opened = o
 				isBootstrap = true
 				openedOK = true
+				break
 			}
-		} else {
-			for _, c := range candidates {
-				o, err := m.self.Open(codec, input.raw, c.pub, now)
-				if err != nil {
-					continue
-				}
-				if o.Context.Class == 1 && (o.Type == 1 || o.Type == 2) {
-					opened = o
-					isBootstrap = true
-					openedOK = true
-					break
-				}
-				if bytes.Equal(o.Context.Connection, c.conn) {
-					opened = o
-					matched = c.peer
-					openedOK = true
-					break
-				}
+			if bytes.Equal(o.Context.Connection, c.conn) {
+				opened = o
+				matched = c.peer
+				openedOK = true
+				break
 			}
 		}
-		if !openedOK {
-			continue
-		}
-		if _, err := peerwire.KnownPayload(opened.Context.Class, opened.Type, opened.Payload); err != nil {
-			continue
-		}
-
-		m.mu.Lock()
-		if m.closed {
-			m.mu.Unlock()
-			return
-		}
-		if !m.reserveAuthentication(input.peer, opened, nowTime) {
-			m.mu.Unlock()
-			continue
-		}
-		var target *directPeer
-		if isBootstrap {
-			target = m.sessions[string(opened.Context.Connection)]
-			if target == nil && opened.Type == 1 {
-				peer.Instance = append([]byte(nil), opened.Context.SenderInstance...)
-				peer.Boot = append([]byte(nil), opened.Context.SenderBoot...)
-				target = m.createLocked(binding, codec, peer, opened.Context.Connection, false, now, opened.Context.Deadline)
-			}
-		} else {
-			target = matched
-		}
-		if target != nil && target.binding == binding && target.session != nil {
-			target.session.Receive(input.raw)
-		}
-		m.mu.Unlock()
 	}
+	if !openedOK {
+		return true
+	}
+	if _, err := peerwire.KnownPayload(opened.Context.Class, opened.Type, opened.Payload); err != nil {
+		return true
+	}
+
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return false
+	}
+	if !m.reserveAuthentication(input.peer, opened, nowTime) {
+		m.mu.Unlock()
+		return true
+	}
+	var target *directPeer
+	if isBootstrap {
+		target = m.sessions[string(opened.Context.Connection)]
+		if target == nil && opened.Type == 1 {
+			peer.Instance = append([]byte(nil), opened.Context.SenderInstance...)
+			peer.Boot = append([]byte(nil), opened.Context.SenderBoot...)
+			target = m.createLocked(binding, codec, peer, opened.Context.Connection, false, now, opened.Context.Deadline)
+		}
+	} else {
+		target = matched
+	}
+	if target != nil && target.binding == binding && target.session != nil {
+		target.session.Receive(input.raw)
+	}
+	m.mu.Unlock()
+	return true
 }
 func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peerwire.Codec, peer peerwire.Public, connection []byte, initiate bool, now, deadline uint64) *directPeer {
 	deadline = min(deadline, now+10000)

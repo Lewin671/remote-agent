@@ -464,7 +464,10 @@ func TestPhase3TerminalAttachPathOutOfOrderAndBudgetDedupM8(t *testing.T) {
 	})) {
 		t.Fatal("AttachPath gen=3 failed")
 	}
-	// Send stale gen=2 immediately after gen=3.
+	h.waitCond("gen=3 installed before sending stale gen=2", func() bool {
+		return relay.TerminalRelayGenForTest(h.running, streamID) == 3
+	})
+	// Send stale gen=2 after gen=3 is installed; stale gen=2 must be ignored.
 	if !h.link.SendControl(linkcore.ControlAttachPath, linkcore.EncodeAttachPath(linkcore.AttachPathMsg{
 		Stream:         streamID,
 		Session:        h.session,
@@ -483,6 +486,81 @@ func TestPhase3TerminalAttachPathOutOfOrderAndBudgetDedupM8(t *testing.T) {
 		}
 		_, tf := h.openTermOutput(raw, streamID)
 		if bytes.Contains(tf.GetOutput(), []byte("gen3-alive")) {
+			break
+		}
+	}
+}
+
+// TestPhase3TerminalAttachPathHigherGenSupersedesInFlightDial verifies that when
+// a relay AttachPath (gen=2) is dialing in-flight (e.g. peer abandoned leg2) and a
+// higher generation AttachPath (gen=3) arrives, the daemon does not drop gen=3
+// with a false receipt, and instead supersedes the in-flight dial to attach leg3.
+func TestPhase3TerminalAttachPathHigherGenSupersedesInFlightDial(t *testing.T) {
+	h := startPhase3PionHarness(t)
+	h.advertisePhase3ClientCapabilities()
+	streamID := "77889900aabbccddeeff001122334455"
+	termWS := h.openTerminal(streamID)
+	defer termWS.CloseNow()
+
+	// Block gen=2's relay dial deterministically until canceled (or test cleanup)
+	// so gen=3 arrives while gen=2 is guaranteed to be in-flight.
+	gen2Started := make(chan struct{})
+	var gen2StartOnce sync.Once
+	releaseGen2 := make(chan struct{})
+	defer close(releaseGen2)
+	relay.SetTerminalBeforeRelayAttachDialForTest(h.running, func(ctx context.Context, sid string, gen uint64) {
+		if sid == streamID && gen == 2 {
+			gen2StartOnce.Do(func() { close(gen2Started) })
+			select {
+			case <-ctx.Done():
+			case <-releaseGen2:
+			}
+		}
+	})
+	defer relay.SetTerminalBeforeRelayAttachDialForTest(h.running, nil)
+
+	leg2Raw := bytes.Repeat([]byte{0x22}, 16)
+	leg3Raw := bytes.Repeat([]byte{0x33}, 16)
+	if !h.link.SendControl(linkcore.ControlAttachPath, linkcore.EncodeAttachPath(linkcore.AttachPathMsg{
+		Stream:         streamID,
+		Session:        h.session,
+		Sender:         h.e.authority.Member.ID,
+		LegID:          string(leg2Raw),
+		PathGeneration: 2,
+	})) {
+		t.Fatal("AttachPath gen=2 send failed")
+	}
+	select {
+	case <-gen2Started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for gen=2 dial to start")
+	}
+
+	// While gen=2 is still dialing in-flight, dial ws3 and send higher gen=3.
+	ws3 := h.dialTermWS(fmt.Sprintf("%x", leg3Raw))
+	defer ws3.CloseNow()
+	if !h.link.SendControl(linkcore.ControlAttachPath, linkcore.EncodeAttachPath(linkcore.AttachPathMsg{
+		Stream:         streamID,
+		Session:        h.session,
+		Sender:         h.e.authority.Member.ID,
+		LegID:          string(leg3Raw),
+		PathGeneration: 3,
+	})) {
+		t.Fatal("AttachPath gen=3 send failed")
+	}
+
+	h.waitCond("gen=3 installed over in-flight gen=2", func() bool {
+		return relay.TerminalRelayGenForTest(h.running, streamID) == 3
+	})
+
+	h.backend.term.outCh <- []byte("gen3-superseded-ok")
+	for {
+		_, raw, err := ws3.Read(h.ctx)
+		if err != nil {
+			t.Fatalf("ws3 (gen=3) read failed: %v", err)
+		}
+		_, tf := h.openTermOutput(raw, streamID)
+		if bytes.Contains(tf.GetOutput(), []byte("gen3-superseded-ok")) {
 			break
 		}
 	}
