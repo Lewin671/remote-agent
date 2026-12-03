@@ -38,7 +38,6 @@ import org.robolectric.annotation.GraphicsMode
 class ConnCheckTest {
     @get:org.junit.Rule val batchCResources = io.github.lewin671.remoteagent.ui.SessionMessageContextRule()
     @get:Rule val ui = createComposeRule()
-    private var serverCalls = 0
     private var startCalls = 0
     private var stopCalls = 0
     private var reconnectCalls = 0
@@ -56,6 +55,9 @@ class ConnCheckTest {
         connStep: String = "",
         connStartedAtMs: Long = 0L,
         lastFailure: String = "",
+        serverState: ConnProbeState = ConnProbeState.CONN_PROBE_STATE_WORKING,
+        latencyMs: Int = 12,
+        serverFailure: String = "",
         directReady: Boolean = false,
         machinesBusy: Boolean = false,
         machineLatency: MachineLatencyView? = MachineLatencyView.newBuilder()
@@ -70,9 +72,12 @@ class ConnCheckTest {
             .setEverOnline(everOnline)
             .setConnStartedAtMs(connStartedAtMs)
             .setIsConnecting(connState == CoreConnState.CONN_STATE_CONNECTING || connState == CoreConnState.CONN_STATE_RECONNECTING)
+            .setServerState(serverState)
+            .setLatencyMs(latencyMs)
             .setMachinesBusy(machinesBusy)
         if (connStep.isNotEmpty()) cc.setConnStep(lit(connStep))
         if (lastFailure.isNotEmpty()) cc.setLastFailureText(lit(lastFailure))
+        if (serverFailure.isNotEmpty()) cc.setServerFailureText(lit(serverFailure))
         val m = MachineListCardView.newBuilder()
             .setMachineId(machine)
             .setName(machine)
@@ -89,7 +94,6 @@ class ConnCheckTest {
 
     private fun show(
         theme: ThemeMode = ThemeMode.LIGHT,
-        serverLatencyMs: Long = 12L,
         vm: () -> SettingsViewModel,
     ) {
         ui.setContent {
@@ -99,10 +103,8 @@ class ConnCheckTest {
                         settingsView = vm(),
                         onClose = {},
                         serverAddress = "https://example.com",
-                        pingServer = { serverCalls++; serverLatencyMs },
                         reconnectNow = { reconnectCalls++ },
                         clock = { clockMs },
-                        onProbeStatus = { s, ms, err -> events += "status:${s.name}:$ms:$err" },
                         onStartCheck = { startCalls++; events += "start" },
                         onStopCheck = { stopCalls++; events += "stop" },
                     )
@@ -122,22 +124,13 @@ class ConnCheckTest {
         ui.onNodeWithText("立即重连").performScrollTo().performClick()
         ui.runOnIdle {
             assertEquals(1, reconnectCalls)
-            assertEquals(3, serverCalls)
             assertEquals(1, startCalls)
-            assertEquals(
-                listOf(
-                    "status:CONN_PROBE_STATE_CHECKING:0:",
-                    "start",
-                    "status:CONN_PROBE_STATE_WORKING:12:",
-                ),
-                events,
-            )
+            assertEquals(listOf("start"), events)
         }
         val push = ui.onNodeWithText("实时推送").fetchSemanticsNode().boundsInRoot
         val network = ui.onNodeWithText("本机网络").fetchSemanticsNode().boundsInRoot
         assertTrue(push.top < network.top)
         ui.runOnIdle {
-            assertEquals(3, serverCalls)
             assertEquals(1, startCalls)
             vm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTED, lastFailure = "")
         }
@@ -145,29 +138,22 @@ class ConnCheckTest {
         ui.onNodeWithText(hint, substring = true).assertDoesNotExist()
         ui.onNodeWithText("立即重连").assertDoesNotExist()
         ui.runOnIdle {
-            assertEquals(3, serverCalls)
             assertEquals(1, startCalls)
         }
         ui.onNodeWithText("再测一次").performScrollTo().performClick()
         ui.runOnIdle {
-            assertEquals(6, serverCalls)
             assertEquals(2, startCalls)
-            assertEquals("status:CONN_PROBE_STATE_CHECKING:0:", events[3])
-            assertEquals("start", events[4])
-            assertEquals("status:CONN_PROBE_STATE_WORKING:12:", events[5])
+            assertEquals(listOf("start", "start"), events)
         }
     }
 
-    @Test fun emitsStopOnCloseAndDisablesTestAgainWhileMachinesBusy() {
+    @Test fun emitsStopOnCloseAndDisablesTestAgainWhileServerOrMachinesBusy() {
         var open by mutableStateOf(true)
         var vm by mutableStateOf(
             settingsVm(
                 connState = CoreConnState.CONN_STATE_CONNECTED,
-                machinesBusy = true,
-                machineLatency = MachineLatencyView.newBuilder()
-                    .setState(MachineLatencyState.MACHINE_LATENCY_STATE_MEASURING)
-                    .setValueText(lit("检测中…"))
-                    .build(),
+                serverState = ConnProbeState.CONN_PROBE_STATE_CHECKING,
+                machinesBusy = false,
             ),
         )
         ui.setContent {
@@ -177,10 +163,8 @@ class ConnCheckTest {
                         settingsView = vm,
                         onClose = { open = false },
                         serverAddress = "https://example.com",
-                        pingServer = { serverCalls++; 12L },
                         reconnectNow = {},
                         clock = { clockMs },
-                        onProbeStatus = { s, ms, err -> events += "status:${s.name}:$ms:$err" },
                         onStartCheck = { startCalls++; events += "start" },
                         onStopCheck = { stopCalls++; events += "stop" },
                     )
@@ -188,12 +172,46 @@ class ConnCheckTest {
             }
         }
         ui.waitForIdle()
+        ui.onNodeWithText("检测中…").assertExists()
         ui.onNodeWithText("再测一次").performScrollTo().assertIsNotEnabled()
         assertEquals(0, stopCalls)
 
-        ui.runOnIdle { vm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTED, machinesBusy = false) }
+        ui.runOnIdle {
+            vm = settingsVm(
+                connState = CoreConnState.CONN_STATE_CONNECTED,
+                serverState = ConnProbeState.CONN_PROBE_STATE_WORKING,
+                machinesBusy = true,
+                machineLatency = MachineLatencyView.newBuilder()
+                    .setState(MachineLatencyState.MACHINE_LATENCY_STATE_MEASURING)
+                    .setValueText(lit("检测中…"))
+                    .build(),
+            )
+        }
         ui.waitForIdle()
+        ui.onNodeWithText("再测一次").performScrollTo().assertIsNotEnabled()
+
+        ui.runOnIdle {
+            vm = settingsVm(
+                connState = CoreConnState.CONN_STATE_CONNECTED,
+                serverState = ConnProbeState.CONN_PROBE_STATE_SLOW,
+                latencyMs = 640,
+                machinesBusy = false,
+            )
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("640 ms · 较慢").assertExists()
         ui.onNodeWithText("再测一次").performScrollTo().assertIsEnabled()
+
+        ui.runOnIdle {
+            vm = settingsVm(
+                connState = CoreConnState.CONN_STATE_CONNECTED,
+                serverState = ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE,
+                serverFailure = "服务器返回 503",
+                machinesBusy = false,
+            )
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("服务器返回 503").assertExists()
 
         ui.runOnIdle { open = false }
         ui.waitForIdle()
@@ -282,7 +300,6 @@ class ConnCheckTest {
         var currentVm by mutableStateOf(goldenVm)
         var theme by mutableStateOf(ThemeMode.LIGHT)
         var locale by mutableStateOf("zh-CN")
-        var srvMs by mutableStateOf(86L)
         ui.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalMessageLocale provides locale) {
                 RaTheme(theme) {
@@ -291,7 +308,6 @@ class ConnCheckTest {
                             settingsView = currentVm,
                             onClose = {},
                             serverAddress = "https://relay.example.com",
-                            pingServer = { srvMs },
                             reconnectNow = {},
                             clock = { clockMs },
                         )
@@ -416,13 +432,25 @@ class ConnCheckTest {
                 .build()
             ui.runOnIdle {
                 locale = "zh-CN"
-                srvMs = 640L
                 currentVm = mixedVm.toBuilder()
-                    .setConnCheck(mixedVm.connCheck.toBuilder().setMachinesBusy(false))
+                    .setConnCheck(
+                        mixedVm.connCheck.toBuilder()
+                            .setServerState(ConnProbeState.CONN_PROBE_STATE_SLOW)
+                            .setLatencyMs(640)
+                            .setMachinesBusy(false),
+                    )
                     .build()
             }
             ui.onNodeWithText("再测一次").performScrollTo().performClick()
-            ui.runOnIdle { currentVm = mixedVm }
+            ui.runOnIdle {
+                currentVm = mixedVm.toBuilder()
+                    .setConnCheck(
+                        mixedVm.connCheck.toBuilder()
+                            .setServerState(ConnProbeState.CONN_PROBE_STATE_SLOW)
+                            .setLatencyMs(640),
+                    )
+                    .build()
+            }
             ui.onNodeWithText("连接检测").performScrollTo()
             capture("conncheck-slow-server-measuring-light.png")
         }

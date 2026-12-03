@@ -15,7 +15,6 @@ import io.github.lewin671.remoteagent.core.proto.CacheEventsLoadedEvent
 import io.github.lewin671.remoteagent.core.proto.CacheReadEffect
 import io.github.lewin671.remoteagent.core.proto.CommandOutcomeEvent
 import io.github.lewin671.remoteagent.core.proto.ConnCheckStartEvent
-import io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent
 import io.github.lewin671.remoteagent.core.proto.ConnCheckStopEvent
 import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
@@ -569,19 +568,35 @@ class CoreHostSmokeTest {
             )
             val dispatched = mutableListOf<DispatchCommandEffect>()
             val canceledRequestIds = mutableListOf<String>()
+            val healthzOps = mutableListOf<RelayRpcEffect>()
             h.onDispatchCommand = { eff -> dispatched.add(eff) }
             h.onCancelDispatch = { eff -> canceledRequestIds.add(eff.requestId) }
+            h.onSecurityEffect = { outer ->
+                if (outer.hasTransport() && outer.transport.hasRelayRpc() && outer.transport.relayRpc.method == RelayRpcMethod.RELAY_RPC_METHOD_HEALTHZ) {
+                    healthzOps.add(outer.transport.relayRpc)
+                    true
+                } else {
+                    false
+                }
+            }
 
             h.dispatchOnWorker(CoreEvent.newBuilder().setSettings(SettingsEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance())).build())
-            val probeBatch = h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setSettings(SettingsEvent.newBuilder().setConnCheckStatus(
-                        ConnCheckStatusEvent.newBuilder()
-                            .setServerState(ConnProbeState.CONN_PROBE_STATE_WORKING)
-                            .setLatencyMs(10),
-                    ))
-                    .build(),
-            )
+            var probeBatch = io.github.lewin671.remoteagent.core.proto.EffectBatch.getDefaultInstance()
+            var monoMs = 1_000L
+            for (i in 0 until 3) {
+                assertEquals(i + 1, healthzOps.size)
+                monoMs += 10L
+                probeBatch = h.dispatchOnWorker(
+                    CoreEvent.newBuilder()
+                        .setNowMs(nowMs + monoMs)
+                        .setMonoMs(monoMs)
+                        .setTransport(TransportEvent.newBuilder().setRelayRpcResult(
+                            RelayRpcResultEvent.newBuilder().setOpId(healthzOps[i].opId),
+                        ))
+                        .build(),
+                )
+            }
+            assertEquals(ConnProbeState.CONN_PROBE_STATE_WORKING, h.snapshotSettingsView().connCheck.serverState)
 
             assertEquals(2, dispatched.size)
             val d1 = dispatched.first { it.machineId == "m1" }

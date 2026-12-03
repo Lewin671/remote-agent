@@ -1165,22 +1165,6 @@ class Remote(
         coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RECONNECT_NOW)
     }
 
-    // --- Server Probe ---
-
-    suspend fun pingServer(timeoutMs: Long = 8_000): Long = withContext(Dispatchers.IO) {
-        val req = okhttp3.Request.Builder().url(relayServer.trimEnd('/') + "/healthz").header("Cache-Control", "no-store").build()
-        val started = System.nanoTime()
-        try {
-            http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build().newCall(req).execute().use { res ->
-                res.body?.bytes()
-                if (!res.isSuccessful) throw MessageException(UiMessages.errorsServerReturned(res.code.toString()).messageText())
-            }
-        } catch (e: java.io.InterruptedIOException) {
-            throw MessageException(UiMessages.connectionNoResponse().messageText(), e)
-        }
-        (System.nanoTime() - started) / 1_000_000
-    }
-
     // --- Media & Terminal ---
 
     sealed interface ImageResult {

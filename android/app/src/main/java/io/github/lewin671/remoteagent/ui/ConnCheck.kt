@@ -15,7 +15,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,10 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.lewin671.remoteagent.core.Ping
-import io.github.lewin671.remoteagent.core.SLOW_SERVER_MS
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.median
 import io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView
 import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
@@ -43,7 +39,6 @@ import io.github.lewin671.remoteagent.core.proto.MachineListCardView
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import java.text.NumberFormat
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 @Composable
@@ -56,9 +51,7 @@ fun ConnCheckSheet(onClose: () -> Unit) {
         settingsView = settingsView,
         onClose = onClose,
         serverAddress = remote.account.server,
-        pingServer = { remote.pingServer() },
         reconnectNow = { remote.reconnectNow() },
-        onProbeStatus = { s, ms, err -> remote.coreHost.reportConnCheckStatus(s, ms, err) },
         onStartCheck = { remote.coreHost.startConnCheck() },
         onStopCheck = { remote.coreHost.stopConnCheck() },
     )
@@ -69,18 +62,14 @@ internal fun ConnCheckSheet(
     settingsView: SettingsViewModel,
     onClose: () -> Unit,
     serverAddress: String,
-    pingServer: suspend () -> Long,
     reconnectNow: () -> Unit,
     clock: () -> Long = System::currentTimeMillis,
-    onProbeStatus: (ConnProbeState, Int, String) -> Unit = { _, _, _ -> },
     onStartCheck: () -> Unit = {},
     onStopCheck: () -> Unit = {},
 ) {
     val copy = uiText()
     val p = pal
-    var server by remember { mutableStateOf<Ping>(Ping.Wait) }
-    var run by remember { mutableIntStateOf(0) }
-    var serverBusy by remember { mutableStateOf(true) }
+    val currentOnStart by rememberUpdatedState(onStartCheck)
     val currentOnStop by rememberUpdatedState(onStopCheck)
     val cc = settingsView.connCheck
     val isConnected = cc.connState == CoreConnState.CONN_STATE_CONNECTED
@@ -98,33 +87,10 @@ internal fun ConnCheckSheet(
         }
     }
     DisposableEffect(Unit) {
+        currentOnStart()
         onDispose { currentOnStop() }
     }
-    LaunchedEffect(run) {
-        serverBusy = true
-        server = Ping.Wait
-        onProbeStatus(ConnProbeState.CONN_PROBE_STATE_CHECKING, 0, "")
-        onStartCheck()
-        try {
-            val ms = median(List(3) { pingServer() })
-            server = Ping.Ok(ms)
-            onProbeStatus(
-                if (ms >= SLOW_SERVER_MS) ConnProbeState.CONN_PROBE_STATE_SLOW
-                else ConnProbeState.CONN_PROBE_STATE_WORKING,
-                ms.toInt(),
-                "",
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val err = displayError(e).ifEmpty { copy(UiMessages.connectionNoResponse()) }
-            server = Ping.Fail(err)
-            onProbeStatus(ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE, 0, err)
-        } finally {
-            serverBusy = false
-        }
-    }
-    val busy = serverBusy || cc.machinesBusy
+    val busy = cc.serverState == ConnProbeState.CONN_PROBE_STATE_CHECKING || cc.machinesBusy
     val largeFont = LocalDensity.current.fontScale >= 1.8f
 
     @Composable
@@ -177,24 +143,39 @@ internal fun ConnCheckSheet(
     }
 
     @Composable
-    fun serverResult(ping: Ping) = when (ping) {
-        Ping.Wait -> spinning(copy(UiMessages.connectionChecking()))
-        is Ping.Fail -> Text(
-            ping.error,
-            style = T.s17,
-            color = p.red,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(max = 168.dp),
-        )
-        is Ping.Ok -> {
-            val slow = ping.ms >= SLOW_SERVER_MS
-            val formatted = formatLatencyMs(ping.ms)
+    fun serverResult() = when (cc.serverState) {
+        ConnProbeState.CONN_PROBE_STATE_WORKING,
+        ConnProbeState.CONN_PROBE_STATE_SLOW -> {
+            val slow = cc.serverState == ConnProbeState.CONN_PROBE_STATE_SLOW
+            val formatted = formatLatencyMs(cc.latencyMs.toLong().coerceAtLeast(0L))
             val label = copy(
                 if (slow) UiMessages.connectionLatencyMsSlow(formatted)
                 else UiMessages.connectionLatencyMs(formatted),
             )
             dotted(if (slow) p.faint else p.green, label)
         }
+        ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE -> {
+            val err = (if (cc.hasServerFailureText()) uiText(cc.serverFailureText) else "")
+                .ifEmpty { if (cc.hasLastFailureText()) uiText(cc.lastFailureText) else "" }
+                .ifEmpty { copy(UiMessages.connectionNoResponse()) }
+            Text(
+                err,
+                style = T.s17,
+                color = p.red,
+                textAlign = TextAlign.End,
+                modifier = Modifier.widthIn(max = 168.dp),
+            )
+        }
+        ConnProbeState.CONN_PROBE_STATE_NOT_CHECKED -> {
+            Text(
+                copy(UiMessages.connectionNotChecked()),
+                style = T.s17,
+                color = p.ink2,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        else -> spinning(copy(UiMessages.connectionChecking()))
     }
 
     @Composable
@@ -349,7 +330,7 @@ internal fun ConnCheckSheet(
                 dotted(if (network) p.green else p.faint, if (network) copy(UiMessages.connectionWorking()) else copy(UiMessages.connectionUnavailable()))
             }
             HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
-            standardLine(copy(UiMessages.securityServer()), serverAddress.substringAfter("://")) { serverResult(server) }
+            standardLine(copy(UiMessages.securityServer()), serverAddress.substringAfter("://")) { serverResult() }
             for (m in settingsView.machinesList) {
                 HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
                 val directRow: ConnCheckDirectRowView? = if (m.online && m.member && m.hasDirectRow()) m.directRow else null
@@ -404,7 +385,7 @@ internal fun ConnCheckSheet(
             if (!isConnected) PillButton(copy(UiMessages.connectionReconnectNow()), reconnectNow, Modifier.weight(1f), ButtonKind.INK)
             PillButton(
                 copy(UiMessages.connectionTestAgain()),
-                { run++ },
+                { currentOnStart() },
                 Modifier.weight(1f),
                 kind = if (isConnected) ButtonKind.INK else ButtonKind.SECONDARY,
                 enabled = !busy,

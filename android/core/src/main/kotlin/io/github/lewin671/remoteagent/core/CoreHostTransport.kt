@@ -284,15 +284,6 @@ sealed interface CoreHostTransportOps {
         setSettings(SettingsEvent.newBuilder().setUpdateMachineDaemonSettings(b))
     }
 
-    fun reportConnCheckStatus(serverState: ConnProbeState, latencyMs: Int = 0, lastFailure: String = "") = host.send {
-        setSettings(SettingsEvent.newBuilder().setConnCheckStatus(
-            ConnCheckStatusEvent.newBuilder()
-                .setServerState(serverState)
-                .setLatencyMs(latencyMs)
-                .setLastFailure(lastFailure),
-        ))
-    }
-
     fun startConnCheck() = host.send {
         setSettings(SettingsEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance()))
     }

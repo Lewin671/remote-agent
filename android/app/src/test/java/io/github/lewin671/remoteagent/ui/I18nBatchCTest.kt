@@ -311,7 +311,9 @@ class I18nBatchCTest(private val locale: String) {
             .setConnCheck(
                 io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView.newBuilder()
                     .setConnState(io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_OFFLINE)
-                    .setNetworkAvailable(true),
+                    .setNetworkAvailable(true)
+                    .setServerState(io.github.lewin671.remoteagent.core.proto.ConnProbeState.CONN_PROBE_STATE_SLOW)
+                    .setLatencyMs(750),
             )
             .addMachines(
                 io.github.lewin671.remoteagent.core.proto.MachineListCardView.newBuilder()
@@ -356,7 +358,7 @@ class I18nBatchCTest(private val locale: String) {
                     ),
             )
             .build()
-        show { ConnCheckSheet(vm, {}, "https://example.com", { 750 }, {}) }
+        show { ConnCheckSheet(vm, {}, "https://example.com", {}) }
         shot("connection")
     }
     @Test fun schedules() { show { SchedulesScreen() }; shot("schedules") }

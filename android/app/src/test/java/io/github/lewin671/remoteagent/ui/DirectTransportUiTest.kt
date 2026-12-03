@@ -289,7 +289,6 @@ class DirectTransportUiTest {
                     settingsView = settingsView,
                     onClose = {},
                     serverAddress = "https://example.com",
-                    pingServer = { 20L },
                     reconnectNow = {},
                     clock = { 1000L },
                 )
@@ -376,7 +375,6 @@ class DirectTransportUiTest {
                     settingsView = settingsView,
                     onClose = {},
                     serverAddress = "https://example.com",
-                    pingServer = { 20L },
                     reconnectNow = {},
                     clock = { 1000L },
                 )
