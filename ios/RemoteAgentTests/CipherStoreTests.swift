@@ -479,4 +479,52 @@ import Testing
         #expect(trace.withLock { $0 } == ["trim:start", "trim:end", "close:done", "erase:done"])
         #expect(!FileManager.default.fileExists(atPath: root.path))
     }
+
+    /// G10-5: `close()` must wait for any in-flight `putImage` before returning (and before
+    /// `eraseAll()` deletes the directory), and reject any `putImage` called after `close()`.
+    @Test func closeDrainsInFlightPutImageAndRejectsLateImageWrites() async throws {
+        defer { cleanUp() }
+        let store = try open()
+
+        let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let putEntered = SignalCounter()
+        let releasePut = DispatchSemaphore(value: 0)
+        let closeEntered = SignalCounter()
+
+        store.setImagePutHookForTesting {
+            trace.withLock { $0.append("putImage:start") }
+            putEntered.signal()
+            releasePut.wait()
+            trace.withLock { $0.append("putImage:end") }
+        }
+
+        let putTask = Task.detached {
+            await store.putImage(key: "img-in-flight", envelope: Data([1, 2, 3, 4]))
+        }
+        try await putEntered.wait(atLeast: 1)
+
+        let closeTask = Task.detached {
+            closeEntered.signal()
+            try store.close()
+            trace.withLock { $0.append("close:done") }
+        }
+        try await closeEntered.wait(atLeast: 1)
+
+        // Release the in-flight putImage; close() must strictly follow putImage:end.
+        releasePut.signal()
+        await putTask.value
+        try await closeTask.value
+        #expect(trace.withLock { $0 } == ["putImage:start", "putImage:end", "close:done"])
+
+        // Late putImage after close() must be ignored without writing to disk.
+        store.setImagePutHookForTesting(nil)
+        await store.putImage(key: "img-after-close", envelope: Data([9, 8, 7]))
+        #expect(await store.image(key: "img-after-close") == nil)
+        let imagesDir = store.directory.appending(path: "images")
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: imagesDir.path)) ?? []
+        #expect(files.count == 1)
+
+        try CipherStore.eraseAll(root: root)
+        #expect(!FileManager.default.fileExists(atPath: root.path))
+    }
 }

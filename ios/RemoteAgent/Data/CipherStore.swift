@@ -167,6 +167,7 @@ final class CipherStore: CipherCache {
             $0.openSessions.removeAll()
         }
         trimQueue.sync {}
+        images.close()
         try pool.close()
     }
 
@@ -379,9 +380,13 @@ final class CipherStore: CipherCache {
         }
     }
 
-    func image(key: String) async -> Data? { images.get(key) }
+    func image(key: String) async -> Data? {
+        guard !trimState.withLock({ $0.closed }) else { return nil }
+        return images.get(key)
+    }
 
     func putImage(key: String, envelope: Data) async {
+        guard !trimState.withLock({ $0.closed }) else { return }
         do {
             try images.put(key, envelope)
         } catch {
@@ -430,6 +435,10 @@ final class CipherStore: CipherCache {
             $0.onTrimWriteForTesting = onWrite
             $0.onTrimCompleteForTesting = onComplete
         }
+    }
+
+    func setImagePutHookForTesting(_ hook: (@Sendable () -> Void)?) {
+        images.setPutHookForTesting(hook)
     }
     #endif
 
@@ -568,6 +577,13 @@ private final class EnvelopeFiles: @unchecked Sendable {
     private let limit: Int64
     private let now: @Sendable () -> Date
     private let lock = NSLock()
+    private var closed = false
+    #if DEBUG
+    private var onPutForTesting: (@Sendable () -> Void)?
+    func setPutHookForTesting(_ hook: (@Sendable () -> Void)?) {
+        lock.withLock { onPutForTesting = hook }
+    }
+    #endif
 
     init(directory: URL, limit: Int64, now: @escaping @Sendable () -> Date) throws {
         self.directory = directory
@@ -577,10 +593,17 @@ private final class EnvelopeFiles: @unchecked Sendable {
         trim()
     }
 
+    func close() {
+        lock.withLock {
+            closed = true
+        }
+    }
+
     private func file(_ key: String) -> URL { directory.appending(path: sha256(Data(key.utf8)).hex) }
 
     func get(_ key: String) -> Data? {
         lock.withLock {
+            guard !closed else { return nil }
             let f = file(key)
             guard let data = try? Data(contentsOf: f) else { return nil }
             try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: f.path)
@@ -590,6 +613,10 @@ private final class EnvelopeFiles: @unchecked Sendable {
 
     func put(_ key: String, _ envelope: Data) throws {
         try lock.withLock {
+            guard !closed else { return }
+            #if DEBUG
+            onPutForTesting?()
+            #endif
             let f = file(key)
             try envelope.write(to: f, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             try FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: f.path)
@@ -597,10 +624,18 @@ private final class EnvelopeFiles: @unchecked Sendable {
         }
     }
 
-    var used: Int64 { lock.withLock { entries().reduce(0) { $0 + $1.size } } }
+    var used: Int64 {
+        lock.withLock {
+            guard !closed else { return 0 }
+            return entries().reduce(0) { $0 + $1.size }
+        }
+    }
 
     func clear() {
-        lock.withLock { for e in entries() { try? FileManager.default.removeItem(at: e.url) } }
+        lock.withLock {
+            guard !closed else { return }
+            for e in entries() { try? FileManager.default.removeItem(at: e.url) }
+        }
     }
 
     private func entries() -> [(url: URL, size: Int64, used: Date)] {

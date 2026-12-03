@@ -1093,4 +1093,40 @@ import os
         #expect(remote.activeTerminals.pendingCount == 0)
         #expect(openEvents.all.isEmpty)
     }
+
+    /// G10-5: if `Remote.close()` runs as `fetchSessionImageViaCore` resolves, `Remote.image()`
+    /// must not write the envelope to `cache.putImage`.
+    @Test func sessionImageFetchSkipsPutImageWhenRemoteClosedBeforeWrite() async throws {
+        let cache = MemoryCache()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: cache,
+            securityStore: MemorySecurityStoreV4()
+        )
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                if case .media(let media)? = ev.domain, case .sessionFetchImage(let req)? = media.event {
+                    remote?.handleSessionImageLoaded(.with {
+                        $0.opID = req.opID
+                        $0.sessionID = req.sessionID
+                        $0.imageID = req.imageID
+                        $0.status = .ok
+                        $0.format = .png
+                        $0.width = 2
+                        $0.height = 2
+                        $0.data = Data([1, 2])
+                        $0.cacheEnvelopeBytes = Data([0xAA, 0xBB])
+                    })
+                    // Close synchronously before Remote.image() resumes on the actor to write cache.
+                    remote?.close()
+                }
+            }
+        ))
+
+        _ = try? await remote.image("s1", imageId: "img-closing")
+        #expect(cache.images["s1/img-closing"] == nil)
+    }
 }
