@@ -290,12 +290,23 @@ func (s *TerminalStream) ActiveLegCount() int { return len(s.legs) }
 // ClientOutputAck returns the highest output sequence confirmed by the client.
 func (s *TerminalStream) ClientOutputAck() uint64 { return s.clientAckOutput }
 
-// Stop marks the stream as stopped for retirement on normal close or timeout.
+// Stop marks the stream as stopped for retirement on normal close or timeout
+// and releases output replay and pending frame buffers that are never needed
+// by retired InputStatus/Barrier queries.
 func (s *TerminalStream) Stop(now uint64) {
 	s.Stopped = true
 	if s.RetiredAt == 0 {
 		s.RetiredAt = now
 	}
+	clear(s.replay)
+	s.replay = nil
+	s.replayBytes = 0
+	clear(s.inputPending)
+	s.inputPendBytes = 0
+	clear(s.outputPending)
+	s.outputPendBytes = 0
+	s.renderReady = nil
+	s.inflight = nil
 }
 
 // ClearInputCache releases cached client inputs and clears non-fail-stop pause
@@ -1231,10 +1242,22 @@ func (s *TerminalStream) refreshOutputGap() {
 }
 
 func (s *TerminalStream) pruneReplay(now uint64) {
-	for len(s.replay) > 0 && (len(s.replay) > TermOutputReplayMaxFrames || s.replayBytes > TermOutputReplayMaxBytes || (now >= s.replay[0].recordedAt && now-s.replay[0].recordedAt >= TermOutputReplayMaxMs)) {
-		s.replayBytes -= len(s.replay[0].frame.RawEnvelope)
-		s.replay = s.replay[1:]
+	drop := 0
+	for drop < len(s.replay) && (len(s.replay)-drop > TermOutputReplayMaxFrames || s.replayBytes > TermOutputReplayMaxBytes || (now >= s.replay[drop].recordedAt && now-s.replay[drop].recordedAt >= TermOutputReplayMaxMs)) {
+		s.replayBytes -= len(s.replay[drop].frame.RawEnvelope)
+		drop++
 	}
+	if drop == 0 {
+		return
+	}
+	if drop == len(s.replay) {
+		clear(s.replay)
+		s.replay = nil
+		return
+	}
+	rem := copy(s.replay, s.replay[drop:])
+	clear(s.replay[rem:])
+	s.replay = s.replay[:rem]
 }
 
 func (s *TerminalStream) pruneOutputIdentities(now uint64) {

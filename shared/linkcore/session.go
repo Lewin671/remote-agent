@@ -580,10 +580,12 @@ func (s *Session) drainEntropy() {
 	for len(s.waitingEntropy) > 0 {
 		item := s.waitingEntropy[0]
 		if s.retired && item.job.kind != jobReceipt {
+			s.waitingEntropy[0] = nil
 			s.waitingEntropy = s.waitingEntropy[1:]
 			continue
 		}
 		if item.job.kind == jobSignal && s.pcs[item.job.pc].sender != item.job.sender {
+			s.waitingEntropy[0] = nil
 			s.waitingEntropy = s.waitingEntropy[1:]
 			continue
 		}
@@ -592,6 +594,7 @@ func (s *Session) drainEntropy() {
 			s.emit(NeedEntropy{Bytes: len(s.waitingEntropy) * peerwire.SealEntropy})
 			return
 		}
+		s.waitingEntropy[0] = nil
 		s.waitingEntropy = s.waitingEntropy[1:]
 		if !ok && item.job.kind == jobChallenge {
 			s.challengePending = false
@@ -1195,7 +1198,11 @@ func (s *Session) runActions(i int, now uint64) {
 	for len(p.actions) > 0 && s.active() && p.busy == opNone {
 		a := p.actions[0]
 		if a.Generation != p.signal.Generation {
+			p.actions[0] = peerwire.Action{}
 			p.actions = p.actions[1:]
+			if len(p.actions) == 0 {
+				p.actions = nil
+			}
 			continue
 		}
 		if a.Type == 3 {
@@ -1204,7 +1211,11 @@ func (s *Session) runActions(i int, now uint64) {
 		if a.Type >= 3 && a.Type <= 6 && !s.makePC(i, now) {
 			return
 		}
+		p.actions[0] = peerwire.Action{}
 		p.actions = p.actions[1:]
+		if len(p.actions) == 0 {
+			p.actions = nil
+		}
 		switch a.Type {
 		case 3, 4:
 			if !p.signal.Dispatch(a.Original, now) {

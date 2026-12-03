@@ -699,12 +699,15 @@ func (p *directPeer) clearWrites() {
 func popQueueHead(q *[]peerWriteItem) peerWriteItem {
 	s := *q
 	item := s[0]
-	s[0] = peerWriteItem{}
-	s = s[1:]
-	if len(s) == 0 {
-		s = nil
+	n := len(s) - 1
+	if n == 0 {
+		s[0] = peerWriteItem{}
+		*q = nil
+		return item
 	}
-	*q = s
+	copy(s[:n], s[1:])
+	s[n] = peerWriteItem{}
+	*q = s[:n]
 	return item
 }
 

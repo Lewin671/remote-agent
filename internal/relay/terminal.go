@@ -767,7 +767,7 @@ func (lt *liveTerminal) drainPendingFallbackReplayLocked(rp transport.Path, rela
 		if err != nil {
 			lt.mu.Lock()
 			if !lt.closed.Load() && lt.ctx.Err() == nil && lt.relayPath == rp && lt.relayGen == relayGen && len(lt.pendingFallbackReplay) == 0 {
-				lt.pendingFallbackReplay = frames[i:]
+				lt.pendingFallbackReplay = append([]linkcore.TermFrame(nil), frames[i:]...)
 				lt.pendingFallbackGen = relayGen
 			}
 			lt.mu.Unlock()

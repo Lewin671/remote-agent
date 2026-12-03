@@ -80,11 +80,20 @@ func (d *CipherDedup) RecordVerified(peer string, hash [32]byte, now int64) {
 	if _, exists := p.seen[hash]; exists {
 		return
 	}
-	for len(p.seen) >= d.maxPerPeer && len(p.order) > 0 {
-		head := p.order[0]
-		p.order = p.order[1:]
+	drop := 0
+	for len(p.seen) >= d.maxPerPeer && drop < len(p.order) {
+		head := p.order[drop]
+		drop++
 		if exp, ok := p.seen[head.hash]; ok && exp == head.until {
 			delete(p.seen, head.hash)
+		}
+	}
+	if drop > 0 {
+		if drop == len(p.order) {
+			p.order = nil
+		} else {
+			rem := copy(p.order, p.order[drop:])
+			p.order = p.order[:rem]
 		}
 	}
 	until := now + d.ttlMs
@@ -122,7 +131,12 @@ func (d *CipherDedup) prunePeerEntries(p *peerDedup, now int64) {
 		i++
 	}
 	if i > 0 {
-		p.order = p.order[i:]
+		if i == len(p.order) {
+			p.order = nil
+		} else {
+			rem := copy(p.order, p.order[i:])
+			p.order = p.order[:rem]
+		}
 	}
 }
 
