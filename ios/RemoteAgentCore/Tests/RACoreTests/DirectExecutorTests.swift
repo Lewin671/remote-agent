@@ -532,6 +532,9 @@ import Testing
 
         let normalEntered = TestLatch()
         let normalGate = TestLatch()
+        let signalHoldEntered = TestLatch()
+        let signalHoldCancelled = TestLatch()
+        let signalHoldGate = TestLatch()
         let deliveredSignals = Recorder<Data>()
 
         await remote.openStream(
@@ -541,6 +544,14 @@ import Testing
                 onRawFrame: { _, raw in
                     if isDirectSignalServerFrame(raw) {
                         deliveredSignals.append(raw)
+                        if deliveredSignals.items.count == 3 {
+                            await signalHoldEntered.open()
+                            await withTaskCancellationHandler {
+                                try? await signalHoldGate.wait()
+                            } onCancel: {
+                                Task { await signalHoldCancelled.open() }
+                            }
+                        }
                         return
                     }
                     await normalEntered.open()
@@ -549,7 +560,10 @@ import Testing
                 onClosed: { _ in }
             )
         )
-        defer { Task { await normalGate.open() } }
+        defer {
+            Task { await normalGate.open() }
+            Task { await signalHoldGate.open() }
+        }
 
         // Push a normal frame that blocks processStream's consumer, followed by signaling frames.
         path.stream.push(heartbeatBytes)
@@ -560,5 +574,11 @@ import Testing
 
         try await deliveredSignals.wait { $0.count == 2 }
         #expect(deliveredSignals.items == [deliveryBytes, resultBytes])
+
+        // Closing Remote must finish signalQueue and cancel signalTask just like closeStream.
+        path.stream.push(deliveryBytes)
+        try await signalHoldEntered.wait(timeoutMs: 2_000, label: "third signal entered")
+        remote.close()
+        try await signalHoldCancelled.wait(timeoutMs: 2_000, label: "signalTask cancelled by remote.close")
     }
 }

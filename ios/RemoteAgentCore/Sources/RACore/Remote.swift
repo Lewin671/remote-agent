@@ -62,6 +62,16 @@ public final actor Remote {
             self.legId = legId
             self.socket = socket
         }
+
+        func stop() {
+            closed = true
+            queue?.finish()
+            signalQueue?.finish()
+            receiveTask?.cancel()
+            processTask?.cancel()
+            signalTask?.cancel()
+            socket.cancel()
+        }
     }
 
     public struct StreamCallbacks: Sendable {
@@ -405,13 +415,7 @@ public final actor Remote {
             activeLegId = nil
         }
         directExecutor.detachLeg(leg.socket)
-        leg.closed = true
-        leg.queue?.finish()
-        leg.signalQueue?.finish()
-        leg.receiveTask?.cancel()
-        leg.processTask?.cancel()
-        leg.signalTask?.cancel()
-        leg.socket.cancel()
+        leg.stop()
     }
 
     private func processStream(
@@ -516,11 +520,7 @@ public final actor Remote {
         guard !closed else { return }
         closed = true
         for leg in streamLegs.values {
-            leg.closed = true
-            leg.queue?.finish()
-            leg.receiveTask?.cancel()
-            leg.processTask?.cancel()
-            leg.socket.cancel()
+            leg.stop()
         }
         streamLegs.removeAll()
         activeLegId = nil
