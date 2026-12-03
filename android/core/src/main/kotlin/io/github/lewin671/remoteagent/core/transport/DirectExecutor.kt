@@ -66,7 +66,10 @@ internal class DirectExecutor(
         @Volatile var closedByCore: Boolean = false,
     ) {
         lateinit var channel: DirectChannel
-        val sendQueue = Channel<QueuedSend>(Channel.UNLIMITED)
+        val sendQueue = Channel<QueuedSend>(
+            capacity = SEND_QUEUE_CAPACITY,
+            onUndeliveredElement = { it.reservation.release() },
+        )
         @Volatile var sendWorker: Job? = null
         private val jobsLock = Any()
         private val inFlightJobs = LinkedHashSet<Job>()
@@ -75,6 +78,10 @@ internal class DirectExecutor(
         fun closeSendQueue() {
             sendQueue.close()
             sendWorker?.cancel()
+        }
+
+        companion object {
+            const val SEND_QUEUE_CAPACITY = 256
         }
 
         fun attachJob(job: Job): Boolean = synchronized(jobsLock) {
@@ -118,6 +125,7 @@ internal class DirectExecutor(
     private class ActiveSend(
         val pcId: Long,
         val sendId: Long,
+        val reservation: DirectChannel.WriteReservation,
     ) {
         val lock = Any()
         var handedOff: Boolean = false
@@ -129,6 +137,7 @@ internal class DirectExecutor(
     private class QueuedSend(
         val raw: ByteArray,
         val send: ActiveSend?,
+        val reservation: DirectChannel.WriteReservation,
     )
 
     private val sendScope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -458,18 +467,23 @@ internal class DirectExecutor(
             val send = item.send
             if (send == null) {
                 try {
-                    entry.channel.write(item.raw) {}
+                    entry.channel.writeReserved(item.raw, item.reservation) {}
                 } catch (e: CancellationException) {
+                    item.reservation.release()
                     throw e
                 } catch (_: Exception) {
+                    item.reservation.release()
                 }
                 continue
             }
             val alreadyDone = synchronized(send.lock) { send.canceled || send.settled }
-            if (alreadyDone) continue
+            if (alreadyDone) {
+                item.reservation.release()
+                continue
+            }
             val job = sendScope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    entry.channel.write(item.raw) {
+                    entry.channel.writeReserved(item.raw, item.reservation) {
                         synchronized(send.lock) {
                             if (send.canceled || send.settled) throw CancellationException("canceled")
                             send.handedOff = true
@@ -477,9 +491,11 @@ internal class DirectExecutor(
                     }
                     settleSend(send, ok = true, error = "")
                 } catch (e: CancellationException) {
+                    item.reservation.release()
                     settleSend(send, ok = false, error = "canceled")
                     throw e
                 } catch (_: Exception) {
+                    item.reservation.release()
                     val err = synchronized(send.lock) { if (send.canceled) "canceled" else "write_failed" }
                     settleSend(send, ok = false, error = err)
                 }
@@ -492,6 +508,7 @@ internal class DirectExecutor(
                 job.start()
                 job.join()
             } else {
+                item.reservation.release()
                 job.cancel()
             }
         }
@@ -504,17 +521,26 @@ internal class DirectExecutor(
             return
         }
         val raw = eff.payload.toByteArray()
-        if (eff.sendId == 0L) {
-            entry.sendQueue.trySend(QueuedSend(raw, null))
+        val reservation = entry.channel.reserveWrite(raw)
+        if (reservation == null) {
+            emitSendResult(eff.pcId, eff.sendId, ok = false, handedOff = false, error = "not_ready")
             return
         }
-        val send = ActiveSend(eff.pcId, eff.sendId)
+        if (eff.sendId == 0L) {
+            if (entry.sendQueue.trySend(QueuedSend(raw, null, reservation)).isFailure) {
+                reservation.release()
+            }
+            return
+        }
+        val send = ActiveSend(eff.pcId, eff.sendId, reservation)
         activeSends[eff.sendId] = send
         if (closed.get() || pcs[eff.pcId] !== entry) {
+            reservation.release()
             settleSend(send, ok = false, error = "not_ready")
             return
         }
-        if (entry.sendQueue.trySend(QueuedSend(raw, send)).isFailure) {
+        if (entry.sendQueue.trySend(QueuedSend(raw, send, reservation)).isFailure) {
+            reservation.release()
             settleSend(send, ok = false, error = "not_ready")
         }
     }
@@ -543,6 +569,7 @@ internal class DirectExecutor(
         }
         jobToCancel?.cancel()
         if (shouldEmit) {
+            if (!handedOff) send.reservation.release()
             activeSends.remove(send.sendId, send)
             emitSendResult(send.pcId, send.sendId, ok = false, handedOff = handedOff, error = error)
         }

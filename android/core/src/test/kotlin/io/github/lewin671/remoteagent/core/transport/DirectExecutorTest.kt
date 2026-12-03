@@ -807,4 +807,42 @@ class DirectExecutorTest {
             executor.close()
         }
     }
+
+    @Test
+    fun dcSendMessageReservesBudgetAtEnqueueTimeAndReleasesOnCancel(): Unit = runBlocking {
+        val events = CopyOnWriteArrayList<TransportEvent>()
+        var pc: StubPeerConnection? = null
+        val executor = DirectExecutor(
+            emit = { events.add(it.transport) },
+            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
+        )
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(81L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            // Keep bufferedAmount above 64 KiB so the first write stalls before transmitting.
+            dataCh.buffered = (64 shl 10) + 1024
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(81L).setMachineId("m-1").setUse(1).build())
+            events.clear()
+
+            // 768 KiB = 49 fragments: two sends fit (1.5 MiB / 98 frags <= 2 MiB / 128 frags),
+            // while a third exceeds both per-peer caps synchronously at enqueue time.
+            val chunk768KiB = ByteString.copyFrom(ByteArray(768 shl 10) { 0x41 })
+            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(81L).setSendId(1L).setPayload(chunk768KiB).build())
+            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(81L).setSendId(2L).setPayload(chunk768KiB).build())
+            assertFalse("send #2 should fit within 2 MiB / 128-fragment budget", events.any { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 2L })
+            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(81L).setSendId(3L).setPayload(chunk768KiB).build())
+
+            val rej = events.find { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 3L }?.directDcSendResult
+            assertTrue("expected synchronous budget rejection for 3rd 768 KiB send, got $events", rej != null && !rej.ok && !rej.handedOff && rej.error == "not_ready")
+
+            // Canceling queued send #2 immediately releases its budget so a new 768 KiB send #4 succeeds.
+            executor.dcCancelSend(DirectDcCancelSendEffect.newBuilder().setPcId(81L).setSendId(2L).build())
+            events.clear()
+            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(81L).setSendId(4L).setPayload(chunk768KiB).build())
+            assertFalse("send #4 should fit after send #2 canceled and freed budget", events.any { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 4L && !it.directDcSendResult.ok })
+        } finally {
+            executor.close()
+        }
+    }
 }

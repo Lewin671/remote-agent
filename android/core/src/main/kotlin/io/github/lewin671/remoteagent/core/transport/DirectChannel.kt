@@ -425,6 +425,7 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
     }
 
     suspend fun readStats(): DirectStatsReport {
+        if (!valid()) throw PathChanged()
         val report = pc.readStats()
         return if (report.dcState.isNotEmpty()) {
             report
@@ -434,22 +435,43 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
         }
     }
 
-    /** Callers pass an immutable sealed ciphertext buffer; write() slices directly without copying raw. */
-    suspend fun write(raw: ByteArray, handoff: () -> Unit) {
+    internal class WriteReservation(
+        val byteLength: Int,
+        val fragmentCount: Int,
+        private val onRelease: () -> Unit,
+    ) {
+        private val released = AtomicBoolean(false)
+        fun release() {
+            if (released.compareAndSet(false, true)) onRelease()
+        }
+    }
+
+    internal fun reserveWrite(raw: ByteArray): WriteReservation? {
         val count = (raw.size + PAYLOAD_BYTES - 1) / PAYLOAD_BYTES
-        if (raw.isEmpty() || raw.size > (1 shl 20)) throw PathChanged()
-        var reserved = false
+        if (!ready || raw.isEmpty() || raw.size > (1 shl 20)) return null
+        if (!options.budget.reserve(options.peer, connOwner, options.use, 0, raw.size, count)) {
+            return null
+        }
+        return WriteReservation(raw.size, count) {
+            options.budget.free(options.peer, 0, raw.size, count)
+        }
+    }
+
+    internal suspend fun writeReserved(raw: ByteArray, reservation: WriteReservation, handoff: () -> Unit) {
         try {
-            if (!ready || !options.budget.reserve(options.peer, connOwner, options.use, 0, raw.size, count)) {
-                throw PathChanged()
-            }
-            reserved = true
+            if (!ready) throw PathChanged()
             writeMutex.withLock {
                 writeNow(raw, handoff)
             }
         } finally {
-            if (reserved) options.budget.free(options.peer, 0, raw.size, count)
+            reservation.release()
         }
+    }
+
+    /** Callers pass an immutable sealed ciphertext buffer; write() slices directly without copying raw. */
+    suspend fun write(raw: ByteArray, handoff: () -> Unit) {
+        val reservation = reserveWrite(raw) ?: throw PathChanged()
+        writeReserved(raw, reservation, handoff)
     }
 
     private suspend fun writeNow(raw: ByteArray, handoff: () -> Unit) {
