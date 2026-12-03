@@ -1696,8 +1696,7 @@ export class DemoRemote extends Remote {
     }
     const eventSids = new Set<string>([...this.demoSessions.keys(), ...this.evs.keys()]);
     const sessionEvents = [...eventSids].map((sid) => {
-      const b = this.backfill.get(sid);
-      const list = b ? b.shown : (this.evs.get(sid) ?? []);
+      const list = this.evs.get(sid) ?? [];
       return this.demoSessionEventsProto(sid, list, true);
     });
     return create(SeedDemoWorldEventSchema, {
@@ -1987,46 +1986,8 @@ export class DemoRemote extends Remote {
         ),
       );
     }
-    const turns = Math.min(2_000, Math.max(0, Number(q.get("backfill")) || 0));
-    if (turns) {
-      const all: Event[] = [];
-      const add = (kind: EventKind) => all.push(create(EventSchema, { seq: BigInt(all.length + 1), sessionId: "s-run", kind }));
-      for (let i = 0; i < turns; i++) {
-        add({ case: "userMessage", value: { text: `第 ${i + 1} 轮的问题` } });
-        add({ case: "turnStarted", value: {} });
-        add({ case: "toolCall", value: { callId: `c${i}`, kind: ToolKind.COMMAND, title: `echo ${i + 1}`, status: "completed" } });
-        add({ case: "agentMessage", value: { text: `第 ${i + 1} 轮的回复。` } });
-        add({ case: "turnEnded", value: { outcome: TurnOutcome.COMPLETED, durationMs: 2000n } });
-      }
-      const keep = 10 * 5;
-      const tail = all.slice(-keep);
-      const delay = Math.min(5000, Math.max(0, Number(q.get("history-delay")) || 0));
-      const prefix = q.has("history-prefix");
-      const shown = delay ? [] : tail;
-      r.demoSessions.get("s-run")!.lastSeq = BigInt(all.length);
-      const start = () => {
-        if (delay) setTimeout(() => {
-          r.backfill.get("s-run")!.shown = prefix ? all.slice(0, keep) : tail;
-          r.backfill.get("s-run")!.ready = !prefix;
-          r.changed();
-        }, delay);
-        setTimeout(() => {
-          r.backfill.get("s-run")!.shown = all;
-          r.backfill.delete("s-run");
-          r.changed();
-        }, delay + 1500);
-      };
-      // Like Remote.events: a cold restore starts when the history is read,
-      // not while the route's scripts may still be downloading.
-      r.backfill.set("s-run", { shown, all, ready: !delay, start: delay ? start : undefined });
-      r.evs.set("s-run", all);
-      if (!delay) start();
-    }
     if (q.has("scheduled-final")) r.seedSchedules();
     if (q.has("shared-files")) r.seedSharedFiles();
-    if (q.has("notify")) r.seedNotify();
-    if (q.has("one-machine")) for (const id of [...r.demoMachines.keys()]) if (id !== "mac") r.demoMachines.delete(id);
-    if (q.has("dup")) r.seedDuplicateMachine();
     if (q.has("planb")) r.seedPlanBShowcase(q.get("planb") || "main");
     if (host) host.attachRemote(r);
     seedDirect(r, q, [...r.demoMachines.keys()]);
@@ -2037,22 +1998,6 @@ export class DemoRemote extends Remote {
 
   /** Machines marked archived/removed in Plan B showcase demos. */
   private archivedDemoMachines = new Set<string>();
-
-  /** Adds a second machine named "MacBook" for duplicate-name disambiguator verification (?demo&dup=1). */
-  private seedDuplicateMachine() {
-    const now = Date.now();
-    this.demoMachines.set("mbp-0000a91e", {
-      id: "mbp-0000a91e",
-      online: true,
-      lastSeenMs: BigInt(now),
-      metaRev: 1n,
-      meta: create(MachineMetaSchema, {
-        hostname: "MacBook",
-        home: "/Users/me",
-        protocolVersion: PEER_PROTOCOL_VERSION,
-      }),
-    });
-  }
 
   /** Showcase datasets for Plan B settings machine card verification (?demo&planb=main|one|edges|empty). */
   private seedPlanBShowcase(variant: string) {
@@ -2235,46 +2180,6 @@ export class DemoRemote extends Remote {
         protocolVersion: PEER_PROTOCOL_VERSION,
       }),
     });
-  }
-
-  /** Receipts of scheduled pushes (design-system §7 「通知回执」). */
-  private seedNotify() {
-    const id = "s-notify";
-    const now = Date.now();
-    const sched = (run: string) => ({ kind: OriginKind.SYSTEM, scheduledTaskId: "agy-health", scheduledRunId: run });
-    const reply1 = "最近 24 小时 agy 13 次运行全部拿到了结果，这期间没有出现任务中途的 malformed。";
-    const agentText = "2 次中途 malformed，重试都接上了。\n另有 1 次 Hydrogen task 跑了 2 小时 40 分，超过平时的两倍，建议看一眼。";
-    const rows: [string, Partial<{ origin: ReturnType<typeof sched> }>, EventKind][] = [
-      ["t1", { origin: sched("r1") }, { case: "userMessage", value: { text: "查一下最近 24 小时 agy 的运行情况，有异常才通知我。" } }],
-      ["t1", {}, { case: "turnStarted", value: {} }],
-      ["t1", {}, { case: "agentMessage", value: { text: reply1 } }],
-      ["t1", {}, { case: "tokenUsage", value: { inputTokens: 1_200_000n, outputTokens: 56_000n } }],
-      ["t1", {}, { case: "turnEnded", value: { durationMs: 89_000n, outcome: TurnOutcome.COMPLETED } }],
-      ["t1", { origin: { kind: OriginKind.SYSTEM } as ReturnType<typeof sched> }, { case: "scheduledNotification", value: { taskId: "agy-health", runId: "r1", text: reply1 } }],
-      ["t2", { origin: sched("r2") }, { case: "userMessage", value: { text: "查一下最近 24 小时 agy 的运行情况，有异常才通知我。" } }],
-      ["t2", {}, { case: "turnStarted", value: {} }],
-      ["t2", {}, { case: "agentMessage", value: { text: "13 次运行里有 2 次中途 malformed，重试都在同一会话接上了，缓存命中。另有 1 次超过 2 小时。" } }],
-      ["t2", {}, { case: "scheduledNotification", value: { taskId: "agy-health", runId: "r2", text: agentText } }],
-      ["t2", {}, { case: "scheduledNotification", value: { taskId: "agy-health", runId: "r2", text: "@lin 要求把重试次数改成可配置" } }],
-      ["t2", {}, { case: "tokenUsage", value: { inputTokens: 1_300_000n, outputTokens: 60_000n } }],
-      ["t2", {}, { case: "turnEnded", value: { durationMs: 75_000n, outcome: TurnOutcome.COMPLETED } }],
-    ];
-    const info = create(SessionSchema, {
-      id,
-      title: "agy-health",
-      cwd: "/Users/me/code/remote-agent",
-      agent: Agent.CODEX,
-      status: SessionStatus.IDLE,
-      mode: ApprovalMode.ASK,
-      createdAt: timestampFromMs(now - 60 * min),
-    });
-    this.demoSessions.set(id, { id, machineId: "mac", info, metaRev: 1n, lastSeq: BigInt(rows.length), updatedMs: BigInt(now), endedMs: 0n });
-    this.evs.set(
-      id,
-      rows.map(([turnId, extra, kind], i) =>
-        create(EventSchema, { seq: BigInt(i + 1), sessionId: id, turnId, time: timestampFromMs(now - (rows.length - i) * min), kind, ...extra }),
-      ),
-    );
   }
 
   private seedSharedFiles() {
@@ -2467,34 +2372,7 @@ export class DemoRemote extends Remote {
     this.evs.clear();
     this.evs.set(f.session, [create(EventSchema, {seq:1n,sessionId:f.session,kind:{case:"userMessage",value:{text:"检查 PR 的回复。"}}}),create(EventSchema, {seq:2n,sessionId:f.session,kind:{case:"agentMessage",value:{text:"有变化时会通知你。"}}})]);
     const tasks = f.tasks as DemoScheduleTask[];
-    const sample = this.opts.get("schedule-case");
-    const longPrompt = "每天早上 8 点前帮我整理项目相关的信息：\n" + Array.from({length: 14}, (_, i) => `${i + 1}. 检查项目中的更新与讨论，保留重要变化的来源；有需要处理的内容就通知我。`).join("\n");
-    const quiet = tasks.find(t => t.id === "quiet")!;
-    if (sample === "long" || sample === "chat") quiet.spec.message = longPrompt;
-    if (sample === "high") quiet.runs = Array.from({length: 38}, (_, i) => ({ ...quiet.runs![0], id: `quiet-${i}`, started_at: new Date(Date.now() - i * 60_000).toISOString(), final_summary: "没有新回复" }));
-    if (sample === "crowded") for (let i = 0; i < 15; i++) tasks.push({...structuredClone(quiet), id: `extra-${i}`, spec: {...quiet.spec, title: `检查项目 ${i + 1} 的更新与讨论`}});
-    if (sample === "offline") machine.online = false;
-    const stopped = tasks.find(t => t.id === "attention")!;
-    if (sample === "missing") {
-      stopped.spec.target = { type:"resume_session",session:"missing" };
-      stopped.status = "failed";
-      stopped.reason = "execution_session_missing";
-      stopped.runs = stopped.runs?.map(r => ({ ...r, status:"failed", reason:"execution_session_missing", session_id:undefined }));
-    }
-    if (sample === "failed-once") { stopped.status = "failed"; stopped.reason = "execution_failed"; stopped.spec.trigger = {type:"at",at:new Date().toISOString()}; }
-    if (sample === "failed") { stopped.status = "failed"; stopped.reason = "relay_session_limit"; }
-    if (sample === "interval-stop") stopped.reason = "agent_schedule_interval_below_minimum";
-    if (sample === "uncertain") { stopped.status = "uncertain"; stopped.reason = "restart_dispatching"; }
-    if (sample === "chat" || sample === "queue") {
-      const origin = { scheduledTaskId: "conversation", scheduledRunId: "demo-run" };
-      this.evs.set(f.session, [create(EventSchema, {seq:1n,sessionId:f.session,time:timestampFromMs(Date.now() - min),origin,kind:{case:"userMessage",value:{text:longPrompt}}}), create(EventSchema, {seq:2n,sessionId:f.session,kind:{case:"agentMessage",value:{text:"我会逐项检查，有变化时通知你。"}}}), ...(sample === "queue" ? [create(EventSchema, {seq:3n,sessionId:f.session,time:timestampFromMs(Date.now()),origin,kind:{case:"inputState",value:{requestId:"scheduled-queue",text:"再检查一下讨论中的新回复，有需要处理的变化就通知我。",status:InputStatus.QUEUED,mode:SendMode.QUEUE}}})] : [])]);
-    }
-    if (sample === "fold") this.evs.set(f.session, [0, 1].flatMap(i => [
-      create(EventSchema, {seq:BigInt(i*3+1),sessionId:f.session,time:timestampFromMs(Date.now() - (2-i)*60*min),origin:{scheduledTaskId:"conversation",scheduledRunId:`quiet-${i}`},kind:{case:"userMessage",value:{text:"检查新回复"}}}),
-      create(EventSchema, {seq:BigInt(i*3+2),sessionId:f.session,kind:{case:"agentMessage",value:{text:"没有新回复。"}}}),
-      create(EventSchema, {seq:BigInt(i*3+3),sessionId:f.session,kind:{case:"turnEnded",value:{durationMs:1000n,outcome:TurnOutcome.COMPLETED,scheduledTaskId:"conversation",scheduledRunId:`quiet-${i}`}}}),
-    ]));
-    this.demoSchedules.set("mac", sample === "empty" ? [] : tasks);
+    this.demoSchedules.set("mac", tasks);
     this.stored={revision:1n,prefs:create(ProjectPrefsSchema,{schema:1,settings:[{path:"/example/project",machineId:"mac",agent:Agent.CLAUDE,agents:[{agent:Agent.CLAUDE,model:"haiku",mode:ApprovalMode.AUTO}]}]})};
   }
 
@@ -2999,14 +2877,7 @@ export class DemoRemote extends Remote {
     this.syncDemoToCore();
   }
 
-  // ?backfill: the newest events show first, the older ones join above later.
-  private backfill = new Map<string, { shown: Event[]; all: Event[]; ready: boolean; start?: () => void }>();
   private demoEvents(sid: string): Event[] {
-    const b = this.backfill.get(sid);
-    if (b) {
-      const start = b.start; b.start = undefined; start?.();
-      return b.shown;
-    }
     let e = this.evs.get(sid);
     if (!e) this.evs.set(sid, (e = []));
     return e;
@@ -3671,8 +3542,7 @@ export class DemoRemote extends Remote {
         });
       }
       case "getMachineStatus":
-        // ms-slow=<ms>: the answer takes that long, to look at the page before its first one.
-        await this.pause(Number(this.opts.get("ms-slow")) || 120);
+        await this.pause(120);
         return create(CommandResultSchema, {
           kind: { case: "machineStatus", value: this.status.read(machineId, ["s-claude", "s-run", "s-agy"]) },
         });

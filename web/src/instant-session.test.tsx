@@ -4,9 +4,9 @@ import { Code, ConnectError } from "./test/remote-fixture";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { getCoreHost, sessionDraftScope } from "./core/host";
-import { DemoRemote } from "./dev/demo";
-import { SyntheticRemote, patchSyncState, demoSessions } from "./test/remote-fixture";
+import { CoreHost, getCoreHost, sessionDraftScope } from "./core/host";
+import { seedDemoApp } from "./dev/demo-seed";
+import { SyntheticRemote, patchSyncState } from "./test/remote-fixture";
 import Workspace from "./Workspace";
 import { SessionPage } from "./views/Session";
 import { setView } from "./view";
@@ -108,14 +108,16 @@ it("distinguishes lookup failure (with retry) from missing session", async () =>
 });
 
 it("shows a verified session in Workspace", async () => {
-  const remote = DemoRemote.create(new URLSearchParams(), async () => undefined);
-  remote.start();
-  const session = [...demoSessions(remote).values()].find((s) => s.info && !s.endedMs)!;
-  history.replaceState(null, "", "/#/s/" + session.id);
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-  await act(async () => root!.render(<Workspace remote={remote} />));
-  expect(host.querySelector(".session")).not.toBeNull();
-  expect(host.textContent).not.toContain(message("session.ios_missing"));
+  const remote = seedDemoApp(new CoreHost(undefined), new URLSearchParams());
+  try {
+    history.replaceState(null, "", "/#/s/s-demo");
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(<Workspace remote={remote} />));
+    expect(host.querySelector(".session")).not.toBeNull();
+    expect(host.textContent).not.toContain(message("session.ios_missing"));
+  } finally {
+    remote.dispose();
+  }
 });

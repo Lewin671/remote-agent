@@ -4,17 +4,18 @@
 // not need, and shortcuts written in input placeholders.
 
 import { act } from "react";
-import { demoSessions } from "../test/remote-fixture";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { DemoRemote } from "../dev/demo";
+import { CoreHost } from "../core/host";
+import { seedDemoApp } from "../dev/demo-seed";
+import type { Remote } from "../remote";
 import { TerminalView } from "./Terminal";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 let host: HTMLElement;
-const remotes: DemoRemote[] = [];
+const remotes: Remote[] = [];
 
 afterEach(() => {
   act(() => root?.unmount());
@@ -27,14 +28,19 @@ function pointer(fine: boolean) {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: fine)" ? fine : false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
 }
 
-function show(wide: boolean) {
-  const r = DemoRemote.create(new URLSearchParams(), async () => undefined);
+function makeSeededRemote(): Remote {
+  const r = seedDemoApp(new CoreHost(undefined), new URLSearchParams());
   remotes.push(r);
-  r.start();
+  return r;
+}
+
+function show(wide: boolean) {
+  const r = makeSeededRemote();
+  const session = { id: "s-demo", machineId: "mac" };
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  act(() => root!.render(<TerminalView remote={r} session={demoSessions(r).get("s-run")!} wide={wide} running />));
+  act(() => root!.render(<TerminalView remote={r} session={session} wide={wide} running />));
   return !!host.querySelector(".keys");
 }
 
@@ -63,16 +69,14 @@ it("writes the send shortcut in placeholders by platform, and none on touch", as
 
 it("leaves the shortcut out of the message box on touch", async () => {
   const { SessionPage } = await import("./Session");
-  const r = DemoRemote.create(new URLSearchParams(), async () => undefined);
-  remotes.push(r);
-  r.start();
+  const r = makeSeededRemote();
   const box = () => host.querySelector<HTMLTextAreaElement>("textarea[aria-label=消息]")!.placeholder;
   for (const [fine, want] of [[false, "消息"], [true, /^消息 · (⌘↵|Ctrl\+Enter) 发送$/]] as const) {
     pointer(fine);
     host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
-    act(() => root!.render(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} />));
+    act(() => root!.render(<SessionPage remote={r} sessionId="s-demo" onBack={() => undefined} wide={false} />));
     if (typeof want === "string") expect(box()).toBe(want);
     else expect(box()).toMatch(want);
     act(() => root!.unmount());

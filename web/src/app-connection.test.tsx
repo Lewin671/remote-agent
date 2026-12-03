@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
+import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { DemoRemote } from "./dev/demo";
-import { getCoreHost } from "./core/host";
-import { TimerKind } from "./gen/remoteagent/core/v1/app_pb";
+import { CoreHost, getCoreHost } from "./core/host";
+import { seedDemoApp } from "./dev/demo-seed";
+import { EventSchema as CoreEventSchema, StreamClosedEventSchema, TimerKind } from "./gen/remoteagent/core/v1/app_pb";
 import * as remoteModule from "./remote";
 import { Home } from "./views/Home";
 import { mockAppReadyBootstrap } from "./test/security-host-fixture";
@@ -13,18 +14,39 @@ import { mockAppReadyBootstrap } from "./test/security-host-fixture";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
-let activeRemote: DemoRemote | undefined;
+let activeRemote: remoteModule.Remote | undefined;
 afterEach(async () => {
   if (root) await act(async () => root!.unmount());
   root = undefined; host?.remove();
   activeRemote?.dispose(); activeRemote = undefined;
   vi.restoreAllMocks(); vi.useRealTimers();
 });
+function dropStream(remote: remoteModule.Remote) {
+  getCoreHost(remote).dispatch(
+    create(CoreEventSchema, {
+      domain: {
+        case: "transport",
+        value: {
+          event: {
+            case: "streamClosed",
+            value: create(StreamClosedEventSchema, {
+              legId: 0n,
+              policyViolation: false,
+              errorCode: "unavailable",
+              error: "连接超时",
+              unresolvedHost: false,
+            }),
+          },
+        },
+      },
+    }),
+  );
+}
 async function mount(initiallyHidden = false) {
   let hidden = initiallyHidden;
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
   mockAppReadyBootstrap();
-  const remote = DemoRemote.create(new URLSearchParams("role=member&empty=none"));
+  const remote = seedDemoApp(new CoreHost(undefined), new URLSearchParams("empty=none"));
   activeRemote = remote;
   vi.spyOn(remoteModule.Remote, "load").mockResolvedValue(remote);
   const start = vi.spyOn(remote, "start").mockImplementation(() => {});
@@ -108,7 +130,7 @@ it("uses the delayed waiting notice on the home page too", async () => {
   start.mockRestore();
   remote.start();
   await act(async () => {
-    remote.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+    dropStream(remote);
   });
   expect(host!.textContent).not.toMatch(/正在重连|重连中/);
   await act(async () => {
@@ -123,7 +145,7 @@ it("uses the same waiting delay in the narrow home header", async () => {
   start.mockRestore();
   remote.start();
   await act(async () => {
-    remote.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+    dropStream(remote);
     root!.render(<Home remote={remote} go={() => {}} />);
   });
   expect(host!.textContent).not.toContain("正在重连");
