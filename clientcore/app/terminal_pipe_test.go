@@ -1598,27 +1598,29 @@ func TestTerminalPipe_OpenTimeout20sAndTransportError(t *testing.T) {
 }
 
 func TestTerminalPipe_Outbound64KiBAndInbound1MiBCaps(t *testing.T) {
-	t.Run("outbound_over_64KiB_rejected_before_sealing", func(t *testing.T) {
+	t.Run("outbound_non_input_over_64KiB_rejected_before_sealing", func(t *testing.T) {
 		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
 		seed := bytes.Repeat([]byte{0x72}, 32)
 		seedSessionInCore(t, c, dom, s1, sec, trusted, "s-cap-out", seed, nil, nowMs+50)
 		streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-cap-out", "", nowMs+100)
 
-		// Serialized TerminalFrame with 65536 bytes of input exceeds 64 KiB by protobuf tag+len overhead.
-		tooBig := bytes.Repeat([]byte("A"), 64*1024)
+		// Non-chunkable History request exceeding 64 KiB serialized size is rejected before sealing.
+		tooBigCursor := string(bytes.Repeat([]byte("A"), 64*1024))
 		b := c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 200, MonoMs: 2000,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
 				TerminalInput: &corev1.TerminalInputAction{
 					StreamId: streamID,
-					Kind:     &corev1.TerminalInputAction_Input{Input: tooBig},
+					Kind: &corev1.TerminalInputAction_History{
+						History: &corev1.TerminalHistoryInput{RequestId: "r-big", Cursor: tooBigCursor},
+					},
 				},
 			}}},
 		})
 		var st *corev1.TerminalStateChangedEffect
 		for _, eff := range b.Effects {
 			if eff.GetSecurity().GetSecurityKeySign() != nil || eff.GetSecurity().GetSecurityCryptoBatch() != nil {
-				t.Fatalf("oversized >64 KiB frame must be rejected before sealing: %+v", eff)
+				t.Fatalf("oversized >64 KiB non-input frame must be rejected before sealing: %+v", eff)
 			}
 			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
 				st = s
@@ -1628,6 +1630,38 @@ func TestTerminalPipe_Outbound64KiBAndInbound1MiBCaps(t *testing.T) {
 			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG ||
 			st.GetReasonText().GetKey() != text.KeyErrorsTerminalInputBacklogReconnect {
 			t.Fatalf("expected INPUT_BACKLOG close for >64 KiB outbound frame, got %+v", st)
+		}
+	})
+
+	t.Run("outbound_paste_exceeding_64_chunk_queue_rejected_upfront", func(t *testing.T) {
+		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		seed := bytes.Repeat([]byte{0x76}, 32)
+		seedSessionInCore(t, c, dom, s1, sec, trusted, "s-cap-paste", seed, nil, nowMs+50)
+		streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-cap-paste", "", nowMs+100)
+
+		// 64 * TerminalMaxOutboundInputChunkBytes + 1 bytes requires 65 chunks > 64 queue cap -> rejected upfront.
+		tooHuge := make([]byte, clientsync.TerminalMaxOutboundQueueFrames*clientsync.TerminalMaxOutboundInputChunkBytes+1)
+		b := c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 200, MonoMs: 2000,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: tooHuge},
+				},
+			}}},
+		})
+		var st *corev1.TerminalStateChangedEffect
+		for _, eff := range b.Effects {
+			if eff.GetSecurity().GetSecurityKeySign() != nil || eff.GetSecurity().GetSecurityCryptoBatch() != nil {
+				t.Fatalf("paste exceeding 64-chunk queue must be rejected upfront before sealing: %+v", eff)
+			}
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				st = s
+			}
+		}
+		if st == nil || st.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED ||
+			st.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG {
+			t.Fatalf("expected INPUT_BACKLOG close for >64-chunk paste, got %+v", st)
 		}
 	})
 
@@ -1928,5 +1962,94 @@ func TestTerminalPipe_LegacyContractEmitsNoOpenTimer(t *testing.T) {
 		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
 			t.Fatalf("legacy contract must NOT emit CancelTimerEffect for TIMER_KIND_TERMINAL_OPEN, got %+v", ct)
 		}
+	}
+}
+
+func TestTerminalPipe_LargeInputChunkedInOrder(t *testing.T) {
+	c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 10, MonoMs: 1010,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: true},
+		}}},
+	})
+	seed := bytes.Repeat([]byte{0x7A}, 32)
+	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-chunk-in", seed, nil, nowMs+50)
+	streamID, initLegID := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-chunk-in", "", nowMs+100)
+
+	// Build a deterministic 200 KiB payload with distinct byte pattern at every offset.
+	const totalLen = 200 * 1024
+	payload := make([]byte, totalLen)
+	for i := range payload {
+		payload[i] = byte((i*31 + i/257) & 0xff)
+	}
+
+	b := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 200, MonoMs: 2000,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+			TerminalInput: &corev1.TerminalInputAction{
+				StreamId: streamID,
+				Kind:     &corev1.TerminalInputAction_Input{Input: payload},
+			},
+		}}},
+	})
+
+	var sentFrames []*corev1.TerminalRelaySendEffect
+	queue := append([]*corev1.Effect(nil), b.Effects...)
+	step := 0
+	for len(queue) > 0 {
+		eff := queue[0]
+		queue = queue[1:]
+		step++
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
+			t.Fatalf("200 KiB input must NOT close terminal, got %+v", st)
+		}
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
+			next := c.Dispatch(&corev1.Event{
+				NowMs: nowMs + 200 + int64(step), MonoMs: 2000 + int64(step),
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+					SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+						OpId:      ks.OpId,
+						Signature: ed25519.Sign(phone.ed, ks.Message),
+					},
+				}}},
+			})
+			queue = append(queue, next.Effects...)
+		} else if cb := eff.GetSecurity().GetSecurityCryptoBatch(); cb != nil {
+			next := c.Dispatch(&corev1.Event{
+				NowMs: nowMs + 200 + int64(step), MonoMs: 2000 + int64(step),
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityCryptoBatchDone{
+					SecurityCryptoBatchDone: runTestCryptoBatch(t, cb),
+				}}},
+			})
+			queue = append(queue, next.Effects...)
+		} else if rs := eff.GetTransport().GetTerminalRelaySend(); rs != nil {
+			sentFrames = append(sentFrames, rs)
+		}
+	}
+
+	if len(sentFrames) < 4 {
+		t.Fatalf("expected 200 KiB input to be split into >=4 frames, got %d", len(sentFrames))
+	}
+	var reassembled []byte
+	for i, rs := range sentFrames {
+		if rs.StreamId != streamID || !bytes.Equal(rs.LegId, initLegID) {
+			t.Fatalf("chunk %d targeted wrong stream/leg: %+v", i, rs)
+		}
+		hdr, plain := openDaemonEnvelopeWithSeed(t, rs.SealedEnvelope, sec, seed, phone.edP)
+		if len(plain) > clientsync.TerminalMaxOutboundFrameBytes {
+			t.Fatalf("chunk %d serialized TerminalFrame len=%d exceeds %d", i, len(plain), clientsync.TerminalMaxOutboundFrameBytes)
+		}
+		if hdr.Purpose != devicesec.TerminalInput || hdr.Seq != uint64(i+1) {
+			t.Fatalf("chunk %d header mismatch: purpose=%v seq=%d (want %d)", i, hdr.Purpose, hdr.Seq, i+1)
+		}
+		var tf v1.TerminalFrame
+		if err := proto.Unmarshal(plain, &tf); err != nil {
+			t.Fatalf("unmarshal chunk %d TerminalFrame: %v", i, err)
+		}
+		reassembled = append(reassembled, tf.GetInput()...)
+	}
+	if !bytes.Equal(reassembled, payload) {
+		t.Fatalf("reassembled input mismatch: got len=%d want len=%d", len(reassembled), len(payload))
 	}
 }

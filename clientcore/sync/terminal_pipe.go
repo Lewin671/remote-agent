@@ -31,9 +31,15 @@ const (
 	TerminalMaxInboundQueueFrames  = 512
 	TerminalMaxInboundQueueBytes   = 2 * 1024 * 1024
 	maxTerminalOpenBatchFrames     = 64
-	TerminalMaxOutboundFrameBytes  = 64 * 1024
-	TerminalMaxOutboundQueueFrames = 64
-	TerminalOpenTimeoutMs          = 20_000
+	TerminalMaxOutboundFrameBytes = 64 * 1024
+	// Reserve 16 bytes for TerminalFrame protobuf framing overhead (tag + length
+	// varint take at most 4 bytes for <=64 KiB payloads), keeping every chunked
+	// input frame <= TerminalMaxOutboundFrameBytes. With 64 outbound queue slots,
+	// an empty queue accepts a single paste up to 64 * 65,520 = 4,193,280 bytes
+	// (~4 MiB - 1 KiB) before tripping TERMINAL_STATE_REASON_INPUT_BACKLOG.
+	TerminalMaxOutboundInputChunkBytes = TerminalMaxOutboundFrameBytes - 16
+	TerminalMaxOutboundQueueFrames     = 64
+	TerminalOpenTimeoutMs              = 20_000
 )
 
 // TerminalReasonFromCode maps a terminal reason_code string to its structured
@@ -561,9 +567,37 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 	var isInput bool
 	switch k := act.Kind.(type) {
 	case *corev1.TerminalInputAction_Input:
-		frame.Kind = &v1.TerminalFrame_Input{Input: k.Input}
-		purpose = devicesec.TerminalInput
-		isInput = true
+		data := k.Input
+		chunks := 1
+		if len(data) > TerminalMaxOutboundInputChunkBytes {
+			chunks = (len(data) + TerminalMaxOutboundInputChunkBytes - 1) / TerminalMaxOutboundInputChunkBytes
+		}
+		if ts.sendPendingFrames+chunks > TerminalMaxOutboundQueueFrames {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, "input_backlog", nil)
+			return
+		}
+		if len(data) == 0 {
+			frameBytes := mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: nil}})
+			ts.sendPendingFrames++
+			ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
+				purpose:    devicesec.TerminalInput,
+				isInput:    true,
+				frameBytes: frameBytes,
+			})
+		} else {
+			for off := 0; off < len(data); off += TerminalMaxOutboundInputChunkBytes {
+				end := min(off+TerminalMaxOutboundInputChunkBytes, len(data))
+				frameBytes := mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: data[off:end]}})
+				ts.sendPendingFrames++
+				ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
+					purpose:    devicesec.TerminalInput,
+					isInput:    true,
+					frameBytes: frameBytes,
+				})
+			}
+		}
+		e.pumpTerminalSendQueue(ctx, ts)
+		return
 	case *corev1.TerminalInputAction_Resize:
 		if k.Resize == nil {
 			return
