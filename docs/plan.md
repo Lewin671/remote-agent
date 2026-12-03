@@ -146,10 +146,8 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成。**所有
 
 ### 电脑状态界面
 
-v61 整理时按当前代码核对，网页主视图 `MachineStatus.tsx` 曲线窗口已改为 `DEFAULT_WINDOW_MS = 116_000`（与 Android、iOS 及裁定一致，仅演示数据 `web/src/dev/machine-status-demo.ts` 保留 118 秒范围）。以下实现仍偏离负责人裁定，尚未改代码；共同规则继续以 [architecture §21](architecture.md#电脑状态的共同交互) 为准，需负责人决定修实现还是改规则：
+v61 整理时按当前代码核对，网页主视图 `MachineStatus.tsx` 曲线窗口已改为 `DEFAULT_WINDOW_MS = 116_000`（与 Android、iOS 及裁定一致，仅演示数据 `web/src/dev/machine-status-demo.ts` 保留 118 秒范围）；实时曲线统一回放规则与 5 秒物理滞后上限（[architecture §21](architecture.md#实时曲线与动效)）也已在 daemon、核心及网页、Android、iOS 三端壳对齐。以下实现仍偏离负责人裁定，尚未改代码；共同规则继续以 [architecture §21](architecture.md#电脑状态的共同交互) 为准，需负责人决定修实现还是改规则：
 
-- 实时曲线统一回放规则（[architecture §21](architecture.md#实时曲线与动效)）：daemon `served_ms`、核心相位锁定与 `playback_offset_ms` 抖动缓冲，以及网页、Android 壳均已实现；iOS（`ChartClock` 仍为无缓冲追赶且未做右端插值）待跟进接入同一规则。
-- 曲线右端允许落后的上限已按 [architecture §21](architecture.md#实时曲线与动效) 收敛为采样间隔加抖动余量（物理滞后上限 5 秒）；iOS 接入上述回放规则后一并消除旧的 `nextChartEnd` 差异。
 - 网页内存主图 `Hero` 把压力位置缺失也当成没有压力等级，隐藏压力文字；裁定要求有等级就保留文字。网页内存小卡、Android、iOS 已把等级和位置分开。
 - 辅助功能字号要求三只环纵排、两张小卡各占一行。iOS 已有对应布局；Android 的 `MachineRingsCard` 与小卡仍固定 Row，网页 `.ms-rings` 与 `.ms-grid` 也没有字号触发的纵排分支。
 

@@ -1048,7 +1048,7 @@ Antigravity 接入将协议从 12 提升为 13：`Agent` 枚举加 `AGENT_ANTIGR
 
 曲线只画真实 CPU/内存采样，以每点自带的时间定位，不能按序号补齐历史。CPU 纵轴固定 0–100%，内存纵轴固定 0–总内存。没有网格和纵轴刻度。显示窗口取 **116 秒**，右端按核心给出的抖动缓冲偏移匀速前进，落后于最新真实采样约一个采样间隔加抖动余量（物理滞后上限为采样间隔 + 3000 ms，即最多 5 秒）；横轴仍标两分钟前、一分钟前、现在。相邻采样时间差超过 **10 秒**就断线，也不跨缺口填色。首次只有一个点时从右端长出；短暂离开保留真实历史，不预填假数据。
 
-**壳的实时回放规则（网页、Android 已实现，iOS 后续按此跟进，状态见 [plan · 电脑状态界面](plan.md#电脑状态界面)）**：`clientcore` 在实时模式下每次收到包含新样本的响应，记录 `本机到达时刻(Cal.NowMs) − 最新样本 time_ms`（保留最近 20 条，页面不可见、切模式或故障恢复时重置），在 `MachineChartView` 输出 `playback_offset_ms`（由 `has_playback_offset` 标记有效），取值为近 20 次差值的 P90 + 一个采样间隔（2000 ms）+ 300 ms 余量（天然包含客户端与 daemon 的墙钟偏差，经 `served_ms` 区间交集校正时钟偏差后将物理滞后夹紧在 `[2000, 5000] ms`）。各端壳只维护右端时刻 `end`（单位同样本 `time_ms`），在实时移动态（`pollState == LIVE`、页面可见、未开减弱动态效果且未拖动回看）按本机墙钟 `now`（Unix ms）每帧推进：
+**壳的实时回放规则（网页、Android、iOS 均已实现）**：`clientcore` 在实时模式下每次收到包含新样本的响应，记录 `本机到达时刻(Cal.NowMs) − 最新样本 time_ms`（保留最近 20 条，页面不可见、切模式或故障恢复时重置），在 `MachineChartView` 输出 `playback_offset_ms`（由 `has_playback_offset` 标记有效），取值为近 20 次差值的 P90 + 一个采样间隔（2000 ms）+ 300 ms 余量（天然包含客户端与 daemon 的墙钟偏差，经 `served_ms` 区间交集校正时钟偏差后将物理滞后夹紧在 `[2000, 5000] ms`）。各端壳只维护右端时刻 `end`（单位同样本 `time_ms`），在实时移动态（`pollState == LIVE`、页面可见、未开减弱动态效果且未拖动回看）按本机墙钟 `now`（Unix ms）每帧推进：
 1. 目标右端 `target = now − playback_offset_ms`（`has_playback_offset` 为假时退回 `latest − 2000`）。
 2. 首次进入、数据序列重置（`latest < end`）或帧间隔大于 5000 ms 时，直接初始化 `end = clamp(target, first, latest)`——已有历史时右端直接落在 `now − offset`，只有一个点（`first == latest`）时落在右端并随下一点到达后平滑长出。
 3. 正常帧以 `dt = max(0, now − lastNow)` 和追踪误差 `err = target − (end + dt)` 计算有限速率 `rate = clamp(1 + err / 2000, 0.9, 1.1)`，更新 `end = clamp(end + dt * rate, first, latest)`：稳态严格 1 倍速前进，偏移变化时仅在 `0.9–1.1` 倍速间平滑收敛，不跳变、不倒退、不做 500 ms 猛冲，且右端永远不超过最新样本 `time_ms`（安全夹紧，不外推）。
