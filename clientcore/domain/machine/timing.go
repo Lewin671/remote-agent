@@ -229,6 +229,9 @@ func estimateClockSkew(samples []PlaybackSample, minDiff int64) int64 {
 		}
 		return lo + (hi-lo)/2
 	}
+	// Fallback for daemons that do not populate served_ms (purely additive field,
+	// so older daemons without served_ms coexist under the same PeerVersion):
+	// assume synced clocks unless minDiff falls clearly outside normal lag bounds.
 	if minDiff < 0 || minDiff > PlaybackMaxExtraMs {
 		return minDiff
 	}
