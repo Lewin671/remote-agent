@@ -305,7 +305,8 @@ extension Remote {
                 return
             }
             inboundChain.run { [weak self] in
-                await self?.emitCoreEvent(PBCoreEvent.with {
+                guard let self, !closed.withLock({ $0 }) else { return }
+                await self.emitCoreEvent(PBCoreEvent.with {
                     $0.transport.terminalInboundBytes = .with {
                         $0.streamID = sidStr
                         $0.rawEnvelope = raw
@@ -354,10 +355,9 @@ extension Remote {
                             $0.legID = legBytes
                             $0.closed = true
                             $0.policyViolation = end.closeCode == policyViolation
+                            $0.transportError = true
                             if let err = end.error {
                                 $0.error = coreErrorDetail(err)
-                            } else {
-                                $0.transportError = true
                             }
                         }
                     })
@@ -394,15 +394,21 @@ extension Remote {
                 }
                 guard wasCurrent, !closed.withLock({ $0 }) else { return }
                 let end = await nextSock.ended()
-                await self.emitCoreEvent(PBCoreEvent.with {
-                    $0.transport.terminalSocket = .with {
-                        $0.streamID = sidStr
-                        $0.legID = legBytes
-                        $0.closed = true
-                        $0.policyViolation = end.closeCode == policyViolation
-                        if let err = end.error { $0.error = coreErrorDetail(err) }
-                    }
-                })
+                inboundChain.run { [weak self] in
+                    guard let self, !closed.withLock({ $0 }) else { return }
+                    await self.emitCoreEvent(PBCoreEvent.with {
+                        $0.transport.terminalSocket = .with {
+                            $0.streamID = sidStr
+                            $0.legID = legBytes
+                            $0.closed = true
+                            $0.policyViolation = end.closeCode == policyViolation
+                            if let err = end.error {
+                                $0.error = coreErrorDetail(err)
+                                $0.transportError = true
+                            }
+                        }
+                    })
+                }
             }
         }
 

@@ -194,6 +194,8 @@ import os
         private let inboundStream: AsyncThrowingStream<Data, Error>
         private let inboundCont: AsyncThrowingStream<Data, Error>.Continuation
         private let endedLatch = TestLatch()
+        let endedObserved = TestLatch()
+        private let endValue = OSAllocatedUnfairLock<PathEnd>(initialState: PathEnd())
         private let openResult: Bool
 
         init(route: String, hello: Data, openResult: Bool = true) {
@@ -209,7 +211,8 @@ import os
             inboundCont.yield(raw)
         }
 
-        func finishInbound() {
+        func finishInbound(end: PathEnd = PathEnd()) {
+            endValue.withLock { $0 = end }
             inboundCont.finish()
             Task { await endedLatch.open() }
         }
@@ -226,7 +229,8 @@ import os
 
         func ended() async -> PathEnd {
             try? await endedLatch.wait(timeoutMs: 5_000, label: "fake stream ended")
-            return PathEnd()
+            await endedObserved.open()
+            return endValue.withLock { $0 }
         }
 
         func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void) {
@@ -880,6 +884,179 @@ import os
             } catch {
                 #expect(errorText(error) == L10n.errorsCannotConnectToTerminal())
             }
+        }
+    }
+
+    private struct EmptyDiagnosticError: CoreDiagnosticError {
+        var coreDiagnosticDetail: String { "" }
+    }
+
+    /// G5-2: socket EOF/close must serialize on `inboundChain` so it never overtakes trailing
+    /// inbound frames (such as `TerminalFrame_Closed` or `input_fail_stop`).
+    @Test func terminalSocketClosedSerializesBehindTrailingInboundFrames() async throws {
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        defer { remote.close() }
+
+        let streamID = "term-order"
+        let leg = Data([0x0A, 0x0B])
+        let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+        let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let closedArrived = TestLatch()
+        let sockBox = OSAllocatedUnfairLock<FakeFrameStream?>(initialState: nil)
+
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .transport(let tr):
+                    switch tr.event {
+                    case .terminalOpen(let req)?:
+                        openedOp.withLock { $0 = req.opID }
+                        remote?.handleTerminalOpenSocket(.with {
+                            $0.opID = req.opID
+                            $0.streamID = streamID
+                            $0.legID = leg
+                            $0.helloBytes = Data([0x01])
+                            $0.isInitial = true
+                        })
+                    case .terminalSocket(let s)?:
+                        if s.opened {
+                            remote?.handleTerminalStateChanged(.with {
+                                $0.opID = openedOp.withLock { $0 }
+                                $0.streamID = streamID
+                                $0.openSettled = true
+                                $0.openOk = true
+                            })
+                        } else if s.closed {
+                            trace.withLock { $0.append("socket:closed") }
+                            await closedArrived.open()
+                        }
+                    case .terminalInboundBytes(let b)?:
+                        let tag = String(decoding: b.rawEnvelope, as: UTF8.self)
+                        if tag == "tail-1" {
+                            trace.withLock { $0.append("in:tail-1:start") }
+                            if let sock = sockBox.withLock({ $0 }) {
+                                try? await sock.endedObserved.wait(timeoutMs: 5_000, label: "ended observed")
+                            }
+                            for _ in 0..<8 {
+                                await Task.yield()
+                                await remote?.refreshDevices()
+                            }
+                            trace.withLock { $0.append("in:tail-1:end") }
+                        } else {
+                            trace.withLock { $0.append("in:\(tag)") }
+                        }
+                    default:
+                        break
+                    }
+                default:
+                    break
+                }
+            }
+        ))
+
+        let conn = try await remote.openTerminal("s-order", listener: RecordingListener())
+        defer { conn.close() }
+        let sock = try #require(fakePath.streams.first)
+        sockBox.withLock { $0 = sock }
+
+        sock.pushInbound(Data("tail-1".utf8))
+        sock.pushInbound(Data("tail-2".utf8))
+        sock.finishInbound()
+
+        try await closedArrived.wait(timeoutMs: 5_000, label: "terminal socket closed")
+        #expect(trace.withLock { $0 } == ["in:tail-1:start", "in:tail-1:end", "in:tail-2", "socket:closed"])
+    }
+
+    /// G5-9: an error closing an established socket must set `transportError = true` even if
+    /// `coreErrorDetail` returns an empty string, while a clean EOF leaves `transportError == false`.
+    @Test func terminalSocketErrorAfterOpenSetsTransportErrorEvenWithEmptyDetail() async throws {
+        for (end, expectTransportErr) in [
+            (PathEnd(error: EmptyDiagnosticError()), true),
+            (PathEnd(error: nil), false),
+        ] {
+            let fakePath = FakePath()
+            let remote = try Remote(
+                account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+                http: HTTP(),
+                cache: MemoryCache(),
+                securityStore: MemorySecurityStoreV4(),
+                relayPath: fakePath
+            )
+            defer { remote.close() }
+
+            let streamID = "term-err-flag"
+            let leg = Data([0x11])
+            let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+            let closedEvent = Mailbox<PBTerminalSocketEvent>()
+
+            await remote.installCoreHooks(Remote.CoreHooks(
+                onRefresh: {},
+                onRefreshDevices: {},
+                onCoreEvent: { [weak remote] ev in
+                    switch ev.domain {
+                    case .security(let sec):
+                        if case .securityAction(let req)? = sec.event {
+                            remote?.securityClient.handleWorkflowResult(.with {
+                                $0.actionID = req.actionID
+                                $0.ok = true
+                            })
+                        }
+                    case .transport(let tr):
+                        switch tr.event {
+                        case .terminalOpen(let req)?:
+                            openedOp.withLock { $0 = req.opID }
+                            remote?.handleTerminalOpenSocket(.with {
+                                $0.opID = req.opID
+                                $0.streamID = streamID
+                                $0.legID = leg
+                                $0.helloBytes = Data([0x01])
+                                $0.isInitial = true
+                            })
+                        case .terminalSocket(let s)?:
+                            if s.opened {
+                                remote?.handleTerminalStateChanged(.with {
+                                    $0.opID = openedOp.withLock { $0 }
+                                    $0.streamID = streamID
+                                    $0.openSettled = true
+                                    $0.openOk = true
+                                })
+                            } else if s.closed {
+                                closedEvent.put(s)
+                            }
+                        default:
+                            break
+                        }
+                    default:
+                        break
+                    }
+                }
+            ))
+
+            let conn = try await remote.openTerminal("s-err-flag", listener: RecordingListener())
+            defer { conn.close() }
+            let sock = try #require(fakePath.streams.first)
+            sock.finishInbound(end: end)
+
+            let got = try await closedEvent.take()
+            #expect(got.closed)
+            #expect(got.error.isEmpty)
+            #expect(got.transportError == expectTransportErr)
         }
     }
 }
