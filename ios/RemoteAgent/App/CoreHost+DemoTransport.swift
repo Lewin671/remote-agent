@@ -103,8 +103,7 @@ extension CoreHost {
             $0.transport.relayRpcResult = .with {
                 $0.opID = opID
                 if failed {
-                    $0.connectCode = 4 // deadline_exceeded -> connection.no_response
-                    $0.networkError = true
+                    $0.transportErrorKind = .timeout
                 } else {
                     $0.httpStatus = 200
                 }

@@ -37,11 +37,22 @@ private final class StalledRPCProtocol: URLProtocol, @unchecked Sendable {
     }
 }
 
-private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
+private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
+    private static let errors = OSAllocatedUnfairLock<[String: URLError.Code]>(initialState: [:])
+
+    static func register(host: String, code: URLError.Code) {
+        errors.withLock { $0[host] = code }
+    }
+
+    static func unregister(host: String) {
+        errors.withLock { _ = $0.removeValue(forKey: host) }
+    }
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
-        client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+        let code = request.url?.host.flatMap { host in Self.errors.withLock { $0[host] } } ?? .timedOut
+        client?.urlProtocol(self, didFailWithError: URLError(code))
     }
     override func stopLoading() {}
 }
@@ -179,27 +190,104 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         stalledExec.close()
         try await stopped.wait(timeoutMs: 5_000, label: "stalled security rpc cancel")
 
-        // 3. Timed-out HTTP unary call maps cleanly to deadlineExceeded with networkError = true.
-        let timeoutCfg = HTTP.defaultConfiguration()
-        timeoutCfg.protocolClasses = [TimeoutRPCProtocol.self]
+        // 3. Structured transportErrorKind mapping (timeout, dnsUnresolved, network, invalidInput) without shell connectCode.
+        let errCfg = HTTP.defaultConfiguration()
+        errCfg.protocolClasses = [ScriptedErrorRPCProtocol.self]
+        let timeoutHost = "timeout-\(UUID().uuidString.lowercased()).example.com"
+        let dnsHost = "dns-\(UUID().uuidString.lowercased()).example.com"
+        let netHost = "net-\(UUID().uuidString.lowercased()).example.com"
+        ScriptedErrorRPCProtocol.register(host: timeoutHost, code: .timedOut)
+        ScriptedErrorRPCProtocol.register(host: dnsHost, code: .cannotFindHost)
+        ScriptedErrorRPCProtocol.register(host: netHost, code: .cannotConnectToHost)
+        defer {
+            ScriptedErrorRPCProtocol.unregister(host: timeoutHost)
+            ScriptedErrorRPCProtocol.unregister(host: dnsHost)
+            ScriptedErrorRPCProtocol.unregister(host: netHost)
+        }
         let mailbox = Mailbox<PBCoreEvent>()
         let exec = SecurityExecutor(
             store: MemorySecurityStoreV4(),
-            http: HTTP(configuration: timeoutCfg),
+            http: HTTP(configuration: errCfg),
             allowPlainHttp: true,
             emit: { mailbox.put($0) }
         )
         defer { exec.close() }
+
         exec.relayRpc(.with {
             $0.opID = 78
             $0.method = .getSecurityStates
             $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
-            $0.server = "https://example.com"
+            $0.server = "https://\(timeoutHost)"
+            $0.timeoutMs = 5_000
         })
-        let rpcRes = try await mailbox.take().transport.relayRpcResult
-        #expect(rpcRes.opID == 78)
-        #expect(rpcRes.connectCode == 4)
-        #expect(rpcRes.networkError)
+        let timeoutRes = try await mailbox.take().transport.relayRpcResult
+        #expect(timeoutRes.opID == 78)
+        #expect(timeoutRes.transportErrorKind == .timeout)
+        #expect(timeoutRes.connectCode == 0 && !timeoutRes.networkError)
+
+        exec.relayRpc(.with {
+            $0.opID = 79
+            $0.method = .getSecurityStates
+            $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
+            $0.server = "https://\(dnsHost)"
+            $0.timeoutMs = 5_000
+        })
+        let dnsRes = try await mailbox.take().transport.relayRpcResult
+        #expect(dnsRes.opID == 79)
+        #expect(dnsRes.transportErrorKind == .dnsUnresolved)
+        #expect(dnsRes.connectCode == 0 && !dnsRes.networkError && !dnsRes.unresolvedHost)
+
+        exec.relayRpc(.with {
+            $0.opID = 80
+            $0.method = .getSecurityStates
+            $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
+            $0.server = "https://\(netHost)"
+            $0.timeoutMs = 5_000
+        })
+        let netRes = try await mailbox.take().transport.relayRpcResult
+        #expect(netRes.opID == 80)
+        #expect(netRes.transportErrorKind == .network)
+        #expect(netRes.connectCode == 0 && !netRes.networkError)
+
+        exec.relayRpc(.with {
+            $0.opID = 81
+            $0.method = .getSecurityStates
+            $0.path = ""
+            $0.server = "https://\(netHost)"
+        })
+        let invalidRes = try await mailbox.take().transport.relayRpcResult
+        #expect(invalidRes.opID == 81)
+        #expect(invalidRes.transportErrorKind == .invalidInput)
+        #expect(invalidRes.connectCode == 0)
+
+        // Core-provided timeoutMs enforces deadline on a stalled socket.
+        let stallTimeoutStarted = TestLatch()
+        let stallTimeoutStopped = TestLatch()
+        let stallTimeoutHost = "stall-to-\(UUID().uuidString.lowercased()).example.com"
+        StalledRPCProtocol.register(host: stallTimeoutHost, started: stallTimeoutStarted, stopped: stallTimeoutStopped)
+        defer { StalledRPCProtocol.unregister(host: stallTimeoutHost) }
+        let stallTimeoutCfg = HTTP.defaultConfiguration()
+        stallTimeoutCfg.protocolClasses = [StalledRPCProtocol.self]
+        let stallTimeoutMailbox = Mailbox<PBCoreEvent>()
+        let stallTimeoutExec = SecurityExecutor(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(configuration: stallTimeoutCfg),
+            allowPlainHttp: true,
+            emit: { stallTimeoutMailbox.put($0) }
+        )
+        defer { stallTimeoutExec.close() }
+        stallTimeoutExec.relayRpc(.with {
+            $0.opID = 82
+            $0.method = .getSecurityStates
+            $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
+            $0.server = "https://\(stallTimeoutHost)"
+            $0.timeoutMs = 20
+        })
+        let timedOutRes = try await stallTimeoutMailbox.take().transport.relayRpcResult
+        #expect(timedOutRes.opID == 82)
+        #expect(timedOutRes.transportErrorKind == .timeout)
+        #expect(timedOutRes.connectCode == 0 && !timedOutRes.networkError)
+        try await stallTimeoutStopped.wait(timeoutMs: 5_000, label: "timed out relay rpc cancelled")
     }
 
     @Test func relayRpcRoundTripHeadersErrorDetailsCancelAndBootstrapToken() async throws {
@@ -269,7 +357,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         })
         let postRes = try await mailbox.take().transport.relayRpcResult
         #expect(postRes.opID == 11)
-        #expect(postRes.connectCode == 0)
+        #expect(postRes.transportErrorKind == .none && postRes.connectCode == 0)
         #expect(postRes.responseBytes == respBody)
         #expect(postRes.relayEpoch == "55")
         let lastHead = captured.withLock { $0 }
@@ -285,7 +373,7 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         })
         let healthRes = try await mailbox.take().transport.relayRpcResult
         #expect(healthRes.opID == 12)
-        #expect(healthRes.connectCode == 0)
+        #expect(healthRes.transportErrorKind == .none && healthRes.connectCode == 0)
         #expect(healthRes.relayEpoch == "99")
 
         // Raw HTTP 503 + Content-Type + error JSON body + relayEpoch passthrough to Core.

@@ -209,28 +209,34 @@ public final class SecurityExecutor: @unchecked Sendable {
         var out = PBRelayRpcResultEvent()
         out.opID = opID
         guard !path.isEmpty else {
-            out.connectCode = 3 // invalid_argument
+            out.transportErrorKind = .invalidInput
             out.diagnosticMessage = "missing relay rpc path"
             return out
         }
         guard let http else {
-            out.connectCode = 14 // unavailable
+            out.transportErrorKind = .network
             out.diagnosticMessage = "http unavailable"
-            out.networkError = true
             return out
         }
         guard !server.isEmpty else {
-            out.connectCode = 3 // invalid_argument
+            out.transportErrorKind = .invalidInput
             out.diagnosticMessage = "missing relay server"
             return out
         }
+        let base: String
         do {
-            let base = try checkedServerURL(server, allowPlainHttp: allowPlainHttp)
-            guard let url = URL(string: base + path) else {
-                out.connectCode = 3 // invalid_argument
-                out.diagnosticMessage = "invalid server url"
-                return out
-            }
+            base = try checkedServerURL(server, allowPlainHttp: allowPlainHttp)
+        } catch {
+            out.transportErrorKind = .invalidInput
+            out.diagnosticMessage = errorText(error)
+            return out
+        }
+        guard let url = URL(string: base + path) else {
+            out.transportErrorKind = .invalidInput
+            out.diagnosticMessage = "invalid server url"
+            return out
+        }
+        do {
             var req = URLRequest(url: url)
             if path == "/healthz" {
                 req.httpMethod = "GET"
@@ -247,10 +253,14 @@ public final class SecurityExecutor: @unchecked Sendable {
                     req.setValue(attemptHeader, forHTTPHeaderField: "Remote-Agent-Attempt")
                 }
             }
-            let effectiveTimeout: Int64 = timeoutMs > 0 ? timeoutMs : 15_000
             let finalReq = req
-            let (data, response) = try await withTimeout(effectiveTimeout, sleep: realSleep) {
-                try await http.data(for: finalReq)
+            let (data, response): (Data, HTTPURLResponse)
+            if timeoutMs > 0 {
+                (data, response) = try await withTimeout(timeoutMs, sleep: realSleep) {
+                    try await http.data(for: finalReq)
+                }
+            } else {
+                (data, response) = try await http.data(for: finalReq)
             }
             if let epoch = response.value(forHTTPHeaderField: "Remote-Agent-Relay-Epoch"), !epoch.isEmpty {
                 out.relayEpoch = epoch
@@ -268,23 +278,19 @@ public final class SecurityExecutor: @unchecked Sendable {
         } catch is CancellationError {
             return nil
         } catch is TimedOut {
-            out.connectCode = 4 // deadline_exceeded
-            out.diagnosticMessage = "connection timed out"
-            out.networkError = true
+            out.transportErrorKind = .timeout
             return out
-        } catch let e as URLError where e.code == .cancelled && Task.isCancelled {
-            return nil
+        } catch let e as URLError where e.code == .cancelled {
+            if Task.isCancelled { return nil }
+            out.transportErrorKind = .canceled
+            return out
         } catch let e as URLError where e.code == .timedOut {
-            out.connectCode = 4 // deadline_exceeded
-            out.diagnosticMessage = "connection timed out"
-            out.networkError = true
+            out.transportErrorKind = .timeout
             return out
         } catch {
             if Task.isCancelled { return nil }
-            out.connectCode = 14 // unavailable
+            out.transportErrorKind = unresolvedHost(error) ? .dnsUnresolved : .network
             out.diagnosticMessage = errorText(error)
-            out.networkError = true
-            out.unresolvedHost = unresolvedHost(error)
             return out
         }
     }
