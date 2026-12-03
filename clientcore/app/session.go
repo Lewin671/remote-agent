@@ -1065,7 +1065,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 			}
 			c.maybeHydrateUsageCache(sess.MachineID, &effects)
 			c.m.maybeFetchMachineConfig(ctx, sess.MachineID, agent)
-			c.maybeFetchUsage(ctx, sess.MachineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, nil)
+			c.maybeFetchUsage(ctx, sess.MachineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
 		}
 		store.pendingDirty = true
 		return effects
@@ -1090,7 +1090,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 					agent = sess.Info.Agent
 				}
 				c.m.maybeFetchMachineConfig(ctx, sess.MachineID, agent)
-				c.maybeFetchUsage(ctx, sess.MachineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, nil)
+				c.maybeFetchUsage(ctx, sess.MachineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
 			}
 		}
 		store.pendingDirty = true

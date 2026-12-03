@@ -331,12 +331,8 @@ func TestUsageScreenFetchCacheWriteAndSessionEntry(t *testing.T) {
 		NowMs: 1_791_633_600_050,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
 			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
-				MachineId:       "m-1",
-				Preset:          v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
-				Timezone:        "Asia/Shanghai",
-				TzOffsetMinutes: 480,
-				BucketBoundsMs:  []int64{1_791_000_000_000, 1_791_086_400_000},
-				PrevStartMs:     1_790_400_000_000,
+				MachineId: "m-1",
+				Preset:    v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 			},
 		}}},
 	})
@@ -540,12 +536,8 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 		NowMs: 1_791_633_600_050,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
 			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
-				MachineId:       "m-1",
-				Preset:          v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
-				Timezone:        "Asia/Shanghai",
-				TzOffsetMinutes: 480,
-				BucketBoundsMs:  []int64{1_791_000_000_000, 1_791_086_400_000},
-				PrevStartMs:     1_790_400_000_000,
+				MachineId: "m-1",
+				Preset:    v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
 			},
 		}}},
 	})

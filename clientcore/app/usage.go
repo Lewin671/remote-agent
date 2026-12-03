@@ -353,7 +353,6 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		}
 		cal := c.m.sync.Calendar()
 		win := resolveUsageWindow(cal, preset, src.CustomStartMs, src.CustomEndMs)
-		useLegacyShellBounds := len(cal.DayStartsMs) == 0 && len(src.BucketBoundsMs) > 0
 
 		u := &corev1.UsageScreenOpenEvent{
 			MachineId:  src.MachineId,
@@ -362,22 +361,9 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 			FocusAgent: src.FocusAgent,
 			FocusModel: src.FocusModel,
 		}
-		if useLegacyShellBounds {
-			u.CustomStartMs = src.CustomStartMs
-			u.CustomEndMs = src.CustomEndMs
-			u.Timezone = src.Timezone
-			u.TzOffsetMinutes = src.TzOffsetMinutes
-			u.BucketBoundsMs = slices.Clone(src.BucketBoundsMs)
-			u.PrevStartMs = src.PrevStartMs
-		} else {
-			if win.preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
-				u.CustomStartMs = win.customStartMs
-				u.CustomEndMs = win.customEndMs
-			}
-			u.Timezone = win.timezone
-			u.TzOffsetMinutes = win.tzOffsetMinutes
-			u.BucketBoundsMs = win.bucketBoundsMs
-			u.PrevStartMs = win.prevStartMs
+		if win.preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+			u.CustomStartMs = win.customStartMs
+			u.CustomEndMs = win.customEndMs
 		}
 		if c.m.lastUsageParams == nil {
 			c.m.lastUsageParams = make(map[string]*corev1.UsageScreenOpenEvent)
@@ -405,7 +391,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		c.m.usageActive = true
 		var effects []*corev1.Effect
 		c.maybeHydrateUsageCache(u.MachineId, &effects)
-		c.fetchUsage(ctx, u.MachineId, u.Preset, u.CustomStartMs, u.CustomEndMs, u)
+		c.fetchUsage(ctx, u.MachineId, u.Preset, u.CustomStartMs, u.CustomEndMs)
 		c.m.usageDirty = true
 		return effects
 
@@ -417,23 +403,17 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		c.m.usageActive = true
 		params := c.m.lastUsageParams[id]
 		if params != nil {
-			if cal := c.m.sync.Calendar(); len(cal.DayStartsMs) > 0 {
+			if cal := c.m.sync.Calendar(); len(cal.DayStartsMs) > 0 && params.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
 				win := resolveUsageWindow(cal, params.Preset, params.CustomStartMs, params.CustomEndMs)
 				refreshed := proto.CloneOf(params)
-				if win.preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
-					refreshed.CustomStartMs = win.customStartMs
-					refreshed.CustomEndMs = win.customEndMs
-				}
-				refreshed.Timezone = win.timezone
-				refreshed.TzOffsetMinutes = win.tzOffsetMinutes
-				refreshed.BucketBoundsMs = win.bucketBoundsMs
-				refreshed.PrevStartMs = win.prevStartMs
+				refreshed.CustomStartMs = win.customStartMs
+				refreshed.CustomEndMs = win.customEndMs
 				params = refreshed
 				c.m.lastUsageParams[id] = params
 			}
-			c.fetchUsage(ctx, id, params.Preset, params.CustomStartMs, params.CustomEndMs, params)
+			c.fetchUsage(ctx, id, params.Preset, params.CustomStartMs, params.CustomEndMs)
 		} else {
-			c.fetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0, nil)
+			c.fetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0)
 		}
 		c.m.usageDirty = true
 
@@ -579,7 +559,7 @@ func (c *Core) forgetUsageMachine(machineID string) {
 	}
 }
 
-func (c *Core) maybeFetchUsage(ctx *sync.StepContext, machineID string, preset v1.UsageRangePreset, openEv *corev1.UsageScreenOpenEvent) {
+func (c *Core) maybeFetchUsage(ctx *sync.StepContext, machineID string, preset v1.UsageRangePreset) {
 	if machineID == "" || preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
 		return
 	}
@@ -599,10 +579,10 @@ func (c *Core) maybeFetchUsage(ctx *sync.StepContext, machineID string, preset v
 	if last := c.m.lastUsageFetchedMs[key]; last > 0 && nowMs > 0 && nowMs-last < usageStaleMs {
 		return
 	}
-	c.fetchUsage(ctx, machineID, preset, 0, 0, openEv)
+	c.fetchUsage(ctx, machineID, preset, 0, 0)
 }
 
-func (c *Core) fetchUsage(ctx *sync.StepContext, machineID string, preset v1.UsageRangePreset, cStart, cEnd int64, openEv *corev1.UsageScreenOpenEvent) {
+func (c *Core) fetchUsage(ctx *sync.StepContext, machineID string, preset v1.UsageRangePreset, cStart, cEnd int64) {
 	if machineID == "" {
 		return
 	}
@@ -621,14 +601,7 @@ func (c *Core) fetchUsage(ctx *sync.StepContext, machineID string, preset v1.Usa
 		CustomStartMs: key.CustomStartMs,
 		CustomEndMs:   key.CustomEndMs,
 	}
-	if openEv != nil {
-		req.Timezone = openEv.Timezone
-		req.TzOffsetMinutes = openEv.TzOffsetMinutes
-		if len(openEv.BucketBoundsMs) > 0 {
-			req.BucketBoundsMs = slices.Clone(openEv.BucketBoundsMs)
-		}
-		req.PrevStartMs = openEv.PrevStartMs
-	} else if cal := c.m.sync.Calendar(); hasUsageCalendar(cal) {
+	if cal := c.m.sync.Calendar(); hasUsageCalendar(cal) {
 		win := resolveUsageWindow(cal, preset, key.CustomStartMs, key.CustomEndMs)
 		req.Timezone = win.timezone
 		req.TzOffsetMinutes = win.tzOffsetMinutes
@@ -702,7 +675,7 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 
 		if meta.usageKey.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS && len(usage.ActiveSeries(resp)) == 0 {
 			prevStep, ctx := c.m.sync.BeginStep()
-			c.maybeFetchUsage(ctx, meta.machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS, nil)
+			c.maybeFetchUsage(ctx, meta.machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS)
 			res := c.m.sync.EndStep(prevStep, ctx)
 			out = append(out, res.Effects...)
 		}

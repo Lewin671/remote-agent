@@ -205,16 +205,12 @@ message UsageViewModel {
 // ---- Events & Effects (Usage & Speed) ----
 
 message UsageScreenOpenEvent {
+  reserved 5, 6, 7, 8;
+  reserved "timezone", "tz_offset_minutes", "bucket_bounds_ms", "prev_start_ms";
   string machine_id = 1;
   remoteagent.v1.UsageRangePreset preset = 2;
   int64 custom_start_ms = 3;
   int64 custom_end_ms = 4;
-  // Transition compatibility (fields 5-8): Android/iOS migration pending; remove
-  // once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
-  string timezone = 5;
-  int32 tz_offset_minutes = 6;
-  repeated int64 bucket_bounds_ms = 7;
-  int64 prev_start_ms = 8;
   bool apply_focus = 9;
   remoteagent.v1.Agent focus_agent = 10;
   string focus_model = 11;

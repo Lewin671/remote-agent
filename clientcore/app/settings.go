@@ -543,7 +543,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		effects = append(effects, c.reconcilePollFeed(ctx, w.MachineId, feed, prevMode != w.Mode)...)
 		if w.Visible {
 			c.maybeHydrateUsageCache(w.MachineId, &effects)
-			c.maybeFetchUsage(ctx, w.MachineId, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, nil)
+			c.maybeFetchUsage(ctx, w.MachineId, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
 		}
 
 	case *corev1.SettingsEvent_MachineStatusRetry:
@@ -689,7 +689,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			c.submitGetSettings(ctx, id)
 		}
 		c.maybeHydrateUsageCache(id, &effects)
-		c.maybeFetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, nil)
+		c.maybeFetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
 		c.m.settingsDirty.MachineSettings = true
 
 	case *corev1.SettingsEvent_MachineSettingsSelectAgent:

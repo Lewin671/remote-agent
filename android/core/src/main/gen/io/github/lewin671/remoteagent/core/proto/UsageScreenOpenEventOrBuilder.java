@@ -46,57 +46,6 @@ public interface UsageScreenOpenEventOrBuilder extends
   long getCustomEndMs();
 
   /**
-   * <pre>
-   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
-   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
-   * </pre>
-   *
-   * <code>string timezone = 5 [json_name = "timezone"];</code>
-   * @return The timezone.
-   */
-  java.lang.String getTimezone();
-  /**
-   * <pre>
-   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
-   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
-   * </pre>
-   *
-   * <code>string timezone = 5 [json_name = "timezone"];</code>
-   * @return The bytes for timezone.
-   */
-  com.google.protobuf.ByteString
-      getTimezoneBytes();
-
-  /**
-   * <code>int32 tz_offset_minutes = 6 [json_name = "tzOffsetMinutes"];</code>
-   * @return The tzOffsetMinutes.
-   */
-  int getTzOffsetMinutes();
-
-  /**
-   * <code>repeated int64 bucket_bounds_ms = 7 [json_name = "bucketBoundsMs"];</code>
-   * @return A list containing the bucketBoundsMs.
-   */
-  java.util.List<java.lang.Long> getBucketBoundsMsList();
-  /**
-   * <code>repeated int64 bucket_bounds_ms = 7 [json_name = "bucketBoundsMs"];</code>
-   * @return The count of bucketBoundsMs.
-   */
-  int getBucketBoundsMsCount();
-  /**
-   * <code>repeated int64 bucket_bounds_ms = 7 [json_name = "bucketBoundsMs"];</code>
-   * @param index The index of the element to return.
-   * @return The bucketBoundsMs at the given index.
-   */
-  long getBucketBoundsMs(int index);
-
-  /**
-   * <code>int64 prev_start_ms = 8 [json_name = "prevStartMs"];</code>
-   * @return The prevStartMs.
-   */
-  long getPrevStartMs();
-
-  /**
    * <code>bool apply_focus = 9 [json_name = "applyFocus"];</code>
    * @return The applyFocus.
    */

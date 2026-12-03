@@ -1042,16 +1042,6 @@ public struct PBCoreUsageScreenOpenEvent: Sendable {
 
   public var customEndMs: Int64 = 0
 
-  /// Transition compatibility (fields 5-8): Android/iOS migration pending; remove
-  /// once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
-  public var timezone: String = String()
-
-  public var tzOffsetMinutes: Int32 = 0
-
-  public var bucketBoundsMs: [Int64] = []
-
-  public var prevStartMs: Int64 = 0
-
   public var applyFocus: Bool = false
 
   public var focusAgent: PBAgent = .unspecified
@@ -2578,7 +2568,7 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreUsageScreenOpenEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageScreenOpenEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}preset\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{1}timezone\0\u{3}tz_offset_minutes\0\u{3}bucket_bounds_ms\0\u{3}prev_start_ms\0\u{3}apply_focus\0\u{3}focus_agent\0\u{3}focus_model\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}preset\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{4}\u{5}apply_focus\0\u{3}focus_agent\0\u{3}focus_model\0\u{b}timezone\0\u{b}tz_offset_minutes\0\u{b}bucket_bounds_ms\0\u{b}prev_start_ms\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2590,10 +2580,6 @@ extension PBCoreUsageScreenOpenEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 2: try { try decoder.decodeSingularEnumField(value: &self.preset) }()
       case 3: try { try decoder.decodeSingularInt64Field(value: &self.customStartMs) }()
       case 4: try { try decoder.decodeSingularInt64Field(value: &self.customEndMs) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.timezone) }()
-      case 6: try { try decoder.decodeSingularInt32Field(value: &self.tzOffsetMinutes) }()
-      case 7: try { try decoder.decodeRepeatedInt64Field(value: &self.bucketBoundsMs) }()
-      case 8: try { try decoder.decodeSingularInt64Field(value: &self.prevStartMs) }()
       case 9: try { try decoder.decodeSingularBoolField(value: &self.applyFocus) }()
       case 10: try { try decoder.decodeSingularEnumField(value: &self.focusAgent) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.focusModel) }()
@@ -2615,18 +2601,6 @@ extension PBCoreUsageScreenOpenEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.customEndMs != 0 {
       try visitor.visitSingularInt64Field(value: self.customEndMs, fieldNumber: 4)
     }
-    if !self.timezone.isEmpty {
-      try visitor.visitSingularStringField(value: self.timezone, fieldNumber: 5)
-    }
-    if self.tzOffsetMinutes != 0 {
-      try visitor.visitSingularInt32Field(value: self.tzOffsetMinutes, fieldNumber: 6)
-    }
-    if !self.bucketBoundsMs.isEmpty {
-      try visitor.visitPackedInt64Field(value: self.bucketBoundsMs, fieldNumber: 7)
-    }
-    if self.prevStartMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.prevStartMs, fieldNumber: 8)
-    }
     if self.applyFocus != false {
       try visitor.visitSingularBoolField(value: self.applyFocus, fieldNumber: 9)
     }
@@ -2644,10 +2618,6 @@ extension PBCoreUsageScreenOpenEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.preset != rhs.preset {return false}
     if lhs.customStartMs != rhs.customStartMs {return false}
     if lhs.customEndMs != rhs.customEndMs {return false}
-    if lhs.timezone != rhs.timezone {return false}
-    if lhs.tzOffsetMinutes != rhs.tzOffsetMinutes {return false}
-    if lhs.bucketBoundsMs != rhs.bucketBoundsMs {return false}
-    if lhs.prevStartMs != rhs.prevStartMs {return false}
     if lhs.applyFocus != rhs.applyFocus {return false}
     if lhs.focusAgent != rhs.focusAgent {return false}
     if lhs.focusModel != rhs.focusModel {return false}

@@ -1658,17 +1658,11 @@ type UsageScreenOpenEvent struct {
 	Preset        v1.UsageRangePreset    `protobuf:"varint,2,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
 	CustomStartMs int64                  `protobuf:"varint,3,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
 	CustomEndMs   int64                  `protobuf:"varint,4,opt,name=custom_end_ms,json=customEndMs,proto3" json:"custom_end_ms,omitempty"`
-	// Transition compatibility (fields 5-8): Android/iOS migration pending; remove
-	// once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
-	Timezone        string   `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
-	TzOffsetMinutes int32    `protobuf:"varint,6,opt,name=tz_offset_minutes,json=tzOffsetMinutes,proto3" json:"tz_offset_minutes,omitempty"`
-	BucketBoundsMs  []int64  `protobuf:"varint,7,rep,packed,name=bucket_bounds_ms,json=bucketBoundsMs,proto3" json:"bucket_bounds_ms,omitempty"`
-	PrevStartMs     int64    `protobuf:"varint,8,opt,name=prev_start_ms,json=prevStartMs,proto3" json:"prev_start_ms,omitempty"`
-	ApplyFocus      bool     `protobuf:"varint,9,opt,name=apply_focus,json=applyFocus,proto3" json:"apply_focus,omitempty"`
-	FocusAgent      v1.Agent `protobuf:"varint,10,opt,name=focus_agent,json=focusAgent,proto3,enum=remoteagent.v1.Agent" json:"focus_agent,omitempty"`
-	FocusModel      string   `protobuf:"bytes,11,opt,name=focus_model,json=focusModel,proto3" json:"focus_model,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	ApplyFocus    bool                   `protobuf:"varint,9,opt,name=apply_focus,json=applyFocus,proto3" json:"apply_focus,omitempty"`
+	FocusAgent    v1.Agent               `protobuf:"varint,10,opt,name=focus_agent,json=focusAgent,proto3,enum=remoteagent.v1.Agent" json:"focus_agent,omitempty"`
+	FocusModel    string                 `protobuf:"bytes,11,opt,name=focus_model,json=focusModel,proto3" json:"focus_model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UsageScreenOpenEvent) Reset() {
@@ -1725,34 +1719,6 @@ func (x *UsageScreenOpenEvent) GetCustomStartMs() int64 {
 func (x *UsageScreenOpenEvent) GetCustomEndMs() int64 {
 	if x != nil {
 		return x.CustomEndMs
-	}
-	return 0
-}
-
-func (x *UsageScreenOpenEvent) GetTimezone() string {
-	if x != nil {
-		return x.Timezone
-	}
-	return ""
-}
-
-func (x *UsageScreenOpenEvent) GetTzOffsetMinutes() int32 {
-	if x != nil {
-		return x.TzOffsetMinutes
-	}
-	return 0
-}
-
-func (x *UsageScreenOpenEvent) GetBucketBoundsMs() []int64 {
-	if x != nil {
-		return x.BucketBoundsMs
-	}
-	return nil
-}
-
-func (x *UsageScreenOpenEvent) GetPrevStartMs() int64 {
-	if x != nil {
-		return x.PrevStartMs
 	}
 	return 0
 }
@@ -2339,24 +2305,20 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"\n" +
 	"min_day_ms\x18& \x01(\x03R\bminDayMs\x12\x1c\n" +
 	"\n" +
-	"max_day_ms\x18' \x01(\x03R\bmaxDayMs\"\xcb\x03\n" +
+	"max_day_ms\x18' \x01(\x03R\bmaxDayMs\"\x8b\x03\n" +
 	"\x14UsageScreenOpenEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x128\n" +
 	"\x06preset\x18\x02 \x01(\x0e2 .remoteagent.v1.UsageRangePresetR\x06preset\x12&\n" +
 	"\x0fcustom_start_ms\x18\x03 \x01(\x03R\rcustomStartMs\x12\"\n" +
-	"\rcustom_end_ms\x18\x04 \x01(\x03R\vcustomEndMs\x12\x1a\n" +
-	"\btimezone\x18\x05 \x01(\tR\btimezone\x12*\n" +
-	"\x11tz_offset_minutes\x18\x06 \x01(\x05R\x0ftzOffsetMinutes\x12(\n" +
-	"\x10bucket_bounds_ms\x18\a \x03(\x03R\x0ebucketBoundsMs\x12\"\n" +
-	"\rprev_start_ms\x18\b \x01(\x03R\vprevStartMs\x12\x1f\n" +
+	"\rcustom_end_ms\x18\x04 \x01(\x03R\vcustomEndMs\x12\x1f\n" +
 	"\vapply_focus\x18\t \x01(\bR\n" +
 	"applyFocus\x126\n" +
 	"\vfocus_agent\x18\n" +
 	" \x01(\x0e2\x15.remoteagent.v1.AgentR\n" +
 	"focusAgent\x12\x1f\n" +
 	"\vfocus_model\x18\v \x01(\tR\n" +
-	"focusModel\"6\n" +
+	"focusModelJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tR\btimezoneR\x11tz_offset_minutesR\x10bucket_bounds_msR\rprev_start_ms\"6\n" +
 	"\x15UsageScreenRetryEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"z\n" +
