@@ -311,3 +311,47 @@ func TestPlaybackBufferSkipsUnlockedPhaseSamples(t *testing.T) {
 		})
 	}
 }
+
+func TestPlaybackBufferResetsOnBackwardClockStep(t *testing.T) {
+	var buf PlaybackBuffer
+	// Steady locked samples around daemon t = 100_000 (client synced).
+	for i := 0; i < 5; i++ {
+		s := int64(100_000 + i*2000)
+		buf.Observe(s+200, s+400, &v1.MachineStatus{
+			ObservedMs: s,
+			ServedMs:   s + 300,
+			Samples:    []*v1.MachineSample{{TimeMs: s}},
+		})
+	}
+	preOffset, ok := buf.Offset()
+	if !ok || preOffset != 2700 {
+		t.Fatalf("pre-step Offset() = (%d, %v), want (2700, true)", preOffset, ok)
+	}
+
+	// Slightly older sample within ChartGapMs (10s) is still ignored as duplicate/reordered.
+	oldWithinGap := int64(108_000 - ChartGapMs)
+	got, ok := buf.Observe(108_200, 108_400, &v1.MachineStatus{
+		ObservedMs: oldWithinGap,
+		ServedMs:   oldWithinGap + 300,
+		Samples:    []*v1.MachineSample{{TimeMs: oldWithinGap}},
+	})
+	if !ok || got != preOffset || len(buf.samples) != 5 {
+		t.Fatalf("sample at exact ChartGapMs boundary should be ignored: got=(%d,%v) len=%d", got, ok, len(buf.samples))
+	}
+
+	// Daemon wall clock steps back by 30s (> ChartGapMs), while client clock stays at ~110_400.
+	// Buffer must reset old history and record the new sequence with the new +30s client-daemon skew.
+	steppedSample := int64(108_000 - 30_000) // 78_000
+	clientStart := int64(110_200)
+	clientRecv := int64(110_400)
+	got, ok = buf.Observe(clientStart, clientRecv, &v1.MachineStatus{
+		ObservedMs: steppedSample,
+		ServedMs:   steppedSample + 300,
+		Samples:    []*v1.MachineSample{{TimeMs: steppedSample}},
+	})
+	// diffMs = 110_400 - 78_000 = 32_400; skew ≈ 32_000; offset = 32_400 + 2000 + 300 = 34_700.
+	if !ok || got != 34_700 || len(buf.samples) != 1 || buf.lastSampleTimeMs != steppedSample {
+		t.Fatalf("after backward clock step: got=(%d,%v) len=%d last=%d, want (34700,true) len=1 last=%d",
+			got, ok, len(buf.samples), buf.lastSampleTimeMs, steppedSample)
+	}
+}
