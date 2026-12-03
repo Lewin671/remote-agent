@@ -100,6 +100,7 @@ export class DemoStatus {
       uptimeSeconds: BigInt(3 * 86400 + 4 * 3600),
       battery: desktop ? undefined : { percent: 81, charging: true },
       samples,
+      servedMs: BigInt(now),
     });
   }
 }

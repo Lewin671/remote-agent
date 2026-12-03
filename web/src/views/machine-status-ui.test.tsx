@@ -15,7 +15,7 @@ import { localeStore, t as message } from "../i18n";
 import { CommandError, type CommandKind } from "../dev/demo";
 import { DiskReminders } from "./DiskReminders";
 import { MachinePage } from "./Settings";
-import { MachineStatusPage } from "./MachineStatus";
+import { ChartTimeline, MachineStatusPage } from "./MachineStatus";
 import { Roll } from "./machine-status-hooks";
 import { ProjectPage } from "./Project";
 import Workspace from "../Workspace";
@@ -641,5 +641,68 @@ describe("direct path on the machine status page", () => {
     for (const key of ["transport.direct", "transport.status_direct", "transport.status_relay", "transport.speed_file"] as const)
       expect(host.textContent).not.toContain(message(key));
     expect(host.textContent).not.toContain("MiB/s");
+  });
+});
+
+describe("ChartTimeline playback rule", () => {
+  it("starts at now - playbackOffsetMs with history and advances at 1x without stalls", () => {
+    const tl = new ChartTimeline();
+    const first = 100_000, latest = 218_000, offset = 2_800;
+    const t0 = 218_400;
+    expect(tl.advance(t0, first, latest, true, offset)).toBe(t0 - offset);
+    for (let step = 1; step <= 60; step++) {
+      const t = t0 + step * 16;
+      expect(tl.advance(t, first, latest, true, offset)).toBeCloseTo(t - offset, 6);
+    }
+  });
+
+  it("converges smoothly within [0.9, 1.1]x when playbackOffsetMs changes, never moving backwards or jumping", () => {
+    const tl = new ChartTimeline();
+    const first = 100_000;
+    let latest = 220_000;
+    let now = 220_400;
+    let prev = tl.advance(now, first, latest, true, 2_800);
+    // Offset widens by +600ms: speed slows to >= 0.9x, never reverses.
+    for (let i = 0; i < 600; i++) {
+      now += 20;
+      if (now % 2000 === 400) latest += 2000;
+      const cur = tl.advance(now, first, latest, true, 3_400);
+      const rate = (cur - prev) / 20;
+      expect(rate).toBeGreaterThanOrEqual(0.9 - 1e-9);
+      expect(rate).toBeLessThanOrEqual(1.1 + 1e-9);
+      expect(cur).toBeGreaterThanOrEqual(prev);
+      prev = cur;
+    }
+    expect(Math.abs(prev - (now - 3_400))).toBeLessThan(10);
+
+    // Offset shrinks by -600ms: speed rises to <= 1.1x, no 500ms lunge.
+    for (let i = 0; i < 600; i++) {
+      now += 20;
+      if (now % 2000 === 400) latest += 2000;
+      const cur = tl.advance(now, first, latest, true, 2_800);
+      const rate = (cur - prev) / 20;
+      expect(rate).toBeGreaterThanOrEqual(0.9 - 1e-9);
+      expect(rate).toBeLessThanOrEqual(1.1 + 1e-9);
+      expect(cur).toBeLessThanOrEqual(latest);
+      prev = cur;
+    }
+    expect(Math.abs(prev - (now - 2_800))).toBeLessThan(10);
+  });
+
+  it("starts a single point at the right edge and grows smoothly when the second point arrives", () => {
+    const tl = new ChartTimeline();
+    expect(tl.advance(100_400, 100_000, 100_000, true, 2_700)).toBe(100_000);
+    expect(tl.advance(101_400, 100_000, 100_000, true, 2_700)).toBe(100_000);
+    // Second sample arrives at 102_000; curve grows smoothly at 0.9x without stepping backwards.
+    const next = tl.advance(102_420, 100_000, 102_000, true, 2_700);
+    expect(next).toBeGreaterThan(100_000);
+    expect(next).toBeLessThan(102_000);
+  });
+
+  it("clamps safely at latestMs during prolonged delay and snaps to latestMs when not moving", () => {
+    const tl = new ChartTimeline();
+    tl.advance(100_400, 90_000, 100_000, true, 2_500);
+    expect(tl.advance(105_000, 90_000, 100_000, true, 2_500)).toBe(100_000);
+    expect(tl.advance(105_100, 90_000, 100_000, false, 2_500)).toBe(100_000);
   });
 });

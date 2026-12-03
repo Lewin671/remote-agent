@@ -44,27 +44,35 @@ const PRESSURE_TONE: Record<number, "" | "warn" | "crit"> = { [MachinePressureTo
 const DISK_TONE: Record<number, "" | "warn" | "crit"> = { [DiskPressureState.LOW]: "warn", [DiskPressureState.CRITICAL]: "crit" };
 const DOT_CLS: Record<number, string> = { [MachineStatusDot.GREEN_LIVE]: "ms-dot", [MachineStatusDot.ORANGE_STATIC]: "ms-dot off", [MachineStatusDot.RED_STATIC]: "ms-dot off" };
 
-class ChartTimeline {
-  private end?: number; private latest = 0; private lastNow = 0;
-  private catchup?: { from: number; target: number; start: number; deadline: number };
-  advance(nowMs: number, firstMs: number, latestMs: number, moving = true): number {
-    if (latestMs <= 0) return 0;
-    if (this.end === undefined || !moving) {
-      this.end = moving ? Math.max(firstMs, latestMs - 2000) : latestMs;
-      this.latest = latestMs; this.lastNow = nowMs; this.catchup = undefined;
+const PLAYBACK_MIN_RATE = 0.9, PLAYBACK_MAX_RATE = 1.1, PLAYBACK_SLEW_TAU_MS = 2_000, PLAYBACK_RESET_GAP_MS = 5_000;
+
+export class ChartTimeline {
+  private end?: number; private lastNow = 0;
+  advance(nowMs: number, firstMs: number, latestMs: number, moving = true, playbackOffsetMs?: number): number {
+    if (latestMs <= 0) {
+      this.end = undefined;
+      return 0;
+    }
+    if (!moving) {
+      this.end = undefined;
+      this.lastNow = nowMs;
+      return latestMs;
+    }
+    const clampBound = (t: number) => Math.min(latestMs, Math.max(firstMs, t));
+    const target = playbackOffsetMs !== undefined ? nowMs - playbackOffsetMs : latestMs - 2000;
+    if (this.end === undefined || latestMs < this.end || nowMs - this.lastNow > PLAYBACK_RESET_GAP_MS) {
+      this.end = clampBound(target);
+      this.lastNow = nowMs;
       return this.end;
     }
-    const now = Math.max(this.lastNow, nowMs), c = this.catchup;
-    if (c) {
-      const p = Math.min(1, (now - c.start) / (c.deadline - c.start));
-      this.end = c.from + (c.target - c.from) * (1 - (1 - p) ** 3);
-      if (p === 1) this.catchup = undefined;
-    } else this.end = Math.min(this.latest, this.end + now - this.lastNow);
-    this.lastNow = now;
-    if (latestMs > this.latest) {
-      this.latest = latestMs;
-      if (this.catchup || latestMs - this.end > 2000) this.catchup = { from: this.end, target: latestMs, start: now, deadline: this.catchup?.deadline ?? now + 500 };
+    const dt = Math.max(0, nowMs - this.lastNow);
+    this.lastNow = nowMs;
+    let rate = 1;
+    if (playbackOffsetMs !== undefined) {
+      const err = target - (this.end + dt);
+      rate = Math.min(PLAYBACK_MAX_RATE, Math.max(PLAYBACK_MIN_RATE, 1 + err / PLAYBACK_SLEW_TAU_MS));
     }
+    this.end = clampBound(this.end + dt * rate);
     return this.end;
   }
 }
@@ -147,11 +155,12 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub }: {
   const gapMs = Math.max(1000, Number(chart.gapThresholdMs) || DEFAULT_GAP_MS);
   const max = Math.max(1, chart.ceiling || 100);
   const firstMs = pts[0]?.t ?? Number(chart.windowStartMs), latestMs = pts.at(-1)?.t ?? Number(chart.windowEndMs);
-  const live = useRef({ pts, rawPoints, firstMs, latestMs, max, width, windowMs, gapMs, moving: false, hasScrub: false, scrubIndex: 0, at: latestMs });
-  Object.assign(live.current, { pts, rawPoints, firstMs, latestMs, max, width, windowMs, gapMs, moving: moving && !reduced && !chart.hasScrub, hasScrub: chart.hasScrub, scrubIndex: chart.scrubIndex });
+  const playbackOffsetMs = chart.hasPlaybackOffset ? Number(chart.playbackOffsetMs) : undefined;
+  const live = useRef({ pts, rawPoints, firstMs, latestMs, playbackOffsetMs, max, width, windowMs, gapMs, moving: false, hasScrub: false, scrubIndex: 0, at: latestMs });
+  Object.assign(live.current, { pts, rawPoints, firstMs, latestMs, playbackOffsetMs, max, width, windowMs, gapMs, moving: moving && !reduced && !chart.hasScrub, hasScrub: chart.hasScrub, scrubIndex: chart.scrubIndex });
 
   const draw = useCallback(() => {
-    const s = live.current, at = timeline.current.advance(performance.now(), s.firstMs, s.latestMs, s.moving);
+    const s = live.current, at = timeline.current.advance(Date.now(), s.firstMs, s.latestMs, s.moving, s.playbackOffsetMs);
     s.at = at;
     const { line, area, head } = curvePaths(s.pts, at, s.max, s.width, HEIGHT, s.windowMs, s.gapMs);
     lineRef.current?.setAttribute("d", line); areaRef.current?.setAttribute("d", area);
