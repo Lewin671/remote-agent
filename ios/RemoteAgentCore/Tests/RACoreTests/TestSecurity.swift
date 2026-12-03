@@ -454,16 +454,12 @@ final class TestCoreDriver: @unchecked Sendable {
     private let sleep: Sleeper
     private let onStatusSnapshot: (@Sendable (PBSecurityWorkflowStatus) -> Void)?
     private let onTokenUpdated: (@Sendable (PBSecurityTokenUpdatedEffect) -> Void)?
-    private let onDispatchCommand: (@Sendable (PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent)?
     private let onTerminalEffect: (@Sendable (PBCoreEffect) -> Void)?
     private let onSessionImageLoaded: (@Sendable (PBSessionImageLoadedEffect) -> Void)?
     private let queue = DispatchQueue(label: "ra.tests.core.driver")
     private let lock = NSLock()
     private var closed = false
     private var timers: [String: (id: UInt64, task: Task<Void, Never>)] = [:]
-    private var inFlightDispatches: [String: [String: Task<Void, Never>]] = [:]
-    private var watchedRoutes: [PBWatchedSessionRoute] = []
-    private var onWatchedSessions: (@Sendable ([PBWatchedSessionRoute]) -> Void)?
     private let batchSignal = AsyncSignal()
 
     init(
@@ -473,12 +469,10 @@ final class TestCoreDriver: @unchecked Sendable {
         sleep: @escaping Sleeper = realSleep,
         onStatusSnapshot: (@Sendable (PBSecurityWorkflowStatus) -> Void)? = nil,
         onTokenUpdated: (@Sendable (PBSecurityTokenUpdatedEffect) -> Void)? = nil,
-        onDispatchCommand: (@Sendable (PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent)? = nil,
         onTerminalEffect: (@Sendable (PBCoreEffect) -> Void)? = nil,
         onSessionImageLoaded: (@Sendable (PBSessionImageLoadedEffect) -> Void)? = nil,
-        onWatchedSessions: (@Sendable ([PBWatchedSessionRoute]) -> Void)? = nil,
         initialConfig: PBSecurityConfigEvent? = nil,
-        relayPipe: Bool = false
+        startSync: Bool = false
     ) throws {
         self.core = try CoreClient()
         self.executor = executor
@@ -487,18 +481,18 @@ final class TestCoreDriver: @unchecked Sendable {
         self.sleep = sleep
         self.onStatusSnapshot = onStatusSnapshot
         self.onTokenUpdated = onTokenUpdated
-        self.onDispatchCommand = onDispatchCommand
         self.onTerminalEffect = onTerminalEffect
         self.onSessionImageLoaded = onSessionImageLoaded
-        self.onWatchedSessions = onWatchedSessions
         enqueueEvent(PBCoreEvent.with {
             $0.lifecycle.entropyProvided = Self.buildEntropy(minIds: 16, minFloats: 16, minRandomBytes: 4096)
         })
-        _ = relayPipe
         if let initialConfig {
             enqueueEvent(PBCoreEvent.with { $0.security.securityConfig = initialConfig })
         }
-        if onDispatchCommand != nil {
+        if startSync {
+            enqueueEvent(PBCoreEvent.with {
+                $0.transport.transportConfig = .with { $0.directDcBytePipe = true }
+            })
             enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .start })
         }
     }
@@ -642,41 +636,8 @@ final class TestCoreDriver: @unchecked Sendable {
                         $0.serverTimeMs = clock()
                     }
                 })
-            case .dispatchCommand(let cmdEff):
-                guard let dispatchFn = onDispatchCommand else { break }
-                let reqID = cmdEff.requestID
-                let attID = cmdEff.attemptID
-                let task = Task { [weak self] in
-                    guard let self else { return }
-                    let outcome = await dispatchFn(cmdEff)
-                    let stillTracked = self.lock.withLock { () -> Bool in
-                        guard var byAttempt = self.inFlightDispatches[reqID], byAttempt.removeValue(forKey: attID) != nil else {
-                            return false
-                        }
-                        if byAttempt.isEmpty {
-                            self.inFlightDispatches.removeValue(forKey: reqID)
-                        } else {
-                            self.inFlightDispatches[reqID] = byAttempt
-                        }
-                        return !self.closed
-                    }
-                    if stillTracked && !Task.isCancelled {
-                        self.enqueueEvent(PBCoreEvent.with { $0.transport.commandOutcome = outcome })
-                    }
-                }
-                lock.withLock {
-                    if !closed {
-                        inFlightDispatches[reqID, default: [:]][attID] = task
-                    } else {
-                        task.cancel()
-                    }
-                }
-            case .cancelDispatch(let cancelEff):
-                let tasks = lock.withLock {
-                    cancelEff.requestID.isEmpty ? [] : Array((inFlightDispatches.removeValue(forKey: cancelEff.requestID) ?? [:]).values)
-                }
-                for task in tasks { task.cancel() }
-            case .terminalDirectSend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
+            case .directDcSendMessage, .directDcCancelSend,
+                 .terminalDirectSend, .terminalOpenSocket, .terminalCloseSocket, .terminalDeliverOutput, .terminalStateChanged:
                 onTerminalEffect?(eff)
             default:
                 break
@@ -688,18 +649,14 @@ final class TestCoreDriver: @unchecked Sendable {
     }
 
     func close() {
-        let (pendingTimers, pendingDispatches) = lock.withLock {
-            () -> ([Task<Void, Never>], [Task<Void, Never>]) in
-            guard !closed else { return ([], []) }
+        let pendingTimers = lock.withLock { () -> [Task<Void, Never>] in
+            guard !closed else { return [] }
             closed = true
             let ts = timers.values.map(\.task)
-            let dispatches = inFlightDispatches.values.flatMap(\.values)
             timers.removeAll()
-            inFlightDispatches.removeAll()
-            return (ts, dispatches)
+            return ts
         }
         for t in pendingTimers { t.cancel() }
-        for t in pendingDispatches { t.cancel() }
         queue.sync {
             core.close()
         }
@@ -738,21 +695,11 @@ func attachTestCoreDriver(
         onTokenUpdated: { [weak remote] eff in
             Task { await remote?.applySecurityTokenUpdated(eff) }
         },
-        onDispatchCommand: { [weak remote] eff in
-            guard let remote else {
-                return PBCoreCommandOutcomeEvent.with {
-                    $0.requestID = eff.requestID
-                    $0.attemptID = eff.attemptID
-                    $0.source = .local
-                    $0.notForwarded = true
-                    $0.transportCode = "canceled"
-                }
-            }
-            return await remote.dispatchCommandAttempt(eff)
-        },
         onTerminalEffect: { [weak remote] eff in
             guard let remote else { return }
             switch eff.transport.effect {
+            case .directDcSendMessage(let e)?: remote.handleDirectDcSendMessage(e)
+            case .directDcCancelSend(let e)?: remote.handleDirectDcCancelSend(e)
             case .terminalDirectSend(let e)?: remote.handleTerminalDirectSend(e)
             case .terminalOpenSocket(let e)?: remote.handleTerminalOpenSocket(e)
             case .terminalCloseSocket(let e)?: remote.handleTerminalCloseSocket(e)
@@ -764,7 +711,7 @@ func attachTestCoreDriver(
         onSessionImageLoaded: { [weak remote] eff in
             remote?.handleSessionImageLoaded(eff)
         },
-        relayPipe: true
+        startSync: true
     )
     TestCoreDriverRegistry.register(remote: remote, driver: driver)
     await remote.installCoreHooks(.init(

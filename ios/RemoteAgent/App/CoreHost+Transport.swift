@@ -250,15 +250,21 @@ extension CoreHost {
             return true
 
         case .dispatchCommand(let c):
-            await handleDispatchCommand(c)
+            if !(await handleDemoDispatchCommand(c)) {
+                await dispatch {
+                    $0.transport.commandOutcome = .with {
+                        $0.requestID = c.requestID
+                        $0.attemptID = c.attemptID
+                        $0.source = .local
+                        $0.notForwarded = true
+                        $0.transportCode = "failed_precondition"
+                        $0.transportDetail = "missing command executor"
+                    }
+                }
+            }
             return true
 
-        case .cancelDispatch(let eff):
-            cancelInFlightDispatches(requestID: eff.requestID)
-            return true
-
-        case .watchedSessions(let eff):
-            await executor?.setWatchedSessions(eff.sessions)
+        case .cancelDispatch, .watchedSessions:
             return true
 
         case .scheduleMachinePoll(let eff):
@@ -319,6 +325,14 @@ extension CoreHost {
             }
             return true
 
+        case .directDcSendMessage(let eff):
+            executor?.handleDirectDcSendMessage(eff)
+            return true
+
+        case .directDcCancelSend(let eff):
+            executor?.handleDirectDcCancelSend(eff)
+            return true
+
         case .directRetryNowResult(let eff):
             resumeRetryNowWaiters(machineID: eff.machineID, started: eff.started)
             return true
@@ -366,52 +380,6 @@ extension CoreHost {
 
         default:
             return false
-        }
-    }
-
-    func handleDispatchCommand(_ c: PBCoreDispatchCommandEffect) async {
-        if await handleDemoDispatchCommand(c) { return }
-
-        guard let exec = executor else { return }
-        let requestID = c.requestID
-        let attemptID = c.attemptID
-        let task = Task { [weak self] in
-            guard let self else { return }
-            let outcome = await exec.dispatchCommandAttempt(c)
-            let shouldEmit = await self.finishInFlightDispatch(requestID: requestID, attemptID: attemptID)
-            if shouldEmit && !Task.isCancelled {
-                await self.dispatch { $0.transport.commandOutcome = outcome }
-            }
-        }
-        inFlightDispatches[requestID, default: [:]][attemptID] = task
-    }
-
-    func finishInFlightDispatch(requestID: String, attemptID: String) -> Bool {
-        guard var byAttempt = inFlightDispatches[requestID], byAttempt.removeValue(forKey: attemptID) != nil else {
-            return false
-        }
-        if byAttempt.isEmpty {
-            inFlightDispatches.removeValue(forKey: requestID)
-        } else {
-            inFlightDispatches[requestID] = byAttempt
-        }
-        return !closed
-    }
-
-    func cancelInFlightDispatches(requestID: String) {
-        guard !requestID.isEmpty, let byAttempt = inFlightDispatches.removeValue(forKey: requestID) else { return }
-        for task in byAttempt.values {
-            task.cancel()
-        }
-    }
-
-    func cancelAllInFlightDispatches() {
-        let all = inFlightDispatches
-        inFlightDispatches.removeAll()
-        for byAttempt in all.values {
-            for task in byAttempt.values {
-                task.cancel()
-            }
         }
     }
 }

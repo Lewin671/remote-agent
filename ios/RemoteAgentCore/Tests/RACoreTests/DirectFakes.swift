@@ -62,10 +62,17 @@ final class FakeRtcChannel: RtcDataChannel, @unchecked Sendable {
     private let lock = NSLock()
     private var _state = RtcChannelState.connecting
     private var _bufferedAmount = 0
+    private var _sentCount = 0
+    private var _onSend: (@Sendable (Data) -> Void)?
     weak var owner: FakePC?
     init(id: Int, listener: any RtcDataChannelListener) { self.id = id; self.listener = listener }
     var state: RtcChannelState { lock.withLock { _state } }
     var bufferedAmount: Int { lock.withLock { _bufferedAmount } }
+    var sentCount: Int { lock.withLock { _sentCount } }
+    var onSend: (@Sendable (Data) -> Void)? {
+        get { lock.withLock { _onSend } }
+        set { lock.withLock { _onSend = newValue } }
+    }
     func setBufferedAmount(_ amount: Int) {
         lock.withLock { _bufferedAmount = amount }
         listener.onBufferedAmountChange()
@@ -73,6 +80,11 @@ final class FakeRtcChannel: RtcDataChannel, @unchecked Sendable {
     func set(_ s: RtcChannelState) { lock.withLock { _state = s }; listener.onStateChange(); owner?.net.onEvent?() }
     func setSilent(_ s: RtcChannelState) { lock.withLock { _state = s } }
     func send(_ data: Data) -> Bool {
+        let hook = lock.withLock { () -> (@Sendable (Data) -> Void)? in
+            _sentCount += 1
+            return _onSend
+        }
+        hook?(data)
         guard state == .open, let owner, let peer = owner.peer, !owner.net.blackhole else { return state == .open }
         let target = peer.channels[id]
         owner.net.deliveryQueue.async { target?.listener.onMessage(data) }

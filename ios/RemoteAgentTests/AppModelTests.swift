@@ -170,15 +170,6 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
     }
     func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async {}
     func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async {}
-    func dispatchCommandAttempt(_ effect: PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent {
-        PBCoreCommandOutcomeEvent.with {
-            $0.requestID = effect.requestID
-            $0.attemptID = effect.attemptID
-            $0.source = .local
-            $0.notForwarded = true
-            $0.transportCode = "unavailable"
-        }
-    }
     func close() async {
         note("close")
         remote.close()

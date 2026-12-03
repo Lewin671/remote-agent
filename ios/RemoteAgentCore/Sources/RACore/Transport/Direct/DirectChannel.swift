@@ -360,18 +360,29 @@ final class DirectChannel: @unchecked Sendable {
         return await pc.readStats()
     }
 
+    func wakeWriters() {
+        wake.signal()
+    }
+
     // MARK: writing
     /// Synchronously reserves send budget and appends the write to the FIFO `writes` chain before
     /// returning so rapid non-async callers (e.g. terminal frames) always hit the wire in call order.
     @discardableResult
-    func enqueueWrite(_ raw: Data, handoff: @escaping @Sendable () throws -> Void = {}) -> Task<Error?, Never>? {
+    func enqueueWrite(
+        _ raw: Data,
+        handoff: @escaping @Sendable () throws -> Void = {},
+        onComplete: (@Sendable (Error?) -> Void)? = nil
+    ) -> Task<Error?, Never>? {
         let count = (raw.count + payloadBytes - 1) / payloadBytes
         guard ready, !raw.isEmpty, raw.count <= 1 << 20,
               options.budget.reserve(options.peer, owner, options.use, 0, raw.count, count) else { return nil }
         lock.withLock { writers += 1 }
         return writes.run { [self] () -> Error? in
             defer { endWriter(raw.count, count) }
-            do { try await writeNow(raw, handoff); return nil } catch { return error }
+            let failure: Error?
+            do { try await writeNow(raw, handoff); failure = nil } catch { failure = error }
+            onComplete?(failure)
+            return failure
         }
     }
 
@@ -389,6 +400,8 @@ final class DirectChannel: @unchecked Sendable {
     }
 
     private func writeNow(_ raw: Data, _ handoff: () throws -> Void) async throws {
+        try Task.checkCancellation()
+        if isEnded { throw PathChanged() }
         let hash = sha256(raw)
         let id = randomBytes(16)
         let count = (raw.count + payloadBytes - 1) / payloadBytes

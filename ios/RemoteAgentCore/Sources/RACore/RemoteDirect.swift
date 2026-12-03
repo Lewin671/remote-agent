@@ -85,27 +85,11 @@ extension Remote {
         await directExecutor.dcReadStats(eff)
     }
 
-    func handleDirectEvent(
-        machineId: String,
-        pcId: UInt64,
-        envelope: PBEnvelope,
-        header: PBHeader,
-        size: Int
-    ) async {
-        guard !closed else { return }
-        let sid = header.sessionID
-        guard !sid.isEmpty, header.seq > 0, watchedSessionIds.contains(sid) else { return }
-        guard sessionMachines[sid] == machineId, header.sender == machineId else { return }
-        var event = PBCoreEvent()
-        event.transport.directEventsReceived = .with {
-            $0.machineID = machineId
-            $0.sessionID = sid
-            $0.pcID = pcId
-            $0.sender = machineId
-            if let raw = try? envelope.serializedData() {
-                $0.rawEnvelopes = [raw]
-            }
-        }
-        await emitCoreEvent(event)
+    public nonisolated func handleDirectDcSendMessage(_ eff: PBCoreDirectDcSendMessageEffect) {
+        directExecutor.dcSendMessage(eff)
+    }
+
+    public nonisolated func handleDirectDcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect) {
+        directExecutor.dcCancelSend(eff)
     }
 }

@@ -54,7 +54,6 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
         let onCloseSocket: @Sendable () -> Void
         let onDeliver: @Sendable (PBTerminalDeliverOutputEffect) -> Void
         let onStateChanged: @Sendable (PBTerminalStateChangedEffect) -> Void
-        let onDirectBytes: @Sendable (String, UInt64, Data) -> Void
     }
 
     private struct State {
@@ -130,11 +129,6 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
     func onSentOut(streamId: String) {
         let active = state.withLock { $0.active[streamId] }
         active?.onSentOut()
-    }
-
-    func onDirectBytes(streamId: String, machineId: String, pcId: UInt64, raw: Data) {
-        let active = state.withLock { $0.active[streamId] }
-        active?.onDirectBytes(machineId, pcId, raw)
     }
 }
 
@@ -221,7 +215,6 @@ extension Remote {
     /// (`TerminalOpenAction` / `TerminalOpenSocketEffect` / `TerminalInboundBytesEvent` /
     /// `TerminalInputAction` / `TerminalDeliverOutputEffect` / `TerminalStateChangedEffect`).
     public func openTerminal(_ sid: String, listener: any TermListener, terminalId: String = "") async throws -> TermConn {
-        let sessionMachineId = machineIdForSessionIfKnown(sid) ?? ""
         let opId = activeTerminals.allocateOpId()
         let openedWaiter = ContinuationWaiter<Void>()
         let openedSettled = OSAllocatedUnfairLock(initialState: false)
@@ -278,7 +271,7 @@ extension Remote {
 
         let finish: @Sendable (String) -> Void = { reason in stream.end(reason) }
 
-        let sendInbound: @Sendable (String, Data, Bool, UInt64) -> Void = { [weak self] sidStr, raw, fromDirect, pcId in
+        let sendInbound: @Sendable (String, Data) -> Void = { [weak self] sidStr, raw in
             guard let self, !closed.withLock({ $0 }) else { return }
             guard backlog.reserveInbound(bytes: raw.count) else {
                 finish(L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay())
@@ -289,8 +282,6 @@ extension Remote {
                     $0.transport.terminalInboundBytes = .with {
                         $0.streamID = sidStr
                         $0.rawEnvelope = raw
-                        $0.fromDirect = fromDirect
-                        $0.pcID = pcId
                     }
                 })
             }
@@ -368,7 +359,7 @@ extension Remote {
                     if closed.withLock({ $0 }) { break }
                     let isCurrent = socketsState.withLock { $0.active as AnyObject? === nextSock as AnyObject }
                     guard isCurrent else { break }
-                    sendInbound(sidStr, bytes, false, 0)
+                    sendInbound(sidStr, bytes)
                 }
 
                 let isCurrent = socketsState.withLock { $0.active as AnyObject? === nextSock as AnyObject }
@@ -469,12 +460,7 @@ extension Remote {
                     onOpenSocket: openSocket,
                     onCloseSocket: cancelAllSockets,
                     onDeliver: onDeliver,
-                    onStateChanged: onStateChanged,
-                    onDirectBytes: { mId, pcId, raw in
-                        guard !closed.withLock({ $0 }),
-                              sessionMachineId.isEmpty || mId == sessionMachineId else { return }
-                        sendInbound(eff.streamID, raw, true, pcId)
-                    }
+                    onStateChanged: onStateChanged
                 ))
                 openSocket(eff)
             },
@@ -486,7 +472,6 @@ extension Remote {
                 $0.transport.terminalOpen = .with {
                     $0.opID = opId
                     $0.sessionID = sid
-                    $0.machineID = sessionMachineId
                     $0.terminalID = terminalId
                 }
             })

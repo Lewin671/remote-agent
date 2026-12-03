@@ -149,25 +149,6 @@ extension Remote {
     @discardableResult
     func hydrateExecutorState() async throws -> [String] {
         _ = try await testSyncSecurity()
-        let tok = securityStore.loadLoginToken(server: account.server, deviceId: account.deviceId)?.token ?? ""
-        let reqBytes = try PBListRemoteSessionsRequest.with { $0.limit = 50 }.serializedData()
-        let res = await SecurityExecutor.executeRelayRpcUnary(
-            http: http,
-            path: "/remoteagent.v1.ClientService/ListRemoteSessions",
-            server: origin.server,
-            authToken: tok,
-            requestBytes: reqBytes,
-            allowPlainHttp: allowPlainHttp,
-            opID: 3
-        )
-        let listed = try PBListRemoteSessionsResponse(serializedBytes: res?.responseBytes ?? Data())
-        let routes = listed.sessions.map { rs in
-            PBWatchedSessionRoute.with {
-                $0.sessionID = rs.sessionID
-                $0.machineID = rs.machineID
-            }
-        }
-        setWatchedSessions(routes)
         return try await hydrateCoreSessions()
     }
 }

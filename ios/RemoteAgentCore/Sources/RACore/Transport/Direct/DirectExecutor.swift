@@ -1,6 +1,5 @@
 import Foundation
 import RAProto
-import SwiftProtobuf
 
 private func decodeStrictUTF8(_ bytes: Data) -> String? {
     String(data: bytes, encoding: .utf8)
@@ -27,9 +26,8 @@ func isDirectSignalServerFrame(_ raw: Data) -> Bool {
     return false
 }
 
-/// Platform executor for Core's direct-path coordinator: owns WebRTC PCs,
-/// leaf Ed25519/X25519 operations, and main-WS signaling framing.
-/// Bulk AES-GCM and batch signature verification stay outside Core.
+/// Thin platform I/O executor for Core's direct-path coordinator: owns WebRTC PCs
+/// and raw byte send/receive without parsing v1.PeerFrame or v1.Envelope payloads.
 final class DirectExecutor: @unchecked Sendable {
     private final class PcEntry: @unchecked Sendable {
         let machineId: String
@@ -44,55 +42,48 @@ final class DirectExecutor: @unchecked Sendable {
         }
     }
 
-    private final class PendingRpc: @unchecked Sendable {
+    private final class ActiveSend: @unchecked Sendable {
         let pcId: UInt64
-        let machineId: String
-        private let waiter = ContinuationWaiter<PBEnvelope>()
+        let sendId: UInt64
+        let entry: PcEntry
+        var task: Task<Error?, Never>?
+        var canceled = false
+        var handedOff = false
+        var settled = false
 
-        init(pcId: UInt64, machineId: String) {
+        init(pcId: UInt64, sendId: UInt64, entry: PcEntry) {
             self.pcId = pcId
-            self.machineId = machineId
+            self.sendId = sendId
+            self.entry = entry
         }
-
-        func install(_ c: CheckedContinuation<PBEnvelope, Error>) { waiter.install(c) }
-        func resolve(_ res: Result<PBEnvelope, Error>) { waiter.resolve(res) }
     }
 
     private let emit: @Sendable (PBCoreEvent) -> Void
-    private let onPushedEvent: @Sendable (_ machineId: String, _ pcId: UInt64, _ env: PBEnvelope, _ header: PBHeader, _ size: Int) -> Void
-    private let onTerminalOutput: (@Sendable (_ machineId: String, _ pcId: UInt64, _ env: PBEnvelope, _ header: PBHeader, _ raw: Data) -> Void)?
     private let factory: (any RtcFactory)?
     private let clock: @Sendable () -> UInt64
     private let monotonic: @Sendable () -> Double
-    private let sleep: Sleeper
     private let closeDispatch: @Sendable (@escaping @Sendable () -> Void) -> Void
 
     let budget = DirectBudget()
     private let lock = NSLock()
     private var pcs: [UInt64: PcEntry] = [:]
-    private var pendingRpc: [String: PendingRpc] = [:]
+    private var activeSends: [UInt64: ActiveSend] = [:]
     private var leg: (any FrameStream)?
     private var closed = false
 
     init(
         emit: @escaping @Sendable (PBCoreEvent) -> Void,
-        onPushedEvent: @escaping @Sendable (_ machineId: String, _ pcId: UInt64, _ env: PBEnvelope, _ header: PBHeader, _ size: Int) -> Void,
-        onTerminalOutput: (@Sendable (_ machineId: String, _ pcId: UInt64, _ env: PBEnvelope, _ header: PBHeader, _ raw: Data) -> Void)? = nil,
         factory: (any RtcFactory)? = nil,
         clock: @escaping @Sendable () -> UInt64 = { UInt64(Date().timeIntervalSince1970 * 1000) },
         monotonic: @escaping @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 },
-        sleep: @escaping Sleeper = realSleep,
         closeDispatch: @escaping @Sendable (@escaping @Sendable () -> Void) -> Void = { block in
             DispatchQueue.global(qos: .default).async(execute: block)
         }
     ) {
         self.emit = emit
-        self.onPushedEvent = onPushedEvent
-        self.onTerminalOutput = onTerminalOutput
         self.factory = factory
         self.clock = clock
         self.monotonic = monotonic
-        self.sleep = sleep
         self.closeDispatch = closeDispatch
     }
 
@@ -120,16 +111,8 @@ final class DirectExecutor: @unchecked Sendable {
     @discardableResult
     func signalSend(_ eff: PBCoreDirectSignalSendEffect) -> Bool {
         let stream: (any FrameStream)? = lock.withLock { closed ? nil : leg }
-        guard let stream else { return false }
-        var frame = PBPeerFrame()
-        frame.directedPeerFrame = .with {
-            $0.toDevice = eff.toDevice
-            $0.frameClass = PBFrameClass(rawValue: Int(eff.frameClass)) ?? .unspecified
-            $0.frameID = eff.frameID
-            $0.sealed = eff.sealed
-        }
-        guard let raw = try? frame.serializedData() else { return false }
-        stream.send(raw)
+        guard let stream, !eff.rawPeerFrame.isEmpty else { return false }
+        stream.send(eff.rawPeerFrame)
         return true
     }
 
@@ -145,9 +128,9 @@ final class DirectExecutor: @unchecked Sendable {
             p?.closedByCore = true
             return p
         }
-        if prev != nil {
-            rejectPending(for: eff.pcID)
-            prev?.channel?.close()
+        if let prev {
+            failActiveSends(for: prev, error: "pc_replaced")
+            prev.channel?.close()
         }
         let entry = PcEntry(machineId: eff.machineID, use: Int(eff.use))
         // Register before constructing DirectChannel so synchronous SDK callbacks never miss the entry.
@@ -218,7 +201,8 @@ final class DirectExecutor: @unchecked Sendable {
                         if self.pcs[pcID] === entry { self.pcs.removeValue(forKey: pcID) }
                         return entry.closedByCore
                     }
-                    self.rejectPending(for: pcID)
+                    // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
+                    self.failActiveSends(for: entry, error: "pc_closed")
                     if !closedByCore {
                         self.emitEvent {
                             $0.transport.directPcClosed = .with { $0.pcID = pcID }
@@ -361,8 +345,10 @@ final class DirectExecutor: @unchecked Sendable {
             removed?.closedByCore = true
             return removed
         }
-        rejectPending(for: eff.pcID)
-        entry?.channel?.close()
+        if let entry {
+            failActiveSends(for: entry, error: eff.reason.isEmpty ? "pc_closed" : eff.reason)
+            entry.channel?.close()
+        }
     }
 
     func pcSendProbe(_ eff: PBCoreDirectPcSendProbeEffect) {
@@ -405,109 +391,190 @@ final class DirectExecutor: @unchecked Sendable {
         }
     }
 
-    func sendRpc(
-        pcId: UInt64,
-        requestId: String,
-        sealedBytes: Data,
-        timeoutMs: Int64,
-        handoff: @escaping @Sendable () throws -> Void
-    ) async throws -> PBEnvelope {
-        let (entry, ch) = lock.withLock { () -> (PcEntry?, DirectChannel?) in
-            let e = pcs[pcId]
-            return (e, e?.channel)
+    func dcSendMessage(_ eff: PBCoreDirectDcSendMessageEffect) {
+        let target = lock.withLock { () -> (PcEntry, DirectChannel)? in
+            guard !closed, let entry = pcs[eff.pcID], entry.confirmed, let ch = entry.channel else {
+                return nil
+            }
+            return (entry, ch)
         }
-        guard let entry, let ch,
-              lock.withLock({ entry.confirmed }) && ch.ready else {
-            throw PathChanged()
+        guard let (entry, ch) = target, ch.ready else {
+            if eff.sendID > 0 {
+                emitEvent {
+                    $0.transport.directDcSendResult = .with {
+                        $0.pcID = eff.pcID
+                        $0.sendID = eff.sendID
+                        $0.ok = false
+                        $0.handedOff = false
+                        $0.error = "not_ready"
+                    }
+                }
+            }
+            return
         }
-        let rpcKey = "\(pcId):\(requestId)"
-        let pending = PendingRpc(pcId: pcId, machineId: entry.machineId)
-        let inserted = lock.withLock { () -> Bool in
-            guard !closed, pendingRpc.count < 128, pendingRpc[rpcKey] == nil else { return false }
-            pendingRpc[rpcKey] = pending
+        if eff.sendID == 0 {
+            _ = ch.enqueueWrite(eff.payload)
+            return
+        }
+        let send = ActiveSend(pcId: eff.pcID, sendId: eff.sendID, entry: entry)
+        let registered = lock.withLock { () -> Bool in
+            guard !closed, pcs[eff.pcID] === entry else { return false }
+            activeSends[eff.sendID] = send
             return true
         }
-        guard inserted else { throw PathChanged() }
-
-        let boundedMs = timeoutMs > 0 ? min(max(timeoutMs, 1), 30_000) : 3_000
-        let sleeper = self.sleep
-        let timeoutTask = Task {
-            do {
-                try await sleeper(boundedMs)
-            } catch {
-                return
+        guard registered else {
+            emitEvent {
+                $0.transport.directDcSendResult = .with {
+                    $0.pcID = eff.pcID
+                    $0.sendID = eff.sendID
+                    $0.ok = false
+                    $0.handedOff = false
+                    $0.error = "not_ready"
+                }
             }
-            pending.resolve(.failure(PathChanged()))
+            return
         }
-        defer {
-            timeoutTask.cancel()
-            lock.withLock {
-                if pendingRpc[rpcKey] === pending { pendingRpc.removeValue(forKey: rpcKey) }
+        guard let job = ch.enqueueWrite(
+            eff.payload,
+            handoff: { [weak self] in
+                guard let self else { throw CancellationError() }
+                let allowed = self.lock.withLock { () -> Bool in
+                    if self.closed || send.canceled || send.settled {
+                        return false
+                    }
+                    send.handedOff = true
+                    return true
+                }
+                if !allowed {
+                    throw CancellationError()
+                }
+            },
+            onComplete: { [weak self] err in
+                guard let self else { return }
+                if err == nil {
+                    self.settleSend(send, ok: true, error: "")
+                } else {
+                    let wasCanceled = self.lock.withLock { send.canceled }
+                    self.settleSend(send, ok: false, error: wasCanceled ? "canceled" : "write_failed")
+                }
+            }
+        ) else {
+            settleSend(send, ok: false, error: "write_failed")
+            return
+        }
+        let cancelNow = lock.withLock { () -> Bool in
+            if send.canceled {
+                return true
+            }
+            if !send.settled {
+                send.task = job
+            }
+            return false
+        }
+        if cancelNow {
+            job.cancel()
+            ch.wakeWriters()
+        }
+    }
+
+    func dcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect) {
+        let action = lock.withLock { () -> (task: Task<Error?, Never>?, channel: DirectChannel?, emitNow: Bool)? in
+            guard let send = activeSends[eff.sendID], send.pcId == eff.pcID else { return nil }
+            send.canceled = true
+            let task = send.task
+            let ch = send.entry.channel
+            if !send.handedOff && !send.settled {
+                send.settled = true
+                activeSends.removeValue(forKey: eff.sendID)
+                return (task, ch, true)
+            }
+            return (task, ch, false)
+        }
+        guard let action else { return }
+        action.task?.cancel()
+        action.channel?.wakeWriters()
+        if action.emitNow {
+            emitEvent {
+                $0.transport.directDcSendResult = .with {
+                    $0.pcID = eff.pcID
+                    $0.sendID = eff.sendID
+                    $0.ok = false
+                    $0.handedOff = false
+                    $0.error = "canceled"
+                }
             }
         }
+    }
 
-        async let responseWait: PBEnvelope = withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { c in
-                pending.install(c)
+    private func settleSend(_ send: ActiveSend, ok: Bool, error: String) {
+        let result = lock.withLock { () -> (handedOff: Bool, shouldEmit: Bool) in
+            guard !send.settled else { return (false, false) }
+            send.settled = true
+            send.task = nil
+            if activeSends[send.sendId] === send {
+                activeSends.removeValue(forKey: send.sendId)
             }
-        } onCancel: {
-            pending.resolve(.failure(CancellationError()))
+            return (send.handedOff, send.sendId > 0)
         }
+        guard result.shouldEmit else { return }
+        emitEvent {
+            $0.transport.directDcSendResult = .with {
+                $0.pcID = send.pcId
+                $0.sendID = send.sendId
+                $0.ok = ok
+                $0.handedOff = result.handedOff
+                $0.error = error
+            }
+        }
+    }
 
-        do {
-            try await ch.write(sealedBytes, handoff: handoff)
-            return try await responseWait
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            pending.resolve(.failure(PathChanged()))
-            _ = try? await responseWait
-            throw PathChanged()
+    private func failActiveSends(for entry: PcEntry, error: String) {
+        let pending = lock.withLock { () -> [(pcId: UInt64, sendId: UInt64, handedOff: Bool, task: Task<Error?, Never>?)] in
+            var matched: [(pcId: UInt64, sendId: UInt64, handedOff: Bool, task: Task<Error?, Never>?)] = []
+            for (id, send) in activeSends where send.entry === entry {
+                send.canceled = true
+                activeSends.removeValue(forKey: id)
+                if !send.settled {
+                    send.settled = true
+                    let task = send.task
+                    send.task = nil
+                    matched.append((send.pcId, send.sendId, send.handedOff, task))
+                }
+            }
+            matched.sort { $0.sendId < $1.sendId }
+            return matched
+        }
+        guard !pending.isEmpty else { return }
+        for item in pending {
+            item.task?.cancel()
+        }
+        entry.channel?.wakeWriters()
+        for item in pending where item.sendId > 0 {
+            emitEvent {
+                $0.transport.directDcSendResult = .with {
+                    $0.pcID = item.pcId
+                    $0.sendID = item.sendId
+                    $0.ok = false
+                    $0.handedOff = item.handedOff
+                    $0.error = error
+                }
+            }
         }
     }
 
     private func handleDcFrame(pcId: UInt64, entry: PcEntry, raw: Data) {
-        let confirmed = lock.withLock { () -> Bool in
-            guard !closed, pcs[pcId] === entry else { return false }
-            return entry.confirmed
-        }
-        guard let env = try? PBEnvelope(serializedBytes: raw),
-              let header = try? PBHeader(serializedBytes: env.header) else { return }
-        if entry.use == 1 && header.kind == .event {
-            if confirmed && header.machineID == entry.machineId && header.sender == entry.machineId {
-                onPushedEvent(entry.machineId, pcId, env, header, raw.count)
+        let active = lock.withLock { !closed && pcs[pcId] === entry }
+        guard active else { return }
+        emitEvent {
+            $0.transport.directDcMessageReceived = .with {
+                $0.pcID = pcId
+                $0.rawEnvelope = raw
             }
-            return
         }
-        if entry.use == 1 && header.kind == .terminalOutput {
-            if confirmed && header.machineID == entry.machineId && header.sender == entry.machineId {
-                onTerminalOutput?(entry.machineId, pcId, env, header, raw)
-            }
-            return
-        }
-        let rpcKey = "\(pcId):\(header.requestID)"
-        let pending = lock.withLock { () -> PendingRpc? in
-            guard let p = pendingRpc[rpcKey], p.machineId == entry.machineId, header.machineID == entry.machineId else { return nil }
-            pendingRpc.removeValue(forKey: rpcKey)
-            return p
-        }
-        pending?.resolve(.success(env))
-    }
-
-    private func rejectPending(for pcId: UInt64) {
-        let list = lock.withLock { () -> [PendingRpc] in
-            var matched: [PendingRpc] = []
-            for (k, v) in pendingRpc where v.pcId == pcId {
-                matched.append(v)
-                pendingRpc.removeValue(forKey: k)
-            }
-            return matched
-        }
-        for p in list { p.resolve(.failure(PathChanged())) }
     }
 
     func close() {
-        let (channels, pendings) = lock.withLock { () -> ([PcEntry], [PendingRpc]) in
+        let (channels, tasks) = lock.withLock { () -> ([PcEntry], [Task<Error?, Never>]) in
             if closed { return ([], []) }
             closed = true
             leg = nil
@@ -516,11 +583,22 @@ final class DirectExecutor: @unchecked Sendable {
             for entry in c {
                 entry.closedByCore = true
             }
-            let p = Array(pendingRpc.values)
-            pendingRpc.removeAll()
-            return (c, p)
+            var ts: [Task<Error?, Never>] = []
+            for send in activeSends.values {
+                send.canceled = true
+                send.settled = true
+                if let task = send.task {
+                    ts.append(task)
+                    send.task = nil
+                }
+            }
+            activeSends.removeAll()
+            return (c, ts)
         }
-        for entry in channels { entry.channel?.close() }
-        for p in pendings { p.resolve(.failure(PathChanged())) }
+        for task in tasks { task.cancel() }
+        for entry in channels {
+            entry.channel?.wakeWriters()
+            entry.channel?.close()
+        }
     }
 }

@@ -1,52 +1,6 @@
 import Foundation
-import RAProto
 import Testing
 @testable import RACore
-
-@Suite(.timeLimit(.minutes(2))) struct LinkCommandTests {
-    @Test func missingSealedEnvelopeFailsLocallyWithoutForwarding() async throws {
-        let account = Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1")
-        let remote = try Remote(account: account, http: HTTP(), securityStore: MemorySecurityStoreV4())
-        defer { remote.close() }
-        let cmdBytes = try PBCommand.with { $0.getSettings = PBGetSettingsRequest() }.serializedData()
-        let eff = PBCoreDispatchCommandEffect.with {
-            $0.requestID = newRequestId()
-            $0.attemptID = newRequestId()
-            $0.machineID = "mach-1"
-            $0.deadlineMs = nowMs() + 60_000
-            $0.commandBytes = cmdBytes
-            $0.routeLeg = .relay
-        }
-        let outcome = await remote.dispatchCommandAttempt(eff)
-        #expect(outcome.requestID == eff.requestID)
-        #expect(outcome.attemptID == eff.attemptID)
-        #expect(outcome.source == .local)
-        #expect(outcome.notForwarded)
-        #expect(outcome.transportCode == "failed_precondition")
-        #expect(outcome.transportDetail == "missing sealed command")
-    }
-
-    @Test func relayLegCommandIsOwnedByCoreBytePipe() async throws {
-        let account = Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1")
-        let remote = try Remote(account: account, http: HTTP(), securityStore: MemorySecurityStoreV4())
-        defer { remote.close() }
-        let eff = PBCoreDispatchCommandEffect.with {
-            $0.requestID = newRequestId()
-            $0.attemptID = newRequestId()
-            $0.machineID = "mach-1"
-            $0.deadlineMs = nowMs() + 60_000
-            $0.rawSealedEnvelope = (try? PBEnvelope.with { $0.ciphertext = Data([1, 2, 3]) }.serializedData()) ?? Data()
-            $0.routeLeg = .relay
-        }
-        let outcome = await remote.dispatchCommandAttempt(eff)
-        #expect(outcome.requestID == eff.requestID)
-        #expect(outcome.attemptID == eff.attemptID)
-        #expect(outcome.source == .local)
-        #expect(outcome.notForwarded)
-        #expect(outcome.transportCode == "failed_precondition")
-        #expect(outcome.transportDetail == "relay_leg_handled_by_core")
-    }
-}
 
 @Suite(.timeLimit(.minutes(2))) struct LinkStreamTests {
     private static let parkedSleep: Sleeper = { _ in

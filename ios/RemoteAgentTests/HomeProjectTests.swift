@@ -28,31 +28,6 @@ private actor NavRecorder {
     }
 }
 
-private func parkUntilCancelled(onCancel: @escaping @Sendable () -> Void) async {
-    let state = OSAllocatedUnfairLock<(cancelled: Bool, cont: CheckedContinuation<Void, Never>?)>(
-        initialState: (false, nil)
-    )
-    await withTaskCancellationHandler {
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            let alreadyCancelled = state.withLock { s -> Bool in
-                if s.cancelled || Task.isCancelled { return true }
-                s.cont = cont
-                return false
-            }
-            if alreadyCancelled { cont.resume() }
-        }
-    } onCancel: {
-        onCancel()
-        let cont = state.withLock { s -> CheckedContinuation<Void, Never>? in
-            s.cancelled = true
-            let c = s.cont
-            s.cont = nil
-            return c
-        }
-        cont?.resume()
-    }
-}
-
 @MainActor
 private func waitForObservation(
     label: String,
@@ -60,52 +35,6 @@ private func waitForObservation(
     _ cond: @escaping @MainActor () -> Bool
 ) async throws {
     try await eventuallyOrThrow(label, timeoutSeconds: timeoutSeconds, cond)
-}
-
-/// Minimal `CoreHostExecutor` whose `dispatchCommandAttempt` parks until cancelled,
-/// exercising `CoreHost`'s `inFlightDispatches` + `CancelDispatchEffect` cancellation path.
-private final class BlockingDispatchExecutor: CoreHostExecutor, @unchecked Sendable {
-    let account: Account
-    let started = OSAllocatedUnfairLock(initialState: false)
-    let cancelled = OSAllocatedUnfairLock(initialState: false)
-
-    init(account: Account) {
-        self.account = account
-    }
-
-    func installCoreHooks(_ hooks: Remote.CoreHooks) async { _ = hooks }
-    func openStream(legId: UInt64, helloFrame: Data, callbacks: Remote.StreamCallbacks) async {
-        _ = legId; _ = helloFrame; _ = callbacks
-    }
-    func closeStream(legId: UInt64) async { _ = legId }
-    func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent {
-        switch effect.kind {
-        case .bootstrap(let b):
-            return .with { $0.lifecycle.cacheBootstrapLoaded = .with { $0.opID = b.opID } }
-        case .events(let e):
-            return .with { $0.lifecycle.cacheEventsLoaded = .with { $0.opID = e.opID; $0.sessionID = e.sessionID } }
-        case nil:
-            return PBCoreEvent()
-        }
-    }
-    func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async { _ = effect }
-    func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async {
-        _ = effect; _ = onSessionRemoved
-    }
-    func dispatchCommandAttempt(_ effect: PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent {
-        started.withLock { $0 = true }
-        await parkUntilCancelled { [cancelled] in
-            cancelled.withLock { $0 = true }
-        }
-        return PBCoreCommandOutcomeEvent.with {
-            $0.requestID = effect.requestID
-            $0.attemptID = effect.attemptID
-            $0.source = .local
-            $0.notForwarded = true
-            $0.transportCode = "canceled"
-        }
-    }
-    func close() async {}
 }
 
 private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoWorld {
@@ -325,99 +254,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             screens.connection.state == .connected
                 && screens.home.running.contains { $0.sessionID == "s3" }
         }
-
-        await host.closeAsync()
-    }
-
-    @Test func cancelDispatchEffectCancelsInFlightAttemptByRequestId() async throws {
-        let account = Demo.account
-        let executor = BlockingDispatchExecutor(account: account)
-        let screens = CoreScreens()
-        let suiteName = "corehost-cancel-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.removePersistentDomain(forName: suiteName)
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-
-        let sharedFileRoot = FileManager.default.temporaryDirectory
-            .appending(path: "ra-cancel-sf-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: sharedFileRoot) }
-
-        let nowMs: Int64 = 1_791_000_000_100
-        let host = try CoreHost.singleCore(
-            store: MemorySecurityStoreV4(),
-            http: HTTP(),
-            allowPlainHttp: true,
-            screens: screens,
-            defaults: defaults,
-            sharedFileStore: SharedFileStore(root: sharedFileRoot),
-            sharedFileQueue: SharedFileStorageQueue(),
-            draftStorageQueue: DraftStorageQueue(),
-            demoMode: false,
-            clock: { nowMs },
-            sleep: { _ in },
-            relayRpcOverride: { eff in
-                guard eff.method == .healthz else { return nil }
-                return PBRelayRpcResultEvent.with {
-                    $0.opID = eff.opID
-                    $0.httpStatus = 200
-                }
-            }
-        )
-        await host.attachAccount(
-            executor: executor,
-            account: account,
-            defaults: ScopeDefaults(defaults),
-            pendingStore: PendingStore.ephemeral().scoped(),
-            sharedFileStore: SharedFileStore(root: sharedFileRoot)
-        )
-        let rawMeta = try PBMachineMeta.with {
-            $0.hostname = "MacBook-Pro"
-            $0.home = "/Users/me"
-            $0.os = "darwin"
-            $0.protocolVersion = peerProtocolVersion
-        }.serializedData()
-        await host.dispatch(PBCoreEvent.with {
-            $0.lifecycle.entropyProvided = .with {
-                $0.randomIds = (1...16).map { "req-\($0)" }
-                $0.unitFloats = Array(repeating: 0.5, count: 16)
-                $0.randomBytes = Data(repeating: 0x2a, count: 512)
-            }
-        })
-        await host.dispatch(PBCoreEvent.with {
-            $0.security.seedDemoWorld = .with {
-                $0.security = .with {
-                    $0.isMember = true
-                    $0.selfDeviceID = account.deviceId
-                    $0.authorityDeviceID = account.deviceId
-                    $0.trustedMachineIds = ["mac"]
-                    $0.trustedClientIds = [account.deviceId]
-                    $0.leaseEndMs = nowMs + 86_400_000
-                }
-                $0.machines = [
-                    .with {
-                        $0.machineID = "mac"
-                        $0.online = true
-                        $0.lastSeenMs = nowMs
-                        $0.rawMeta = rawMeta
-                    }
-                ]
-            }
-        })
-        await host.dispatch(PBCoreEvent.with {
-            $0.lifecycle.syncLifecycle = .with { $0.kind = .start }
-        })
-        try await waitForObservation(label: "connected for cancel test") { screens.connection.state == .connected }
-
-        await host.dispatch(PBCoreEvent.with {
-            $0.settings.connCheckStart = PBConnCheckStartEvent()
-        })
-        try await eventuallyAsync("dispatchCommandAttempt started") { executor.started.withLock { $0 } }
-
-        await host.dispatch(PBCoreEvent.with {
-            $0.settings.connCheckStop = PBConnCheckStopEvent()
-        })
-        try await eventuallyAsync("dispatchCommandAttempt cancelled") { executor.cancelled.withLock { $0 } }
-        #expect(executor.cancelled.withLock { $0 })
 
         await host.closeAsync()
     }

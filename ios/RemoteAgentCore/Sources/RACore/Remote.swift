@@ -119,19 +119,6 @@ public final actor Remote {
     // Stream executor state (keyed by Core's leg_id)
     private var streamLegs: [UInt64: StreamLeg] = [:]
 
-    // Security Workflow & Direct Gate state
-    let directGate: DirectEventQueueGate
-    var sessionMachines: [String: String] = [:] {
-        didSet {
-            if sessionMachines != oldValue { directGate.updateMachines(sessionMachines) }
-        }
-    }
-    var watchedSessionIds: [String] = [] {
-        didSet {
-            if watchedSessionIds != oldValue { directGate.updateWatched(watchedSessionIds) }
-        }
-    }
-
     // Hooks installed by CoreHost so Core receives executor events and drives direct transport.
     var hostHooks: CoreHooks?
     public struct CoreHooks: Sendable {
@@ -236,7 +223,6 @@ public final actor Remote {
         self.origin = builtOrigin
         let holder = WeakRemote()
         let closedFlag = self.closedLock
-        let gate = DirectEventQueueGate()
         let eventChain = SerialChain()
         self.securityExecutor = securityExecutor ?? SecurityExecutor(
             store: store,
@@ -254,31 +240,12 @@ public final actor Remote {
             },
             isClosedFn: { closedFlag.withLock { $0 } }
         )
-        self.directGate = gate
         self.coreEventChain = eventChain
-        let terminals = activeTerminals
         directExecutor = DirectExecutor(
             emit: { ev in
                 eventChain.run {
                     await holder.remote?.emitCoreEvent(ev)
                 }
-            },
-            onPushedEvent: { machineId, pcId, env, header, size in
-                let sid = header.sessionID
-                guard let chain = gate.admit(
-                    sid,
-                    machineId: machineId,
-                    sender: header.sender,
-                    seq: header.seq,
-                    bytes: size
-                ) else { return }
-                chain.run {
-                    await holder.remote?.handleDirectEvent(machineId: machineId, pcId: pcId, envelope: env, header: header, size: size)
-                    gate.release(sid, bytes: size)
-                }
-            },
-            onTerminalOutput: { machineId, pcId, _, header, raw in
-                terminals.onDirectBytes(streamId: header.requestID, machineId: machineId, pcId: pcId, raw: raw)
             },
             factory: rtc,
             clock: { UInt64(max(0, clock())) },
@@ -287,8 +254,7 @@ public final actor Remote {
                     return Double(monotonic())
                 }
                 return Double(DispatchTime.now().uptimeNanoseconds) / 1e6
-            },
-            sleep: sleep
+            }
         )
         deviceLink = Link(relay: relayPath ?? RelayPath(origin: builtOrigin, http: http, sleep: sleep))
         holder.remote = self
@@ -300,29 +266,11 @@ public final actor Remote {
         self.hostHooks = hooks
     }
 
-    public func setWatchedSessions(_ routes: [PBWatchedSessionRoute]) {
-        watchedSessionIds = routes.map(\.sessionID)
-        var nextMachines = sessionMachines
-        for route in routes where !route.machineID.isEmpty {
-            nextMachines[route.sessionID] = route.machineID
-        }
-        sessionMachines = nextMachines
-    }
-
     func emitCoreEvent(_ ev: PBCoreEvent) async {
         guard !closed else { return }
         if let onCore = hostHooks?.onCoreEvent {
             await onCore(ev)
         }
-    }
-
-    func machineIdForSession(_ sid: String) -> String {
-        sessionMachines[sid] ?? ""
-    }
-
-    func machineIdForSessionIfKnown(_ sid: String) -> String? {
-        let id = machineIdForSession(sid)
-        return id.isEmpty ? nil : id
     }
 
     // MARK: - Stream Executor (OpenStreamEffect / CloseStreamEffect)
@@ -492,7 +440,6 @@ public final actor Remote {
             return list
         }
         for w in pendingImages { w.resolve(.failure(CancellationError())) }
-        directGate.markClosed()
         deviceLink.closeStreams()
         directExecutor.close()
         Task { await self.closeActor() }
@@ -514,81 +461,5 @@ public final actor Remote {
 
     public func refreshDevices() async {
         await hostHooks?.onRefreshDevices()
-    }
-}
-
-final class DirectEventQueueGate: @unchecked Sendable {
-    private let maxPerSession = 16
-    private let maxTotalBytes = 512 * 1024
-    private let lock = NSLock()
-    private var closed = false
-    private var watched: Set<String> = []
-    private var machines: [String: String] = [:]
-    private var chains: [String: SerialChain] = [:]
-    private var counts: [String: Int] = [:]
-    private var totalBytes = 0
-
-    func updateWatched(_ ids: [String]) {
-        lock.lock()
-        defer { lock.unlock() }
-        watched = Set(ids)
-        chains = chains.filter { sid, _ in watched.contains(sid) || (counts[sid] ?? 0) > 0 }
-    }
-
-    func updateMachines(_ sessionMachines: [String: String]) {
-        lock.lock()
-        defer { lock.unlock() }
-        machines = sessionMachines
-    }
-
-    func markClosed() {
-        lock.lock()
-        defer { lock.unlock() }
-        closed = true
-        watched.removeAll()
-        machines.removeAll()
-        chains.removeAll()
-    }
-
-    func admit(_ sessionId: String, machineId: String, sender: String, seq: UInt64, bytes: Int) -> SerialChain? {
-        guard !sessionId.isEmpty, seq > 0 else { return nil }
-        let cost = max(bytes, 64)
-        lock.lock()
-        defer { lock.unlock() }
-        guard !closed,
-              watched.contains(sessionId),
-              machines[sessionId] == machineId,
-              sender == machineId else {
-            return nil
-        }
-        let count = counts[sessionId, default: 0]
-        if count >= maxPerSession || totalBytes + cost > maxTotalBytes {
-            return nil
-        }
-        counts[sessionId] = count + 1
-        totalBytes += cost
-        if let existing = chains[sessionId] {
-            return existing
-        }
-        let chain = SerialChain()
-        chains[sessionId] = chain
-        return chain
-    }
-
-    func release(_ sessionId: String, bytes: Int) {
-        let cost = max(bytes, 64)
-        lock.lock()
-        defer { lock.unlock() }
-        totalBytes = max(0, totalBytes - cost)
-        if let count = counts[sessionId] {
-            if count <= 1 {
-                counts.removeValue(forKey: sessionId)
-                if !watched.contains(sessionId) {
-                    chains.removeValue(forKey: sessionId)
-                }
-            } else {
-                counts[sessionId] = count - 1
-            }
-        }
     }
 }

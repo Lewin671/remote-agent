@@ -253,7 +253,6 @@ actor CoreHost {
     var timers: [TimerKey: ScheduledTimer] = [:]
     var machinePollTimers: [String: ScheduledTimer] = [:]
     var ioTasks: [UUID: Task<Void, Never>] = [:]
-    var inFlightDispatches: [String: [String: Task<Void, Never>]] = [:]
     var demoRelayRpcTasks: [UInt64: Task<Void, Never>] = [:]
     let cacheChain = SerialChain()
     var clockTask: Task<Void, Never>?
@@ -343,7 +342,6 @@ actor CoreHost {
         hooksInstalled = false
         attachmentConfigured = false
         cancelAllMachinePollTimers()
-        cancelAllInFlightDispatches()
         cancelAllDemoRelayRpcTasks()
         cacheChain.cancelPending()
         sharedFileHandlers = nil
@@ -487,6 +485,7 @@ actor CoreHost {
                     $0.serverHost = serverHost
                     $0.configuredStun = configuredStun
                     $0.platformAgent = "ios"
+                    $0.directDcBytePipe = true
                 }
             }
             let prefs = executor.loadDirectPreferences()
@@ -535,7 +534,6 @@ actor CoreHost {
         clockTask = nil
         cancelAllTimers()
         cancelAllMachinePollTimers()
-        cancelAllInFlightDispatches()
         cancelAllDemoRelayRpcTasks()
         cancelIOTasks()
         executor?.detachDirectStreams()
@@ -583,7 +581,6 @@ actor CoreHost {
         clockTask = nil
         cancelAllTimers()
         cancelAllMachinePollTimers()
-        cancelAllInFlightDispatches()
         cancelAllDemoRelayRpcTasks()
         cancelIOTasks()
         cacheChain.cancelPending()

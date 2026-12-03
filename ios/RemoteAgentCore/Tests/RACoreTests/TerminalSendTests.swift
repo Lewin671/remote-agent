@@ -41,13 +41,12 @@ import os
         #expect(!backlog.reserveOutbound(bytes: 64))
     }
 
-    @Test func activeTerminalRegistryRoutesPendingOpenDeliverStateAndDirectBytes() {
+    @Test func activeTerminalRegistryRoutesPendingOpenDeliverAndState() {
         let registry = ActiveTerminalRegistry()
         let opId = registry.allocateOpId()
         let openedStream = OSAllocatedUnfairLock<String>(initialState: "")
         let delivered = Mailbox<PBTerminalDeliverOutputEffect>()
         let states = Mailbox<PBTerminalStateChangedEffect>()
-        let directRaw = Mailbox<Data>()
         let sentCount = Counter()
         let closedSockets = Counter()
 
@@ -61,8 +60,7 @@ import os
                     onOpenSocket: { _ in },
                     onCloseSocket: { closedSockets.increment() },
                     onDeliver: { delivered.put($0) },
-                    onStateChanged: { states.put($0) },
-                    onDirectBytes: { _, _, raw in directRaw.put(raw) }
+                    onStateChanged: { states.put($0) }
                 ))
             },
             onStateChanged: { states.put($0) }
@@ -86,9 +84,6 @@ import os
         }
         registry.handleDeliverOutput(deliverEff)
         #expect(delivered.all == [deliverEff])
-
-        registry.onDirectBytes(streamId: "term-1", machineId: "m1", pcId: 7, raw: Data([9, 8, 7]))
-        #expect(directRaw.all == [Data([9, 8, 7])])
 
         let stateEff = PBTerminalStateChangedEffect.with {
             $0.opID = opId

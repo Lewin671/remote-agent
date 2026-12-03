@@ -14,8 +14,6 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent
     func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async
     func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async
-    func dispatchCommandAttempt(_ effect: PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent
-    func setWatchedSessions(_ routes: [PBWatchedSessionRoute]) async
     func readScheduleCacheBlob(_ machineId: String) async -> Data?
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async
     func deleteScheduleCache(_ machineId: String) async
@@ -34,6 +32,8 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func handleDirectPcClose(_ eff: PBCoreDirectPcCloseEffect)
     func handleDirectPcSendProbe(_ eff: PBCoreDirectPcSendProbeEffect)
     func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async
+    func handleDirectDcSendMessage(_ eff: PBCoreDirectDcSendMessageEffect)
+    func handleDirectDcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect)
     func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect)
     func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect)
     func handleTerminalCloseSocket(_ eff: PBTerminalCloseSocketEffect)
@@ -64,13 +64,14 @@ extension CoreHostExecutor {
     func handleDirectPcClose(_ eff: PBCoreDirectPcCloseEffect) {}
     func handleDirectPcSendProbe(_ eff: PBCoreDirectPcSendProbeEffect) {}
     func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {}
+    func handleDirectDcSendMessage(_ eff: PBCoreDirectDcSendMessageEffect) {}
+    func handleDirectDcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect) {}
     func handleTerminalDirectSend(_ eff: PBCoreTerminalDirectSendEffect) {}
     func handleTerminalOpenSocket(_ eff: PBTerminalOpenSocketEffect) {}
     func handleTerminalCloseSocket(_ eff: PBTerminalCloseSocketEffect) {}
     func handleTerminalDeliverOutput(_ eff: PBTerminalDeliverOutputEffect) {}
     func handleTerminalStateChanged(_ eff: PBTerminalStateChangedEffect) {}
     func handleSessionImageLoaded(_ eff: PBSessionImageLoadedEffect) {}
-    func setWatchedSessions(_ routes: [PBWatchedSessionRoute]) async {}
     func renameDevice(_ id: String, name: String) async throws {}
 }
 

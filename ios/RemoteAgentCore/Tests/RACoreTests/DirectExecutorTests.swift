@@ -45,44 +45,41 @@ import Testing
 
     @Test(.timeLimit(.minutes(1))) func signalFraming() throws {
         let emitted = Recorder<PBCoreEvent>()
+        let exec = DirectExecutor(emit: { ev in emitted.append(ev) })
 
-        let exec = DirectExecutor(
-            emit: { ev in emitted.append(ev) },
-            onPushedEvent: { _, _, _, _, _ in }
-        )
-
-        // Signal send over attached leg
+        let rawPeerFrame = Data([0x0A, 0x06, 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02])
         let signalEff = PBCoreDirectSignalSendEffect.with {
-            $0.toDevice = Data("dev-m1".utf8)
-            $0.frameClass = UInt32(PBFrameClass.signal.rawValue)
-            $0.frameID = Data([0xAA, 0xBB])
-            $0.sealed = Data("opaque-sealed".utf8)
+            $0.rawPeerFrame = rawPeerFrame
         }
         #expect(!exec.signalSend(signalEff))
         let stream = FakeFrameStream()
         exec.attachLeg(stream)
+        #expect(!exec.signalSend(PBCoreDirectSignalSendEffect()))
         #expect(exec.signalSend(signalEff))
-        let frame = try PBPeerFrame(serializedBytes: try #require(stream.sent.first))
-        #expect(frame.directedPeerFrame.toDevice == Data("dev-m1".utf8))
-        #expect(frame.directedPeerFrame.frameID == Data([0xAA, 0xBB]))
+        #expect(stream.sent == [rawPeerFrame])
         exec.detachLeg(stream)
         #expect(!exec.signalSend(signalEff))
     }
 
-    @Test(.timeLimit(.minutes(1))) func peerConnectionLifecycleRpcAndStatsEvents() async throws {
+    @Test(.timeLimit(.minutes(1))) func peerConnectionLifecycleBytePipeAndStatsEvents() async throws {
         let net = FakeRtcNet()
         let factory = FakeRtcFactory(net: net)
         let emitted = Recorder<PBCoreEvent>()
-        let pushed = Recorder<(String, UInt64, UInt64)>()
 
         let exec = DirectExecutor(
             emit: { ev in emitted.append(ev) },
-            onPushedEvent: { mid, pcId, _, hdr, _ in
-                pushed.append((mid, pcId, hdr.seq))
-            },
             factory: factory
         )
         defer { exec.close() }
+
+        // Sending on an unknown PC immediately reports not_ready with handedOff = false.
+        exec.dcSendMessage(.with { $0.pcID = 999; $0.sendID = 1; $0.payload = Data("nope".utf8) })
+        #expect(emitted.items.contains {
+            if case .directDcSendResult(let r)? = $0.transport.event {
+                return r.pcID == 999 && r.sendID == 1 && !r.ok && !r.handedOff && r.error == "not_ready"
+            }
+            return false
+        })
 
         exec.pcCreate(.with {
             $0.roundID = 10; $0.machineID = "m1"; $0.pcID = 101; $0.use = 0; $0.generation = 1; $0.stunServers = ["stun:127.0.0.1:3478"]
@@ -118,32 +115,28 @@ import Testing
             items.filter({ if case .directDcState(let s)? = $0.transport.event { return s.open }; return false }).count >= 2
         }
 
-        let pc102 = try #require(net.all.last)
-        let reqID = "req-1"
-        let rpcSent = AsyncSignal()
-        let rpcSentFlag = Recorder<Bool>()
-        // Anti-hang upper bound only (DirectExecutor caps at 30 s); reply is injected
-        // deterministically as soon as sendRpc invokes handoff after installing pendingRpc.
-        async let rpcReply = exec.sendRpc(pcId: 101, requestId: reqID, sealedBytes: Data("req".utf8), timeoutMs: 30_000) {
-            rpcSentFlag.append(true)
-            rpcSent.signal()
-        }
-        while rpcSentFlag.items.isEmpty {
-            try Task.checkCancellation()
-            await rpcSent.wait(ms: 1_000)
+        // Send opaque bytes via dcSendMessage: emits DirectDcSendResult(ok=true, handedOff=true)
+        // and peer 102 emits DirectDcMessageReceived with the exact bytes without decoding PBEnvelope.
+        let reqPayload = Data("opaque-req-bytes".utf8)
+        exec.dcSendMessage(.with { $0.pcID = 101; $0.sendID = 42; $0.payload = reqPayload })
+        try await emitted.wait { items in
+            items.contains {
+                if case .directDcSendResult(let r)? = $0.transport.event {
+                    return r.pcID == 101 && r.sendID == 42 && r.ok && r.handedOff
+                }
+                return false
+            } && items.contains {
+                if case .directDcMessageReceived(let m)? = $0.transport.event {
+                    return m.pcID == 102 && m.rawEnvelope == reqPayload
+                }
+                return false
+            }
         }
 
-        let replyEnv = try PBEnvelope.with { env in
-            env.header = try PBHeader.with {
-                $0.kind = .commandResult
-                $0.machineID = "m1"
-                $0.sender = "m1"
-                $0.requestID = reqID
-            }.serializedData()
-            env.ciphertext = Data("ok".utf8)
-        }
+        // Sending opaque reply bytes from peer 102 back to 101 arrives verbatim as DirectDcMessageReceived.
+        let pc102 = try #require(net.all.last)
+        let replyBytes = Data("opaque-reply-bytes".utf8)
         var replyFrag = PBFragment()
-        let replyBytes = try replyEnv.serializedData()
         replyFrag.messageID = Data(repeating: 7, count: 16)
         replyFrag.index = 0
         replyFrag.count = 1
@@ -153,8 +146,14 @@ import Testing
         replyFrag.fragment = replyBytes
         _ = try #require(pc102.channels[0]).send(try replyFrag.serializedData())
 
-        let resolved = try await rpcReply
-        #expect(resolved.ciphertext == Data("ok".utf8))
+        try await emitted.wait { items in
+            items.contains {
+                if case .directDcMessageReceived(let m)? = $0.transport.event {
+                    return m.pcID == 101 && m.rawEnvelope == replyBytes
+                }
+                return false
+            }
+        }
 
         // dcReadStats
         await exec.dcReadStats(.with { $0.pcID = 101 })
@@ -188,6 +187,121 @@ import Testing
         #expect(closedFor102 == 1)
     }
 
+    @Test(.timeLimit(.minutes(1))) func dcCancelSendAndPcCloseReportExactHandedOff() async throws {
+        let net = FakeRtcNet()
+        let factory = FakeRtcFactory(net: net)
+        let emitted = Recorder<PBCoreEvent>()
+        let exec = DirectExecutor(emit: { ev in emitted.append(ev) }, factory: factory, closeDispatch: { $0() })
+        defer { exec.close() }
+
+        exec.pcCreate(.with { $0.roundID = 11; $0.machineID = "m1"; $0.pcID = 601; $0.use = 0; $0.generation = 1 })
+        exec.pcCreate(.with { $0.roundID = 12; $0.machineID = "m2"; $0.pcID = 602; $0.use = 0; $0.generation = 1 })
+        await exec.pcDescribe(.with { $0.pcID = 601; $0.offer = true })
+        let offerOpt = emitted.items.compactMap { e -> Data? in
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 601, d.ok { return d.sdp }
+            return nil
+        }.last
+        let offer = try #require(offerOpt)
+        await exec.pcSetRemote(.with { $0.pcID = 602; $0.offer = true; $0.sdp = offer })
+        await exec.pcDescribe(.with { $0.pcID = 602; $0.offer = false })
+        let answerOpt = emitted.items.compactMap { e -> Data? in
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 602, d.ok { return d.sdp }
+            return nil
+        }.last
+        let answer = try #require(answerOpt)
+        await exec.pcSetRemote(.with { $0.pcID = 601; $0.offer = false; $0.sdp = answer })
+        exec.pcConfirm(.with { $0.pcID = 601; $0.machineID = "m1"; $0.use = 0 })
+        exec.pcConfirm(.with { $0.pcID = 602; $0.machineID = "m2"; $0.use = 0 })
+        try await emitted.wait { items in
+            items.filter({ if case .directDcState(let s)? = $0.transport.event { return s.open }; return false }).count >= 2
+        }
+
+        let senderPc = try #require(net.all.first)
+        let senderDc = try #require(senderPc.channels[0])
+
+        // 1. dcCancelSend before handoff (blocked on bufferedAmount > 64 KiB):
+        //    emits ok=false, handedOff=false, and sends zero bytes even after backpressure clears.
+        senderDc.setBufferedAmount(128 << 10)
+        exec.dcSendMessage(.with { $0.pcID = 601; $0.sendID = 10; $0.payload = Data("blocked-before-handoff".utf8) })
+        exec.dcCancelSend(.with { $0.pcID = 601; $0.sendID = 10 })
+        let cancelPreOpt = emitted.items.compactMap { e -> PBCoreDirectDcSendResultEvent? in
+            if case .directDcSendResult(let r)? = e.transport.event, r.sendID == 10 { return r }
+            return nil
+        }.first
+        let cancelPre = try #require(cancelPreOpt)
+        #expect(!cancelPre.ok && !cancelPre.handedOff && cancelPre.error == "canceled")
+        senderDc.setBufferedAmount(0)
+        // Follow up with a real send to confirm the FIFO chain drained cleanly and zero bytes of send 10 went out.
+        let sentinel = Data("after-cancel".utf8)
+        exec.dcSendMessage(.with { $0.pcID = 601; $0.sendID = 11; $0.payload = sentinel })
+        try await emitted.wait { items in
+            items.contains {
+                if case .directDcMessageReceived(let m)? = $0.transport.event {
+                    return m.pcID == 602 && m.rawEnvelope == sentinel
+                }
+                return false
+            }
+        }
+        #expect(senderDc.sentCount == 1)
+        let resultsFor10 = emitted.items.filter {
+            if case .directDcSendResult(let r)? = $0.transport.event { return r.sendID == 10 }
+            return false
+        }
+        #expect(resultsFor10.count == 1)
+
+        // 2. dcCancelSend AFTER fragment 0 handoff (multi-fragment write paused before fragment 1):
+        //    must report handedOff=true, never handedOff=false.
+        let frag0Sent = TestLatch()
+        senderDc.onSend = { [weak senderDc] _ in
+            senderDc?.setBufferedAmount(128 << 10)
+            Task { await frag0Sent.open() }
+        }
+        let multiPayload = Data(repeating: 0xAB, count: 40_000)
+        exec.dcSendMessage(.with { $0.pcID = 601; $0.sendID = 20; $0.payload = multiPayload })
+        try await frag0Sent.wait(timeoutMs: 2_000, label: "fragment 0 handed off")
+        senderDc.onSend = nil
+        exec.dcCancelSend(.with { $0.pcID = 601; $0.sendID = 20 })
+        try await emitted.wait { items in
+            items.contains {
+                if case .directDcSendResult(let r)? = $0.transport.event { return r.sendID == 20 }
+                return false
+            }
+        }
+        let cancelPostOpt = emitted.items.compactMap { e -> PBCoreDirectDcSendResultEvent? in
+            if case .directDcSendResult(let r)? = e.transport.event, r.sendID == 20 { return r }
+            return nil
+        }.first
+        let cancelPost = try #require(cancelPostOpt)
+        #expect(!cancelPost.ok && cancelPost.handedOff && cancelPost.error == "canceled")
+
+        // 3. SDK-initiated PC close while a write is queued before handoff:
+        //    flushes DirectDcSendResult(ok=false, handedOff=false) strictly BEFORE DirectPcClosedEvent.
+        senderDc.setBufferedAmount(128 << 10)
+        exec.dcSendMessage(.with { $0.pcID = 601; $0.sendID = 30; $0.payload = Data("queued-on-close".utf8) })
+        senderPc.listener.onConnectionStateChange(.closed)
+        try await emitted.wait { items in
+            items.contains {
+                if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 601 }
+                return false
+            }
+        }
+        let events = emitted.items
+        let sendResultIdx = try #require(events.firstIndex {
+            if case .directDcSendResult(let r)? = $0.transport.event { return r.sendID == 30 }
+            return false
+        })
+        let pcClosedIdx = try #require(events.firstIndex {
+            if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 601 }
+            return false
+        })
+        #expect(sendResultIdx < pcClosedIdx)
+        if case .directDcSendResult(let r)? = events[sendResultIdx].transport.event {
+            #expect(!r.ok && !r.handedOff)
+        } else {
+            Issue.record("expected directDcSendResult at sendResultIdx")
+        }
+    }
+
     @Test(.timeLimit(.minutes(1))) func blockingPcCloseDoesNotBlockExecutor() async throws {
         let net = FakeRtcNet()
         let netSignal = AsyncSignal()
@@ -197,7 +311,6 @@ import Testing
         let scheduledCloses = Recorder<@Sendable () -> Void>()
         let exec = DirectExecutor(
             emit: { ev in emitted.append(ev) },
-            onPushedEvent: { _, _, _, _, _ in },
             factory: factory,
             closeDispatch: { block in scheduledCloses.append(block) }
         )
@@ -245,7 +358,6 @@ import Testing
         let emitted = Recorder<PBCoreEvent>()
         let exec = DirectExecutor(
             emit: { ev in emitted.append(ev) },
-            onPushedEvent: { _, _, _, _, _ in },
             factory: factory
         )
         defer { exec.close() }
@@ -281,19 +393,20 @@ import Testing
         let net = FakeRtcNet()
         let factory = FakeRtcFactory(net: net)
         let emitted = Recorder<PBCoreEvent>()
-        let receivedSeqs = Recorder<UInt64>()
+        let receivedFrames = Recorder<Data>()
 
         let exec = DirectExecutor(
-            emit: { ev in emitted.append(ev) },
-            onPushedEvent: { _, _, _, _, _ in },
-            onTerminalOutput: { _, _, _, hdr, _ in
-                receivedSeqs.append(hdr.seq)
+            emit: { ev in
+                emitted.append(ev)
+                if case .directDcMessageReceived(let msg)? = ev.transport.event, msg.pcID == 402 {
+                    receivedFrames.append(msg.rawEnvelope)
+                }
             },
             factory: factory
         )
         defer { exec.close() }
 
-        // Create paired use=1 PCs: 401 sends via sendTerminalFrame, 402 receives via onTerminalOutput.
+        // Create paired use=1 PCs: 401 sends via sendTerminalFrame, 402 emits DirectDcMessageReceived.
         exec.pcCreate(.with {
             $0.roundID = 40; $0.machineID = "m1"; $0.pcID = 401; $0.use = 1; $0.generation = 1; $0.stunServers = ["stun:127.0.0.1:3478"]
         })
@@ -329,26 +442,19 @@ import Testing
         senderDc.setBufferedAmount(128 << 10)
 
         let totalFrames = 50
-        let expected: [UInt64] = (1...UInt64(totalFrames)).map { $0 }
-        for seq in expected {
+        var expected: [Data] = []
+        for seq in 1...totalFrames {
             // Mix single-fragment and multi-fragment (> 16 KiB) payloads to exercise fragmentation ordering too.
             let payloadSize = seq.isMultiple(of: 10) ? 20_000 : 32
-            let env = try PBEnvelope.with { env in
-                env.header = try PBHeader.with {
-                    $0.kind = .terminalOutput
-                    $0.machineID = "m2"
-                    $0.sender = "m2"
-                    $0.seq = seq
-                }.serializedData()
-                env.ciphertext = Data(repeating: UInt8(truncatingIfNeeded: seq), count: payloadSize)
-            }
-            exec.sendTerminalFrame(pcId: 401, raw: try env.serializedData())
+            let raw = Data("seq-\(seq):".utf8) + Data(repeating: UInt8(truncatingIfNeeded: seq), count: payloadSize)
+            expected.append(raw)
+            exec.sendTerminalFrame(pcId: 401, raw: raw)
         }
 
         // Release backpressure and verify every frame arrives strictly in FIFO call order.
         senderDc.setBufferedAmount(0)
-        try await receivedSeqs.wait { $0.count == totalFrames }
-        #expect(receivedSeqs.items == expected)
+        try await receivedFrames.wait { $0.count == totalFrames }
+        #expect(receivedFrames.items == expected)
     }
 
     @Test(.timeLimit(.minutes(1))) func reportsFailedStateWithoutClosingAndHandlesMissingOrLateStats() async throws {
@@ -358,7 +464,6 @@ import Testing
 
         let exec = DirectExecutor(
             emit: { ev in emitted.append(ev) },
-            onPushedEvent: { _, _, _, _, _ in },
             factory: factory,
             closeDispatch: { $0() }
         )

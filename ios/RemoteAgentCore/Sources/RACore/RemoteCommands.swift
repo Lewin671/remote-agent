@@ -1,5 +1,4 @@
 import Foundation
-import os
 import RAProto
 
 /// A display copy fetched for viewing: its pixels, or why there are none.
@@ -15,98 +14,16 @@ public enum ImageResult: Equatable, Sendable {
 }
 
 extension Remote {
-    // MARK: - Direct DataChannel Command Executor (relay legs run in Core)
-
-    /// Executes a single Core-managed direct DataChannel command attempt and returns raw
-    /// cryptographic and transport evidence in `PBCoreCommandOutcomeEvent`.
-    public func dispatchCommandAttempt(_ effect: PBCoreDispatchCommandEffect) async -> PBCoreCommandOutcomeEvent {
-        var ev = PBCoreCommandOutcomeEvent()
-        ev.requestID = effect.requestID
-        ev.attemptID = effect.attemptID
-
-        guard !effect.rawSealedEnvelope.isEmpty else {
-            ev.source = .local
-            ev.notForwarded = true
-            ev.transportCode = "failed_precondition"
-            ev.transportDetail = "missing sealed command"
-            return ev
-        }
-
-        let useDirect = effect.routeLeg == .direct && effect.directPcID > 0
-        guard useDirect else {
-            ev.source = .local
-            ev.notForwarded = true
-            ev.transportCode = "failed_precondition"
-            ev.transportDetail = "relay_leg_handled_by_core"
-            return ev
-        }
-
-        let handedOffLock = OSAllocatedUnfairLock(initialState: false)
-        let handoff: @Sendable () throws -> Void = {
-            handedOffLock.withLock { $0 = true }
-        }
-        ev.routeWasDirect = true
-        let started = ContinuousClock.now
-        func elapsed() -> Double {
-            Double(max((ContinuousClock.now - started).milliseconds, 1))
-        }
-
-        do {
-            try Task.checkCancellation()
-            let directEnv = try await directExecutor.sendRpc(
-                pcId: effect.directPcID,
-                requestId: effect.requestID,
-                sealedBytes: effect.rawSealedEnvelope,
-                timeoutMs: effect.directTimeoutMs,
-                handoff: handoff
-            )
-            ev.elapsedMs = elapsed()
-            ev.handedOff = handedOffLock.withLock { $0 }
-            ev.source = .daemon
-            ev.notForwarded = false
-            ev.attemptBound = true
-            ev.rawSealedResult = try directEnv.serializedData()
-            return ev
-        } catch let error as CommandError {
-            ev.elapsedMs = elapsed()
-            let handedOff = handedOffLock.withLock { $0 }
-            ev.handedOff = handedOff
-            ev.source = .local
-            ev.notForwarded = !handedOff
-            ev.transportCode = error.code
-            ev.transportDetail = error.message
-            return ev
-        } catch is PathChanged {
-            ev.elapsedMs = elapsed()
-            let handedOff = handedOffLock.withLock { $0 }
-            ev.handedOff = handedOff
-            ev.source = .transport
-            ev.notForwarded = !handedOff
-            ev.transportCode = "path_changed"
-            return ev
-        } catch {
-            ev.elapsedMs = elapsed()
-            let handedOff = handedOffLock.withLock { $0 }
-            ev.handedOff = handedOff
-            ev.source = .transport
-            ev.notForwarded = !handedOff
-            ev.transportCode = unresolvedHost(error) ? "unresolved_host" : (handedOff ? CommandError.unknownOutcome : "network")
-            ev.transportDetail = errorText(error)
-            return ev
-        }
-    }
-
     // --- images (fetched, decrypted, and validated in Go clientcore) ---
 
     public func image(_ sid: String, imageId: String) async throws -> ImageResult {
         let cacheKey = "\(sid)/\(imageId)"
         let cachedEnvelope = await cache?.image(key: cacheKey)
-        let machineId = machineIdForSessionIfKnown(sid) ?? ""
         let res = try await fetchSessionImageViaCore(
             sessionId: sid,
             imageId: imageId,
             cachedEnvelope: cachedEnvelope,
-            machineId: machineId
+            machineId: ""
         )
         switch res.status {
         case .ok:
@@ -137,11 +54,5 @@ extension Remote {
                 rendered.isEmpty ? L10nMessage.connectionNoServer() : LocalizedMessage(raw: rendered)
             )
         }
-    }
-}
-
-extension Duration {
-    var milliseconds: Int64 {
-        components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000
     }
 }
