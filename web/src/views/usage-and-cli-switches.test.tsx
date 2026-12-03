@@ -84,7 +84,6 @@ describe("Phase 2 bounds", () => {
     const reqs = host.viewAppRoot().shellRequirements!;
     expect(reqs.calendarMonthHistory).toBe(36);
     expect(reqs.calendarDayHistory).toBe(180);
-    expect(reqs.endedPageStep).toBe(30);
 
     const now = new Date(2026, 10, 18, 12, 0, 0).getTime();
     const cal = localCalendar(now, reqs.calendarMonthHistory, reqs.calendarDayHistory);

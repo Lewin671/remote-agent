@@ -998,11 +998,11 @@ func TestCoreUsageWindowRulesAndShellDefaults(t *testing.T) {
 		t.Fatalf("View(AppRoot): %v", err)
 	}
 	reqs := rootVM.GetAppRoot().GetShellRequirements()
-	if reqs.GetCalendarMonthHistory() != 36 || reqs.GetCalendarDayHistory() != 180 || reqs.GetEndedPageStep() != 30 {
+	if reqs.GetCalendarMonthHistory() != 36 || reqs.GetCalendarDayHistory() != 180 {
 		t.Fatalf("unexpected shell requirements: %+v", reqs)
 	}
 
-	// Home ended_limit defaults to 30 and increments by 30 on step=0.
+	// Home ended_limit defaults to 30 and increments by 30 on HomeLoadMoreEndedAction.
 	h0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
 	if h0.GetHome().GetEndedLimit() != 30 {
 		t.Fatalf("default HomeViewModel.EndedLimit = %d, want 30", h0.GetHome().GetEndedLimit())
@@ -1015,7 +1015,7 @@ func TestCoreUsageWindowRulesAndShellDefaults(t *testing.T) {
 	})
 	h1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
 	if h1.GetHome().GetEndedLimit() != 60 {
-		t.Fatalf("HomeViewModel.EndedLimit after step=0 = %d, want 60", h1.GetHome().GetEndedLimit())
+		t.Fatalf("HomeViewModel.EndedLimit after HomeLoadMoreEnded = %d, want 60", h1.GetHome().GetEndedLimit())
 	}
 	// Switching scope starts again from the first page.
 	c.Dispatch(&corev1.Event{

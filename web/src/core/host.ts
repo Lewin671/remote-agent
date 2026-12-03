@@ -461,7 +461,7 @@ export class CoreHost {
 
   homeSetScope = (scopeKey: string) => this.dispatchNavigation({ case: "homeSetScope", value: create(HomeSetScopeActionSchema, { scopeKey }) });
   homeSetFilter = (query: string) => this.dispatchNavigation({ case: "homeSetFilter", value: create(HomeSetFilterActionSchema, { query }) });
-  homeLoadMoreEnded = (step = 0) => this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step }) });
+  homeLoadMoreEnded = () => this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, {}) });
   homeRetryLoad = () => this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
   homeSelectSession = (sessionId: string) => this.dispatchNavigation({ case: "homeSelectSession", value: create(HomeSelectSessionActionSchema, { sessionId }) });
   homeResolveApproval = (sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "") =>
@@ -738,9 +738,9 @@ export class CoreHost {
   viewHandoff(): HandoffViewModel { return this.cachedSingle(ScreenTarget.HANDOFF, "", "handoff", () => ({ case: "handoff", value: create(HandoffScreenRequestSchema, {}) })); }
   viewExitConfirm(): ExitConfirmView { return this.cachedSingle(ScreenTarget.EXIT_CONFIRM, "", "exitConfirm", () => ({ case: "exitConfirm", value: create(ExitConfirmScreenRequestSchema, {}) })); }
   viewHome(endedLimit = 0): HomeViewModel { return this.cachedMap(ScreenTarget.HOME, String(endedLimit), "home", () => ({ case: "home", value: create(HomeScreenRequestSchema, { endedLimit }) })); }
-  viewProject(projectKey: string, manage: boolean, endedLimit = 0, machineId = "", pickerKey = ""): ProjectViewModel {
-    const k = `${projectKey}\0${manage ? 1 : 0}\0${endedLimit}\0${machineId}\0${pickerKey}`;
-    return this.cachedMap(ScreenTarget.PROJECT, k, "project", () => ({ case: "project", value: create(ProjectScreenRequestSchema, { projectKey, manage, endedLimit, machineId, pickerKey }) }));
+  viewProject(projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel {
+    const k = `${projectKey}\0${manage ? 1 : 0}\0${machineId}\0${pickerKey}`;
+    return this.cachedMap(ScreenTarget.PROJECT, k, "project", () => ({ case: "project", value: create(ProjectScreenRequestSchema, { projectKey, manage, machineId, pickerKey }) }));
   }
   viewNewSession(projectKey = ""): NewSessionViewModel { return this.cachedSingle(ScreenTarget.NEW_SESSION, projectKey, "newSession", () => ({ case: "newSession", value: create(NewSessionScreenRequestSchema, { projectKey }) })); }
   viewAttachmentDraft(scope: DraftScope): AttachmentDraftViewModel {
@@ -1081,9 +1081,9 @@ export function useHomeView(host: CoreHost, endedLimit = 0): HomeViewModel {
   return useMemo(() => host.viewHome(endedLimit), [host, version, endedLimit]);
 }
 
-export function useProjectView(host: CoreHost, projectKey: string, manage: boolean, endedLimit = 0, machineId = "", pickerKey = ""): ProjectViewModel {
+export function useProjectView(host: CoreHost, projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel {
   const version = useScreenVersion(host, ScreenTarget.PROJECT);
-  return useMemo(() => host.viewProject(projectKey, manage, endedLimit, machineId, pickerKey), [host, version, projectKey, manage, endedLimit, machineId, pickerKey]);
+  return useMemo(() => host.viewProject(projectKey, manage, machineId, pickerKey), [host, version, projectKey, manage, machineId, pickerKey]);
 }
 
 export function useNewSessionView(host: CoreHost, projectKey = ""): NewSessionViewModel {

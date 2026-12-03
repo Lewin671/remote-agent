@@ -75,12 +75,12 @@ message RemovedDeviceView {
   bool can_retry_login = 10;
 }
 
-// Core-declared shell defaults and calendar spans so shells never hardcode
-// LocalCalendar history lengths or ended-session page steps.
+// Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
 message CoreShellRequirements {
+  reserved 3;
+  reserved "ended_page_step";
   int32 calendar_month_history = 1;
   int32 calendar_day_history = 2;
-  int32 ended_page_step = 3;
 }
 
 message AppRootViewModel {

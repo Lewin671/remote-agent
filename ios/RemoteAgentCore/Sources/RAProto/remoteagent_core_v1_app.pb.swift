@@ -472,10 +472,6 @@ public struct PBCoreProjectScreenRequest: Sendable {
 
   public var manage: Bool = false
 
-  /// 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-  /// incremented by ProjectLoadMoreEnded); < 0 returns all held ended items.
-  public var endedLimit: Int32 = 0
-
   public var machineID: String = String()
 
   public var pickerKey: String = String()
@@ -1369,9 +1365,6 @@ public struct PBCoreHomeLoadMoreEndedAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  /// 0 uses Core's unified page step (lists.EndedPage = 30).
-  public var step: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5468,7 +5461,7 @@ extension PBCoreHomeScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectScreenRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_key\0\u{1}manage\0\u{3}ended_limit\0\u{3}machine_id\0\u{3}picker_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_key\0\u{1}manage\0\u{4}\u{2}machine_id\0\u{3}picker_key\0\u{b}ended_limit\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5478,7 +5471,6 @@ extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.projectKey) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.manage) }()
-      case 3: try { try decoder.decodeSingularInt32Field(value: &self.endedLimit) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.pickerKey) }()
       default: break
@@ -5493,9 +5485,6 @@ extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.manage != false {
       try visitor.visitSingularBoolField(value: self.manage, fieldNumber: 2)
     }
-    if self.endedLimit != 0 {
-      try visitor.visitSingularInt32Field(value: self.endedLimit, fieldNumber: 3)
-    }
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 4)
     }
@@ -5508,7 +5497,6 @@ extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
   public static func ==(lhs: PBCoreProjectScreenRequest, rhs: PBCoreProjectScreenRequest) -> Bool {
     if lhs.projectKey != rhs.projectKey {return false}
     if lhs.manage != rhs.manage {return false}
-    if lhs.endedLimit != rhs.endedLimit {return false}
     if lhs.machineID != rhs.machineID {return false}
     if lhs.pickerKey != rhs.pickerKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -7336,29 +7324,18 @@ extension PBCoreHomeSetFilterAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBCoreHomeLoadMoreEndedAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeLoadMoreEndedAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{b}step\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularInt32Field(value: &self.step) }()
-      default: break
-      }
-    }
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.step != 0 {
-      try visitor.visitSingularInt32Field(value: self.step, fieldNumber: 1)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreHomeLoadMoreEndedAction, rhs: PBCoreHomeLoadMoreEndedAction) -> Bool {
-    if lhs.step != rhs.step {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

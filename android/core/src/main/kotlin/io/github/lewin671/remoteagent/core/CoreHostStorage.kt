@@ -193,8 +193,8 @@ sealed interface CoreHostStorageOps {
     fun setHomeFilter(query: String) =
         host.send { setNavigation(NavigationEvent.newBuilder().setHomeSetFilter(HomeSetFilterAction.newBuilder().setQuery(query))) }
 
-    fun loadMoreHomeEnded(step: Int = 0) =
-        host.send { setNavigation(NavigationEvent.newBuilder().setHomeLoadMoreEnded(HomeLoadMoreEndedAction.newBuilder().setStep(step))) }
+    fun loadMoreHomeEnded() =
+        host.send { setNavigation(NavigationEvent.newBuilder().setHomeLoadMoreEnded(HomeLoadMoreEndedAction.getDefaultInstance())) }
 
     fun retryHomeLoad() = host.send { setNavigation(NavigationEvent.newBuilder().setHomeRetryLoad(HomeRetryLoadAction.getDefaultInstance())) }
 

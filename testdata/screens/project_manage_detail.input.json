@@ -131,7 +131,6 @@
           "name": "detailInitial",
           "screen": {
             "project": {
-              "endedLimit": 50,
               "manage": false,
               "projectKey": "/Users/me/Code/alpha"
             }
@@ -175,7 +174,6 @@
           "name": "managePinning",
           "screen": {
             "project": {
-              "endedLimit": 50,
               "manage": true,
               "projectKey": ""
             }
@@ -218,7 +216,6 @@
           "name": "manageDirPicker",
           "screen": {
             "project": {
-              "endedLimit": 50,
               "manage": true,
               "pickerKey": "manage",
               "projectKey": ""
@@ -264,7 +261,6 @@
           "name": "detailAfterAdd",
           "screen": {
             "project": {
-              "endedLimit": 50,
               "manage": false,
               "projectKey": "/Users/me/Code/delta"
             }
@@ -307,7 +303,6 @@
           "name": "manageDirPickerRoot",
           "screen": {
             "project": {
-              "endedLimit": 50,
               "manage": true,
               "pickerKey": "manage",
               "projectKey": ""

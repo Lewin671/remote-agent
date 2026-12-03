@@ -52,7 +52,7 @@ test.each([true,false])("proxy-only command uses effective API origin (cached=%s
   const host = getCoreHost(r);
   host.projectOpenDirPicker(false, r.machine, "/", "epoch-probe");
   await vi.waitFor(()=>{
-   const proj = host.viewProject("", true, 30, "", "epoch-probe");
+   const proj = host.viewProject("", true, "", "epoch-probe");
    const dp = proj.manage?.dirPicker;
    expect(dp?.open).toBe(true);
    expect(dp?.loading).toBe(false);

@@ -303,12 +303,11 @@ func BuildJoinBannerState(
 	return makeBanner(errTone, msg, corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RESTART)
 }
 
-// CoreShellRequirements returns Core's unified calendar history and pagination defaults.
+// CoreShellRequirements returns Core's unified calendar history spans.
 func CoreShellRequirements() *corev1.CoreShellRequirements {
 	return &corev1.CoreShellRequirements{
 		CalendarMonthHistory: lists.CalendarMonthHistory,
 		CalendarDayHistory:   lists.CalendarDayHistory,
-		EndedPageStep:        lists.EndedPage,
 	}
 }
 

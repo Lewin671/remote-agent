@@ -1038,8 +1038,7 @@ public struct PBRemovedDeviceView: Sendable {
   fileprivate var _verifyResultText: PBCoreText? = nil
 }
 
-/// Core-declared shell defaults and calendar spans so shells never hardcode
-/// LocalCalendar history lengths or ended-session page steps.
+/// Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
 public struct PBCoreShellRequirements: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1048,8 +1047,6 @@ public struct PBCoreShellRequirements: Sendable {
   public var calendarMonthHistory: Int32 = 0
 
   public var calendarDayHistory: Int32 = 0
-
-  public var endedPageStep: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2833,7 +2830,7 @@ extension PBRemovedDeviceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreShellRequirements: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CoreShellRequirements"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}calendar_month_history\0\u{3}calendar_day_history\0\u{3}ended_page_step\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}calendar_month_history\0\u{3}calendar_day_history\0\u{b}ended_page_step\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2843,7 +2840,6 @@ extension PBCoreShellRequirements: SwiftProtobuf.Message, SwiftProtobuf._Message
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt32Field(value: &self.calendarMonthHistory) }()
       case 2: try { try decoder.decodeSingularInt32Field(value: &self.calendarDayHistory) }()
-      case 3: try { try decoder.decodeSingularInt32Field(value: &self.endedPageStep) }()
       default: break
       }
     }
@@ -2856,16 +2852,12 @@ extension PBCoreShellRequirements: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.calendarDayHistory != 0 {
       try visitor.visitSingularInt32Field(value: self.calendarDayHistory, fieldNumber: 2)
     }
-    if self.endedPageStep != 0 {
-      try visitor.visitSingularInt32Field(value: self.endedPageStep, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreShellRequirements, rhs: PBCoreShellRequirements) -> Bool {
     if lhs.calendarMonthHistory != rhs.calendarMonthHistory {return false}
     if lhs.calendarDayHistory != rhs.calendarDayHistory {return false}
-    if lhs.endedPageStep != rhs.endedPageStep {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

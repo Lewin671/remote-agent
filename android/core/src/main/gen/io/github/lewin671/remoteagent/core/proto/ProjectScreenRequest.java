@@ -93,47 +93,6 @@ public  final class ProjectScreenRequest extends
     manage_ = false;
   }
 
-  public static final int ENDED_LIMIT_FIELD_NUMBER = 3;
-  private int endedLimit_;
-  /**
-   * <pre>
-   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-   * </pre>
-   *
-   * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-   * @return The endedLimit.
-   */
-  @java.lang.Override
-  public int getEndedLimit() {
-    return endedLimit_;
-  }
-  /**
-   * <pre>
-   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-   * </pre>
-   *
-   * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-   * @param value The endedLimit to set.
-   */
-  private void setEndedLimit(int value) {
-    
-    endedLimit_ = value;
-  }
-  /**
-   * <pre>
-   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-   * </pre>
-   *
-   * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-   */
-  private void clearEndedLimit() {
-
-    endedLimit_ = 0;
-  }
-
   public static final int MACHINE_ID_FIELD_NUMBER = 4;
   private java.lang.String machineId_;
   /**
@@ -405,49 +364,6 @@ public  final class ProjectScreenRequest extends
     }
 
     /**
-     * <pre>
-     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-     * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-     * </pre>
-     *
-     * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-     * @return The endedLimit.
-     */
-    @java.lang.Override
-    public int getEndedLimit() {
-      return instance.getEndedLimit();
-    }
-    /**
-     * <pre>
-     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-     * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-     * </pre>
-     *
-     * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-     * @param value The endedLimit to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEndedLimit(int value) {
-      copyOnWrite();
-      instance.setEndedLimit(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-     * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-     * </pre>
-     *
-     * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEndedLimit() {
-      copyOnWrite();
-      instance.clearEndedLimit();
-      return this;
-    }
-
-    /**
      * <code>string machine_id = 4 [json_name = "machineId"];</code>
      * @return The machineId.
      */
@@ -563,13 +479,12 @@ public  final class ProjectScreenRequest extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "projectKey_",
             "manage_",
-            "endedLimit_",
             "machineId_",
             "pickerKey_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "\u0003\u0004\u0004\u0208\u0005\u0208";
+              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0004\u0208\u0005\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

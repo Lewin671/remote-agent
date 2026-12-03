@@ -28,7 +28,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
   try {
    const deadline = Date.now() + 15_000;
    while (Date.now() < deadline) {
-    const proj = host.viewProject("", true, 30, "", key);
+    const proj = host.viewProject("", true, "", key);
     const dp = proj.manage?.dirPicker;
     if (dp?.open && !dp.loading) {
      if (dp.error) throw Error(dp.error.literal || dp.error.key || "read probe failed");

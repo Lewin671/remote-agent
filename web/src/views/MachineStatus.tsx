@@ -479,7 +479,7 @@ const MACHINE_STATUS_PICKER_KEY = "machine-status";
 export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; id: string; go: Go; onBack: () => void }) {
   const host = useCoreHost(remote, go), visible = usePageVisible(), reduced = useReducedMotion();
   const vm = useMachineStatusView(host, id, visible ? MachinePollMode.LIVE : MachinePollMode.OFF);
-  const picker = useProjectView(host, "", true, 0, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
+  const picker = useProjectView(host, "", true, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
   const [cleanupPrompt, setCleanupPrompt] = useState<string | null>(null);
   const stale = vm.pollState === MachinePollState.STALE;
   useEffect(() => {

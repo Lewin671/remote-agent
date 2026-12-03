@@ -29,11 +29,10 @@ message HomeScreenRequest {
 }
 
 message ProjectScreenRequest {
+  reserved 3;
+  reserved "ended_limit";
   string project_key = 1;
   bool manage = 2;
-  // 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-  // incremented by ProjectLoadMoreEnded); < 0 returns all held ended items.
-  int32 ended_limit = 3;
   string machine_id = 4;
   string picker_key = 5;
 }
@@ -291,8 +290,8 @@ message HomeSetFilterAction {
 }
 
 message HomeLoadMoreEndedAction {
-  // 0 uses Core's unified page step (lists.EndedPage = 30).
-  int32 step = 1;
+  reserved 1;
+  reserved "step";
 }
 
 message HomeRetryLoadAction {}

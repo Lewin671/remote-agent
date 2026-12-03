@@ -91,17 +91,16 @@ func (c *Core) View(screen *corev1.Screen) (*corev1.ViewModel, error) {
 	case *corev1.Screen_Project:
 		var key string
 		var manage bool
-		var endedLimit int
 		var machineID string
 		var pickerKey string
 		if s.Project != nil {
 			key = s.Project.ProjectKey
 			manage = s.Project.Manage
-			endedLimit = int(s.Project.EndedLimit)
 			machineID = s.Project.MachineId
 			pickerKey = s.Project.PickerKey
 		}
-		if endedLimit == 0 && c.m.projectEndedLimit != nil {
+		var endedLimit int
+		if c.m.projectEndedLimit != nil {
 			endedLimit = c.m.projectEndedLimit[key]
 		}
 		return &corev1.ViewModel{
@@ -813,14 +812,10 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeLoadMoreEnded:
-		step := lists.EndedPage
-		if k.HomeLoadMoreEnded != nil && k.HomeLoadMoreEnded.Step > 0 {
-			step = int(k.HomeLoadMoreEnded.Step)
-		}
 		if c.m.homeEndedLimit <= 0 {
 			c.m.homeEndedLimit = lists.EndedPage
 		}
-		c.m.homeEndedLimit += step
+		c.m.homeEndedLimit += lists.EndedPage
 		c.m.sync.RequestMoreSessions(ctx)
 		ctx.Dirty.Add(true, false, false)
 

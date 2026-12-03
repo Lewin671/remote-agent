@@ -16,44 +16,6 @@ public  final class HomeLoadMoreEndedAction extends
     HomeLoadMoreEndedActionOrBuilder {
   private HomeLoadMoreEndedAction() {
   }
-  public static final int STEP_FIELD_NUMBER = 1;
-  private int step_;
-  /**
-   * <pre>
-   * 0 uses Core's unified page step (lists.EndedPage = 30).
-   * </pre>
-   *
-   * <code>int32 step = 1 [json_name = "step"];</code>
-   * @return The step.
-   */
-  @java.lang.Override
-  public int getStep() {
-    return step_;
-  }
-  /**
-   * <pre>
-   * 0 uses Core's unified page step (lists.EndedPage = 30).
-   * </pre>
-   *
-   * <code>int32 step = 1 [json_name = "step"];</code>
-   * @param value The step to set.
-   */
-  private void setStep(int value) {
-    
-    step_ = value;
-  }
-  /**
-   * <pre>
-   * 0 uses Core's unified page step (lists.EndedPage = 30).
-   * </pre>
-   *
-   * <code>int32 step = 1 [json_name = "step"];</code>
-   */
-  private void clearStep() {
-
-    step_ = 0;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.HomeLoadMoreEndedAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -151,46 +113,6 @@ public  final class HomeLoadMoreEndedAction extends
     }
 
 
-    /**
-     * <pre>
-     * 0 uses Core's unified page step (lists.EndedPage = 30).
-     * </pre>
-     *
-     * <code>int32 step = 1 [json_name = "step"];</code>
-     * @return The step.
-     */
-    @java.lang.Override
-    public int getStep() {
-      return instance.getStep();
-    }
-    /**
-     * <pre>
-     * 0 uses Core's unified page step (lists.EndedPage = 30).
-     * </pre>
-     *
-     * <code>int32 step = 1 [json_name = "step"];</code>
-     * @param value The step to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStep(int value) {
-      copyOnWrite();
-      instance.setStep(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * 0 uses Core's unified page step (lists.EndedPage = 30).
-     * </pre>
-     *
-     * <code>int32 step = 1 [json_name = "step"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStep() {
-      copyOnWrite();
-      instance.clearStep();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeLoadMoreEndedAction)
   }
   @java.lang.Override
@@ -206,11 +128,9 @@ public  final class HomeLoadMoreEndedAction extends
         return new Builder();
       }
       case BUILD_MESSAGE_INFO: {
-          java.lang.Object[] objects = new java.lang.Object[] {
-            "step_",
-          };
+          java.lang.Object[] objects = null;
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0004";
+              "\u0000\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

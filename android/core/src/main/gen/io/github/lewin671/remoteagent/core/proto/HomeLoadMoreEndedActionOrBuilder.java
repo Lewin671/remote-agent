@@ -9,14 +9,4 @@ package io.github.lewin671.remoteagent.core.proto;
 public interface HomeLoadMoreEndedActionOrBuilder extends
     // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.HomeLoadMoreEndedAction)
     com.google.protobuf.MessageLiteOrBuilder {
-
-  /**
-   * <pre>
-   * 0 uses Core's unified page step (lists.EndedPage = 30).
-   * </pre>
-   *
-   * <code>int32 step = 1 [json_name = "step"];</code>
-   * @return The step.
-   */
-  int getStep();
 }

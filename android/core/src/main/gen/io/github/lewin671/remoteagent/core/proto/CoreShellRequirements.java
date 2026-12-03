@@ -7,8 +7,7 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Core-declared shell defaults and calendar spans so shells never hardcode
- * LocalCalendar history lengths or ended-session page steps.
+ * Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.CoreShellRequirements}
@@ -71,32 +70,6 @@ public  final class CoreShellRequirements extends
   private void clearCalendarDayHistory() {
 
     calendarDayHistory_ = 0;
-  }
-
-  public static final int ENDED_PAGE_STEP_FIELD_NUMBER = 3;
-  private int endedPageStep_;
-  /**
-   * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-   * @return The endedPageStep.
-   */
-  @java.lang.Override
-  public int getEndedPageStep() {
-    return endedPageStep_;
-  }
-  /**
-   * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-   * @param value The endedPageStep to set.
-   */
-  private void setEndedPageStep(int value) {
-    
-    endedPageStep_ = value;
-  }
-  /**
-   * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-   */
-  private void clearEndedPageStep() {
-
-    endedPageStep_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.CoreShellRequirements parseFrom(
@@ -184,8 +157,7 @@ public  final class CoreShellRequirements extends
 
   /**
    * <pre>
-   * Core-declared shell defaults and calendar spans so shells never hardcode
-   * LocalCalendar history lengths or ended-session page steps.
+   * Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.CoreShellRequirements}
@@ -257,34 +229,6 @@ public  final class CoreShellRequirements extends
       return this;
     }
 
-    /**
-     * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-     * @return The endedPageStep.
-     */
-    @java.lang.Override
-    public int getEndedPageStep() {
-      return instance.getEndedPageStep();
-    }
-    /**
-     * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-     * @param value The endedPageStep to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEndedPageStep(int value) {
-      copyOnWrite();
-      instance.setEndedPageStep(value);
-      return this;
-    }
-    /**
-     * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEndedPageStep() {
-      copyOnWrite();
-      instance.clearEndedPageStep();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CoreShellRequirements)
   }
   @java.lang.Override
@@ -303,11 +247,10 @@ public  final class CoreShellRequirements extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "calendarMonthHistory_",
             "calendarDayHistory_",
-            "endedPageStep_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0004\u0002\u0004" +
-              "\u0003\u0004";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0004\u0002\u0004" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -29,17 +29,6 @@ public interface ProjectScreenRequestOrBuilder extends
   boolean getManage();
 
   /**
-   * <pre>
-   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
-   * </pre>
-   *
-   * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
-   * @return The endedLimit.
-   */
-  int getEndedLimit();
-
-  /**
    * <code>string machine_id = 4 [json_name = "machineId"];</code>
    * @return The machineId.
    */

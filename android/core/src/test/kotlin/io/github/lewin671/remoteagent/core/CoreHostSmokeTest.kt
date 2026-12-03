@@ -801,7 +801,7 @@ class CoreHostSmokeTest {
                     .build(),
             )
             // Initial HomeViewModel gets Core's default endedLimit (30) when request sends 0;
-            // loadMoreHomeEnded() sends step=0 and Core increments endedLimit.
+            // loadMoreHomeEnded() dispatches HomeLoadMoreEndedAction and Core increments endedLimit.
             assertEquals(30, h.homeView.value.endedLimit)
             h.loadMoreHomeEnded()
             assertEquals(60, h.homeView.value.endedLimit)

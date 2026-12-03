@@ -513,14 +513,11 @@ func (x *HomeScreenRequest) GetEndedLimit() int32 {
 }
 
 type ProjectScreenRequest struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	ProjectKey string                 `protobuf:"bytes,1,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
-	Manage     bool                   `protobuf:"varint,2,opt,name=manage,proto3" json:"manage,omitempty"`
-	// 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
-	// incremented by ProjectLoadMoreEnded); < 0 returns all held ended items.
-	EndedLimit    int32  `protobuf:"varint,3,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
-	MachineId     string `protobuf:"bytes,4,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	PickerKey     string `protobuf:"bytes,5,opt,name=picker_key,json=pickerKey,proto3" json:"picker_key,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectKey    string                 `protobuf:"bytes,1,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	Manage        bool                   `protobuf:"varint,2,opt,name=manage,proto3" json:"manage,omitempty"`
+	MachineId     string                 `protobuf:"bytes,4,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	PickerKey     string                 `protobuf:"bytes,5,opt,name=picker_key,json=pickerKey,proto3" json:"picker_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -567,13 +564,6 @@ func (x *ProjectScreenRequest) GetManage() bool {
 		return x.Manage
 	}
 	return false
-}
-
-func (x *ProjectScreenRequest) GetEndedLimit() int32 {
-	if x != nil {
-		return x.EndedLimit
-	}
-	return 0
 }
 
 func (x *ProjectScreenRequest) GetMachineId() string {
@@ -2754,9 +2744,7 @@ func (x *HomeSetFilterAction) GetQuery() string {
 }
 
 type HomeLoadMoreEndedAction struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 0 uses Core's unified page step (lists.EndedPage = 30).
-	Step          int32 `protobuf:"varint,1,opt,name=step,proto3" json:"step,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2789,13 +2777,6 @@ func (x *HomeLoadMoreEndedAction) ProtoReflect() protoreflect.Message {
 // Deprecated: Use HomeLoadMoreEndedAction.ProtoReflect.Descriptor instead.
 func (*HomeLoadMoreEndedAction) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{22}
-}
-
-func (x *HomeLoadMoreEndedAction) GetStep() int32 {
-	if x != nil {
-		return x.Step
-	}
-	return 0
 }
 
 type HomeRetryLoadAction struct {
@@ -11105,17 +11086,15 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x1dremoteagent/core/v1/app.proto\x12\x13remoteagent.core.v1\x1a%remoteagent/core/v1/attachments.proto\x1a*remoteagent/core/v1/attachments_view.proto\x1a)remoteagent/core/v1/connection_view.proto\x1a#remoteagent/core/v1/home_view.proto\x1a&remoteagent/core/v1/machine_view.proto\x1a*remoteagent/core/v1/new_session_view.proto\x1a&remoteagent/core/v1/project_view.proto\x1a$remoteagent/core/v1/relay_pipe.proto\x1a'remoteagent/core/v1/settings_view.proto\x1a&remoteagent/core/v1/session_view.proto\x1a&remoteagent/core/v1/shared_files.proto\x1a(remoteagent/core/v1/schedules_view.proto\x1a\"remoteagent/core/v1/security.proto\x1a'remoteagent/core/v1/security_view.proto\x1a*remoteagent/core/v1/terminal_history.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a#remoteagent/core/v1/transport.proto\x1a$remoteagent/core/v1/usage_view.proto\x1a\x1aremoteagent/v1/event.proto\"4\n" +
 	"\x11HomeScreenRequest\x12\x1f\n" +
 	"\vended_limit\x18\x01 \x01(\x05R\n" +
-	"endedLimit\"\xae\x01\n" +
+	"endedLimit\"\xa0\x01\n" +
 	"\x14ProjectScreenRequest\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\x12\x16\n" +
-	"\x06manage\x18\x02 \x01(\bR\x06manage\x12\x1f\n" +
-	"\vended_limit\x18\x03 \x01(\x05R\n" +
-	"endedLimit\x12\x1d\n" +
+	"\x06manage\x18\x02 \x01(\bR\x06manage\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x04 \x01(\tR\tmachineId\x12\x1d\n" +
 	"\n" +
-	"picker_key\x18\x05 \x01(\tR\tpickerKey\":\n" +
+	"picker_key\x18\x05 \x01(\tR\tpickerKeyJ\x04\b\x03\x10\x04R\vended_limit\":\n" +
 	"\x17NewSessionScreenRequest\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\"\xbe\x10\n" +
@@ -11301,9 +11280,8 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x12HomeSetScopeAction\x12\x1b\n" +
 	"\tscope_key\x18\x01 \x01(\tR\bscopeKey\"+\n" +
 	"\x13HomeSetFilterAction\x12\x14\n" +
-	"\x05query\x18\x01 \x01(\tR\x05query\"-\n" +
-	"\x17HomeLoadMoreEndedAction\x12\x12\n" +
-	"\x04step\x18\x01 \x01(\x05R\x04step\"\x15\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\"%\n" +
+	"\x17HomeLoadMoreEndedActionJ\x04\b\x01\x10\x02R\x04step\"\x15\n" +
 	"\x13HomeRetryLoadAction\"8\n" +
 	"\x17HomeSelectSessionAction\x12\x1d\n" +
 	"\n" +

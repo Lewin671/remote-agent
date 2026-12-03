@@ -592,7 +592,7 @@ const SCHEDULE_FORM_PICKER_KEY = "schedule-form";
 function ScheduleProjectSheet({ host, vm, onPickProject, onClose }: {
   host: CoreHost; vm: ScheduleFormViewModel; onPickProject: (projectKey: string, machineId: string) => void; onClose: () => void;
 }) {
-  const manage = useProjectView(host, "", true, 0, "", SCHEDULE_FORM_PICKER_KEY).manage;
+  const manage = useProjectView(host, "", true, "", SCHEDULE_FORM_PICKER_KEY).manage;
   const [step, setStep] = useState<"project" | "dir">("project");
   useEffect(() => {
     if (step !== "dir") return;

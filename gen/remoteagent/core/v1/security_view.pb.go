@@ -1503,13 +1503,11 @@ func (x *RemovedDeviceView) GetCanRetryLogin() bool {
 	return false
 }
 
-// Core-declared shell defaults and calendar spans so shells never hardcode
-// LocalCalendar history lengths or ended-session page steps.
+// Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
 type CoreShellRequirements struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	CalendarMonthHistory int32                  `protobuf:"varint,1,opt,name=calendar_month_history,json=calendarMonthHistory,proto3" json:"calendar_month_history,omitempty"`
 	CalendarDayHistory   int32                  `protobuf:"varint,2,opt,name=calendar_day_history,json=calendarDayHistory,proto3" json:"calendar_day_history,omitempty"`
-	EndedPageStep        int32                  `protobuf:"varint,3,opt,name=ended_page_step,json=endedPageStep,proto3" json:"ended_page_step,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1554,13 +1552,6 @@ func (x *CoreShellRequirements) GetCalendarMonthHistory() int32 {
 func (x *CoreShellRequirements) GetCalendarDayHistory() int32 {
 	if x != nil {
 		return x.CalendarDayHistory
-	}
-	return 0
-}
-
-func (x *CoreShellRequirements) GetEndedPageStep() int32 {
-	if x != nil {
-		return x.EndedPageStep
 	}
 	return 0
 }
@@ -4836,11 +4827,10 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x04busy\x18\b \x01(\bR\x04busy\x12G\n" +
 	"\x12verify_result_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x10verifyResultText\x12&\n" +
 	"\x0fcan_retry_login\x18\n" +
-	" \x01(\bR\rcanRetryLogin\"\xa7\x01\n" +
+	" \x01(\bR\rcanRetryLogin\"\x96\x01\n" +
 	"\x15CoreShellRequirements\x124\n" +
 	"\x16calendar_month_history\x18\x01 \x01(\x05R\x14calendarMonthHistory\x120\n" +
-	"\x14calendar_day_history\x18\x02 \x01(\x05R\x12calendarDayHistory\x12&\n" +
-	"\x0fended_page_step\x18\x03 \x01(\x05R\rendedPageStep\"\xff\x03\n" +
+	"\x14calendar_day_history\x18\x02 \x01(\x05R\x12calendarDayHistoryJ\x04\b\x03\x10\x04R\x0fended_page_step\"\xff\x03\n" +
 	"\x10AppRootViewModel\x127\n" +
 	"\x05stage\x18\x01 \x01(\x0e2!.remoteagent.core.v1.AppRootStageR\x05stage\x12\x16\n" +
 	"\x06server\x18\x02 \x01(\tR\x06server\x12\x1b\n" +

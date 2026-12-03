@@ -21,10 +21,4 @@ public interface CoreShellRequirementsOrBuilder extends
    * @return The calendarDayHistory.
    */
   int getCalendarDayHistory();
-
-  /**
-   * <code>int32 ended_page_step = 3 [json_name = "endedPageStep"];</code>
-   * @return The endedPageStep.
-   */
-  int getEndedPageStep();
 }
