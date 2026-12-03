@@ -1,6 +1,7 @@
 package io.github.lewin671.remoteagent.core
 
 import com.google.protobuf.ByteString
+import io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind
 import io.github.lewin671.remoteagent.core.proto.SecurityKeyKind
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageOp
@@ -175,5 +176,71 @@ class SecurityExecutorTest {
             assertEquals("ep-42", ev.relayEpoch)
             assertArrayEquals(bodyBytes, ev.rawErrorBody.toByteArray())
         }
+    }
+
+    @Test
+    fun executeRelayRpcUnaryReportsStructuredTransportErrorKindWithoutLegacyFields() = kotlinx.coroutines.runBlocking {
+        fun assertOnlyTransportKind(
+            ev: io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent,
+            expected: RelayTransportErrorKind,
+        ) {
+            assertEquals(expected, ev.transportErrorKind)
+            assertEquals(0, ev.connectCode)
+            assertEquals(false, ev.networkError)
+            assertEquals(false, ev.unresolvedHost)
+        }
+
+        // INVALID_INPUT: missing path / server
+        assertOnlyTransportKind(
+            executeRelayRpcUnary(http = okhttp3.OkHttpClient(), path = "", server = "https://relay.example.com", opId = 1L),
+            RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT,
+        )
+        assertOnlyTransportKind(
+            executeRelayRpcUnary(http = okhttp3.OkHttpClient(), path = "/healthz", server = "", opId = 2L),
+            RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT,
+        )
+
+        // DNS_UNRESOLVED
+        val dnsClient = okhttp3.OkHttpClient.Builder()
+            .proxy(java.net.Proxy.NO_PROXY)
+            .dns { throw java.net.UnknownHostException("unresolved.invalid") }
+            .build()
+        assertOnlyTransportKind(
+            executeRelayRpcUnary(http = dnsClient, path = "/healthz", server = "https://relay.example.com", opId = 3L),
+            RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED,
+        )
+
+        // TIMEOUT (including OkHttp callTimeout where RealCall marks canceled=true and throws InterruptedIOException("timeout"))
+        val timeoutClient = okhttp3.OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.call().cancel()
+                throw java.io.InterruptedIOException("timeout")
+            }
+            .build()
+        assertOnlyTransportKind(
+            executeRelayRpcUnary(http = timeoutClient, path = "/healthz", server = "https://relay.example.com", opId = 4L),
+            RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+        )
+
+        // CANCELED
+        val cancelClient = okhttp3.OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.call().cancel()
+                throw java.io.IOException("Canceled")
+            }
+            .build()
+        assertOnlyTransportKind(
+            executeRelayRpcUnary(http = cancelClient, path = "/healthz", server = "https://relay.example.com", opId = 5L),
+            RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_CANCELED,
+        )
+
+        // NETWORK
+        val netClient = okhttp3.OkHttpClient.Builder()
+            .addInterceptor { throw java.io.IOException("connection reset") }
+            .build()
+        assertOnlyTransportKind(
+            executeRelayRpcUnary(http = netClient, path = "/healthz", server = "https://relay.example.com", opId = 6L),
+            RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+        )
     }
 }

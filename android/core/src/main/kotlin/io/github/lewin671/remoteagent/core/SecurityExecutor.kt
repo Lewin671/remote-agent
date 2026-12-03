@@ -7,6 +7,7 @@ import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.proto.RelayRpcCancelEffect
 import io.github.lewin671.remoteagent.core.proto.RelayRpcEffect
 import io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent
+import io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind
 import io.github.lewin671.remoteagent.core.proto.SecurityEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityKeyAgreeEffect
@@ -45,7 +46,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
-import java.net.SocketTimeoutException
+import java.io.InterruptedIOException
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -224,7 +225,12 @@ class SecurityExecutor(
                 )
             } catch (t: Throwable) {
                 if (t is CancellationException) throw t
-                relayRpcErr(opId, 2, errorMessage(t))
+                val kind = if (t is IllegalArgumentException) {
+                    RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT
+                } else {
+                    RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK
+                }
+                relayRpcErr(opId, kind, errorMessage(t))
             }
             emitIfOpen { setTransport(TransportEvent.newBuilder().setRelayRpcResult(res)) }
         }
@@ -281,20 +287,16 @@ private fun relayRpcOk(opId: Long, bodyBytes: ByteArray, relayEpoch: String): Re
 
 private fun relayRpcErr(
     opId: Long,
-    code: Int,
+    kind: RelayTransportErrorKind,
     msg: String,
     relayEpoch: String = "",
-    networkError: Boolean = false,
-    unresolvedHost: Boolean = false,
 ): RelayRpcResultEvent =
     RelayRpcResultEvent.newBuilder()
         .setOpId(opId)
-        .setConnectCode(code)
+        .setTransportErrorKind(kind)
         .setDiagnosticMessage(msg)
         .apply {
             if (relayEpoch.isNotEmpty()) setRelayEpoch(relayEpoch)
-            if (networkError) setNetworkError(true)
-            if (unresolvedHost) setUnresolvedHost(true)
         }
         .build()
 
@@ -304,7 +306,7 @@ suspend fun executeRelayRpcUnary(
     path: String,
     server: String,
     authToken: String = "",
-    timeoutMs: Long = 15_000L,
+    timeoutMs: Long = 0L,
     attemptHeader: String = "",
     requestBytes: ByteArray = ByteArray(0),
     allowPlainHttp: Boolean = true,
@@ -312,10 +314,10 @@ suspend fun executeRelayRpcUnary(
     preconfiguredHttp: Boolean = false,
 ): RelayRpcResultEvent {
     if (path.isEmpty()) {
-        return relayRpcErr(opId, 3, "missing relay rpc path")
+        return relayRpcErr(opId, RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT, "missing relay rpc path")
     }
     if (server.isEmpty()) {
-        return relayRpcErr(opId, 3, "missing relay server")
+        return relayRpcErr(opId, RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT, "missing relay server")
     }
     val url = Secret.checkServer(server, allowPlainHttp = allowPlainHttp).trimEnd('/') + path
     val isHealthz = path == "/healthz"
@@ -338,25 +340,28 @@ suspend fun executeRelayRpcUnary(
     } else {
         baseHttp
     }
+    val canceledByCaller = AtomicBoolean(false)
     return suspendCancellableCoroutine { cont ->
         val call = client.newCall(reqBuilder.build())
-        cont.invokeOnCancellation { call.cancel() }
+        cont.invokeOnCancellation {
+            canceledByCaller.set(true)
+            call.cancel()
+        }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 if (!cont.isActive) return
-                val isTimeout = e is SocketTimeoutException || (e is java.io.InterruptedIOException && !call.isCanceled())
-                val code = when {
-                    call.isCanceled() -> 1
-                    isTimeout -> 4
-                    else -> 14
+                val kind = when {
+                    canceledByCaller.get() -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_CANCELED
+                    e is InterruptedIOException -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT
+                    call.isCanceled() -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_CANCELED
+                    e is UnknownHostException -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED
+                    else -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK
                 }
                 cont.resume(
                     relayRpcErr(
                         opId = opId,
-                        code = code,
+                        kind = kind,
                         msg = errorMessage(e),
-                        networkError = !call.isCanceled(),
-                        unresolvedHost = e is UnknownHostException,
                     ),
                 )
             }
