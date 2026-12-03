@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
-import { newRequestID } from "../crypto";
+import { errorMessage, newRequestID } from "../crypto";
+export { errorMessage };
 import {
   LocalCalendarSchema,
   MonthStartSchema,
@@ -95,10 +96,6 @@ export function defaultRaceTimeout<T>(work: Promise<T>, ms: number): Promise<T |
       timer = setTimeout(() => resolve(undefined), ms);
     }),
   ]);
-}
-
-export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 export function timerKey(kind: TimerKind, key: string): string {

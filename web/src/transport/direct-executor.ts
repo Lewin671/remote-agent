@@ -31,6 +31,7 @@ import {
 } from "../gen/remoteagent/core/v1/transport_pb";
 import type { FrameStream } from "./path";
 import { DirectBudget, DirectChannel } from "./direct-channel";
+import { errorName } from "../crypto";
 import { PathChanged, abortable, combineSignals } from "./recovery";
 
 const utf8Dec = new TextDecoder("utf-8", { fatal: true });
@@ -51,14 +52,6 @@ interface PendingRpc {
   machineId: string;
   resolve: (env: Envelope) => void;
   reject: (err: Error) => void;
-}
-
-function errorName(err: unknown): string {
-  if (err instanceof Error && err.name) return err.name;
-  if (err && typeof err === "object" && "name" in err && typeof (err as { name: unknown }).name === "string") {
-    return (err as { name: string }).name;
-  }
-  return "Error";
 }
 
 /**
@@ -229,7 +222,7 @@ export class DirectExecutor {
       await entry.channel.remote(eff.sdp as Uint8Array<ArrayBuffer>, eff.offer);
       this.emit({ case: "directPcRemoteSet", value: create(DirectPcRemoteSetEventSchema, { pcId: eff.pcId, ok: true }) });
     } catch (err) {
-      this.emit({ case: "directPcRemoteSet", value: create(DirectPcRemoteSetEventSchema, { pcId: eff.pcId, ok: false, error: errorName(err) }) });
+      this.emit({ case: "directPcRemoteSet", value: create(DirectPcRemoteSetEventSchema, { pcId: eff.pcId, ok: false, error: errorName(err) || "Error" }) });
     }
   }
 
@@ -256,7 +249,7 @@ export class DirectExecutor {
       }
       this.emit({ case: "directPcCandidatesAdded", value: create(DirectPcCandidatesAddedEventSchema, { pcId: eff.pcId, ok: true }) });
     } catch (err) {
-      this.emit({ case: "directPcCandidatesAdded", value: create(DirectPcCandidatesAddedEventSchema, { pcId: eff.pcId, ok: false, error: errorName(err) }) });
+      this.emit({ case: "directPcCandidatesAdded", value: create(DirectPcCandidatesAddedEventSchema, { pcId: eff.pcId, ok: false, error: errorName(err) || "Error" }) });
     }
   }
 

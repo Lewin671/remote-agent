@@ -1,5 +1,5 @@
 import { create, type DescMessage, type MessageInitShape, type MessageShape } from "@bufbuild/protobuf";
-import { checkServer } from "../crypto";
+import { apiBase, errorMessage } from "../crypto";
 import {
   EventSchema as CoreEventSchema,
   type Event as CoreEvent,
@@ -35,14 +35,8 @@ import {
 import { relayFetch } from "../transport";
 import { loadLoginToken, SecurityStoreV4, securityStoreV4 } from "./security-store-v4";
 
-const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 const RELAY_EPOCH_HEADER = "Remote-Agent-Relay-Epoch";
 const HEALTHZ_PATH = "/healthz";
-
-function rpcBase(server: string): string {
-  const origin = checkServer(server);
-  return import.meta.env?.VITE_SAME_ORIGIN_API && typeof location !== "undefined" ? location.origin : origin;
-}
 
 export interface RelayRpcUnaryParams {
   opId?: bigint;
@@ -94,7 +88,7 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
       : { "Content-Type": "application/proto", "Connect-Protocol-Version": "1" };
     if (!isHealthz && params.authToken) headers["Authorization"] = `Bearer ${params.authToken}`;
     if (!isHealthz && params.attemptHeader) headers["Remote-Agent-Attempt"] = params.attemptHeader;
-    const res = await (params.fetch ?? relayFetch)(rpcBase(server) + path, {
+    const res = await (params.fetch ?? relayFetch)(apiBase(server) + path, {
       method: isHealthz ? "GET" : "POST",
       ...(isHealthz ? { cache: "no-store" as const } : { body: new Uint8Array(params.requestBytes ?? new Uint8Array()) }),
       headers,

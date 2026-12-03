@@ -17,6 +17,7 @@ import {
   CommandRouteLeg,
   disposeCoreHost,
   getCoreHost,
+  readStoredScope,
   type CoreExecutor,
   type CoreHost,
   type HostBridge,
@@ -25,7 +26,6 @@ import {
 export type { StreamLegCallbacks } from "./core/host";
 import {
   SecurityClient,
-  SecurityWorkflowError,
   translateSecurityErrorMessage,
 } from "./core/security-client";
 import {
@@ -103,7 +103,7 @@ import {
 } from "@bufbuild/protobuf";
 import { relayFetch } from "./transport";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
-import { checkServer } from "./crypto";
+import { apiBase, errorMessage as errorText } from "./crypto";
 import {
   EnvelopeSchema,
   type Envelope,
@@ -119,10 +119,7 @@ import {
 import { CACHE_PAGE_SIZE, eventCache, type CachedEvent, type EventCache } from "./eventcache";
 import { type StoredAccount } from "./storage";
 
-export function apiBase(server: string): string {
-  const origin = checkServer(server);
-  return import.meta.env.VITE_SAME_ORIGIN_API ? location.origin : origin;
-}
+export { apiBase, errorText };
 
 export const TermConfirmKind = { Input: 1, Restart: 2 } as const;
 export type TermConfirmKind = (typeof TermConfirmKind)[keyof typeof TermConfirmKind];
@@ -135,7 +132,6 @@ export interface TermConn { send(frame: MessageInitShape<typeof TerminalFrameSch
 
 const IMAGE_CACHE = 40;
 const OPEN_TIMEOUT_MS = 15_000;
-const SCOPE_STORAGE_KEY = "ra-scope";
 const SCOPE_HMAC_KEY_VALUE = "scope-hmac-key";
 
 export type ImageResult = { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat } | { kind: "expired" } | { kind: "missing" } | { kind: "bad"; why?: string };
@@ -145,13 +141,6 @@ type CacheWritePayload =
   | { kind: "session"; raw: RemoteSession }
   | { kind: "events"; sessionId: string; raw: CachedEvent[]; rawSnapshot?: Uint8Array }
   | { kind: "prefs"; raw: Uint8Array };
-
-function readStoredScopeToken(): string {
-  try {
-    const raw = localStorage.getItem(SCOPE_STORAGE_KEY) ?? "";
-    return !raw || raw === "*" ? "all" : raw;
-  } catch { return "all"; }
-}
 
 export class Remote implements CoreExecutor {
   private hostBridge?: HostBridge;
@@ -483,7 +472,7 @@ export class Remote implements CoreExecutor {
   }
 
   async readBootstrapCache(opId: bigint): Promise<CacheBootstrapLoadedEvent> {
-    const homeScopeToken = readStoredScopeToken();
+    const homeScopeToken = readStoredScope();
     let scopeHmacKey = new Uint8Array(32);
     const rawMachines: Uint8Array[] = [], rawSessions: Uint8Array[] = [];
     let rawPrefs = new Uint8Array();
@@ -1100,12 +1089,6 @@ export class Remote implements CoreExecutor {
       if (!this.closed) await this.loadDevices(false);
     });
   }
-}
-
-export function errorText(e: unknown): string {
-  if (e instanceof SecurityWorkflowError) return e.message;
-  if (e instanceof Error) return e.message;
-  return String(e);
 }
 
 export { translateSecurityErrorMessage };

@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { errorMessage } from "./crypto";
 import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
   SharedFileDiskInspectedEventSchema,
@@ -48,8 +49,7 @@ function classifyIOError(err: unknown): { errorKind: SharedFileIOErrorKind; erro
   if (hasQuotaExceeded(err)) {
     return { errorKind: SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_STORAGE_FULL, errorDetail: "" };
   }
-  const detail = typeof err === "string" ? err : err instanceof Error && err.message ? err.message : String(err ?? "");
-  return { errorKind: SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_OTHER, errorDetail: detail };
+  return { errorKind: SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_OTHER, errorDetail: errorMessage(err) };
 }
 
 export interface SharedFileExecutorOptions {

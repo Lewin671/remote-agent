@@ -39,6 +39,21 @@ export function checkServer(server: string): string {
   return u.origin;
 }
 
+export function apiBase(server: string): string {
+  const origin = checkServer(server);
+  return import.meta.env?.VITE_SAME_ORIGIN_API && typeof location !== "undefined" ? location.origin : origin;
+}
+
+export function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : err == null ? "" : String(err);
+}
+
+export function errorName(err: unknown): string {
+  return err && typeof err === "object" && typeof (err as { name?: unknown }).name === "string"
+    ? (err as { name: string }).name
+    : "";
+}
+
 export function newRequestID(): string {
   return hex(crypto.getRandomValues(new Uint8Array(16)));
 }

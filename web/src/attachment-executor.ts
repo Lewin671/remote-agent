@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import type { AttachmentStore } from "./attachment-store";
+import { errorMessage, errorName } from "./crypto";
 import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
   AttachmentHashFileResultEventSchema,
@@ -165,23 +166,11 @@ async function defaultProbeVideoDurationMs(blob: Blob): Promise<number | undefin
   });
 }
 
-function errorDetailOf(err: unknown): string {
-  if (typeof err === "string") return err;
-  if (err instanceof Error && err.message) return err.message;
-  return String(err ?? "");
-}
-
-function errorNameOf(err: unknown): string {
-  return err && typeof err === "object" && typeof (err as { name?: unknown }).name === "string"
-    ? (err as { name: string }).name
-    : "";
-}
-
 function classifySourceIOError(err: unknown): AttachmentIOErrorKind {
   if (err instanceof PartialTruncatedError) {
     return AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED;
   }
-  const name = errorNameOf(err);
+  const name = errorName(err);
   if (name === "NotReadableError") {
     return AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED;
   }
@@ -198,7 +187,7 @@ function classifyStorageIOError(err: unknown): { errorKind: AttachmentIOErrorKin
   if (hasQuotaExceeded(err)) {
     return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, errorDetail: "" };
   }
-  return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER, errorDetail: errorDetailOf(err) };
+  return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER, errorDetail: errorMessage(err) };
 }
 
 function classifyPrepareError(err: unknown): {
@@ -222,7 +211,7 @@ function classifyPrepareError(err: unknown): {
   return {
     errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
     errorCode: "",
-    errorDetail: errorDetailOf(err),
+    errorDetail: errorMessage(err),
     isReadingSource: false,
   };
 }
@@ -678,7 +667,7 @@ export class AttachmentExecutor {
             ...base,
             ok: false,
             errorKind: classifySourceIOError(err),
-            errorDetail: errorDetailOf(err),
+            errorDetail: errorMessage(err),
           }),
         };
       }
@@ -750,7 +739,7 @@ export class AttachmentExecutor {
               ...base,
               ok: false,
               errorKind: classifySourceIOError(err),
-              errorDetail: errorDetailOf(err),
+              errorDetail: errorMessage(err),
             }),
           };
         }
