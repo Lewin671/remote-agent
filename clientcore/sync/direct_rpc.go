@@ -318,24 +318,25 @@ func (e *Engine) clearDirectPendingState() {
 	clear(e.directPendingByAttempt)
 	clear(e.directEventInFlightCount)
 	e.directEventInFlightBytes = 0
+	e.directEventGateGen++
 }
 
-func (e *Engine) admitDirectEvent(sid string, rawBytes int) (int, bool) {
+func (e *Engine) admitDirectEvent(sid string, rawBytes int) (int, uint64, bool) {
 	cost := max(rawBytes, directEventMinCostBytes)
 	if e.directEventInFlightCount == nil {
 		e.directEventInFlightCount = make(map[string]int)
 	}
 	if e.directEventInFlightCount[sid] >= directEventMaxPerSession ||
 		e.directEventInFlightBytes+cost > directEventMaxTotalBytes {
-		return 0, false
+		return 0, 0, false
 	}
 	e.directEventInFlightCount[sid]++
 	e.directEventInFlightBytes += cost
-	return cost, true
+	return cost, e.directEventGateGen, true
 }
 
-func (e *Engine) releaseDirectEvent(sid string, cost int) {
-	if cost <= 0 {
+func (e *Engine) releaseDirectEvent(sid string, cost int, gen uint64) {
+	if cost <= 0 || gen != e.directEventGateGen {
 		return
 	}
 	e.directEventInFlightBytes = max(0, e.directEventInFlightBytes-cost)
@@ -389,7 +390,7 @@ func (e *Engine) handleDirectDcMessageReceived(ctx *StepContext, ev *corev1.Dire
 		if e.security.Loaded && !e.security.TrustedMachines[machineID] {
 			return
 		}
-		cost, admitted := e.admitDirectEvent(sid, rawLen)
+		cost, gen, admitted := e.admitDirectEvent(sid, rawLen)
 		if !admitted {
 			return
 		}
@@ -401,6 +402,7 @@ func (e *Engine) handleDirectDcMessageReceived(ctx *StepContext, ev *corev1.Dire
 			b:               b,
 			pcID:            ev.PcId,
 			directEventCost: cost,
+			directEventGen:  gen,
 		}
 		tag := e.allocSecOp(op)
 		effs := e.secEngine.OpenBatchTag(e.nowMs, []security.OpenItem{{

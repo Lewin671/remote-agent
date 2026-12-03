@@ -680,6 +680,30 @@ func TestDirectBytePipeInboundEventSeqAndRateGate(t *testing.T) {
 	if !admittedAfter {
 		t.Fatal("expected slot released after CryptoBatchDone so subsequent direct event is admitted")
 	}
+
+	// Generation guard across STOP: a stale pre-STOP direct event completion MUST NOT
+	// decrement or delete post-STOP rate-gate accounting for the same session.
+	staleCost, staleGen, okAdmit1 := h.eng.admitDirectEvent("s-gen", 1024)
+	if !okAdmit1 || staleCost != 1024 {
+		t.Fatalf("expected pre-STOP admit, ok=%v cost=%d", okAdmit1, staleCost)
+	}
+	h.eng.clearDirectPendingState()
+	newCost, newGen, okAdmit2 := h.eng.admitDirectEvent("s-gen", 2048)
+	if !okAdmit2 || newGen == staleGen {
+		t.Fatalf("expected post-STOP admit with bumped generation: staleGen=%d newGen=%d", staleGen, newGen)
+	}
+	// Stale pre-STOP release must be ignored.
+	h.eng.releaseDirectEvent("s-gen", staleCost, staleGen)
+	if h.eng.directEventInFlightCount["s-gen"] != 1 || h.eng.directEventInFlightBytes != newCost {
+		t.Fatalf("stale release drifted post-STOP gate: count=%d bytes=%d (want 1, %d)",
+			h.eng.directEventInFlightCount["s-gen"], h.eng.directEventInFlightBytes, newCost)
+	}
+	// Matching generation release decrements cleanly to 0.
+	h.eng.releaseDirectEvent("s-gen", newCost, newGen)
+	if h.eng.directEventInFlightCount["s-gen"] != 0 || h.eng.directEventInFlightBytes != 0 {
+		t.Fatalf("matching release did not clear gate: count=%d bytes=%d",
+			h.eng.directEventInFlightCount["s-gen"], h.eng.directEventInFlightBytes)
+	}
 }
 
 func TestDirectBytePipeMissingSealedEnvelopeSettlesImmediately(t *testing.T) {

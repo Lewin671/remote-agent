@@ -568,6 +568,7 @@ type Engine struct {
 	directPendingByAttempt   map[string]*pendingDirectRpc
 	directEventInFlightCount map[string]int
 	directEventInFlightBytes int
+	directEventGateGen       uint64
 	directPrefs              map[string]bool
 	demoDirectReports      map[string]*corev1.DemoDirectReport
 	directEngineAt         int64
