@@ -170,7 +170,8 @@ extension CoreHost {
         networkSignature: String,
         initialURL: String = "",
         defaultServer: String = "",
-        requestStoragePersist: Bool = false
+        requestStoragePersist: Bool = false,
+        exitPushUnregisterMode: PBExitPushUnregisterMode = .localOnly
     ) async {
         guard !closed else { return }
         foregrounded = foreground
@@ -201,6 +202,7 @@ extension CoreHost {
                 $0.initialURL = initialURL
                 $0.defaultServer = defaultServer
                 $0.requestStoragePersist = requestStoragePersist
+                $0.exitPushUnregisterMode = exitPushUnregisterMode
             }
         }
     }

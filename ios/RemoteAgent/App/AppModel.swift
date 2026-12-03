@@ -325,7 +325,8 @@ final class AppModel {
                     networkAvailable: netAvail,
                     networkSignature: netSig,
                     defaultServer: defServer,
-                    requestStoragePersist: false
+                    requestStoragePersist: false,
+                    exitPushUnregisterMode: .localOnly
                 )
             }
         } else if foreground && screens.appRoot.stage == .bootstrapError && !screens.appRoot.bootstrapError.canReset {

@@ -119,6 +119,7 @@ private func makeTestSingleCoreHost(
     let box = HostBox()
     let callbacks = CoreHost.SecurityHostCallbacks(
         onUnregisterPushOnExit: { eff in
+            #expect(eff.serverUnregisteredByCore)
             await box.host?.pushUnregistered(opID: eff.opID)
         },
         onClearAccountCaches: { eff in
