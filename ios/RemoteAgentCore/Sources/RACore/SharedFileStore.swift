@@ -473,23 +473,7 @@ public struct SharedFileStore: Sendable {
     }
 
     public static func ioErrorKind(for error: Error) -> PBSharedFileIOErrorKind {
-        isStorageFullError(error as NSError) ? .storageFull : .other
-    }
-
-    private static func isStorageFullError(_ error: NSError) -> Bool {
-        if error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError {
-            return true
-        }
-        if error.domain == NSPOSIXErrorDomain && error.code == Int(ENOSPC) {
-            return true
-        }
-        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError, isStorageFullError(underlying) {
-            return true
-        }
-        if let multi = error.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError], multi.contains(where: isStorageFullError) {
-            return true
-        }
-        return false
+        isStorageFullError(error) ? .storageFull : .other
     }
 
     private enum HashResult {
@@ -526,10 +510,7 @@ public struct SharedFileStore: Sendable {
             }
             return .digest(Data(hash.finalize()))
         } catch {
-            let ns = error as NSError
-            if (ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadNoSuchFileError) ||
-               (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT))
-            {
+            if isMissingFileError(error) {
                 return .shortOrMissing
             }
             return .readError(error)

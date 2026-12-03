@@ -211,7 +211,11 @@ import Testing
             NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC)),
         ])
         #expect(SharedFileStore.ioErrorKind(for: wrapped) == .storageFull)
+        #expect(SharedFileStore.ioErrorKind(for: NSError(domain: NSPOSIXErrorDomain, code: Int(EDQUOT))) == .storageFull)
         #expect(SharedFileStore.ioErrorKind(for: NSError(domain: NSCocoaErrorDomain, code: 513)) == .other)
+        #expect(isMissingFileError(NSError(domain: NSCocoaErrorDomain, code: 512, userInfo: [
+            NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOENT)),
+        ])))
     }
 
     @Test func deletePartialDeleteLocalDeleteSessionAndClearAll() {

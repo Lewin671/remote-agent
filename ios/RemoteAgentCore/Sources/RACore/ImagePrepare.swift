@@ -75,30 +75,32 @@ public func attachmentIOErrorKind(for error: Error) -> PBAttachmentIOErrorKind {
     return .other
 }
 
-private func isStorageFullError(_ error: Error) -> Bool {
+private func anyUnderlyingNSError(_ error: Error, matching predicate: (NSError) -> Bool) -> Bool {
     var stack: [NSError] = [error as NSError]
     var seen = Set<ObjectIdentifier>()
     while let ns = stack.popLast() {
         guard seen.insert(ObjectIdentifier(ns)).inserted else { continue }
-        if ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError { return true }
-        if ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOSPC) { return true }
+        if predicate(ns) { return true }
         if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError { stack.append(underlying) }
         if let multiple = ns.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] { stack.append(contentsOf: multiple) }
     }
     return false
 }
 
-private func isMissingFileError(_ error: Error) -> Bool {
-    var stack: [NSError] = [error as NSError]
-    var seen = Set<ObjectIdentifier>()
-    while let ns = stack.popLast() {
-        guard seen.insert(ObjectIdentifier(ns)).inserted else { continue }
-        if ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError) { return true }
-        if ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT) { return true }
-        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError { stack.append(underlying) }
-        if let multiple = ns.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] { stack.append(contentsOf: multiple) }
+/// Returns true when `error` or any underlying `NSError` reports out-of-space / disk-quota exhaustion.
+public func isStorageFullError(_ error: Error) -> Bool {
+    anyUnderlyingNSError(error) { ns in
+        (ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError)
+            || (ns.domain == NSPOSIXErrorDomain && (ns.code == Int(ENOSPC) || ns.code == Int(EDQUOT)))
     }
-    return false
+}
+
+/// Returns true when `error` or any underlying `NSError` reports a missing file or path.
+public func isMissingFileError(_ error: Error) -> Bool {
+    anyUnderlyingNSError(error) { ns in
+        (ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError))
+            || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT))
+    }
 }
 
 /// The most bytes read of what was picked: three times an original's limit

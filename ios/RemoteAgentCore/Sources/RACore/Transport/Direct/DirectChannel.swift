@@ -1,17 +1,8 @@
-import CryptoKit
 import Foundation
 import RAProto
 
 private let frameBytes = 16 << 10
 private let payloadBytes = frameBytes - 128
-
-private func sha256Data(_ data: Data) -> Data {
-    Data(SHA256.hash(data: data))
-}
-
-private func hexString(_ data: Data) -> String {
-    data.map { String(format: "%02x", $0) }.joined()
-}
 
 /// Minimal platform sanity check before calling WebRTC SDP APIs; semantic validation lives in shared/peerwire.
 func validateMinimalSDP(_ raw: Data) throws -> String {
@@ -398,7 +389,7 @@ final class DirectChannel: @unchecked Sendable {
     }
 
     private func writeNow(_ raw: Data, _ handoff: () throws -> Void) async throws {
-        let hash = sha256Data(raw)
+        let hash = sha256(raw)
         let id = randomBytes(16)
         let count = (raw.count + payloadBytes - 1) / payloadBytes
         for index in 0..<count {
@@ -436,7 +427,7 @@ final class DirectChannel: @unchecked Sendable {
               frame.index < frame.count,
               frame.ciphertextLength > 0, frame.ciphertextLength <= 1 << 20,
               !frame.fragment.isEmpty else { return }
-        let key = hexString(frame.messageID)
+        let key = frame.messageID.hex
         let piece = frame.fragment
         let hash = frame.ciphertextSha256
         var complete: Data?
@@ -472,7 +463,7 @@ final class DirectChannel: @unchecked Sendable {
         }
         lock.unlock()
         guard let joined = complete else { return }
-        guard sha256Data(joined) == hash, valid() else {
+        guard sha256(joined) == hash, valid() else {
             options.budget.free(options.peer, 1, joined.count, 1)
             return
         }

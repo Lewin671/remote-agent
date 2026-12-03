@@ -232,7 +232,7 @@ final class PendingStore: @unchecked Sendable {
             let sealed: Data
             do {
                 sealed = try Data(contentsOf: file)
-            } catch where Self.isMissing(error) {
+            } catch where isMissingFileError(error) {
                 return .with { $0.opID = opID; $0.bucket = bucket; $0.key = key; $0.found = false }
             } catch {
                 return .with {
@@ -793,7 +793,7 @@ final class PendingStore: @unchecked Sendable {
             let file = blobsDir.appending(path: id).appendingPathExtension("bmk")
             let sealed: Data
             do { sealed = try Data(contentsOf: file) }
-            catch where Self.isMissing(error) { throw AttachmentFileIOError(.sourceMissing) }
+            catch where isMissingFileError(error) { throw AttachmentFileIOError(.sourceMissing) }
             guard let key = try storedKey() else {
                 throw AttachmentFileIOError(.corruptStore)
             }
@@ -976,12 +976,6 @@ final class PendingStore: @unchecked Sendable {
         coreErrorDetail(error)
     }
 
-    private static func isMissing(_ error: any Error) -> Bool {
-        let ns = error as NSError
-        return (ns.domain == NSCocoaErrorDomain && (ns.code == NSFileReadNoSuchFileError || ns.code == NSFileNoSuchFileError))
-            || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT))
-    }
-
     // MARK: - Sealing
 
     private func seal(_ plain: Data, authenticating aad: Data) throws -> Data {
@@ -1114,10 +1108,7 @@ enum LocalAccountData {
 func removeItemIfPresent(at url: URL) throws {
     do {
         try FileManager.default.removeItem(at: url)
-    } catch let err as NSError where
-        (err.domain == NSCocoaErrorDomain && err.code == NSFileNoSuchFileError)
-        || (err.domain == NSPOSIXErrorDomain && err.code == Int(ENOENT))
-    {
+    } catch where isMissingFileError(error) {
         return
     }
 }
