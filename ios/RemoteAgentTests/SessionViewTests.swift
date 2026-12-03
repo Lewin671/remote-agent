@@ -26,7 +26,7 @@ private struct ComposerWrapper: View {
 }
 
 @MainActor
-@Suite struct SessionViewTests {
+@Suite(.timeLimit(.minutes(1))) struct SessionViewTests {
     nonisolated private static let goldenNames = [
         "session_long_window",
         "session_approval_flow",
@@ -231,7 +231,7 @@ private struct ComposerWrapper: View {
             $0.revealRunID = "run-9"
             $0.expandedGroupIds = ["g2"]
         })
-        await eventually("core renders initial watched session") {
+        try await awaitObservable("core renders initial watched session") {
             context.core.sessions[sid] != nil
         }
 

@@ -4,7 +4,7 @@ import Testing
 @testable import RemoteAgent
 
 @MainActor
-@Suite struct NavigationTests {
+@Suite(.timeLimit(.minutes(1))) struct NavigationTests {
     nonisolated static let routes: [Route] = [
         .home, .settings, .session(id: "abc"), .session(id: "abc", terminal: true),
         .project(key: "/Users/me/Code/foo"), .project(key: "/Users/me/a b/项目?x=1&y", focusNew: true), .newProject,
@@ -90,7 +90,7 @@ import Testing
         #expect(nav.path == [.session(id: "s")])
     }
 
-    @Test func aRemovalThatEndsAfterItsPageWasLeftDoesNotTakeAnotherPageAway() async {
+    @Test func aRemovalThatEndsAfterItsPageWasLeftDoesNotTakeAnotherPageAway() async throws {
         let nav = Navigator()
         nav.open(.devices)
         nav.open(.client(id: "c"))
@@ -101,7 +101,7 @@ import Testing
         nav.back()
         nav.open(.machine(id: "m"))
         answer.yield()
-        await eventually("ended") { !remove.running }
+        try await awaitObservable("ended") { !remove.running }
         #expect(nav.path == [.devices, .machine(id: "m")])
     }
 }

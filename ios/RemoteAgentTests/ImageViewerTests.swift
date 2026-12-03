@@ -9,7 +9,7 @@ import UIKit
 
 /// What the viewer holds of decrypted pictures, who hears of it, and Core viewer open/navigate/close actions.
 @MainActor
-@Suite struct ImageViewerTests {
+@Suite(.timeLimit(.minutes(1))) struct ImageViewerTests {
     private let remote = try! Remote(
         account: Account(server: "http://127.0.0.1:1", deviceId: "00112233445566778899aabbccddeeff"),
         http: AppModel.http)
@@ -138,24 +138,24 @@ import UIKit
         let host = try #require(model.context?.coreHost)
         let token = await host.acquireSessionWatch("s-view")
         defer { Task { await host.releaseSessionWatch(token) } }
-        await eventually("viewer images seeded") {
+        try await awaitObservable("viewer images seeded") {
             (model.context?.core.sessions["s-view"]?.timeline.viewerImages.count ?? 0) == 2
         }
 
         await host.openSessionImageViewer(sessionID: "s-view", seq: 1, imageIndex: 0)
-        await eventually("viewer opened at 0") {
+        try await awaitObservable("viewer opened at 0") {
             let v = model.context?.core.sessions["s-view"]?.imageViewer
             return v?.open == true && v?.currentIndex == 0 && v?.totalCount == 2 && v?.hasNext_p == true
         }
 
         await host.navigateSessionImageViewer(sessionID: "s-view", delta: 1)
-        await eventually("viewer navigated to 1") {
+        try await awaitObservable("viewer navigated to 1") {
             let v = model.context?.core.sessions["s-view"]?.imageViewer
             return v?.open == true && v?.currentIndex == 1 && v?.hasPrev_p == true && v?.hasNext_p == false
         }
 
         await host.closeSessionImageViewer(sessionID: "s-view")
-        await eventually("viewer closed") {
+        try await awaitObservable("viewer closed") {
             model.context?.core.sessions["s-view"]?.imageViewer.open == false
         }
     }

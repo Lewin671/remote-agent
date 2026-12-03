@@ -9,7 +9,7 @@ import UIKit
 /// What only a layout can tell: whether a text was cut where it wraps, and whether a row still fits when
 /// the text is large (docs/design-system.md §6 「长内容、大量内容与大字号」).
 @MainActor
-@Suite struct SessionLayoutTests {
+@Suite(.timeLimit(.minutes(1))) struct SessionLayoutTests {
     @MainActor
     private final class Flag {
         var on = false

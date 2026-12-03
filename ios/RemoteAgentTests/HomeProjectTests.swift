@@ -10,31 +10,27 @@ import UIKit
 
 @testable import RemoteAgent
 
-private actor NavRecorder {
-    var navigated: [PBCoreNavigateEffect] = []
+private final class NavRecorder: @unchecked Sendable {
+    private let recorder = AsyncRecorder<PBCoreNavigateEffect>()
 
     func record(_ eff: PBCoreNavigateEffect) {
-        navigated.append(eff)
+        recorder.append(eff)
     }
 
     func waitFor(
-        timeoutSeconds: Double = 5,
         label: String = "navigation",
         _ predicate: @escaping @Sendable ([PBCoreNavigateEffect]) -> Bool
     ) async throws {
-        try await eventuallyAsync(label, timeoutSeconds: timeoutSeconds) {
-            await predicate(self.navigated)
-        }
+        try await recorder.waitFor(label, predicate)
     }
 }
 
 @MainActor
 private func waitForObservation(
     label: String,
-    timeoutSeconds: Double = 5,
     _ cond: @escaping @MainActor () -> Bool
 ) async throws {
-    try await eventuallyOrThrow(label, timeoutSeconds: timeoutSeconds, cond)
+    try await awaitObservable(label, cond)
 }
 
 private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoWorld {
@@ -82,11 +78,11 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
 }
 
 @MainActor
-@Suite struct HomeProjectTests {
+@Suite(.timeLimit(.minutes(1))) struct HomeProjectTests {
     @Test func coreHostDrivesRealCoreAndPublishesObservableScreens() async throws {
         let screens = CoreScreens()
         let navRecorder = NavRecorder()
-        let createdRequests = OSAllocatedUnfairLock<[PBCreateSessionRequest]>(initialState: [])
+        let createdRequests = AsyncRecorder<PBCreateSessionRequest>()
         let suiteName = "corehost-test-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
@@ -122,11 +118,11 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             demoMode: true,
             scopeHmacKey: key,
             sleep: { _ in },
-            onNavigate: { eff in Task { await navRecorder.record(eff) } }
+            onNavigate: { eff in navRecorder.record(eff) }
         )
         await host.setDemoCommandResponder { eff, cmd in
             if case .createSession(let req)? = cmd.kind {
-                createdRequests.withLock { $0.append(req) }
+                createdRequests.append(req)
                 return .respond(CoreHost.demoExecutedOutcome(for: eff) {
                     $0.createSession = .with { $0.session.id = "sess-created" }
                 })
@@ -169,8 +165,8 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             projectKey: "/Users/me/Code/foo",
             autoModeSupported: false
         )
-        try await eventuallyAsync("createSession request") {
-            createdRequests.withLock { $0.contains { $0.prompt == "Run checks" && $0.cwd == "/Users/me/Code/foo" } }
+        try await createdRequests.waitFor("createSession request") { requests in
+            requests.contains { $0.prompt == "Run checks" && $0.cwd == "/Users/me/Code/foo" }
         }
         try await navRecorder.waitFor(label: "navigate to sess-created") { nav in
             nav.contains { $0.route == .session && $0.sessionID == "sess-created" }

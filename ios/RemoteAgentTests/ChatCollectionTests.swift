@@ -6,7 +6,7 @@ import UIKit
 @testable import RemoteAgent
 
 @MainActor
-@Suite struct ChatCollectionTests {
+@Suite(.timeLimit(.minutes(1))) struct ChatCollectionTests {
     @MainActor private final class Harness {
         let tracker = ChatScrollTracker()
         let controller: ChatCollectionController

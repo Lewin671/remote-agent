@@ -7,7 +7,7 @@ import Testing
 import UIKit
 @testable import RemoteAgent
 
-@MainActor @Suite struct SchedulesTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) struct SchedulesTests {
     @Test func goldenViewModelsRenderSchedulesInboxDetailFormAndStrip() throws {
         let inbox = ScreenGoldens.schedules("schedules_inbox_detail", index: 0)
         #expect(!inbox.headline.title.rendered().isEmpty)
@@ -65,17 +65,17 @@ import UIKit
         defer { ImageCenter.remove(remote) }
         let context = try #require(model.context)
 
-        await eventually("schedules list renders from demo seed") {
+        try await awaitObservable("schedules list renders from demo seed") {
             !context.core.schedules.fresh.isEmpty && !context.core.schedules.attention.isEmpty
         }
 
         await context.coreHost.openScheduleDetail(machineID: "mac", taskID: "ci")
-        await eventually("detail view renders selected task") {
+        try await awaitObservable("detail view renders selected task") {
             context.core.scheduleDetail.found && context.core.scheduleDetail.taskID == "ci"
         }
 
         await context.coreHost.openScheduleForm(mode: .createNew)
-        await eventually("create schedule form opens") {
+        try await awaitObservable("create schedule form opens") {
             context.core.scheduleForm.open && !context.core.scheduleForm.formKey.isEmpty
         }
 
@@ -121,7 +121,19 @@ import UIKit
         host.safeAreaRegions = []
         let window = UIWindow(windowScene: scene); window.frame = CGRect(x: 0, y: 0, width: 320, height: 600)
         window.rootViewController = host; window.isHidden = false; defer { window.isHidden = true }
-        for _ in 0..<30 { host.view.layoutIfNeeded(); try await Task.sleep(for: .milliseconds(10)) }
+        var lastHeight: CGFloat = -1
+        var stableFrames = 0
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            let h = host.sizeThatFits(in: CGSize(width: 288, height: 4000)).height
+            if h > 0 && abs(h - lastHeight) < 0.5 {
+                stableFrames += 1
+            } else {
+                lastHeight = h
+                stableFrames = 0
+            }
+            return stableFrames >= 2
+        }
         let size = host.sizeThatFits(in: CGSize(width: 288, height: 4000))
         #expect(size.height < 230, "six lines and the disclosure must not lay out all 40 lines")
         #expect(size.height > 100, "the preview must keep the text visible")
@@ -132,7 +144,7 @@ import UIKit
         defer { WindowTestGate.shared.release() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         for agents in [[PBAgent.codex, .claude, .antigravity], [PBAgent.codex, .claude], [.claude]] {
-            var pickedAgent: PBAgent = .claude
+            let picked = AsyncRecorder<PBAgent>()
             let options = agents.map { ag in
                 PBCoreAgentOptionView.with {
                     $0.agent = ag
@@ -140,12 +152,24 @@ import UIKit
                     $0.selected = ag == .claude
                 }
             }
-            let row = ScheduleAgentRow(availableAgents: options, selected: .claude) { pickedAgent = $0 }
+            let row = ScheduleAgentRow(availableAgents: options, selected: .claude) { picked.append($0) }
             let host = UIHostingController(rootView: row)
             let window = UIWindow(windowScene: scene); window.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
             window.rootViewController = host; window.isHidden = false
             func segments(_ view: UIView) -> [UISegmentedControl] { (view as? UISegmentedControl).map { [$0] } ?? view.subviews.flatMap(segments) }
-            for _ in 0..<30 where agents.count > 1 && segments(host.view).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            if agents.count > 1 {
+                try await waitForLayout {
+                    host.view.layoutIfNeeded()
+                    return !segments(host.view).isEmpty
+                }
+            } else {
+                var frames = 0
+                try await waitForLayout {
+                    host.view.layoutIfNeeded()
+                    frames += 1
+                    return frames >= 2
+                }
+            }
             host.view.layoutIfNeeded()
             let controls = segments(host.view)
             #expect(controls.count == (agents.count > 1 ? 1 : 0))
@@ -160,8 +184,8 @@ import UIKit
                 #expect(normal?.resolvedColor(with: control.traitCollection) == UIColor(DS.ink).resolvedColor(with: control.traitCollection))
                 #expect(selected?.resolvedColor(with: control.traitCollection) == UIColor(DS.ink).resolvedColor(with: control.traitCollection))
                 control.selectedSegmentIndex = 0; control.sendActions(for: .valueChanged)
-                for _ in 0..<20 where pickedAgent != .codex { try await Task.sleep(for: .milliseconds(10)) }
-                #expect(pickedAgent == .codex)
+                try await picked.waitFor("selects codex") { $0.last == .codex }
+                #expect(picked.items.last == .codex)
                 if agents.count == 2 {
                     let swapped = [PBAgent.codex, .antigravity].map { ag in
                         PBCoreAgentOptionView.with {
@@ -169,10 +193,13 @@ import UIKit
                             $0.displayName = agentName(ag)
                         }
                     }
-                    host.rootView = ScheduleAgentRow(availableAgents: swapped, selected: .codex) { pickedAgent = $0 }
-                    await eventually("updated installed CLI names") { control.titleForSegment(at: 1) == "Antigravity" }
+                    host.rootView = ScheduleAgentRow(availableAgents: swapped, selected: .codex) { picked.append($0) }
+                    try await waitForLayout {
+                        host.view.layoutIfNeeded()
+                        return control.titleForSegment(at: 1) == "Antigravity"
+                    }
                     control.selectedSegmentIndex = 1; control.sendActions(for: .valueChanged)
-                    await eventually("selects the replacement CLI") { pickedAgent == .antigravity }
+                    try await picked.waitFor("selects the replacement CLI") { $0.last == .antigravity }
                 }
             }
             window.isHidden = true
@@ -193,7 +220,7 @@ import UIKit
     var attempts = 0
 }
 
-@MainActor @Suite struct ScheduleJumpObserverTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) struct ScheduleJumpObserverTests {
     @Test func retriesWhenLoadingFinishesWithoutChangingAnyRowID() async throws {
         await WindowTestGate.shared.acquire(); defer { WindowTestGate.shared.release() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -211,11 +238,11 @@ import UIKit
         let host = UIHostingController(rootView: Host(probe: probe))
         let window = UIWindow(windowScene: scene); window.frame = CGRect(x: 0, y: 0, width: 320, height: 200); window.rootViewController = host; window.isHidden = false
         defer { window.isHidden = true }
-        await eventually("initial jump observation") { probe.attempts == 1 }
+        try await awaitObservable("initial jump observation") { probe.attempts == 1 }
         probe.loaded = true
-        await eventually("loaded history retries jump") { probe.attempts == 2 }
+        try await awaitObservable("loaded history retries jump") { probe.attempts == 2 }
         probe.jump = .init(runID: "another", seq: 8)
-        await eventually("another requested run") { probe.attempts == 3 }
+        try await awaitObservable("another requested run") { probe.attempts == 3 }
         #expect(probe.attempts == 3)
     }
 }

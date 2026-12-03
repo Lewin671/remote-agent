@@ -15,7 +15,7 @@ import UIKit
 /// a later system name it otherwise, the first expectation fails and says
 /// that this needs another look, rather than the second passing for nothing.
 @MainActor
-@Suite struct MarkdownSelectionTests {
+@Suite(.timeLimit(.minutes(1))) struct MarkdownSelectionTests {
     private func selectionViews(selectable: Bool) async throws -> Int {
         await WindowTestGate.shared.acquire()
         defer { WindowTestGate.shared.release() }
@@ -65,7 +65,7 @@ import UIKit
 /// Test the actual selection page's viewport and UIKit copy operation,
 /// rather than the presence of private SwiftUI selection views alone.
 @MainActor
-@Suite(.serialized) struct MessageTextSelectionTests {
+@Suite(.serialized, .timeLimit(.minutes(1))) struct MessageTextSelectionTests {
     private let message =
         "第一段：中文 👩🏽‍💻 e\u{301}。\n\n- 列表 **粗体**\n- `restartIce()`\n\n"
         + String(repeating: "下一段包含多行文字，可以跨段落选择并复制。\n", count: 150) + "最后一段。"
@@ -122,7 +122,10 @@ import UIKit
             let end = NSRange(location: (message as NSString).length - 6, length: 6)
             view.selectedRange = end
             view.scrollRangeToVisible(end)
-            await eventually("selection scrolled into view") { view.contentOffset.y > 0 }
+            try await waitForLayout {
+                view.layoutIfNeeded()
+                return view.contentOffset.y > 0
+            }
             #expect(
                 view.contentOffset.y > 0, "A selection at the end must scroll the text viewport")
             #expect(view.selectedRange == end)

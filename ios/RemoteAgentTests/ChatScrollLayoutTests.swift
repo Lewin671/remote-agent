@@ -63,7 +63,7 @@ private func sessionViewModel(
 }
 
 @MainActor
-@Suite struct ChatScrollLayoutTests {
+@Suite(.timeLimit(.minutes(1))) struct ChatScrollLayoutTests {
     /// Exercises the actual collection-backed chat, including its geometry callbacks. Pure
     /// tracker tests cannot detect a layout that never returns to the run loop.
     @Test(.timeLimit(.minutes(1)))

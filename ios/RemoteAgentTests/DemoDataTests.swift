@@ -7,7 +7,7 @@ import Testing
 @testable import RemoteAgent
 
 @MainActor
-@Suite struct DemoDataTests {
+@Suite(.timeLimit(.minutes(1))) struct DemoDataTests {
     let now: Int64 = 1_791_000_000_000
 
     @Test(arguments: DemoSet.allCases)
@@ -21,7 +21,7 @@ import Testing
     }
 
     @Test(arguments: DemoSet.allCases)
-    func aRemoteShowsASetWithoutAServer(set: DemoSet) async {
+    func aRemoteShowsASetWithoutAServer(set: DemoSet) async throws {
         let remote = Demo.remote()
         let world = Demo.world(set, now: now)
         let events = Demo.events(set, now: now)
@@ -31,7 +31,7 @@ import Testing
         #expect(model.context?.me == Demo.me)
         if let context = model.context, let sid = world.sessions.keys.sorted().first {
             let token = await context.coreHost.acquireSessionWatch(sid)
-            await eventually("demo core session rendered") { context.core.sessions[sid] != nil }
+            try await awaitObservable("demo core session rendered") { context.core.sessions[sid] != nil }
             await context.coreHost.releaseSessionWatch(token)
         }
         // Leaving sample data stores and erases nothing.

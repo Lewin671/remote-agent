@@ -35,76 +35,79 @@ final class TestClock: @unchecked Sendable {
     func advance(_ seconds: TimeInterval) { lock.withLock { date += seconds } }
 }
 
-struct EventuallyTimeoutError: Error, CustomStringConvertible {
-    let what: String
-    var description: String { "never happened: \(what)" }
-}
+/// Thread-safe append-only recorder with continuation-driven waiting (no wall-clock polling).
+final class AsyncRecorder<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var entries: [Value] = []
+    private var waiters: [(predicate: @Sendable ([Value]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
 
-/// Waits for observable work to finish, reporting a failure at a wall-clock deadline.
-@MainActor
-func eventually(_ what: String = "", _ condition: @MainActor () -> Bool) async {
-    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-    while !condition() {
-        guard ContinuousClock.now < deadline else {
-            Issue.record("never happened: \(what)")
-            return
+    var items: [Value] { lock.withLock { entries } }
+
+    func append(_ value: Value) {
+        let ready: [CheckedContinuation<Void, Error>] = lock.withLock {
+            entries.append(value)
+            var remaining: [(predicate: @Sendable ([Value]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
+            var woken: [CheckedContinuation<Void, Error>] = []
+            for w in waiters {
+                if w.predicate(entries) { woken.append(w.cont) } else { remaining.append(w) }
+            }
+            waiters = remaining
+            return woken
         }
-        try? await Task.sleep(for: .milliseconds(2))
+        for cont in ready { cont.resume() }
     }
-}
 
-/// Throwing variant of `eventually` for `@MainActor` conditions.
-@MainActor
-func eventuallyOrThrow(
-    _ what: String = "",
-    timeoutSeconds: Double = 5,
-    _ condition: @MainActor () -> Bool
-) async throws {
-    let deadline = ContinuousClock.now.advanced(by: .milliseconds(Int64(timeoutSeconds * 1000)))
-    while !condition() {
+    func waitFor(_ label: String = "", _ predicate: @escaping @Sendable ([Value]) -> Bool) async throws {
+        _ = label
         try Task.checkCancellation()
-        guard ContinuousClock.now < deadline else {
-            throw EventuallyTimeoutError(what: what)
+        if predicate(items) { return }
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                let immediate: Bool = lock.withLock {
+                    if predicate(entries) { return true }
+                    waiters.append((predicate, cont))
+                    return false
+                }
+                if immediate { cont.resume() }
+            }
+        } onCancel: {
+            let taken = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                let all = waiters.map(\.cont)
+                waiters.removeAll()
+                return all
+            }
+            for cont in taken { cont.resume(throwing: CancellationError()) }
         }
-        try await Task.sleep(for: .milliseconds(2))
-    }
-}
-
-/// Throwing variant of `eventually` for async conditions (e.g. actor state).
-func eventuallyAsync(
-    _ what: String = "",
-    timeoutSeconds: Double = 5,
-    _ condition: @Sendable () async -> Bool
-) async throws {
-    let deadline = ContinuousClock.now.advanced(by: .milliseconds(Int64(timeoutSeconds * 1000)))
-    while !(await condition()) {
-        try Task.checkCancellation()
-        guard ContinuousClock.now < deadline else {
-            throw EventuallyTimeoutError(what: what)
-        }
-        try await Task.sleep(for: .milliseconds(2))
     }
 }
 
 /// Observe display frames until UIKit has completed the requested geometry.
-/// The timer is only a failure deadline; readiness never depends on a sleep.
+/// Cancellation propagates from Swift Testing's suite `.timeLimit` rather than a hard-coded wall clock.
 @MainActor
 private final class LayoutReadiness: NSObject {
     private let ready: () -> Bool
     private var continuation: CheckedContinuation<Void, Error>?
     private var link: CADisplayLink?
-    private var timeout: Timer?
     init(_ ready: @escaping () -> Bool) { self.ready = ready }
     func wait() async throws {
-        try await withCheckedThrowingContinuation { continuation in
-            self.continuation = continuation
-            let link = CADisplayLink(target: self, selector: #selector(frame))
-            self.link = link
-            link.add(to: .main, forMode: .common)
-            timeout = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
-                Task { @MainActor in self?.finish(.failure(LayoutTimeout())) }
+        try Task.checkCancellation()
+        if ready() { return }
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                self.continuation = continuation
+                if Task.isCancelled {
+                    finish(.failure(CancellationError()))
+                    return
+                }
+                let link = CADisplayLink(target: self, selector: #selector(frame))
+                self.link = link
+                link.add(to: .main, forMode: .common)
+                frame()
             }
-            frame()
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.finish(.failure(CancellationError()))
+            }
         }
     }
     @objc private func frame() { if ready() { finish(.success(())) } }
@@ -112,10 +115,8 @@ private final class LayoutReadiness: NSObject {
         guard let continuation else { return }
         self.continuation = nil
         link?.invalidate(); link = nil
-        timeout?.invalidate(); timeout = nil
         continuation.resume(with: result)
     }
-    private struct LayoutTimeout: Error {}
 }
 
 @MainActor

@@ -229,7 +229,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         #expect(try Data(contentsOf: openedURL) == content)
         #expect(h.opened.urls.count == 1)
 
-        await eventually("downloaded in Core VM") { h.item()?.status == .downloaded }
+        try await awaitObservable("downloaded in Core VM") { h.item()?.status == .downloaded }
         let downloaded = try #require(h.item())
         #expect(downloaded.primaryAction == .open)
 
@@ -257,7 +257,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         await h.host.leaveVisibleSession(token)
         server.release()
 
-        await eventually("downloaded") { h.item()?.status == .downloaded }
+        try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
         await h.host.drainSharedFileQueue()
         #expect(h.opened.urls.isEmpty)
     }
@@ -274,14 +274,14 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         try #require(await server.waitUntilHeld())
 
         // Pause while chunk 1 is in flight.
-        await eventually("downloading") { h.item()?.status == .downloading }
+        try await awaitObservable("downloading") { h.item()?.status == .downloading }
         h.center.pauseDownload(key)
-        await eventually("paused") { h.item()?.status == .paused }
+        try await awaitObservable("paused") { h.item()?.status == .paused }
         server.release()
 
         // Resume and finish.
         h.center.startDownload(key, autoOpenIfStaying: false)
-        await eventually("downloaded") { h.item()?.status == .downloaded }
+        try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
         #expect(h.center.usedBytes() >= 2500)
 
         // Record duration -> persisted in .meta and visible in Core.
@@ -293,14 +293,14 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             try FileManager.default.removeItem(at: local)
         }
         h.center.open(key, name: "clip.mp4")
-        await eventually("reverted to available after OS purge") { h.item()?.status == .available }
+        try await awaitObservable("reverted to available after OS purge") { h.item()?.status == .available }
         #expect(h.opened.urls.isEmpty)
 
         // Download again, then clearAll empties disk and resets state.
         h.center.startDownload(key, autoOpenIfStaying: false)
-        await eventually("re-downloaded") { h.item()?.status == .downloaded }
+        try await awaitObservable("re-downloaded") { h.item()?.status == .downloaded }
         await h.center.clearAll()
-        await eventually("cleared") { h.item()?.status == .available }
+        try await awaitObservable("cleared") { h.item()?.status == .available }
         #expect(h.center.usedBytes() == 0)
     }
 
@@ -311,7 +311,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         let server1 = FakeChunkServer(content)
         let h1 = try await makeHarness(content: content, fileName: "clip.mp4", server: server1, root: sharedRoot)
         h1.center.startDownload(key, autoOpenIfStaying: false)
-        await eventually("downloaded") { h1.item()?.status == .downloaded }
+        try await awaitObservable("downloaded") { h1.item()?.status == .downloaded }
         await h1.host.recordSharedFileDuration(sessionID: "s1", fileID: "f1", durationMs: 65_000)
         await h1.host.drainSharedFileQueue()
         await h1.host.closeAsync()
@@ -321,7 +321,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         let server2 = FakeChunkServer(content)
         let h2 = try await makeHarness(content: content, fileName: "clip.mp4", server: server2, root: sharedRoot)
         defer { Task { await h2.host.closeAsync(); await MainActor.run { h2.center.close() } } }
-        await eventually("restored downloaded") { h2.item()?.status == .downloaded }
+        try await awaitObservable("restored downloaded") { h2.item()?.status == .downloaded }
         #expect(server2.count == 0)
     }
 
@@ -512,7 +512,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         defer { Task { await h.tearDown() } }
 
         h.center.startDownload(key, autoOpenIfStaying: false)
-        await eventually("downloaded") { h.item()?.status == .downloaded }
+        try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
         await h.center.loadMedia(key, name: "cover.png", kind: .image)
         #expect(h.center.thumbnail(key) != nil)
         let missing = await SharedFileMedia.read(URL(fileURLWithPath: "/nonexistent"), kind: .image)
@@ -520,7 +520,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
 
         // Deleting local copy clears thumbnail and disk.
         h.center.deleteLocal(key)
-        await eventually("deleted") { h.item()?.status == .available }
+        try await awaitObservable("deleted") { h.item()?.status == .available }
         await h.host.drainSharedFileQueue()
         #expect(h.center.thumbnail(key) == nil)
         #expect(h.center.usedBytes() == 0)
