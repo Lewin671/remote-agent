@@ -1315,6 +1315,9 @@ func (c *Coordinator) OnPcState(now int64, pcID uint64, kind StateKind, value st
 				b.closingOnFailure = true
 				b.failCloseAt = now + failedStatsTimeoutMs
 				c.requestPcStats(pcID, b, r)
+				if b.confirmed {
+					c.emit(CoordChanged{})
+				}
 			}
 		default:
 			_ = c.stepSession(now, r, linkcore.PCStateChanged{
@@ -1412,6 +1415,10 @@ func (c *Coordinator) OnPcClosed(now int64, pcID uint64, reason string) []CoordE
 	if b == nil {
 		return nil
 	}
+	wasClosingOnFailure := b.closingOnFailure
+	b.closingOnFailure = false
+	b.failCloseAt = 0
+	b.statsInFlight = false
 	c.handleEngine(now, DiagPathEnd{
 		Round:  r.id,
 		Use:    b.use,
@@ -1421,15 +1428,24 @@ func (c *Coordinator) OnPcClosed(now int64, pcID uint64, reason string) []CoordE
 	})
 	b.probeSamples = nil
 	r.dcOpen[b.use] = false
+	delete(r.localToGlobal, b.localID)
 	if r.globalPC[b.use] == pcID {
 		r.globalPC[b.use] = 0
 	}
-	_ = c.stepSession(now, r, linkcore.PCClosed{ID: b.localID})
 	c.markPCClosed(now, r, b, pcID)
-	delete(r.localToGlobal, b.localID)
 	delete(c.pcs, pcID)
-	if !r.ended && r.deadlineTicked && r.globalPC[UseRead] == 0 && r.globalPC[UseBulk] == 0 {
-		_ = c.stepSession(now, r, linkcore.Tick{})
+	if !r.ended {
+		_ = c.stepSession(now, r, linkcore.PCClosed{ID: b.localID})
+		if wasClosingOnFailure && !b.confirmed {
+			_ = c.stepSession(now, r, linkcore.PCStateChanged{
+				ID:    b.localID,
+				State: linkcore.PCFailed,
+				Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
+			})
+		}
+		if r.deadlineTicked && r.globalPC[UseRead] == 0 && r.globalPC[UseBulk] == 0 {
+			_ = c.stepSession(now, r, linkcore.Tick{})
+		}
 	}
 	return c.take()
 }
@@ -1778,21 +1794,25 @@ func (c *Coordinator) NextTimers(now int64) (engineAt int64, engineOK bool, sess
 	return
 }
 
+func (c *Coordinator) isClosingOnFailure(machineID string, u Use) bool {
+	if p := c.engine.peers[machineID]; p != nil {
+		if r := c.rounds[p.id]; r != nil {
+			if pcID := r.globalPC[u]; pcID != 0 {
+				if b := c.pcs[pcID]; b != nil && b.closingOnFailure {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // Query helpers delegated to Engine:
 func (c *Coordinator) Ready(now int64, machineID string, h Hint) bool {
 	if !c.engine.Ready(now, machineID, h) {
 		return false
 	}
-	if p := c.engine.peers[machineID]; p != nil {
-		if r := c.rounds[p.id]; r != nil {
-			if pcID := r.globalPC[useOf(h)]; pcID != 0 {
-				if b := c.pcs[pcID]; b != nil && b.closingOnFailure {
-					return false
-				}
-			}
-		}
-	}
-	return true
+	return !c.isClosingOnFailure(machineID, useOf(h))
 }
 func (c *Coordinator) Status(now int64, machineID string) Status {
 	st := c.engine.Status(now, machineID)
@@ -1850,7 +1870,10 @@ func (c *Coordinator) Phase2CommandsReady(now int64, machineID string) bool {
 	return c.engine.Phase2CommandsReady(now, machineID)
 }
 func (c *Coordinator) TerminalReady(now int64, machineID string) bool {
-	return c.engine.TerminalReady(now, machineID)
+	if !c.engine.TerminalReady(now, machineID) {
+		return false
+	}
+	return !c.isClosingOnFailure(machineID, UseRead)
 }
 func (c *Coordinator) Enabled(machineID string) bool { return c.engine.enabled(machineID) }
 func (c *Coordinator) Diagnostics(machineID string) ([]*RoundData, int64, bool) {

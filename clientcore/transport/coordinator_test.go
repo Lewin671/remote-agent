@@ -1502,3 +1502,280 @@ func TestCoordinatorDirectPcFailureTeardown(t *testing.T) {
 		})
 	}
 }
+
+// Helper: drive a Coordinator round just far enough that an unconfirmed UseRead PC
+// has been created and described, before PCConnected confirms it.
+func driveUnconfirmedCoordReadPC(t *testing.T) (*Coordinator, int64, string, RoundID, uint64) {
+	t.Helper()
+	client := newCoordActor(t, 31, 1)
+	daemon := newCoordActor(t, 32, 2)
+	domain := sha256.Sum256([]byte("d-unconf"))
+	headHash := sha256.Sum256([]byte("h-unconf"))
+	acct := "00000000000000000000000000000001"
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := int64(1_700_000_000_000)
+	coord := NewCoordinator(CoordConfig{
+		Supported:       true,
+		Account:         acct,
+		ProtocolVersion: 18,
+		ServerHost:      "127.0.0.1",
+	})
+	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
+	coord.SetMainLeg(now, true)
+	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
+		Member: true, Account: acct, Domain: domain,
+		Head: "head-unconf", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 600_000,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		Members: []CoordMember{
+			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
+			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
+		},
+	})
+	for _, e := range effs {
+		if a, ok := e.(CoordKeyAgree); ok {
+			effs = coord.OnKeyAgreed(now, a.OpID, client.agree(daemon.xPub), true)
+		}
+	}
+
+	daemonInst := make([]byte, 16)
+	daemonBoot := make([]byte, 32)
+	for i := range daemonInst {
+		daemonInst[i] = byte(i + 41)
+		daemonBoot[i] = byte(i + 73)
+	}
+	daemonPub := peerwire.Public{ID: []byte(daemon.id), Role: 2, Instance: daemonInst, Boot: daemonBoot, Sign: daemon.signPub[:], Box: daemon.xPub[:]}
+	clientMember := peerwire.Public{ID: []byte(client.id), Role: 1, Sign: client.signPub[:], Box: client.xPub[:]}
+
+	var daemonSess *linkcore.Session
+	var toDaemon [][]byte
+	var txD [][]byte
+	var readPC uint64
+	var signQ []CoordKeySign
+
+	var handleD func([]linkcore.Effect)
+	handleD = func(effs []linkcore.Effect) {
+		for _, e := range effs {
+			switch e := e.(type) {
+			case linkcore.SignFrame:
+				sig := ed25519.Sign(daemon.signPriv, e.Message)
+				handleD(daemonSess.Handle(linkcore.FrameSigned{Op: e.Op, Signature: sig}, uint64(now)))
+			case linkcore.TransmitFrame:
+				txD = append(txD, e.Raw)
+			case linkcore.CreatePC:
+				handleD(daemonSess.Handle(linkcore.PCCreated{ID: e.ID, OK: true}, uint64(now)))
+			case linkcore.DescribePC:
+				handleD(daemonSess.Handle(linkcore.PCDescribed{ID: e.ID, OK: true, SDP: fakeCoordSDP(int(e.ID + 200))}, uint64(now)))
+			case linkcore.SetRemotePC:
+				handleD(daemonSess.Handle(linkcore.PCRemoteSet{ID: e.ID, OK: true}, uint64(now)))
+			case linkcore.AddCandidatesPC:
+				handleD(daemonSess.Handle(linkcore.PCCandidatesAdded{ID: e.ID, OK: true}, uint64(now)))
+			}
+		}
+	}
+	var handleC func([]CoordEffect)
+	handleC = func(list []CoordEffect) {
+		for _, e := range list {
+			switch e := e.(type) {
+			case CoordKeySign:
+				signQ = append(signQ, e)
+			case CoordSignalSend:
+				toDaemon = append(toDaemon, peerwire.PB(
+					peerwire.B(1, []byte(client.id)),
+					peerwire.B(2, e.ToDevice),
+					peerwire.U(3, uint64(e.FrameClass)),
+					peerwire.B(4, e.FrameID),
+					peerwire.B(5, e.Sealed),
+				))
+				coord.OnSignalDelivery(now, e.FrameID, 1, 0)
+			case CoordPcCreate:
+				if e.Use == UseRead && readPC == 0 {
+					readPC = e.PCID
+				}
+				handleC(coord.OnPcCreated(now, e.PCID, true))
+			case CoordPcDescribe:
+				handleC(coord.OnPcDescription(now, e.PCID, fakeCoordSDP(int(e.PCID)), true))
+			case CoordPcSetRemote:
+				handleC(coord.OnPcRemoteSet(now, e.PCID, true, ""))
+			case CoordPcAddCandidates:
+				handleC(coord.OnPcCandidatesAdded(now, e.PCID, true, ""))
+			}
+		}
+	}
+	handleC(effs)
+	for step := 0; step < 20 && readPC == 0; step++ {
+		for len(signQ) > 0 {
+			s := signQ[0]
+			signQ = signQ[1:]
+			handleC(coord.OnKeySigned(now, s.OpID, ed25519.Sign(client.signPriv, s.Message), true))
+		}
+		for len(toDaemon) > 0 {
+			raw := toDaemon[0]
+			toDaemon = toDaemon[1:]
+			if daemonSess == nil {
+				opened, err := codec.Open(raw, clientMember, daemonPub, daemon.agree(client.xPub), uint64(now))
+				if err != nil {
+					t.Fatalf("daemon open bootstrap: %v", err)
+				}
+				sess, initEffs, err := linkcore.NewSession(linkcore.SessionConfig{
+					Self: daemonPub,
+					Peer: peerwire.Public{
+						ID: []byte(client.id), Role: 1,
+						Instance: opened.Context.SenderInstance, Boot: opened.Context.SenderBoot,
+						Sign: client.signPub[:], Box: client.xPub[:],
+					},
+					Shared:     daemon.agree(client.xPub),
+					Codec:      codec,
+					Connection: opened.Context.Connection,
+					Deadline:   opened.Context.Deadline,
+					Entropy:    rand.Reader,
+					Allow:      func() bool { return true },
+				}, false, uint64(now))
+				if err != nil {
+					t.Fatal(err)
+				}
+				daemonSess = sess
+				handleD(initEffs)
+			}
+			handleD(daemonSess.Handle(linkcore.FrameReceived{Raw: raw}, uint64(now)))
+		}
+		for len(txD) > 0 {
+			raw := txD[0]
+			txD = txD[1:]
+			handleC(coord.OnSignalReceived(now, raw))
+		}
+		now += 25
+		handleC(coord.OnEngineTimer(now))
+		handleC(coord.OnSessionTimer(now))
+		if daemonSess != nil {
+			handleD(daemonSess.Handle(linkcore.Tick{}, uint64(now)))
+		}
+	}
+	if readPC == 0 {
+		t.Fatal("failed to reach unconfirmed read PC creation")
+	}
+	b := coord.pcs[readPC]
+	if b == nil || b.confirmed {
+		t.Fatalf("expected unconfirmed pc %d, got %+v", readPC, b)
+	}
+	return coord, now, daemon.id, b.roundID, readPC
+}
+
+// F6 + 2.4-2: Unconfirmed PC setup restart on disconnected, failed+stats, and early OnPcClosed
+// during the 300ms stats window; plus F10 TerminalReady + CoordChanged during closingOnFailure
+// and RefreshDiagnostics statsInFlight interaction.
+func TestCoordinatorUnconfirmedSetupRestartAndClosingOnFailure(t *testing.T) {
+	hasRestartEffect := func(effs []CoordEffect, oldPC uint64) bool {
+		for _, e := range effs {
+			switch x := e.(type) {
+			case CoordPcCreate:
+				if x.Use == UseRead && x.PCID != oldPC && x.Generation >= 2 {
+					return true
+				}
+			case CoordSignalSend, CoordKeySign:
+				// Answerer path emits a restart signal (Control 8) instead of creating PC immediately.
+				return true
+			}
+		}
+		return false
+	}
+
+	t.Run("unconfirmed_disconnected_triggers_setup_restart", func(t *testing.T) {
+		coord, now, _, _, readPC := driveUnconfirmedCoordReadPC(t)
+		effs := coord.OnPcState(now+10, readPC, StateConn, "disconnected")
+		if !hasRestartEffect(effs, readPC) {
+			t.Fatalf("expected unconfirmed CONN=disconnected to trigger setup restart, got %+v", effs)
+		}
+	})
+
+	t.Run("unconfirmed_failed_stats_triggers_setup_restart", func(t *testing.T) {
+		coord, now, _, _, readPC := driveUnconfirmedCoordReadPC(t)
+		effs := coord.OnPcState(now+10, readPC, StateConn, "failed")
+		if hasRestartEffect(effs, readPC) {
+			t.Fatalf("expected failed on unconfirmed PC to defer restart until stats/300ms, got %+v", effs)
+		}
+		effs = coord.OnDcStats(now+20, readPC, &StatsReport{DTLS: "failed"})
+		if !hasRestartEffect(effs, readPC) {
+			t.Fatalf("expected unconfirmed failed stats arrival to trigger PCFailed setup restart, got %+v", effs)
+		}
+	})
+
+	t.Run("F6_unconfirmed_early_OnPcClosed_during_300ms_window_triggers_setup_restart", func(t *testing.T) {
+		coord, now, _, _, readPC := driveUnconfirmedCoordReadPC(t)
+		_ = coord.OnPcState(now+10, readPC, StateConn, "failed")
+		// Native/OS closes the PC before stats or 300ms timer arrives.
+		effs := coord.OnPcClosed(now+30, readPC, "native_closed")
+		if !hasRestartEffect(effs, readPC) {
+			t.Fatalf("F6: early OnPcClosed on unconfirmed closingOnFailure PC must still trigger PCFailed setup restart, got %+v", effs)
+		}
+	})
+
+	t.Run("F10_failed_emits_CoordChanged_and_invalidates_TerminalReady", func(t *testing.T) {
+		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		r := coord.rounds[rid]
+		readPC := r.globalPC[UseRead]
+		// Mark peer as terminalDirect-capable so TerminalReady starts true.
+		if p := coord.engine.peers[r.machine]; p != nil {
+			p.terminalDirect = true
+		}
+		if !coord.TerminalReady(now+5, r.machine) {
+			t.Fatal("expected TerminalReady=true before CONN=failed")
+		}
+		if coord.pcs[readPC].statsInFlight {
+			_ = coord.OnDcStats(now+1, readPC, &StatsReport{DC: "open"})
+		}
+
+		effs := coord.OnPcState(now+10, readPC, StateConn, "failed")
+		var sawChanged bool
+		for _, e := range effs {
+			if _, ok := e.(CoordChanged); ok {
+				sawChanged = true
+			}
+		}
+		if !sawChanged {
+			t.Fatalf("F10: expected CoordChanged when confirmed PC enters closingOnFailure, got %+v", effs)
+		}
+		if coord.TerminalReady(now+10, r.machine) {
+			t.Fatal("F10: TerminalReady must return false while read PC is closingOnFailure")
+		}
+	})
+
+	t.Run("refresh_diagnostics_statsInFlight_then_failed_dedupes_and_closes_on_stats", func(t *testing.T) {
+		coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		r := coord.rounds[rid]
+		readPC := r.globalPC[UseRead]
+		if coord.pcs[readPC].statsInFlight {
+			_ = coord.OnDcStats(now+1, readPC, &StatsReport{DC: "open"})
+		}
+		refEffs := coord.RefreshDiagnostics(now+5, r.machine)
+		var refStats int
+		for _, e := range refEffs {
+			if s, ok := e.(CoordDcReadStats); ok && s.PCID == readPC {
+				refStats++
+			}
+		}
+		if refStats != 1 {
+			t.Fatalf("expected RefreshDiagnostics to request stats once, got %d", refStats)
+		}
+		// Immediately fail before RefreshDiagnostics stats returns: must NOT emit a second CoordDcReadStats.
+		failEffs := coord.OnPcState(now+10, readPC, StateConn, "failed")
+		for _, e := range failEffs {
+			if s, ok := e.(CoordDcReadStats); ok && s.PCID == readPC {
+				t.Fatal("must not emit duplicate CoordDcReadStats when RefreshDiagnostics already has statsInFlight")
+			}
+		}
+		// When the in-flight stats returns, PC closes immediately with pc_failed.
+		closeEffs := coord.OnDcStats(now+25, readPC, &StatsReport{DTLS: "failed"})
+		var closedReason string
+		for _, e := range closeEffs {
+			if cl, ok := e.(CoordPcClose); ok && cl.PCID == readPC {
+				closedReason = cl.Reason
+			}
+		}
+		if closedReason != "pc_failed" {
+			t.Fatalf("expected pc_failed close when in-flight RefreshDiagnostics stats returned, got %q (%+v)", closedReason, closeEffs)
+		}
+	})
+}
