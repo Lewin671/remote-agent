@@ -1,6 +1,10 @@
 package transport
 
-import "github.com/Lewin671/remote-agent/shared/linkcore"
+import (
+	"slices"
+
+	"github.com/Lewin671/remote-agent/shared/linkcore"
+)
 
 // Engine limits and timings (docs/transport.md §3, §4, §7).
 const (
@@ -779,13 +783,19 @@ func (e *Engine) setWatched(now int64, sessions map[string][]string) {
 		}
 		var kept []string
 		for _, id := range ids {
-			if id != "" && len(kept) < WatchedPerPeer {
+			if id != "" {
 				kept = append(kept, id)
 			}
 		}
-		if len(kept) > 0 {
-			next[m] = kept
+		if len(kept) == 0 {
+			continue
 		}
+		slices.Sort(kept)
+		kept = slices.Compact(kept)
+		if len(kept) > WatchedPerPeer {
+			kept = kept[:WatchedPerPeer]
+		}
+		next[m] = kept
 	}
 	if sameWatched(e.watched, next) {
 		return

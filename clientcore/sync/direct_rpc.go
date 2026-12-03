@@ -428,7 +428,7 @@ func (e *Engine) handleDirectDcMessageReceived(ctx *StepContext, ev *corev1.Dire
 		return
 	}
 
-	if header.RequestId == "" || header.MachineId != machineID {
+	if header.Kind != v1.PayloadKind_PAYLOAD_KIND_COMMAND_RESULT || header.RequestId == "" || header.MachineId != machineID || header.Sender != machineID {
 		return
 	}
 	p := e.directPendingRpc[directRpcKey{pcID: ev.PcId, requestID: header.RequestId}]

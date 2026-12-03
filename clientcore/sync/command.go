@@ -249,7 +249,17 @@ func (e *Engine) CancelCommand(ctx *StepContext, requestID string) {
 		e.cancelRelayForwardAttempt(ctx, aid)
 		e.cancelDirectRpcAttempt(ctx, aid)
 	}
-	e.releaseOrDeferLegs(prep, "")
+	// CancelCommand already removed directPending* tracking so no late direct
+	// outcome can arrive; release all leg tickets immediately instead of
+	// deferring them into lateDirectTickets.
+	if e.transportCoord != nil {
+		for _, l := range prep.ActiveLegs {
+			if l != nil && l.TicketID != 0 {
+				e.transportCoord.ReleaseTicket(l.TicketID)
+				l.TicketID = 0
+			}
+		}
+	}
 	clear(prep.PendingAttempts)
 	clear(prep.ActiveLegs)
 	prep.DualMode = false
@@ -638,21 +648,45 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 			}
 		} else if !prep.DualMode && ev.RouteWasDirect && ev.Source != corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON {
 			prep.ForceRelay = true
-			if ev.NotForwarded && !ev.HandedOff {
+			notSentOnDirect := ev.NotForwarded && !ev.HandedOff
+			if notSentOnDirect {
 				if prep.Dispatch.Possible > 0 {
 					prep.Dispatch.Possible--
 				}
 			} else {
 				prep.Dispatch.PriorUnknown = true
 			}
+			hasPrior := prep.Dispatch.HasPrior()
 			deadlineLimit := prep.DeadlineMs
-			if ev.TransportCode == errCodePathChanged {
+			if hasPrior && ev.TransportCode == errCodePathChanged {
 				deadlineLimit = prep.RecoveryDeadlineMs
 			}
 			if e.nowMs < deadlineLimit && e.running {
-				e.emitCommandAttempt(ctx, prep, prep.Dispatch.HasPrior())
+				e.emitCommandAttempt(ctx, prep, hasPrior)
 				return
 			}
+			if notSentOnDirect && !hasPrior && prep.Dispatch.Active == 0 {
+				if deadlineLimit > 0 && e.nowMs >= deadlineLimit {
+					expired := prep.RecoveryDeadlineMs > 0 && e.nowMs >= prep.RecoveryDeadlineMs
+					e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeExpired, world.Reason{Kind: world.ReasonConnectionTimedOut}, expired)
+				} else {
+					code := ev.TransportCode
+					if code == "" {
+						code = errCodeUnavailable
+					}
+					e.settleCommand(ctx, prep, outcome.NotSent, nil, code, classifyTransportError(ev), false)
+				}
+				return
+			}
+			if ev.Source == corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT && ev.TransportCode != errCodePathChanged {
+				prep.Dispatch.PriorUnknown = true
+				e.handleRetryableTransportOutcome(ctx, prep, ev)
+				return
+			}
+			prep.Dispatch.PriorUnknown = true
+			expired := prep.RecoveryDeadlineMs > 0 && e.nowMs >= prep.RecoveryDeadlineMs
+			e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonRelayNoVerifiableResult}, expired)
+			return
 		}
 	}
 
@@ -712,25 +746,45 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 
 	case corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT:
 		if ev.TransportCode == errCodePathChanged {
-			if prep.Dispatch.Possible > 0 {
-				prep.Dispatch.Possible--
+			notSent := ev.NotForwarded && !ev.HandedOff
+			if notSent {
+				if prep.Dispatch.Possible > 0 {
+					prep.Dispatch.Possible--
+				}
+			} else {
+				prep.Dispatch.PriorUnknown = true
 			}
 			if ev.RouteWasDirect {
 				prep.ForceRelay = true
 			}
-			if e.nowMs < prep.RecoveryDeadlineMs && e.running {
-				e.emitCommandAttempt(ctx, prep, prep.Dispatch.HasPrior())
+			hasPrior := prep.Dispatch.HasPrior()
+			deadlineLimit := prep.DeadlineMs
+			if hasPrior {
+				deadlineLimit = prep.RecoveryDeadlineMs
+			}
+			if e.nowMs < deadlineLimit && e.running {
+				e.emitCommandAttempt(ctx, prep, hasPrior)
+				return
+			}
+			if notSent && !hasPrior && prep.Dispatch.Active == 0 {
+				if deadlineLimit > 0 && e.nowMs >= deadlineLimit {
+					expired := prep.RecoveryDeadlineMs > 0 && e.nowMs >= prep.RecoveryDeadlineMs
+					e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeExpired, world.Reason{Kind: world.ReasonConnectionTimedOut}, expired)
+				} else {
+					e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodePathChanged, classifyTransportError(ev), false)
+				}
 				return
 			}
 			prep.Dispatch.PriorUnknown = true
-			e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonRelayNoVerifiableResult}, true)
+			expired := prep.RecoveryDeadlineMs > 0 && e.nowMs >= prep.RecoveryDeadlineMs
+			e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonRelayNoVerifiableResult}, expired)
 			return
 		}
 		if (ev.TransportCode == errCodeNetwork || ev.TransportCode == errCodeUnresolvedHost) && !priorBefore && ev.NotForwarded {
 			if prep.Dispatch.Possible > 0 {
 				prep.Dispatch.Possible--
 			}
-			e.settleCommand(ctx, prep, outcome.NotSent, nil, errCodeNetwork, world.Reason{Kind: world.ReasonNoNetwork}, false)
+			e.settleCommand(ctx, prep, outcome.NotSent, nil, ev.TransportCode, classifyTransportError(ev), false)
 			return
 		}
 		prep.Dispatch.PriorUnknown = true

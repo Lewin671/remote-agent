@@ -1,6 +1,7 @@
 package sync
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -352,8 +353,13 @@ func (e *Engine) syncDirectWatched(ctx *StepContext) {
 	if e.transportCoord == nil {
 		return
 	}
-	byMachine := make(map[string][]string)
+	sids := make([]string, 0, len(e.watchedSessions))
 	for sid := range e.watchedSessions {
+		sids = append(sids, sid)
+	}
+	slices.Sort(sids)
+	byMachine := make(map[string][]string)
+	for _, sid := range sids {
 		s := e.sessions[sid]
 		if s == nil || s.MachineID == "" {
 			continue

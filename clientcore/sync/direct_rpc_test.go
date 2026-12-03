@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -866,6 +868,432 @@ func TestDirectBytePipeInboundTerminalOutput(t *testing.T) {
 	}
 	if delivered.ConsumedFrames != 0 || delivered.ConsumedBytes != 0 {
 		t.Fatalf("direct byte-pipe terminal frames must not subtract from relay WS backpressure: frames=%d bytes=%d", delivered.ConsumedFrames, delivered.ConsumedBytes)
+	}
+}
+
+// F2: Watching >= 2 (and > 4) sessions on one machine must produce deterministic
+// Control 15 subscriptions and must not resend on repeated syncDirectWatched calls.
+func TestSyncDirectWatchedDeterministicNoSpuriousControl15(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-1")
+	h.driveDirectHandshake()
+	for i := 2; i <= 6; i++ {
+		sid := fmt.Sprintf("s-%d", i)
+		h.eng.sessions[sid] = &SessionEntry{Session: lists.Session{ID: sid, MachineID: h.daemon.id}}
+		h.eng.watchedSessions[sid] = true
+	}
+	// First sync establishes the deterministic sorted top-4 set.
+	firstRes := h.eng.Run(func(ctx *StepContext) {
+		h.eng.syncDirectWatched(ctx)
+	})
+	_ = h.drainCryptoEffects(firstRes.Effects)
+
+	// Repeated syncDirectWatched calls with unchanged watchedSessions must emit
+	// zero DirectSignalSendEffect (Control 15) frames.
+	for iter := 0; iter < 50; iter++ {
+		res := h.eng.Run(func(ctx *StepContext) {
+			h.eng.syncDirectWatched(ctx)
+		})
+		effs := h.drainCryptoEffects(res.Effects)
+		for _, eff := range effs {
+			if eff.GetTransport().GetDirectSignalSend() != nil {
+				t.Fatalf("iter %d: spurious DirectSignalSendEffect (Control 15) emitted on unchanged watchedSessions", iter)
+			}
+		}
+	}
+}
+
+// F3: CancelCommand on a direct read-only command must release the direct ticket
+// immediately instead of deferring it to lateDirectTickets after removing directPending*.
+func TestCancelCommandReleasesDirectTicketImmediately(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-cancel")
+	h.driveDirectHandshake()
+	basePending := h.eng.transportCoord.PendingTicketCount()
+
+	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit failed")
+	}
+	if findDirectDcSend(effs) == nil {
+		t.Fatal("expected DirectDcSendMessageEffect")
+	}
+	if got := h.eng.transportCoord.PendingTicketCount(); got != basePending+1 {
+		t.Fatalf("expected PendingTicketCount=%d while in-flight, got %d", basePending+1, got)
+	}
+
+	h.eng.Run(func(ctx *StepContext) {
+		h.eng.CancelCommand(ctx, reqID)
+	})
+
+	if got := len(h.eng.lateDirectTickets); got != 0 {
+		t.Fatalf("CancelCommand leaked %d ticket(s) into lateDirectTickets: %+v", got, h.eng.lateDirectTickets)
+	}
+	if got := h.eng.transportCoord.PendingTicketCount(); got != basePending {
+		t.Fatalf("CancelCommand leaked coordinator ticket: PendingTicketCount=%d want=%d", got, basePending)
+	}
+}
+
+// F4: Single-leg direct NotForwarded + !HandedOff + errCodePathChanged when stopped
+// or past DeadlineMs must settle as NotSent (not Unknown/expired) and must not
+// relax DeadlineMs to RecoveryDeadlineMs to send an expired command over relay.
+func TestSingleLegDirectNotForwardedWhenStoppedOrPastDeadline(t *testing.T) {
+	t.Run("past_deadline_never_forwards_over_relay_and_settles_notsent", func(t *testing.T) {
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList("s-f4-exp")
+		h.driveDirectHandshake()
+
+		// GetSettings is single-leg direct (non-dual).
+		reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+			MachineID: h.daemon.id,
+			Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+		})
+		if !ok {
+			t.Fatal("submit failed")
+		}
+		send := findDirectDcSend(effs)
+		if send == nil {
+			t.Fatal("expected DirectDcSendMessageEffect")
+		}
+		prep := h.eng.inFlightCmds[reqID]
+		if prep == nil || prep.DualMode {
+			t.Fatalf("expected single-leg direct prep, got %+v", prep)
+		}
+		// Advance clock past DeadlineMs, but BEFORE RecoveryDeadlineMs.
+		h.now = prep.DeadlineMs + 500
+		if h.now >= prep.RecoveryDeadlineMs {
+			t.Fatalf("test setup error: now=%d should be < RecoveryDeadlineMs=%d", h.now, prep.RecoveryDeadlineMs)
+		}
+
+		res := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+				DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+					PcId:      send.PcId,
+					SendId:    send.SendId,
+					Ok:        false,
+					HandedOff: false,
+					Error:     "not_ready",
+				},
+			}}},
+		})
+		for _, eff := range res.Effects {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+				t.Fatalf("expired never-forwarded command must NOT be sent over relay: %+v", r)
+			}
+		}
+		if len(res.Settled) != 1 {
+			t.Fatalf("expected 1 settled command, got %+v", res.Settled)
+		}
+		if res.Settled[0].Category != outcome.NotSent || res.Settled[0].ErrorCode != errCodeExpired || res.Settled[0].Expired {
+			t.Fatalf("expected NotSent/deadline_exceeded/expired=false, got %+v", res.Settled[0])
+		}
+	})
+
+	t.Run("stopped_not_forwarded_settles_notsent_not_unknown_or_expired", func(t *testing.T) {
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList("s-f4-stop")
+		h.driveDirectHandshake()
+
+		reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+			MachineID: h.daemon.id,
+			Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+		})
+		if !ok {
+			t.Fatal("submit failed")
+		}
+		send := findDirectDcSend(effs)
+		if send == nil {
+			t.Fatal("expected DirectDcSendMessageEffect")
+		}
+		if h.eng.inFlightCmds[reqID] == nil {
+			t.Fatal("expected in-flight command")
+		}
+		// Simulate stopped engine while DirectDcSendResult(ok=false, handed_off=false) arrives.
+		h.eng.running = false
+		res := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+				DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+					PcId:      send.PcId,
+					SendId:    send.SendId,
+					Ok:        false,
+					HandedOff: false,
+					Error:     "not_ready",
+				},
+			}}},
+		})
+		if len(res.Settled) != 1 {
+			t.Fatalf("expected 1 settled command, got %+v", res.Settled)
+		}
+		if res.Settled[0].Category != outcome.NotSent || res.Settled[0].Expired {
+			t.Fatalf("expected NotSent with expired=false when stopped before handoff, got %+v", res.Settled[0])
+		}
+	})
+}
+
+// F9: Inbound direct frames matching RequestId but with wrong PayloadKind or wrong
+// Sender must be ignored and must not consume the pending direct RPC slot.
+func TestDirectDcMessageReceivedRejectsWrongKindOrSender(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-f9")
+	h.driveDirectHandshake()
+
+	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit failed")
+	}
+	send := findDirectDcSend(effs)
+	if send == nil {
+		t.Fatal("expected DirectDcSendMessageEffect")
+	}
+	h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: send.PcId, SendId: send.SendId, Ok: true, HandedOff: true},
+		}}},
+	})
+
+	// 1) Wrong PayloadKind (COMMAND instead of COMMAND_RESULT) with matching RequestId/MachineId/Sender.
+	wrongKindEnv := &v1.Envelope{
+		Header: mustMarshal(&v1.Header{
+			Kind:      v1.PayloadKind_PAYLOAD_KIND_COMMAND,
+			MachineId: h.daemon.id,
+			Sender:    h.daemon.id,
+			RequestId: reqID,
+		}),
+	}
+	r1 := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{PcId: send.PcId, RawEnvelope: mustMarshal(wrongKindEnv)},
+		}}},
+	})
+	if len(r1.Settled) != 0 {
+		t.Fatalf("wrong PayloadKind must not settle RPC, got %+v", r1.Settled)
+	}
+	if h.eng.directPendingRpc[directRpcKey{pcID: send.PcId, requestID: reqID}] == nil {
+		t.Fatal("wrong PayloadKind consumed pending direct RPC slot")
+	}
+
+	// 2) Wrong Sender (client ID instead of machineID) with matching RequestId/Kind/MachineId.
+	wrongSenderEnv := &v1.Envelope{
+		Header: mustMarshal(&v1.Header{
+			Kind:      v1.PayloadKind_PAYLOAD_KIND_COMMAND_RESULT,
+			MachineId: h.daemon.id,
+			Sender:    h.client.id,
+			RequestId: reqID,
+		}),
+	}
+	r2 := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{PcId: send.PcId, RawEnvelope: mustMarshal(wrongSenderEnv)},
+		}}},
+	})
+	if len(r2.Settled) != 0 {
+		t.Fatalf("wrong Sender must not settle RPC, got %+v", r2.Settled)
+	}
+	if h.eng.directPendingRpc[directRpcKey{pcID: send.PcId, requestID: reqID}] == nil {
+		t.Fatal("wrong Sender consumed pending direct RPC slot")
+	}
+
+	// 3) Genuine COMMAND_RESULT from daemon still completes the RPC cleanly.
+	r3 := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        send.PcId,
+				RawEnvelope: mustMarshal(h.sealCommandResult(reqID, "", "executed", "ok")),
+			},
+		}}},
+	})
+	if len(r3.Settled) != 1 || r3.Settled[0].Category != outcome.Executed {
+		t.Fatalf("expected genuine reply to execute cleanly, got %+v", r3.Settled)
+	}
+}
+
+// F12 (DNS): NotForwarded + errCodeUnresolvedHost must settle with errCodeUnresolvedHost
+// and ReasonNoServer (matching classifyTransportError) rather than errCodeNetwork/ReasonNoNetwork.
+func TestUnresolvedHostTransportErrorReportsNoServer(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-dns")
+	h.driveDirectHandshake()
+	// Clear relayEpoch and force relay so Forward must probe /healthz first; healthz
+	// DNS failure produces OUTCOME_SOURCE_TRANSPORT + NotForwarded=true + errCodeUnresolvedHost.
+	h.eng.relayEpoch = ""
+	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID:  h.daemon.id,
+		ForceRelay: true,
+		Command:    &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit failed")
+	}
+	var rpcEff *corev1.RelayRpcEffect
+	for _, eff := range effs {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+			rpcEff = r
+			break
+		}
+	}
+	if rpcEff == nil {
+		t.Fatal("expected RelayRpcEffect(HEALTHZ)")
+	}
+	res := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:               rpcEff.OpId,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED,
+				DiagnosticMessage:  "no such host",
+			},
+		}}},
+	})
+	if len(res.Settled) != 1 {
+		t.Fatalf("expected 1 settled command for %s, got %+v", reqID, res.Settled)
+	}
+	got := res.Settled[0]
+	if got.Category != outcome.NotSent || got.ErrorCode != errCodeUnresolvedHost || got.ErrorReason.Kind != world.ReasonNoServer {
+		t.Fatalf("expected NotSent/%s/ReasonNoServer, got %+v", errCodeUnresolvedHost, got)
+	}
+}
+
+// 2.4-1 extra coverage: direct RPC timer fires while send is still queued (p.timedOut=true),
+// and a valid reply arrives before DirectDcSendResultEvent.
+func TestDirectRpcTimeoutAwaitingSendResultStillAcceptsReply(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-to-reply")
+	h.driveDirectHandshake()
+
+	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit failed")
+	}
+	send := findDirectDcSend(effs)
+	timer := findDirectRpcTimer(effs)
+	if send == nil || timer == nil {
+		t.Fatalf("expected direct send & timer, got send=%v timer=%v", send, timer)
+	}
+
+	// Timer fires before DirectDcSendResultEvent -> emits DirectDcCancelSendEffect and waits.
+	h.now += timer.DelayMs
+	tRes := h.step(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: timer.TimerId, Kind: timer.Kind, Key: timer.Key},
+		}}},
+	})
+	var sawCancel bool
+	for _, eff := range tRes.Effects {
+		if c := eff.GetTransport().GetDirectDcCancelSend(); c != nil && c.SendId == send.SendId {
+			sawCancel = true
+		}
+	}
+	if !sawCancel || len(tRes.Settled) != 0 {
+		t.Fatalf("expected DirectDcCancelSendEffect and unsettled RPC, sawCancel=%v settled=%+v", sawCancel, tRes.Settled)
+	}
+
+	// Reply arrives over DC before DirectDcSendResultEvent -> must still settle as Executed.
+	rRes := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        send.PcId,
+				RawEnvelope: mustMarshal(h.sealCommandResult(reqID, "", "executed", "ok")),
+			},
+		}}},
+	})
+	if len(rRes.Settled) != 1 || rRes.Settled[0].Category != outcome.Executed {
+		t.Fatalf("expected Executed reply while awaiting cancel send result, got %+v", rRes.Settled)
+	}
+}
+
+// 2.4-1 extra coverage: DirectDcStateEvent(open=false) fails in-flight direct RPC and falls back to relay.
+func TestDirectDcStateClosedFailsInFlightDirectRpc(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-dc-close")
+	h.driveDirectHandshake()
+
+	_, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok {
+		t.Fatal("submit failed")
+	}
+	send := findDirectDcSend(effs)
+	if send == nil {
+		t.Fatal("expected DirectDcSendMessageEffect")
+	}
+
+	dcRes := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcState{
+			DirectDcState: &corev1.DirectDcStateEvent{PcId: send.PcId, Open: false},
+		}}},
+	})
+	var sawRelay bool
+	for _, eff := range dcRes.Effects {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+			sawRelay = true
+		}
+	}
+	if !sawRelay {
+		t.Fatal("expected relay fallback after DirectDcState(open=false)")
+	}
+	if len(h.eng.directPendingRpc) != 0 {
+		t.Fatalf("expected directPendingRpc cleared after DC close, got %d", len(h.eng.directPendingRpc))
+	}
+}
+
+// 2.4-1 extra coverage: dual-send with direct pre-handoff cancel (handed_off=false)
+// and relay server NotForwarded settles as NotSent (never Unknown).
+func TestDualSendDirectPreHandoffCancelAndRelayNotForwardedSettlesNotSent(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-dual-ns")
+	h.driveDirectHandshake()
+	// Clear relayEpoch so the relay leg probes /healthz first, allowing a clean
+	// NotForwarded=true transport failure on the relay leg.
+	h.eng.relayEpoch = ""
+
+	_, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		SessionID: "s-dual-ns",
+		Command:   &v1.Command{Kind: &v1.Command_Send{Send: &v1.SendRequest{SessionId: "s-dual-ns", Text: "hi"}}},
+	})
+	if !ok {
+		t.Fatal("submit failed")
+	}
+	send := findDirectDcSend(effs)
+	var relayEff *corev1.RelayRpcEffect
+	for _, eff := range effs {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+			relayEff = r
+			break
+		}
+	}
+	if send == nil || relayEff == nil {
+		t.Fatalf("expected dual-send direct & relay healthz legs, got send=%v relay=%v", send, relayEff)
+	}
+
+	// Direct fails pre-handoff.
+	h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: send.PcId, SendId: send.SendId, Ok: false, HandedOff: false, Error: "canceled"},
+		}}},
+	})
+	// Relay /healthz returns NotForwarded (network failure before Forward ever sent).
+	res := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:               relayEff.OpId,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+				DiagnosticMessage:  "offline",
+			},
+		}}},
+	})
+	if len(res.Settled) != 1 || res.Settled[0].Category != outcome.NotSent {
+		t.Fatalf("expected NotSent when direct was pre-handoff canceled and relay NotForwarded, got %+v", res.Settled)
 	}
 }
 
