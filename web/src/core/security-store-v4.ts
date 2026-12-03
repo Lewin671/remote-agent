@@ -155,12 +155,12 @@ function broadcastLogout(): void {
   } catch { /* ignore */ }
 }
 
-const activeEventCacheClearers = new Set<() => Promise<void>>();
+const activeEventCacheClearers = new Set<(opts: { blockWrites: boolean }) => Promise<void>>();
 const activeSharedFileClearers = new Set<() => Promise<void>>();
 const activeAttachmentClearers = new Set<() => Promise<void>>();
 
 /** Registers an active CoreHost's queued event-cache drain+clear barrier for logout coordination. */
-export function registerActiveEventCacheClearer(fn: () => Promise<void>): () => void {
+export function registerActiveEventCacheClearer(fn: (opts: { blockWrites: boolean }) => Promise<void>): () => void {
   activeEventCacheClearers.add(fn);
   return () => { activeEventCacheClearers.delete(fn); };
 }
@@ -177,10 +177,10 @@ export function registerActiveAttachmentClearer(fn: () => Promise<void>): () => 
   return () => { activeAttachmentClearers.delete(fn); };
 }
 
-async function clearAccountCaches(): Promise<void> {
+async function clearAccountCaches(blockWrites: boolean): Promise<void> {
   const eventClear =
     activeEventCacheClearers.size > 0
-      ? Promise.all([...activeEventCacheClearers].map((fn) => fn().catch(() => undefined)))
+      ? Promise.all([...activeEventCacheClearers].map((fn) => fn({ blockWrites }).catch(() => undefined)))
       : clearEventCache().catch(() => undefined);
   const sharedClear =
     activeSharedFileClearers.size > 0
@@ -341,7 +341,7 @@ export class SecurityStoreV4 {
     if (foundLegacy) {
       this.legacyClearedFlag = true;
       trySetLocalFlag(true);
-      await clearAccountCaches();
+      await clearAccountCaches(false);
     }
     return this.legacyClearedFlag || tryGetLocalFlag();
   }
@@ -453,7 +453,7 @@ export class SecurityStoreV4 {
           return () => undefined;
         }),
       );
-      await clearAccountCaches();
+      await clearAccountCaches(true);
       broadcastLogout();
       return create(SecurityStorageResultEventSchema, { opId: eff.opId });
     }

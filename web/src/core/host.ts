@@ -347,6 +347,7 @@ export class CoreHost {
     if (!this.explicitExecutor) this._executor = remote;
     hosts.set(remote, this);
     this.transport.bindRemoteBridge(remote);
+    this.storage.allowCacheWrites();
     this.storage.markSecurityReadyIfActive();
   }
 
@@ -375,6 +376,7 @@ export class CoreHost {
   start(): void {
     if (this.closed || this.started) return;
     this.started = true;
+    this.storage.allowCacheWrites();
     const gen = ++this.startGen;
     clearInterval(this.clockTimer);
     this.clockTimer = setInterval(() => {

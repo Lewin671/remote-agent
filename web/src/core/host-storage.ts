@@ -167,6 +167,7 @@ export class HostStorageBridge {
   lastRuntimeEffect?: AccountRuntimeChangedEffect;
   private cacheQueue: Promise<void> = Promise.resolve();
   private cacheEpoch = 0;
+  private cacheWritesBlocked = false;
   private readonly unregisterEventCacheClearer: () => void;
   private bootstrapped = false;
   private preloadedBootstrap?: CacheBootstrapLoadedEvent;
@@ -194,7 +195,11 @@ export class HostStorageBridge {
       dispatchSecurityEvent: (ev) => this.ctx.dispatch(ev),
       isClosed: () => this.ctx.isClosed(),
     });
-    this.unregisterEventCacheClearer = registerActiveEventCacheClearer(() => this.drainAndClearEventCache());
+    this.unregisterEventCacheClearer = registerActiveEventCacheClearer(({ blockWrites }) => this.drainAndClearEventCache(blockWrites));
+  }
+
+  allowCacheWrites(): void {
+    this.cacheWritesBlocked = false;
   }
 
   private enqueueCache<T>(fn: () => Promise<T>, epoch = this.cacheEpoch): Promise<T | undefined> {
@@ -206,7 +211,10 @@ export class HostStorageBridge {
     return run;
   }
 
-  drainAndClearEventCache(): Promise<void> {
+  drainAndClearEventCache(blockWrites = false): Promise<void> {
+    if (blockWrites) {
+      this.cacheWritesBlocked = true;
+    }
     this.cacheEpoch++;
     this.preloadedBootstrap = undefined;
     const clear = this.cacheQueue.then(async () => {
@@ -767,6 +775,7 @@ export class HostStorageBridge {
       }
 
       case "cacheWrite": {
+        if (this.cacheWritesBlocked) return true;
         const writeEff = val.value;
         const epoch = this.cacheEpoch;
         const prepared = exec?.prepareCacheWrite ? exec.prepareCacheWrite(writeEff) : () => this.ctx.getExecutor()?.writeCache(writeEff);
@@ -775,6 +784,7 @@ export class HostStorageBridge {
       }
 
       case "cacheDelete": {
+        if (this.cacheWritesBlocked) return true;
         const delEff = val.value;
         const epoch = this.cacheEpoch;
         void this.enqueueCache(async () => { await this.ctx.getExecutor()?.deleteCache(delEff); }, epoch).catch(() => undefined);
@@ -819,6 +829,7 @@ export class HostStorageBridge {
       }
 
       case "scheduleWriteCache": {
+        if (this.cacheWritesBlocked) return true;
         const { machineId, blob } = val.value;
         const epoch = this.cacheEpoch;
         const done = () => {
@@ -832,6 +843,7 @@ export class HostStorageBridge {
       }
 
       case "scheduleDeleteCache": {
+        if (this.cacheWritesBlocked) return true;
         const machineId = val.value.machineId;
         const epoch = this.cacheEpoch;
         if (exec?.deleteScheduleCache) void this.enqueueCache(() => exec.deleteScheduleCache!(machineId), epoch).catch(() => undefined);
@@ -1040,7 +1052,7 @@ export class HostStorageBridge {
           let errMsg = "";
           try {
             this.ctx.detachRemote();
-            await this.drainAndClearEventCache();
+            await this.drainAndClearEventCache(true);
             try {
               localStorage.removeItem(SCOPE_STORAGE_KEY);
               if (preserveServer) localStorage.setItem("ra-server", preserveServer);

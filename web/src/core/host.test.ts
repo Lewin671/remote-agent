@@ -927,3 +927,96 @@ test("CoreHost.dispose clears module-level openSessions so disposed hosts never 
     vi.unstubAllGlobals();
   }
 });
+
+test("SecurityStoreV4 CLEAR_ALL drains in-flight writes and blocks stale old-account cache writes until a new account starts", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache, eventCache } = await import("../eventcache");
+  const { SecurityStoreV4 } = await import("./security-store-v4");
+  const { SecurityStorageEffectSchema, SecurityStorageOp } = await import("../gen/remoteagent/core/v1/security_pb");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  try {
+    const cache = eventCache()!;
+    const oldAcct = { deviceId: "old-dev", server: "https://example.com" };
+    const newAcct = { deviceId: "new-dev", server: "https://example.com" };
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const trace: string[] = [];
+
+    const exec = makeExecutor();
+    let idx = 0;
+    exec.prepareCacheWrite = (eff: CacheWriteEffect) => {
+      const n = ++idx;
+      return async () => {
+        trace.push(`write${n}:start`);
+        if (n === 1) {
+          await firstGate;
+          await cache.putMachine("m-old", new Uint8Array([1, 2]), oldAcct);
+        } else if (eff.kind.case === "putMachine") {
+          const acct = eff.kind.value.machineId === "m-new" ? newAcct : oldAcct;
+          await cache.putMachine(eff.kind.value.machineId, eff.kind.value.raw, acct);
+        }
+        trace.push(`write${n}:end`);
+      };
+    };
+
+    const host = new CoreHost(undefined, { executor: exec });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: { handleStorageEffect(eff: unknown): boolean };
+    }).storage;
+
+    // Enqueue in-flight write #1 for old account.
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-old", raw: new Uint8Array([1]) } },
+        }),
+      },
+    });
+    await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
+
+    // Run SecurityStoreV4 CLEAR_ALL before ClearAccountCachesEffect arrives.
+    const store = new SecurityStoreV4();
+    const clearPromise = store.executeStorage(
+      create(SecurityStorageEffectSchema, { opId: 1n, op: SecurityStorageOp.CLEAR_ALL }),
+    );
+
+    // Release write #1 and wait for CLEAR_ALL to finish.
+    releaseFirst();
+    await clearPromise;
+
+    // A stray old-account write arriving after CLEAR_ALL (before ClearAccountCachesEffect / new account)
+    // must be dropped and NEVER resurrect old data in IndexedDB.
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-resurrected", raw: new Uint8Array([9]) } },
+        }),
+      },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(trace).toEqual(["write1:start", "write1:end"]);
+    expect((await cache.readBootstrap(oldAcct)).machines).toEqual([]);
+
+    // Once a new account attaches/starts, cache writes are unblocked again.
+    (host as unknown as { storage: { allowCacheWrites(): void } }).storage.allowCacheWrites();
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-new", raw: new Uint8Array([7, 8]) } },
+        }),
+      },
+    });
+    await vi.waitFor(async () => {
+      expect((await cache.readBootstrap(newAcct)).machines).toEqual([new Uint8Array([7, 8])]);
+    });
+  } finally {
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});
