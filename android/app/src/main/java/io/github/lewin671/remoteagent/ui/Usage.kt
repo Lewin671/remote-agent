@@ -84,10 +84,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.MessageResolver
-import io.github.lewin671.remoteagent.core.USAGE_RETENTION_DAYS
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.agentName
-import io.github.lewin671.remoteagent.core.clampUsageCustomRange
 import io.github.lewin671.remoteagent.core.proto.UsageBannerKind
 import io.github.lewin671.remoteagent.core.proto.UsageBannerView
 import io.github.lewin671.remoteagent.core.proto.UsageBarBucketView
@@ -313,7 +311,6 @@ fun UsageScreen(
             machineId = machineId,
             focusAgent = focusAgent,
             focusModel = focusModel,
-            preset = UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS,
             applyFocus = true,
         )
     }
@@ -375,9 +372,16 @@ fun UsageScreenContent(
         }
     }
 
-    val clampedDefault = remember(vm.startMs, vm.endMs) {
-        val rawEnd = if (vm.endMs > vm.startMs && vm.endMs > 0L) vm.endMs - 1L else vm.endMs
-        clampUsageCustomRange(vm.startMs, rawEnd)
+    val customRange = remember(vm.customStartMs, vm.customEndMs, vm.startMs, vm.endMs) {
+        val startMs = if (vm.customStartMs != 0L) vm.customStartMs else vm.startMs
+        val endMs = if (vm.customEndMs != 0L) {
+            vm.customEndMs
+        } else if (vm.endMs > vm.startMs && vm.endMs > 0L) {
+            vm.endMs - 1L
+        } else {
+            vm.endMs
+        }
+        startMs to endMs
     }
     var customPickerOpen by remember { mutableStateOf(false) }
 
@@ -415,7 +419,7 @@ fun UsageScreenContent(
                     subtitle = subtitle,
                     onBack = onBack,
                     customDateText = if (preset == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) {
-                        formatUsageCustomRange(clampedDefault.first, clampedDefault.second, copy)
+                        formatUsageCustomRange(customRange.first, customRange.second, copy)
                     } else null,
                     onOpenCustomDate = { customPickerOpen = true },
                     rangeLabels = ranges.map { it.second },
@@ -500,7 +504,7 @@ fun UsageScreenContent(
                                     Spacer(Modifier.height(8.dp))
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         UsageCustomRangeTrigger(
-                                            text = formatUsageCustomRange(clampedDefault.first, clampedDefault.second, copy),
+                                            text = formatUsageCustomRange(customRange.first, customRange.second, copy),
                                             onClick = { customPickerOpen = true },
                                         )
                                     }
@@ -584,8 +588,10 @@ fun UsageScreenContent(
 
     if (customPickerOpen) {
         UsageCustomRangeDialog(
-            initialStartMs = clampedDefault.first,
-            initialEndMs = clampedDefault.second,
+            initialStartMs = customRange.first,
+            initialEndMs = customRange.second,
+            minDayMs = vm.minDayMs,
+            maxDayMs = vm.maxDayMs,
             copy = copy,
             onApply = { s, e ->
                 customPickerOpen = false
@@ -1599,15 +1605,17 @@ private fun UsageLoadingSkeleton() {
 private fun UsageCustomRangeDialog(
     initialStartMs: Long,
     initialEndMs: Long,
+    minDayMs: Long,
+    maxDayMs: Long,
     copy: MessageResolver,
     onApply: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    val minDay = today.minusDays((USAGE_RETENTION_DAYS - 1).toLong())
-    val minUtcMs = minDay.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    val todayUtcMs = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val maxDay = if (maxDayMs != 0L) Instant.ofEpochMilli(maxDayMs).atZone(zone).toLocalDate() else LocalDate.now(zone)
+    val minDay = if (minDayMs != 0L) Instant.ofEpochMilli(minDayMs).atZone(zone).toLocalDate() else null
+    val minUtcMs = minDay?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+    val maxUtcMs = maxDay.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
     fun localMsToUtcPickerMs(ms: Long): Long? {
         if (ms <= 0L) return null
@@ -1624,8 +1632,10 @@ private fun UsageCustomRangeDialog(
         initialSelectedStartDateMillis = localMsToUtcPickerMs(initialStartMs),
         initialSelectedEndDateMillis = localMsToUtcPickerMs(initialEndMs),
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis in minUtcMs..todayUtcMs
-            override fun isSelectableYear(year: Int): Boolean = year in minDay.year..today.year
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                (minUtcMs == null || utcTimeMillis >= minUtcMs) && utcTimeMillis <= maxUtcMs
+            override fun isSelectableYear(year: Int): Boolean =
+                (minDay == null || year >= minDay.year) && year <= maxDay.year
         },
     )
 
@@ -1636,8 +1646,7 @@ private fun UsageCustomRangeDialog(
                 onClick = {
                     val rawStart = pickerState.selectedStartDateMillis?.let(::utcPickerMsToLocalMs) ?: initialStartMs
                     val rawEnd = pickerState.selectedEndDateMillis?.let(::utcPickerMsToLocalMs) ?: rawStart
-                    val (clampedStart, clampedEnd) = clampUsageCustomRange(rawStart, rawEnd)
-                    onApply(clampedStart, clampedEnd)
+                    onApply(rawStart, rawEnd)
                 },
             ) {
                 Text(copy(UiMessages.commonDone()))

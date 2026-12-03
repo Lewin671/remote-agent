@@ -95,11 +95,25 @@ class CoreHostSmokeTest {
         )
 
     @Test
-    fun localCalendarPopulatesRecentMonths() {
-        val cal = buildLocalCalendar(nowMs, ZoneId.of("UTC"))
+    fun localCalendarPopulatesMonthsTimezoneAndDstDayStarts() {
+        val cal = buildLocalCalendar(nowMs, ZoneId.of("UTC"), monthHistory = 36, dayHistory = 180)
         assertEquals(36, cal.monthsCount)
         assertEquals(2025, cal.monthsList.last().year)
         assertEquals(10, cal.monthsList.last().month)
+        assertEquals("UTC", cal.timezone)
+        assertEquals(0, cal.tzOffsetMinutes)
+        assertTrue(cal.hasTzOffset)
+        assertEquals(181, cal.dayStartsMsCount)
+        assertEquals(cal.todayStartMs, cal.getDayStartsMs(179))
+
+        val la = ZoneId.of("America/Los_Angeles")
+        val dstNow = java.time.ZonedDateTime.of(2026, 3, 8, 12, 0, 0, 0, la).toInstant().toEpochMilli()
+        val dstCal = buildLocalCalendar(dstNow, la, monthHistory = 2, dayHistory = 3)
+        assertEquals("America/Los_Angeles", dstCal.timezone)
+        assertEquals(-420, dstCal.tzOffsetMinutes)
+        assertTrue(dstCal.hasTzOffset)
+        assertEquals(4, dstCal.dayStartsMsCount)
+        assertEquals(23L * 3_600_000L, dstCal.getDayStartsMs(3) - dstCal.getDayStartsMs(2))
     }
 
     @Test
@@ -748,6 +762,57 @@ class CoreHostSmokeTest {
             h.onTerminalDeliverOutput(io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.getDefaultInstance())
             h.onTerminalStateChanged(io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.getDefaultInstance())
             assertEquals(0, hits)
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun coreHostWiresShellRequirementsCalendarUsageIntentAndHomeEndedPagination() {
+        val h = host()
+        try {
+            h.dispatchOnWorker(
+                CoreEvent.newBuilder()
+                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
+                        SeedDemoWorldEvent.newBuilder()
+                            .addMachines(
+                                io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
+                                    .setMachineId("m1")
+                                    .setOnline(true)
+                                    .setRawMeta(
+                                        MachineMeta.newBuilder()
+                                            .setHostname("Mac Studio")
+                                            .setProtocolVersion(PEER_PROTOCOL_VERSION)
+                                            .setCapabilities(MachineCapabilities.newBuilder().setUsageStats(true))
+                                            .build()
+                                            .toByteString(),
+                                    ),
+                            )
+                            .setSecurity(
+                                DemoSecurity.newBuilder()
+                                    .setIsMember(true)
+                                    .setSelfDeviceId("c1")
+                                    .setAuthorityDeviceId("c1")
+                                    .addTrustedMachineIds("m1")
+                                    .setHeadEpoch(1L)
+                                    .setLeaseEndMs(nowMs + 3_600_000L),
+                            ),
+                    ))
+                    .build(),
+            )
+            // Initial HomeViewModel gets Core's default endedLimit (30) when request sends 0;
+            // loadMoreHomeEnded() sends step=0 and Core increments endedLimit.
+            assertEquals(30, h.homeView.value.endedLimit)
+            h.loadMoreHomeEnded()
+            assertEquals(60, h.homeView.value.endedLimit)
+
+            // openUsageScreen sends user intent only; Core computes window bounds from
+            // the shell_requirements-sized LocalCalendar dispatched on init.
+            h.openUsageScreen(machineId = "m1")
+            val vm = h.snapshotUsageView(machineId = "m1")
+            assertEquals(io.github.lewin671.remoteagent.proto.UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS, vm.preset)
+            assertTrue("expected Core-computed minDayMs", vm.minDayMs > 0L)
+            assertTrue("expected Core-computed maxDayMs >= minDayMs", vm.maxDayMs > vm.minDayMs)
         } finally {
             h.close()
         }

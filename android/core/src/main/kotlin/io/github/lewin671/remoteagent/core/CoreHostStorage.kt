@@ -7,12 +7,7 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
 import io.github.lewin671.remoteagent.proto.UsageRangePreset
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.round
-
-internal const val CALENDAR_MONTH_HISTORY = 35
-const val USAGE_RETENTION_DAYS = 90
 
 interface HomeScopeStore {
     fun readToken(): String?
@@ -25,16 +20,6 @@ interface ScheduleSeenStore {
     fun save(machineId: String, tokens: List<ScheduleSeenToken>)
     fun delete(machineId: String)
 }
-
-data class UsageOpenParams(
-    val preset: UsageRangePreset,
-    val customStartMs: Long,
-    val customEndMs: Long,
-    val timezone: String,
-    val tzOffsetMinutes: Int,
-    val bucketBoundsMs: List<Long>,
-    val prevStartMs: Long,
-)
 
 fun buildScheduleLocalContext(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): ScheduleLocalContextEvent {
     val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
@@ -51,7 +36,12 @@ fun encodeHomeScopeToken(root: ByteArray, scopeKey: String): String =
     if (scopeKey.isEmpty()) "all"
     else "project:" + hmacSha256(deriveScopeKey(root, "home-scope"), scopeKey.toByteArray()).hex()
 
-fun buildLocalCalendar(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): LocalCalendar {
+fun buildLocalCalendar(
+    nowMs: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+    monthHistory: Int = 0,
+    dayHistory: Int = 0,
+): LocalCalendar {
     val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
     val todayStartMs = today.atStartOfDay(zone).toInstant().toEpochMilli()
     val yesterdayStartMs = today.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -63,7 +53,10 @@ fun buildLocalCalendar(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Loca
         .setYesterdayStartMs(yesterdayStartMs)
         .setWeekStartMs(weekStartMs)
         .setNowYear(today.year)
-    for (i in CALENDAR_MONTH_HISTORY downTo 0) {
+        .setTimezone(zone.id)
+        .setTzOffsetMinutes(localTzOffsetMinutes(nowMs, zone))
+        .setHasTzOffset(true)
+    for (i in monthHistory - 1 downTo 0) {
         val m = firstOfMonth.minusMonths(i.toLong())
         val startMs = m.atStartOfDay(zone).toInstant().toEpochMilli()
         b.addMonths(
@@ -73,6 +66,11 @@ fun buildLocalCalendar(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Loca
                 .setStartMs(startMs),
         )
     }
+    if (dayHistory > 0) {
+        for (off in -(dayHistory - 1)..1) {
+            b.addDayStartsMs(today.plusDays(off.toLong()).atStartOfDay(zone).toInstant().toEpochMilli())
+        }
+    }
     return b.build()
 }
 
@@ -80,112 +78,6 @@ fun localTzOffsetMinutes(
     nowMs: Long = System.currentTimeMillis(),
     zoneId: ZoneId = ZoneId.systemDefault(),
 ): Int = zoneId.rules.getOffset(Instant.ofEpochMilli(nowMs)).totalSeconds / 60
-
-fun clampUsageCustomRange(
-    customStartMs: Long,
-    customEndMs: Long,
-    nowMs: Long = System.currentTimeMillis(),
-    zoneId: ZoneId = ZoneId.systemDefault(),
-): Pair<Long, Long> {
-    val today = Instant.ofEpochMilli(nowMs).atZone(zoneId).toLocalDate()
-    val todayStartMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
-    val minDayMs = today.minusDays((USAGE_RETENTION_DAYS - 1).toLong()).atStartOfDay(zoneId).toInstant().toEpochMilli()
-    val sDate = if (customStartMs > 0L) Instant.ofEpochMilli(customStartMs).atZone(zoneId).toLocalDate() else today.minusDays(6)
-    val eDate = if (customEndMs > 0L) Instant.ofEpochMilli(customEndMs).atZone(zoneId).toLocalDate() else today
-    var sDayMs = sDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
-    var eDayMs = eDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
-    if (eDayMs < sDayMs) eDayMs = sDayMs
-    if (sDayMs < minDayMs) sDayMs = minDayMs
-    if (eDayMs > todayStartMs) eDayMs = todayStartMs
-    if (eDayMs < sDayMs) sDayMs = eDayMs
-    return sDayMs to eDayMs
-}
-
-fun buildUsageOpenParams(
-    preset: UsageRangePreset,
-    customStartMs: Long = 0L,
-    customEndMs: Long = 0L,
-    nowMs: Long = System.currentTimeMillis(),
-    zoneId: ZoneId = ZoneId.systemDefault(),
-): UsageOpenParams {
-    val effectivePreset =
-        if (preset == UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED) UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS
-        else preset
-    val today = Instant.ofEpochMilli(nowMs).atZone(zoneId).toLocalDate()
-    var normCustomStart = 0L
-    var normCustomEnd = 0L
-    val startDay: LocalDate
-    val endExclDay: LocalDate
-    when (effectivePreset) {
-        UsageRangePreset.USAGE_RANGE_PRESET_TODAY -> {
-            startDay = today
-            endExclDay = today.plusDays(1)
-        }
-        UsageRangePreset.USAGE_RANGE_PRESET_THIRTY_DAYS -> {
-            startDay = today.minusDays(29)
-            endExclDay = today.plusDays(1)
-        }
-        UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM -> {
-            val (clampedStart, clampedEnd) = clampUsageCustomRange(customStartMs, customEndMs, nowMs, zoneId)
-            normCustomStart = clampedStart
-            normCustomEnd = clampedEnd
-            startDay = Instant.ofEpochMilli(clampedStart).atZone(zoneId).toLocalDate()
-            val endIncDay = Instant.ofEpochMilli(clampedEnd).atZone(zoneId).toLocalDate()
-            endExclDay = endIncDay.plusDays(1)
-        }
-        else -> {
-            startDay = today.minusDays(6)
-            endExclDay = today.plusDays(1)
-        }
-    }
-    var numDays = 0L
-    var probe = startDay
-    while (probe.isBefore(endExclDay) && numDays <= USAGE_RETENTION_DAYS + 2L) {
-        numDays++
-        probe = probe.plusDays(1)
-    }
-    fun dayStartMs(d: LocalDate): Long = d.atStartOfDay(zoneId).toInstant().toEpochMilli()
-    val endExclMs = dayStartMs(endExclDay)
-    val bounds = ArrayList<Long>()
-    if (numDays <= 1L) {
-        var cur = dayStartMs(startDay)
-        while (cur < endExclMs) {
-            bounds.add(cur)
-            cur += 3_600_000L
-        }
-        bounds.add(endExclMs)
-    } else if (numDays <= 7L) {
-        var day = startDay
-        while (day.isBefore(endExclDay)) {
-            val dayMs = dayStartMs(day)
-            val nextDay = day.plusDays(1)
-            val nextMs = dayStartMs(nextDay)
-            val span = nextMs - dayMs
-            for (q in 0 until 4) {
-                bounds.add(dayMs + round(span * q / 4.0).toLong())
-            }
-            day = nextDay
-        }
-        bounds.add(endExclMs)
-    } else {
-        var cur = startDay
-        while (cur.isBefore(endExclDay)) {
-            bounds.add(dayStartMs(cur))
-            cur = cur.plusDays(1)
-        }
-        bounds.add(endExclMs)
-    }
-    val prevStartMs = dayStartMs(startDay.minusDays(numDays))
-    return UsageOpenParams(
-        preset = effectivePreset,
-        customStartMs = normCustomStart,
-        customEndMs = normCustomEnd,
-        timezone = zoneId.id,
-        tzOffsetMinutes = localTzOffsetMinutes(nowMs, zoneId),
-        bucketBoundsMs = bounds,
-        prevStartMs = prevStartMs,
-    )
-}
 
 private inline val CoreHostStorageOps.host: CoreHost get() = this as CoreHost
 
@@ -234,7 +126,7 @@ sealed interface CoreHostStorageOps {
         machineId: String,
         focusAgent: Agent = Agent.AGENT_UNSPECIFIED,
         focusModel: String = "",
-        preset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS,
+        preset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED,
         customStartMs: Long = 0L,
         customEndMs: Long = 0L,
     ): UsageViewModel = host.snapshotSlot(
@@ -287,7 +179,6 @@ sealed interface CoreHostStorageOps {
                 ProjectScreenRequest.newBuilder()
                     .setProjectKey(projectKey)
                     .setManage(manage)
-                    .setEndedLimit(CORE_ENDED_PAGE)
                     .setMachineId(machineId),
             ).build()
         },
@@ -296,18 +187,14 @@ sealed interface CoreHostStorageOps {
 
     // --- Home, Project & NewSession Actions ---
 
-    fun setHomeScope(scopeKey: String) = host.dispatchAction {
-        host.homeEndedLimit = CORE_ENDED_PAGE
-        host.sendOnWorker { setNavigation(NavigationEvent.newBuilder().setHomeSetScope(HomeSetScopeAction.newBuilder().setScopeKey(scopeKey))) }
-    }
+    fun setHomeScope(scopeKey: String) =
+        host.send { setNavigation(NavigationEvent.newBuilder().setHomeSetScope(HomeSetScopeAction.newBuilder().setScopeKey(scopeKey))) }
 
     fun setHomeFilter(query: String) =
         host.send { setNavigation(NavigationEvent.newBuilder().setHomeSetFilter(HomeSetFilterAction.newBuilder().setQuery(query))) }
 
-    fun loadMoreHomeEnded(step: Int = CORE_ENDED_PAGE) = host.dispatchAction {
-        host.homeEndedLimit += step
-        host.sendOnWorker { setNavigation(NavigationEvent.newBuilder().setHomeLoadMoreEnded(HomeLoadMoreEndedAction.newBuilder().setStep(step))) }
-    }
+    fun loadMoreHomeEnded(step: Int = 0) =
+        host.send { setNavigation(NavigationEvent.newBuilder().setHomeLoadMoreEnded(HomeLoadMoreEndedAction.newBuilder().setStep(step))) }
 
     fun retryHomeLoad() = host.send { setNavigation(NavigationEvent.newBuilder().setHomeRetryLoad(HomeRetryLoadAction.getDefaultInstance())) }
 
@@ -543,36 +430,25 @@ sealed interface CoreHostStorageOps {
         machineId: String,
         focusAgent: Agent = Agent.AGENT_UNSPECIFIED,
         focusModel: String = "",
-        preset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS,
+        preset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED,
         customStartMs: Long = 0L,
         customEndMs: Long = 0L,
         applyFocus: Boolean = false,
     ) = host.dispatchAction {
         if (machineId.isEmpty()) return@dispatchAction
-        val params = buildUsageOpenParams(
-            preset = preset,
-            customStartMs = customStartMs,
-            customEndMs = customEndMs,
-            nowMs = host.clock(),
-            zoneId = host.zone(),
-        )
         host.usageMachineId = machineId
         host.usageFocusAgent = focusAgent
         host.usageFocusModel = focusModel
-        host.usagePreset = params.preset
-        host.usageCustomStartMs = params.customStartMs
-        host.usageCustomEndMs = params.customEndMs
+        host.usagePreset = preset
+        host.usageCustomStartMs = customStartMs
+        host.usageCustomEndMs = customEndMs
         host.sendOnWorker {
             setSettings(SettingsEvent.newBuilder().setUsageScreenOpen(
                 UsageScreenOpenEvent.newBuilder()
                     .setMachineId(machineId)
-                    .setPreset(params.preset)
-                    .setCustomStartMs(params.customStartMs)
-                    .setCustomEndMs(params.customEndMs)
-                    .setTimezone(params.timezone)
-                    .setTzOffsetMinutes(params.tzOffsetMinutes)
-                    .addAllBucketBoundsMs(params.bucketBoundsMs)
-                    .setPrevStartMs(params.prevStartMs)
+                    .setPreset(preset)
+                    .setCustomStartMs(customStartMs)
+                    .setCustomEndMs(customEndMs)
                     .setApplyFocus(applyFocus)
                     .setFocusAgent(focusAgent)
                     .setFocusModel(focusModel),

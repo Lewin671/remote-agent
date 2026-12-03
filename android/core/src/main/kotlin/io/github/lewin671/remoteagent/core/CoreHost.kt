@@ -20,7 +20,6 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-const val CORE_ENDED_PAGE = 30
 const val CORE_SESSION_WINDOW_LIMIT = 80
 private val DEFAULT_SESSION_WINDOW: SessionWindowRequest =
     SessionWindowRequest.newBuilder().setLimit(CORE_SESSION_WINDOW_LIMIT).build()
@@ -211,7 +210,8 @@ class CoreHost(
     internal val terminalHistoryRequestListeners = ConcurrentHashMap<String, (TerminalHistorySendRequestEffect) -> Unit>()
     internal val terminalHistoryUpdatedListeners = ConcurrentHashMap<String, (TerminalHistoryUpdatedEffect) -> Unit>()
 
-    internal var homeEndedLimit: Int = CORE_ENDED_PAGE
+    private var calendarMonthHistory: Int = 0
+    private var calendarDayHistory: Int = 0
     internal var projectMachineId: String = ""
     internal var newSessionProjectKey: String = ""
     internal var machineStatusId: String = ""
@@ -227,7 +227,7 @@ class CoreHost(
     internal var usageMachineId: String = ""
     internal var usageFocusAgent: Agent = Agent.AGENT_UNSPECIFIED
     internal var usageFocusModel: String = ""
-    internal var usagePreset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS
+    internal var usagePreset: UsageRangePreset = UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED
     internal var usageCustomStartMs: Long = 0L
     internal var usageCustomEndMs: Long = 0L
     internal var scheduleDetailMachineId: String = ""
@@ -237,7 +237,7 @@ class CoreHost(
 
     private val homeSlot = registerScreen(
         ScreenTarget.SCREEN_TARGET_HOME, HomeViewModel.getDefaultInstance(),
-        { Screen.newBuilder().setHome(HomeScreenRequest.newBuilder().setEndedLimit(homeEndedLimit)).build() },
+        { Screen.newBuilder().setHome(HomeScreenRequest.getDefaultInstance()).build() },
         { if (it.viewCase == ViewModel.ViewCase.HOME) it.home else null },
     )
     val homeView: StateFlow<HomeViewModel> = homeSlot.flow.asStateFlow()
@@ -249,7 +249,6 @@ class CoreHost(
                 ProjectScreenRequest.newBuilder()
                     .setProjectKey("")
                     .setManage(true)
-                    .setEndedLimit(CORE_ENDED_PAGE)
                     .setMachineId(projectMachineId),
             ).build()
         },
@@ -432,9 +431,18 @@ class CoreHost(
                             .setLifecycle(LifecycleEvent.newBuilder().setEntropyProvided(buildEntropyProvided(INITIAL_ENTROPY_IDS, INITIAL_ENTROPY_FLOATS, INITIAL_ENTROPY_RANDOM_BYTES)))
                             .build(),
                     )
+                    val reqs = viewOnWorker(
+                        Screen.newBuilder().setAppRoot(AppRootScreenRequest.getDefaultInstance()).build(),
+                    )?.takeIf { it.viewCase == ViewModel.ViewCase.APP_ROOT }?.appRoot?.shellRequirements
+                    calendarMonthHistory = reqs?.calendarMonthHistory ?: 0
+                    calendarDayHistory = reqs?.calendarDayHistory ?: 0
                     val nowMs = clock()
                     val tz = zone()
-                    dispatchOnWorker(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz))).build())
+                    dispatchOnWorker(
+                        CoreEvent.newBuilder()
+                            .setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz, calendarMonthHistory, calendarDayHistory)))
+                            .build(),
+                    )
                     dispatchOnWorker(CoreEvent.newBuilder().setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))).build())
                     dispatchOnWorker(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(initialLocale))).build())
                     refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
@@ -1022,10 +1030,12 @@ class CoreHost(
         return watcher
     }
 
-    fun tickClock(nowMs: Long = clock()) {
+    fun tickClock(nowMs: Long = clock()) = dispatchAction {
         val tz = zone()
-        send { setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz))) }
-        send { setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))) }
+        sendOnWorker {
+            setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz, calendarMonthHistory, calendarDayHistory)))
+        }
+        sendOnWorker { setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))) }
     }
 
     private fun <V> overrideSlot(target: ScreenTarget, slot: ScreenSlot<V>, v: V?) {

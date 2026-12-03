@@ -30,9 +30,6 @@ import io.github.lewin671.remoteagent.core.PEER_PROTOCOL_VERSION
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.RemoteState
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.buildUsageOpenParams
-import io.github.lewin671.remoteagent.core.clampUsageCustomRange
-import io.github.lewin671.remoteagent.core.localTzOffsetMinutes
 import io.github.lewin671.remoteagent.core.proto.CliVersionView
 import io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView
 import io.github.lewin671.remoteagent.core.proto.MachineCpuSection
@@ -85,8 +82,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -164,47 +159,6 @@ class UsageAndCliSwitchesTest {
             b.addSelectedPoints(UsageStripPointView.newBuilder().setHasValue(true).setValue(cur))
         }
         return b.build()
-    }
-
-    @Test
-    fun customRangeClampingTzOffsetAndSevenDayBuckets() {
-        // East-of-UTC timezone offset sign
-        val shanghai = ZoneId.of("Asia/Shanghai")
-        val la = ZoneId.of("America/Los_Angeles")
-        val nowMs = ZonedDateTime.of(2026, 7, 1, 14, 0, 0, 0, la).toInstant().toEpochMilli()
-        assertEquals(480, localTzOffsetMinutes(nowMs, shanghai))
-        assertEquals(-420, localTzOffsetMinutes(nowMs, la))
-
-        // 90-day clamping & reversed range normalization
-        val tooOldMs = nowMs - 120L * 86_400_000L
-        val futureMs = nowMs + 10L * 86_400_000L
-        val (cStart, cEnd) = clampUsageCustomRange(tooOldMs, futureMs, nowMs, shanghai)
-        val minExpected = ZonedDateTime.of(2026, 7, 2, 5, 0, 0, 0, shanghai).toLocalDate()
-            .minusDays(89).atStartOfDay(shanghai).toInstant().toEpochMilli()
-        val maxExpected = ZonedDateTime.of(2026, 7, 2, 5, 0, 0, 0, shanghai).toLocalDate()
-            .atStartOfDay(shanghai).toInstant().toEpochMilli()
-        assertEquals(minExpected, cStart)
-        assertEquals(maxExpected, cEnd)
-
-        // DST transition day bucket generation in America/Los_Angeles (spring forward 2026-03-08)
-        val dstNow = ZonedDateTime.of(2026, 3, 8, 12, 0, 0, 0, la).toInstant().toEpochMilli()
-        val dstToday = buildUsageOpenParams(UsageRangePreset.USAGE_RANGE_PRESET_TODAY, nowMs = dstNow, zoneId = la)
-        assertEquals(24, dstToday.bucketBoundsMs.size) // 23 hours + end bound
-
-        // 7-day range produces 28 6-hour buckets (29 bounds)
-        val sevenDays = buildUsageOpenParams(UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS, nowMs = nowMs, zoneId = shanghai)
-        assertEquals(29, sevenDays.bucketBoundsMs.size)
-
-        val twoDaysEnd = ZonedDateTime.of(2026, 7, 1, 0, 0, 0, 0, shanghai).toInstant().toEpochMilli()
-        val twoDaysStart = twoDaysEnd - 86_400_000L
-        val sixHourParams = buildUsageOpenParams(
-            UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM,
-            customStartMs = twoDaysStart,
-            customEndMs = twoDaysEnd,
-            nowMs = twoDaysEnd + 3_600_000L,
-            zoneId = shanghai,
-        )
-        assertEquals(9, sixHourParams.bucketBoundsMs.size) // 2 days * 4 quarters + 1
     }
 
     @Test
