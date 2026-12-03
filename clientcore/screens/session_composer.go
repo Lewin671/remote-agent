@@ -1,0 +1,153 @@
+package screens
+
+import (
+	"slices"
+
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
+	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+)
+
+func buildSessionComposer(
+	in world.SessionSnapshot,
+	st *State,
+	ls *lists.Session,
+	lm *lists.Machine,
+	header *corev1.SessionHeaderView,
+	caps lists.AgentCapabilities,
+	dock *corev1.SessionDockView,
+	ui *SessionUIState,
+) *corev1.SessionComposerView {
+	out := &corev1.SessionComposerView{}
+	if !in.Found {
+		if header.MissingText != nil {
+			out.DisabledReason = header.MissingText
+		} else {
+			out.DisabledReason = text.Msg(text.KeyCommonLoading)
+		}
+		return out
+	}
+
+	sid := ls.ID
+	onlineReady := header.Capabilities.CanSend
+	runningTurn := in.Projection != nil && in.Projection.Running
+	hasPlan := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_PLAN && dock.HasItem
+	hasQuestion := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_QUESTION && dock.HasItem
+	hasApproval := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_APPROVAL && dock.HasItem
+
+	out.Enabled = onlineReady
+	out.HasActiveTurn = runningTurn
+	out.SupportsQueueMode = caps.SteersDuringTurn
+	out.DefaultSendMode = lists.SendModeFor(caps.Agent, v1.SendMode_SEND_MODE_STEER, runningTurn)
+	out.CanAttachImages = onlineReady && header.Capabilities.SupportsImages
+	out.CanAttachFiles = onlineReady && header.Capabilities.SupportsFiles
+	out.InterruptVisible = runningTurn && header.ComputerOnline && !header.ComputerUnlinked && (in.Conn == lists.ConnConnected || st.DisplayGrace)
+	out.SlashWarningTitle = text.Msg(text.KeyComposerSlashTitle)
+	out.SlashWarningText = text.Msg(text.KeyComposerSlashNote)
+
+	switch {
+	case header.Exited:
+		out.DisabledReason = text.Msg(text.KeySessionEnded)
+	case in.AccountControlLost || in.Removed:
+		out.DisabledReason = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
+	case header.ProtocolMismatch:
+		out.DisabledReason = header.ProtocolMismatchText
+	case header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN:
+		out.DisabledReason = text.Msg(text.KeyConnectionConnecting)
+	case in.Conn != lists.ConnConnected && !st.DisplayGrace:
+		out.DisabledReason = text.Msg(text.KeyComposerIosConnectSend)
+	case header.ComputerUnlinked:
+		out.DisabledReason = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
+	case !header.ComputerOnline:
+		out.DisabledReason = text.Msg(text.KeyErrorsTheComputerIsOfflineTheCommandWasNotSent)
+	}
+
+	switch {
+	case hasPlan:
+		out.Placeholder = text.Msg(text.KeyComposerPlanPlaceholder)
+	case hasQuestion || hasApproval:
+		out.Placeholder = text.Msg(text.KeyComposerAnswerFirstPlaceholder)
+	case runningTurn:
+		out.Placeholder = text.Msg(text.KeyComposerRunningPlaceholder)
+	default:
+		out.IsDefaultPlaceholder = true
+		out.Placeholder = text.Msg(text.KeyComposerMessage)
+	}
+
+	starting := ls != nil && ls.Info != nil && ls.Info.Status == v1.SessionStatus_SESSION_STATUS_STARTING
+	nowMs := int64(0)
+	if st != nil {
+		nowMs = st.Cal.NowMs
+	}
+	out.PendingTray = buildSessionPendingTray(trayBuildParams{
+		sid:           sid,
+		in:            in,
+		st:            st,
+		lm:            lm,
+		caps:          caps,
+		ui:            ui,
+		onlineReady:   onlineReady,
+		exited:        header.Exited,
+		starting:      starting,
+		waitingAnswer: hasApproval || hasQuestion,
+		nowMs:         nowMs,
+	})
+	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
+	if st != nil && st.DraftViewFn != nil && sid != "" {
+		out.Draft = st.DraftViewFn(&corev1.DraftScope{
+			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION,
+			Id:   sid,
+		})
+	}
+	return out
+}
+
+func collectRetainedAttachmentIDs(p *projection.State, ui *SessionUIState) []string {
+	set := make(map[string]bool)
+	if ui != nil {
+		for reqID, lc := range ui.LocalContents {
+			if lc != nil && reqID != "" && (len(lc.ImageIDs) > 0 || len(lc.FileIDs) > 0) {
+				set[reqID] = true
+			}
+		}
+		for _, og := range ui.Outgoing {
+			if og != nil && og.RequestID != "" && (len(og.ImageIDs) > 0 || len(og.FileIDs) > 0) {
+				set[og.RequestID] = true
+			}
+		}
+		if ui.Undo != nil {
+			for _, it := range ui.Undo.Items {
+				if it != nil && it.SourceReqID != "" && (len(it.ImageIDs) > 0 || len(it.FileIDs) > 0) {
+					set[it.SourceReqID] = true
+				}
+			}
+		}
+		for _, intent := range ui.CancelIntents {
+			if intent != nil && intent.SourceReqID != "" && intent.HasAttachments {
+				set[intent.SourceReqID] = true
+			}
+		}
+	}
+	if p != nil {
+		for _, pi := range p.PendingInputs {
+			if pi == nil || pi.RequestId == "" {
+				continue
+			}
+			if len(pi.Files) > 0 {
+				set[pi.RequestId] = true
+			}
+		}
+	}
+	if len(set) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(set))
+	for id := range set {
+		out = append(out, id)
+	}
+	slices.Sort(out)
+	return out
+}
