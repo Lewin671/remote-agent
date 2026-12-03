@@ -44,6 +44,10 @@ final class ChatScrollWork {
         task = nil
         action = nil
     }
+
+    #if DEBUG
+    var currentTask: Task<Void, Never>? { task }
+    #endif
 }
 
 @MainActor
