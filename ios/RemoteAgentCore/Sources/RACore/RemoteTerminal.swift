@@ -15,7 +15,7 @@ public enum TermConfirmKind: Equatable, Sendable {
 
 public protocol TermListener: Sendable {
     /// Called for each frame in order, one at a time.
-    func onFrame(_ frame: PBTerminalFrame)
+    func onFrame(_ frame: PBTerminalDeliveredFrame)
     /// Called once, when the stream is over, unless this side closed it.
     func onClose(_ reason: String)
     /// Called when Core requires explicit user confirmation before rebuilding the stream.
@@ -148,22 +148,36 @@ final class ActiveTerminalRegistry: @unchecked Sendable {
 }
 
 public final class TermConn: Sendable {
-    private let sendFrame: @Sendable (PBTerminalFrame) -> Void
+    private let sendInputAction: @Sendable (Data) -> Void
+    private let sendResizeAction: @Sendable (Int32, Int32, Bool) -> Void
+    private let sendHistoryAction: @Sendable (String, String) -> Void
     private let closeLocal: @Sendable () -> Void
     private let confirmRebuildAction: @Sendable () -> Void
 
     init(
-        sendFrame: @escaping @Sendable (PBTerminalFrame) -> Void,
+        sendInput: @escaping @Sendable (Data) -> Void,
+        sendResize: @escaping @Sendable (Int32, Int32, Bool) -> Void,
+        sendHistory: @escaping @Sendable (String, String) -> Void,
         closeLocal: @escaping @Sendable () -> Void,
         confirmRebuild: @escaping @Sendable () -> Void = {}
     ) {
-        self.sendFrame = sendFrame
+        self.sendInputAction = sendInput
+        self.sendResizeAction = sendResize
+        self.sendHistoryAction = sendHistory
         self.closeLocal = closeLocal
         self.confirmRebuildAction = confirmRebuild
     }
 
-    public func send(_ frame: PBTerminalFrame) {
-        sendFrame(frame)
+    public func sendInput(_ data: Data) {
+        sendInputAction(data)
+    }
+
+    public func sendResize(cols: Int32, rows: Int32, fit: Bool) {
+        sendResizeAction(cols, rows, fit)
+    }
+
+    public func sendHistory(requestId: String, cursor: String) {
+        sendHistoryAction(requestId, cursor)
     }
 
     public func close() {
@@ -401,20 +415,8 @@ extension Remote {
             }
             for f in eff.frames {
                 if closed.withLock({ $0 }) { break }
-                var frame = PBTerminalFrame()
-                switch f.kind {
-                case .output(let data)?:
-                    frame.output = data
-                case .snapshot(let snap)?:
-                    frame.snapshot.cols = snap.cols
-                    frame.snapshot.rows = snap.rows
-                    frame.snapshot.data = snap.data
-                case .closed(let reason)?:
-                    frame.closed = reason
-                case nil:
-                    continue
-                }
-                listener.onFrame(frame)
+                guard f.kind != nil else { continue }
+                listener.onFrame(f)
             }
         }
 
@@ -506,32 +508,37 @@ extension Remote {
         }
 
         let sidStr = streamIdBox.withLock { $0 }
+        let sendAction: @Sendable (PBTerminalInputAction) -> Void = { [weak self] action in
+            guard let self, !closed.withLock({ $0 }) else { return }
+            outboundChain.run { [weak self] in
+                await self?.emitCoreEvent(PBCoreEvent.with { $0.transport.terminalInput = action })
+            }
+        }
         return TermConn(
-            sendFrame: { [weak self] frame in
-                guard let self, !closed.withLock({ $0 }) else { return }
-                var action = PBTerminalInputAction()
-                action.streamID = sidStr
-                switch frame.kind {
-                case .input(let data)?:
-                    action.input = data
-                case .resize(let r)?:
-                    action.resize = .with {
-                        $0.cols = r.cols
-                        $0.rows = r.rows
-                        $0.fit = r.fit
+            sendInput: { data in
+                sendAction(.with {
+                    $0.streamID = sidStr
+                    $0.input = data
+                })
+            },
+            sendResize: { cols, rows, fit in
+                sendAction(.with {
+                    $0.streamID = sidStr
+                    $0.resize = .with {
+                        $0.cols = cols
+                        $0.rows = rows
+                        $0.fit = fit
                     }
-                case .historyRequest(let h)?:
-                    action.history = .with {
-                        $0.requestID = h.requestID
-                        $0.cursor = h.cursor
+                })
+            },
+            sendHistory: { requestId, cursor in
+                sendAction(.with {
+                    $0.streamID = sidStr
+                    $0.history = .with {
+                        $0.requestID = requestId
+                        $0.cursor = cursor
                     }
-                default:
-                    return
-                }
-                let finalAction = action
-                outboundChain.run { [weak self] in
-                    await self?.emitCoreEvent(PBCoreEvent.with { $0.transport.terminalInput = finalAction })
-                }
+                })
             },
             closeLocal: { stream.end(cancelPath: false) },
             confirmRebuild: { [weak self] in

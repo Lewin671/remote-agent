@@ -24,7 +24,7 @@ public final class TerminalFrames: Sendable {
     public static let maxBacklog = 2 * 1024 * 1024
 
     private struct State {
-        var frames: [PBTerminalFrame] = []
+        var frames: [PBTerminalDeliveredFrame] = []
         var bytes = 0
         var scheduled = false
         var closed = false
@@ -39,7 +39,7 @@ public final class TerminalFrames: Sendable {
         self.maxFrames = maxFrames
     }
 
-    public func offer(_ frame: PBTerminalFrame) -> Offer {
+    public func offer(_ frame: PBTerminalDeliveredFrame) -> Offer {
         let n = Self.size(frame)
         return state.withLock { s in
             if s.closed { return .closed }
@@ -56,7 +56,7 @@ public final class TerminalFrames: Sendable {
     }
 
     /// The next frames in order, about `maxBatchBytes` of them and at least one, and whether more wait.
-    public func drain(maxBatchBytes: Int = 64 * 1024) -> (batch: [PBTerminalFrame], more: Bool) {
+    public func drain(maxBatchBytes: Int = 64 * 1024) -> (batch: [PBTerminalDeliveredFrame], more: Bool) {
         state.withLock { s in
             var taken = 0
             var n = 0
@@ -77,11 +77,11 @@ public final class TerminalFrames: Sendable {
         state.withLock { $0 = State(closed: true) }
     }
 
-    private static func size(_ f: PBTerminalFrame) -> Int {
+    private static func size(_ f: PBTerminalDeliveredFrame) -> Int {
         switch f.kind {
         case .output(let d)?: d.count
         case .snapshot(let s)?: s.data.count
-        default: 0
+        case .closed?, nil: 0
         }
     }
 }
@@ -94,7 +94,7 @@ public enum TerminalStep: Sendable, Equatable {
 }
 
 /// Joins adjacent output so that the emulator is fed once per run of it; snapshots and closes keep their place.
-public func terminalSteps(_ batch: [PBTerminalFrame]) -> [TerminalStep] {
+public func terminalSteps(_ batch: [PBTerminalDeliveredFrame]) -> [TerminalStep] {
     var steps: [TerminalStep] = []
     var output = Data()
     func flush() {
@@ -111,7 +111,7 @@ public func terminalSteps(_ batch: [PBTerminalFrame]) -> [TerminalStep] {
         case .closed(let reason)?:
             flush()
             steps.append(.closed(reason.isEmpty ? L10n.errorsIosTerminalClosed() : reason))
-        default: flush()
+        case nil: flush()
         }
     }
     flush()

@@ -34,6 +34,27 @@ import Testing
         }
     }
 
+    private enum SentAction: Equatable, Sendable {
+        case input(Data)
+        case resize(cols: Int32, rows: Int32, fit: Bool)
+        case history(requestId: String, cursor: String)
+
+        var inputData: Data? {
+            if case .input(let d) = self { return d }
+            return nil
+        }
+
+        var resizeFit: Bool? {
+            if case .resize(_, _, let fit) = self { return fit }
+            return nil
+        }
+
+        var historyRequest: (requestId: String, cursor: String)? {
+            if case .history(let id, let cursor) = self { return (id, cursor) }
+            return nil
+        }
+    }
+
     /// The streams asked for, each with the listener it was given, and what was sent on those that opened.
     private final class Streams: @unchecked Sendable {
         private let lock = NSLock()
@@ -41,14 +62,14 @@ import Testing
         private var answered: [Int: TermConn] = [:]
         private var openWaiters: [Int: [CheckedContinuation<TermConn, Error>]] = [:]
         private var countWaiters: [(target: Int, cont: CheckedContinuation<Void, Error>)] = []
-        private var sentWaiters: [(predicate: @Sendable ([PBTerminalFrame]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
-        private var typed: [PBTerminalFrame] = []
+        private var sentWaiters: [(predicate: @Sendable ([SentAction]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
+        private var typed: [SentAction] = []
         private var historyDeliverer: (@MainActor (PBTerminalHistoryPage) -> Void)?
         /// Whether a stream's opening command answers at once, or when `answer` says.
         private let answers: Bool
         init(answers: Bool = true) { self.answers = answers }
         var count: Int { lock.withLock { heard.count } }
-        var sent: [PBTerminalFrame] { lock.withLock { typed } }
+        var sent: [SentAction] { lock.withLock { typed } }
         func listener(_ i: Int) -> any TermListener { lock.withLock { heard[i] } }
         @MainActor func setHistoryDeliverer(_ fn: @escaping @MainActor (PBTerminalHistoryPage) -> Void) {
             historyDeliverer = fn
@@ -118,7 +139,7 @@ import Testing
             }
         }
 
-        func waitForSent(_ predicate: @escaping @Sendable ([PBTerminalFrame]) -> Bool) async throws {
+        func waitForSent(_ predicate: @escaping @Sendable ([SentAction]) -> Bool) async throws {
             try Task.checkCancellation()
             if predicate(sent) { return }
             try await withTaskCancellationHandler {
@@ -140,22 +161,26 @@ import Testing
             }
         }
 
-        /// The opening command of stream `i` answers; frames are captured directly in memory.
+        private func recordSent(_ action: SentAction) {
+            let ready: [CheckedContinuation<Void, Error>] = lock.withLock {
+                typed.append(action)
+                var remaining: [(predicate: @Sendable ([SentAction]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
+                var woken: [CheckedContinuation<Void, Error>] = []
+                for w in sentWaiters {
+                    if w.predicate(typed) { woken.append(w.cont) } else { remaining.append(w) }
+                }
+                sentWaiters = remaining
+                return woken
+            }
+            for cont in ready { cont.resume() }
+        }
+
+        /// The opening command of stream `i` answers; typed actions are captured directly in memory.
         func answer(_ i: Int) {
             let conn = TermConn(
-                sendFrame: { [self] frame in
-                    let ready: [CheckedContinuation<Void, Error>] = lock.withLock {
-                        typed.append(frame)
-                        var remaining: [(predicate: @Sendable ([PBTerminalFrame]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
-                        var woken: [CheckedContinuation<Void, Error>] = []
-                        for w in sentWaiters {
-                            if w.predicate(typed) { woken.append(w.cont) } else { remaining.append(w) }
-                        }
-                        sentWaiters = remaining
-                        return woken
-                    }
-                    for cont in ready { cont.resume() }
-                },
+                sendInput: { [self] data in recordSent(.input(data)) },
+                sendResize: { [self] cols, rows, fit in recordSent(.resize(cols: cols, rows: rows, fit: fit)) },
+                sendHistory: { [self] reqId, cursor in recordSent(.history(requestId: reqId, cursor: cursor)) },
                 closeLocal: {}
             )
             let waiters: [CheckedContinuation<TermConn, Error>] = lock.withLock {
@@ -336,7 +361,7 @@ import Testing
         return terminal
     }
 
-    private func snapshot(_ text: String, cols: Int32 = 80, rows: Int32 = 24) -> PBTerminalFrame {
+    private func snapshot(_ text: String, cols: Int32 = 80, rows: Int32 = 24) -> PBTerminalDeliveredFrame {
         .with {
             $0.snapshot = .with {
                 $0.cols = cols
@@ -346,7 +371,7 @@ import Testing
         }
     }
 
-    private func output(_ text: String) -> PBTerminalFrame { .with { $0.output = Data(text.utf8) } }
+    private func output(_ text: String) -> PBTerminalDeliveredFrame { .with { $0.output = Data(text.utf8) } }
 
     @Test func relayRecoveryKeepsHealthyTerminalAndDoesNotRetypeAfterRealLegLoss() async throws {
         let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
@@ -359,7 +384,7 @@ import Testing
         scheduler.drain()
         #expect(terminal.state == .live)
         terminal.send(Data("once".utf8))
-        #expect(streams.sent.contains { $0.input == Data("once".utf8) })
+        #expect(streams.sent.contains { $0.inputData == Data("once".utf8) })
         online.on = false; terminal.connectIfNeeded()
         #expect(terminal.state == .live && streams.count == 1)
         streams.listener(0).onFrame(output(" screen"))
@@ -375,7 +400,7 @@ import Testing
         streams.listener(1).onFrame(snapshot("latest"))
         scheduler.drain()
         #expect(terminal.state == .live)
-        #expect(streams.sent.filter { $0.input == Data("once".utf8) }.count == 1)
+        #expect(streams.sent.filter { $0.inputData == Data("once".utf8) }.count == 1)
     }
 
     /// A pull down reads the record; the live screen keeps being written to behind the
@@ -396,13 +421,13 @@ import Testing
         #expect(t.reading && t.history.phase == .opening && t.entryPull == 40)
         t.readUp(65)
         #expect(t.entryPull == 65)
-        try await streams.waitForSent { $0.last?.historyRequest.requestID.isEmpty == false }
+        try await streams.waitForSent { $0.last?.historyRequest?.requestId.isEmpty == false }
         let request = try #require(streams.sent.last?.historyRequest)
-        #expect(!request.requestID.isEmpty && request.cursor.isEmpty)
+        #expect(!request.requestId.isEmpty && request.cursor.isEmpty)
 
         streams.deliverHistory(
             .with {
-                $0.requestID = request.requestID
+                $0.requestID = request.requestId
                 $0.lines = ["older"]
                 $0.nextCursor = "capture:200"
             })
@@ -420,8 +445,8 @@ import Testing
         // A key leaves reading first, and then goes as it always did.
         t.send(Data("input".utf8))
         #expect(!t.reading)
-        try await streams.waitForSent { $0.last?.input == Data("input".utf8) }
-        #expect(streams.sent.last?.input == Data("input".utf8))
+        try await streams.waitForSent { $0.last?.inputData == Data("input".utf8) }
+        #expect(streams.sent.last?.inputData == Data("input".utf8))
     }
 
     /// Reading the record needs a live stream: before one there is nothing to capture.
@@ -444,7 +469,7 @@ import Testing
         streams.listener(0).onFrame(snapshot("live"))
         scheduler.drain()
         #expect(t.state == .live)
-        try await streams.waitForSent { $0.contains { $0.resize.fit } }
+        try await streams.waitForSent { $0.contains { $0.resizeFit == true } }
         let before = streams.sent.count
         t.readUp(RemoteTerminal.readPull - 1)
         #expect(!t.reading && streams.sent.count == before)
@@ -467,11 +492,11 @@ import Testing
         #expect(t.state == .live)
 
         t.readUp(40)
-        try await streams.waitForSent { $0.last?.historyRequest.requestID.isEmpty == false }
+        try await streams.waitForSent { $0.last?.historyRequest?.requestId.isEmpty == false }
         let first = try #require(streams.sent.last?.historyRequest)
         streams.deliverHistory(
             .with {
-                $0.requestID = first.requestID
+                $0.requestID = first.requestId
                 $0.error = "cannot capture terminal history; retry"
             })
         try await awaitObservable("openingFailed") { t.history.phase == .openingFailed }
@@ -484,16 +509,16 @@ import Testing
         // A key-bar key clears it first, and then goes as it always did.
         t.send(Data("x".utf8))
         #expect(!t.reading && !t.history.opening)
-        try await streams.waitForSent { $0.last?.input == Data("x".utf8) }
-        #expect(streams.sent.last?.input == Data("x".utf8))
+        try await streams.waitForSent { $0.last?.inputData == Data("x".utf8) }
+        #expect(streams.sent.last?.inputData == Data("x".utf8))
 
         // The 键盘 key does the same before it acts.
         t.readUp(40)
-        try await streams.waitForSent { $0.last?.historyRequest.requestID.isEmpty == false }
+        try await streams.waitForSent { $0.last?.historyRequest?.requestId.isEmpty == false }
         let asked = try #require(streams.sent.last?.historyRequest)
         streams.deliverHistory(
             .with {
-                $0.requestID = asked.requestID
+                $0.requestID = asked.requestId
                 $0.error = "cannot capture terminal history; retry"
             })
         try await awaitObservable("openingFailed retry") { t.history.phase == .openingFailed }
@@ -506,10 +531,10 @@ import Testing
         try await streams.waitForSent { $0.count == before + 1 }
         #expect(t.history.phase == .opening && streams.sent.count == before + 1)
         let second = try #require(streams.sent.last?.historyRequest)
-        #expect(second.cursor.isEmpty && second.requestID != first.requestID)
+        #expect(second.cursor.isEmpty && second.requestId != first.requestId)
         streams.deliverHistory(
             .with {
-                $0.requestID = second.requestID
+                $0.requestID = second.requestId
                 $0.lines = ["older"]
                 $0.nextCursor = "capture:200"
             })
@@ -552,7 +577,7 @@ import Testing
         scheduler.drain()
         #expect(t.state == .live)
         // All at once, before the main thread gets to look.
-        let chunk = PBTerminalFrame.with { $0.output = Data(repeating: 0x78, count: 64 * 1024) }
+        let chunk = PBTerminalDeliveredFrame.with { $0.output = Data(repeating: 0x78, count: 64 * 1024) }
         for _ in 0..<40 { old.onFrame(chunk) }
         scheduler.drain()
         try await streams.waitForCount(2)
@@ -625,10 +650,10 @@ import Testing
         scheduler.drain()
         #expect(t.state == .live)
         try await streams.waitForSent { !$0.isEmpty }
-        #expect(t.fitted && streams.sent.map(\.resize.fit) == [true])
+        #expect(t.fitted && streams.sent.compactMap(\.resizeFit) == [true])
         t.send(Data("ls".utf8))
-        try await streams.waitForSent { $0.last?.input == Data("ls".utf8) }
-        #expect(streams.sent.last?.input == Data("ls".utf8))
+        try await streams.waitForSent { $0.last?.inputData == Data("ls".utf8) }
+        #expect(streams.sent.last?.inputData == Data("ls".utf8))
     }
 
     /// The other order: the command answers first, and nothing is typed into a screen that shows nothing yet.
@@ -771,7 +796,7 @@ import Testing
         streams.listener(0).onFrame(snapshot("ready"))
         scheduler.drain()
         #expect(t.state == .live)
-        try await streams.waitForSent { $0.contains { $0.resize.fit } }
+        try await streams.waitForSent { $0.contains { $0.resizeFit == true } }
         let before = streams.sent.count
 
         // Entering RECOVERING while online keeps the stream, switches to `.connecting`, and blocks input/history/fit.
@@ -791,8 +816,8 @@ import Testing
         #expect(t.state == .live)
         #expect(streams.count == 1)
         t.send(Data("ok".utf8))
-        try await streams.waitForSent { $0.last?.input == Data("ok".utf8) }
-        #expect(streams.sent.last?.input == Data("ok".utf8))
+        try await streams.waitForSent { $0.last?.inputData == Data("ok".utf8) }
+        #expect(streams.sent.last?.inputData == Data("ok".utf8))
 
         // RECOVERING during grace (`!online && waiting`) also keeps the stream in `.connecting`.
         online.on = false
@@ -835,6 +860,6 @@ import Testing
         scheduler.drain()
         #expect(t.state == .live)
         t.send(Data("after".utf8))
-        try await streams.waitForSent { $0.last?.input == Data("after".utf8) }
+        try await streams.waitForSent { $0.last?.inputData == Data("after".utf8) }
     }
 }

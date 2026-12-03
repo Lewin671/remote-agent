@@ -136,9 +136,9 @@ func agent(_ t: String) -> PBEvent {
 
 /// What a test's listener heard from a terminal.
 private final class Frames: TermListener, Sendable {
-    let frames = Mailbox<PBTerminalFrame>()
+    let frames = Mailbox<PBTerminalDeliveredFrame>()
     let closes = Mailbox<String>()
-    func onFrame(_ frame: PBTerminalFrame) { frames.put(frame) }
+    func onFrame(_ frame: PBTerminalDeliveredFrame) { frames.put(frame) }
     func onClose(_ reason: String) {
         closes.put(reason)
         frames.fail(TestFailure("terminal closed: \(reason)"))
@@ -176,12 +176,8 @@ extension SyncServerTests {
                 let snap = try await heard.frames.take()
                 #expect(snap.snapshot.cols == 120)
                 #expect(try await heard.frames.take().output == Data(" world".utf8))
-                var a = PBTerminalFrame()
-                a.input = Data("中文\r".utf8)
-                var b = PBTerminalFrame()
-                b.input = Data("\u{1b}[A".utf8)
-                conn.send(a)
-                conn.send(b)
+                conn.sendInput(Data("中文\r".utf8))
+                conn.sendInput(Data("\u{1b}[A".utf8))
                 #expect(try await w.daemon.termInput.take().input == Data("中文\r".utf8))
                 #expect(try await w.daemon.termInput.take().input == Data("\u{1b}[A".utf8))
                 conn.close()

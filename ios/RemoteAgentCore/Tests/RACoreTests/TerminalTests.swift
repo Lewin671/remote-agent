@@ -83,14 +83,14 @@ import Testing
 
 /// Android's term/TerminalFramesTest.
 @Suite(.timeLimit(.minutes(2))) struct TerminalFramesTests {
-    private func output(_ text: String) -> PBTerminalFrame {
+    private func output(_ text: String) -> PBTerminalDeliveredFrame {
         .with { $0.output = Data(text.utf8) }
     }
 
     @Test func preservesSnapshotOutputAndCloseOrderAcrossBoundedDrains() {
         let q = TerminalFrames()
-        let snapshot = PBTerminalFrame.with { $0.snapshot = .with { $0.cols = 80 } }
-        let frames = [snapshot, output("abc"), output("def"), PBTerminalFrame.with { $0.closed = "done" }]
+        let snapshot = PBTerminalDeliveredFrame.with { $0.snapshot = .with { $0.cols = 80 } }
+        let frames = [snapshot, output("abc"), output("def"), PBTerminalDeliveredFrame.with { $0.closed = "done" }]
         #expect(q.offer(frames[0]) == .schedule)
         for f in frames.dropFirst() { #expect(q.offer(f) == .queued) }
         let (first, more) = q.drain(maxBatchBytes: 3)
@@ -123,7 +123,7 @@ import Testing
     // --- not in Android's tests ---
 
     @Test func aBatchFeedsAdjacentOutputAtOnceAndKeepsTheRestInPlace() {
-        let snapshot = PBTerminalFrame.with { $0.snapshot = .with { $0.cols = 80; $0.rows = 24; $0.data = Data("S".utf8) } }
+        let snapshot = PBTerminalDeliveredFrame.with { $0.snapshot = .with { $0.cols = 80; $0.rows = 24; $0.data = Data("S".utf8) } }
         let steps = terminalSteps([
             output("a"), output("b"), snapshot, output("c"), .with { $0.closed = "" }, output("d"), .with { $0.closed = "over" },
         ])
@@ -154,7 +154,7 @@ import Testing
         }
         let freed = Freed()
         // Too long to be kept inline: the bytes are let go of when the last frame holding them is.
-        func tracked() -> PBTerminalFrame {
+        func tracked() -> PBTerminalDeliveredFrame {
             let size = 64
             let bytes = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 1)
             bytes.initializeMemory(as: UInt8.self, repeating: 0x61, count: size)

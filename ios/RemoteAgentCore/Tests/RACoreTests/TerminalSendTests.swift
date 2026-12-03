@@ -262,11 +262,11 @@ import os
     }
 
     private final class RecordingListener: TermListener, @unchecked Sendable {
-        let frames = Mailbox<PBTerminalFrame>()
+        let frames = Mailbox<PBTerminalDeliveredFrame>()
         let closes = Mailbox<String>()
         let recovering = Counter()
         let reconciled = Counter()
-        func onFrame(_ frame: PBTerminalFrame) { frames.put(frame) }
+        func onFrame(_ frame: PBTerminalDeliveredFrame) { frames.put(frame) }
         func onClose(_ reason: String) { closes.put(reason) }
         func onRecovering() { recovering.increment() }
         func onReconciled() { reconciled.increment() }
@@ -405,18 +405,24 @@ import os
         #expect(collected2.map { String(decoding: $0.rawEnvelope, as: UTF8.self) } == (wave1..<(wave1 + wave2)).map { "in-\($0)" })
         #expect(listener.closes.all.isEmpty)
 
-        // 3. Rapid outbound inputs (>64 frames, with no shell outPendingFrames limit) emit
-        // TerminalInputAction with exact streamID in strict FIFO order without tripping backlog.
+        // 3. Rapid outbound inputs (>64 frames, with no shell outPendingFrames limit) plus typed resize/history
+        // emit TerminalInputAction with exact streamID in strict FIFO order without tripping backlog.
         let outCount = 80
         for i in 0..<outCount {
-            conn.send(.with { $0.input = Data("k-\(i)".utf8) })
+            conn.sendInput(Data("k-\(i)".utf8))
         }
+        conn.sendResize(cols: 90, rows: 30, fit: true)
+        conn.sendHistory(requestId: "h-1", cursor: "cur-2")
         var gotInputs: [PBTerminalInputAction] = []
         for _ in 0..<outCount {
             gotInputs.append(try await inputEvents.take())
         }
         #expect(gotInputs.allSatisfy { $0.streamID == streamID })
         #expect(gotInputs.map { String(decoding: $0.input, as: UTF8.self) } == (0..<outCount).map { "k-\($0)" })
+        let gotResize = try await inputEvents.take()
+        #expect(gotResize.streamID == streamID && gotResize.resize.cols == 90 && gotResize.resize.rows == 30 && gotResize.resize.fit)
+        let gotHistory = try await inputEvents.take()
+        #expect(gotHistory.streamID == streamID && gotHistory.history.requestID == "h-1" && gotHistory.history.cursor == "cur-2")
         #expect(listener.closes.all.isEmpty)
 
         // 4. CloseSocket cancels underlying socket; conn.close() emits TerminalCloseAction.

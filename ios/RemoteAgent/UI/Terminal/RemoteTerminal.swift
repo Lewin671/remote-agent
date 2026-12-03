@@ -140,11 +140,7 @@ final class RemoteTerminal {
     }
 
     private func historyRequest(_ id: String, _ cursor: String) {
-        guard let conn else { return }
-        var frame = PBTerminalFrame()
-        frame.historyRequest.requestID = id
-        frame.historyRequest.cursor = cursor
-        conn.send(frame)
+        conn?.sendHistory(requestId: id, cursor: cursor)
     }
 
     private(set) var state = State.connecting
@@ -395,9 +391,7 @@ final class RemoteTerminal {
         guard state == .live, let conn else { return }
         // A key leaves reading first, and then goes as it always did.
         leaveReading()
-        var frame = PBTerminalFrame()
-        frame.input = data
-        conn.send(frame)
+        conn.sendInput(data)
     }
 
     func send(_ key: TerminalKey) {
@@ -408,9 +402,7 @@ final class RemoteTerminal {
     func toggleFit() {
         guard state == .live, let conn else { return }
         if fitted {
-            var frame = PBTerminalFrame()
-            frame.resize.fit = false
-            conn.send(frame)
+            conn.sendResize(cols: 0, rows: 0, fit: false)
             fit.release()
             released = true
         } else {
@@ -446,11 +438,7 @@ final class RemoteTerminal {
     private func fitToScreen() -> Bool {
         guard state == .live, let conn else { return false }
         if fitSize.cols < 20 || fitSize.rows < 5 { return false }
-        var frame = PBTerminalFrame()
-        frame.resize.cols = Int32(fitSize.cols)
-        frame.resize.rows = Int32(fitSize.rows)
-        frame.resize.fit = true
-        conn.send(frame)
+        conn.sendResize(cols: Int32(fitSize.cols), rows: Int32(fitSize.rows), fit: true)
         fit.request(fitSize)
         resizedElsewhere = false
         fitted = fit.fitted
@@ -584,12 +572,12 @@ private final class Listener: TermListener {
         self.onReconciledHandler = onReconciled
     }
 
-    func onFrame(_ frame: PBTerminalFrame) {
+    func onFrame(_ frame: PBTerminalDeliveredFrame) {
         wake(queue.offer(frame))
     }
 
     func onClose(_ reason: String) {
-        var frame = PBTerminalFrame()
+        var frame = PBTerminalDeliveredFrame()
         frame.closed = reason
         wake(queue.offer(frame))
     }
