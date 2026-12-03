@@ -290,3 +290,30 @@ it("resets stampedAccountSig on onversionchange and only stamps after transactio
   await cache.putMachine("m3", m3, ACCOUNT);
   expect((await cache.readBootstrap(ACCOUNT)).machines).toEqual([m3]);
 });
+
+it("clears snapshot:* and schedules:* in values store on account mismatch while preserving scope-hmac-key", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+  const otherAccount = { deviceId: "dev-2", server: "https://example.com" };
+  const scopeKey = new Uint8Array(32).fill(9);
+
+  await cache.set("scope-hmac-key", scopeKey);
+  await cache.putMachine("m1", new Uint8Array([1]), ACCOUNT);
+  await cache.putSession("s1", "m1", new Uint8Array([2]), ACCOUNT);
+  await cache.putPrefs(new Uint8Array([3]), ACCOUNT);
+  await cache.append("s1", [row(1n)], new Uint8Array([4, 5]));
+  await cache.set("schedules:m1", { blob: new Uint8Array([6, 7]), ...ACCOUNT });
+
+  // Switching account on write must wipe old machines, sessions, events, prefs, snapshot:*, and schedules:*.
+  await cache.putMachine("m2", new Uint8Array([8]), otherAccount);
+
+  expect(await cache.get("snapshot:s1")).toBeUndefined();
+  expect(await cache.get("schedules:m1")).toBeUndefined();
+  expect(await cache.get("prefs")).toBeUndefined();
+  expect(await cache.read("s1")).toEqual([]);
+  const boot = await cache.readBootstrap(otherAccount);
+  expect(boot.machines).toEqual([new Uint8Array([8])]);
+  expect(boot.sessions).toEqual([]);
+  expect(boot.scopeHmacKey).toEqual(scopeKey);
+});

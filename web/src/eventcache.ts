@@ -58,6 +58,7 @@ const USAGE = "usage";       // sessionId -> Usage
 const VALUES = "values";     // name -> auxiliary value
 const SESSION_MACHINE_INDEX = "by_machine";
 const ACCOUNT_KEY = "account";
+const SCOPE_HMAC_KEY = "scope-hmac-key";
 const BUDGET = 256 * 1024 * 1024;
 
 const MAX_UINT64 = (1n << 64n) - 1n;
@@ -173,11 +174,13 @@ async function ensureAccountInTx(tx: IDBTransaction, account: CacheAccountKey): 
   const values = tx.objectStore(VALUES);
   const existing = await result(values.get(ACCOUNT_KEY));
   if (existing !== undefined && !accountMatches(existing, account)) {
+    const scopeKey = await result(values.get(SCOPE_HMAC_KEY));
     tx.objectStore(MACHINES).clear();
     tx.objectStore(SESSIONS).clear();
     tx.objectStore(EVENTS).clear();
     tx.objectStore(USAGE).clear();
-    values.delete("prefs");
+    values.clear();
+    if (scopeKey !== undefined) values.put(scopeKey, SCOPE_HMAC_KEY);
   }
   values.put({ deviceId: account.deviceId, server: account.server }, ACCOUNT_KEY);
 }
@@ -397,7 +400,7 @@ const idbCache: EventCache = {
     const values = tx.objectStore(VALUES);
     const [storedAccount, existingKey, rawMachines, allSessions, keptPrefs] = await Promise.all([
       result(values.get(ACCOUNT_KEY)),
-      result(values.get("scope-hmac-key")),
+      result(values.get(SCOPE_HMAC_KEY)),
       result(tx.objectStore(MACHINES).getAll() as IDBRequest<Uint8Array[]>),
       result(tx.objectStore(SESSIONS).getAll() as IDBRequest<SessionRecord[]>),
       result(values.get("prefs")),
