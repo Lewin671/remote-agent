@@ -89,10 +89,10 @@ struct TerminalPane: View {
         .onChange(of: active) { _, now in
             if !model.foreground { terminal.close() }
             else if now { terminal.connectIfNeeded() }
-            else if !waitingReachability { terminal.close() }
+            else if !waitingReachability { terminal.handleOffline() }
         }
         .onChange(of: waitingReachability) { _, waiting in
-            if !waiting && !online { terminal.close() }
+            if !waiting && !online && model.foreground { terminal.handleOffline() }
         }
         .task(id: terminal.resizedElsewhere) {
             // The toolbar says it for a while; nothing pops up over the screen.
@@ -147,8 +147,9 @@ struct TerminalPane: View {
                         }
                     }
                 }))
-        if active { open() }
-        else if !waitingReachability { terminal.close() }
+        if !model.foreground { terminal.close() }
+        else if active { open() }
+        else if !waitingReachability { terminal.handleOffline() }
     }
 
     private func open() {

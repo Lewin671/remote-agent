@@ -64,12 +64,16 @@ import Testing
         private var countWaiters: [(target: Int, cont: CheckedContinuation<Void, Error>)] = []
         private var sentWaiters: [(predicate: @Sendable ([SentAction]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
         private var typed: [SentAction] = []
+        private var closedConnCount = 0
+        private var confirmRebuildCount = 0
         private var historyDeliverer: (@MainActor (PBTerminalHistoryPage) -> Void)?
         /// Whether a stream's opening command answers at once, or when `answer` says.
         private let answers: Bool
         init(answers: Bool = true) { self.answers = answers }
         var count: Int { lock.withLock { heard.count } }
         var sent: [SentAction] { lock.withLock { typed } }
+        var closedConns: Int { lock.withLock { closedConnCount } }
+        var confirmRebuilds: Int { lock.withLock { confirmRebuildCount } }
         func listener(_ i: Int) -> any TermListener { lock.withLock { heard[i] } }
         @MainActor func setHistoryDeliverer(_ fn: @escaping @MainActor (PBTerminalHistoryPage) -> Void) {
             historyDeliverer = fn
@@ -181,7 +185,8 @@ import Testing
                 sendInput: { [self] data in recordSent(.input(data)) },
                 sendResize: { [self] cols, rows, fit in recordSent(.resize(cols: cols, rows: rows, fit: fit)) },
                 sendHistory: { [self] reqId, cursor in recordSent(.history(requestId: reqId, cursor: cursor)) },
-                closeLocal: {}
+                closeLocal: { [self] in lock.withLock { closedConnCount += 1 } },
+                confirmRebuild: { [self] in lock.withLock { confirmRebuildCount += 1 } }
             )
             let waiters: [CheckedContinuation<TermConn, Error>] = lock.withLock {
                 answered[i] = conn
@@ -861,5 +866,73 @@ import Testing
         #expect(t.state == .live)
         t.send(Data("after".utf8))
         try await streams.waitForSent { $0.last?.inputData == Data("after".utf8) }
+    }
+
+    /// Going offline (`!online && !waiting`) must preserve `.confirmRebuild` without closing the
+    /// underlying stream or emitting `.disposed`, and coming back online must keep the card until
+    /// the user confirms rebuild or explicitly closes it.
+    @Test func offlineDisconnectPreservesConfirmRebuildCardUntilUserActs() async throws {
+        for kind in [TermConfirmKind.input, .restart] {
+            let streams = Streams(), scheduler = TestMainScheduler(), online = Flag(), waiting = Flag(false)
+            let recorder = CoreRecorder()
+            let t = terminal(streams, scheduler: scheduler, online: online, waiting: waiting, recorder: recorder)
+            defer { t.close() }
+
+            t.connect()
+            try await streams.waitForCount(1)
+            await t.openTask?.value
+            streams.listener(0).onFrame(snapshot("ready"))
+            scheduler.drain()
+            #expect(t.state == .live)
+
+            streams.listener(0).onConfirmRebuild(kind)
+            scheduler.drain()
+            #expect(t.state == .confirmRebuild(kind))
+
+            let eventsBefore = recorder.recorded
+            online.on = false
+            waiting.on = false
+            t.handleOffline()
+            scheduler.drain()
+
+            #expect(t.state == .confirmRebuild(kind))
+            #expect(streams.closedConns == 0)
+            #expect(recorder.recorded == eventsBefore)
+
+            // Returning online must keep the confirm card intact and allow confirmRebuild to reach Core.
+            online.on = true
+            t.connectIfNeeded()
+            scheduler.drain()
+            #expect(t.state == .confirmRebuild(kind))
+            #expect(streams.count == 1)
+
+            t.confirmRebuild()
+            #expect(streams.confirmRebuilds == 1)
+
+            // Explicit close from confirm does dispose the stream.
+            t.closeFromConfirm()
+            #expect(t.state == .closed(RemoteTerminal.paused))
+            #expect(streams.closedConns == 1)
+            #expect(recorder.recorded.last == RecordedEvent(kind: .disposed, opened: false))
+        }
+    }
+
+    /// Secondary UI queue overflow reports the backlog overflow message rather than generic dropped.
+    @Test func terminalFramesOverflowReportsBacklogReason() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler, autoReopenOnClosed: false)
+        defer { t.close() }
+
+        t.connect()
+        try await streams.waitForCount(1)
+        await t.openTask?.value
+        streams.listener(0).onFrame(snapshot("before"))
+        scheduler.drain()
+        #expect(t.state == .live)
+
+        let chunk = PBTerminalDeliveredFrame.with { $0.output = Data(repeating: 0x78, count: 64 * 1024) }
+        for _ in 0..<40 { streams.listener(0).onFrame(chunk) }
+        scheduler.drain()
+        #expect(t.state == .closed(L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay()))
     }
 }

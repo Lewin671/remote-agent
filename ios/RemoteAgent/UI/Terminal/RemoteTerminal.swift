@@ -225,6 +225,7 @@ final class RemoteTerminal {
     }
 
     func connectIfNeeded() {
+        if case .confirmRebuild = state { return }
         guard conn == nil && job == nil && (!active || !state.isClosed) else { return }
         active = true
         openAttempt()
@@ -265,7 +266,7 @@ final class RemoteTerminal {
                 case .schedule: schedule(Self.frameInterval) { self?.flush(gen, queue) }
                 case .overflow: schedule(0) {
                     if let self, gen == self.generation {
-                        self.closeDisconnected()
+                        self.closeDisconnected(reason: L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay())
                     }
                 }
                 case .queued, .closed: break
@@ -376,14 +377,19 @@ final class RemoteTerminal {
         }
     }
 
-    private func closeDisconnected() {
+    private func closeDisconnected(reason: String = L10n.errorsTerminalConnectionDropped()) {
         guard !state.isClosed else { return }
         if case .confirmRebuild = state { return }
         let wasOpened = conn != nil || liveNotified
         recovering = false
+        liveNotified = false
+        generation += 1
+        frames.close()
+        job?.cancel()
+        job = nil
         link?.sendHistory(terminalId, .disconnected, nil)
         drop()
-        state = .closed(L10n.errorsTerminalConnectionDropped())
+        state = .closed(reason)
         link?.reportStream(terminalId, .closed, wasOpened)
     }
 
@@ -451,6 +457,10 @@ final class RemoteTerminal {
 
     func closeFromConfirm() {
         close()
+    }
+
+    func handleOffline() {
+        closeDisconnected()
     }
 
     func close() {
