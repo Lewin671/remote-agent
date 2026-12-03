@@ -25,12 +25,12 @@ func TestRestartKeepsYieldedExec(t *testing.T) {
 
 	h.writeRollout(
 		`{"type":"response_item","payload":{"type":"function_call","name":"wait","call_id":"w1","arguments":"{\"cell_id\":\"7\",\"yield_time_ms\":20000}"}}`,
-		`{"type":"response_item","payload":{"type":"function_call_output","call_id":"w1","output":[{"type":"input_text","text":"Script completed\nWall time 11.1 seconds\nOutput:\nok"}]}}`,
+		`{"type":"response_item","payload":{"type":"function_call_output","call_id":"w1","output":[{"type":"input_text","text":"Script completed\nWall time 11.1 seconds\nOutput:\n{\"chunk_id\":\"chk1\",\"exit_code\":0,\"original_token_count\":1,\"output\":\"ok\",\"wall_time_seconds\":11.1}"}]}}`,
 	)
 	h.open(m)
 	h.s.readRollout()
 	evs := h.events()[before:]
-	if len(evs) != 1 || evs[0].GetToolCall().GetCallId() != "c1" || evs[0].GetToolCall().GetStatus() != "completed" {
+	if len(evs) != 1 || evs[0].GetToolCall().GetCallId() != "c1" || evs[0].GetToolCall().GetStatus() != "completed" || evs[0].GetToolCall().ExitCode == nil || *evs[0].GetToolCall().ExitCode != 0 {
 		t.Fatalf("events after restart: %v", evs)
 	}
 }
@@ -63,11 +63,11 @@ func TestFailedAppendKeepsYieldedExec(t *testing.T) {
 
 	h.writeRollout(
 		`{"type":"response_item","payload":{"type":"function_call","name":"wait","call_id":"w1","arguments":"{\"cell_id\":\"7\",\"yield_time_ms\":20000}"}}`,
-		`{"type":"response_item","payload":{"type":"function_call_output","call_id":"w1","output":[{"type":"input_text","text":"Script completed\nWall time 11.1 seconds\nOutput:\nok"}]}}`,
+		`{"type":"response_item","payload":{"type":"function_call_output","call_id":"w1","output":[{"type":"input_text","text":"Script completed\nWall time 11.1 seconds\nOutput:\n{\"chunk_id\":\"chk1\",\"exit_code\":0,\"original_token_count\":1,\"output\":\"ok\",\"wall_time_seconds\":11.1}"}]}}`,
 	)
 	h.s.readRollout()
 	evs := h.events()[before:]
-	if len(evs) != 2 || evs[0].GetTokenUsage() == nil || evs[1].GetToolCall().GetCallId() != "c1" || evs[1].GetToolCall().GetStatus() != "completed" {
+	if len(evs) != 2 || evs[0].GetTokenUsage() == nil || evs[1].GetToolCall().GetCallId() != "c1" || evs[1].GetToolCall().GetStatus() != "completed" || evs[1].GetToolCall().ExitCode == nil || *evs[1].GetToolCall().ExitCode != 0 {
 		t.Fatalf("events after the log came back: %v", evs)
 	}
 }

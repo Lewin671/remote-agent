@@ -5,6 +5,7 @@ package codex
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -79,6 +80,8 @@ type openCall struct {
 	title string
 	// exec outputs may be notifications before the final Script banner.
 	exec bool
+	// command is true when the call runs or polls a shell command.
+	command bool
 	// reported: a ToolCall with this call's ID went out.
 	reported bool
 	items    int
@@ -119,7 +122,11 @@ func (p *Parser) Replay(e *pb.Event) {
 		p.generated.Add(g.CallId)
 	}
 	if t := e.GetToolStarted(); t != nil && t.CallId != "" {
-		p.calls[t.CallId] = &openCall{title: t.Title, exec: t.ItemType == "exec"}
+		p.calls[t.CallId] = &openCall{
+			title:   t.Title,
+			exec:    t.ItemType == "exec",
+			command: t.Kind == pb.ToolKind_TOOL_KIND_COMMAND || isCommandToolName(t.ItemType),
+		}
 		p.current = t.CallId
 	}
 	if c := e.GetToolCall(); c != nil {
@@ -495,7 +502,7 @@ func (p *Parser) itemCompleted(raw json.RawMessage) ([]*pb.Event, error) {
 		title := commandTitle(it.Command)
 		tc := &pb.ToolCall{
 			CallId: it.ID, Kind: pb.ToolKind_TOOL_KIND_COMMAND, Title: title, Input: title,
-			Status: it.Status, ExitCode: it.ExitCode, DurationMs: it.Duration.ms(), ItemType: head.Type,
+			Status: commandExecutionStatus(it.Status, it.ExitCode), ExitCode: it.ExitCode, DurationMs: it.Duration.ms(), ItemType: head.Type,
 		}
 		tc.Output, tc.OutputTruncated = truncate(it.Output)
 		return one(m.TurnID, &pb.Event{Kind: &pb.Event_ToolCall{ToolCall: tc}}), nil
@@ -1064,6 +1071,51 @@ func (p *Parser) generatedImage(id, prompt, result, path string) *pb.Event {
 // cellRE matches an exec that yielded before its script finished.
 var cellRE = regexp.MustCompile(`^Script running with cell ID (\S+)`)
 
+// execCommandCallRE recognizes shell execution / polling inside Codex's JS exec tool.
+var execCommandCallRE = regexp.MustCompile(`\b(?:exec_command|write_stdin|shell_command)\s*\(`)
+
+// Direct exec_command / write_stdin output header patterns (e.g. Codex 0.142).
+var (
+	directExitRE    = regexp.MustCompile(`^Process exited with code (-?\d+)\s*$`)
+	directRunningRE = regexp.MustCompile(`^Process running with session ID (\S+)\s*$`)
+	wallTimeRE      = regexp.MustCompile(`^Wall time:?\s+(\d+(?:\.\d+)?)\s+seconds\s*$`)
+)
+
+func isCommandToolName(name string) bool {
+	switch name {
+	case "exec_command", "write_stdin", "shell", "shell_command", "local_shell", "local_shell_call":
+		return true
+	}
+	return false
+}
+
+func isCommandCall(name, input string) bool {
+	if isCommandToolName(name) {
+		return true
+	}
+	return name == "exec" && (execCmd.MatchString(input) || execCommandCallRE.MatchString(input))
+}
+
+// commandExecutionStatus normalizes Codex CommandExecution status so a non-zero
+// exit code or declined execution is always failed, and missing/in_progress
+// outcomes without an exit code are unknown rather than defaulting to ok.
+func commandExecutionStatus(raw string, exitCode *int32) string {
+	if exitCode != nil && *exitCode != 0 {
+		return "failed"
+	}
+	switch raw {
+	case "failed", "declined":
+		return "failed"
+	case "completed":
+		return "completed"
+	default:
+		if exitCode != nil && *exitCode == 0 {
+			return "completed"
+		}
+		return "unknown"
+	}
+}
+
 // startCall reports a tool call's start, under its call ID. A "wait" for
 // a running exec cell is not a call of its own: it continues that exec.
 func (p *Parser) startCall(callID, name, input string) []*pb.Event {
@@ -1079,9 +1131,14 @@ func (p *Parser) startCall(callID, name, input string) []*pb.Event {
 			return nil
 		}
 	}
-	p.calls[callID] = &openCall{title: toolTitle(name, input), exec: name == "exec"}
+	cmd := isCommandCall(name, input)
+	kind := pb.ToolKind_TOOL_KIND_UNSPECIFIED
+	if cmd {
+		kind = pb.ToolKind_TOOL_KIND_COMMAND
+	}
+	p.calls[callID] = &openCall{title: toolTitle(name, input), exec: name == "exec", command: cmd}
 	p.current = callID
-	return one("", &pb.Event{Kind: &pb.Event_ToolStarted{ToolStarted: &pb.ToolStarted{Title: p.calls[callID].title, CallId: callID, ItemType: name}}})
+	return one("", &pb.Event{Kind: &pb.Event_ToolStarted{ToolStarted: &pb.ToolStarted{Title: p.calls[callID].title, CallId: callID, Kind: kind, ItemType: name}}})
 }
 
 // claim gives a tool call reported by an item the ID of the call running
@@ -1136,11 +1193,7 @@ func (p *Parser) callOutput(callID string, raw json.RawMessage) []*pb.Event {
 		}
 	}
 	if oc != nil && !oc.reported {
-		tc := &pb.ToolCall{CallId: target, Kind: pb.ToolKind_TOOL_KIND_OTHER, Title: oc.title, Status: "completed", ItemType: "ToolCall"}
-		if strings.HasPrefix(text, "Script failed") {
-			tc.Status = "failed"
-		}
-		tc.Output, tc.OutputTruncated = truncate(text)
+		tc := buildCallOutputToolCall(target, oc, text)
 		evs = append(evs, one("", &pb.Event{Kind: &pb.Event_ToolCall{ToolCall: tc}})...)
 	}
 	delete(p.calls, target)
@@ -1171,8 +1224,12 @@ func (p *Parser) runningCells() []*pb.Event {
 			continue
 		}
 		done[callID] = true
+		kind := pb.ToolKind_TOOL_KIND_OTHER
+		if oc.command {
+			kind = pb.ToolKind_TOOL_KIND_COMMAND
+		}
 		out = append(out, one("", &pb.Event{Kind: &pb.Event_ToolCall{ToolCall: &pb.ToolCall{
-			CallId: callID, Kind: pb.ToolKind_TOOL_KIND_OTHER, Title: oc.title, Status: "running", ItemType: "ToolCall",
+			CallId: callID, Kind: kind, Title: oc.title, Status: "running", ItemType: "ToolCall",
 			Background: pb.ToolBackground_TOOL_BACKGROUND_STILL_RUNNING,
 		}}})...)
 	}
@@ -1205,4 +1262,216 @@ func outputText(raw json.RawMessage) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+type parsedCommandOutcome struct {
+	hasExitCode bool
+	exitCode    int32
+	hasNonZero  bool
+	nonZeroCode int32
+	hasSession  bool
+	sessionID   string
+	durationMs  int64
+}
+
+func buildCallOutputToolCall(callID string, oc *openCall, text string) *pb.ToolCall {
+	tc := &pb.ToolCall{
+		CallId:   callID,
+		Kind:     pb.ToolKind_TOOL_KIND_OTHER,
+		Title:    oc.title,
+		Status:   "completed",
+		ItemType: "ToolCall",
+	}
+	if oc.command {
+		tc.Kind = pb.ToolKind_TOOL_KIND_COMMAND
+	}
+	switch {
+	case oc.exec:
+		res := parseExecOutput(text)
+		tc.DurationMs = res.durationMs
+		if strings.HasPrefix(text, "Script failed") {
+			tc.Status = "failed"
+			if res.hasNonZero {
+				c := res.nonZeroCode
+				tc.ExitCode = &c
+			}
+		} else if res.hasNonZero {
+			tc.Kind = pb.ToolKind_TOOL_KIND_COMMAND
+			tc.Status = "failed"
+			c := res.nonZeroCode
+			tc.ExitCode = &c
+		} else if res.hasSession {
+			tc.Kind = pb.ToolKind_TOOL_KIND_COMMAND
+			tc.Status = "running"
+			tc.Background = pb.ToolBackground_TOOL_BACKGROUND_TIMED_OUT
+			tc.BackgroundId = res.sessionID
+		} else if res.hasExitCode {
+			tc.Kind = pb.ToolKind_TOOL_KIND_COMMAND
+			tc.Status = "completed"
+			c := res.exitCode
+			tc.ExitCode = &c
+		} else if oc.command {
+			// "Script completed" only reports that the JS wrapper returned without throwing.
+			// Without a CommandExecution item or structured exit_code/session_id, the
+			// underlying command outcome is unknown.
+			tc.Status = "unknown"
+		}
+	case oc.command:
+		res := parseDirectCommandOutput(text)
+		tc.DurationMs = res.durationMs
+		if res.hasExitCode {
+			c := res.exitCode
+			tc.ExitCode = &c
+			if c != 0 {
+				tc.Status = "failed"
+			} else {
+				tc.Status = "completed"
+			}
+		} else if res.hasSession {
+			tc.Status = "running"
+			tc.Background = pb.ToolBackground_TOOL_BACKGROUND_TIMED_OUT
+			tc.BackgroundId = res.sessionID
+		} else {
+			tc.Status = "unknown"
+		}
+	default:
+		if strings.HasPrefix(text, "Script failed") {
+			tc.Status = "failed"
+		}
+	}
+	tc.Output, tc.OutputTruncated = truncate(text)
+	return tc
+}
+
+func splitOutputHeaderBody(text string) (header, body string) {
+	if i := strings.Index(text, "Output:\n"); i >= 0 {
+		return text[:i], text[i+len("Output:\n"):]
+	}
+	if i := strings.Index(text, "Output:\r\n"); i >= 0 {
+		return text[:i], text[i+len("Output:\r\n"):]
+	}
+	return text, ""
+}
+
+func parseWallTimeMs(header string) int64 {
+	for _, ln := range strings.Split(header, "\n") {
+		if m := wallTimeRE.FindStringSubmatch(strings.TrimSpace(ln)); m != nil {
+			if secs, err := strconv.ParseFloat(m[1], 64); err == nil && secs >= 0 {
+				return int64(math.Round(secs * 1000))
+			}
+		}
+	}
+	return 0
+}
+
+// parseExecOutput extracts structured exec_command / write_stdin results from
+// Codex's JS exec output (single JSON object or JSONL, optionally wrapped in
+// Promise.allSettled / indexed objects). Only objects carrying both chunk_id
+// and wall_time_seconds are treated as command results.
+func parseExecOutput(text string) parsedCommandOutcome {
+	header, body := splitOutputHeaderBody(text)
+	var out parsedCommandOutcome
+	out.durationMs = parseWallTimeMs(header)
+	body = strings.TrimSpace(body)
+	if body == "" {
+		return out
+	}
+	var raws []json.RawMessage
+	if strings.HasPrefix(body, "{") && json.Valid([]byte(body)) {
+		raws = append(raws, json.RawMessage(body))
+	} else {
+		for _, ln := range strings.Split(body, "\n") {
+			ln = strings.TrimSpace(ln)
+			if strings.HasPrefix(ln, "{") && json.Valid([]byte(ln)) {
+				raws = append(raws, json.RawMessage(ln))
+			}
+		}
+	}
+	for _, raw := range raws {
+		collectExecResult(raw, 0, &out)
+	}
+	return out
+}
+
+func collectExecResult(raw json.RawMessage, depth int, out *parsedCommandOutcome) {
+	if depth > 2 || len(raw) == 0 {
+		return
+	}
+	var obj struct {
+		ChunkID         *string         `json:"chunk_id"`
+		WallTimeSeconds *float64        `json:"wall_time_seconds"`
+		ExitCode        *int32          `json:"exit_code"`
+		SessionID       json.RawMessage `json:"session_id"`
+		Value           json.RawMessage `json:"value"`
+		Result          json.RawMessage `json:"result"`
+	}
+	if json.Unmarshal(raw, &obj) != nil {
+		return
+	}
+	if obj.ChunkID != nil && obj.WallTimeSeconds != nil {
+		if out.durationMs == 0 && *obj.WallTimeSeconds >= 0 {
+			out.durationMs = int64(math.Round(*obj.WallTimeSeconds * 1000))
+		}
+		if obj.ExitCode != nil {
+			out.hasExitCode = true
+			out.exitCode = *obj.ExitCode
+			if *obj.ExitCode != 0 {
+				out.hasNonZero = true
+				out.nonZeroCode = *obj.ExitCode
+			}
+			return
+		}
+		if sid := parseSessionID(obj.SessionID); sid != "" {
+			out.hasSession = true
+			out.sessionID = sid
+		}
+		return
+	}
+	if len(obj.Value) > 0 && obj.Value[0] == '{' {
+		collectExecResult(obj.Value, depth+1, out)
+	}
+	if len(obj.Result) > 0 && obj.Result[0] == '{' {
+		collectExecResult(obj.Result, depth+1, out)
+	}
+}
+
+func parseSessionID(raw json.RawMessage) string {
+	s := strings.TrimSpace(string(raw))
+	if s == "" || s == "null" {
+		return ""
+	}
+	var n int64
+	if json.Unmarshal(raw, &n) == nil {
+		return strconv.FormatInt(n, 10)
+	}
+	var str string
+	if json.Unmarshal(raw, &str) == nil {
+		return strings.TrimSpace(str)
+	}
+	return ""
+}
+
+// parseDirectCommandOutput extracts exit code or running session ID from the
+// header lines before "Output:" in direct exec_command / write_stdin outputs.
+func parseDirectCommandOutput(text string) parsedCommandOutcome {
+	header, _ := splitOutputHeaderBody(text)
+	var out parsedCommandOutcome
+	out.durationMs = parseWallTimeMs(header)
+	for _, ln := range strings.Split(header, "\n") {
+		trimmed := strings.TrimSpace(ln)
+		if m := directExitRE.FindStringSubmatch(trimmed); m != nil {
+			if n, err := strconv.ParseInt(m[1], 10, 32); err == nil {
+				out.hasExitCode = true
+				out.exitCode = int32(n)
+				if n != 0 {
+					out.hasNonZero = true
+					out.nonZeroCode = int32(n)
+				}
+			}
+		} else if m := directRunningRE.FindStringSubmatch(trimmed); m != nil {
+			out.hasSession = true
+			out.sessionID = m[1]
+		}
+	}
+	return out
 }
