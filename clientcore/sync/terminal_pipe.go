@@ -96,8 +96,7 @@ type activeTerminal struct {
 	machineID              string
 	terminalID             string
 	initialLegID           []byte
-	activeLegID            []byte
-	openLegs               map[string]bool
+	requestedLegs          map[string]bool
 	initialLegOpened       bool
 	openReqID              string
 	openConfirmed          bool
@@ -191,9 +190,9 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 		sessionID:    act.SessionId,
 		machineID:    machineID,
 		terminalID:   act.TerminalId,
-		initialLegID: legID,
-		openLegs:     make(map[string]bool),
-		legTokens:    make(map[string]string),
+		initialLegID:  legID,
+		requestedLegs: make(map[string]bool),
+		legTokens:     make(map[string]string),
 	}
 	if e.activeTerminals == nil {
 		e.activeTerminals = make(map[string]*activeTerminal)
@@ -290,12 +289,11 @@ func (e *Engine) emitTerminalInitialSocket(ctx *StepContext, ts *activeTerminal,
 	if ts.legTokens == nil {
 		ts.legTokens = make(map[string]string)
 	}
-	if ts.openLegs == nil {
-		ts.openLegs = make(map[string]bool)
+	if ts.requestedLegs == nil {
+		ts.requestedLegs = make(map[string]bool)
 	}
 	ts.legTokens[string(ts.initialLegID)] = token
-	ts.openLegs[string(ts.initialLegID)] = true
-	ts.activeLegID = bytes.Clone(ts.initialLegID)
+	ts.requestedLegs[string(ts.initialLegID)] = true
 	helloBytes := mustMarshal((&v1.TermHello{
 		Token:     token,
 		StreamId:  ts.streamID,
@@ -380,35 +378,37 @@ func (e *Engine) handleTerminalSocket(ctx *StepContext, ev *corev1.TerminalSocke
 			return
 		}
 		legKey := string(ev.LegId)
-		if e.terminalLegPipe && len(ev.LegId) > 0 {
-			if len(ts.openLegs) > 0 && !ts.openLegs[legKey] {
+		if len(ev.LegId) > 0 {
+			if e.terminalLegPipe && ts.requestedLegs != nil && !ts.requestedLegs[legKey] {
 				e.emitTerminalCloseLeg(ctx, ts.streamID, ev.LegId)
 				return
 			}
 			var superseded []string
-			for k := range ts.openLegs {
+			for k := range ts.requestedLegs {
 				if k != legKey {
 					superseded = append(superseded, k)
 				}
 			}
 			slices.Sort(superseded)
 			for _, old := range superseded {
-				delete(ts.openLegs, old)
-				e.emitTerminalCloseLeg(ctx, ts.streamID, []byte(old))
+				delete(ts.requestedLegs, old)
+				if e.terminalLegPipe {
+					e.emitTerminalCloseLeg(ctx, ts.streamID, []byte(old))
+				}
 			}
-			if ts.openLegs == nil {
-				ts.openLegs = make(map[string]bool)
+			if ts.requestedLegs == nil {
+				ts.requestedLegs = make(map[string]bool)
 			}
-			ts.openLegs[legKey] = true
+			ts.requestedLegs[legKey] = true
 		}
-		ts.activeLegID = bytes.Clone(ev.LegId)
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
 			e.nowMs, ts.streamID, ev.LegId, false, true, 0,
 		))
 		return
 	}
 	if ev.Closed {
-		delete(ts.openLegs, string(ev.LegId))
+		wasRequested := ts.requestedLegs == nil || ts.requestedLegs[string(ev.LegId)]
+		delete(ts.requestedLegs, string(ev.LegId))
 		if !ts.openConfirmed {
 			if isInitialLeg {
 				var errText *corev1.Text
@@ -426,8 +426,8 @@ func (e *Engine) handleTerminalSocket(ctx *StepContext, ev *corev1.TerminalSocke
 			}
 			return
 		}
-		if bytes.Equal(ev.LegId, ts.activeLegID) {
-			ts.activeLegID = nil
+		if !wasRequested {
+			return
 		}
 		if ev.Error != "" {
 			ts.lastSocketErr = ev.Error
@@ -495,8 +495,7 @@ func clearTerminalQueues(ts *activeTerminal) {
 
 func (e *Engine) cleanupClosedTerminal(ctx *StepContext, ts *activeTerminal, notifyCoord bool) {
 	ts.closed = true
-	ts.openLegs = nil
-	ts.activeLegID = nil
+	ts.requestedLegs = nil
 	ts.hasOpenTimer = false
 	ts.openDeadlineMonoMs = 0
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID)
@@ -1116,11 +1115,11 @@ func (e *Engine) emitTerminalAttachSocket(ctx *StepContext, ts *activeTerminal, 
 	if ts.legTokens == nil {
 		ts.legTokens = make(map[string]string)
 	}
-	if ts.openLegs == nil {
-		ts.openLegs = make(map[string]bool)
+	if ts.requestedLegs == nil {
+		ts.requestedLegs = make(map[string]bool)
 	}
 	ts.legTokens[string(legID)] = token
-	ts.openLegs[string(legID)] = true
+	ts.requestedLegs[string(legID)] = true
 	helloBytes := mustMarshal((&v1.TermHello{
 		Token:     token,
 		StreamId:  string(legID),

@@ -138,8 +138,7 @@ func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testin
 			sessionID:        "sess-1",
 			machineID:        "mac-1",
 			initialLegID:     bytes.Clone(leg1),
-			activeLegID:      bytes.Clone(leg1),
-			openLegs:         map[string]bool{string(leg1): true},
+			requestedLegs:    map[string]bool{string(leg1): true},
 			initialLegOpened: true,
 			openConfirmed:    true,
 			legTokens:        map[string]string{string(leg1): "tok-1"},
@@ -186,8 +185,8 @@ func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testin
 		if !bytes.Equal(closedLeg, leg1) {
 			t.Fatalf("expected explicit TerminalCloseSocketEffect for old leg %q, got %q", leg1, closedLeg)
 		}
-		if !bytes.Equal(ts.activeLegID, leg2) {
-			t.Fatalf("activeLegID = %q, want %q", ts.activeLegID, leg2)
+		if ts.requestedLegs[string(leg1)] || !ts.requestedLegs[string(leg2)] {
+			t.Fatalf("requestedLegs = %v, want only %q", ts.requestedLegs, leg2)
 		}
 
 		// Sending input after leg switch must target leg2 on TerminalRelaySendEffect.
@@ -227,8 +226,8 @@ func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testin
 		if !bytes.Equal(closedStale, staleLeg) {
 			t.Fatalf("expected stale leg %q to be explicitly closed, got %q", staleLeg, closedStale)
 		}
-		if !bytes.Equal(ts.activeLegID, leg2) {
-			t.Fatalf("stale leg open must not overwrite activeLegID, got %q", ts.activeLegID)
+		if !ts.requestedLegs[string(leg2)] || ts.requestedLegs[string(staleLeg)] {
+			t.Fatalf("stale leg open must not alter requestedLegs, got %v", ts.requestedLegs)
 		}
 	})
 
@@ -242,8 +241,7 @@ func TestTerminalPipeG5_LegSwitchExplicitlyClosesOldLegAndTracksNewLeg(t *testin
 			sessionID:        "sess-1",
 			machineID:        "mac-1",
 			initialLegID:     bytes.Clone(leg1),
-			activeLegID:      bytes.Clone(leg1),
-			openLegs:         map[string]bool{string(leg1): true, string(leg2): true},
+			requestedLegs:    map[string]bool{string(leg1): true, string(leg2): true},
 			initialLegOpened: true,
 			openConfirmed:    true,
 			legTokens:        map[string]string{string(leg1): "tok-1"},
@@ -334,5 +332,80 @@ func TestTerminalPipeG5_StructuredRecoveringAndReconciledStates(t *testing.T) {
 		st2.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECONCILED ||
 		st2.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED {
 		t.Fatalf("expected structured RECONCILED state/reason, got %+v", st2)
+	}
+}
+
+func TestTerminalPipeG5_ClosedSupersededLegDoesNotPolluteLastSocketErr(t *testing.T) {
+	leg1 := []byte("leg-old-00000001")
+	leg2 := []byte("leg-new-00000002")
+
+	e := NewEngine()
+	e.nowMs = 10_000
+	e.terminalLegPipe = true
+	ts := &activeTerminal{
+		opID:             10,
+		streamID:         "stream-stale-err",
+		sessionID:        "sess-1",
+		machineID:        "mac-1",
+		initialLegID:     bytes.Clone(leg1),
+		requestedLegs:    map[string]bool{string(leg1): true},
+		initialLegOpened: true,
+		openConfirmed:    true,
+		legTokens:        map[string]string{string(leg1): "tok-1"},
+	}
+	e.activeTerminals = map[string]*activeTerminal{"stream-stale-err": ts}
+	_ = e.ensureTransportCoord().TerminalDirectOpen(e.nowMs, ts.streamID, ts.machineID, ts.sessionID, leg1)
+	_ = e.ensureTransportCoord().TerminalDirectLeg(e.nowMs, ts.streamID, leg1, false, true, 0)
+
+	// Core requests replacement leg2, then leg2 opens -> Core actively closes leg1.
+	prev, ctx := e.BeginStep()
+	e.emitTerminalAttachSocket(ctx, ts, leg2, ts.machineID, "tok-1")
+	_ = e.EndStep(prev, ctx)
+	_, _ = e.HandleEvent(&corev1.Event{
+		NowMs:  10_020,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+			TerminalSocket: &corev1.TerminalSocketEvent{StreamId: ts.streamID, LegId: leg2, Opened: true},
+		}}},
+	})
+
+	// Superseded leg1 later reports Closed + Error -> must NOT pollute lastSocketErr!
+	_, _ = e.HandleEvent(&corev1.Event{
+		NowMs:  10_030,
+		MonoMs: 1_030,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+			TerminalSocket: &corev1.TerminalSocketEvent{
+				StreamId: ts.streamID,
+				LegId:    leg1,
+				Closed:   true,
+				Error:    "stale-old-leg-error",
+			},
+		}}},
+	})
+
+	// Active leg2 closes cleanly without error -> final state must NOT carry stale-old-leg-error.
+	_, resClose := e.HandleEvent(&corev1.Event{
+		NowMs:  10_040,
+		MonoMs: 1_040,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+			TerminalSocket: &corev1.TerminalSocketEvent{
+				StreamId: ts.streamID,
+				LegId:    leg2,
+				Closed:   true,
+			},
+		}}},
+	})
+	var finalState *corev1.TerminalStateChangedEffect
+	for _, eff := range resClose.Effects {
+		if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+			finalState = s
+		}
+	}
+	if finalState == nil || finalState.State != corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+		t.Fatalf("expected CLOSED state when active leg2 closes, got %+v", finalState)
+	}
+	if finalState.Reason == corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR ||
+		finalState.GetReasonText().GetLiteral() == "stale-old-leg-error" {
+		t.Fatalf("superseded leg error polluted final terminal state: %+v", finalState)
 	}
 }
