@@ -6,6 +6,16 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Pure range query over cached events keyed by (session_id, unsigned uint64 seq).
+ * Shells return up to `limit` opaque stored-event blobs ordered ascending by unsigned
+ * uint64 seq without parsing protobuf or truncating on sequence gaps; clientcore
+ * enforces unsigned ordering, deduplication, and contiguous gap truncation.
+ * - before_seq &gt; 0: highest rows with seq &lt; before_seq (empty if before_seq &lt;= 1).
+ * - newest == true (before_seq == 0): highest rows in the session (and refreshes LRU).
+ * - newest == false (before_seq == 0): lowest rows with seq &gt; after_seq.
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.CacheReadEvents}
  */
 @com.google.protobuf.Generated
@@ -305,6 +315,16 @@ public  final class CacheReadEvents extends
   }
 
   /**
+   * <pre>
+   * Pure range query over cached events keyed by (session_id, unsigned uint64 seq).
+   * Shells return up to `limit` opaque stored-event blobs ordered ascending by unsigned
+   * uint64 seq without parsing protobuf or truncating on sequence gaps; clientcore
+   * enforces unsigned ordering, deduplication, and contiguous gap truncation.
+   * - before_seq &gt; 0: highest rows with seq &lt; before_seq (empty if before_seq &lt;= 1).
+   * - newest == true (before_seq == 0): highest rows in the session (and refreshes LRU).
+   * - newest == false (before_seq == 0): lowest rows with seq &gt; after_seq.
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.CacheReadEvents}
    */
   public static final class Builder extends

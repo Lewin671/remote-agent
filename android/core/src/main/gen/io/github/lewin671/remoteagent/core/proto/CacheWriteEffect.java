@@ -25,6 +25,9 @@ public  final class CacheWriteEffect extends
     RAW_WRITE_SESSION(13),
     RAW_KEEP_SESSION_OWNER(14),
     RAW_WRITE_PREFS(15),
+    PUT_MACHINE(16),
+    PUT_SESSION(17),
+    KEEP_OWNER(18),
     KIND_NOT_SET(0);
     private final int value;
     private KindCase(int value) {
@@ -46,6 +49,9 @@ public  final class CacheWriteEffect extends
         case 13: return RAW_WRITE_SESSION;
         case 14: return RAW_KEEP_SESSION_OWNER;
         case 15: return RAW_WRITE_PREFS;
+        case 16: return PUT_MACHINE;
+        case 17: return PUT_SESSION;
+        case 18: return KEEP_OWNER;
         case 0: return KIND_NOT_SET;
         default: return null;
       }
@@ -173,6 +179,11 @@ public  final class CacheWriteEffect extends
 
   public static final int RAW_WRITE_MACHINE_FIELD_NUMBER = 12;
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to
+   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
    * @return Whether the rawWriteMachine field is set.
    */
@@ -181,6 +192,11 @@ public  final class CacheWriteEffect extends
     return kindCase_ == 12;
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to
+   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
    * @return The rawWriteMachine.
    */
@@ -192,6 +208,11 @@ public  final class CacheWriteEffect extends
     return com.google.protobuf.ByteString.EMPTY;
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to
+   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
    * @param value The rawWriteMachine to set.
    */
@@ -201,6 +222,11 @@ public  final class CacheWriteEffect extends
     kind_ = value;
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to
+   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
    */
   private void clearRawWriteMachine() {
@@ -322,6 +348,162 @@ public  final class CacheWriteEffect extends
    */
   private void clearRawWritePrefs() {
     if (kindCase_ == 15) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int PUT_MACHINE_FIELD_NUMBER = 16;
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPutMachine() {
+    return kindCase_ == 16;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.CacheWriteMachine getPutMachine() {
+    if (kindCase_ == 16) {
+       return (io.github.lewin671.remoteagent.core.proto.CacheWriteMachine) kind_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.CacheWriteMachine.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPutMachine(io.github.lewin671.remoteagent.core.proto.CacheWriteMachine value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 16;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergePutMachine(io.github.lewin671.remoteagent.core.proto.CacheWriteMachine value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 16 &&
+        kind_ != io.github.lewin671.remoteagent.core.proto.CacheWriteMachine.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.core.proto.CacheWriteMachine.newBuilder((io.github.lewin671.remoteagent.core.proto.CacheWriteMachine) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 16;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   */
+  private void clearPutMachine() {
+    if (kindCase_ == 16) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int PUT_SESSION_FIELD_NUMBER = 17;
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPutSession() {
+    return kindCase_ == 17;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.CacheWriteSession getPutSession() {
+    if (kindCase_ == 17) {
+       return (io.github.lewin671.remoteagent.core.proto.CacheWriteSession) kind_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.CacheWriteSession.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPutSession(io.github.lewin671.remoteagent.core.proto.CacheWriteSession value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 17;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergePutSession(io.github.lewin671.remoteagent.core.proto.CacheWriteSession value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 17 &&
+        kind_ != io.github.lewin671.remoteagent.core.proto.CacheWriteSession.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.core.proto.CacheWriteSession.newBuilder((io.github.lewin671.remoteagent.core.proto.CacheWriteSession) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 17;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   */
+  private void clearPutSession() {
+    if (kindCase_ == 17) {
+      kindCase_ = 0;
+      kind_ = null;
+    }
+  }
+
+  public static final int KEEP_OWNER_FIELD_NUMBER = 18;
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   */
+  @java.lang.Override
+  public boolean hasKeepOwner() {
+    return kindCase_ == 18;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner getKeepOwner() {
+    if (kindCase_ == 18) {
+       return (io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner) kind_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setKeepOwner(io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner value) {
+    value.getClass();  // minimal bytecode null check
+    kind_ = value;
+    kindCase_ = 18;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeKeepOwner(io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner value) {
+    value.getClass();  // minimal bytecode null check
+    if (kindCase_ == 18 &&
+        kind_ != io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner.getDefaultInstance()) {
+      kind_ = io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner.newBuilder((io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner) kind_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      kind_ = value;
+    }
+    kindCase_ = 18;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   */
+  private void clearKeepOwner() {
+    if (kindCase_ == 18) {
       kindCase_ = 0;
       kind_ = null;
     }
@@ -533,6 +715,11 @@ public  final class CacheWriteEffect extends
     }
 
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to
+     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
      * @return Whether the rawWriteMachine field is set.
      */
@@ -541,6 +728,11 @@ public  final class CacheWriteEffect extends
       return instance.hasRawWriteMachine();
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to
+     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
      * @return The rawWriteMachine.
      */
@@ -549,6 +741,11 @@ public  final class CacheWriteEffect extends
       return instance.getRawWriteMachine();
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to
+     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
      * @param value The rawWriteMachine to set.
      * @return This builder for chaining.
@@ -559,6 +756,11 @@ public  final class CacheWriteEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to
+     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
      * @return This builder for chaining.
      */
@@ -676,6 +878,150 @@ public  final class CacheWriteEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPutMachine() {
+      return instance.hasPutMachine();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.CacheWriteMachine getPutMachine() {
+      return instance.getPutMachine();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+     */
+    public Builder setPutMachine(io.github.lewin671.remoteagent.core.proto.CacheWriteMachine value) {
+      copyOnWrite();
+      instance.setPutMachine(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+     */
+    public Builder setPutMachine(
+        io.github.lewin671.remoteagent.core.proto.CacheWriteMachine.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPutMachine(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+     */
+    public Builder mergePutMachine(io.github.lewin671.remoteagent.core.proto.CacheWriteMachine value) {
+      copyOnWrite();
+      instance.mergePutMachine(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+     */
+    public Builder clearPutMachine() {
+      copyOnWrite();
+      instance.clearPutMachine();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPutSession() {
+      return instance.hasPutSession();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.CacheWriteSession getPutSession() {
+      return instance.getPutSession();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+     */
+    public Builder setPutSession(io.github.lewin671.remoteagent.core.proto.CacheWriteSession value) {
+      copyOnWrite();
+      instance.setPutSession(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+     */
+    public Builder setPutSession(
+        io.github.lewin671.remoteagent.core.proto.CacheWriteSession.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPutSession(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+     */
+    public Builder mergePutSession(io.github.lewin671.remoteagent.core.proto.CacheWriteSession value) {
+      copyOnWrite();
+      instance.mergePutSession(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+     */
+    public Builder clearPutSession() {
+      copyOnWrite();
+      instance.clearPutSession();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+     */
+    @java.lang.Override
+    public boolean hasKeepOwner() {
+      return instance.hasKeepOwner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner getKeepOwner() {
+      return instance.getKeepOwner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+     */
+    public Builder setKeepOwner(io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner value) {
+      copyOnWrite();
+      instance.setKeepOwner(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+     */
+    public Builder setKeepOwner(
+        io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner.Builder builderForValue) {
+      copyOnWrite();
+      instance.setKeepOwner(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+     */
+    public Builder mergeKeepOwner(io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner value) {
+      copyOnWrite();
+      instance.mergeKeepOwner(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+     */
+    public Builder clearKeepOwner() {
+      copyOnWrite();
+      instance.clearKeepOwner();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CacheWriteEffect)
   }
   @java.lang.Override
@@ -696,10 +1042,13 @@ public  final class CacheWriteEffect extends
             "kindCase_",
             io.github.lewin671.remoteagent.core.proto.CacheSessionOpen.class,
             io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents.class,
+            io.github.lewin671.remoteagent.core.proto.CacheWriteMachine.class,
+            io.github.lewin671.remoteagent.core.proto.CacheWriteSession.class,
+            io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner.class,
           };
           java.lang.String info =
-              "\u0000\u0006\u0001\u0000\u0006\u000f\u0006\u0000\u0000\u0000\u0006<\u0000\n<\u0000" +
-              "\f=\u0000\r=\u0000\u000e=\u0000\u000f=\u0000";
+              "\u0000\t\u0001\u0000\u0006\u0012\t\u0000\u0000\u0000\u0006<\u0000\n<\u0000\f=\u0000" +
+              "\r=\u0000\u000e=\u0000\u000f=\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

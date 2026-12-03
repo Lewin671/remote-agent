@@ -33,11 +33,21 @@ public interface CacheWriteEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents getWriteStoredEvents();
 
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to
+   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
    * @return Whether the rawWriteMachine field is set.
    */
   boolean hasRawWriteMachine();
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to
+   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
    * @return The rawWriteMachine.
    */
@@ -75,6 +85,39 @@ public interface CacheWriteEffectOrBuilder extends
    * @return The rawWritePrefs.
    */
   com.google.protobuf.ByteString getRawWritePrefs();
+
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   * @return Whether the putMachine field is set.
+   */
+  boolean hasPutMachine();
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteMachine put_machine = 16 [json_name = "putMachine"];</code>
+   * @return The putMachine.
+   */
+  io.github.lewin671.remoteagent.core.proto.CacheWriteMachine getPutMachine();
+
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   * @return Whether the putSession field is set.
+   */
+  boolean hasPutSession();
+  /**
+   * <code>.remoteagent.core.v1.CacheWriteSession put_session = 17 [json_name = "putSession"];</code>
+   * @return The putSession.
+   */
+  io.github.lewin671.remoteagent.core.proto.CacheWriteSession getPutSession();
+
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   * @return Whether the keepOwner field is set.
+   */
+  boolean hasKeepOwner();
+  /**
+   * <code>.remoteagent.core.v1.CacheKeepSessionOwner keep_owner = 18 [json_name = "keepOwner"];</code>
+   * @return The keepOwner.
+   */
+  io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner getKeepOwner();
 
   public io.github.lewin671.remoteagent.core.proto.CacheWriteEffect.KindCase getKindCase();
 }

@@ -38,4 +38,16 @@ public interface SyncLifecycleActionOrBuilder extends
    * @return The scopeHmacKey.
    */
   com.google.protobuf.ByteString getScopeHmacKey();
+
+  /**
+   * <pre>
+   * Transitional (G10): set by shells migrated to structured CacheWriteEffect
+   * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
+   * Android/iOS 迁移后删除并默认启用。
+   * </pre>
+   *
+   * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
+   * @return The structuredCache.
+   */
+  boolean getStructuredCache();
 }

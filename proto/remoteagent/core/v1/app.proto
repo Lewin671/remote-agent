@@ -149,6 +149,10 @@ message SyncLifecycleAction {
   SyncLifecycleKind kind = 1;
   string home_scope_token = 2;
   bytes scope_hmac_key = 3;
+  // Transitional (G10): set by shells migrated to structured CacheWriteEffect
+  // fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
+  // Android/iOS 迁移后删除并默认启用。
+  bool structured_cache = 4;
 }
 
 message NetworkChangedEvent {
@@ -723,6 +727,13 @@ message CacheReadBootstrap {
   uint64 op_id = 1;
 }
 
+// Pure range query over cached events keyed by (session_id, unsigned uint64 seq).
+// Shells return up to `limit` opaque stored-event blobs ordered ascending by unsigned
+// uint64 seq without parsing protobuf or truncating on sequence gaps; clientcore
+// enforces unsigned ordering, deduplication, and contiguous gap truncation.
+//   - before_seq > 0: highest rows with seq < before_seq (empty if before_seq <= 1).
+//   - newest == true (before_seq == 0): highest rows in the session (and refreshes LRU).
+//   - newest == false (before_seq == 0): lowest rows with seq > after_seq.
 message CacheReadEvents {
   uint64 op_id = 1;
   string session_id = 2;
@@ -745,16 +756,41 @@ message CacheSessionOpen {
   bool open = 2;
 }
 
+message CacheWriteMachine {
+  string machine_id = 1;
+  // Opaque serialized wire v1.Machine bytes stored verbatim by the shell
+  // and returned verbatim in CacheBootstrapLoadedEvent.raw_machines.
+  bytes raw = 2;
+}
+
+message CacheWriteSession {
+  string session_id = 1;
+  string machine_id = 2;
+  // Opaque serialized wire v1.RemoteSession bytes stored verbatim by the shell
+  // and returned verbatim in CacheBootstrapLoadedEvent.raw_sessions.
+  bytes raw = 3;
+}
+
+message CacheKeepSessionOwner {
+  string session_id = 1;
+  string machine_id = 2;
+}
+
 message CacheWriteEffect {
   reserved 7, 8, 9, 11;
   reserved "write_machine", "write_session", "keep_session_owner", "write_prefs";
   oneof kind {
     CacheSessionOpen set_session_open = 6;
     CacheWriteStoredEvents write_stored_events = 10;
+    // Transitional (G10): kept for Android/iOS until they migrate to
+    // put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
     bytes raw_write_machine = 12;
     bytes raw_write_session = 13;
     bytes raw_keep_session_owner = 14;
     bytes raw_write_prefs = 15;
+    CacheWriteMachine put_machine = 16;
+    CacheWriteSession put_session = 17;
+    CacheKeepSessionOwner keep_owner = 18;
   }
 }
 

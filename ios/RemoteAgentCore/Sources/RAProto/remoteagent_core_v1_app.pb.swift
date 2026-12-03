@@ -1057,6 +1057,11 @@ public struct PBCoreSyncLifecycleAction: Sendable {
 
   public var scopeHmacKey: Data = Data()
 
+  /// Transitional (G10): set by shells migrated to structured CacheWriteEffect
+  /// fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
+  /// Android/iOS 迁移后删除并默认启用。
+  public var structuredCache: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4024,6 +4029,13 @@ public struct PBCoreCacheReadBootstrap: Sendable {
   public init() {}
 }
 
+/// Pure range query over cached events keyed by (session_id, unsigned uint64 seq).
+/// Shells return up to `limit` opaque stored-event blobs ordered ascending by unsigned
+/// uint64 seq without parsing protobuf or truncating on sequence gaps; clientcore
+/// enforces unsigned ordering, deduplication, and contiguous gap truncation.
+///   - before_seq > 0: highest rows with seq < before_seq (empty if before_seq <= 1).
+///   - newest == true (before_seq == 0): highest rows in the session (and refreshes LRU).
+///   - newest == false (before_seq == 0): lowest rows with seq > after_seq.
 public struct PBCoreCacheReadEvents: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4096,6 +4108,54 @@ public struct PBCoreCacheSessionOpen: Sendable {
   public init() {}
 }
 
+public struct PBCoreCacheWriteMachine: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machineID: String = String()
+
+  /// Opaque serialized wire v1.Machine bytes stored verbatim by the shell
+  /// and returned verbatim in CacheBootstrapLoadedEvent.raw_machines.
+  public var raw: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBCoreCacheWriteSession: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sessionID: String = String()
+
+  public var machineID: String = String()
+
+  /// Opaque serialized wire v1.RemoteSession bytes stored verbatim by the shell
+  /// and returned verbatim in CacheBootstrapLoadedEvent.raw_sessions.
+  public var raw: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBCoreCacheKeepSessionOwner: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sessionID: String = String()
+
+  public var machineID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBCoreCacheWriteEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4119,6 +4179,8 @@ public struct PBCoreCacheWriteEffect: Sendable {
     set {kind = .writeStoredEvents(newValue)}
   }
 
+  /// Transitional (G10): kept for Android/iOS until they migrate to
+  /// put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
   public var rawWriteMachine: Data {
     get {
       if case .rawWriteMachine(let v)? = kind {return v}
@@ -4151,15 +4213,44 @@ public struct PBCoreCacheWriteEffect: Sendable {
     set {kind = .rawWritePrefs(newValue)}
   }
 
+  public var putMachine: PBCoreCacheWriteMachine {
+    get {
+      if case .putMachine(let v)? = kind {return v}
+      return PBCoreCacheWriteMachine()
+    }
+    set {kind = .putMachine(newValue)}
+  }
+
+  public var putSession: PBCoreCacheWriteSession {
+    get {
+      if case .putSession(let v)? = kind {return v}
+      return PBCoreCacheWriteSession()
+    }
+    set {kind = .putSession(newValue)}
+  }
+
+  public var keepOwner: PBCoreCacheKeepSessionOwner {
+    get {
+      if case .keepOwner(let v)? = kind {return v}
+      return PBCoreCacheKeepSessionOwner()
+    }
+    set {kind = .keepOwner(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Kind: Equatable, Sendable {
     case setSessionOpen(PBCoreCacheSessionOpen)
     case writeStoredEvents(PBCacheWriteStoredEvents)
+    /// Transitional (G10): kept for Android/iOS until they migrate to
+    /// put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
     case rawWriteMachine(Data)
     case rawWriteSession(Data)
     case rawKeepSessionOwner(Data)
     case rawWritePrefs(Data)
+    case putMachine(PBCoreCacheWriteMachine)
+    case putSession(PBCoreCacheWriteSession)
+    case keepOwner(PBCoreCacheKeepSessionOwner)
 
   }
 
@@ -6456,7 +6547,7 @@ extension PBCoreEntropyProvided: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreSyncLifecycleAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SyncLifecycleAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}home_scope_token\0\u{3}scope_hmac_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}home_scope_token\0\u{3}scope_hmac_key\0\u{3}structured_cache\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6467,6 +6558,7 @@ extension PBCoreSyncLifecycleAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.homeScopeToken) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self.scopeHmacKey) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.structuredCache) }()
       default: break
       }
     }
@@ -6482,6 +6574,9 @@ extension PBCoreSyncLifecycleAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.scopeHmacKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.scopeHmacKey, fieldNumber: 3)
     }
+    if self.structuredCache != false {
+      try visitor.visitSingularBoolField(value: self.structuredCache, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -6489,6 +6584,7 @@ extension PBCoreSyncLifecycleAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.kind != rhs.kind {return false}
     if lhs.homeScopeToken != rhs.homeScopeToken {return false}
     if lhs.scopeHmacKey != rhs.scopeHmacKey {return false}
+    if lhs.structuredCache != rhs.structuredCache {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -12564,9 +12660,119 @@ extension PBCoreCacheSessionOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   }
 }
 
+extension PBCoreCacheWriteMachine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CacheWriteMachine"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}raw\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.raw) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machineID.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
+    }
+    if !self.raw.isEmpty {
+      try visitor.visitSingularBytesField(value: self.raw, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreCacheWriteMachine, rhs: PBCoreCacheWriteMachine) -> Bool {
+    if lhs.machineID != rhs.machineID {return false}
+    if lhs.raw != rhs.raw {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreCacheWriteSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CacheWriteSession"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}raw\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.raw) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
+    }
+    if !self.machineID.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 2)
+    }
+    if !self.raw.isEmpty {
+      try visitor.visitSingularBytesField(value: self.raw, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreCacheWriteSession, rhs: PBCoreCacheWriteSession) -> Bool {
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.machineID != rhs.machineID {return false}
+    if lhs.raw != rhs.raw {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreCacheKeepSessionOwner: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CacheKeepSessionOwner"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
+    }
+    if !self.machineID.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreCacheKeepSessionOwner, rhs: PBCoreCacheKeepSessionOwner) -> Bool {
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.machineID != rhs.machineID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCoreCacheWriteEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheWriteEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{6}set_session_open\0\u{4}\u{4}write_stored_events\0\u{4}\u{2}raw_write_machine\0\u{3}raw_write_session\0\u{3}raw_keep_session_owner\0\u{3}raw_write_prefs\0\u{b}write_machine\0\u{b}write_session\0\u{b}keep_session_owner\0\u{b}write_prefs\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{6}set_session_open\0\u{4}\u{4}write_stored_events\0\u{4}\u{2}raw_write_machine\0\u{3}raw_write_session\0\u{3}raw_keep_session_owner\0\u{3}raw_write_prefs\0\u{3}put_machine\0\u{3}put_session\0\u{3}keep_owner\0\u{b}write_machine\0\u{b}write_session\0\u{b}keep_session_owner\0\u{b}write_prefs\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -12632,6 +12838,45 @@ extension PBCoreCacheWriteEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageI
           self.kind = .rawWritePrefs(v)
         }
       }()
+      case 16: try {
+        var v: PBCoreCacheWriteMachine?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .putMachine(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .putMachine(v)
+        }
+      }()
+      case 17: try {
+        var v: PBCoreCacheWriteSession?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .putSession(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .putSession(v)
+        }
+      }()
+      case 18: try {
+        var v: PBCoreCacheKeepSessionOwner?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .keepOwner(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .keepOwner(v)
+        }
+      }()
       default: break
       }
     }
@@ -12666,6 +12911,18 @@ extension PBCoreCacheWriteEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     case .rawWritePrefs?: try {
       guard case .rawWritePrefs(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularBytesField(value: v, fieldNumber: 15)
+    }()
+    case .putMachine?: try {
+      guard case .putMachine(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    }()
+    case .putSession?: try {
+      guard case .putSession(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .keepOwner?: try {
+      guard case .keepOwner(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
     }()
     case nil: break
     }

@@ -33,6 +33,9 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		if len(act.ScopeHmacKey) > 0 {
 			e.scopeHMACKey = append([]byte(nil), act.ScopeHmacKey...)
 		}
+		if act.StructuredCache {
+			e.structuredCache = true
+		}
 		e.cancelAllTimers(ctx)
 		if e.legID > 0 {
 			e.emitCloseStream(ctx, e.legID)

@@ -876,6 +876,22 @@ public struct PBSeedDemoWorldEvent: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+public struct PBCacheStoredEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var seq: UInt64 = 0
+
+  /// Opaque serialized wire v1.StoredEvent bytes stored verbatim by the shell
+  /// and returned verbatim in CacheEventsLoadedEvent.raw_events.
+  public var raw: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBCacheWriteStoredEvents: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -883,9 +899,13 @@ public struct PBCacheWriteStoredEvents: Sendable {
 
   public var sessionID: String = String()
 
+  /// Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+  /// Android/iOS 迁移后删除。
   public var rawEvents: [Data] = []
 
   public var rawSnapshot: Data = Data()
+
+  public var rows: [PBCacheStoredEvent] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3624,9 +3644,44 @@ extension PBSeedDemoWorldEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   }
 }
 
+extension PBCacheStoredEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CacheStoredEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}seq\0\u{1}raw\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.raw) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 1)
+    }
+    if !self.raw.isEmpty {
+      try visitor.visitSingularBytesField(value: self.raw, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCacheStoredEvent, rhs: PBCacheStoredEvent) -> Bool {
+    if lhs.seq != rhs.seq {return false}
+    if lhs.raw != rhs.raw {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheWriteStoredEvents"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{2}raw_events\0\u{3}raw_snapshot\0\u{b}events\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{2}raw_events\0\u{3}raw_snapshot\0\u{1}rows\0\u{b}events\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3637,6 +3692,7 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
       case 3: try { try decoder.decodeRepeatedBytesField(value: &self.rawEvents) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.rawSnapshot) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.rows) }()
       default: break
       }
     }
@@ -3652,6 +3708,9 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.rawSnapshot.isEmpty {
       try visitor.visitSingularBytesField(value: self.rawSnapshot, fieldNumber: 4)
     }
+    if !self.rows.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.rows, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3659,6 +3718,7 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.rawEvents != rhs.rawEvents {return false}
     if lhs.rawSnapshot != rhs.rawSnapshot {return false}
+    if lhs.rows != rhs.rows {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

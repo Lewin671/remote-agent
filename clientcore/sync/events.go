@@ -2,6 +2,7 @@ package sync
 
 import (
 	"cmp"
+	"math"
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -22,6 +23,123 @@ const (
 
 	EarlierEventsPageLimit = 200
 )
+
+type cacheReadTruncateMode uint8
+
+const (
+	cacheReadTruncateNewest cacheReadTruncateMode = iota
+	cacheReadTruncateAfter
+	cacheReadTruncateBefore
+)
+
+// truncateCachedWireEvents enforces unsigned 64-bit ascending order, deduplication,
+// range bounds, and contiguous gap truncation on cached wire events before decryption.
+//   - cacheReadTruncateNewest: contiguous suffix of length <= limit ending at max seq.
+//   - cacheReadTruncateAfter:  contiguous prefix of length <= limit starting at boundSeq+1.
+//   - cacheReadTruncateBefore: contiguous suffix of length <= limit ending at boundSeq-1.
+func truncateCachedWireEvents(events []*v1.StoredEvent, mode cacheReadTruncateMode, boundSeq uint64, limit int) []*v1.StoredEvent {
+	if len(events) == 0 || limit <= 0 {
+		return nil
+	}
+	ordered := true
+	var prev uint64
+	for i, se := range events {
+		if se == nil || se.Seq == 0 {
+			ordered = false
+			break
+		}
+		if i > 0 && se.Seq <= prev {
+			ordered = false
+			break
+		}
+		prev = se.Seq
+	}
+	if !ordered {
+		clean := make([]*v1.StoredEvent, 0, len(events))
+		for _, se := range events {
+			if se != nil && se.Seq > 0 {
+				clean = append(clean, se)
+			}
+		}
+		if len(clean) == 0 {
+			return nil
+		}
+		slices.SortStableFunc(clean, func(a, b *v1.StoredEvent) int {
+			return cmp.Compare(a.Seq, b.Seq)
+		})
+		dedup := clean[:0]
+		for _, se := range clean {
+			if n := len(dedup); n > 0 && dedup[n-1].Seq == se.Seq {
+				dedup[n-1] = se
+			} else {
+				dedup = append(dedup, se)
+			}
+		}
+		events = dedup
+	}
+
+	switch mode {
+	case cacheReadTruncateNewest:
+		end := len(events) - 1
+		start := end
+		want := events[end].Seq
+		count := 1
+		for start > 0 && count < limit && want > 1 {
+			if events[start-1].Seq != want-1 {
+				break
+			}
+			start--
+			want--
+			count++
+		}
+		return events[start:]
+
+	case cacheReadTruncateAfter:
+		if boundSeq == math.MaxUint64 {
+			return nil
+		}
+		want := boundSeq + 1
+		start, found := slices.BinarySearchFunc(events, want, func(se *v1.StoredEvent, target uint64) int {
+			return cmp.Compare(se.Seq, target)
+		})
+		if !found {
+			return nil
+		}
+		count := 1
+		for start+count < len(events) && count < limit && want < math.MaxUint64 {
+			if events[start+count].Seq != want+1 {
+				break
+			}
+			want++
+			count++
+		}
+		return events[start : start+count]
+
+	case cacheReadTruncateBefore:
+		if boundSeq <= 1 {
+			return nil
+		}
+		want := boundSeq - 1
+		end, found := slices.BinarySearchFunc(events, want, func(se *v1.StoredEvent, target uint64) int {
+			return cmp.Compare(se.Seq, target)
+		})
+		if !found {
+			return nil
+		}
+		start := end
+		count := 1
+		for start > 0 && count < limit && want > 1 {
+			if events[start-1].Seq != want-1 {
+				break
+			}
+			start--
+			want--
+			count++
+		}
+		return events[start : end+1]
+	}
+	return nil
+}
 
 // EventBuffer holds the contiguous verified window [windowStartSeq .. windowEndSeq]
 // (anchored either at seq=1 when anchorSeq==0, or at a SessionHistorySnapshot with
@@ -139,7 +257,7 @@ func (b *EventBuffer) windowEndSeq() uint64 {
 	if b == nil || len(b.events) == 0 {
 		return 0
 	}
-	return b.windowStartSeq + uint64(len(b.events)) - 1
+	return b.windowStartSeq + uint64(len(b.events)-1)
 }
 
 func (b *EventBuffer) effectiveEndSeq() uint64 {
@@ -324,7 +442,7 @@ func (b *EventBuffer) applyVerifiedSnapshot(snap *v1.SessionHistorySnapshot, age
 
 	// Already anchored with a contiguous window: never discard b.events or jump over a gap.
 	if len(b.events) > 0 && !b.tailRequested {
-		if b.windowEndSeq() >= k && b.windowStartSeq <= k+1 {
+		if b.windowEndSeq() >= k && (k == math.MaxUint64 || b.windowStartSeq <= k+1) {
 			if b.anchorSnap == nil && b.windowStartSeq == 1 {
 				// Full [1..N] prefix already held; keep anchorSeq = 0 without truncating events.
 				return false
@@ -347,7 +465,7 @@ func (b *EventBuffer) applyVerifiedSnapshot(snap *v1.SessionHistorySnapshot, age
 	tailStart, tailEnd := b.pendingContiguousTail()
 	if tailEnd > 0 {
 		switch {
-		case tailStart <= k+1 && k <= tailEnd:
+		case (k == math.MaxUint64 || tailStart <= k+1) && k <= tailEnd:
 			// Pending contiguous tail covers (k .. tailEnd]: promote directly into b.events!
 			if len(b.events) > 0 {
 				b.dropApproxRange(b.events)
@@ -386,7 +504,7 @@ func (b *EventBuffer) applyVerifiedSnapshot(snap *v1.SessionHistorySnapshot, age
 			}
 			return false
 
-		case k < tailStart-1:
+		case tailStart > 1 && k < tailStart-1:
 			// Gap (k .. tailStart-1] remains; anchor at k so backfill starts at after_seq = k instead of 0!
 			if k > b.anchorSeq {
 				if len(b.events) > 0 && b.windowEndSeq() < k {
@@ -434,7 +552,18 @@ func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEve
 	}
 	sid := ev.SessionId
 	if ev.Watched {
+		wasWatched := e.watchedSessions[sid]
 		e.watchedSessions[sid] = true
+		if !wasWatched && !e.demoMode {
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
+					Kind: &corev1.CacheWriteEffect_SetSessionOpen{
+						SetSessionOpen: &corev1.CacheSessionOpen{SessionId: sid, Open: true},
+					},
+				},
+			}}),
+			)
+		}
 		if b := e.buffers[sid]; b != nil {
 			b.usedAtMs = e.monoMs
 			if !b.fetching && !b.awaitingCache && e.running && e.w.World.Connection == lists.ConnConnected {
@@ -444,7 +573,18 @@ func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEve
 			e.startLoadEvents(ctx, sid)
 		}
 	} else {
+		wasWatched := e.watchedSessions[sid]
 		delete(e.watchedSessions, sid)
+		if wasWatched && !e.demoMode {
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
+					Kind: &corev1.CacheWriteEffect_SetSessionOpen{
+						SetSessionOpen: &corev1.CacheSessionOpen{SessionId: sid, Open: false},
+					},
+				},
+			}}),
+			)
+		}
 		if b := e.buffers[sid]; b != nil {
 			b.usedAtMs = e.monoMs
 		}
@@ -602,6 +742,7 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 		machineID = s.MachineID
 	}
 	wireEvents := make([]*v1.StoredEvent, 0, len(ev.RawEvents))
+	var highestRawSeq uint64
 	for _, raw := range ev.RawEvents {
 		if len(raw) == 0 {
 			continue
@@ -611,7 +752,19 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 			e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
 			return
 		}
+		if se.Seq > highestRawSeq {
+			highestRawSeq = se.Seq
+		}
 		wireEvents = append(wireEvents, &se)
+	}
+	if !wasBackfilling && s != nil && highestRawSeq > s.LastSeq {
+		e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
+		return
+	}
+	if wasBackfilling {
+		wireEvents = truncateCachedWireEvents(wireEvents, cacheReadTruncateAfter, b.cacheAfterSeq, int(CacheEventPageSize))
+	} else {
+		wireEvents = truncateCachedWireEvents(wireEvents, cacheReadTruncateNewest, 0, int(CacheEventPageSize))
 	}
 	rawLen := len(wireEvents)
 	var firstSeq, lastSeq uint64
@@ -620,10 +773,6 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 	}
 	if rawLen > 0 && wireEvents[rawLen-1] != nil {
 		lastSeq = wireEvents[rawLen-1].Seq
-	}
-	if !wasBackfilling && s != nil && lastSeq > s.LastSeq {
-		e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
-		return
 	}
 	var snapEnv *v1.Envelope
 	if !wasBackfilling && len(ev.RawSnapshot) > 0 && e.canUseSessionSnapshotCache(machineID) {
@@ -707,7 +856,7 @@ func (e *Engine) finishCacheEventsLoaded(
 	if !wasBackfilling {
 		b.awaitingCache = false
 		if b.anchorSnap != nil {
-			if len(b.events) == 0 && firstSeq > b.anchorSeq+1 {
+			if len(b.events) == 0 && b.anchorSeq < math.MaxUint64 && firstSeq > b.anchorSeq+1 {
 				b.tailRequested = true
 				b.backfilling = true
 				b.cacheFirstSeq = firstSeq
@@ -752,7 +901,7 @@ func (e *Engine) finishCacheEventsLoaded(
 		return
 	}
 
-	if rawCount < int(CacheEventPageSize) || lastSeq <= b.cacheAfterSeq || lastSeq+1 >= b.cacheFirstSeq {
+	if rawCount < int(CacheEventPageSize) || lastSeq <= b.cacheAfterSeq || lastSeq == math.MaxUint64 || lastSeq+1 >= b.cacheFirstSeq {
 		b.backfilling = false
 		b.awaitingCache = false
 		if s != nil && !b.hasServerGap(s.ServerLastSeq) && b.errorReason.IsZero() {
@@ -856,7 +1005,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 		}
 		cursor := held
 		includeSnap := false
-		if len(b.events) == 0 && latest > held+uint64(EventsPageLimit) {
+		if len(b.events) == 0 && latest > uint64(EventsPageLimit) && latest-uint64(EventsPageLimit) > held {
 			cursor = latest - uint64(EventsPageLimit)
 			b.tailRequested = true
 			includeSnap = b.anchorSnap == nil && b.pendingSnap == nil
@@ -869,7 +1018,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 
 	latest := s.ServerLastSeq
 	cursorBase := b.expectedNextSeq() - 1
-	if len(b.events) == 0 && latest > cursorBase+uint64(EventsPageLimit) && b.errorReason.IsZero() {
+	if len(b.events) == 0 && latest > uint64(EventsPageLimit) && latest-uint64(EventsPageLimit) > cursorBase && b.errorReason.IsZero() {
 		after := latest - uint64(EventsPageLimit)
 		if !allTailHeld(b, after, uint64(EventsPageLimit)) {
 			b.tailRequested = true
@@ -882,7 +1031,7 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 
 	b.fetchPhase = eventFetchPrefix
 	b.fetchCursor = cursorBase
-	includeSnap := latest >= 200 && latest >= b.cachedRawSnapSeq+200
+	includeSnap := latest >= 200 && latest-200 >= b.cachedRawSnapSeq
 	e.emitGetEvents(ctx, sid, b, cursorBase, includeSnap)
 }
 
@@ -1181,6 +1330,7 @@ func (e *Engine) handleEarlierCacheLoaded(ctx *StepContext, ev *corev1.CacheEven
 		}
 		wireEvents = append(wireEvents, &se)
 	}
+	wireEvents = truncateCachedWireEvents(wireEvents, cacheReadTruncateBefore, b.WindowStartSeq(), EarlierEventsPageLimit)
 	if len(wireEvents) == 0 {
 		e.requestEarlierFromRelayOrFinish(ctx, sid, b, EarlierEventsPageLimit, false)
 		return
@@ -1336,7 +1486,7 @@ func (e *Engine) finishEarlierPageFetched(
 		return
 	}
 	for i := 1; i < len(items); i++ {
-		if items[i].Seq != items[i-1].Seq+1 {
+		if items[i-1].Seq == math.MaxUint64 || items[i].Seq != items[i-1].Seq+1 {
 			b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
 			b.lastFetchErrorWasEarlier = true
 			ctx.Dirty.MarkSessionData()
@@ -1344,32 +1494,22 @@ func (e *Engine) finishEarlierPageFetched(
 		}
 	}
 
-	rawBytes := e.prependDecodedSlice(b, items)
+	rawStored := e.prependDecodedSlice(b, items)
 	if !hasEarlier && b.WindowStartSeq() > 1 {
 		b.noEarlierOnServer = true
 	}
-	if len(rawBytes) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
-		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-			CacheWrite: &corev1.CacheWriteEffect{
-				Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
-					WriteStoredEvents: &corev1.CacheWriteStoredEvents{
-						SessionId: sid,
-						RawEvents: rawBytes,
-					},
-				},
-			},
-		}}),
-		)
+	if len(rawStored) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
+		e.emitWriteStoredEvents(ctx, sid, rawStored, nil)
 	}
 	ctx.Dirty.MarkSessionData()
 }
 
-func (e *Engine) prependDecodedSlice(b *EventBuffer, items []decodedEventItem) [][]byte {
+func (e *Engine) prependDecodedSlice(b *EventBuffer, items []decodedEventItem) []*v1.StoredEvent {
 	if len(items) == 0 {
 		return nil
 	}
 	prepended := make([]*v1.Event, len(items))
-	rawBytes := make([][]byte, 0, len(items))
+	rawStored := make([]*v1.StoredEvent, 0, len(items))
 	for i, pe := range items {
 		ev := pe.Event
 		if ev == nil {
@@ -1387,9 +1527,7 @@ func (e *Engine) prependDecodedSlice(b *EventBuffer, items []decodedEventItem) [
 		}
 		b.addApproxBytes(pe.Seq, pe.ApproxBytes)
 		if (pe.Verified || pe.Unavailable) && pe.RawStored != nil {
-			if raw, err := proto.Marshal(pe.RawStored); err == nil && len(raw) > 0 {
-				rawBytes = append(rawBytes, raw)
-			}
+			rawStored = append(rawStored, pe.RawStored)
 		}
 	}
 	next := make([]*v1.Event, 0, len(prepended)+len(b.events))
@@ -1398,7 +1536,53 @@ func (e *Engine) prependDecodedSlice(b *EventBuffer, items []decodedEventItem) [
 	b.events = next
 	b.windowStartSeq = items[0].Seq
 	e.bumpRev(b)
-	return rawBytes
+	return rawStored
+}
+
+func (e *Engine) emitWriteStoredEvents(ctx *StepContext, sid string, stored []*v1.StoredEvent, rawSnap []byte) {
+	if sid == "" || (len(stored) == 0 && len(rawSnap) == 0) {
+		return
+	}
+	w := &corev1.CacheWriteStoredEvents{
+		SessionId:   sid,
+		RawSnapshot: rawSnap,
+	}
+	if len(stored) > 0 {
+		if e.structuredCache {
+			rows := make([]*corev1.CacheStoredEvent, 0, len(stored))
+			for _, se := range stored {
+				if se == nil || se.Seq == 0 {
+					continue
+				}
+				if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
+					rows = append(rows, &corev1.CacheStoredEvent{Seq: se.Seq, Raw: raw})
+				}
+			}
+			w.Rows = rows
+		} else {
+			rawBytes := make([][]byte, 0, len(stored))
+			for _, se := range stored {
+				if se == nil {
+					continue
+				}
+				if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
+					rawBytes = append(rawBytes, raw)
+				}
+			}
+			w.RawEvents = rawBytes
+		}
+	}
+	if len(w.Rows) == 0 && len(w.RawEvents) == 0 && len(w.RawSnapshot) == 0 {
+		return
+	}
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+		CacheWrite: &corev1.CacheWriteEffect{
+			Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
+				WriteStoredEvents: w,
+			},
+		},
+	}}),
+	)
 }
 
 func (e *Engine) handleEventsAppended(ctx *StepContext, sid string, wireEvents []*v1.StoredEvent) {
@@ -1564,25 +1748,7 @@ func (e *Engine) ingestDecodedEvents(
 		}
 	}
 	if len(rawStored) > 0 {
-		rawBytes := make([][]byte, 0, len(rawStored))
-		for _, se := range rawStored {
-			if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
-				rawBytes = append(rawBytes, raw)
-			}
-		}
-		if len(rawBytes) > 0 {
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-				CacheWrite: &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
-						WriteStoredEvents: &corev1.CacheWriteStoredEvents{
-							SessionId: sid,
-							RawEvents: rawBytes,
-						},
-					},
-				},
-			}}),
-			)
-		}
+		e.emitWriteStoredEvents(ctx, sid, rawStored, nil)
 	}
 	if advancedPrefix && notifyDirty {
 		if e.refreshSessionPending(s) {

@@ -18,6 +18,7 @@ public  final class CacheWriteStoredEvents extends
     sessionId_ = "";
     rawEvents_ = emptyProtobufList();
     rawSnapshot_ = com.google.protobuf.ByteString.EMPTY;
+    rows_ = emptyProtobufList();
   }
   public static final int SESSION_ID_FIELD_NUMBER = 1;
   private java.lang.String sessionId_;
@@ -70,6 +71,11 @@ public  final class CacheWriteStoredEvents extends
   public static final int RAW_EVENTS_FIELD_NUMBER = 3;
   private com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> rawEvents_;
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    * @return A list containing the rawEvents.
    */
@@ -79,6 +85,11 @@ public  final class CacheWriteStoredEvents extends
     return rawEvents_;
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    * @return The count of rawEvents.
    */
@@ -87,6 +98,11 @@ public  final class CacheWriteStoredEvents extends
     return rawEvents_.size();
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    * @param index The index of the element to return.
    * @return The rawEvents at the given index.
@@ -103,6 +119,11 @@ public  final class CacheWriteStoredEvents extends
      }
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    * @param index The index to set the value at.
    * @param value The rawEvents to set.
@@ -114,6 +135,11 @@ public  final class CacheWriteStoredEvents extends
     rawEvents_.set(index, value);
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    * @param value The rawEvents to add.
    */
@@ -123,6 +149,11 @@ public  final class CacheWriteStoredEvents extends
     rawEvents_.add(value);
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    * @param values The rawEvents to add.
    */
@@ -133,6 +164,11 @@ public  final class CacheWriteStoredEvents extends
         values, rawEvents_);
   }
   /**
+   * <pre>
+   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+   * Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
    */
   private void clearRawEvents() {
@@ -164,6 +200,103 @@ public  final class CacheWriteStoredEvents extends
   private void clearRawSnapshot() {
 
     rawSnapshot_ = getDefaultInstance().getRawSnapshot();
+  }
+
+  public static final int ROWS_FIELD_NUMBER = 5;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.CacheStoredEvent> rows_;
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.CacheStoredEvent> getRowsList() {
+    return rows_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.CacheStoredEventOrBuilder> 
+      getRowsOrBuilderList() {
+    return rows_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  @java.lang.Override
+  public int getRowsCount() {
+    return rows_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.CacheStoredEvent getRows(int index) {
+    return rows_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.CacheStoredEventOrBuilder getRowsOrBuilder(
+      int index) {
+    return rows_.get(index);
+  }
+  private void ensureRowsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.CacheStoredEvent> tmp = rows_;
+    if (!tmp.isModifiable()) {
+      rows_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRows(
+      int index, io.github.lewin671.remoteagent.core.proto.CacheStoredEvent value) {
+    value.getClass();  // minimal bytecode null check
+    ensureRowsIsMutable();
+    rows_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addRows(io.github.lewin671.remoteagent.core.proto.CacheStoredEvent value) {
+    value.getClass();  // minimal bytecode null check
+    ensureRowsIsMutable();
+    rows_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addRows(
+      int index, io.github.lewin671.remoteagent.core.proto.CacheStoredEvent value) {
+    value.getClass();  // minimal bytecode null check
+    ensureRowsIsMutable();
+    rows_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  private void addAllRows(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.CacheStoredEvent> values) {
+    ensureRowsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, rows_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  private void clearRows() {
+    rows_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+   */
+  private void removeRows(int index) {
+    ensureRowsIsMutable();
+    rows_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents parseFrom(
@@ -313,6 +446,11 @@ public  final class CacheWriteStoredEvents extends
     }
 
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @return A list containing the rawEvents.
      */
@@ -323,6 +461,11 @@ public  final class CacheWriteStoredEvents extends
           instance.getRawEventsList());
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @return The count of rawEvents.
      */
@@ -331,6 +474,11 @@ public  final class CacheWriteStoredEvents extends
       return instance.getRawEventsCount();
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @param index The index of the element to return.
      * @return The rawEvents at the given index.
@@ -340,6 +488,11 @@ public  final class CacheWriteStoredEvents extends
       return instance.getRawEvents(index);
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @param value The rawEvents to set.
      * @return This builder for chaining.
@@ -351,6 +504,11 @@ public  final class CacheWriteStoredEvents extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @param value The rawEvents to add.
      * @return This builder for chaining.
@@ -361,6 +519,11 @@ public  final class CacheWriteStoredEvents extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @param values The rawEvents to add.
      * @return This builder for chaining.
@@ -372,6 +535,11 @@ public  final class CacheWriteStoredEvents extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+     * Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
      * @return This builder for chaining.
      */
@@ -409,6 +577,108 @@ public  final class CacheWriteStoredEvents extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.CacheStoredEvent> getRowsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getRowsList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    @java.lang.Override
+    public int getRowsCount() {
+      return instance.getRowsCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.CacheStoredEvent getRows(int index) {
+      return instance.getRows(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder setRows(
+        int index, io.github.lewin671.remoteagent.core.proto.CacheStoredEvent value) {
+      copyOnWrite();
+      instance.setRows(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder setRows(
+        int index, io.github.lewin671.remoteagent.core.proto.CacheStoredEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRows(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder addRows(io.github.lewin671.remoteagent.core.proto.CacheStoredEvent value) {
+      copyOnWrite();
+      instance.addRows(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder addRows(
+        int index, io.github.lewin671.remoteagent.core.proto.CacheStoredEvent value) {
+      copyOnWrite();
+      instance.addRows(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder addRows(
+        io.github.lewin671.remoteagent.core.proto.CacheStoredEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.addRows(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder addRows(
+        int index, io.github.lewin671.remoteagent.core.proto.CacheStoredEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.addRows(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder addAllRows(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.CacheStoredEvent> values) {
+      copyOnWrite();
+      instance.addAllRows(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder clearRows() {
+      copyOnWrite();
+      instance.clearRows();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.CacheStoredEvent rows = 5 [json_name = "rows"];</code>
+     */
+    public Builder removeRows(int index) {
+      copyOnWrite();
+      instance.removeRows(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CacheWriteStoredEvents)
   }
   @java.lang.Override
@@ -428,10 +698,12 @@ public  final class CacheWriteStoredEvents extends
             "sessionId_",
             "rawEvents_",
             "rawSnapshot_",
+            "rows_",
+            io.github.lewin671.remoteagent.core.proto.CacheStoredEvent.class,
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0004\u0003\u0000\u0001\u0000\u0001\u0208\u0003\u001c" +
-              "\u0004\n";
+              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0002\u0000\u0001\u0208\u0003\u001c" +
+              "\u0004\n\u0005\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

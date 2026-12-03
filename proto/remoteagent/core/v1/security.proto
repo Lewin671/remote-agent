@@ -233,12 +233,22 @@ message SeedDemoWorldEvent {
 
 // ---- Wire Cache Helpers ----
 
+message CacheStoredEvent {
+  uint64 seq = 1;
+  // Opaque serialized wire v1.StoredEvent bytes stored verbatim by the shell
+  // and returned verbatim in CacheEventsLoadedEvent.raw_events.
+  bytes raw = 2;
+}
+
 message CacheWriteStoredEvents {
   reserved 2;
   reserved "events";
   string session_id = 1;
+  // Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
+  // Android/iOS 迁移后删除。
   repeated bytes raw_events = 3;
   bytes raw_snapshot = 4;
+  repeated CacheStoredEvent rows = 5;
 }
 
 // ---- S6 Externalized Key Generation, KEM, Discard & CAS Storage ----

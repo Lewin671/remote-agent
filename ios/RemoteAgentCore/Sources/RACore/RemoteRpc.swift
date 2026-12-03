@@ -76,7 +76,8 @@ extension Remote {
             if !data.isEmpty {
                 await cache.putBlob(name: projectPrefsID, data: data)
             }
-        case .setSessionOpen, nil:
+        // Transitional stub until iOS migrates to structured_cache=true (G10).
+        case .putMachine, .putSession, .keepOwner, .setSessionOpen, nil:
             break
         }
     }
