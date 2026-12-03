@@ -258,7 +258,7 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	var persistedSnapshot []byte
 	var persistedEvents int
 	for _, w := range writes {
-		persistedEvents += len(w.RawEvents)
+		persistedEvents += len(w.Rows)
 		if len(w.RawSnapshot) > 0 {
 			persistedSnapshot = w.RawSnapshot
 		}

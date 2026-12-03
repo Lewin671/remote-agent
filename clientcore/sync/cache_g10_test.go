@@ -176,7 +176,7 @@ func TestTruncateCachedWireEvents_ModesAndUint64Boundaries(t *testing.T) {
 	}
 }
 
-func setupG10SyncEngine(t testing.TB, structured bool) (*Engine, *testrelay.Fixture, int64) {
+func setupG10SyncEngine(t testing.TB) (*Engine, *testrelay.Fixture, int64) {
 	t.Helper()
 	const nowMs = int64(10_000)
 	fx := testrelay.New(t, nowMs)
@@ -191,8 +191,7 @@ func setupG10SyncEngine(t testing.TB, structured bool) (*Engine, *testrelay.Fixt
 		UnitFloats: fs,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 			SyncLifecycle: &corev1.SyncLifecycleAction{
-				Kind:            corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
-				StructuredCache: structured,
+				Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
 			},
 		}}},
 	})
@@ -213,157 +212,122 @@ func setupG10SyncEngine(t testing.TB, structured bool) (*Engine, *testrelay.Fixt
 	return e, fx, nowMs + 100
 }
 
-func TestStructuredCacheWriteEffectsAndTransitionalParity(t *testing.T) {
-	for _, structured := range []bool{true, false} {
-		name := "legacy_transitional"
-		if structured {
-			name = "structured_g10"
+func TestStructuredCacheWriteEffects(t *testing.T) {
+	e, fx, nowMs := setupG10SyncEngine(t)
+	mWire := fx.MachineWire(fx.M1, true, nowMs, &v1.MachineMeta{
+		Hostname:        "devbox",
+		ProtocolVersion: PeerVersion,
+	})
+	sWire := fx.SessionWire("s-ok", fx.M1, 2, nowMs, 0, &v1.Session{
+		Id:    "s-ok",
+		Cwd:   "/repo",
+		Agent: v1.Agent_AGENT_CODEX,
+	}, nil)
+	// Corrupt session on trusted machine -> OpenFailed -> KeepOwner.
+	sBad := &v1.RemoteSession{
+		SessionId: "s-bad",
+		MachineId: fx.M1,
+		Meta:      &v1.Envelope{Header: []byte{0xff, 0xff}},
+	}
+
+	var collected []*corev1.Effect
+	pushFrame := func(sf *v1.ServerFrame, ts int64) {
+		raw, err := proto.Marshal(sf)
+		if err != nil {
+			t.Fatal(err)
 		}
-		t.Run(name, func(t *testing.T) {
-			e, fx, nowMs := setupG10SyncEngine(t, structured)
-			mWire := fx.MachineWire(fx.M1, true, nowMs, &v1.MachineMeta{
-				Hostname:        "devbox",
-				ProtocolVersion: PeerVersion,
-			})
-			sWire := fx.SessionWire("s-ok", fx.M1, 2, nowMs, 0, &v1.Session{
-				Id:    "s-ok",
-				Cwd:   "/repo",
-				Agent: v1.Agent_AGENT_CODEX,
-			}, nil)
-			// Corrupt session on trusted machine -> OpenFailed -> KeepOwner.
-			sBad := &v1.RemoteSession{
-				SessionId: "s-bad",
-				MachineId: fx.M1,
-				Meta:      &v1.Envelope{Header: []byte{0xff, 0xff}},
-			}
-
-			var collected []*corev1.Effect
-			pushFrame := func(sf *v1.ServerFrame, ts int64) {
-				raw, err := proto.Marshal(sf)
-				if err != nil {
-					t.Fatal(err)
-				}
-				_, r := e.HandleEvent(&corev1.Event{
-					NowMs:  ts,
-					MonoMs: ts,
-					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
-						StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: e.legID, RawServerFrame: raw},
-					}}},
-				})
-				collected = append(collected, fx.Pump(dispatchEngine(e), ts+1, r.Effects)...)
-			}
-			pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_MachineUpdated{MachineUpdated: &v1.MachineUpdated{Machine: mWire}}}, nowMs+10)
-			pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_SessionUpdated{SessionUpdated: &v1.SessionUpdated{Session: sWire}}}, nowMs+20)
-			pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_SessionUpdated{SessionUpdated: &v1.SessionUpdated{Session: sBad}}}, nowMs+30)
-
-			// Watch s-ok and deliver events via EventsAppended to trigger WriteStoredEvents.
-			_, wRes := e.HandleEvent(&corev1.Event{
-				NowMs:  nowMs + 40,
-				MonoMs: nowMs + 40,
-				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
-					SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-ok", Watched: true},
-				}}},
-			})
-			collected = append(collected, wRes.Effects...)
-			var cacheOp uint64
-			for _, ef := range wRes.Effects {
-				if cr := ef.GetStorage().GetCacheRead().GetEvents(); cr != nil {
-					cacheOp = cr.OpId
-				}
-			}
-			_, emptyRes := e.HandleEvent(&corev1.Event{
-				NowMs:  nowMs + 45,
-				MonoMs: nowMs + 45,
-				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
-					CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s-ok"},
-				}}},
-			})
-			collected = append(collected, emptyRes.Effects...)
-
-			ev1 := fx.StoredEventWire("s-ok", 1, &v1.Event{Seq: 1, SessionId: "s-ok", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hi"}}})
-			ev2 := fx.StoredEventWire("s-ok", 2, &v1.Event{Seq: 2, SessionId: "s-ok", Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "yo"}}})
-			pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_EventsAppended{EventsAppended: &v1.EventsAppended{
-				SessionId: "s-ok",
-				Events:    []*v1.StoredEvent{ev1, ev2},
-			}}}, nowMs+50)
-
-			var (
-				gotPutMachine, gotRawMachine     int
-				gotPutSession, gotRawSession     int
-				gotKeepOwner, gotRawKeepOwner    int
-				gotEventRows, gotLegacyRawEvents int
-			)
-			for _, ef := range collected {
-				cw := ef.GetStorage().GetCacheWrite()
-				if cw == nil {
-					continue
-				}
-				switch k := cw.Kind.(type) {
-				case *corev1.CacheWriteEffect_PutMachine:
-					gotPutMachine++
-					if k.PutMachine.MachineId != fx.M1 || len(k.PutMachine.Raw) == 0 {
-						t.Fatalf("bad PutMachine: %+v", k.PutMachine)
-					}
-				case *corev1.CacheWriteEffect_RawWriteMachine:
-					gotRawMachine++
-				case *corev1.CacheWriteEffect_PutSession:
-					gotPutSession++
-					if k.PutSession.SessionId != "s-ok" || k.PutSession.MachineId != fx.M1 || len(k.PutSession.Raw) == 0 {
-						t.Fatalf("bad PutSession: %+v", k.PutSession)
-					}
-				case *corev1.CacheWriteEffect_RawWriteSession:
-					gotRawSession++
-				case *corev1.CacheWriteEffect_KeepOwner:
-					gotKeepOwner++
-					if k.KeepOwner.SessionId != "s-bad" || k.KeepOwner.MachineId != fx.M1 {
-						t.Fatalf("bad KeepOwner: %+v", k.KeepOwner)
-					}
-				case *corev1.CacheWriteEffect_RawKeepSessionOwner:
-					gotRawKeepOwner++
-				case *corev1.CacheWriteEffect_WriteStoredEvents:
-					if len(k.WriteStoredEvents.Rows) > 0 {
-						gotEventRows += len(k.WriteStoredEvents.Rows)
-						if k.WriteStoredEvents.Rows[0].Seq != 1 || k.WriteStoredEvents.Rows[1].Seq != 2 {
-							t.Fatalf("unexpected row seqs: %+v", k.WriteStoredEvents.Rows)
-						}
-					}
-					gotLegacyRawEvents += len(k.WriteStoredEvents.RawEvents)
-				}
-			}
-
-			if structured {
-				if gotPutMachine != 1 || gotRawMachine != 0 {
-					t.Fatalf("machine writes: put=%d raw=%d", gotPutMachine, gotRawMachine)
-				}
-				if gotPutSession != 1 || gotRawSession != 0 {
-					t.Fatalf("session writes: put=%d raw=%d", gotPutSession, gotRawSession)
-				}
-				if gotKeepOwner != 1 || gotRawKeepOwner != 0 {
-					t.Fatalf("keep owner writes: structured=%d raw=%d", gotKeepOwner, gotRawKeepOwner)
-				}
-				if gotEventRows != 2 || gotLegacyRawEvents != 0 {
-					t.Fatalf("event writes: rows=%d raw=%d", gotEventRows, gotLegacyRawEvents)
-				}
-			} else {
-				if gotRawMachine != 1 || gotPutMachine != 0 {
-					t.Fatalf("legacy machine writes: raw=%d put=%d", gotRawMachine, gotPutMachine)
-				}
-				if gotRawSession != 1 || gotPutSession != 0 {
-					t.Fatalf("legacy session writes: raw=%d put=%d", gotRawSession, gotPutSession)
-				}
-				if gotRawKeepOwner != 1 || gotKeepOwner != 0 {
-					t.Fatalf("legacy keep owner writes: raw=%d structured=%d", gotRawKeepOwner, gotKeepOwner)
-				}
-				if gotLegacyRawEvents != 2 || gotEventRows != 0 {
-					t.Fatalf("legacy event writes: raw=%d rows=%d", gotLegacyRawEvents, gotEventRows)
-				}
-			}
+		_, r := e.HandleEvent(&corev1.Event{
+			NowMs:  ts,
+			MonoMs: ts,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+				StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: e.legID, RawServerFrame: raw},
+			}}},
 		})
+		collected = append(collected, fx.Pump(dispatchEngine(e), ts+1, r.Effects)...)
+	}
+	pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_MachineUpdated{MachineUpdated: &v1.MachineUpdated{Machine: mWire}}}, nowMs+10)
+	pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_SessionUpdated{SessionUpdated: &v1.SessionUpdated{Session: sWire}}}, nowMs+20)
+	pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_SessionUpdated{SessionUpdated: &v1.SessionUpdated{Session: sBad}}}, nowMs+30)
+
+	// Watch s-ok and deliver events via EventsAppended to trigger WriteStoredEvents.
+	_, wRes := e.HandleEvent(&corev1.Event{
+		NowMs:  nowMs + 40,
+		MonoMs: nowMs + 40,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-ok", Watched: true},
+		}}},
+	})
+	collected = append(collected, wRes.Effects...)
+	var cacheOp uint64
+	for _, ef := range wRes.Effects {
+		if cr := ef.GetStorage().GetCacheRead().GetEvents(); cr != nil {
+			cacheOp = cr.OpId
+		}
+	}
+	_, emptyRes := e.HandleEvent(&corev1.Event{
+		NowMs:  nowMs + 45,
+		MonoMs: nowMs + 45,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s-ok"},
+		}}},
+	})
+	collected = append(collected, emptyRes.Effects...)
+
+	ev1 := fx.StoredEventWire("s-ok", 1, &v1.Event{Seq: 1, SessionId: "s-ok", Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hi"}}})
+	ev2 := fx.StoredEventWire("s-ok", 2, &v1.Event{Seq: 2, SessionId: "s-ok", Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "yo"}}})
+	pushFrame(&v1.ServerFrame{Kind: &v1.ServerFrame_EventsAppended{EventsAppended: &v1.EventsAppended{
+		SessionId: "s-ok",
+		Events:    []*v1.StoredEvent{ev1, ev2},
+	}}}, nowMs+50)
+
+	var gotPutMachine, gotPutSession, gotKeepOwner, gotEventRows int
+	for _, ef := range collected {
+		cw := ef.GetStorage().GetCacheWrite()
+		if cw == nil {
+			continue
+		}
+		switch k := cw.Kind.(type) {
+		case *corev1.CacheWriteEffect_PutMachine:
+			gotPutMachine++
+			if k.PutMachine.MachineId != fx.M1 || len(k.PutMachine.Raw) == 0 {
+				t.Fatalf("bad PutMachine: %+v", k.PutMachine)
+			}
+		case *corev1.CacheWriteEffect_PutSession:
+			gotPutSession++
+			if k.PutSession.SessionId != "s-ok" || k.PutSession.MachineId != fx.M1 || len(k.PutSession.Raw) == 0 {
+				t.Fatalf("bad PutSession: %+v", k.PutSession)
+			}
+		case *corev1.CacheWriteEffect_KeepOwner:
+			gotKeepOwner++
+			if k.KeepOwner.SessionId != "s-bad" || k.KeepOwner.MachineId != fx.M1 {
+				t.Fatalf("bad KeepOwner: %+v", k.KeepOwner)
+			}
+		case *corev1.CacheWriteEffect_WriteStoredEvents:
+			if len(k.WriteStoredEvents.Rows) > 0 {
+				gotEventRows += len(k.WriteStoredEvents.Rows)
+				if k.WriteStoredEvents.Rows[0].Seq != 1 || k.WriteStoredEvents.Rows[1].Seq != 2 {
+					t.Fatalf("unexpected row seqs: %+v", k.WriteStoredEvents.Rows)
+				}
+			}
+		}
+	}
+
+	if gotPutMachine != 1 {
+		t.Fatalf("machine writes: put=%d", gotPutMachine)
+	}
+	if gotPutSession != 1 {
+		t.Fatalf("session writes: put=%d", gotPutSession)
+	}
+	if gotKeepOwner != 1 {
+		t.Fatalf("keep owner writes: structured=%d", gotKeepOwner)
+	}
+	if gotEventRows != 2 {
+		t.Fatalf("event writes: rows=%d", gotEventRows)
 	}
 }
 
 func TestSessionWatchEmitsSetSessionOpenTransitions(t *testing.T) {
-	e, _, nowMs := setupG10SyncEngine(t, true)
+	e, _, nowMs := setupG10SyncEngine(t)
 
 	collectOpen := func(res StepResult) []bool {
 		var out []bool
@@ -401,7 +365,7 @@ func TestSessionWatchEmitsSetSessionOpenTransitions(t *testing.T) {
 }
 
 func TestSetSessionOpenReleasedOnStopLogoutAndRemove(t *testing.T) {
-	e, _, nowMs := setupG10SyncEngine(t, true)
+	e, _, nowMs := setupG10SyncEngine(t)
 
 	type openEv struct {
 		sid  string
@@ -448,7 +412,7 @@ func TestSetSessionOpenReleasedOnStopLogoutAndRemove(t *testing.T) {
 		NowMs:  nowMs + 20,
 		MonoMs: nowMs + 20,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
-			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START, StructuredCache: true},
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 		}}},
 	})
 	wantReopen := []openEv{{"s-a", true}, {"s-b", true}}
@@ -477,7 +441,7 @@ func TestSetSessionOpenReleasedOnStopLogoutAndRemove(t *testing.T) {
 }
 
 func TestCoreCacheGapTruncationBeforeDecrypt(t *testing.T) {
-	e, fx, nowMs := setupG10SyncEngine(t, true)
+	e, fx, nowMs := setupG10SyncEngine(t)
 
 	// Seed session s-gap with ServerLastSeq = 102.
 	sWire := fx.SessionWire("s-gap", fx.M1, 102, nowMs, 0, &v1.Session{
@@ -607,7 +571,7 @@ func BenchmarkCacheOpenLargeSession1024(b *testing.B) {
 		_, startRes := e.HandleEvent(&corev1.Event{
 			NowMs: nowMs, MonoMs: nowMs, RandomIds: ids, UnitFloats: fs,
 			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
-				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START, StructuredCache: true},
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 			}}},
 		})
 		leg := testrelay.FindOpenStreamLeg(startRes.Effects)
@@ -705,7 +669,7 @@ func BenchmarkCacheWriteBatch200(b *testing.B) {
 		_, startRes := e.HandleEvent(&corev1.Event{
 			NowMs: nowMs, MonoMs: nowMs, RandomIds: ids, UnitFloats: fs,
 			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
-				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START, StructuredCache: true},
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 			}}},
 		})
 		leg := testrelay.FindOpenStreamLeg(startRes.Effects)
@@ -751,7 +715,7 @@ func BenchmarkCacheWriteBatch200(b *testing.B) {
 		var written int
 		for _, ef := range ar.Effects {
 			if w := ef.GetStorage().GetCacheWrite().GetWriteStoredEvents(); w != nil {
-				written += len(w.Rows) + len(w.RawEvents)
+				written += len(w.Rows)
 			}
 		}
 		if written != batchSize {

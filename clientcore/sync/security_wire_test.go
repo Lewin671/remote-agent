@@ -491,7 +491,7 @@ func TestSyncSeedDemoLockOutAndWireEndToEndFlow(t *testing.T) {
 		if cb := ef.GetSecurity().GetSecurityCryptoBatch(); cb != nil && len(cb.Items) == 10 {
 			sawBatchVerify = true
 		}
-		if cw := ef.GetStorage().GetCacheWrite(); cw != nil && cw.GetWriteStoredEvents() != nil && len(cw.GetWriteStoredEvents().RawEvents) == 10 {
+		if cw := ef.GetStorage().GetCacheWrite(); cw != nil && cw.GetWriteStoredEvents() != nil && len(cw.GetWriteStoredEvents().Rows) == 10 {
 			sawWriteStored = true
 		}
 	}

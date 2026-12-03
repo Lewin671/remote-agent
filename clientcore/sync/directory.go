@@ -312,23 +312,15 @@ func (e *Engine) putMachineDecoded(ctx *StepContext, dm decodedMachine, staleOnl
 	e.storeMachine(entry)
 	if writeCache && dm.Wire != nil {
 		if raw, err := proto.Marshal(dm.Wire); err == nil && len(raw) > 0 {
-			var cw *corev1.CacheWriteEffect
-			if e.structuredCache {
-				cw = &corev1.CacheWriteEffect{
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
 					Kind: &corev1.CacheWriteEffect_PutMachine{
 						PutMachine: &corev1.CacheWriteMachine{
 							MachineId: dm.MachineID,
 							Raw:       raw,
 						},
 					},
-				}
-			} else {
-				cw = &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_RawWriteMachine{RawWriteMachine: raw},
-				}
-			}
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-				CacheWrite: cw,
+				},
 			}}),
 			)
 		}
@@ -366,33 +358,21 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 	e.storeSession(entry)
 
 	if ds.OpenFailed && ds.MachineID != "" && e.isTrustedMachine(ds.MachineID) {
-		if e.structuredCache {
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-				CacheWrite: &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_KeepOwner{
-						KeepOwner: &corev1.CacheKeepSessionOwner{
-							SessionId: ds.SessionID,
-							MachineId: ds.MachineID,
-						},
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+			CacheWrite: &corev1.CacheWriteEffect{
+				Kind: &corev1.CacheWriteEffect_KeepOwner{
+					KeepOwner: &corev1.CacheKeepSessionOwner{
+						SessionId: ds.SessionID,
+						MachineId: ds.MachineID,
 					},
 				},
-			}}),
-			)
-		} else if ds.Wire != nil {
-			if raw, err := proto.Marshal(ds.Wire); err == nil && len(raw) > 0 {
-				ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-					CacheWrite: &corev1.CacheWriteEffect{
-						Kind: &corev1.CacheWriteEffect_RawKeepSessionOwner{RawKeepSessionOwner: raw},
-					},
-				}}),
-				)
-			}
-		}
+			},
+		}}),
+		)
 	} else if writeCache && ds.Wire != nil {
 		if raw, err := proto.Marshal(ds.Wire); err == nil && len(raw) > 0 {
-			var cw *corev1.CacheWriteEffect
-			if e.structuredCache {
-				cw = &corev1.CacheWriteEffect{
+			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+				CacheWrite: &corev1.CacheWriteEffect{
 					Kind: &corev1.CacheWriteEffect_PutSession{
 						PutSession: &corev1.CacheWriteSession{
 							SessionId: ds.SessionID,
@@ -400,14 +380,7 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 							Raw:       raw,
 						},
 					},
-				}
-			} else {
-				cw = &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_RawWriteSession{RawWriteSession: raw},
-				}
-			}
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-				CacheWrite: cw,
+				},
 			}}),
 			)
 		}

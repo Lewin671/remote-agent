@@ -550,9 +550,8 @@ type Engine struct {
 	nextSecOpTag   uint64
 	secOps         map[uint64]*pendingSecOp
 	security       SecurityState
-	homeScopeToken  string
-	scopeHMACKey    []byte
-	structuredCache bool
+	homeScopeToken string
+	scopeHMACKey   []byte
 
 	inFlightCmds       map[string]*PreparedCommand
 	reqIDByAttempt     map[string]string

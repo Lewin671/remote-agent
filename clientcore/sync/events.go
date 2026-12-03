@@ -1588,39 +1588,25 @@ func (e *Engine) emitWriteStoredEvents(ctx *StepContext, sid string, stored []*v
 	if sid == "" || len(stored) == 0 {
 		return
 	}
-	w := &corev1.CacheWriteStoredEvents{
-		SessionId: sid,
-	}
-	if e.structuredCache {
-		rows := make([]*corev1.CacheStoredEvent, 0, len(stored))
-		for _, se := range stored {
-			if se == nil || se.Seq == 0 {
-				continue
-			}
-			if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
-				rows = append(rows, &corev1.CacheStoredEvent{Seq: se.Seq, Raw: raw})
-			}
+	rows := make([]*corev1.CacheStoredEvent, 0, len(stored))
+	for _, se := range stored {
+		if se == nil || se.Seq == 0 {
+			continue
 		}
-		w.Rows = rows
-	} else {
-		rawBytes := make([][]byte, 0, len(stored))
-		for _, se := range stored {
-			if se == nil {
-				continue
-			}
-			if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
-				rawBytes = append(rawBytes, raw)
-			}
+		if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
+			rows = append(rows, &corev1.CacheStoredEvent{Seq: se.Seq, Raw: raw})
 		}
-		w.RawEvents = rawBytes
 	}
-	if len(w.Rows) == 0 && len(w.RawEvents) == 0 {
+	if len(rows) == 0 {
 		return
 	}
 	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
 		CacheWrite: &corev1.CacheWriteEffect{
 			Kind: &corev1.CacheWriteEffect_WriteStoredEvents{
-				WriteStoredEvents: w,
+				WriteStoredEvents: &corev1.CacheWriteStoredEvents{
+					SessionId: sid,
+					Rows:      rows,
+				},
 			},
 		},
 	}}),
