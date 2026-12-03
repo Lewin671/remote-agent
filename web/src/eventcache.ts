@@ -200,11 +200,24 @@ const idbCache: EventCache = {
     return out;
   },
   async append(sid, events) {
-    const rows = events.map((e) => [Number(e.seq), toBinary(EnvelopeSchema, e.envelope)] as const);
+    const bySeq = new Map<number, Uint8Array>();
+    for (const e of events) bySeq.set(Number(e.seq), toBinary(EnvelopeSchema, e.envelope));
+    const entries = [...bySeq.entries()];
     const tx = (await db()).transaction([EVENTS, SESSIONS], "readwrite");
-    for (const [seq, bytes] of rows) tx.objectStore(EVENTS).put(bytes, [sid, seq]);
-    const usage = (await result(tx.objectStore(SESSIONS).get(sid) as IDBRequest<Usage | undefined>)) ?? { bytes: 0, usedAt: 0 };
-    tx.objectStore(SESSIONS).put({ bytes: usage.bytes + rows.reduce((n, [, b]) => n + b.length, 0), usedAt: Date.now() }, sid);
+    const eventStore = tx.objectStore(EVENTS);
+    const sessionStore = tx.objectStore(SESSIONS);
+    const [usage, ...existing] = await Promise.all([
+      result(sessionStore.get(sid) as IDBRequest<Usage | undefined>),
+      ...entries.map(([seq]) => result(eventStore.get([sid, seq]) as IDBRequest<Uint8Array | undefined>)),
+    ]);
+    let delta = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const [seq, bytes] = entries[i];
+      const prev = existing[i];
+      delta += bytes.byteLength - (prev instanceof Uint8Array ? prev.byteLength : 0);
+      eventStore.put(bytes, [sid, seq]);
+    }
+    sessionStore.put({ bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: Date.now() }, sid);
     await done(tx);
     scheduleTrim();
   },

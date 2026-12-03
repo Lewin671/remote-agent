@@ -99,3 +99,37 @@ it("reads pages via readonly transactions without touching session usage", async
   expect(rows.map(r => r.seq)).toEqual([1n, 2n]);
   expect(txSpy).toHaveBeenCalledWith(["events"], "readonly");
 });
+
+it("does not inflate session usage bytes when overwriting existing seqs", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+  const readBytes = async (sid: string): Promise<number> => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("remote-agent-events", 2);
+      req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+    });
+    const bytes = await new Promise<number>((resolve, reject) => {
+      const req = db.transaction("sessions", "readonly").objectStore("sessions").get(sid);
+      req.onsuccess = () => resolve((req.result as { bytes: number } | undefined)?.bytes ?? 0);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return bytes;
+  };
+  const small = event(1n);
+  const larger = { seq: 1n, envelope: create(EnvelopeSchema, { ciphertext: new Uint8Array(64) }) };
+  await cache.append("dup", [small, event(2n)]);
+  const initial = await readBytes("dup");
+  expect(initial).toBeGreaterThan(0);
+  // Overwriting the same seqs repeatedly must not inflate tracked bytes.
+  await cache.append("dup", [small, event(2n)]);
+  expect(await readBytes("dup")).toBe(initial);
+  // Duplicate seqs within a single append batch must count only the final entry.
+  await cache.append("dup", [small, larger]);
+  const grown = await readBytes("dup");
+  expect(grown).toBeGreaterThan(initial);
+  // Shrinking back restores the original tracked size.
+  await cache.append("dup", [small]);
+  expect(await readBytes("dup")).toBe(initial);
+});
