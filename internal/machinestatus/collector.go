@@ -47,7 +47,10 @@ type Collector struct {
 	now            func() time.Time
 	after          func(time.Duration) <-chan time.Time
 	allocated      func(context.Context, string) (uint64, error)
+	agentBytes     *uint64
 	agentAt        time.Time
+	agentWalking   bool
+	agentWalkWG    sync.WaitGroup
 	sampleInterval time.Duration
 	idleTimeout    time.Duration
 	primeInterval  time.Duration
@@ -70,6 +73,7 @@ func NewReader(dir string, roots func() map[int]string, read Reader) *Collector 
 
 // Run belongs to daemon lifetime. No system reads occur without a current lease.
 func (c *Collector) Run(ctx context.Context) {
+	defer c.agentWalkWG.Wait()
 	var tick <-chan time.Time
 	active := false
 	for {
@@ -145,13 +149,18 @@ func (c *Collector) sample(ctx context.Context) {
 	// Capture only in-memory facts. System APIs, tmux and walks never own c.mu.
 	c.mu.Lock()
 	previous, previousAt := c.previous, c.previousAt
-	var agentBytes *uint64
-	if c.latest != nil && c.latest.AgentBytes != nil {
-		n := *c.latest.AgentBytes
-		agentBytes = &n
+	walkAt := c.now()
+	startWalk := !c.agentWalking && (c.agentAt.IsZero() || walkAt.Sub(c.agentAt) >= time.Minute)
+	if startWalk {
+		c.agentWalking = true
+		c.agentWalkWG.Add(1)
 	}
-	walk := c.agentAt.IsZero() || c.now().Sub(c.agentAt) >= time.Minute
 	c.mu.Unlock()
+	if startWalk {
+		// Run the directory walk off the sampling path so slow cold-cache walks
+		// never delay publishing CPU/memory snapshots to phase-locked pollers.
+		go c.walkAllocated(ctx, walkAt)
+	}
 	raw, err := c.read(ctx)
 	if err == nil && previousAt.IsZero() {
 		previous = raw
@@ -192,20 +201,15 @@ func (c *Collector) sample(ctx context.Context) {
 		if disk, e := Volume(c.stateDir); e == nil {
 			s.Disk = disk
 		}
-		s.AgentBytes = agentBytes
-		if walk {
-			if n, e := c.allocated(ctx, c.stateDir); e == nil {
-				s.AgentBytes = &n
-			}
-		}
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.failure = err
 	if valid {
 		s := raw.Status
-		if walk {
-			c.agentAt = now
+		if c.agentBytes != nil {
+			n := *c.agentBytes
+			s.AgentBytes = &n
 		}
 		c.samples = append(c.samples, &pb.MachineSample{TimeMs: s.ObservedMs, CpuPercent: s.CpuPercent, MemoryUsedBytes: s.MemoryUsedBytes})
 		cut := now.Add(-2 * time.Minute).UnixMilli()
@@ -222,6 +226,25 @@ func (c *Collector) sample(ctx context.Context) {
 	}
 	close(c.ready)
 	c.ready = make(chan struct{})
+}
+
+func (c *Collector) walkAllocated(ctx context.Context, walkAt time.Time) {
+	defer c.agentWalkWG.Done()
+	n, err := c.allocated(ctx, c.stateDir)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.agentWalking = false
+	if ctx.Err() == nil {
+		c.agentAt = walkAt
+	}
+	if err == nil {
+		v := n
+		c.agentBytes = &v
+		if c.latest != nil {
+			v2 := n
+			c.latest.AgentBytes = &v2
+		}
+	}
 }
 
 // Attribute assigns each process to its nearest known live tmux root. Start

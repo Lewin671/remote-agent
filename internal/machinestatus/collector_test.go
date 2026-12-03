@@ -95,6 +95,7 @@ func TestRealRingAndLongPause(t *testing.T) {
 	}
 	now = now.Add(3 * time.Minute)
 	c.sample(context.Background())
+	c.agentWalkWG.Wait()
 	if len(c.latest.Samples) != 1 {
 		t.Fatal("old points survived pause")
 	}

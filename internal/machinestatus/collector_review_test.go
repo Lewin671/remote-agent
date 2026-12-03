@@ -73,6 +73,7 @@ func TestSampleSlowRootsAndWalkDoNotHoldCacheMutex(t *testing.T) {
 				c.after = clock.After
 				c.primeInterval = 0
 				c.sample(context.Background())
+				c.agentWalkWG.Wait()
 				clock.Advance(time.Second)
 				entered, release := make(chan struct{}), make(chan struct{})
 				if kind == "roots" {
@@ -89,6 +90,7 @@ func TestSampleSlowRootsAndWalkDoNotHoldCacheMutex(t *testing.T) {
 				}
 				close(release)
 				<-done
+				c.agentWalkWG.Wait()
 			})
 		})
 	}
@@ -116,6 +118,7 @@ func TestCounterRegressionDropsPointAndRebaselines(t *testing.T) {
 	if c.latest.CpuPercent != 50 {
 		t.Fatal(c.latest.CpuPercent)
 	}
+	c.agentWalkWG.Wait()
 }
 func TestBatteryUsesThirtySecondCache(t *testing.T) {
 	now := time.Unix(1000, 0)
@@ -148,7 +151,99 @@ func TestColdSamplerWaitsForARealCounterDelta(t *testing.T) {
 	c.after = clock.After
 	c.primeInterval = 0
 	c.sample(context.Background())
+	c.agentWalkWG.Wait()
 	if reads != 4 || c.latest == nil || len(c.samples) != 1 || c.latest.CpuPercent != 50 {
 		t.Fatal("fake cold point", reads, c.latest)
 	}
+}
+
+func TestSlowAllocatedWalkDoesNotDelaySamplePublication(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		clock := &sampleClock{now: time.Unix(1000, 0)}
+		reads := 0
+		walkCalls := 0
+		walkEntered := make(chan struct{})
+		walkRelease := make(chan struct{})
+		c := NewReader(t.TempDir(), nil, func(context.Context) (Raw, error) {
+			reads++
+			return Raw{Total: uint64(reads * 100), Idle: uint64(reads * 50), Status: &pb.MachineStatus{}}, nil
+		})
+		c.now = clock.Now
+		c.after = clock.After
+		c.primeInterval = 0
+		c.allocated = func(context.Context, string) (uint64, error) {
+			walkCalls++
+			if walkCalls == 1 {
+				return 1000, nil
+			}
+			close(walkEntered)
+			<-walkRelease
+			return 2048, nil
+		}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		done := make(chan struct{})
+		go func() { c.Run(ctx); close(done) }()
+		synctest.Wait()
+
+		// Initial sample starts and completes walk #1.
+		first, err := c.Get(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		if first.ObservedMs != time.Unix(1000, 0).UnixMilli() {
+			t.Fatalf("first ObservedMs = %d", first.ObservedMs)
+		}
+
+		// Advance 60 seconds in 2-second steps (refreshing lease periodically) until the
+		// 1-minute sample kicks off walk #2, which blocks on walkRelease.
+		for i := 0; i < 30; i++ {
+			clock.Advance(2 * time.Second)
+			synctest.Wait()
+			if i%5 == 0 {
+				if _, err := c.Get(ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		<-walkEntered
+
+		// A phase-locked client polls 300ms after the 60s sample while walk #2 is still blocked.
+		// It must receive the NEW 60s sample immediately (not the 58s sample) with cached AgentBytes.
+		wantObserved := time.Unix(1060, 0).UnixMilli()
+		clock.Advance(300 * time.Millisecond)
+		synctest.Wait()
+		duringWalk, err := c.Get(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if duringWalk.ObservedMs != wantObserved {
+			t.Fatalf("sample delayed by slow walk: ObservedMs = %d, want %d", duringWalk.ObservedMs, wantObserved)
+		}
+		if duringWalk.ServedMs != wantObserved+300 {
+			t.Fatalf("ServedMs = %d, want %d", duringWalk.ServedMs, wantObserved+300)
+		}
+		if duringWalk.AgentBytes == nil || *duringWalk.AgentBytes != 1000 {
+			t.Fatalf("expected cached AgentBytes=1000 while walk #2 is in flight, got %v", duringWalk.AgentBytes)
+		}
+
+		// Once walk #2 finishes, the updated AgentBytes appears without altering ObservedMs.
+		close(walkRelease)
+		synctest.Wait()
+		afterWalk, err := c.Get(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if afterWalk.ObservedMs != wantObserved {
+			t.Fatalf("afterWalk ObservedMs = %d, want %d", afterWalk.ObservedMs, wantObserved)
+		}
+		if afterWalk.AgentBytes == nil || *afterWalk.AgentBytes != 2048 {
+			t.Fatalf("expected updated AgentBytes=2048 after walk #2 completes, got %v", afterWalk.AgentBytes)
+		}
+
+		cancel()
+		<-done
+	})
 }
