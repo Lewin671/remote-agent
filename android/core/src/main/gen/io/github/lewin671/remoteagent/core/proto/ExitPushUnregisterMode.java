@@ -7,8 +7,7 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Selects how clientcore unregisters relay-side push delivery during account exit.
- * Transitional: Android/iOS default UNSPECIFIED until migrated; once migrated,
+ * Selects how clientcore unregisters relay-side push delivery during account exit:
  * Core issues SetPushSubscription (WEB_PUSH) or SetPushTarget(FCM) via RelayRpcEffect
  * itself, or skips the relay RPC (LOCAL_ONLY).
  * </pre>

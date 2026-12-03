@@ -750,8 +750,7 @@ func (ExitConfirmStep) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{12}
 }
 
-// Selects how clientcore unregisters relay-side push delivery during account exit.
-// Transitional: Android/iOS default UNSPECIFIED until migrated; once migrated,
+// Selects how clientcore unregisters relay-side push delivery during account exit:
 // Core issues SetPushSubscription (WEB_PUSH) or SetPushTarget(FCM) via RelayRpcEffect
 // itself, or skips the relay RPC (LOCAL_ONLY).
 type ExitPushUnregisterMode int32
@@ -4584,18 +4583,14 @@ func (x *RequestStoragePersistEffect) GetOpId() uint64 {
 	return 0
 }
 
+// Instructs the shell to perform local platform push cleanup (browser PushSubscription /
+// OS notification registration) on account exit. Relay-side unregistration is driven
+// directly by clientcore according to ClientInitEvent.exit_push_unregister_mode.
 type UnregisterPushOnExitEffect struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	OpId  uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	// Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
-	Server string `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
-	// Transitional: Android/iOS 迁移后删除。
-	AuthToken string `protobuf:"bytes,3,opt,name=auth_token,json=authToken,proto3" json:"auth_token,omitempty"`
-	// True when Core handles relay-side push unregistration (or none is required)
-	// and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
-	ServerUnregisteredByCore bool `protobuf:"varint,4,opt,name=server_unregistered_by_core,json=serverUnregisteredByCore,proto3" json:"server_unregistered_by_core,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UnregisterPushOnExitEffect) Reset() {
@@ -4633,27 +4628,6 @@ func (x *UnregisterPushOnExitEffect) GetOpId() uint64 {
 		return x.OpId
 	}
 	return 0
-}
-
-func (x *UnregisterPushOnExitEffect) GetServer() string {
-	if x != nil {
-		return x.Server
-	}
-	return ""
-}
-
-func (x *UnregisterPushOnExitEffect) GetAuthToken() string {
-	if x != nil {
-		return x.AuthToken
-	}
-	return ""
-}
-
-func (x *UnregisterPushOnExitEffect) GetServerUnregisteredByCore() bool {
-	if x != nil {
-		return x.ServerUnregisteredByCore
-	}
-	return false
 }
 
 type ClearAccountCachesEffect struct {
@@ -5172,13 +5146,10 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x11ExitConfirmAction\x12\x18\n" +
 	"\aconfirm\x18\x01 \x01(\bR\aconfirm\"2\n" +
 	"\x1bRequestStoragePersistEffect\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xa7\x01\n" +
+	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"t\n" +
 	"\x1aUnregisterPushOnExitEffect\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x16\n" +
-	"\x06server\x18\x02 \x01(\tR\x06server\x12\x1d\n" +
-	"\n" +
-	"auth_token\x18\x03 \x01(\tR\tauthToken\x12=\n" +
-	"\x1bserver_unregistered_by_core\x18\x04 \x01(\bR\x18serverUnregisteredByCore\"X\n" +
+	"\x05op_id\x18\x01 \x01(\x04R\x04opIdJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x06serverR\n" +
+	"auth_tokenR\x1bserver_unregistered_by_core\"X\n" +
 	"\x18ClearAccountCachesEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12'\n" +
 	"\x0fpreserve_server\x18\x02 \x01(\tR\x0epreserveServer\"\xdb\x01\n" +

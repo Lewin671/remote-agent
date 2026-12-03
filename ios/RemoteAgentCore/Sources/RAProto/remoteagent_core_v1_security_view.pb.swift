@@ -635,8 +635,7 @@ public enum PBExitConfirmStep: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// Selects how clientcore unregisters relay-side push delivery during account exit.
-/// Transitional: Android/iOS default UNSPECIFIED until migrated; once migrated,
+/// Selects how clientcore unregisters relay-side push delivery during account exit:
 /// Core issues SetPushSubscription (WEB_PUSH) or SetPushTarget(FCM) via RelayRpcEffect
 /// itself, or skips the relay RPC (LOCAL_ONLY).
 public enum PBExitPushUnregisterMode: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -2424,22 +2423,15 @@ public struct PBRequestStoragePersistEffect: Sendable {
   public init() {}
 }
 
+/// Instructs the shell to perform local platform push cleanup (browser PushSubscription /
+/// OS notification registration) on account exit. Relay-side unregistration is driven
+/// directly by clientcore according to ClientInitEvent.exit_push_unregister_mode.
 public struct PBUnregisterPushOnExitEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var opID: UInt64 = 0
-
-  /// Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
-  public var server: String = String()
-
-  /// Transitional: Android/iOS 迁移后删除。
-  public var authToken: String = String()
-
-  /// True when Core handles relay-side push unregistration (or none is required)
-  /// and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
-  public var serverUnregisteredByCore: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5394,7 +5386,7 @@ extension PBRequestStoragePersistEffect: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UnregisterPushOnExitEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}server\0\u{3}auth_token\0\u{3}server_unregistered_by_core\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{b}server\0\u{b}auth_token\0\u{b}server_unregistered_by_core\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5403,9 +5395,6 @@ extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.server) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.authToken) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.serverUnregisteredByCore) }()
       default: break
       }
     }
@@ -5415,23 +5404,11 @@ extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
     if self.opID != 0 {
       try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 1)
     }
-    if !self.server.isEmpty {
-      try visitor.visitSingularStringField(value: self.server, fieldNumber: 2)
-    }
-    if !self.authToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.authToken, fieldNumber: 3)
-    }
-    if self.serverUnregisteredByCore != false {
-      try visitor.visitSingularBoolField(value: self.serverUnregisteredByCore, fieldNumber: 4)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBUnregisterPushOnExitEffect, rhs: PBUnregisterPushOnExitEffect) -> Bool {
     if lhs.opID != rhs.opID {return false}
-    if lhs.server != rhs.server {return false}
-    if lhs.authToken != rhs.authToken {return false}
-    if lhs.serverUnregisteredByCore != rhs.serverUnregisteredByCore {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

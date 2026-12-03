@@ -1652,14 +1652,11 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 	return nil
 }
 
-func unregisterPushEffect(opID uint64, server, token string, serverUnregisteredByCore bool) []*corev1.Effect {
+func unregisterPushEffect(opID uint64) []*corev1.Effect {
 	return []*corev1.Effect{{
 		Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_UnregisterPushOnExit{
 			UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{
-				OpId:                    opID,
-				Server:                  server,
-				AuthToken:               token,
-				ServerUnregisteredByCore: serverUnregisteredByCore,
+				OpId: opID,
 			},
 		}}},
 	}}
@@ -1667,16 +1664,20 @@ func unregisterPushEffect(opID uint64, server, token string, serverUnregisteredB
 
 func (c *Core) exitPushUnregisterMode() corev1.ExitPushUnregisterMode {
 	if c.clientCfg == nil {
-		return corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED
+		return corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY
 	}
 	return c.clientCfg.exitPushUnregisterMode
+}
+
+func (c *Core) exitPushNeedsRelayRPC() bool {
+	mode := c.exitPushUnregisterMode()
+	return mode == corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH ||
+		mode == corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM
 }
 
 func (c *Core) emitExitPushUnregister(ctx *sync.StepContext, pushOpID uint64, srv, tok string) []*corev1.Effect {
 	ui := &c.m.ensureSec().ui
 	switch c.exitPushUnregisterMode() {
-	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY:
-		return unregisterPushEffect(pushOpID, "", "", true)
 	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH:
 		if tok != "" {
 			reqBytes, _ := proto.Marshal(&v1.SetPushSubscriptionRequest{})
@@ -1687,7 +1688,6 @@ func (c *Core) emitExitPushUnregister(ctx *sync.StepContext, pushOpID uint64, sr
 				exitPushUnregisterTimeoutMs,
 			)
 		}
-		return unregisterPushEffect(pushOpID, "", "", true)
 	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM:
 		if tok != "" {
 			reqBytes, _ := proto.Marshal(&v1.SetPushTargetRequest{Type: v1.PushType_PUSH_TYPE_FCM})
@@ -1698,11 +1698,8 @@ func (c *Core) emitExitPushUnregister(ctx *sync.StepContext, pushOpID uint64, sr
 				exitPushUnregisterTimeoutMs,
 			)
 		}
-		return unregisterPushEffect(pushOpID, "", "", true)
-	default:
-		// Transitional path for unmodified Android/iOS shells.
-		return unregisterPushEffect(pushOpID, srv, tok, false)
 	}
+	return unregisterPushEffect(pushOpID)
 }
 
 func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
@@ -1719,7 +1716,7 @@ func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 		ui.Exit.PushOpID = pushOpID
 		ui.Exit.PushRpcOpID = 0
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey, exitPushUnregisterTimeoutMs)
-		if c.exitPushUnregisterMode() == corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY {
+		if !c.exitPushNeedsRelayRPC() {
 			return c.emitExitPushUnregister(ctx, pushOpID, srv, "")
 		}
 		tok := c.m.sync.SecurityEngine().CachedAuthToken()

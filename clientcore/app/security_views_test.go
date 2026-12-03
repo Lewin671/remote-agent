@@ -920,8 +920,8 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 		}}},
 	})
 	pushEff := findUnregisterPushEffect(pushBatch)
-	if pushEff == nil || pushEff.Server != "https://acct-a.example.com" || pushEff.AuthToken != "secret-token-acct-a" {
-		t.Fatalf("expected UnregisterPushOnExitEffect with cached token, got %+v", pushEff)
+	if pushEff == nil || pushEff.OpId == 0 {
+		t.Fatalf("expected UnregisterPushOnExitEffect, got %+v", pushEff)
 	}
 
 	// 5. Shell acks PushUnregistered -> Core runs ClearSecurity.
@@ -1380,6 +1380,7 @@ func TestSessionStreamingDoesNotRenderSecurityScreens(t *testing.T) {
 func TestExitPushUnregisterTimeoutLateSyncNowDiscarded(t *testing.T) {
 	c := New()
 	recBytes, devEdPub, devXPub, _, _ := bootstrapCoreToReady(t, c, "https://acct-a.example.com", "en", 40_000)
+	c.clientCfg.exitPushUnregisterMode = corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH
 	// Ensure no cached auth token so exit triggers best-effort SyncNow bounded by the 3s exit timer.
 	if tok := c.m.sync.SecurityEngine().CachedAuthToken(); tok != "" {
 		t.Fatalf("expected empty initial cached token, got %q", tok)
@@ -3056,7 +3057,7 @@ func TestExitPushUnregisterCoreRelayRpcModes(t *testing.T) {
 	t.Run("WEB_PUSH waits for both SetPushSubscription RPC and local PushUnregistered", func(t *testing.T) {
 		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH)
 		pushEff := findUnregisterPushEffect(execBatch)
-		if pushEff == nil || !pushEff.ServerUnregisteredByCore || pushEff.Server != "" || pushEff.AuthToken != "" {
+		if pushEff == nil || pushEff.OpId == 0 {
 			t.Fatalf("expected local-only UnregisterPushOnExitEffect, got %+v", pushEff)
 		}
 		var rpcEff *corev1.RelayRpcEffect
@@ -3103,8 +3104,8 @@ func TestExitPushUnregisterCoreRelayRpcModes(t *testing.T) {
 	t.Run("FCM sends SetPushTarget(PUSH_TYPE_FCM) and tolerates RPC failure", func(t *testing.T) {
 		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM)
 		pushEff := findUnregisterPushEffect(execBatch)
-		if pushEff == nil || !pushEff.ServerUnregisteredByCore {
-			t.Fatalf("expected ServerUnregisteredByCore=true, got %+v", pushEff)
+		if pushEff == nil || pushEff.OpId == 0 {
+			t.Fatalf("expected UnregisterPushOnExitEffect, got %+v", pushEff)
 		}
 		var rpcEff *corev1.RelayRpcEffect
 		for _, eff := range execBatch.Effects {
@@ -3187,8 +3188,8 @@ func TestExitPushUnregisterCoreRelayRpcModes(t *testing.T) {
 	t.Run("LOCAL_ONLY skips relay RPC", func(t *testing.T) {
 		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY)
 		pushEff := findUnregisterPushEffect(execBatch)
-		if pushEff == nil || !pushEff.ServerUnregisteredByCore {
-			t.Fatalf("expected ServerUnregisteredByCore=true, got %+v", pushEff)
+		if pushEff == nil || pushEff.OpId == 0 {
+			t.Fatalf("expected UnregisterPushOnExitEffect, got %+v", pushEff)
 		}
 		for _, eff := range execBatch.Effects {
 			if r := eff.GetTransport().GetRelayRpc(); r != nil {
