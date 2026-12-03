@@ -42,6 +42,7 @@ type pendingDirectRpc struct {
 	startedMonoMs int64
 	handedOff     bool
 	sendDone      bool
+	timedOut      bool
 	timerKey      string
 }
 
@@ -169,6 +170,19 @@ func (e *Engine) emitCommandDirectLegViaPipe(
 	)
 }
 
+func (e *Engine) emitDirectDcCancelSend(ctx *StepContext, pcID, sendID uint64) {
+	if ctx == nil || pcID == 0 || sendID == 0 {
+		return
+	}
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectDcCancelSend{
+		DirectDcCancelSend: &corev1.DirectDcCancelSendEffect{
+			PcId:   pcID,
+			SendId: sendID,
+		},
+	}}),
+	)
+}
+
 func (e *Engine) cancelDirectRpcAttempt(ctx *StepContext, attemptID string) {
 	if attemptID == "" {
 		return
@@ -176,6 +190,9 @@ func (e *Engine) cancelDirectRpcAttempt(ctx *StepContext, attemptID string) {
 	p := e.directPendingByAttempt[attemptID]
 	if p == nil {
 		return
+	}
+	if !p.sendDone {
+		e.emitDirectDcCancelSend(ctx, p.pcID, p.sendID)
 	}
 	e.removeDirectRpc(ctx, p, true)
 }
@@ -192,10 +209,14 @@ func (e *Engine) handleDirectDcSendResult(ctx *StepContext, ev *corev1.DirectDcS
 	if ev.Ok || ev.HandedOff {
 		p.handedOff = true
 	}
-	if ev.Ok {
+	if ev.Ok && !p.timedOut {
 		return
 	}
-	e.removeDirectRpc(ctx, p, true)
+	e.removeDirectRpc(ctx, p, !p.timedOut)
+	detail := ev.Error
+	if detail == "" && p.timedOut {
+		detail = "direct_rpc_timeout"
+	}
 	e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
 		CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 			RequestId:       p.requestID,
@@ -205,7 +226,7 @@ func (e *Engine) handleDirectDcSendResult(ctx *StepContext, ev *corev1.DirectDcS
 			NotForwarded:    !p.handedOff,
 			HandedOff:       p.handedOff,
 			TransportCode:   errCodePathChanged,
-			TransportDetail: ev.Error,
+			TransportDetail: detail,
 			RouteWasDirect:  true,
 			ElapsedMs:       e.directElapsedMs(p.startedMonoMs),
 		},
@@ -222,21 +243,25 @@ func (e *Engine) onDirectRpcTimer(ctx *StepContext, key string) {
 		return
 	}
 	p := e.directPendingBySendID[sendID]
-	if p == nil {
+	if p == nil || p.timedOut {
+		return
+	}
+	if !p.sendDone {
+		// The shell write may still be queued (e.g. bufferedAmount > 64 KiB) before handoff.
+		// Request cancellation and settle once DirectDcSendResultEvent reports exact handed_off.
+		p.timedOut = true
+		e.emitDirectDcCancelSend(ctx, p.pcID, p.sendID)
 		return
 	}
 	e.removeDirectRpc(ctx, p, false)
-	// If the shell has not yet reported DirectDcSendResultEvent when the RPC timer fires,
-	// conservatively treat the attempt as possibly handed off to avoid unsafe duplicate execution.
-	handedOff := p.handedOff || !p.sendDone
 	e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
 		CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 			RequestId:       p.requestID,
 			AttemptId:       p.attemptID,
 			DirectTicketId:  p.ticketID,
 			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-			NotForwarded:    !handedOff,
-			HandedOff:       handedOff,
+			NotForwarded:    !p.handedOff,
+			HandedOff:       p.handedOff,
 			TransportCode:   errCodePathChanged,
 			TransportDetail: "direct_rpc_timeout",
 			RouteWasDirect:  true,

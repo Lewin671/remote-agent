@@ -287,3 +287,11 @@ message DirectDcSendMessageEffect {
   uint64 send_id = 2;
   bytes payload = 3;
 }
+
+// Requests the shell to abort an in-flight DirectDcSendMessageEffect if its first
+// fragment has not yet been handed off to SCTP/DataChannel. When aborted before
+// handoff, the shell replies with DirectDcSendResultEvent(ok=false, handed_off=false).
+message DirectDcCancelSendEffect {
+  uint64 pc_id = 1;
+  uint64 send_id = 2;
+}

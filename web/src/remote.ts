@@ -53,6 +53,7 @@ import {
   type SecurityWorkflowStatus,
 } from "./gen/remoteagent/core/v1/security_pb";
 import type {
+  DirectDcCancelSendEffect,
   DirectDcReadStatsEffect,
   DirectDcSendMessageEffect,
   DirectPcAddCandidatesEffect,
@@ -593,6 +594,7 @@ export class Remote implements CoreExecutor {
   directPcSendProbe(eff: DirectPcSendProbeEffect) { this.directExec.pcSendProbe(eff); }
   directDcReadStats(eff: DirectDcReadStatsEffect) { void this.directExec.dcReadStats(eff); }
   directDcSendMessage(eff: DirectDcSendMessageEffect) { this.directExec.dcSendMessage(eff); }
+  directDcCancelSend(eff: DirectDcCancelSendEffect) { this.directExec.dcCancelSend(eff); }
   terminalDirectSend(eff: TerminalDirectSendEffect) {
     const raw = eff.sealedEnvelope as Uint8Array<ArrayBuffer>;
     if (eff.sendRelay) this.terminalStreams.get(eff.streamId)?.sendRelay(raw);

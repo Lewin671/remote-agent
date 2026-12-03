@@ -934,6 +934,7 @@ message TransportEffect {
     TerminalDeliverOutputEffect terminal_deliver_output = 28;
     TerminalStateChangedEffect terminal_state_changed = 29;
     DirectDcSendMessageEffect direct_dc_send_message = 30;
+    DirectDcCancelSendEffect direct_dc_cancel_send = 31;
   }
 }
 

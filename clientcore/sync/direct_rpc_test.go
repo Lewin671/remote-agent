@@ -296,44 +296,122 @@ func TestDirectBytePipeSendFailureHandedOffAttribution(t *testing.T) {
 }
 
 func TestDirectBytePipeTimeoutPcCloseAndCancel(t *testing.T) {
-	// 1. Timeout timer triggers path_changed fallback to relay.
+	findCancelSend := func(effs []*corev1.Effect) *corev1.DirectDcCancelSendEffect {
+		for _, eff := range effs {
+			if c := eff.GetTransport().GetDirectDcCancelSend(); c != nil {
+				return c
+			}
+		}
+		return nil
+	}
+	hasRelayForward := func(effs []*corev1.Effect) bool {
+		for _, eff := range effs {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+				return true
+			}
+		}
+		return false
+	}
+
+	// 1a. Timeout AFTER shell reported send ok -> immediately marks PriorUnknown=true and falls back to relay.
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-1")
 	h.driveDirectHandshake()
 	enableBytePipe(h)
 	h.eng.relayEpoch = "ep-1"
 
-	_, ok, effs := h.submitAndDrain(SubmitCommandParams{
+	reqID1, ok, effs := h.submitAndDrain(SubmitCommandParams{
 		MachineID: h.daemon.id,
 		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
 	})
 	if !ok {
 		t.Fatal("submit failed")
 	}
+	send1 := findDirectDcSend(effs)
 	timer := findDirectRpcTimer(effs)
-	if timer == nil {
-		t.Fatal("expected rpc timer")
+	if send1 == nil || timer == nil {
+		t.Fatal("expected send1 and rpc timer")
 	}
 	if timer.DelayMs < directRpcMinTimeoutMs || timer.DelayMs > directRpcMaxTimeoutMs {
 		t.Fatalf("unexpected rpc timer delay: %d", timer.DelayMs)
 	}
+	h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: send1.PcId, SendId: send1.SendId, Ok: true, HandedOff: true},
+		}}},
+	})
 	h.now += timer.DelayMs
 	toRes := h.step(&corev1.Event{
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
 			TimerFired: &corev1.TimerFiredEvent{TimerId: timer.TimerId, Kind: timer.Kind, Key: timer.Key},
 		}}},
 	})
-	var fellBack bool
-	for _, eff := range toRes.Effects {
-		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
-			fellBack = true
-		}
+	if findCancelSend(toRes.Effects) != nil {
+		t.Fatal("must not emit DirectDcCancelSendEffect after send already finished")
 	}
-	if !fellBack {
-		t.Fatal("expected relay fallback when direct rpc timer fires")
+	if !hasRelayForward(toRes.Effects) {
+		t.Fatal("expected relay fallback when direct rpc timer fires after send ok")
+	}
+	if prep1 := h.eng.inFlightCmds[reqID1]; prep1 == nil || !prep1.Dispatch.PriorUnknown {
+		t.Fatalf("expected PriorUnknown=true after post-handoff timeout, prep=%+v", prep1)
 	}
 
-	// 2. CancelCommand cancels pending direct RPC & timer WITHOUT CancelDispatchEffect or relay fallback.
+	// 1b. Timeout WHILE write is still queued in shell -> emits DirectDcCancelSendEffect and settles
+	// according to exact handed_off reported in DirectDcSendResultEvent.
+	for _, handedOff := range []bool{false, true} {
+		ht := newDirectSyncHarness(t)
+		ht.connectMainAndList("s-q")
+		ht.driveDirectHandshake()
+		enableBytePipe(ht)
+		ht.eng.relayEpoch = "ep-1"
+
+		reqID, ok, effsQ := ht.submitAndDrain(SubmitCommandParams{
+			MachineID: ht.daemon.id,
+			Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+		})
+		if !ok {
+			t.Fatal("submit failed")
+		}
+		sendQ := findDirectDcSend(effsQ)
+		timerQ := findDirectRpcTimer(effsQ)
+		if sendQ == nil || timerQ == nil {
+			t.Fatal("expected sendQ and timerQ")
+		}
+		ht.now += timerQ.DelayMs
+		toQ := ht.step(&corev1.Event{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: timerQ.TimerId, Kind: timerQ.Kind, Key: timerQ.Key},
+			}}},
+		})
+		cancelEff := findCancelSend(toQ.Effects)
+		if cancelEff == nil || cancelEff.PcId != sendQ.PcId || cancelEff.SendId != sendQ.SendId {
+			t.Fatalf("expected DirectDcCancelSendEffect for queued timeout, got %+v", cancelEff)
+		}
+		if hasRelayForward(toQ.Effects) {
+			t.Fatal("must wait for DirectDcSendResultEvent before deciding PriorUnknown")
+		}
+		ackRes := ht.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+				DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+					PcId:      sendQ.PcId,
+					SendId:    sendQ.SendId,
+					Ok:        handedOff, // simulate abort before handoff (ok=false,handedOff=false) vs finished right before cancel (ok=true,handedOff=true)
+					HandedOff: handedOff,
+					Error:     "canceled",
+				},
+			}}},
+		})
+		if !hasRelayForward(ackRes.Effects) {
+			t.Fatalf("handedOff=%v: expected relay fallback after DirectDcSendResultEvent", handedOff)
+		}
+		prep := ht.eng.inFlightCmds[reqID]
+		if prep == nil || prep.Dispatch.PriorUnknown != handedOff {
+			t.Fatalf("handedOff=%v: PriorUnknown=%v, want %v", handedOff, prep != nil && prep.Dispatch.PriorUnknown, handedOff)
+		}
+	}
+
+	// 2. CancelCommand while write is still queued emits DirectDcCancelSendEffect & cancels timer
+	// WITHOUT CancelDispatchEffect or relay fallback.
 	h2 := newDirectSyncHarness(t)
 	h2.connectMainAndList("s-2")
 	h2.driveDirectHandshake()
@@ -347,15 +425,19 @@ func TestDirectBytePipeTimeoutPcCloseAndCancel(t *testing.T) {
 	if !ok {
 		t.Fatal("submit failed")
 	}
+	send2 := findDirectDcSend(effs2)
 	timer2 := findDirectRpcTimer(effs2)
-	if timer2 == nil {
-		t.Fatal("expected rpc timer")
+	if send2 == nil || timer2 == nil {
+		t.Fatal("expected send2 and rpc timer")
 	}
 	cancelRes := h2.eng.Run(func(ctx *StepContext) {
 		h2.eng.CancelCommand(ctx, reqID)
 	})
 	if !findCancelDirectRpcTimer(cancelRes.Effects, timer2.Key) {
 		t.Fatal("expected CancelCommand to cancel rpc timer")
+	}
+	if cancelEff := findCancelSend(cancelRes.Effects); cancelEff == nil || cancelEff.PcId != send2.PcId || cancelEff.SendId != send2.SendId {
+		t.Fatalf("expected CancelCommand to emit DirectDcCancelSendEffect while write is queued, got %+v", cancelEff)
 	}
 	for _, eff := range cancelRes.Effects {
 		if eff.GetTransport().GetCancelDispatch() != nil {

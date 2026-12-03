@@ -2555,6 +2555,61 @@ func (x *DirectDcSendMessageEffect) GetPayload() []byte {
 	return nil
 }
 
+// Requests the shell to abort an in-flight DirectDcSendMessageEffect if its first
+// fragment has not yet been handed off to SCTP/DataChannel. When aborted before
+// handoff, the shell replies with DirectDcSendResultEvent(ok=false, handed_off=false).
+type DirectDcCancelSendEffect struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PcId          uint64                 `protobuf:"varint,1,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
+	SendId        uint64                 `protobuf:"varint,2,opt,name=send_id,json=sendId,proto3" json:"send_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DirectDcCancelSendEffect) Reset() {
+	*x = DirectDcCancelSendEffect{}
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DirectDcCancelSendEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DirectDcCancelSendEffect) ProtoMessage() {}
+
+func (x *DirectDcCancelSendEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_transport_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DirectDcCancelSendEffect.ProtoReflect.Descriptor instead.
+func (*DirectDcCancelSendEffect) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *DirectDcCancelSendEffect) GetPcId() uint64 {
+	if x != nil {
+		return x.PcId
+	}
+	return 0
+}
+
+func (x *DirectDcCancelSendEffect) GetSendId() uint64 {
+	if x != nil {
+		return x.SendId
+	}
+	return 0
+}
+
 var File_remoteagent_core_v1_transport_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
@@ -2734,7 +2789,10 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x19DirectDcSendMessageEffect\x12\x13\n" +
 	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\x12\x17\n" +
 	"\asend_id\x18\x02 \x01(\x04R\x06sendId\x12\x18\n" +
-	"\apayload\x18\x03 \x01(\fR\apayload*o\n" +
+	"\apayload\x18\x03 \x01(\fR\apayload\"H\n" +
+	"\x18DirectDcCancelSendEffect\x12\x13\n" +
+	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\x12\x17\n" +
+	"\asend_id\x18\x02 \x01(\x04R\x06sendId*o\n" +
 	"\x0fCommandRouteLeg\x12!\n" +
 	"\x1dCOMMAND_ROUTE_LEG_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17COMMAND_ROUTE_LEG_RELAY\x10\x01\x12\x1c\n" +
@@ -2779,7 +2837,7 @@ func file_remoteagent_core_v1_transport_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_transport_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_remoteagent_core_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_remoteagent_core_v1_transport_proto_goTypes = []any{
 	(CommandRouteLeg)(0),                   // 0: remoteagent.core.v1.CommandRouteLeg
 	(DirectStateKind)(0),                   // 1: remoteagent.core.v1.DirectStateKind
@@ -2823,6 +2881,7 @@ var file_remoteagent_core_v1_transport_proto_goTypes = []any{
 	(*DirectPcSendProbeEffect)(nil),        // 39: remoteagent.core.v1.DirectPcSendProbeEffect
 	(*TerminalDirectSendEffect)(nil),       // 40: remoteagent.core.v1.TerminalDirectSendEffect
 	(*DirectDcSendMessageEffect)(nil),      // 41: remoteagent.core.v1.DirectDcSendMessageEffect
+	(*DirectDcCancelSendEffect)(nil),       // 42: remoteagent.core.v1.DirectDcCancelSendEffect
 }
 var file_remoteagent_core_v1_transport_proto_depIdxs = []int32{
 	2,  // 0: remoteagent.core.v1.DirectStatsPair.local_type:type_name -> remoteagent.core.v1.DirectCandType
@@ -2853,7 +2912,7 @@ func file_remoteagent_core_v1_transport_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_transport_proto_rawDesc), len(file_remoteagent_core_v1_transport_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   37,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

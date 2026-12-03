@@ -49,6 +49,7 @@ public  final class TransportEffect extends
     TERMINAL_DELIVER_OUTPUT(28),
     TERMINAL_STATE_CHANGED(29),
     DIRECT_DC_SEND_MESSAGE(30),
+    DIRECT_DC_CANCEL_SEND(31),
     EFFECT_NOT_SET(0);
     private final int value;
     private EffectCase(int value) {
@@ -94,6 +95,7 @@ public  final class TransportEffect extends
         case 28: return TERMINAL_DELIVER_OUTPUT;
         case 29: return TERMINAL_STATE_CHANGED;
         case 30: return DIRECT_DC_SEND_MESSAGE;
+        case 31: return DIRECT_DC_CANCEL_SEND;
         case 0: return EFFECT_NOT_SET;
         default: return null;
       }
@@ -1695,6 +1697,58 @@ public  final class TransportEffect extends
     }
   }
 
+  public static final int DIRECT_DC_CANCEL_SEND_FIELD_NUMBER = 31;
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDirectDcCancelSend() {
+    return effectCase_ == 31;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect getDirectDcCancelSend() {
+    if (effectCase_ == 31) {
+       return (io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect) effect_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDirectDcCancelSend(io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect value) {
+    value.getClass();  // minimal bytecode null check
+    effect_ = value;
+    effectCase_ = 31;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDirectDcCancelSend(io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect value) {
+    value.getClass();  // minimal bytecode null check
+    if (effectCase_ == 31 &&
+        effect_ != io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.getDefaultInstance()) {
+      effect_ = io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect) effect_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      effect_ = value;
+    }
+    effectCase_ = 31;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   */
+  private void clearDirectDcCancelSend() {
+    if (effectCase_ == 31) {
+      effectCase_ = 0;
+      effect_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TransportEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3268,6 +3322,54 @@ public  final class TransportEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDirectDcCancelSend() {
+      return instance.hasDirectDcCancelSend();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect getDirectDcCancelSend() {
+      return instance.getDirectDcCancelSend();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+     */
+    public Builder setDirectDcCancelSend(io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect value) {
+      copyOnWrite();
+      instance.setDirectDcCancelSend(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+     */
+    public Builder setDirectDcCancelSend(
+        io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDirectDcCancelSend(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+     */
+    public Builder mergeDirectDcCancelSend(io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect value) {
+      copyOnWrite();
+      instance.mergeDirectDcCancelSend(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+     */
+    public Builder clearDirectDcCancelSend() {
+      copyOnWrite();
+      instance.clearDirectDcCancelSend();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TransportEffect)
   }
   @java.lang.Override
@@ -3316,14 +3418,15 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.class,
             io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.class,
+            io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.class,
           };
           java.lang.String info =
-              "\u0000\u001e\u0001\u0000\u0001\u001e\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001f\u0001\u0000\u0001\u001f\u001f\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
               "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
               "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d" +
-              "<\u0000\u001e<\u0000";
+              "<\u0000\u001e<\u0000\u001f<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

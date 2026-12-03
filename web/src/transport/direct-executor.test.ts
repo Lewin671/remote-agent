@@ -10,6 +10,7 @@ const unwrapTransport = (ev: CoreEvent): TransportEvent["event"] => {
 import {
   DirectCandFamily,
   DirectCandType,
+  DirectDcCancelSendEffectSchema,
   DirectDcReadStatsEffectSchema,
   DirectDcSendMessageEffectSchema,
   DirectPcAddCandidatesEffectSchema,
@@ -513,6 +514,50 @@ describe("DirectExecutor", () => {
 
     exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 51n }));
     expect(events).toEqual([]);
+    exec.close();
+  });
+
+  it("dcCancelSend aborts write blocked on bufferedAmount > 64 KiB before handoff and sends zero bytes", async () => {
+    const sdk = fakeRTC();
+    const events: TransportEvent["event"][] = [];
+    const exec = new DirectExecutor({
+      emit: (ev) => events.push(unwrapTransport(ev)),
+      factory: sdk.factory,
+    });
+    exec.pcCreate(create(DirectPcCreateEffectSchema, {
+      pcId: 61n,
+      machineId: "mac",
+      roundId: 1n,
+      use: 1,
+      generation: 1n,
+      stunServers: [],
+    }));
+    const pc = sdk.pcs[0]!;
+    const dc = pc.channels[0]!;
+    dc.readyState = "open";
+    dc.bufferedAmount = (64 << 10) + 1024;
+    dc.onopen?.();
+    pc.state("connected");
+    exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 61n, machineId: "mac", use: 1 }));
+    events.length = 0;
+
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, {
+      pcId: 61n,
+      sendId: 77n,
+      payload: Uint8Array.from([1, 2, 3, 4]),
+    }));
+    await new Promise((r) => setTimeout(r, 15));
+    expect(dc.send).not.toHaveBeenCalled();
+
+    exec.dcCancelSend(create(DirectDcCancelSendEffectSchema, { pcId: 61n, sendId: 77n }));
+    const res = events.find((e) => e.case === "directDcSendResult" && e.value.sendId === 77n);
+    expect(res?.case === "directDcSendResult" && !res.value.ok && !res.value.handedOff).toBe(true);
+
+    // Even after bufferedAmount drains to 0, aborted send must NEVER transmit bytes on DC.
+    dc.bufferedAmount = 0;
+    dc.onbufferedamountlow?.();
+    await new Promise((r) => setTimeout(r, 15));
+    expect(dc.send).not.toHaveBeenCalled();
     exec.close();
   });
 });

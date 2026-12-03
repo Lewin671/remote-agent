@@ -18,6 +18,7 @@ import {
   DirectPcRemoteSetEventSchema,
   DirectPcStateEventSchema,
   DirectPcStunErrorEventSchema,
+  type DirectDcCancelSendEffect,
   type DirectDcReadStatsEffect,
   type DirectDcSendMessageEffect,
   type DirectPcAddCandidatesEffect,
@@ -46,6 +47,7 @@ interface PcEntry {
 interface ActiveSend {
   pcId: bigint;
   sendId: bigint;
+  ac: AbortController;
   handedOff: boolean;
   settled: boolean;
 }
@@ -279,14 +281,23 @@ export class DirectExecutor {
       void entry.channel.write(raw, () => {}).catch(() => {});
       return;
     }
-    const send: ActiveSend = { pcId: eff.pcId, sendId: eff.sendId, handedOff: false, settled: false };
+    const send: ActiveSend = { pcId: eff.pcId, sendId: eff.sendId, ac: new AbortController(), handedOff: false, settled: false };
     this.activeSends.set(eff.sendId, send);
     void entry.channel
-      .write(raw, () => { send.handedOff = true; })
+      .write(raw, () => { send.handedOff = true; }, send.ac.signal)
       .then(
         () => this.settleSend(send, true, ""),
-        () => this.settleSend(send, false, "write_failed"),
+        () => this.settleSend(send, false, send.ac.signal.aborted ? "canceled" : "write_failed"),
       );
+  }
+
+  dcCancelSend(eff: DirectDcCancelSendEffect) {
+    const send = this.activeSends.get(eff.sendId);
+    if (!send || send.pcId !== eff.pcId) return;
+    send.ac.abort();
+    if (!send.handedOff) {
+      this.settleSend(send, false, "canceled");
+    }
   }
 
   sendTerminalFrame(pcId: bigint, raw: Uint8Array<ArrayBuffer>): boolean {
@@ -337,6 +348,7 @@ export class DirectExecutor {
   private failActiveSendsForPc(pcId: bigint, error: string) {
     for (const send of [...this.activeSends.values()]) {
       if (send.pcId === pcId) {
+        send.ac.abort();
         this.settleSend(send, false, error);
       }
     }
@@ -354,6 +366,7 @@ export class DirectExecutor {
     if (this.closed) return;
     this.closed = true;
     this.leg = undefined;
+    for (const send of this.activeSends.values()) send.ac.abort();
     this.activeSends.clear();
     for (const [pcId, entry] of [...this.pcs]) {
       entry.closedByCore = true;

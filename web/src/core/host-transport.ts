@@ -103,6 +103,7 @@ import {
   TerminalStreamEventKind,
   TerminalStreamEventSchema,
   TransportConfigEventSchema,
+  type DirectDcCancelSendEffect,
   type DirectDcReadStatsEffect,
   type DirectDcSendMessageEffect,
   type DirectPcAddCandidatesEffect,
@@ -200,6 +201,7 @@ export interface CoreExecutor {
   directPcSendProbe?(eff: DirectPcSendProbeEffect): void;
   directDcReadStats?(eff: DirectDcReadStatsEffect): void;
   directDcSendMessage?(eff: DirectDcSendMessageEffect): void;
+  directDcCancelSend?(eff: DirectDcCancelSendEffect): void;
   terminalDirectSend?(eff: TerminalDirectSendEffect): void;
   terminalOpenSocket?(eff: TerminalOpenSocketEffect): void;
   terminalCloseSocket?(eff: TerminalCloseSocketEffect): void;
@@ -900,6 +902,10 @@ export class HostTransportBridge {
 
       case "directDcSendMessage":
         exec?.directDcSendMessage?.(val.value);
+        return true;
+
+      case "directDcCancelSend":
+        exec?.directDcCancelSend?.(val.value);
         return true;
 
       case "directRetryNowResult": {

@@ -438,8 +438,9 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
         TransportEffect.EffectCase.DIRECT_PC_CLOSE -> onDirectPcClose(effect.directPcClose)
         TransportEffect.EffectCase.DIRECT_PC_SEND_PROBE -> onDirectPcSendProbe(effect.directPcSendProbe)
         TransportEffect.EffectCase.DIRECT_DC_READ_STATS -> onDirectDcReadStats(effect.directDcReadStats)
-        // Transitional stub until Android migrates to direct_dc_byte_pipe=true (G2).
+        // Transitional stubs until Android migrates to direct_dc_byte_pipe=true (G2).
         TransportEffect.EffectCase.DIRECT_DC_SEND_MESSAGE -> Unit
+        TransportEffect.EffectCase.DIRECT_DC_CANCEL_SEND -> Unit
         TransportEffect.EffectCase.DIRECT_RETRY_NOW_RESULT -> {
             val res = effect.directRetryNowResult
             val list = synchronized(retryNowWaiters) { retryNowWaiters.remove(res.machineId) }

@@ -10157,6 +10157,7 @@ type TransportEffect struct {
 	//	*TransportEffect_TerminalDeliverOutput
 	//	*TransportEffect_TerminalStateChanged
 	//	*TransportEffect_DirectDcSendMessage
+	//	*TransportEffect_DirectDcCancelSend
 	Effect        isTransportEffect_Effect `protobuf_oneof:"effect"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -10469,6 +10470,15 @@ func (x *TransportEffect) GetDirectDcSendMessage() *DirectDcSendMessageEffect {
 	return nil
 }
 
+func (x *TransportEffect) GetDirectDcCancelSend() *DirectDcCancelSendEffect {
+	if x != nil {
+		if x, ok := x.Effect.(*TransportEffect_DirectDcCancelSend); ok {
+			return x.DirectDcCancelSend
+		}
+	}
+	return nil
+}
+
 type isTransportEffect_Effect interface {
 	isTransportEffect_Effect()
 }
@@ -10594,6 +10604,10 @@ type TransportEffect_DirectDcSendMessage struct {
 	DirectDcSendMessage *DirectDcSendMessageEffect `protobuf:"bytes,30,opt,name=direct_dc_send_message,json=directDcSendMessage,proto3,oneof"`
 }
 
+type TransportEffect_DirectDcCancelSend struct {
+	DirectDcCancelSend *DirectDcCancelSendEffect `protobuf:"bytes,31,opt,name=direct_dc_cancel_send,json=directDcCancelSend,proto3,oneof"`
+}
+
 func (*TransportEffect_OpenStream) isTransportEffect_Effect() {}
 
 func (*TransportEffect_CloseStream) isTransportEffect_Effect() {}
@@ -10653,6 +10667,8 @@ func (*TransportEffect_TerminalDeliverOutput) isTransportEffect_Effect() {}
 func (*TransportEffect_TerminalStateChanged) isTransportEffect_Effect() {}
 
 func (*TransportEffect_DirectDcSendMessage) isTransportEffect_Effect() {}
+
+func (*TransportEffect_DirectDcCancelSend) isTransportEffect_Effect() {}
 
 type SecurityEffect struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -11860,7 +11876,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x14attachment_hash_file\x18\x12 \x01(\v2-.remoteagent.core.v1.AttachmentHashFileEffectH\x00R\x12attachmentHashFile\x12d\n" +
 	"\x15attachment_read_chunk\x18\x13 \x01(\v2..remoteagent.core.v1.AttachmentReadChunkEffectH\x00R\x13attachmentReadChunk\x12m\n" +
 	"\x18attachment_release_local\x18\x14 \x01(\v21.remoteagent.core.v1.AttachmentReleaseLocalEffectH\x00R\x16attachmentReleaseLocalB\b\n" +
-	"\x06effect\"\xb9\x16\n" +
+	"\x06effect\"\x9d\x17\n" +
 	"\x0fTransportEffect\x12H\n" +
 	"\vopen_stream\x18\x01 \x01(\v2%.remoteagent.core.v1.OpenStreamEffectH\x00R\n" +
 	"openStream\x12K\n" +
@@ -11893,7 +11909,8 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x15terminal_close_socket\x18\x1b \x01(\v2..remoteagent.core.v1.TerminalCloseSocketEffectH\x00R\x13terminalCloseSocket\x12j\n" +
 	"\x17terminal_deliver_output\x18\x1c \x01(\v20.remoteagent.core.v1.TerminalDeliverOutputEffectH\x00R\x15terminalDeliverOutput\x12g\n" +
 	"\x16terminal_state_changed\x18\x1d \x01(\v2/.remoteagent.core.v1.TerminalStateChangedEffectH\x00R\x14terminalStateChanged\x12e\n" +
-	"\x16direct_dc_send_message\x18\x1e \x01(\v2..remoteagent.core.v1.DirectDcSendMessageEffectH\x00R\x13directDcSendMessageB\b\n" +
+	"\x16direct_dc_send_message\x18\x1e \x01(\v2..remoteagent.core.v1.DirectDcSendMessageEffectH\x00R\x13directDcSendMessage\x12b\n" +
+	"\x15direct_dc_cancel_send\x18\x1f \x01(\v2-.remoteagent.core.v1.DirectDcCancelSendEffectH\x00R\x12directDcCancelSendB\b\n" +
 	"\x06effect\"\xe3\r\n" +
 	"\x0eSecurityEffect\x12X\n" +
 	"\x11security_key_sign\x18\x01 \x01(\v2*.remoteagent.core.v1.SecurityKeySignEffectH\x00R\x0fsecurityKeySign\x12[\n" +
@@ -12388,23 +12405,24 @@ var file_remoteagent_core_v1_app_proto_goTypes = []any{
 	(*TerminalDeliverOutputEffect)(nil),          // 368: remoteagent.core.v1.TerminalDeliverOutputEffect
 	(*TerminalStateChangedEffect)(nil),           // 369: remoteagent.core.v1.TerminalStateChangedEffect
 	(*DirectDcSendMessageEffect)(nil),            // 370: remoteagent.core.v1.DirectDcSendMessageEffect
-	(*SecurityKeySignEffect)(nil),                // 371: remoteagent.core.v1.SecurityKeySignEffect
-	(*SecurityKeyAgreeEffect)(nil),               // 372: remoteagent.core.v1.SecurityKeyAgreeEffect
-	(*SecurityCryptoBatchEffect)(nil),            // 373: remoteagent.core.v1.SecurityCryptoBatchEffect
-	(*SecurityKeyGenerateEffect)(nil),            // 374: remoteagent.core.v1.SecurityKeyGenerateEffect
-	(*SecurityKeyEncapsulateEffect)(nil),         // 375: remoteagent.core.v1.SecurityKeyEncapsulateEffect
-	(*SecurityKeyDiscardEffect)(nil),             // 376: remoteagent.core.v1.SecurityKeyDiscardEffect
-	(*SecurityStorageEffect)(nil),                // 377: remoteagent.core.v1.SecurityStorageEffect
-	(*SecurityWorkflowResultEffect)(nil),         // 378: remoteagent.core.v1.SecurityWorkflowResultEffect
-	(*SecurityStatusChangedEffect)(nil),          // 379: remoteagent.core.v1.SecurityStatusChangedEffect
-	(*SecurityNotifyOpenedEffect)(nil),           // 380: remoteagent.core.v1.SecurityNotifyOpenedEffect
-	(*SecurityTokenUpdatedEffect)(nil),           // 381: remoteagent.core.v1.SecurityTokenUpdatedEffect
-	(*RequestStoragePersistEffect)(nil),          // 382: remoteagent.core.v1.RequestStoragePersistEffect
-	(*UnregisterPushOnExitEffect)(nil),           // 383: remoteagent.core.v1.UnregisterPushOnExitEffect
-	(*ClearAccountCachesEffect)(nil),             // 384: remoteagent.core.v1.ClearAccountCachesEffect
-	(*AccountRuntimeChangedEffect)(nil),          // 385: remoteagent.core.v1.AccountRuntimeChangedEffect
-	(*DismissUpgradeNoticeEffect)(nil),           // 386: remoteagent.core.v1.DismissUpgradeNoticeEffect
-	(*PersistLastServerEffect)(nil),              // 387: remoteagent.core.v1.PersistLastServerEffect
+	(*DirectDcCancelSendEffect)(nil),             // 371: remoteagent.core.v1.DirectDcCancelSendEffect
+	(*SecurityKeySignEffect)(nil),                // 372: remoteagent.core.v1.SecurityKeySignEffect
+	(*SecurityKeyAgreeEffect)(nil),               // 373: remoteagent.core.v1.SecurityKeyAgreeEffect
+	(*SecurityCryptoBatchEffect)(nil),            // 374: remoteagent.core.v1.SecurityCryptoBatchEffect
+	(*SecurityKeyGenerateEffect)(nil),            // 375: remoteagent.core.v1.SecurityKeyGenerateEffect
+	(*SecurityKeyEncapsulateEffect)(nil),         // 376: remoteagent.core.v1.SecurityKeyEncapsulateEffect
+	(*SecurityKeyDiscardEffect)(nil),             // 377: remoteagent.core.v1.SecurityKeyDiscardEffect
+	(*SecurityStorageEffect)(nil),                // 378: remoteagent.core.v1.SecurityStorageEffect
+	(*SecurityWorkflowResultEffect)(nil),         // 379: remoteagent.core.v1.SecurityWorkflowResultEffect
+	(*SecurityStatusChangedEffect)(nil),          // 380: remoteagent.core.v1.SecurityStatusChangedEffect
+	(*SecurityNotifyOpenedEffect)(nil),           // 381: remoteagent.core.v1.SecurityNotifyOpenedEffect
+	(*SecurityTokenUpdatedEffect)(nil),           // 382: remoteagent.core.v1.SecurityTokenUpdatedEffect
+	(*RequestStoragePersistEffect)(nil),          // 383: remoteagent.core.v1.RequestStoragePersistEffect
+	(*UnregisterPushOnExitEffect)(nil),           // 384: remoteagent.core.v1.UnregisterPushOnExitEffect
+	(*ClearAccountCachesEffect)(nil),             // 385: remoteagent.core.v1.ClearAccountCachesEffect
+	(*AccountRuntimeChangedEffect)(nil),          // 386: remoteagent.core.v1.AccountRuntimeChangedEffect
+	(*DismissUpgradeNoticeEffect)(nil),           // 387: remoteagent.core.v1.DismissUpgradeNoticeEffect
+	(*PersistLastServerEffect)(nil),              // 388: remoteagent.core.v1.PersistLastServerEffect
 }
 var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	6,   // 0: remoteagent.core.v1.Screen.home:type_name -> remoteagent.core.v1.HomeScreenRequest
@@ -12797,34 +12815,35 @@ var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	368, // 387: remoteagent.core.v1.TransportEffect.terminal_deliver_output:type_name -> remoteagent.core.v1.TerminalDeliverOutputEffect
 	369, // 388: remoteagent.core.v1.TransportEffect.terminal_state_changed:type_name -> remoteagent.core.v1.TerminalStateChangedEffect
 	370, // 389: remoteagent.core.v1.TransportEffect.direct_dc_send_message:type_name -> remoteagent.core.v1.DirectDcSendMessageEffect
-	371, // 390: remoteagent.core.v1.SecurityEffect.security_key_sign:type_name -> remoteagent.core.v1.SecurityKeySignEffect
-	372, // 391: remoteagent.core.v1.SecurityEffect.security_key_agree:type_name -> remoteagent.core.v1.SecurityKeyAgreeEffect
-	373, // 392: remoteagent.core.v1.SecurityEffect.security_crypto_batch:type_name -> remoteagent.core.v1.SecurityCryptoBatchEffect
-	374, // 393: remoteagent.core.v1.SecurityEffect.security_key_generate:type_name -> remoteagent.core.v1.SecurityKeyGenerateEffect
-	375, // 394: remoteagent.core.v1.SecurityEffect.security_key_encapsulate:type_name -> remoteagent.core.v1.SecurityKeyEncapsulateEffect
-	376, // 395: remoteagent.core.v1.SecurityEffect.security_key_discard:type_name -> remoteagent.core.v1.SecurityKeyDiscardEffect
-	377, // 396: remoteagent.core.v1.SecurityEffect.security_storage:type_name -> remoteagent.core.v1.SecurityStorageEffect
-	378, // 397: remoteagent.core.v1.SecurityEffect.security_workflow_result:type_name -> remoteagent.core.v1.SecurityWorkflowResultEffect
-	379, // 398: remoteagent.core.v1.SecurityEffect.security_status_changed:type_name -> remoteagent.core.v1.SecurityStatusChangedEffect
-	380, // 399: remoteagent.core.v1.SecurityEffect.security_notify_opened:type_name -> remoteagent.core.v1.SecurityNotifyOpenedEffect
-	381, // 400: remoteagent.core.v1.SecurityEffect.security_token_updated:type_name -> remoteagent.core.v1.SecurityTokenUpdatedEffect
-	382, // 401: remoteagent.core.v1.SecurityEffect.request_storage_persist:type_name -> remoteagent.core.v1.RequestStoragePersistEffect
-	383, // 402: remoteagent.core.v1.SecurityEffect.unregister_push_on_exit:type_name -> remoteagent.core.v1.UnregisterPushOnExitEffect
-	384, // 403: remoteagent.core.v1.SecurityEffect.clear_account_caches:type_name -> remoteagent.core.v1.ClearAccountCachesEffect
-	385, // 404: remoteagent.core.v1.SecurityEffect.account_runtime_changed:type_name -> remoteagent.core.v1.AccountRuntimeChangedEffect
-	386, // 405: remoteagent.core.v1.SecurityEffect.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.DismissUpgradeNoticeEffect
-	387, // 406: remoteagent.core.v1.SecurityEffect.persist_last_server:type_name -> remoteagent.core.v1.PersistLastServerEffect
-	70,  // 407: remoteagent.core.v1.Effect.lifecycle:type_name -> remoteagent.core.v1.LifecycleEffect
-	71,  // 408: remoteagent.core.v1.Effect.storage:type_name -> remoteagent.core.v1.StorageEffect
-	72,  // 409: remoteagent.core.v1.Effect.media:type_name -> remoteagent.core.v1.MediaEffect
-	73,  // 410: remoteagent.core.v1.Effect.transport:type_name -> remoteagent.core.v1.TransportEffect
-	74,  // 411: remoteagent.core.v1.Effect.security:type_name -> remoteagent.core.v1.SecurityEffect
-	75,  // 412: remoteagent.core.v1.EffectBatch.effects:type_name -> remoteagent.core.v1.Effect
-	413, // [413:413] is the sub-list for method output_type
-	413, // [413:413] is the sub-list for method input_type
-	413, // [413:413] is the sub-list for extension type_name
-	413, // [413:413] is the sub-list for extension extendee
-	0,   // [0:413] is the sub-list for field type_name
+	371, // 390: remoteagent.core.v1.TransportEffect.direct_dc_cancel_send:type_name -> remoteagent.core.v1.DirectDcCancelSendEffect
+	372, // 391: remoteagent.core.v1.SecurityEffect.security_key_sign:type_name -> remoteagent.core.v1.SecurityKeySignEffect
+	373, // 392: remoteagent.core.v1.SecurityEffect.security_key_agree:type_name -> remoteagent.core.v1.SecurityKeyAgreeEffect
+	374, // 393: remoteagent.core.v1.SecurityEffect.security_crypto_batch:type_name -> remoteagent.core.v1.SecurityCryptoBatchEffect
+	375, // 394: remoteagent.core.v1.SecurityEffect.security_key_generate:type_name -> remoteagent.core.v1.SecurityKeyGenerateEffect
+	376, // 395: remoteagent.core.v1.SecurityEffect.security_key_encapsulate:type_name -> remoteagent.core.v1.SecurityKeyEncapsulateEffect
+	377, // 396: remoteagent.core.v1.SecurityEffect.security_key_discard:type_name -> remoteagent.core.v1.SecurityKeyDiscardEffect
+	378, // 397: remoteagent.core.v1.SecurityEffect.security_storage:type_name -> remoteagent.core.v1.SecurityStorageEffect
+	379, // 398: remoteagent.core.v1.SecurityEffect.security_workflow_result:type_name -> remoteagent.core.v1.SecurityWorkflowResultEffect
+	380, // 399: remoteagent.core.v1.SecurityEffect.security_status_changed:type_name -> remoteagent.core.v1.SecurityStatusChangedEffect
+	381, // 400: remoteagent.core.v1.SecurityEffect.security_notify_opened:type_name -> remoteagent.core.v1.SecurityNotifyOpenedEffect
+	382, // 401: remoteagent.core.v1.SecurityEffect.security_token_updated:type_name -> remoteagent.core.v1.SecurityTokenUpdatedEffect
+	383, // 402: remoteagent.core.v1.SecurityEffect.request_storage_persist:type_name -> remoteagent.core.v1.RequestStoragePersistEffect
+	384, // 403: remoteagent.core.v1.SecurityEffect.unregister_push_on_exit:type_name -> remoteagent.core.v1.UnregisterPushOnExitEffect
+	385, // 404: remoteagent.core.v1.SecurityEffect.clear_account_caches:type_name -> remoteagent.core.v1.ClearAccountCachesEffect
+	386, // 405: remoteagent.core.v1.SecurityEffect.account_runtime_changed:type_name -> remoteagent.core.v1.AccountRuntimeChangedEffect
+	387, // 406: remoteagent.core.v1.SecurityEffect.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.DismissUpgradeNoticeEffect
+	388, // 407: remoteagent.core.v1.SecurityEffect.persist_last_server:type_name -> remoteagent.core.v1.PersistLastServerEffect
+	70,  // 408: remoteagent.core.v1.Effect.lifecycle:type_name -> remoteagent.core.v1.LifecycleEffect
+	71,  // 409: remoteagent.core.v1.Effect.storage:type_name -> remoteagent.core.v1.StorageEffect
+	72,  // 410: remoteagent.core.v1.Effect.media:type_name -> remoteagent.core.v1.MediaEffect
+	73,  // 411: remoteagent.core.v1.Effect.transport:type_name -> remoteagent.core.v1.TransportEffect
+	74,  // 412: remoteagent.core.v1.Effect.security:type_name -> remoteagent.core.v1.SecurityEffect
+	75,  // 413: remoteagent.core.v1.EffectBatch.effects:type_name -> remoteagent.core.v1.Effect
+	414, // [414:414] is the sub-list for method output_type
+	414, // [414:414] is the sub-list for method input_type
+	414, // [414:414] is the sub-list for extension type_name
+	414, // [414:414] is the sub-list for extension extendee
+	0,   // [0:414] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_app_proto_init() }
@@ -13273,6 +13292,7 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*TransportEffect_TerminalDeliverOutput)(nil),
 		(*TransportEffect_TerminalStateChanged)(nil),
 		(*TransportEffect_DirectDcSendMessage)(nil),
+		(*TransportEffect_DirectDcCancelSend)(nil),
 	}
 	file_remoteagent_core_v1_app_proto_msgTypes[68].OneofWrappers = []any{
 		(*SecurityEffect_SecurityKeySign)(nil),

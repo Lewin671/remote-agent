@@ -348,5 +348,16 @@ public interface TransportEffectOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect getDirectDcSendMessage();
 
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   * @return Whether the directDcCancelSend field is set.
+   */
+  boolean hasDirectDcCancelSend();
+  /**
+   * <code>.remoteagent.core.v1.DirectDcCancelSendEffect direct_dc_cancel_send = 31 [json_name = "directDcCancelSend"];</code>
+   * @return The directDcCancelSend.
+   */
+  io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect getDirectDcCancelSend();
+
   public io.github.lewin671.remoteagent.core.proto.TransportEffect.EffectCase getEffectCase();
 }
