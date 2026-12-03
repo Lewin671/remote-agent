@@ -19,6 +19,20 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
+/** Shared blob key templates for [CipherCache] implementations and [Remote]. */
+object CacheBlobKeys {
+    val usagePresets: List<UsageRangePreset> = listOf(
+        UsageRangePreset.USAGE_RANGE_PRESET_TODAY,
+        UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS,
+        UsageRangePreset.USAGE_RANGE_PRESET_THIRTY_DAYS,
+    )
+
+    fun snapshot(sessionId: String): String = "snapshot:$sessionId"
+    fun schedule(machineId: String): String = "schedule:$machineId"
+    fun usage(machineId: String, preset: UsageRangePreset): String = "usage:$machineId:${preset.number}"
+    fun usageKeys(machineId: String): List<String> = usagePresets.map { usage(machineId, it) }
+}
+
 /** Where envelopes are cached between runs. Only ciphertext is stored. */
 interface CipherCache {
     suspend fun setSessionOpen(sessionId: String, open: Boolean) {}
@@ -107,13 +121,10 @@ class Remote(
     private val inFlightDispatches = ConcurrentHashMap<String, Pair<DispatchCommandEffect, Job>>()
     private val usageHydratedMachines = ConcurrentHashMap.newKeySet<String>()
 
-    private fun usageBlobKey(machineId: String, preset: UsageRangePreset): String =
-        "usage:$machineId:${preset.number}"
-
     private suspend fun removeUsageBlobs(machineId: String) {
         usageHydratedMachines.remove(machineId)
-        for (preset in USAGE_CACHE_PRESETS) {
-            cache?.removeBlob(usageBlobKey(machineId, preset))
+        for (key in CacheBlobKeys.usageKeys(machineId)) {
+            cache?.removeBlob(key)
         }
     }
 
@@ -461,7 +472,7 @@ class Remote(
         coreHost.onScheduleReadCache = { eff ->
             enqueueCacheOp {
                 try {
-                    val rawBlob = cache?.blob("schedule:${eff.machineId}") ?: ByteArray(0)
+                    val rawBlob = cache?.blob(CacheBlobKeys.schedule(eff.machineId)) ?: ByteArray(0)
                     coreHost.deliverScheduleCacheLoaded(eff.opId, eff.machineId, rawBlob = rawBlob)
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -477,7 +488,7 @@ class Remote(
             enqueueCacheOp {
                 try {
                     if (eff.machineId.isNotEmpty() && !eff.blob.isEmpty) {
-                        cache?.putBlob("schedule:${eff.machineId}", eff.blob.toByteArray())
+                        cache?.putBlob(CacheBlobKeys.schedule(eff.machineId), eff.blob.toByteArray())
                     }
                 } finally {
                     coreHost.deliverScheduleCacheWritten(eff.machineId)
@@ -486,7 +497,7 @@ class Remote(
         }
         coreHost.onScheduleDeleteCache = { eff ->
             enqueueCacheOp {
-                cache?.removeBlob("schedule:${eff.machineId}")
+                cache?.removeBlob(CacheBlobKeys.schedule(eff.machineId))
                 scheduleSeenStore?.delete(eff.machineId)
             }
         }
@@ -516,8 +527,8 @@ class Remote(
             val mid = eff.machineId
             enqueueCacheOp {
                 try {
-                    if (mid.isNotEmpty() && !eff.rawSnapshot.isEmpty && eff.preset in USAGE_CACHE_PRESETS) {
-                        cache?.putBlob(usageBlobKey(mid, eff.preset), eff.rawSnapshot.toByteArray())
+                    if (mid.isNotEmpty() && !eff.rawSnapshot.isEmpty && eff.preset in CacheBlobKeys.usagePresets) {
+                        cache?.putBlob(CacheBlobKeys.usage(mid, eff.preset), eff.rawSnapshot.toByteArray())
                     }
                 } finally {
                     if (mid.isNotEmpty()) coreHost.deliverUsageCacheWritten(mid)
@@ -538,8 +549,8 @@ class Remote(
         coreHost.onHydrateUsageCache = { mid ->
             if (mid.isNotEmpty() && cache != null && usageHydratedMachines.add(mid)) {
                 enqueueCacheOp {
-                    for (preset in USAGE_CACHE_PRESETS) {
-                        val bytes = runCatching { cache?.blob(usageBlobKey(mid, preset)) }.getOrNull() ?: continue
+                    for (preset in CacheBlobKeys.usagePresets) {
+                        val bytes = runCatching { cache?.blob(CacheBlobKeys.usage(mid, preset)) }.getOrNull() ?: continue
                         if (bytes.isNotEmpty()) {
                             coreHost.deliverUsageCacheLoadedRaw(mid, preset, bytes)
                         }
@@ -773,7 +784,7 @@ class Remote(
                     val limited = if (req.limit > 0 && raw.size > req.limit) raw.take(req.limit) else raw
                     b.addAllRawEvents(limited.map { it.toByteString() })
                     if (req.includeSnapshot) {
-                        cache?.blob("snapshot:$sid")?.takeIf { it.isNotEmpty() }?.let {
+                        cache?.blob(CacheBlobKeys.snapshot(sid))?.takeIf { it.isNotEmpty() }?.let {
                             b.setRawSnapshot(ByteString.copyFrom(it))
                         }
                     }
@@ -819,7 +830,7 @@ class Remote(
             is CacheWritePayload.KeepOwnerWrite -> cache?.keepOwner(payload.s)
             is CacheWritePayload.EventsWrite -> {
                 if (payload.events.isNotEmpty()) cache?.putEvents(payload.sessionId, payload.events)
-                if (payload.rawSnapshot != null) cache?.putBlob("snapshot:${payload.sessionId}", payload.rawSnapshot)
+                if (payload.rawSnapshot != null) cache?.putBlob(CacheBlobKeys.snapshot(payload.sessionId), payload.rawSnapshot)
             }
             is CacheWritePayload.PrefsWrite -> cache?.putBlob(PROJECT_PREFS, payload.raw)
             is CacheWritePayload.SessionOpenWrite -> cache?.setSessionOpen(payload.sessionId, payload.open)
@@ -831,12 +842,12 @@ class Remote(
             when (eff.kindCase) {
                 CacheDeleteEffect.KindCase.DROP_EVENTS_SESSION_ID -> {
                     val sid = eff.dropEventsSessionId
-                    cache?.removeBlob("snapshot:$sid")
+                    cache?.removeBlob(CacheBlobKeys.snapshot(sid))
                     cache?.dropEvents(sid)
                 }
                 CacheDeleteEffect.KindCase.REMOVE_SESSION_ID -> {
                     val sid = eff.removeSessionId
-                    cache?.removeBlob("snapshot:$sid")
+                    cache?.removeBlob(CacheBlobKeys.snapshot(sid))
                     cache?.removeSession(sid)
                     runCatching { onSessionRemoved(sid) }
                 }
@@ -845,7 +856,7 @@ class Remote(
                 CacheDeleteEffect.KindCase.REMOVE_MACHINE_ID -> {
                     val mid = eff.removeMachineId
                     cache?.dropMachineEventCaches(mid)
-                    cache?.removeBlob("schedule:$mid")
+                    cache?.removeBlob(CacheBlobKeys.schedule(mid))
                     removeUsageBlobs(mid)
                     cache?.removeMachine(mid)
                 }

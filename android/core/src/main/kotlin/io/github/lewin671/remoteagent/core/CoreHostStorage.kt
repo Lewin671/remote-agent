@@ -14,12 +14,6 @@ import kotlin.math.round
 internal const val CALENDAR_MONTH_HISTORY = 35
 const val USAGE_RETENTION_DAYS = 90
 
-internal val USAGE_CACHE_PRESETS = listOf(
-    UsageRangePreset.USAGE_RANGE_PRESET_TODAY,
-    UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS,
-    UsageRangePreset.USAGE_RANGE_PRESET_THIRTY_DAYS,
-)
-
 interface HomeScopeStore {
     fun readToken(): String?
     fun writeToken(token: String)

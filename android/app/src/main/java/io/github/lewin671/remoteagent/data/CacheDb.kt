@@ -16,6 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import io.github.lewin671.remoteagent.core.CACHE_EVENT_PAGE
+import io.github.lewin671.remoteagent.core.CacheBlobKeys
 import io.github.lewin671.remoteagent.core.CipherCache
 import io.github.lewin671.remoteagent.proto.Machine
 import io.github.lewin671.remoteagent.proto.RemoteSession
@@ -109,7 +110,7 @@ interface CacheDao {
             if (total <= budget) break
             if (session.sessionId in open) continue
             deleteEvents(session.sessionId)
-            deleteBlob("snapshot:${session.sessionId}")
+            deleteBlob(CacheBlobKeys.snapshot(session.sessionId))
             total -= session.bytes
             evicted = true
         }
@@ -122,20 +123,18 @@ interface CacheDao {
     suspend fun removeMachine(id: String) {
         for (sid in sessionsOf(id)) {
             deleteEvents(sid)
-            deleteBlob("snapshot:$sid")
+            deleteBlob(CacheBlobKeys.snapshot(sid))
             deleteSession(sid)
         }
         deleteMachine(id)
-        deleteBlob("schedule:$id")
-        deleteBlob("usage:$id:1")
-        deleteBlob("usage:$id:2")
-        deleteBlob("usage:$id:3")
+        deleteBlob(CacheBlobKeys.schedule(id))
+        for (key in CacheBlobKeys.usageKeys(id)) deleteBlob(key)
     }
 
     @Transaction
     suspend fun removeSession(id: String) {
         deleteEvents(id)
-        deleteBlob("snapshot:$id")
+        deleteBlob(CacheBlobKeys.snapshot(id))
         deleteSession(id)
     }
 }
@@ -309,12 +308,12 @@ class RoomCache(
     }
     override suspend fun dropEvents(sessionId: String) = lock.withLock {
         dao.deleteEvents(sessionId)
-        dao.deleteBlob("snapshot:$sessionId")
+        dao.deleteBlob(CacheBlobKeys.snapshot(sessionId))
     }
     override suspend fun dropMachineEventCaches(machineId: String) = lock.withLock {
         for (sid in dao.sessionsOf(machineId)) {
             dao.deleteEvents(sid)
-            dao.deleteBlob("snapshot:$sid")
+            dao.deleteBlob(CacheBlobKeys.snapshot(sid))
             access.remove(sid)
         }
     }
