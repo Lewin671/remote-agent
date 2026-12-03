@@ -28,11 +28,32 @@ final class CipherStore: CipherCache {
     /// Display copies of images are evicted, least recently shown first, once
     /// they take more than this (Android's ImageDiskPolicy.DEFAULT_LIMIT).
     static let defaultImageLimit = ImageDiskPolicy.defaultLimit
+    /// Event ciphertext budget (matches Android CacheDb and Web EventCache: 256 MiB).
+    /// Counts serialized StoredEvent bytes stored in `events.data`; SQLite page/index overhead is outside this budget.
+    static let defaultEventLimit: Int64 = 256 * 1024 * 1024
+    /// Coalesces rapid event appends and session closes before running LRU eviction.
+    static let defaultTrimDelayMs: Int64 = 1_000
+
+    private struct TrimState: @unchecked Sendable {
+        var closed = false
+        var openSessions: Set<String> = []
+        var trimTimer: DispatchSourceTimer?
+        #if DEBUG
+        var onTrimWriteForTesting: (@Sendable () -> Void)?
+        var onTrimCompleteForTesting: (@Sendable () -> Void)?
+        #endif
+    }
 
     /// This account's directory: the database and the image envelopes.
     let directory: URL
     private let pool: DatabasePool
     private let images: EnvelopeFiles
+    private let eventLimit: Int64
+    private let trimDelayMs: Int64
+    private let now: @Sendable () -> Date
+    private static let trimQueueName = "io.github.lewin671.remoteagent.cache.trim"
+    private let trimQueue = DispatchQueue(label: CipherStore.trimQueueName, qos: .utility)
+    private let trimState = OSAllocatedUnfairLock(initialState: TrimState())
     private static let log = Logger(subsystem: "io.github.lewin671.remoteagent", category: "cache")
 
     /// Where every account's cache is: Application Support, which the system does not purge on its own.
@@ -48,7 +69,11 @@ final class CipherStore: CipherCache {
     /// Opens the cache of `account` (an `accountKey`) under `root`, making it when it is not there.
     /// It touches the disk: call it off the main actor.
     static func open(
-        root: URL = CipherStore.defaultRoot, account: String, imageLimit: Int64 = CipherStore.defaultImageLimit,
+        root: URL = CipherStore.defaultRoot,
+        account: String,
+        imageLimit: Int64 = CipherStore.defaultImageLimit,
+        eventLimit: Int64 = CipherStore.defaultEventLimit,
+        trimDelayMs: Int64 = CipherStore.defaultTrimDelayMs,
         now: @escaping @Sendable () -> Date = { Date() }
     ) throws -> CipherStore {
         let dir = root.appending(path: account, directoryHint: .isDirectory)
@@ -57,23 +82,35 @@ final class CipherStore: CipherCache {
         var config = Configuration()
         config.label = "ra.cache"
         let pool = try DatabasePool(path: dir.appending(path: "cache.sqlite").path, configuration: config)
-        try pool.write { db in
+        try pool.writeWithoutTransaction { db in
             if try Int.fetchOne(db, sql: "PRAGMA user_version") != schemaVersion {
-                for table in ["machines", "sessions", "events", "cursors", "session_access", "blobs"] {
-                    try db.execute(sql: "DROP TABLE IF EXISTS \(table)")
+                try db.inTransaction {
+                    for table in ["machines", "sessions", "events", "cursors", "session_access", "blobs"] {
+                        try db.execute(sql: "DROP TABLE IF EXISTS \(table)")
+                    }
+                    return .commit
                 }
-                try db.execute(sql: """
-                    CREATE TABLE machines (id TEXT PRIMARY KEY NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
-                    CREATE TABLE sessions (
-                        id TEXT PRIMARY KEY NOT NULL, machineId TEXT NOT NULL, data BLOB NOT NULL,
-                        listed INTEGER NOT NULL DEFAULT 1) WITHOUT ROWID;
-                    CREATE INDEX sessions_machine ON sessions (machineId);
-                    CREATE TABLE events (
-                        sessionId TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL,
-                        PRIMARY KEY (sessionId, seq)) WITHOUT ROWID;
-                    CREATE TABLE blobs (name TEXT PRIMARY KEY NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
-                    PRAGMA user_version = \(schemaVersion);
-                    """)
+                if try Int.fetchOne(db, sql: "PRAGMA auto_vacuum") != 1 {
+                    try db.execute(sql: "PRAGMA auto_vacuum = FULL")
+                    try db.execute(sql: "VACUUM")
+                }
+                try db.inTransaction {
+                    try db.execute(sql: """
+                        CREATE TABLE machines (id TEXT PRIMARY KEY NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
+                        CREATE TABLE sessions (
+                            id TEXT PRIMARY KEY NOT NULL, machineId TEXT NOT NULL, data BLOB NOT NULL,
+                            listed INTEGER NOT NULL DEFAULT 1) WITHOUT ROWID;
+                        CREATE INDEX sessions_machine ON sessions (machineId);
+                        CREATE TABLE events (
+                            sessionId TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL,
+                            PRIMARY KEY (sessionId, seq)) WITHOUT ROWID;
+                        CREATE TABLE session_access (
+                            sessionId TEXT PRIMARY KEY NOT NULL, usedAt INTEGER NOT NULL) WITHOUT ROWID;
+                        CREATE TABLE blobs (name TEXT PRIMARY KEY NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
+                        PRAGMA user_version = \(schemaVersion);
+                        """)
+                    return .commit
+                }
             }
         }
         // SQLite makes the log and its index itself; they hold the same rows as the database.
@@ -84,21 +121,62 @@ final class CipherStore: CipherCache {
             }
         }
         let images = try EnvelopeFiles(directory: dir.appending(path: "images", directoryHint: .isDirectory), limit: imageLimit, now: now)
-        return CipherStore(directory: dir, pool: pool, images: images)
+        let store = CipherStore(
+            directory: dir,
+            pool: pool,
+            images: images,
+            eventLimit: max(0, eventLimit),
+            trimDelayMs: max(0, trimDelayMs),
+            now: now
+        )
+        store.scheduleTrim()
+        return store
     }
 
-    private init(directory: URL, pool: DatabasePool, images: EnvelopeFiles) {
+    private init(
+        directory: URL,
+        pool: DatabasePool,
+        images: EnvelopeFiles,
+        eventLimit: Int64,
+        trimDelayMs: Int64,
+        now: @escaping @Sendable () -> Date
+    ) {
         self.directory = directory
         self.pool = pool
         self.images = images
+        self.eventLimit = eventLimit
+        self.trimDelayMs = trimDelayMs
+        self.now = now
     }
 
-    /// Closes the database. The store is not used afterwards.
-    func close() throws { try pool.close() }
+    deinit {
+        trimState.withLock {
+            $0.closed = true
+            $0.trimTimer?.cancel()
+            $0.trimTimer = nil
+        }
+    }
+
+    /// Cancels any pending trim timer, waits for any in-flight trim to finish, and closes the database.
+    /// The store is not used afterwards.
+    func close() throws {
+        trimState.withLock {
+            $0.closed = true
+            $0.trimTimer?.cancel()
+            $0.trimTimer = nil
+            $0.openSessions.removeAll()
+        }
+        trimQueue.sync {}
+        try pool.close()
+    }
 
     /// Logging out: removes every account's cache under `root`. Stores opened from it must be closed first.
     static func eraseAll(root: URL = CipherStore.defaultRoot) throws {
         try removeItemIfPresent(at: root)
+    }
+
+    private func nowMs() -> Int64 {
+        Int64(now().timeIntervalSince1970 * 1000)
     }
 
     // MARK: CipherCache
@@ -135,17 +213,26 @@ final class CipherStore: CipherCache {
 
     func newestEvents(sessionId: String, limit: Int) async -> [Data] {
         guard limit > 0 else { return [] }
-        return await read([]) { db in
-            var data = try Data.fetchAll(db,
+        let data: [Data] = await read([]) { db in
+            var rows = try Data.fetchAll(db,
                 sql: "SELECT data FROM events WHERE sessionId = ? AND seq < 0 ORDER BY seq DESC LIMIT ?",
                 arguments: [sessionId, limit])
-            if data.count < limit {
-                data += try Data.fetchAll(db,
+            if rows.count < limit {
+                rows += try Data.fetchAll(db,
                     sql: "SELECT data FROM events WHERE sessionId = ? AND seq >= 0 ORDER BY seq DESC LIMIT ?",
-                    arguments: [sessionId, limit - data.count])
+                    arguments: [sessionId, limit - rows.count])
             }
-            return Array(data.reversed())
+            return Array(rows.reversed())
         }
+        if !data.isEmpty {
+            let ts = nowMs()
+            await write { db in
+                try db.execute(
+                    sql: "INSERT OR REPLACE INTO session_access (sessionId, usedAt) VALUES (?, ?)",
+                    arguments: [sessionId, ts])
+            }
+        }
+        return data
     }
 
     func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data] {
@@ -190,18 +277,22 @@ final class CipherStore: CipherCache {
     func putEvents(sessionId: String, rows: [CachedEventRow]) async {
         let valid = rows.filter { $0.seq > 0 && !$0.raw.isEmpty }
         guard !sessionId.isEmpty, !valid.isEmpty else { return }
-        await write { db in
+        let wrote = await writeResult { db in
             for row in valid {
                 try db.execute(
                     sql: "INSERT OR IGNORE INTO events (sessionId, seq, data) VALUES (?, ?, ?)",
                     arguments: [sessionId, Int64(bitPattern: row.seq), row.raw])
             }
         }
+        if wrote {
+            scheduleTrim()
+        }
     }
 
     func dropEvents(sessionId: String) async {
         await write { db in
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [sessionId])
+            try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [sessionId])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + sessionId])
         }
     }
@@ -211,26 +302,38 @@ final class CipherStore: CipherCache {
             try db.execute(
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
             try db.execute(
+                sql: "DELETE FROM session_access WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
+            try db.execute(
                 sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [machineId])
         }
     }
 
     func removeMachine(id: String) async {
         await write { db in
+            let sids = try String.fetchAll(db, sql: "SELECT id FROM sessions WHERE machineId = ?", arguments: [id])
             // Rows that are not listed stay to say which machine their events are of, so that they go here.
             try db.execute(
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
+            try db.execute(
+                sql: "DELETE FROM session_access WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
             try db.execute(
                 sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [id])
             try db.execute(sql: "DELETE FROM sessions WHERE machineId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM machines WHERE id = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["schedules/" + id])
+            if !sids.isEmpty {
+                self.trimState.withLock { state in
+                    for sid in sids { state.openSessions.remove(sid) }
+                }
+            }
         }
     }
 
     func removeSession(id: String) async {
+        trimState.withLock { _ = $0.openSessions.remove(id) }
         await write { db in
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [id])
+            try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + id])
             try db.execute(sql: "DELETE FROM sessions WHERE id = ?", arguments: [id])
         }
@@ -247,6 +350,32 @@ final class CipherStore: CipherCache {
             try db.execute(
                 sql: "INSERT OR IGNORE INTO sessions (id, machineId, data, listed) VALUES (?, ?, ?, 0)",
                 arguments: [sessionId, machineId, Data()])
+        }
+    }
+
+    func setSessionOpen(sessionId: String, open: Bool) async {
+        guard !sessionId.isEmpty else { return }
+        if open {
+            let isClosed = trimState.withLock { state -> Bool in
+                guard !state.closed else { return true }
+                state.openSessions.insert(sessionId)
+                return false
+            }
+            guard !isClosed else { return }
+            let ts = nowMs()
+            await write { db in
+                try db.execute(
+                    sql: "INSERT OR REPLACE INTO session_access (sessionId, usedAt) VALUES (?, ?)",
+                    arguments: [sessionId, ts])
+            }
+        } else {
+            let shouldSchedule = trimState.withLock { state -> Bool in
+                state.openSessions.remove(sessionId)
+                return !state.closed
+            }
+            if shouldSchedule {
+                scheduleTrim()
+            }
         }
     }
 
@@ -282,6 +411,108 @@ final class CipherStore: CipherCache {
     /// Removes the image envelopes (设置 › 清理查看缓存); sessions and events stay.
     func clearImages() { images.clear() }
 
+    /// Runs an immediate LRU eviction pass on `trimQueue` (primarily for deterministic testing).
+    func trimEventsNow() async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            trimQueue.async { [self] in
+                self.trimEventsSync()
+                cont.resume()
+            }
+        }
+    }
+
+    #if DEBUG
+    func setTrimHooksForTesting(
+        onWrite: (@Sendable () -> Void)? = nil,
+        onComplete: (@Sendable () -> Void)? = nil
+    ) {
+        trimState.withLock {
+            $0.onTrimWriteForTesting = onWrite
+            $0.onTrimCompleteForTesting = onComplete
+        }
+    }
+    #endif
+
+    private func scheduleTrim() {
+        trimState.withLock { state in
+            guard !state.closed, state.trimTimer == nil else { return }
+            let timer = DispatchSource.makeTimerSource(queue: trimQueue)
+            timer.schedule(deadline: .now() + .milliseconds(Int(trimDelayMs)))
+            timer.setEventHandler { [weak self] in
+                guard let self else { return }
+                let shouldRun = self.trimState.withLock { s -> Bool in
+                    s.trimTimer?.cancel()
+                    s.trimTimer = nil
+                    return !s.closed
+                }
+                if shouldRun {
+                    self.trimEventsSync()
+                }
+            }
+            state.trimTimer = timer
+            timer.resume()
+        }
+    }
+
+    private func trimEventsSync() {
+        guard !trimState.withLock({ $0.closed }) else { return }
+        do {
+            try pool.write { db in
+                #if DEBUG
+                if let hook = trimState.withLock({ $0.onTrimWriteForTesting }) {
+                    hook()
+                }
+                #endif
+                guard let open = trimState.withLock({ $0.closed ? nil : $0.openSessions }) else { return }
+                // SQLite measures BLOB lengths without loading ciphertext payloads into memory.
+                let rows = try Row.fetchAll(db, sql: """
+                    SELECT e.sessionId AS sessionId,
+                           COALESCE(SUM(LENGTH(e.data)), 0) AS bytes,
+                           MAX(a.usedAt) AS usedAt
+                    FROM events e
+                    LEFT JOIN session_access a ON a.sessionId = e.sessionId
+                    GROUP BY e.sessionId
+                    """)
+                var sessions: [(sessionId: String, bytes: Int64, usedAt: Int64)] = rows.map { row in
+                    let sid: String = row["sessionId"]
+                    let bytes: Int64 = row["bytes"]
+                    let usedAt: Int64 = row["usedAt"] ?? Int64.min
+                    return (sid, bytes, usedAt)
+                }
+                sessions.sort { lhs, rhs in
+                    if lhs.usedAt != rhs.usedAt { return lhs.usedAt < rhs.usedAt }
+                    return lhs.sessionId < rhs.sessionId
+                }
+                var total = sessions.reduce(Int64(0)) { $0 + $1.bytes }
+                for s in sessions {
+                    if total <= eventLimit { break }
+                    if open.contains(s.sessionId) { continue }
+                    if trimState.withLock({ $0.closed || $0.openSessions.contains(s.sessionId) }) { continue }
+                    try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [s.sessionId])
+                    try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [s.sessionId])
+                    try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + s.sessionId])
+                    total -= s.bytes
+                }
+                // Prune stale session_access entries for sessions with no events and not currently open.
+                let accessIds = try String.fetchAll(db, sql: "SELECT sessionId FROM session_access")
+                if !accessIds.isEmpty {
+                    let openNow = trimState.withLock { $0.openSessions }
+                    let remainingEventIds = Set(try String.fetchAll(db, sql: "SELECT DISTINCT sessionId FROM events"))
+                    for sid in accessIds where !remainingEventIds.contains(sid) && !openNow.contains(sid) {
+                        try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [sid])
+                    }
+                }
+            }
+        } catch {
+            Self.log.warning("cache trim failed: \(String(describing: error), privacy: .public)")
+        }
+        #if DEBUG
+        if let hook = trimState.withLock({ $0.onTrimCompleteForTesting }) {
+            hook()
+        }
+        #endif
+    }
+
     // The protocol's methods cannot fail: a cache that cannot be read is an
     // empty one, and one that cannot be written is fetched again next time.
     // Errors are logged without their arguments, which GRDB leaves out.
@@ -296,10 +527,16 @@ final class CipherStore: CipherCache {
     }
 
     private func write(_ body: @escaping @Sendable (Database) throws -> Void) async {
+        _ = await writeResult(body)
+    }
+
+    private func writeResult(_ body: @escaping @Sendable (Database) throws -> Void) async -> Bool {
         do {
             try await pool.write(body)
+            return true
         } catch {
             Self.log.error("cache write failed: \(String(describing: error), privacy: .public)")
+            return false
         }
     }
 }

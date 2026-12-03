@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import os
 import RACore
 import Testing
 
@@ -9,9 +10,22 @@ import Testing
     let root = FileManager.default.temporaryDirectory.appending(path: "ra-cache-\(UUID().uuidString)", directoryHint: .isDirectory)
     let account = CipherStore.accountKey(server: "https://ra.example.com", deviceId: "device-1")
 
-    private func open(account: String? = nil, imageLimit: Int64 = CipherStore.defaultImageLimit, clock: TestClock? = nil) throws -> CipherStore {
+    private func open(
+        account: String? = nil,
+        imageLimit: Int64 = CipherStore.defaultImageLimit,
+        eventLimit: Int64 = CipherStore.defaultEventLimit,
+        trimDelayMs: Int64 = 60_000,
+        clock: TestClock? = nil
+    ) throws -> CipherStore {
         let clock = clock ?? TestClock()
-        return try CipherStore.open(root: root, account: account ?? self.account, imageLimit: imageLimit, now: { clock.now })
+        return try CipherStore.open(
+            root: root,
+            account: account ?? self.account,
+            imageLimit: imageLimit,
+            eventLimit: eventLimit,
+            trimDelayMs: trimDelayMs,
+            now: { clock.now }
+        )
     }
 
     private func cleanUp() { try? FileManager.default.removeItem(at: root) }
@@ -339,5 +353,130 @@ import Testing
         let reopened = try open()
         #expect(await reopened.eventPage(sessionId: "session-id", afterSeq: 0) == [raw])
         try reopened.close()
+    }
+
+    @Test func eventCacheBudgetEvictsLeastRecentlyUsedClosedSessionsAndProtectsOpenSessions() async throws {
+        defer { cleanUp() }
+        #expect(CipherStore.defaultEventLimit == 256 * 1024 * 1024)
+
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let store = try open(eventLimit: 250, trimDelayMs: 60_000, clock: clock)
+        let payload100 = Data(repeating: 0xAB, count: 100)
+
+        for sid in ["s1", "s2", "s3"] {
+            await store.putSession(id: sid, machineId: "m1", raw: rawSession(sid, machine: "m1"))
+            await store.putEvents(sessionId: sid, rows: [CachedEventRow(seq: 1, raw: payload100)])
+            await store.putBlob(name: "snapshot/" + sid, data: Data("snap-\(sid)".utf8))
+        }
+
+        // Open s1 at t=0, touch s2 at t+10s, leave s3 unopened.
+        await store.setSessionOpen(sessionId: "s1", open: true)
+        clock.advance(10)
+        _ = await store.newestEvents(sessionId: "s2")
+        // Reading an empty session must not create a 0-byte session_access row.
+        #expect(await store.newestEvents(sessionId: "empty-session").isEmpty)
+
+        // Total is 300 > 250: unopened s3 is evicted first; session listing stays intact.
+        await store.trimEventsNow()
+        #expect(await store.eventPage(sessionId: "s3", afterSeq: 0).isEmpty)
+        #expect(await store.blob(name: "snapshot/s3") == nil)
+        #expect(await store.sessions().count == 3)
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
+        #expect(await store.eventPage(sessionId: "s2", afterSeq: 0) == [payload100])
+
+        // Add s4 (100 bytes) touched at t+20s. Now total is 300 > 250:
+        // s1 has oldest usedAt (t=0) but is pinned open, so closed s2 (t+10s) is evicted instead.
+        clock.advance(10)
+        await store.putEvents(sessionId: "s4", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        _ = await store.newestEvents(sessionId: "s4")
+        await store.trimEventsNow()
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
+        #expect(await store.eventPage(sessionId: "s2", afterSeq: 0).isEmpty)
+        #expect(await store.blob(name: "snapshot/s2") == nil)
+        #expect(await store.eventPage(sessionId: "s4", afterSeq: 0) == [payload100])
+
+        // Close s1 and add s5 (100 bytes) touched at t+30s: now closed s1 (oldest) is evicted.
+        await store.setSessionOpen(sessionId: "s1", open: false)
+        clock.advance(10)
+        await store.putEvents(sessionId: "s5", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        _ = await store.newestEvents(sessionId: "s5")
+        await store.trimEventsNow()
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
+        #expect(await store.blob(name: "snapshot/s1") == nil)
+        #expect(await store.eventPage(sessionId: "s4", afterSeq: 0) == [payload100])
+        #expect(await store.eventPage(sessionId: "s5", afterSeq: 0) == [payload100])
+
+        // Confirm empty-session never got a session_access row.
+        try store.close()
+        let checkQueue = try DatabaseQueue(path: store.directory.appending(path: "cache.sqlite").path)
+        let accessIds = try await checkQueue.read { db in
+            try String.fetchAll(db, sql: "SELECT sessionId FROM session_access")
+        }
+        try checkQueue.close()
+        #expect(!accessIds.contains("empty-session"))
+        #expect(Set(accessIds) == Set(["s4", "s5"]))
+    }
+
+    @Test func closingSessionTriggersDebouncedTrimAndCloseDrainsInFlightTrimBeforeErase() async throws {
+        defer { cleanUp() }
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let store = try open(eventLimit: 150, trimDelayMs: 0, clock: clock)
+        let payload100 = Data(repeating: 0xCD, count: 100)
+
+        // Drain the initial startup trim before installing hooks.
+        await store.trimEventsNow()
+
+        // Both s1 and s2 are open so neither is evicted even though 200 > 150.
+        await store.setSessionOpen(sessionId: "s1", open: true)
+        await store.setSessionOpen(sessionId: "s2", open: true)
+        await store.putEvents(sessionId: "s1", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.putEvents(sessionId: "s2", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.trimEventsNow()
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
+        #expect(await store.eventPage(sessionId: "s2", afterSeq: 0) == [payload100])
+
+        // Closing s1 schedules a debounced trim that evicts s1 while keeping s2.
+        let trimDone = SignalCounter()
+        store.setTrimHooksForTesting(onComplete: { trimDone.signal() })
+        await store.setSessionOpen(sessionId: "s1", open: false)
+        try await trimDone.wait(atLeast: 1)
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
+        #expect(await store.eventPage(sessionId: "s2", afterSeq: 0) == [payload100])
+
+        // Barrier check: close() waits for an active SQLite trim transaction before closing & erasing.
+        let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let trimEnteredWrite = SignalCounter()
+        let releaseTrim = DispatchSemaphore(value: 0)
+        let closeAboutToRun = SignalCounter()
+        let closeFinished = OSAllocatedUnfairLock<Bool>(initialState: false)
+
+        store.setTrimHooksForTesting(onWrite: {
+            trace.withLock { $0.append("trim:start") }
+            trimEnteredWrite.signal()
+            releaseTrim.wait()
+            trace.withLock { $0.append("trim:end") }
+        })
+
+        // Trigger a new debounced trim by writing events for closed session s3.
+        await store.putEvents(sessionId: "s3", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        try await trimEnteredWrite.wait(atLeast: 1)
+
+        let cacheRoot = self.root
+        let closeTask = Task.detached {
+            closeAboutToRun.signal()
+            try store.close()
+            trace.withLock { $0.append("close:done") }
+            try CipherStore.eraseAll(root: cacheRoot)
+            trace.withLock { $0.append("erase:done") }
+            closeFinished.withLock { $0 = true }
+        }
+
+        try await closeAboutToRun.wait(atLeast: 1)
+        #expect(!closeFinished.withLock { $0 })
+
+        releaseTrim.signal()
+        try await closeTask.value
+        #expect(trace.withLock { $0 } == ["trim:start", "trim:end", "close:done", "erase:done"])
+        #expect(!FileManager.default.fileExists(atPath: root.path))
     }
 }
