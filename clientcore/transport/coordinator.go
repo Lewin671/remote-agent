@@ -1406,18 +1406,6 @@ func (c *Coordinator) RecordDCRx(now int64, pcID uint64, frames, bytes int64) {
 	b.lastRxAt = now
 }
 
-// RecordDCRxByTicket records confirmed business frames received on dc0 via a tracked direct ticket.
-func (c *Coordinator) RecordDCRxByTicket(now int64, ticketID uint64, frames, bytes int64) {
-	if ticketID == 0 || frames <= 0 {
-		return
-	}
-	t, ok := c.tickets[ticketID]
-	if !ok || !t.useDirect || t.pcID == 0 {
-		return
-	}
-	c.RecordDCRx(now, t.pcID, frames, bytes)
-}
-
 // OnPcClosed reports that the native WebRTC PeerConnection closed.
 func (c *Coordinator) OnPcClosed(now int64, pcID uint64, reason string) []CoordEffect {
 	b, r := c.lookupPC(pcID)

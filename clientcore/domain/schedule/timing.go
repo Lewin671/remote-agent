@@ -349,7 +349,6 @@ func resolveLocalZoned(y int, m time.Month, d, hr, min, sec int, zone string) (u
 	}
 	// Scan a 36h window around UTC nominal date so we match the earliest occurrence on fall-back
 	// and detect nonexistent wall times on spring-forward (same rule as internal/schedule.CalendarOn).
-	targetWall := y*10000000000 + int(m)*100000000 + d*1000000 + hr*10000 + min*100 + sec
 	base := time.Date(y, m, d, hr, min, sec, 0, loc)
 	if base.Year() == y && base.Month() == m && base.Day() == d && base.Hour() == hr && base.Minute() == min && base.Second() == sec {
 		// Check 1 hour earlier for DST fall-back fold so we always pick the earlier occurrence.
@@ -359,7 +358,6 @@ func resolveLocalZoned(y int, m time.Month, d, hr, min, sec int, zone string) (u
 		}
 		return base.UnixMilli(), false, true, nil
 	}
-	_ = targetWall
 	return 0, true, true, nil
 }
 

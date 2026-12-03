@@ -99,7 +99,6 @@ class Remote(
     private val rtcFactory: RtcFactory? = null,
     internal val directPrefs: DirectPreferenceStore = InMemoryDirectPreferenceStore(),
     private val stunUrls: List<String>? = null,
-    private val directJitter: (() -> Double)? = null,
     private val devicePlatform: String = "",
     private val deviceDescription: String = "",
     sharedCoreHost: CoreHost? = null,
@@ -112,7 +111,10 @@ class Remote(
         if (dispatcher == null || dispatcher === Dispatchers.Unconfined) Dispatchers.IO.limitedParallelism(1)
         else this.dispatcher
 
-    private val relayServer = Secret.checkServer(account.server, allowPlainHttp = true)
+    init {
+        Secret.checkServer(account.server, allowPlainHttp = true)
+    }
+
     private val directServerHost: String =
         if (stunUrls != null) "" else runCatching { java.net.URI(account.server).host.orEmpty() }.getOrDefault("")
     private val directConfiguredStun: String = stunUrls?.joinToString(",") ?: ""
@@ -132,12 +134,9 @@ class Remote(
     @Volatile private var running = false
     @Volatile private var closed = false
 
-    private class ActiveStreamLeg(val legId: Long, val socket: FrameStream)
-
     private val streamMutex = Mutex()
     private var activeLegId = 0L
     @Volatile private var activeSocket: FrameStream? = null
-    @Volatile private var activeStreamLeg: ActiveStreamLeg? = null
     internal val activeStreamForTest: FrameStream? get() = activeSocket
     private var activeLegJob: Job? = null
 
@@ -634,7 +633,6 @@ class Remote(
                     val wasCurrent = streamMutex.withLock {
                         if (activeLegId == legId) {
                             activeSocket = null
-                            activeStreamLeg = null
                             activeLegJob = null
                             activeLegId = 0L
                             true
@@ -664,7 +662,6 @@ class Remote(
             val prevJob = activeLegJob
             activeLegId = legId
             activeSocket = socket
-            activeStreamLeg = ActiveStreamLeg(legId, socket)
             activeLegJob = legJob
             prevSocket to prevJob
         }
@@ -678,7 +675,6 @@ class Remote(
                 val s = activeSocket
                 val j = activeLegJob
                 activeSocket = null
-                activeStreamLeg = null
                 activeLegJob = null
                 if (activeLegId == legId) activeLegId = 0L
                 s to j

@@ -105,17 +105,12 @@ export function setPushPrefs(remote: Remote, prefs: PushPrefs): Promise<void> {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     const kinds = [...(prefs.attention ? [NotifyKind.ATTENTION] : []), ...(prefs.turns ? [NotifyKind.TURN_ENDED] : []), NotifyKind.SECURITY, ...(prefs.scheduled !== false ? [NotifyKind.SCHEDULED] : [])];
-    if (kinds.length === 0) {
-      await remote.setPushSubscription("", []);
-      await sub?.unsubscribe();
-    } else {
-      if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") throw new Error(l10n.t("notifications.the_browser_did_not_allow_notifications"));
-      if (!sub) {
-        const key = await remote.pushKey();
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-      }
-      await remote.setPushSubscription(JSON.stringify(sub), kinds);
+    if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") throw new Error(l10n.t("notifications.the_browser_did_not_allow_notifications"));
+    if (!sub) {
+      const key = await remote.pushKey();
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
     }
+    await remote.setPushSubscription(JSON.stringify(sub), kinds);
     localStorage.setItem(KEY, JSON.stringify(prefs));
   });
 }
