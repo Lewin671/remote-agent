@@ -45,7 +45,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 	// cmd/corewasm JS bridge) and shared/** packages.
 	directForbidden := map[string]bool{
 		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true,
-		"net": true, "regexp": true, "context": true,
+		"net": true, "regexp": true, "context": true, "reflect": true,
 		"sync": true, "sync/atomic": true, "unsafe": true,
 		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
 		"math/rand": true, "math/rand/v2": true, "math/big": true,
@@ -203,14 +203,13 @@ func TestCoreWasmDependencies(t *testing.T) {
 	}
 }
 
-// TestClientcoreNonTestImportsAndCalls enforces sans-IO import and ambient-RNG /
-// wall-clock call bans across all non-test production Go files in clientcore
-// (including gomobile-only files not compiled under GOOS=js).
-func TestClientcoreNonTestImportsAndCalls(t *testing.T) {
+// checkSansIOFile checks a single non-test Go AST from clientcore/ or shared/
+// against sans-IO import, call, and language-primitive bans.
+func checkSansIOFile(slash string, f *ast.File) []string {
 	const coreModule = "github.com/Lewin671/remote-agent/"
 	forbidden := map[string]bool{
 		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true,
-		"net": true, "regexp": true, "context": true,
+		"net": true, "regexp": true, "context": true, "reflect": true,
 		"sync": true, "sync/atomic": true, "unsafe": true,
 		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
 		"math/rand": true, "math/rand/v2": true, "math/big": true,
@@ -230,74 +229,208 @@ func TestClientcoreNonTestImportsAndCalls(t *testing.T) {
 		"crypto/cipher":  {"NewGCMWithRandomNonce"},
 		"compress/flate": {"NewWriter", "NewWriterDict"},
 		"fmt":            {"Print", "Printf", "Println", "Scan", "Scanf", "Scanln"},
-		"time":           {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker"},
+		"time":           {"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "Tick", "NewTimer", "NewTicker", "Local"},
 		"google.golang.org/protobuf/types/known/timestamppb": {"Now"},
 	}
+	disallowedReasons := map[string]string{
+		"crypto/ed25519": "reads the global random source",
+		"crypto/cipher":  "reads the global random source",
+		"compress/flate": "is forbidden in inflate-only sans-IO gateways",
+		"fmt":            "accesses process stdio",
+		"time":           "accesses wall-clock time, timers, or host local timezone",
+		"google.golang.org/protobuf/types/known/timestamppb": "reads wall-clock time",
+	}
 
-	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	var errs []string
+	names := map[string]string{}
+	for _, spec := range f.Imports {
+		imp, _ := strconv.Unquote(spec.Path.Value)
+		if spec.Name != nil && spec.Name.Name == "." {
+			errs = append(errs, slash+" uses forbidden dot-import for "+strconv.Quote(imp))
 		}
-		if d.IsDir() {
-			if d.Name() == "vendor" {
-				return filepath.SkipDir
+		allowedGateway := (imp == "time" || imp == "time/tzdata") && strings.HasPrefix(slash, "../domain/schedule/") ||
+			imp == "crypto/ecdh" && slash == "../corebind/crypto.go" ||
+			imp == "sync" && slash == "../corebind/core.go"
+		if !allowedGateway && (forbidden[imp] ||
+			strings.HasPrefix(imp, "os/") ||
+			strings.HasPrefix(imp, "net/") ||
+			strings.HasPrefix(imp, "syscall/") ||
+			strings.HasPrefix(imp, "golang.org/x/sync/") ||
+			(strings.HasPrefix(imp, "google.golang.org/protobuf/") && !allowedProtoImports[imp]) ||
+			strings.HasPrefix(imp, coreModule+"internal/") ||
+			strings.HasPrefix(imp, coreModule+"clientcore/internal/test")) {
+			errs = append(errs, slash+" imports forbidden package "+strconv.Quote(imp))
+		}
+		name := imp[strings.LastIndex(imp, "/")+1:]
+		if spec.Name != nil {
+			name = spec.Name.Name
+		}
+		names[name] = imp
+	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.GoStmt:
+			errs = append(errs, slash+" uses forbidden go statement (goroutines are forbidden in sans-IO core)")
+		case *ast.ChanType:
+			errs = append(errs, slash+" uses forbidden chan type (channels are forbidden in sans-IO core)")
+		case *ast.SendStmt:
+			errs = append(errs, slash+" uses forbidden channel send (channels are forbidden in sans-IO core)")
+		case *ast.SelectStmt:
+			errs = append(errs, slash+" uses forbidden select statement (channels/select are forbidden in sans-IO core)")
+		case *ast.CallExpr:
+			if id, ok := node.Fun.(*ast.Ident); ok && (id.Name == "print" || id.Name == "println") {
+				errs = append(errs, slash+" calls forbidden builtin "+id.Name+" (writes to process stderr)")
 			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		slash := filepath.ToSlash(path)
-		if strings.HasPrefix(slash, "../cmd/corewasm/") || strings.HasPrefix(slash, "../internal/test/") {
-			return nil
-		}
-		f, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			return err
-		}
-		names := map[string]string{}
-		for _, spec := range f.Imports {
-			imp, _ := strconv.Unquote(spec.Path.Value)
-			if spec.Name != nil && spec.Name.Name == "." {
-				t.Errorf("%s uses forbidden dot-import for %q", slash, imp)
-			}
-			allowedGateway := (imp == "time" || imp == "time/tzdata") && strings.HasPrefix(slash, "../domain/schedule/") ||
-				imp == "crypto/ecdh" && slash == "../corebind/crypto.go" ||
-				imp == "sync" && slash == "../corebind/core.go"
-			if !allowedGateway && (forbidden[imp] ||
-				strings.HasPrefix(imp, "os/") ||
-				strings.HasPrefix(imp, "net/") ||
-				strings.HasPrefix(imp, "syscall/") ||
-				strings.HasPrefix(imp, "golang.org/x/sync/") ||
-				(strings.HasPrefix(imp, "google.golang.org/protobuf/") && !allowedProtoImports[imp]) ||
-				strings.HasPrefix(imp, coreModule+"internal/") ||
-				strings.HasPrefix(imp, coreModule+"clientcore/internal/test")) {
-				t.Errorf("%s imports forbidden package %q", slash, imp)
-			}
-			name := imp[strings.LastIndex(imp, "/")+1:]
-			if spec.Name != nil {
-				name = spec.Name.Name
-			}
-			names[name] = imp
-		}
-		ast.Inspect(f, func(n ast.Node) bool {
-			sel, ok := n.(*ast.SelectorExpr)
-			if !ok {
-				return true
-			}
-			if x, ok := sel.X.(*ast.Ident); ok {
-				for _, bad := range disallowedCalls[names[x.Name]] {
-					if sel.Sel.Name == bad {
-						t.Errorf("%s uses %s.%s, which reads the global random source", slash, names[x.Name], bad)
+		case *ast.SelectorExpr:
+			if x, ok := node.X.(*ast.Ident); ok {
+				imp := names[x.Name]
+				for _, bad := range disallowedCalls[imp] {
+					if node.Sel.Name == bad {
+						reason := disallowedReasons[imp]
+						if reason == "" {
+							reason = "is forbidden in sans-IO core"
+						}
+						errs = append(errs, slash+" uses "+imp+"."+bad+", which "+reason)
 					}
 				}
 			}
-			return true
-		})
-		return nil
+		}
+		return true
 	})
-	if err != nil {
-		t.Fatal(err)
+	return errs
+}
+
+// TestClientcoreNonTestImportsAndCalls enforces sans-IO import, ambient-RNG,
+// wall-clock, and concurrency-primitive bans across all non-test production Go
+// files in clientcore/ (excluding cmd/corewasm and internal/test) and shared/.
+func TestClientcoreNonTestImportsAndCalls(t *testing.T) {
+	roots := []string{"..", "../../shared"}
+	var scannedShared int
+	for _, root := range roots {
+		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if d.IsDir() {
+				if d.Name() == "vendor" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			slash := filepath.ToSlash(path)
+			if strings.HasPrefix(slash, "../cmd/corewasm/") || strings.HasPrefix(slash, "../internal/test/") {
+				return nil
+			}
+			if strings.HasPrefix(slash, "../../shared/") {
+				scannedShared++
+			}
+			f, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+			if err != nil {
+				return err
+			}
+			for _, msg := range checkSansIOFile(slash, f) {
+				t.Error(msg)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if scannedShared == 0 {
+		t.Fatal("expected TestClientcoreNonTestImportsAndCalls to scan shared/ Go files")
+	}
+}
+
+func TestSansIOGuardrailRejectsViolations(t *testing.T) {
+	cases := []struct {
+		name      string
+		slash     string
+		src       string
+		wantSub   string
+		forbidSub string
+	}{
+		{
+			name:    "go_stmt",
+			slash:   "../sync/bad.go",
+			src:     "package p\nfunc f() { go func() {}() }\n",
+			wantSub: "forbidden go statement",
+		},
+		{
+			name:    "chan_type",
+			slash:   "../sync/bad.go",
+			src:     "package p\nfunc f() { _ = make(chan int) }\n",
+			wantSub: "forbidden chan type",
+		},
+		{
+			name:    "select_stmt",
+			slash:   "../sync/bad.go",
+			src:     "package p\nfunc f() { select {} }\n",
+			wantSub: "forbidden select statement",
+		},
+		{
+			name:    "builtin_print",
+			slash:   "../sync/bad.go",
+			src:     "package p\nfunc f() { print(1) }\n",
+			wantSub: "forbidden builtin print",
+		},
+		{
+			name:    "builtin_println",
+			slash:   "../../shared/linkcore/bad.go",
+			src:     "package p\nfunc f() { println(1) }\n",
+			wantSub: "forbidden builtin println",
+		},
+		{
+			name:    "reflect_import",
+			slash:   "../app/bad.go",
+			src:     "package p\nimport \"reflect\"\nvar _ = reflect.TypeOf\n",
+			wantSub: "forbidden package \"reflect\"",
+		},
+		{
+			name:      "time_local",
+			slash:     "../domain/schedule/bad.go",
+			src:       "package p\nimport \"time\"\nvar _ = time.Local\n",
+			wantSub:   "host local timezone",
+			forbidSub: "global random source",
+		},
+		{
+			name:      "fmt_println_accurate_message",
+			slash:     "../app/bad.go",
+			src:       "package p\nimport \"fmt\"\nfunc f() { fmt.Println(1) }\n",
+			wantSub:   "accesses process stdio",
+			forbidSub: "global random source",
+		},
+		{
+			name:    "shared_ed25519_generate_key",
+			slash:   "../../shared/devicesec/bad.go",
+			src:     "package p\nimport \"crypto/ed25519\"\nfunc f() { _, _, _ = ed25519.GenerateKey(nil) }\n",
+			wantSub: "reads the global random source",
+		},
+		{
+			name:    "shared_flate_new_writer",
+			slash:   "../../shared/devicesec/bad.go",
+			src:     "package p\nimport \"compress/flate\"\nfunc f() { _, _ = flate.NewWriter(nil, 1) }\n",
+			wantSub: "inflate-only",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f, err := parser.ParseFile(token.NewFileSet(), tc.slash, tc.src, 0)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			errs := checkSansIOFile(tc.slash, f)
+			joined := strings.Join(errs, "\n")
+			if !strings.Contains(joined, tc.wantSub) {
+				t.Fatalf("expected violation containing %q, got %q", tc.wantSub, joined)
+			}
+			if tc.forbidSub != "" && strings.Contains(joined, tc.forbidSub) {
+				t.Fatalf("unexpected misleading text %q in %q", tc.forbidSub, joined)
+			}
+		})
 	}
 }
 
