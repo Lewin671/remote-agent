@@ -730,4 +730,111 @@ class DirectExecutorTest {
             executor.close()
         }
     }
+
+    @Test
+    fun dcSendMessagePreservesInvocationOrderPerPc() = runBlocking {
+        val count = 40
+        val completed = CompletableDeferred<Unit>()
+        val settled = java.util.concurrent.atomic.AtomicInteger(0)
+        var pc: StubPeerConnection? = null
+        val executor = DirectExecutor(
+            emit = {
+                val tr = it.transport
+                if (tr.hasDirectDcSendResult() && tr.directDcSendResult.ok) {
+                    if (settled.incrementAndGet() == count) completed.complete(Unit)
+                }
+            },
+            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
+        )
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(51L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(51L).setMachineId("m-1").setUse(1).build())
+
+            // Hold the first write at backpressure so all subsequent dcSendMessage calls are enqueued concurrently.
+            val backpressureEntered = CompletableDeferred<Unit>()
+            dataCh.onBufferedAmountChecked = { backpressureEntered.complete(Unit) }
+            dataCh.buffered = (128 shl 10).toLong()
+
+            for (i in 1..count) {
+                executor.dcSendMessage(
+                    DirectDcSendMessageEffect.newBuilder()
+                        .setPcId(51L)
+                        .setSendId(i.toLong())
+                        .setPayload(ByteString.copyFrom(byteArrayOf(i.toByte())))
+                        .build(),
+                )
+            }
+            kotlinx.coroutines.withTimeout(2_000L) { backpressureEntered.await() }
+            dataCh.onBufferedAmountChecked = null
+            dataCh.buffered = 0L
+            dataCh.notifyBufferedAmountLow((128 shl 10).toLong())
+
+            kotlinx.coroutines.withTimeout(5_000L) {
+                dataCh.awaitSentCount(count)
+                completed.await()
+            }
+
+            val observed = dataCh.sent.map { raw ->
+                val frag = Fragment.parseFrom(raw)
+                frag.fragment.byteAt(0).toInt() and 0xff
+            }
+            assertEquals((1..count).toList(), observed)
+        } finally {
+            executor.close()
+        }
+    }
+
+    @Test
+    fun dcCancelAndSettleInvokeEmitOutsideSendLock(): Unit = runBlocking {
+        var pc: StubPeerConnection? = null
+        var executorRef: DirectExecutor? = null
+        val reenterFinished = CompletableDeferred<Unit>()
+        val reenterError = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+        val executor = DirectExecutor(
+            emit = {
+                val tr = it.transport
+                if (tr.hasDirectDcSendResult() && tr.directDcSendResult.sendId == 99L) {
+                    // Spawn another thread that acquires ActiveSend.lock via dcCancelSend;
+                    // if emit was invoked while holding ActiveSend.lock, joining it deadlocks.
+                    val t = Thread {
+                        try {
+                            executorRef!!.dcCancelSend(
+                                DirectDcCancelSendEffect.newBuilder().setPcId(52L).setSendId(99L).build(),
+                            )
+                        } catch (e: Throwable) {
+                            reenterError.set(e)
+                        }
+                    }
+                    t.start()
+                    t.join(1_000L)
+                    if (t.isAlive) {
+                        reenterError.set(AssertionError("deadlock: emit invoked while holding ActiveSend.lock"))
+                    }
+                    reenterFinished.complete(Unit)
+                }
+            },
+            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
+        )
+        executorRef = executor
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(52L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(52L).setMachineId("m-1").setUse(1).build())
+
+            executor.dcSendMessage(
+                DirectDcSendMessageEffect.newBuilder()
+                    .setPcId(52L)
+                    .setSendId(99L)
+                    .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
+                    .build(),
+            )
+            kotlinx.coroutines.withTimeout(3_000L) { reenterFinished.await() }
+            reenterError.get()?.let { throw it }
+        } finally {
+            executor.close()
+        }
+    }
 }

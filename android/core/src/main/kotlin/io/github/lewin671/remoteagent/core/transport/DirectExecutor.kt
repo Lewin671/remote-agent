@@ -37,6 +37,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -65,9 +66,16 @@ internal class DirectExecutor(
         @Volatile var closedByCore: Boolean = false,
     ) {
         lateinit var channel: DirectChannel
+        val sendQueue = Channel<QueuedSend>(Channel.UNLIMITED)
+        @Volatile var sendWorker: Job? = null
         private val jobsLock = Any()
         private val inFlightJobs = LinkedHashSet<Job>()
         private var jobsCancelled = false
+
+        fun closeSendQueue() {
+            sendQueue.close()
+            sendWorker?.cancel()
+        }
 
         fun attachJob(job: Job): Boolean = synchronized(jobsLock) {
             if (jobsCancelled) {
@@ -117,6 +125,11 @@ internal class DirectExecutor(
         var settled: Boolean = false
         var job: Job? = null
     }
+
+    private class QueuedSend(
+        val raw: ByteArray,
+        val send: ActiveSend?,
+    )
 
     private val sendScope = CoroutineScope(SupervisorJob() + dispatcher)
     val budget = DirectBudget()
@@ -186,6 +199,7 @@ internal class DirectExecutor(
         pcs.remove(eff.pcId)?.let { prev ->
             prev.closedByCore = true
             logEvent("pc=${eff.pcId} use=${useName(prev.use)} close=core reason=replaced at_ms=${elapsedMs(prev)}")
+            prev.closeSendQueue()
             prev.cancelInFlightJobs()
             failActiveSendsForPc(eff.pcId, "pc_replaced")
             runCatching { prev.channel.close("replaced") }
@@ -266,6 +280,7 @@ internal class DirectExecutor(
                     frame = { raw -> handleDcFrame(eff.pcId, entry, raw) },
                     closed = { reason ->
                         pcs.remove(eff.pcId, entry)
+                        entry.closeSendQueue()
                         entry.cancelInFlightJobs()
                         // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
                         failActiveSendsForPc(eff.pcId, reason.ifEmpty { "pc_closed" })
@@ -287,6 +302,7 @@ internal class DirectExecutor(
                 ),
             )
             entry.channel = ch
+            entry.sendWorker = sendScope.launch { processSendQueue(entry) }
             pcs[eff.pcId] = entry
             emitEvent {
                 setDirectPcCreated(DirectPcCreatedEvent.newBuilder().setPcId(eff.pcId).setOk(true))
@@ -404,6 +420,7 @@ internal class DirectExecutor(
         entry.closedByCore = true
         val reason = eff.reason.ifEmpty { "core_close" }
         logEvent("pc=${eff.pcId} use=${useName(entry.use)} close=core reason=$reason at_ms=${elapsedMs(entry)}")
+        entry.closeSendQueue()
         entry.cancelInFlightJobs()
         failActiveSendsForPc(eff.pcId, reason)
         entry.channel.close(reason)
@@ -449,6 +466,50 @@ internal class DirectExecutor(
         }
     }
 
+    private suspend fun processSendQueue(entry: PcEntry) {
+        for (item in entry.sendQueue) {
+            val send = item.send
+            if (send == null) {
+                try {
+                    entry.channel.write(item.raw) {}
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+                continue
+            }
+            val alreadyDone = synchronized(send.lock) { send.canceled || send.settled }
+            if (alreadyDone) continue
+            val job = sendScope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    entry.channel.write(item.raw) {
+                        synchronized(send.lock) {
+                            if (send.canceled || send.settled) throw CancellationException("canceled")
+                            send.handedOff = true
+                        }
+                    }
+                    settleSend(send, ok = true, error = "")
+                } catch (e: CancellationException) {
+                    settleSend(send, ok = false, error = "canceled")
+                    throw e
+                } catch (_: Exception) {
+                    val err = synchronized(send.lock) { if (send.canceled) "canceled" else "write_failed" }
+                    settleSend(send, ok = false, error = err)
+                }
+            }
+            val shouldStart = synchronized(send.lock) {
+                send.job = job
+                !send.canceled && !send.settled
+            }
+            if (shouldStart) {
+                job.start()
+                job.join()
+            } else {
+                job.cancel()
+            }
+        }
+    }
+
     fun dcSendMessage(eff: DirectDcSendMessageEffect) {
         val entry = pcs[eff.pcId]
         if (closed.get() || entry == null || !entry.confirmed || !entry.channel.ready) {
@@ -457,14 +518,7 @@ internal class DirectExecutor(
         }
         val raw = eff.payload.toByteArray()
         if (eff.sendId == 0L) {
-            sendScope.launch {
-                try {
-                    entry.channel.write(raw) {}
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-            }
+            entry.sendQueue.trySend(QueuedSend(raw, null))
             return
         }
         val send = ActiveSend(eff.pcId, eff.sendId)
@@ -473,28 +527,9 @@ internal class DirectExecutor(
             settleSend(send, ok = false, error = "not_ready")
             return
         }
-        val job = sendScope.launch(start = CoroutineStart.LAZY) {
-            try {
-                entry.channel.write(raw) {
-                    synchronized(send.lock) {
-                        if (send.canceled || send.settled) throw CancellationException("canceled")
-                        send.handedOff = true
-                    }
-                }
-                settleSend(send, ok = true, error = "")
-            } catch (e: CancellationException) {
-                settleSend(send, ok = false, error = "canceled")
-                throw e
-            } catch (_: Exception) {
-                val err = synchronized(send.lock) { if (send.canceled) "canceled" else "write_failed" }
-                settleSend(send, ok = false, error = err)
-            }
+        if (entry.sendQueue.trySend(QueuedSend(raw, send)).isFailure) {
+            settleSend(send, ok = false, error = "not_ready")
         }
-        val shouldStart = synchronized(send.lock) {
-            send.job = job
-            !send.canceled && !send.settled
-        }
-        if (shouldStart) job.start() else job.cancel()
     }
 
     fun dcCancelSend(eff: DirectDcCancelSendEffect) {
@@ -504,21 +539,26 @@ internal class DirectExecutor(
 
     private fun cancelSend(send: ActiveSend, error: String, onlyBeforeHandoff: Boolean) {
         val jobToCancel: Job?
-        val removeAfter: Boolean
+        val shouldEmit: Boolean
+        val handedOff: Boolean
         synchronized(send.lock) {
             send.canceled = true
-            jobToCancel = send.job
             val canSettle = !send.settled && (!onlyBeforeHandoff || !send.handedOff)
+            jobToCancel = if (!onlyBeforeHandoff || !send.handedOff) send.job else null
             if (canSettle) {
                 send.settled = true
-                removeAfter = true
-                emitSendResult(send.pcId, send.sendId, ok = false, handedOff = send.handedOff, error = error)
+                shouldEmit = true
+                handedOff = send.handedOff
             } else {
-                removeAfter = false
+                shouldEmit = false
+                handedOff = false
             }
         }
         jobToCancel?.cancel()
-        if (removeAfter) activeSends.remove(send.sendId, send)
+        if (shouldEmit) {
+            activeSends.remove(send.sendId, send)
+            emitSendResult(send.pcId, send.sendId, ok = false, handedOff = handedOff, error = error)
+        }
     }
 
     private fun emitSendResult(pcId: Long, sendId: Long, ok: Boolean, handedOff: Boolean, error: String) {
@@ -537,12 +577,20 @@ internal class DirectExecutor(
     }
 
     private fun settleSend(send: ActiveSend, ok: Boolean, error: String) {
-        synchronized(send.lock) {
-            if (send.settled) return
-            send.settled = true
-            emitSendResult(send.pcId, send.sendId, ok = ok, handedOff = send.handedOff, error = error)
+        var handedOff = false
+        val shouldEmit = synchronized(send.lock) {
+            if (send.settled) {
+                false
+            } else {
+                send.settled = true
+                handedOff = send.handedOff
+                true
+            }
         }
-        activeSends.remove(send.sendId, send)
+        if (shouldEmit) {
+            activeSends.remove(send.sendId, send)
+            emitSendResult(send.pcId, send.sendId, ok = ok, handedOff = handedOff, error = error)
+        }
     }
 
     private fun failActiveSendsForPc(pcId: Long, error: String) {
@@ -583,6 +631,7 @@ internal class DirectExecutor(
             pcsIter.remove()
             entry.closedByCore = true
             logEvent("pc=$pcId use=${useName(entry.use)} close=core reason=executor_close at_ms=${elapsedMs(entry)}")
+            entry.closeSendQueue()
             entry.cancelInFlightJobs()
             runCatching { entry.channel.close("executor_close") }
         }
