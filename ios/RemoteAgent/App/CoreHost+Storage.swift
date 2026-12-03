@@ -15,7 +15,7 @@ struct ScopeDefaults: @unchecked Sendable {
     private func scheduleSeenKey(_ machineID: String) -> String {
         let arr = scope + [machineID]
         let encoded = (try? JSONEncoder().encode(arr)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        return "ra-schedule-seen:" + encoded
+        return AccountDefaults.key("scheduleSeen:" + encoded)
     }
 
     func loadScheduleSeen(machineID: String) -> [PBScheduleSeenToken]? {

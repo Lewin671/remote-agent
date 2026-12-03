@@ -193,8 +193,9 @@ final class AppModel {
                 _ securityStore: any SecurityStoreV4,
                 _ securityExecutor: SecurityExecutor,
                 _ securityClient: SecurityClient,
+                _ defaults: UserDefaults,
                 _ allowPlainHttp: Bool
-            ) throws -> Remote = { account, cache, securityStore, securityExecutor, securityClient, allowPlainHttp in
+            ) throws -> Remote = { account, cache, securityStore, securityExecutor, securityClient, defaults, allowPlainHttp in
                 let log = Logger(subsystem: "io.github.lewin671.remoteagent", category: "sync")
                 // The engine hands over error texts only, never content or keys.
                 return try Remote(
@@ -206,7 +207,8 @@ final class AppModel {
                     securityExecutor: securityExecutor,
                     securityClient: securityClient,
                     allowPlainHttp: allowPlainHttp,
-                    rtc: WebRtcFactory()
+                    rtc: WebRtcFactory(),
+                    directPreferences: UserDefaultsDirectPreferences(defaults)
                 )
             }
         /// Optional test-only hook replacing the default `Remote` executor attached to `CoreHost`.
@@ -601,7 +603,7 @@ final class AppModel {
                     try? store?.close()
                     return
                 }
-                let built = try parts.makeRemote(acct, store, parts.storage.vault, secExec, secClient, parts.allowPlainHttp)
+                let built = try parts.makeRemote(acct, store, parts.storage.vault, secExec, secClient, parts.defaults, parts.allowPlainHttp)
                 executor = built
                 remote = built
             }

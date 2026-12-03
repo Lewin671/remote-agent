@@ -23,7 +23,9 @@ public struct UserDefaultsDirectPreferences: DirectPreferenceStore, @unchecked S
         self.defaults = defaults
     }
 
-    private func prefix(_ s: String, _ d: String) -> String { "remote-agent-direct:\(s):\(d):" }
+    public static let keyPrefix = "account.direct:"
+
+    private func prefix(_ s: String, _ d: String) -> String { "\(Self.keyPrefix)\(s):\(d):" }
     private func key(_ s: String, _ d: String, _ m: String) -> String { prefix(s, d) + m }
 
     public func setEnabled(server: String, deviceId: String, machineId: String, enabled: Bool) throws {

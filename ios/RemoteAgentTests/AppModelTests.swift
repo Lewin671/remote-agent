@@ -1012,6 +1012,68 @@ final class Harness {
         try await erasedSignal.wait(atLeast: 1)
         #expect(trace.withLock { $0 } == ["w2:start", "w2:end", "exec:close", "erase"])
     }
+
+    /// G10-2: logout (both `ClearAccountCachesEffect` and `resetLocalAccountAndLogout`) must clear
+    /// all account-scoped UserDefaults keys (`homeScopeToken`, `usageCache`, `scheduleSeen`,
+    /// `directPreferences`, and `SettingsStore`) while preserving device-only UI preferences.
+    @Test func logoutClearsAllAccountScopedUserDefaultsKeysIncludingScheduleSeenAndDirectPrefs() async throws {
+        for useResetPath in [false, true] {
+            let h = Harness(); defer { h.cleanUp() }
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+
+            let acct = h.account
+            let scope = ScopeDefaults(h.defaults, scope: [acct.server, acct.deviceId])
+            let directPrefs = UserDefaultsDirectPreferences(h.defaults)
+
+            scope.setHomeScopeToken("scope-tok-1")
+            scope.saveScheduleSeen(machineID: "m1", tokens: [.with { $0.taskID = "t1"; $0.runID = "r1" }])
+            scope.saveUsageCache(machineID: "m1", preset: .sevenDays, raw: Data("usage-snap".utf8))
+            try directPrefs.setEnabled(server: acct.server, deviceId: acct.deviceId, machineId: "m1", enabled: false)
+            h.settings.update {
+                $0.theme = .dark
+                $0.webOrigin = "https://web.example.com"
+            }
+            h.defaults.set(16, forKey: TerminalFont.key)
+
+            #expect(!scope.homeScopeToken().isEmpty)
+            #expect(scope.loadScheduleSeen(machineID: "m1")?.count == 1)
+            #expect(scope.loadUsageCache(machineID: "m1").count == 1)
+            #expect(directPrefs.allEnabled(server: acct.server, deviceId: acct.deviceId)["m1"] == false)
+
+            if useResetPath {
+                await h.model.resetLocalAccountAndLogout()
+            } else {
+                let clearedDone = SignalCounter()
+                await host.setDebugEventObserver { ev in
+                    if case .accountCachesCleared(let c)? = ev.security.event, c.opID == 901 {
+                        clearedDone.signal()
+                    }
+                }
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with {
+                        $0.security.clearAccountCaches_p = .with { $0.opID = 901 }
+                    },
+                ])
+                try await clearedDone.wait(atLeast: 1)
+                await host.setDebugEventObserver(nil)
+            }
+
+            #expect(scope.homeScopeToken().isEmpty)
+            #expect(scope.loadScheduleSeen(machineID: "m1") == nil)
+            #expect(scope.loadUsageCache(machineID: "m1").isEmpty)
+            #expect(directPrefs.allEnabled(server: acct.server, deviceId: acct.deviceId).isEmpty)
+            #expect(h.settings.settings == LocalSettings())
+
+            let remainingKeys = Array(h.defaults.dictionaryRepresentation().keys)
+            #expect(!remainingKeys.contains { $0.hasPrefix(AccountDefaults.prefix) })
+            #expect(!remainingKeys.contains { $0.hasPrefix("ra-schedule-seen:") })
+            #expect(!remainingKeys.contains { $0.hasPrefix("remote-agent-direct:") })
+            #expect(!remainingKeys.contains { $0.contains(acct.deviceId) })
+            #expect(h.defaults.integer(forKey: TerminalFont.key) == 16)
+        }
+    }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct StorageQueuePriorityTests {
