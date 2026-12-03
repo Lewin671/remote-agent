@@ -67,7 +67,16 @@ class BlobRow(val name: String, val data: ByteArray)
 @Dao
 interface CacheDao {
     @Query("SELECT * FROM blobs WHERE name = :name") suspend fun blob(name: String): BlobRow?
+    @Query("SELECT * FROM blobs WHERE name = :name") fun blobSync(name: String): BlobRow?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(b: BlobRow)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) fun putSync(b: BlobRow)
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM machines) " +
+            "OR EXISTS(SELECT 1 FROM sessions) " +
+            "OR EXISTS(SELECT 1 FROM events) " +
+            "OR EXISTS(SELECT 1 FROM blobs)"
+    )
+    fun hasAnyCachedDataSync(): Boolean
     @Query("DELETE FROM blobs WHERE name = :name") suspend fun deleteBlob(name: String)
     @Query("SELECT * FROM machines") suspend fun machines(): List<MachineRow>
     @Query("SELECT * FROM sessions WHERE listed = 1") suspend fun sessions(): List<SessionRow>
@@ -157,8 +166,27 @@ abstract class CacheDb : RoomDatabase() {
         }
     }
 
+    suspend fun ensureAccountOwner(accountOwner: String): Boolean = withContext(Dispatchers.IO) {
+        val expected = accountOwner.toByteArray(Charsets.UTF_8)
+        maintenanceLock.withLock {
+            runInTransaction<Boolean> {
+                val current = dao().blobSync(ACCOUNT_OWNER_BLOB_KEY)?.data
+                if (current != null && current.contentEquals(expected)) {
+                    return@runInTransaction false
+                }
+                val cleared = current != null || dao().hasAnyCachedDataSync()
+                if (cleared) {
+                    clearAllTables()
+                }
+                dao().putSync(BlobRow(ACCOUNT_OWNER_BLOB_KEY, expected))
+                cleared
+            }
+        }
+    }
+
     companion object {
         const val NAME = "cache.db"
+        private const val ACCOUNT_OWNER_BLOB_KEY = "__account_owner__"
 
         fun open(context: Context): CacheDb {
             var disk: CacheDb? = null

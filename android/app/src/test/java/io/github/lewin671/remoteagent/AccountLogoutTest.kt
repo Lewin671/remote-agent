@@ -7,19 +7,25 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.protobuf.ByteString
 import com.google.firebase.messaging.RemoteMessage
+import io.github.lewin671.remoteagent.core.CacheBlobKeys
 import io.github.lewin671.remoteagent.core.MemorySecurityStoreV4
 import io.github.lewin671.remoteagent.core.SecurityFailure
 import io.github.lewin671.remoteagent.core.SecurityStoreV4
+import io.github.lewin671.remoteagent.core.proto.AccountRuntimeChangedEffect
 import io.github.lewin671.remoteagent.core.proto.AppRootStage
 import io.github.lewin671.remoteagent.core.proto.CacheWriteEffect
 import io.github.lewin671.remoteagent.core.proto.CacheWriteMachine
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmStep
 import io.github.lewin671.remoteagent.core.proto.ExitIntentKind
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageEffect
+import io.github.lewin671.remoteagent.core.proto.SecurityStorageOp
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageResultEvent
 import io.github.lewin671.remoteagent.corebind.Corebind
+import io.github.lewin671.remoteagent.data.BlobRow
 import io.github.lewin671.remoteagent.data.CacheDao
+import io.github.lewin671.remoteagent.data.EventRow
 import io.github.lewin671.remoteagent.data.MachineRow
+import io.github.lewin671.remoteagent.data.SessionRow
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.push.Push
 import io.github.lewin671.remoteagent.push.RaMessagingService
@@ -348,5 +354,120 @@ class AccountLogoutTest {
             app.testCacheDaoDecorator = null
             app.testDeviceLocked = null
         }
+    }
+
+    @Test
+    fun directAccountSwitchClearsOldAccountCiphertextAndPlaintextUsageBlobs() {
+        val app = appFixture.app
+        app.testSecurityStore = seedValidReadyAccountStore()
+        app.testDeviceLocked = { false }
+        try {
+            val host = app.ensureForegroundCoreHost()
+            awaitFlow(host.appRootView) { it.stage == AppRootStage.APP_ROOT_STAGE_READY }
+            awaitFlow(app.remote) { it != null }
+
+            val usageKey = CacheBlobKeys.usage("m-old", CacheBlobKeys.usagePresets.first())
+            val scheduleSeen = app.getSharedPreferences("schedule-seen", android.content.Context.MODE_PRIVATE)
+            runAwaitingMainLooper {
+                app.db.dao().put(MachineRow("m-old", byteArrayOf(1, 2, 3)))
+                app.db.dao().put(SessionRow("s-old", "m-old", byteArrayOf(4, 5, 6), listed = true))
+                app.db.dao().put(listOf(EventRow("s-old", 1L, byteArrayOf(7, 8, 9))))
+                app.db.dao().put(BlobRow(usageKey, "plaintext-usage-old".toByteArray()))
+                app.eventAccess.opened("s-old", 1234L)
+                app.imageEnvelopes.put("img-old", byteArrayOf(10, 11))
+                assertTrue(scheduleSeen.edit().putString("ra-schedule-seen:old", "[\"t1\"]").commit())
+            }
+
+            // Switch directly to a different account without ClearAccountCachesEffect (or after a crash window).
+            host.onAccountRuntimeChanged(
+                AccountRuntimeChangedEffect.newBuilder()
+                    .setActive(true)
+                    .setServer("https://other.example.com")
+                    .setDeviceId("dev-account-b")
+                    .setAccountId("acct-b")
+                    .build(),
+            )
+            awaitFlow(app.remote) { it?.account?.deviceId == "dev-account-b" }
+
+            // New account must NEVER read old account's ciphertext or plaintext usage:* blob or aux caches.
+            val newRemote = app.remote.value!!
+            assertEquals("dev-account-b", newRemote.account.deviceId)
+            val (machines, sessions, events, usageBlob) = runAwaitingMainLooper {
+                val dao = app.db.dao()
+                listOf(dao.machines(), dao.sessions(), dao.events("s-old"), dao.blob(usageKey))
+            }
+            assertTrue("Old account machines leaked to new account", (machines as List<*>).isEmpty())
+            assertTrue("Old account sessions leaked to new account", (sessions as List<*>).isEmpty())
+            assertTrue("Old account events leaked to new account", (events as List<*>).isEmpty())
+            assertEquals("Old account plaintext usage:* blob leaked to new account", null, usageBlob)
+            assertTrue("Old account EventAccess leaked to new account", app.eventAccess.times().isEmpty())
+            assertEquals("Old account image envelope leaked to new account", null, app.imageEnvelopes.get("img-old"))
+            assertTrue("Old account schedule-seen leaked to new account", scheduleSeen.all.isEmpty())
+
+            // Writing Account B data and re-attaching Account B (same account) preserves it.
+            val usageKeyB = CacheBlobKeys.usage("m-b", CacheBlobKeys.usagePresets.first())
+            runAwaitingMainLooper {
+                app.db.dao().put(MachineRow("m-b", byteArrayOf(9, 9)))
+                app.db.dao().put(BlobRow(usageKeyB, "usage-b".toByteArray()))
+            }
+            host.onAccountRuntimeChanged(
+                AccountRuntimeChangedEffect.newBuilder().setActive(false).setRemoved(false).build(),
+            )
+            awaitFlow(app.remote) { it == null }
+            host.onAccountRuntimeChanged(
+                AccountRuntimeChangedEffect.newBuilder()
+                    .setActive(true)
+                    .setServer("https://other.example.com")
+                    .setDeviceId("dev-account-b")
+                    .setAccountId("acct-b")
+                    .build(),
+            )
+            awaitFlow(app.remote) { it?.account?.deviceId == "dev-account-b" }
+            val machinesB = runAwaitingMainLooper { app.db.dao().machines() }
+            val usageB = runAwaitingMainLooper { app.db.dao().blob(usageKeyB) }
+            assertEquals("Same-account restart must preserve machines", 1, machinesB.size)
+            assertNotNull("Same-account restart must preserve usage blob", usageB)
+        } finally {
+            app.testDeviceLocked = null
+        }
+    }
+
+    @Test
+    fun vaultClearAllWipesCacheDbAndUsageBlobsEvenBeforeClearAccountCaches() {
+        val app = appFixture.app
+        val usageKey = CacheBlobKeys.usage("m-crash", CacheBlobKeys.usagePresets.first())
+        val scheduleSeen = app.getSharedPreferences("schedule-seen", android.content.Context.MODE_PRIVATE)
+        runAwaitingMainLooper {
+            app.db.ensureAccountOwner("https://example.com\ndev-a\nacct-a")
+            app.db.dao().put(MachineRow("m-crash", byteArrayOf(1, 2, 3)))
+            app.db.dao().put(SessionRow("s-crash", "m-crash", byteArrayOf(4, 5, 6), listed = true))
+            app.db.dao().put(listOf(EventRow("s-crash", 1L, byteArrayOf(7, 8, 9))))
+            app.db.dao().put(BlobRow(usageKey, "plaintext-usage-crash".toByteArray()))
+            app.eventAccess.opened("s-crash", 5678L)
+            app.imageEnvelopes.put("img-crash", byteArrayOf(12, 13))
+            assertTrue(scheduleSeen.edit().putString("ra-schedule-seen:crash", "[\"t2\"]").commit())
+        }
+
+        // Simulate crash immediately after Vault CLEAR_ALL (before ClearAccountCachesEffect runs).
+        val testVault = app.createVault(deleteSecretKeysOverride = {}, syncDirectoryOverride = {})
+        val res = testVault.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(1L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_CLEAR_ALL)
+                .build(),
+        )
+        assertEquals("", res.error)
+
+        val (machines, sessions, events, usageBlob) = runAwaitingMainLooper {
+            val dao = app.db.dao()
+            listOf(dao.machines(), dao.sessions(), dao.events("s-crash"), dao.blob(usageKey))
+        }
+        assertTrue("Vault CLEAR_ALL must wipe machines immediately", (machines as List<*>).isEmpty())
+        assertTrue("Vault CLEAR_ALL must wipe sessions immediately", (sessions as List<*>).isEmpty())
+        assertTrue("Vault CLEAR_ALL must wipe events immediately", (events as List<*>).isEmpty())
+        assertEquals("Vault CLEAR_ALL must wipe plaintext usage:* blob immediately", null, usageBlob)
+        assertTrue("Vault CLEAR_ALL must wipe EventAccess immediately", app.eventAccess.times().isEmpty())
+        assertEquals("Vault CLEAR_ALL must wipe image envelopes immediately", null, app.imageEnvelopes.get("img-crash"))
+        assertTrue("Vault CLEAR_ALL must wipe schedule-seen immediately", scheduleSeen.all.isEmpty())
     }
 }

@@ -65,7 +65,19 @@ class RaApp : Application() {
     val debuggable: Boolean
         get() = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 
-    val vault: Vault by lazy { Vault(this, onLegacyWipe = { clearNonSettingsCaches() }) }
+    internal fun createVault(
+        deleteSecretKeysOverride: (() -> Unit)? = null,
+        syncDirectoryOverride: ((java.io.File) -> Unit)? = null,
+    ): Vault =
+        Vault(
+            context = this,
+            onLegacyWipe = { clearNonSettingsCaches() },
+            onClearAll = { clearNonSettingsCaches() },
+            deleteSecretKeysOverride = deleteSecretKeysOverride,
+            syncDirectoryOverride = syncDirectoryOverride,
+        )
+
+    val vault: Vault by lazy { createVault() }
     @Volatile internal var testSecurityStore: SecurityStoreV4? = null
     @Volatile internal var testDeviceLocked: (() -> Boolean)? = null
     private fun isDeviceLocked(): Boolean = testDeviceLocked?.invoke()
@@ -375,8 +387,7 @@ class RaApp : Application() {
             _remote.value?.let { Push.register(this, it, token, autoRetry = foreground) }
     }
 
-    private fun clearNonSettingsCaches() {
-        runCatching { db.clearAllTables() }
+    private fun clearAuxiliaryAccountCaches() {
         runCatching { eventAccess.clear() }
         runCatching { imageEnvelopes.clear() }
         runCatching { attachments.clearAllOnDiskAsync() }
@@ -384,6 +395,17 @@ class RaApp : Application() {
         runCatching { directPrefs.clear() }
         runCatching { io.github.lewin671.remoteagent.ui.HomeScopes.clear(this@RaApp) }
         runCatching { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() }
+    }
+
+    private fun clearNonSettingsCaches() {
+        runCatching {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                kotlinx.coroutines.runBlocking(Dispatchers.IO) { db.clearAllTables() }
+            } else {
+                db.clearAllTables()
+            }
+        }
+        clearAuxiliaryAccountCaches()
     }
 
     /**
@@ -494,6 +516,10 @@ class RaApp : Application() {
 
     private suspend fun use(acct: Account, sharedHost: CoreHost) {
         val cacheDb = withContext(Dispatchers.IO) { db }
+        val ownerKey = "${acct.server}\n${acct.deviceId}\n${acct.accountId}"
+        if (cacheDb.ensureAccountOwner(ownerKey)) {
+            withContext(Dispatchers.IO) { clearAuxiliaryAccountCaches() }
+        }
         val cacheDao = testCacheDaoDecorator?.invoke(cacheDb.dao()) ?: cacheDb.dao()
         // Local drafts and pending sends belong to this account.
         AccountMemory.use("${acct.server} ${acct.deviceId}")
