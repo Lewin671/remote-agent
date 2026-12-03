@@ -317,3 +317,24 @@ it("clears snapshot:* and schedules:* in values store on account mismatch while 
   expect(boot.sessions).toEqual([]);
   expect(boot.scopeHmacKey).toEqual(scopeKey);
 });
+
+it("readNewest does not create a 0-byte usage row for sessions without cached events", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+
+  expect(await cache.readNewest("empty-session")).toEqual([]);
+
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open("remote-agent-events", CACHE_DB_VERSION);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const usageRow = await new Promise<unknown>((resolve, reject) => {
+    const req = db.transaction("usage", "readonly").objectStore("usage").get("empty-session");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  db.close();
+  expect(usageRow).toBeUndefined();
+});

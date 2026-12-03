@@ -222,8 +222,10 @@ const idbCache: EventCache = {
     const finished = done(tx);
     const range = IDBKeyRange.bound([sid, MIN_SEQ_KEY], [sid, MAX_SEQ_KEY]);
     const rows = readPrevBytes(tx.objectStore(EVENTS), range, cap);
-    const usage = (await result(tx.objectStore(USAGE).get(sid) as IDBRequest<Usage | undefined>)) ?? { bytes: 0, usedAt: 0 };
-    tx.objectStore(USAGE).put({ ...usage, usedAt: Date.now() }, sid);
+    const usage = await result(tx.objectStore(USAGE).get(sid) as IDBRequest<Usage | undefined>);
+    if (usage) {
+      tx.objectStore(USAGE).put({ ...usage, usedAt: Date.now() }, sid);
+    }
     const [values] = await Promise.all([rows, finished]);
     return values;
   },
