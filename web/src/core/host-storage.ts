@@ -731,7 +731,6 @@ export class HostStorageBridge {
     switch (val.case) {
       case "cacheRead": {
         const kind = val.value.kind;
-        const epoch = this.cacheEpoch;
         if (kind.case === "bootstrap") {
           const opId = kind.value.opId;
           const boot = this.preloadedBootstrap;
@@ -739,19 +738,26 @@ export class HostStorageBridge {
           const read = boot
             ? Promise.resolve(create(CacheBootstrapLoadedEventSchema, { ...boot, opId }))
             : this.ensureSecurityBootstrapped().then(() =>
-                this.enqueueCache(async () => this.ctx.getExecutor()?.readBootstrapCache(opId), epoch),
+                this.enqueueCache(async () => this.ctx.getExecutor()?.readBootstrapCache(opId), this.cacheEpoch),
               );
           void read.then(
-            (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value }),
+            (value) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({
+              case: "cacheBootstrapLoaded",
+              value: value ?? create(CacheBootstrapLoadedEventSchema, { opId, error: "cache cleared" }),
+            }),
             (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value: create(CacheBootstrapLoadedEventSchema, { opId, error: errorMessage(err) }) }),
           );
         } else if (kind.case === "events") {
           const { opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq } = kind.value;
+          const epoch = this.cacheEpoch;
           void this.enqueueCache(
             async () => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq),
             epoch,
           ).then(
-            (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value }),
+            (value) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({
+              case: "cacheEventsLoaded",
+              value: value ?? create(CacheEventsLoadedEventSchema, { opId, sessionId }),
+            }),
             (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value: create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorMessage(err) }) }),
           );
         }
@@ -784,7 +790,14 @@ export class HostStorageBridge {
         if (exec?.readScheduleCache) {
           const p = this.enqueueCache(() => exec.readScheduleCache!(opId, machineId), epoch)
             .then(
-              (value) => { if (!this.ctx.isClosed() && value) this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value }); },
+              (value) => {
+                if (!this.ctx.isClosed()) {
+                  this.ctx.dispatchSchedules({
+                    case: "scheduleCacheLoaded",
+                    value: value ?? create(ScheduleCacheLoadedEventSchema, { opId, machineId }),
+                  });
+                }
+              },
               (err) => {
                 if (!this.ctx.isClosed()) {
                   this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value: create(ScheduleCacheLoadedEventSchema, { opId, machineId, error: errorMessage(err) }) });

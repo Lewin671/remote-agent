@@ -801,3 +801,91 @@ test("HostStorageBridge serializes cache reads and writes in strict FIFO order w
   releaseRead1();
   await vi.waitFor(() => expect(order).toEqual(["write1:start", "write1:end", "read1:start", "read1:end", "write2:start", "write2:end"]));
 });
+
+test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache bumps epoch across bootstrap, events, or schedule reads", async () => {
+  let releaseWrite!: () => void;
+  const writeGate = new Promise<void>((resolve) => { releaseWrite = resolve; });
+  const bootReads: bigint[] = [];
+
+  const exec = makeExecutor();
+  exec.readBootstrapCache = async (opId) => {
+    bootReads.push(opId);
+    return create(CacheBootstrapLoadedEventSchema, { opId });
+  };
+  exec.prepareCacheWrite = () => async () => { await writeGate; };
+  exec.readScheduleCache = async (opId, machineId) => {
+    const { ScheduleCacheLoadedEventSchema } = await import("../gen/remoteagent/core/v1/schedules_view_pb");
+    return create(ScheduleCacheLoadedEventSchema, { opId, machineId });
+  };
+
+  const host = new CoreHost(undefined, { executor: exec });
+  hosts.push(host);
+  const storage = (host as unknown as {
+    storage: {
+      ensureSecurityBootstrapped(): Promise<void>;
+      drainAndClearEventCache(): Promise<void>;
+      handleStorageEffect(eff: unknown): boolean;
+    };
+  }).storage;
+
+  const bootEvents: bigint[] = [];
+  const evLoaded: Array<{ opId: bigint; sessionId: string }> = [];
+  const schedLoaded: Array<{ opId: bigint; machineId: string }> = [];
+  const origLife = (host as unknown as { dispatchLifecycle(ev: { case?: string; value?: unknown }): void }).dispatchLifecycle.bind(host);
+  vi.spyOn(host as unknown as { dispatchLifecycle(ev: { case?: string; value?: unknown }): void }, "dispatchLifecycle").mockImplementation((ev) => {
+    if (ev.case === "cacheBootstrapLoaded" && ev.value) bootEvents.push((ev.value as { opId: bigint }).opId);
+    if (ev.case === "cacheEventsLoaded" && ev.value) {
+      const v = ev.value as { opId: bigint; sessionId: string };
+      evLoaded.push({ opId: v.opId, sessionId: v.sessionId });
+    }
+    origLife(ev);
+  });
+  const origSched = (host as unknown as { dispatchSchedules(ev: { case?: string; value?: unknown }): void }).dispatchSchedules.bind(host);
+  vi.spyOn(host as unknown as { dispatchSchedules(ev: { case?: string; value?: unknown }): void }, "dispatchSchedules").mockImplementation((ev) => {
+    if (ev.case === "scheduleCacheLoaded" && ev.value) {
+      const v = ev.value as { opId: bigint; machineId: string };
+      schedLoaded.push({ opId: v.opId, machineId: v.machineId });
+    }
+    origSched(ev);
+  });
+
+  // Scenario A: ensureSecurityBootstrapped triggers a legacy v3 clear (bumping cacheEpoch)
+  // before the bootstrap read enters cacheQueue. Bootstrap must still re-read & reply.
+  vi.spyOn(storage, "ensureSecurityBootstrapped").mockImplementationOnce(async () => {
+    await storage.drainAndClearEventCache();
+  });
+  storage.handleStorageEffect({
+    effect: { case: "cacheRead", value: { kind: { case: "bootstrap", value: { opId: 101n } } } },
+  });
+  await vi.waitFor(() => expect(bootEvents).toEqual([101n]));
+  expect(bootReads).toEqual([101n]);
+
+  // Scenario B: cacheRead(events) and scheduleReadCache are queued behind an in-flight write,
+  // then drainAndClearEventCache bumps cacheEpoch. Both skipped reads MUST reply to Core.
+  storage.handleStorageEffect({
+    effect: {
+      case: "cacheWrite",
+      value: create(CacheWriteEffectSchema, {
+        kind: { case: "putMachine", value: { machineId: "m1", raw: new Uint8Array([1]) } },
+      }),
+    },
+  });
+  storage.handleStorageEffect({
+    effect: {
+      case: "cacheRead",
+      value: { kind: { case: "events", value: { opId: 202n, sessionId: "s-hang", newest: true, afterSeq: 0n, limit: 128, includeSnapshot: false, beforeSeq: 0n } } },
+    },
+  });
+  storage.handleStorageEffect({
+    effect: { case: "scheduleReadCache", value: { opId: 303n, machineId: "m-hang" } },
+  });
+
+  const clearDone = storage.drainAndClearEventCache();
+  releaseWrite();
+  await clearDone;
+
+  await vi.waitFor(() => {
+    expect(evLoaded).toEqual([{ opId: 202n, sessionId: "s-hang" }]);
+    expect(schedLoaded).toEqual([{ opId: 303n, machineId: "m-hang" }]);
+  });
+});
