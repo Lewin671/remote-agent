@@ -83,6 +83,10 @@ message TransportConfigEvent {
   string server_host = 4;
   string configured_stun = 5;
   string platform_agent = 6;
+  // Transitional: set by shells migrated to DirectDcSendMessageEffect /
+  // DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
+  // Android/iOS 迁移后删除并默认启用。
+  bool direct_dc_byte_pipe = 7;
 }
 
 message DirectSignalReceivedEvent {
@@ -177,15 +181,39 @@ message DirectPcProbeReceivedEvent {
   bytes raw = 2;
 }
 
+// Reports a reassembled opaque message (serialized remoteagent.v1.Envelope)
+// received on pc_id's DataChannel. Core decodes Envelope/Header and routes by
+// PC use and PayloadKind (pushed event / terminal output / pending RPC reply).
+message DirectDcMessageReceivedEvent {
+  uint64 pc_id = 1;
+  bytes raw_envelope = 2;
+}
+
+// Reports the write outcome of a DirectDcSendMessageEffect.
+// handed_off is false when the write failed before any fragment reached SCTP
+// (safe to treat as not_forwarded), and true once at least the first fragment
+// was handed to the DataChannel send buffer.
+message DirectDcSendResultEvent {
+  uint64 pc_id = 1;
+  uint64 send_id = 2;
+  bool ok = 3;
+  bool handed_off = 4;
+  string error = 5;
+}
+
 // ---- Effects (Core -> Shell) ----
 
 message DirectSignalSendEffect {
+  // Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
   bytes to_device = 1;
   uint32 frame_class = 2;
   bytes frame_id = 3;
   bytes sealed = 4;
   int64 deadline_ms = 5;
   bool critical = 6;
+  // Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+  // migrated shells write these bytes verbatim to the main WebSocket leg.
+  bytes raw_peer_frame = 7;
 }
 
 message DirectPcCreateEffect {
@@ -249,4 +277,13 @@ message TerminalDirectSendEffect {
   bool send_relay = 2;
   uint64 direct_pc_id = 3;
   bytes sealed_envelope = 4;
+}
+
+// Sends an already-encoded opaque message (serialized remoteagent.v1.Envelope)
+// over the confirmed DataChannel of pc_id. When send_id != 0, the shell reports
+// the write outcome via DirectDcSendResultEvent.
+message DirectDcSendMessageEffect {
+  uint64 pc_id = 1;
+  uint64 send_id = 2;
+  bytes payload = 3;
 }

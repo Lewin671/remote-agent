@@ -6,6 +6,10 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transitional: Android/iOS 迁移后删除，改由 DirectDcMessageReceivedEvent 统一路由。
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.DirectEventsReceivedEvent}
  */
 @com.google.protobuf.Generated
@@ -346,6 +350,10 @@ public  final class DirectEventsReceivedEvent extends
   }
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除，改由 DirectDcMessageReceivedEvent 统一路由。
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.DirectEventsReceivedEvent}
    */
   public static final class Builder extends

@@ -1184,6 +1184,8 @@ public struct PBCoreStreamClosedEvent: Sendable {
   public init() {}
 }
 
+/// Transitional: direct production legs migrated to DirectDcMessageReceivedEvent /
+/// DirectDcSendResultEvent; kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
 public struct PBCoreCommandOutcomeEvent: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1317,6 +1319,7 @@ public struct PBCoreFetchSessionAction: Sendable {
   public init() {}
 }
 
+/// Transitional: Android/iOS 迁移后删除，改由 DirectDcMessageReceivedEvent 统一路由。
 public struct PBCoreDirectEventsReceivedEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3495,6 +3498,22 @@ public struct PBCoreTransportEvent: Sendable {
     set {event = .terminalConfirmRebuild(newValue)}
   }
 
+  public var directDcMessageReceived: PBCoreDirectDcMessageReceivedEvent {
+    get {
+      if case .directDcMessageReceived(let v)? = event {return v}
+      return PBCoreDirectDcMessageReceivedEvent()
+    }
+    set {event = .directDcMessageReceived(newValue)}
+  }
+
+  public var directDcSendResult: PBCoreDirectDcSendResultEvent {
+    get {
+      if case .directDcSendResult(let v)? = event {return v}
+      return PBCoreDirectDcSendResultEvent()
+    }
+    set {event = .directDcSendResult(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Event: Equatable, Sendable {
@@ -3531,6 +3550,8 @@ public struct PBCoreTransportEvent: Sendable {
     case terminalInboundBytes(PBTerminalInboundBytesEvent)
     case terminalInput(PBTerminalInputAction)
     case terminalConfirmRebuild(PBTerminalConfirmRebuildAction)
+    case directDcMessageReceived(PBCoreDirectDcMessageReceivedEvent)
+    case directDcSendResult(PBCoreDirectDcSendResultEvent)
 
   }
 
@@ -4299,6 +4320,8 @@ public struct PBCoreCacheDeleteEffect: Sendable {
   public init() {}
 }
 
+/// Transitional: direct production legs migrated to DirectDcSendMessageEffect;
+/// kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
 public struct PBCoreDispatchCommandEffect: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4396,6 +4419,7 @@ public struct PBCoreDispatchCommandEffect: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+/// Transitional: Android/iOS 迁移后删除。
 public struct PBCoreCancelDispatchEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4945,6 +4969,7 @@ public struct PBCoreTransportEffect: Sendable {
     set {effect = .pushRpcResult(newValue)}
   }
 
+  /// Transitional: Android/iOS 迁移后删除。
   public var watchedSessions: PBWatchedSessionsEffect {
     get {
       if case .watchedSessions(let v)? = effect {return v}
@@ -5121,6 +5146,14 @@ public struct PBCoreTransportEffect: Sendable {
     set {effect = .terminalStateChanged(newValue)}
   }
 
+  public var directDcSendMessage: PBCoreDirectDcSendMessageEffect {
+    get {
+      if case .directDcSendMessage(let v)? = effect {return v}
+      return PBCoreDirectDcSendMessageEffect()
+    }
+    set {effect = .directDcSendMessage(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Effect: Equatable, Sendable {
@@ -5131,6 +5164,7 @@ public struct PBCoreTransportEffect: Sendable {
     case relayRpc(PBRelayRpcEffect)
     case relayRpcCancel(PBRelayRpcCancelEffect)
     case pushRpcResult(PBPushRpcResultEffect)
+    /// Transitional: Android/iOS 迁移后删除。
     case watchedSessions(PBWatchedSessionsEffect)
     case scheduleMachinePoll(PBScheduleMachinePollEffect)
     case prepareCleanupSession(PBPrepareCleanupSessionEffect)
@@ -5153,6 +5187,7 @@ public struct PBCoreTransportEffect: Sendable {
     case terminalCloseSocket(PBTerminalCloseSocketEffect)
     case terminalDeliverOutput(PBTerminalDeliverOutputEffect)
     case terminalStateChanged(PBTerminalStateChangedEffect)
+    case directDcSendMessage(PBCoreDirectDcSendMessageEffect)
 
   }
 
@@ -10954,7 +10989,7 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{3}direct_events_received\0\u{3}direct_signal_received\0\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{3}direct_events_received\0\u{3}direct_signal_received\0\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11391,6 +11426,32 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
           self.event = .terminalConfirmRebuild(v)
         }
       }()
+      case 34: try {
+        var v: PBCoreDirectDcMessageReceivedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directDcMessageReceived(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directDcMessageReceived(v)
+        }
+      }()
+      case 35: try {
+        var v: PBCoreDirectDcSendResultEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .directDcSendResult(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .directDcSendResult(v)
+        }
+      }()
       default: break
       }
     }
@@ -11533,6 +11594,14 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     case .terminalConfirmRebuild?: try {
       guard case .terminalConfirmRebuild(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
+    }()
+    case .directDcMessageReceived?: try {
+      guard case .directDcMessageReceived(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+    }()
+    case .directDcSendResult?: try {
+      guard case .directDcSendResult(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
     }()
     case nil: break
     }
@@ -14191,7 +14260,7 @@ extension PBCoreMediaEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{3}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{3}watched_sessions\0\u{3}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{3}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{3}watched_sessions\0\u{3}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14576,6 +14645,19 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
           self.effect = .terminalStateChanged(v)
         }
       }()
+      case 30: try {
+        var v: PBCoreDirectDcSendMessageEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .directDcSendMessage(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .directDcSendMessage(v)
+        }
+      }()
       default: break
       }
     }
@@ -14702,6 +14784,10 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .terminalStateChanged?: try {
       guard case .terminalStateChanged(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .directDcSendMessage?: try {
+      guard case .directDcSendMessage(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
     }()
     case nil: break
     }

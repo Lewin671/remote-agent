@@ -105,6 +105,7 @@ type PreparedCommand struct {
 	SealedHeadHash            [32]byte
 	RequestKeyHash            []byte
 	PayloadHash               []byte
+	UsedLegacyDispatch        bool
 
 	VerifiedSealedResult *v1.Envelope
 }
@@ -240,17 +241,20 @@ func (e *Engine) CancelCommand(ctx *StepContext, requestID string) {
 	for aid := range prep.PendingAttempts {
 		delete(e.reqIDByAttempt, aid)
 		e.cancelRelayForwardAttempt(ctx, aid)
+		e.cancelDirectRpcAttempt(ctx, aid)
 	}
 	e.releaseOrDeferLegs(prep, "")
 	clear(prep.PendingAttempts)
 	clear(prep.ActiveLegs)
 	prep.DualMode = false
-	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_CancelDispatch{
-		CancelDispatch: &corev1.CancelDispatchEffect{
-			RequestId: requestID,
-		},
-	}}),
-	)
+	if prep.UsedLegacyDispatch {
+		ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_CancelDispatch{
+			CancelDispatch: &corev1.CancelDispatchEffect{
+				RequestId: requestID,
+			},
+		}}),
+		)
+	}
 }
 
 // AttemptState reports whether slotKey currently has a frozen or expired unknown attempt.
@@ -367,6 +371,11 @@ func (e *Engine) emitCommandLeg(
 		e.emitCommandRelayLegViaPipe(ctx, prep, attemptID)
 		return
 	}
+	if isDirect && e.directDcBytePipe && !e.demoMode && prep.SealedEnvelope != nil {
+		e.emitCommandDirectLegViaPipe(ctx, prep, attemptID, dec)
+		return
+	}
+	prep.UsedLegacyDispatch = true
 	var rawSealed []byte
 	if prep.SealedEnvelope != nil {
 		rawSealed, _ = proto.Marshal(prep.SealedEnvelope)

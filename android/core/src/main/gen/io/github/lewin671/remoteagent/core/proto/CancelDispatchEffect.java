@@ -6,6 +6,10 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transitional: Android/iOS 迁移后删除。
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.CancelDispatchEffect}
  */
 @com.google.protobuf.Generated
@@ -149,6 +153,10 @@ public  final class CancelDispatchEffect extends
   }
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.CancelDispatchEffect}
    */
   public static final class Builder extends

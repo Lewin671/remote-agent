@@ -1,4 +1,4 @@
-import { create, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import * as l10n from "../i18n";
 import { PEER_PROTOCOL_VERSION } from "../protocol";
 import type { Remote } from "../remote";
@@ -27,7 +27,6 @@ import {
 import {
   ConnBannerKind,
   type ConnectionViewModel,
-  type WatchedSessionRoute,
 } from "../gen/remoteagent/core/v1/connection_view_pb";
 import { ConnState, type HomeViewModel } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
@@ -105,6 +104,7 @@ import {
   TerminalStreamEventSchema,
   TransportConfigEventSchema,
   type DirectDcReadStatsEffect,
+  type DirectDcSendMessageEffect,
   type DirectPcAddCandidatesEffect,
   type DirectPcCloseEffect,
   type DirectPcConfirmEffect,
@@ -117,7 +117,6 @@ import {
   type TerminalDirectSendEffect,
 } from "../gen/remoteagent/core/v1/transport_pb";
 import type { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
-import { CommandResultSchema } from "../gen/remoteagent/v1/remote_pb";
 
 export interface StreamLegCallbacks {
   onRawFrame(legId: bigint, rawServerFrame: Uint8Array<ArrayBuffer>): void;
@@ -180,14 +179,14 @@ export interface CoreExecutor {
   deleteCache(eff: CacheDeleteEffect): Promise<void>;
   relayRpc?(eff: RelayRpcEffect): void;
   relayRpcCancel?(eff: RelayRpcCancelEffect): void;
-  executeCommandAttempt(eff: DispatchCommandEffect, signal?: AbortSignal): Promise<CommandOutcomeEvent>;
+  /** Minimal hook for DemoRemote / test fake executors (production paths use RelayRpcEffect & DirectDcSendMessageEffect). */
+  executeCommandAttempt?(eff: DispatchCommandEffect, signal?: AbortSignal): Promise<CommandOutcomeEvent>;
   readScheduleCache?(opId: bigint, machineId: string): Promise<ScheduleCacheLoadedEvent>;
   writeScheduleCache?(machineId: string, blob: Uint8Array): Promise<void>;
   deleteScheduleCache?(machineId: string): Promise<void>;
   loadScheduleSeen?(machineId: string): Promise<ScheduleSeenLoadedEvent>;
   saveScheduleSeen?(machineId: string, tokens: ScheduleSeenToken[]): Promise<void>;
   dismissScheduleNotifications?(runs: ScheduleNotificationRef[]): void;
-  setWatchedSessions?(routes: WatchedSessionRoute[]): void;
   securityEffect?(eff: SecurityEffect["effect"] | TransportEffect["effect"]): void;
   securityTokenUpdated?(eff: SecurityTokenUpdatedEffect): void;
   securityStatusChanged?(eff: SecurityStatusChangedEffect): void;
@@ -200,6 +199,7 @@ export interface CoreExecutor {
   directPcClose?(eff: DirectPcCloseEffect): void;
   directPcSendProbe?(eff: DirectPcSendProbeEffect): void;
   directDcReadStats?(eff: DirectDcReadStatsEffect): void;
+  directDcSendMessage?(eff: DirectDcSendMessageEffect): void;
   terminalDirectSend?(eff: TerminalDirectSendEffect): void;
   terminalOpenSocket?(eff: TerminalOpenSocketEffect): void;
   terminalCloseSocket?(eff: TerminalCloseSocketEffect): void;
@@ -332,6 +332,7 @@ export class HostTransportBridge {
         serverHost,
         configuredStun,
         platformAgent: typeof navigator === "undefined" ? "" : navigator.userAgent,
+        directDcBytePipe: true,
       }),
     });
   }
@@ -731,7 +732,7 @@ export class HostTransportBridge {
       }
 
       case "dispatchCommand": {
-        if (!exec) return true;
+        if (!exec?.executeCommandAttempt) return true;
         const cmdEff = val.value;
         const ac = new AbortController();
         let byAttempt = this.inFlightDispatches.get(cmdEff.requestId);
@@ -755,36 +756,18 @@ export class HostTransportBridge {
           (err) => {
             cleanup();
             if (this.ctx.isClosed() || ac.signal.aborted) return;
-            const c = err as { code?: string; fromDaemon?: boolean; outcome?: string; message?: string };
-            const value = c?.fromDaemon
-              ? create(CommandOutcomeEventSchema, {
-                  requestId: cmdEff.requestId,
-                  attemptId: cmdEff.attemptId,
-                  source: OutcomeSource.DAEMON,
-                  signed: true,
-                  hashesMatch: true,
-                  attemptBound: true,
-                  outerMatchesInner: true,
-                  outerOutcome: c.outcome || "executed",
-                  outerReason: c.code || "",
-                  rawResult: toBinary(
-                    CommandResultSchema,
-                    create(CommandResultSchema, {
-                      outcome: c.outcome || "executed",
-                      errorCode: c.code || "",
-                      errorMessage: c.message || "",
-                    }),
-                  ),
-                })
-              : create(CommandOutcomeEventSchema, {
-                  requestId: cmdEff.requestId,
-                  attemptId: cmdEff.attemptId,
-                  source: OutcomeSource.LOCAL,
-                  notForwarded: c?.outcome !== "unknown",
-                  transportCode: c?.code || "failed_precondition",
-                  transportDetail: errorMessage(err),
-                });
-            this.ctx.dispatchTransport({ case: "commandOutcome", value });
+            const c = err as { code?: string; outcome?: string };
+            this.ctx.dispatchTransport({
+              case: "commandOutcome",
+              value: create(CommandOutcomeEventSchema, {
+                requestId: cmdEff.requestId,
+                attemptId: cmdEff.attemptId,
+                source: OutcomeSource.LOCAL,
+                notForwarded: c?.outcome !== "unknown",
+                transportCode: c?.code || "failed_precondition",
+                transportDetail: errorMessage(err),
+              }),
+            });
           },
         );
         return true;
@@ -800,7 +783,6 @@ export class HostTransportBridge {
       }
 
       case "watchedSessions":
-        exec?.setWatchedSessions?.(val.value.sessions);
         return true;
 
       case "scheduleMachinePoll": {
@@ -901,6 +883,10 @@ export class HostTransportBridge {
 
       case "directDcReadStats":
         exec?.directDcReadStats?.(val.value);
+        return true;
+
+      case "directDcSendMessage":
+        exec?.directDcSendMessage?.(val.value);
         return true;
 
       case "directRetryNowResult": {

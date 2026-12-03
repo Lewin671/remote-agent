@@ -86,6 +86,7 @@ func (e *Engine) handleTransportConfig(ctx *StepContext, ev *corev1.TransportCon
 	}
 	c := e.ensureTransportCoord()
 	e.platformAgent = ev.PlatformAgent
+	e.directDcBytePipe = ev.DirectDcBytePipe
 	pv := uint64(ev.ProtocolVersion)
 	if pv == 0 {
 		pv = uint64(PeerVersion)
@@ -216,6 +217,7 @@ func (e *Engine) handleDirectPcClosed(ctx *StepContext, ev *corev1.DirectPcClose
 		return
 	}
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().OnPcClosed(e.nowMs, ev.PcId, ev.Reason))
+	e.failDirectRpcsForPC(ctx, ev.PcId, ev.Reason)
 }
 
 func (e *Engine) handleDirectDcState(ctx *StepContext, ev *corev1.DirectDcStateEvent) {
@@ -223,6 +225,9 @@ func (e *Engine) handleDirectDcState(ctx *StepContext, ev *corev1.DirectDcStateE
 		return
 	}
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().OnDcState(e.nowMs, ev.PcId, ev.Open))
+	if !ev.Open {
+		e.failDirectRpcsForPC(ctx, ev.PcId, "dc_closed")
+	}
 }
 
 func (e *Engine) handleDirectDcStats(ctx *StepContext, ev *corev1.DirectDcStatsEvent) {
@@ -427,14 +432,25 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			}
 
 		case transport.CoordSignalSend:
+			rawPeerFrame := mustMarshal(&v1.PeerFrame{
+				Kind: &v1.PeerFrame_DirectedPeerFrame{
+					DirectedPeerFrame: &v1.DirectedPeerFrame{
+						ToDevice:   eff.ToDevice,
+						FrameClass: v1.FrameClass(eff.FrameClass),
+						FrameId:    eff.FrameID,
+						Sealed:     eff.Sealed,
+					},
+				},
+			})
 			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectSignalSend{
 				DirectSignalSend: &corev1.DirectSignalSendEffect{
-					ToDevice:   eff.ToDevice,
-					FrameClass: eff.FrameClass,
-					FrameId:    eff.FrameID,
-					Sealed:     eff.Sealed,
-					DeadlineMs: eff.DeadlineMs,
-					Critical:   eff.Critical,
+					ToDevice:     eff.ToDevice,
+					FrameClass:   eff.FrameClass,
+					FrameId:      eff.FrameID,
+					Sealed:       eff.Sealed,
+					DeadlineMs:   eff.DeadlineMs,
+					Critical:     eff.Critical,
+					RawPeerFrame: rawPeerFrame,
 				},
 			}}),
 			)
@@ -497,6 +513,7 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			)
 
 		case transport.CoordPcClose:
+			e.failDirectRpcsForPC(ctx, eff.PCID, eff.Reason)
 			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPcClose{
 				DirectPcClose: &corev1.DirectPcCloseEffect{
 					PcId:   eff.PCID,

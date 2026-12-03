@@ -1,7 +1,5 @@
-import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
+import { create, toBinary } from "@bufbuild/protobuf";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EnvelopeSchema, HeaderSchema, PayloadKind } from "../gen/remoteagent/v1/envelope_pb";
-import { PeerFrameSchema } from "../gen/remoteagent/v1/relay_pb";
 import { FragmentSchema } from "../gen/remoteagent/v1/transport_pb";
 import type { Event as CoreEvent, TransportEvent } from "../gen/remoteagent/core/v1/app_pb";
 
@@ -13,6 +11,7 @@ import {
   DirectCandFamily,
   DirectCandType,
   DirectDcReadStatsEffectSchema,
+  DirectDcSendMessageEffectSchema,
   DirectPcAddCandidatesEffectSchema,
   DirectPcCloseEffectSchema,
   DirectPcConfirmEffectSchema,
@@ -23,7 +22,6 @@ import {
   DirectStateKind,
 } from "../gen/remoteagent/core/v1/transport_pb";
 import { DirectExecutor } from "./direct-executor";
-import { PathChanged } from "./recovery";
 import { fakeRTC } from "../test/peer/fake-rtc";
 
 describe("DirectExecutor", () => {
@@ -32,39 +30,28 @@ describe("DirectExecutor", () => {
     vi.useRealTimers();
   });
 
-  it("bridges signaling, PC lifecycle, stats without IPs, RPCs, and confirmed-only pushed events", async () => {
+  it("bridges raw PeerFrame signaling, PC lifecycle, stats without IPs, and opaque DC byte send/receive", async () => {
     const sdk = fakeRTC();
     const events: TransportEvent["event"][] = [];
-    const pushed: Array<{ machineId: string; pcId: bigint; seq: bigint }> = [];
     const sentFrames: Uint8Array[] = [];
 
     const exec = new DirectExecutor({
       emit: (ev) => events.push(unwrapTransport(ev)),
-      onPushedEvent: (machineId, pcId, _env, header) => pushed.push({ machineId, pcId, seq: header.seq }),
       factory: sdk.factory,
     });
 
-    // Attach leg and verify signalSend wraps DirectedPeerFrame
+    // Attach leg and verify signalSend writes rawPeerFrame verbatim
     const leg = {
       ready: true,
       send: (raw: Uint8Array<ArrayBuffer>) => sentFrames.push(raw),
       close: () => {},
     };
-    const toDevice = new Uint8Array(16).fill(2);
+    const rawPeerFrame = Uint8Array.from([0x0a, 0x05, 1, 2, 3, 4, 5]);
     exec.attachLeg(leg);
-    expect(exec.signalSend(create(DirectSignalSendEffectSchema, {
-      toDevice,
-      frameClass: 1,
-      frameId: Uint8Array.from([1, 2, 3]),
-      sealed: Uint8Array.from([4, 5, 6]),
-    }))).toBe(true);
+    expect(exec.signalSend(create(DirectSignalSendEffectSchema, { rawPeerFrame }))).toBe(true);
     expect(sentFrames).toHaveLength(1);
-    const parsedFrame = fromBinary(PeerFrameSchema, sentFrames[0]!);
-    expect(parsedFrame.kind.case).toBe("directedPeerFrame");
-    if (parsedFrame.kind.case === "directedPeerFrame") {
-      expect(parsedFrame.kind.value.toDevice).toEqual(toDevice);
-      expect(parsedFrame.kind.value.sealed).toEqual(Uint8Array.from([4, 5, 6]));
-    }
+    expect(sentFrames[0]).toEqual(rawPeerFrame);
+    expect(exec.signalSend(create(DirectSignalSendEffectSchema, {}))).toBe(false);
 
     // Create PC & describe/remote/candidates
     exec.pcCreate(create(DirectPcCreateEffectSchema, {
@@ -91,7 +78,7 @@ describe("DirectExecutor", () => {
     expect(events.some((e) => e.case === "directPcRemoteSet" && e.value.ok)).toBe(true);
     expect(events.some((e) => e.case === "directPcCandidatesAdded" && e.value.ok)).toBe(true);
 
-    // Pushed event BEFORE confirm must wait; delivered AFTER pcConfirm
+    // Inbound DC message BEFORE confirm must wait; delivered verbatim AFTER pcConfirm
     const dc = pc.channels[0]!;
     dc.readyState = "open";
     dc.onopen?.();
@@ -99,27 +86,21 @@ describe("DirectExecutor", () => {
     expect(events.some((e) => e.case === "directDcState" && e.value.open)).toBe(true);
     expect(events.some((e) => e.case === "directPcState" && e.value.kind === DirectStateKind.CONN)).toBe(true);
 
-    const makeDcFragment = async (envBytes: Uint8Array<ArrayBuffer>) => {
-      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", envBytes));
+    const makeDcFragment = async (rawBytes: Uint8Array<ArrayBuffer>) => {
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", rawBytes));
       return toBinary(FragmentSchema, create(FragmentSchema, {
         messageId: crypto.getRandomValues(new Uint8Array(16)),
         index: 0,
         count: 1,
-        ciphertextLength: envBytes.byteLength,
+        ciphertextLength: rawBytes.byteLength,
         ciphertextSha256: digest,
         pathGeneration: 1n,
-        fragment: envBytes,
+        fragment: rawBytes,
       }));
     };
 
-    const pushHeader = toBinary(HeaderSchema, create(HeaderSchema, {
-      machineId: "mac",
-      sender: "mac",
-      kind: PayloadKind.EVENT,
-      seq: 42n,
-    }));
-    const pushEnv = toBinary(EnvelopeSchema, create(EnvelopeSchema, { header: pushHeader })) as Uint8Array<ArrayBuffer>;
-    const pushFrag = (await makeDcFragment(pushEnv)).buffer as ArrayBuffer;
+    const opaqueInbound = Uint8Array.from([0x11, 0x22, 0x33, 0x44]);
+    const inboundFrag = (await makeDcFragment(opaqueInbound)).buffer as ArrayBuffer;
     const realDigest = crypto.subtle.digest.bind(crypto.subtle);
     let resolveDigestStarted!: (p: Promise<ArrayBuffer>) => void;
     const digestStarted = new Promise<Promise<ArrayBuffer>>((r) => { resolveDigestStarted = r; });
@@ -129,36 +110,35 @@ describe("DirectExecutor", () => {
       return p;
     });
     try {
-      dc.onmessage?.({ data: pushFrag });
+      dc.onmessage?.({ data: inboundFrag });
       await (await digestStarted);
       for (let i = 0; i < 4; i++) await Promise.resolve();
     } finally {
       digestSpy.mockRestore();
     }
-    expect(pushed).toHaveLength(0);
+    expect(events.some((e) => e.case === "directDcMessageReceived")).toBe(false);
 
-    // Unconfirmed sendRpc must throw PathChanged
-    await expect(exec.sendRpc(11n, "req-0", Uint8Array.from([1]), 1000n, () => {})).rejects.toThrow(PathChanged);
+    // Unconfirmed dcSendMessage emits directDcSendResult(ok=false, handedOff=false)
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, { pcId: 11n, sendId: 1n, payload: Uint8Array.from([1]) }));
+    expect(events.some((e) =>
+      e.case === "directDcSendResult" && e.value.sendId === 1n && !e.value.ok && !e.value.handedOff
+    )).toBe(true);
 
     exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 11n, machineId: "mac", use: 1 }));
-    await vi.waitFor(() => expect(pushed).toEqual([{ machineId: "mac", pcId: 11n, seq: 42n }]));
+    await vi.waitFor(() =>
+      expect(events.some((e) =>
+        e.case === "directDcMessageReceived" && e.value.pcId === 11n && e.value.rawEnvelope.length === 4 && e.value.rawEnvelope[0] === 0x11
+      )).toBe(true),
+    );
 
-    // Confirmed RPC request + matching response
-    let handedOff = false;
-    const rpcPromise = exec.sendRpc(11n, "req-1", Uint8Array.from([9, 8, 7]), 2000n, () => { handedOff = true; });
+    // Confirmed dcSendMessage writes to DC and reports ok=true, handedOff=true
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, { pcId: 11n, sendId: 2n, payload: Uint8Array.from([9, 8, 7]) }));
     await vi.waitFor(() => expect(dc.send).toHaveBeenCalledTimes(1));
-    expect(handedOff).toBe(true);
-
-    const respHeader = toBinary(HeaderSchema, create(HeaderSchema, {
-      machineId: "mac",
-      sender: "mac",
-      kind: PayloadKind.COMMAND_RESULT,
-      requestId: "req-1",
-    }));
-    const respEnv = toBinary(EnvelopeSchema, create(EnvelopeSchema, { header: respHeader, ciphertext: Uint8Array.from([3, 2, 1]) })) as Uint8Array<ArrayBuffer>;
-    dc.onmessage?.({ data: (await makeDcFragment(respEnv)).buffer as ArrayBuffer });
-    const resolved = await rpcPromise;
-    expect(resolved.ciphertext).toEqual(Uint8Array.from([3, 2, 1]));
+    await vi.waitFor(() =>
+      expect(events.some((e) =>
+        e.case === "directDcSendResult" && e.value.pcId === 11n && e.value.sendId === 2n && e.value.ok && e.value.handedOff
+      )).toBe(true),
+    );
 
     // dcReadStats forwards sanitized stats without IPs
     pc.report = [
@@ -175,11 +155,8 @@ describe("DirectExecutor", () => {
       expect(JSON.stringify(statsEv.value.report)).not.toContain("203.0.113.9");
     }
 
-    // Core-initiated pcClose rejects pending RPC without emitting directPcClosed back
-    const pendingBeforeClose = exec.sendRpc(11n, "req-2", Uint8Array.from([5]), 5000n, () => {});
-    await vi.waitFor(() => expect(dc.send).toHaveBeenCalledTimes(2));
+    // Core-initiated pcClose does not emit directPcClosed back
     exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 11n }));
-    await expect(pendingBeforeClose).rejects.toThrow(PathChanged);
     expect(events.some((e) => e.case === "directPcClosed")).toBe(false);
     exec.close();
   });
@@ -190,7 +167,6 @@ describe("DirectExecutor", () => {
 
     const exec = new DirectExecutor({
       emit: (ev) => events.push(unwrapTransport(ev)),
-      onPushedEvent: () => {},
       factory: sdk.factory,
     });
 
@@ -244,7 +220,6 @@ describe("DirectExecutor", () => {
     const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
       emit: (ev) => events.push(unwrapTransport(ev)),
-      onPushedEvent: () => {},
       factory: sdk.factory,
     });
 
@@ -295,7 +270,6 @@ describe("DirectExecutor", () => {
     const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
       emit: (ev) => events.push(unwrapTransport(ev)),
-      onPushedEvent: () => {},
       factory: sdk.factory,
     });
 
@@ -330,7 +304,6 @@ describe("DirectExecutor", () => {
     const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
       emit: (ev) => events.push(unwrapTransport(ev)),
-      onPushedEvent: () => {},
       factory: sdk.factory,
     });
 
@@ -387,7 +360,6 @@ describe("DirectExecutor", () => {
     const sdk = fakeRTC();
     const exec = new DirectExecutor({
       emit: () => {},
-      onPushedEvent: () => {},
       factory: sdk.factory,
     });
     exec.pcCreate(create(DirectPcCreateEffectSchema, {
@@ -428,11 +400,11 @@ describe("DirectExecutor", () => {
     releaseDigest(new ArrayBuffer(32));
   });
 
-  it("does not leak unhandledRejection when PC closes while sendRpc is waiting in write() (audit #8)", async () => {
+  it("flushes handedOff=false before directPcClosed and does not leak unhandledRejection when PC closes while write() waits on backpressure", async () => {
     const sdk = fakeRTC();
+    const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
-      emit: () => {},
-      onPushedEvent: () => {},
+      emit: (ev) => events.push(unwrapTransport(ev)),
       factory: sdk.factory,
     });
 
@@ -464,11 +436,16 @@ describe("DirectExecutor", () => {
       return p;
     });
     try {
-      const rpcPromise = exec.sendRpc(41n, "req-unhandled", Uint8Array.from([1, 2, 3]), 5000n, () => {});
+      exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, { pcId: 41n, sendId: 77n, payload: Uint8Array.from([1, 2, 3]) }));
       await (await writeDigestStarted);
       for (let i = 0; i < 4; i++) await Promise.resolve();
-      exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 41n }));
-      await expect(rpcPromise).rejects.toThrow(PathChanged);
+      pc.state("closed");
+      const sendIdx = events.findIndex((e) => e.case === "directDcSendResult" && e.value.sendId === 77n);
+      const closeIdx = events.findIndex((e) => e.case === "directPcClosed" && e.value.pcId === 41n);
+      expect(sendIdx).toBeGreaterThanOrEqual(0);
+      expect(closeIdx).toBeGreaterThan(sendIdx);
+      const sendEv = events[sendIdx]!;
+      expect(sendEv.case === "directDcSendResult" && !sendEv.value.ok && !sendEv.value.handedOff).toBe(true);
       await new Promise<void>((r) => setImmediate(r));
       expect(unhandled).toHaveLength(0);
     } finally {
@@ -478,67 +455,38 @@ describe("DirectExecutor", () => {
     }
   });
 
-  it("works without AbortSignal.any on Safari < 17.4 in sendRpc (audit #12)", async () => {
-    const origAny = (AbortSignal as unknown as { any?: typeof AbortSignal.any }).any;
-    Object.defineProperty(AbortSignal, "any", { value: undefined, configurable: true, writable: true });
-    try {
-      const sdk = fakeRTC();
-      const exec = new DirectExecutor({
-        emit: () => {},
-        onPushedEvent: () => {},
-        factory: sdk.factory,
-      });
+  it("flushes handedOff=true before directPcClosed when dc.send throws after handoff", async () => {
+    const sdk = fakeRTC();
+    const events: TransportEvent["event"][] = [];
+    const exec = new DirectExecutor({
+      emit: (ev) => events.push(unwrapTransport(ev)),
+      factory: sdk.factory,
+    });
+    exec.pcCreate(create(DirectPcCreateEffectSchema, {
+      pcId: 42n,
+      machineId: "mac",
+      roundId: 1n,
+      use: 1,
+      generation: 1n,
+      stunServers: [],
+    }));
+    const pc = sdk.pcs[0]!;
+    const dc = pc.channels[0]!;
+    dc.readyState = "open";
+    dc.onopen?.();
+    pc.state("connected");
+    exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 42n, machineId: "mac", use: 1 }));
+    dc.send.mockImplementationOnce(() => { throw new Error("sctp send failed"); });
 
-      exec.pcCreate(create(DirectPcCreateEffectSchema, {
-        pcId: 42n,
-        machineId: "mac",
-        roundId: 1n,
-        use: 1,
-        generation: 1n,
-        stunServers: [],
-      }));
-      const pc = sdk.pcs[0]!;
-      const dc = pc.channels[0]!;
-      dc.readyState = "open";
-      dc.onopen?.();
-      pc.state("connected");
-      exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 42n, machineId: "mac", use: 1 }));
-
-      const caller = new AbortController();
-      const rpcPromise = exec.sendRpc(42n, "req-no-any", Uint8Array.from([9, 8]), 2000n, () => {}, caller.signal);
-      await vi.waitFor(() => expect(dc.send).toHaveBeenCalledTimes(1));
-
-      const respHeader = toBinary(HeaderSchema, create(HeaderSchema, {
-        machineId: "mac",
-        sender: "mac",
-        kind: PayloadKind.COMMAND_RESULT,
-        requestId: "req-no-any",
-      }));
-      const respEnv = toBinary(EnvelopeSchema, create(EnvelopeSchema, { header: respHeader, ciphertext: Uint8Array.from([4, 5]) })) as Uint8Array<ArrayBuffer>;
-      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", respEnv));
-      const frag = toBinary(FragmentSchema, create(FragmentSchema, {
-        messageId: crypto.getRandomValues(new Uint8Array(16)),
-        index: 0,
-        count: 1,
-        ciphertextLength: respEnv.byteLength,
-        ciphertextSha256: digest,
-        pathGeneration: 1n,
-        fragment: respEnv,
-      }));
-      dc.onmessage?.({ data: frag.buffer as ArrayBuffer });
-      const resolved = await rpcPromise;
-      expect(resolved.ciphertext).toEqual(Uint8Array.from([4, 5]));
-
-      // Also verify caller abort propagates without AbortSignal.any.
-      const caller2 = new AbortController();
-      const rpc2 = exec.sendRpc(42n, "req-abort", Uint8Array.from([1]), 2000n, () => {}, caller2.signal);
-      caller2.abort(new Error("user canceled"));
-      await expect(rpc2).rejects.toThrow(PathChanged);
-
-      exec.close();
-    } finally {
-      Object.defineProperty(AbortSignal, "any", { value: origAny, configurable: true, writable: true });
-    }
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, { pcId: 42n, sendId: 88n, payload: Uint8Array.from([9, 8]) }));
+    await vi.waitFor(() => expect(events.some((e) => e.case === "directPcClosed" && e.value.pcId === 42n)).toBe(true));
+    const sendIdx = events.findIndex((e) => e.case === "directDcSendResult" && e.value.sendId === 88n);
+    const closeIdx = events.findIndex((e) => e.case === "directPcClosed" && e.value.pcId === 42n);
+    expect(sendIdx).toBeGreaterThanOrEqual(0);
+    expect(closeIdx).toBeGreaterThan(sendIdx);
+    const sendEv = events[sendIdx]!;
+    expect(sendEv.case === "directDcSendResult" && !sendEv.value.ok && sendEv.value.handedOff).toBe(true);
+    exec.close();
   });
 
   it("does not emit late directPcState or directDcState after pcClose (audit #13)", () => {
@@ -546,7 +494,6 @@ describe("DirectExecutor", () => {
     const events: TransportEvent["event"][] = [];
     const exec = new DirectExecutor({
       emit: (ev) => events.push(unwrapTransport(ev)),
-      onPushedEvent: () => {},
       factory: sdk.factory,
     });
 

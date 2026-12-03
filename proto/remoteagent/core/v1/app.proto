@@ -238,6 +238,8 @@ enum OutcomeSource {
   OUTCOME_SOURCE_TRANSPORT = 4;
 }
 
+// Transitional: direct production legs migrated to DirectDcMessageReceivedEvent /
+// DirectDcSendResultEvent; kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
 message CommandOutcomeEvent {
   reserved 11, 20;
   reserved "result", "sealed_result";
@@ -271,6 +273,7 @@ message FetchSessionAction {
   string session_id = 1;
 }
 
+// Transitional: Android/iOS 迁移后删除，改由 DirectDcMessageReceivedEvent 统一路由。
 message DirectEventsReceivedEvent {
   reserved 3, 10;
   reserved "events", "wire_envelopes";
@@ -605,6 +608,8 @@ message TransportEvent {
     TerminalInboundBytesEvent terminal_inbound_bytes = 31;
     TerminalInputAction terminal_input = 32;
     TerminalConfirmRebuildAction terminal_confirm_rebuild = 33;
+    DirectDcMessageReceivedEvent direct_dc_message_received = 34;
+    DirectDcSendResultEvent direct_dc_send_result = 35;
   }
 }
 
@@ -783,6 +788,8 @@ enum CommandRouteHint {
   COMMAND_ROUTE_HINT_BULK = 3;
 }
 
+// Transitional: direct production legs migrated to DirectDcSendMessageEffect;
+// kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
 message DispatchCommandEffect {
   reserved 20;
   reserved "sealed_envelope";
@@ -805,6 +812,7 @@ message DispatchCommandEffect {
   bytes raw_sealed_envelope = 21;
 }
 
+// Transitional: Android/iOS 迁移后删除。
 message CancelDispatchEffect {
   string request_id = 1;
 }
@@ -901,6 +909,7 @@ message TransportEffect {
     RelayRpcEffect relay_rpc = 5;
     RelayRpcCancelEffect relay_rpc_cancel = 6;
     PushRpcResultEffect push_rpc_result = 7;
+    // Transitional: Android/iOS 迁移后删除。
     WatchedSessionsEffect watched_sessions = 8;
     ScheduleMachinePollEffect schedule_machine_poll = 9;
     PrepareCleanupSessionEffect prepare_cleanup_session = 10;
@@ -923,6 +932,7 @@ message TransportEffect {
     TerminalCloseSocketEffect terminal_close_socket = 27;
     TerminalDeliverOutputEffect terminal_deliver_output = 28;
     TerminalStateChangedEffect terminal_state_changed = 29;
+    DirectDcSendMessageEffect direct_dc_send_message = 30;
   }
 }
 

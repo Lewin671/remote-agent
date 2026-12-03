@@ -1827,7 +1827,7 @@ export class DemoRemote extends Remote {
   override async deleteScheduleCache(_machineId: string) {}
   private readonly demoSchedules = new Map<string, DemoScheduleTask[]>();
 
-  override async executeCommandAttempt(eff: DispatchCommandEffect): Promise<CommandOutcomeEvent> {
+  async executeCommandAttempt(eff: DispatchCommandEffect): Promise<CommandOutcomeEvent> {
     const started = performance.now();
     const directAttempt = !eff.forceRelay && eff.routeLeg === 1;
     try {

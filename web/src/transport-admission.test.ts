@@ -16,13 +16,6 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
   const settled = new Map<string, () => void>();
   class MeasurementRemote extends Remote {
     constructor() { super({ server: config.server, deviceId: record.memberID, accountId: record.pin.account }, undefined, undefined, store); }
-    override async executeCommandAttempt(eff: Parameters<Remote["executeCommandAttempt"]>[0], signal?: AbortSignal) {
-      const out = await super.executeCommandAttempt(eff, signal);
-      for (const [key, resolve] of settled) {
-        if (eff.sessionId === "flow-web") { settled.delete(key); resolve(); break; }
-      }
-      return out;
-    }
   }
   const remote = new MeasurementRemote();
   const control = async (action: string) => {
@@ -30,6 +23,13 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
     expect(response.ok).toBe(true); return await response.json();
   };
   const host = getCoreHost(remote);
+  host.subscribe(ScreenTarget.SESSION, () => {
+    const dock = host.viewSession("flow-web").dock;
+    const activeId = dock?.detail.case === "approval" ? dock.detail.value.approvalId : "";
+    for (const [key, resolve] of [...settled]) {
+      if (activeId !== key) { settled.delete(key); resolve(); }
+    }
+  });
   const until = (condition: () => boolean) => new Promise<void>((resolve, reject) => {
     let unsubConn = () => {};
     let unsubSess = () => {};

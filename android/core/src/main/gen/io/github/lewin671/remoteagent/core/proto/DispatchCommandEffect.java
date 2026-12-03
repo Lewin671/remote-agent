@@ -6,6 +6,11 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transitional: direct production legs migrated to DirectDcSendMessageEffect;
+ * kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.DispatchCommandEffect}
  */
 @com.google.protobuf.Generated
@@ -693,6 +698,11 @@ public  final class DispatchCommandEffect extends
   }
 
   /**
+   * <pre>
+   * Transitional: direct production legs migrated to DirectDcSendMessageEffect;
+   * kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.DispatchCommandEffect}
    */
   public static final class Builder extends

@@ -12,9 +12,9 @@ import (
 const internalSelfDescribeActionBase uint64 = 1 << 62
 
 // emitWatchedSessionsIfChanged emits WatchedSessionsEffect whenever the sorted set of
-// watched (session_id, machine_id) routes changes.
+// watched (session_id, machine_id) routes changes (transitional for non-byte-pipe shells).
 func (e *Engine) emitWatchedSessionsIfChanged(ctx *StepContext) {
-	if ctx == nil {
+	if ctx == nil || e.directDcBytePipe {
 		return
 	}
 	sids := make([]string, 0, len(e.watchedSessions))

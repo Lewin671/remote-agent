@@ -545,34 +545,11 @@ it("stores signed schedule cache via writeScheduleCache and decrypts via readSch
       else store.set(k, v);
     },
   };
-  const { DispatchCommandEffectSchema, CommandRouteHint } = await import("./gen/remoteagent/core/v1/app_pb");
-  const { CommandSchema, CommandResultSchema } = await import("./gen/remoteagent/v1/remote_pb");
+  const { CommandResultSchema } = await import("./gen/remoteagent/v1/remote_pb");
   const { EnvelopeSchema, PayloadKind } = await import("./gen/remoteagent/v1/envelope_pb");
-  const { PEER_PROTOCOL_VERSION } = await import("./protocol");
   const listJson = new TextEncoder().encode(JSON.stringify({ tasks: [{ id: "t-cached", revision: 2 }] }));
 
-  const cmdBytes = toBinary(
-    CommandSchema,
-    create(CommandSchema, {
-      protocolVersion: PEER_PROTOCOL_VERSION,
-      kind: { case: "schedule", value: { operation: "list" } },
-    }),
-  );
-
   expect(await r.readScheduleCache(1n, r.machine)).toMatchObject({ opId: 1n, machineId: r.machine, resultJson: new Uint8Array() });
-
-  const unsealed = await r.executeCommandAttempt(
-    create(DispatchCommandEffectSchema, {
-      requestId: newRequestID(),
-      attemptId: newRequestID(),
-      machineId: r.machine,
-      deadlineMs: BigInt(Date.now() + 30_000),
-      routeHint: CommandRouteHint.READ,
-      commandBytes: cmdBytes,
-    }),
-  );
-  expect(unsealed.transportCode).toBe("failed_precondition");
-  expect(unsealed.transportDetail).toBe("missing sealed command");
 
   const reqId = newRequestID();
   const resEnv = await r.seal(

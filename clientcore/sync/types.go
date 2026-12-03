@@ -554,9 +554,16 @@ type Engine struct {
 	lateDirectTickets  map[string]uint64 // attempt_id -> orphaned direct ticket_id after settle
 	lateDirectDeadline map[string]int64  // attempt_id -> expiry deadline ms
 
-	transportCoord         *transport.Coordinator
-	platformAgent          string
-	directPrefs            map[string]bool
+	transportCoord           *transport.Coordinator
+	platformAgent            string
+	directDcBytePipe         bool
+	nextDirectSendSeq        uint64
+	directPendingRpc         map[directRpcKey]*pendingDirectRpc
+	directPendingBySendID    map[uint64]*pendingDirectRpc
+	directPendingByAttempt   map[string]*pendingDirectRpc
+	directEventInFlightCount map[string]int
+	directEventInFlightBytes int
+	directPrefs              map[string]bool
 	demoDirectReports      map[string]*corev1.DemoDirectReport
 	directEngineAt         int64
 	directEngineScheduled  bool
@@ -952,6 +959,10 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 			e.handleTerminalInput(ctx, k.TerminalInput)
 		case *corev1.TransportEvent_TerminalConfirmRebuild:
 			e.handleTerminalConfirmRebuild(ctx, k.TerminalConfirmRebuild)
+		case *corev1.TransportEvent_DirectDcMessageReceived:
+			e.handleDirectDcMessageReceived(ctx, k.DirectDcMessageReceived)
+		case *corev1.TransportEvent_DirectDcSendResult:
+			e.handleDirectDcSendResult(ctx, k.DirectDcSendResult)
 		default:
 			consumed = false
 		}

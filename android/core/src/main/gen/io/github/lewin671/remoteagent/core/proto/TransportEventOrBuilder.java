@@ -373,5 +373,27 @@ public interface TransportEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.TerminalConfirmRebuildAction getTerminalConfirmRebuild();
 
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   * @return Whether the directDcMessageReceived field is set.
+   */
+  boolean hasDirectDcMessageReceived();
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   * @return The directDcMessageReceived.
+   */
+  io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent getDirectDcMessageReceived();
+
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   * @return Whether the directDcSendResult field is set.
+   */
+  boolean hasDirectDcSendResult();
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   * @return The directDcSendResult.
+   */
+  io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent getDirectDcSendResult();
+
   public io.github.lewin671.remoteagent.core.proto.TransportEvent.EventCase getEventCase();
 }

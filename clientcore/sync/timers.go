@@ -1,6 +1,8 @@
 package sync
 
 import (
+	"strings"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
@@ -186,6 +188,10 @@ func (e *Engine) handleTimerFired(ctx *StepContext, ev *corev1.TimerFiredEvent) 
 		e.pruneLateDirectTickets()
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().OnEngineTimer(e.nowMs))
 	case corev1.TimerKind_TIMER_KIND_DIRECT_SESSION:
+		if strings.HasPrefix(ev.Key, directRpcTimerPrefix) {
+			e.onDirectRpcTimer(ctx, ev.Key)
+			return
+		}
 		e.directSessionScheduled = false
 		e.pruneLateDirectTickets()
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().OnSessionTimer(e.nowMs))

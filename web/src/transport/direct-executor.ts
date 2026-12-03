@@ -1,12 +1,12 @@
-import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import { EnvelopeSchema, HeaderSchema, PayloadKind, type Envelope, type Header } from "../gen/remoteagent/v1/envelope_pb";
-import { PeerFrameSchema } from "../gen/remoteagent/v1/relay_pb";
+import { create } from "@bufbuild/protobuf";
 import {
   EventSchema as CoreEventSchema,
   type Event as CoreEvent,
   type TransportEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
+  DirectDcMessageReceivedEventSchema,
+  DirectDcSendResultEventSchema,
   DirectDcStateEventSchema,
   DirectDcStatsEventSchema,
   DirectPcCandidatesAddedEventSchema,
@@ -19,6 +19,7 @@ import {
   DirectPcStateEventSchema,
   DirectPcStunErrorEventSchema,
   type DirectDcReadStatsEffect,
+  type DirectDcSendMessageEffect,
   type DirectPcAddCandidatesEffect,
   type DirectPcCloseEffect,
   type DirectPcConfirmEffect,
@@ -31,7 +32,6 @@ import {
 import type { FrameStream } from "./path";
 import { DirectBudget, DirectChannel } from "./direct-channel";
 import { errorName } from "../crypto";
-import { PathChanged, abortable, combineSignals } from "./recovery";
 
 const utf8Dec = new TextDecoder("utf-8", { fatal: true });
 
@@ -43,29 +43,27 @@ interface PcEntry {
   closedByCore: boolean;
 }
 
-interface PendingRpc {
+interface ActiveSend {
   pcId: bigint;
-  machineId: string;
-  resolve: (env: Envelope) => void;
-  reject: (err: Error) => void;
+  sendId: bigint;
+  handedOff: boolean;
+  settled: boolean;
 }
 
 /**
- * Platform executor for Core's direct-path coordinator: owns WebRTC PCs
- * and main-WS signaling framing.
+ * Thin platform I/O executor for Core's direct-path coordinator: owns WebRTC PCs
+ * and raw byte send/receive without parsing v1.PeerFrame or v1.Envelope payloads.
  */
 export class DirectExecutor {
   readonly budget = new DirectBudget();
   private readonly pcs = new Map<bigint, PcEntry>();
-  private readonly pendingRpc = new Map<string, PendingRpc>();
+  private readonly activeSends = new Map<bigint, ActiveSend>();
   private leg?: FrameStream;
   private closed = false;
 
   constructor(
     private readonly options: {
       emit: (ev: CoreEvent) => void;
-      onPushedEvent: (machineId: string, pcId: bigint, env: Envelope, header: Header, size: number) => void;
-      onTerminalOutput?: (machineId: string, pcId: bigint, env: Envelope, header: Header, raw: Uint8Array<ArrayBuffer>) => void;
       factory?: (config: RTCConfiguration) => RTCPeerConnection;
     },
   ) {}
@@ -88,20 +86,9 @@ export class DirectExecutor {
 
   signalSend(eff: DirectSignalSendEffect): boolean {
     const leg = this.leg;
-    if (this.closed || !leg?.ready) return false;
-    const raw = toBinary(PeerFrameSchema, create(PeerFrameSchema, {
-      kind: {
-        case: "directedPeerFrame",
-        value: {
-          toDevice: eff.toDevice,
-          frameClass: eff.frameClass,
-          frameId: eff.frameId,
-          sealed: eff.sealed,
-        },
-      },
-    })) as Uint8Array<ArrayBuffer>;
+    if (this.closed || !leg?.ready || eff.rawPeerFrame.byteLength === 0) return false;
     try {
-      leg.send(raw);
+      leg.send(eff.rawPeerFrame as Uint8Array<ArrayBuffer>);
       return true;
     } catch {
       return false;
@@ -117,6 +104,7 @@ export class DirectExecutor {
     if (existing) {
       existing.closedByCore = true;
       this.pcs.delete(eff.pcId);
+      this.failActiveSendsForPc(eff.pcId, "pc_replaced");
       existing.channel.close();
     }
     const entry: PcEntry = {
@@ -174,7 +162,8 @@ export class DirectExecutor {
         closed: (reason) => {
           const cur = this.pcs.get(eff.pcId);
           if (cur === entry) this.pcs.delete(eff.pcId);
-          this.rejectPendingForPc(eff.pcId);
+          // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
+          this.failActiveSendsForPc(eff.pcId, reason || "pc_closed");
           if (!entry.closedByCore) {
             this.emit({
               case: "directPcClosed",
@@ -258,7 +247,7 @@ export class DirectExecutor {
     if (!entry) return;
     entry.closedByCore = true;
     this.pcs.delete(eff.pcId);
-    this.rejectPendingForPc(eff.pcId);
+    this.failActiveSendsForPc(eff.pcId, eff.reason || "pc_closed");
     entry.channel.close();
   }
 
@@ -266,6 +255,38 @@ export class DirectExecutor {
     const entry = this.pcs.get(eff.pcId);
     if (!entry) return;
     entry.channel.sendProbe(eff.raw as Uint8Array<ArrayBuffer>);
+  }
+
+  dcSendMessage(eff: DirectDcSendMessageEffect) {
+    const entry = this.pcs.get(eff.pcId);
+    if (this.closed || !entry || !entry.confirmed || !entry.channel.ready) {
+      if (eff.sendId > 0n) {
+        this.emit({
+          case: "directDcSendResult",
+          value: create(DirectDcSendResultEventSchema, {
+            pcId: eff.pcId,
+            sendId: eff.sendId,
+            ok: false,
+            handedOff: false,
+            error: "not_ready",
+          }),
+        });
+      }
+      return;
+    }
+    const raw = eff.payload as Uint8Array<ArrayBuffer>;
+    if (eff.sendId === 0n) {
+      void entry.channel.write(raw, () => {}).catch(() => {});
+      return;
+    }
+    const send: ActiveSend = { pcId: eff.pcId, sendId: eff.sendId, handedOff: false, settled: false };
+    this.activeSends.set(eff.sendId, send);
+    void entry.channel
+      .write(raw, () => { send.handedOff = true; })
+      .then(
+        () => this.settleSend(send, true, ""),
+        () => this.settleSend(send, false, "write_failed"),
+      );
   }
 
   sendTerminalFrame(pcId: bigint, raw: Uint8Array<ArrayBuffer>): boolean {
@@ -293,99 +314,51 @@ export class DirectExecutor {
     }
   }
 
-  async sendRpc(
-    pcId: bigint,
-    requestId: string,
-    sealedBytes: Uint8Array<ArrayBuffer>,
-    timeoutMs: bigint,
-    handoff: () => void,
-    signal?: AbortSignal,
-  ): Promise<Envelope> {
-    const entry = this.pcs.get(pcId);
-    if (!entry || !entry.confirmed || !entry.channel.ready || this.pendingRpc.size >= 128) {
-      throw new PathChanged();
+  private settleSend(send: ActiveSend, ok: boolean, error: string) {
+    if (send.settled) return;
+    send.settled = true;
+    if (this.activeSends.get(send.sendId) === send) {
+      this.activeSends.delete(send.sendId);
     }
-    const rpcKey = `${pcId}:${requestId}`;
-    if (this.pendingRpc.has(rpcKey)) throw new PathChanged();
+    if (send.sendId > 0n) {
+      this.emit({
+        case: "directDcSendResult",
+        value: create(DirectDcSendResultEventSchema, {
+          pcId: send.pcId,
+          sendId: send.sendId,
+          ok,
+          handedOff: send.handedOff,
+          error,
+        }),
+      });
+    }
+  }
 
-    const ms = timeoutMs > 0n ? Math.max(1, Math.min(30_000, Number(timeoutMs))) : 3000;
-    const timeout = new AbortController();
-    const timer = setTimeout(() => timeout.abort(new PathChanged()), ms);
-    const { signal: canceled, dispose: disposeSignal } = combineSignals([entry.channel.signal, timeout.signal, signal]);
-
-    let resolve!: (env: Envelope) => void;
-    let reject!: (err: Error) => void;
-    const response = new Promise<Envelope>((res, rej) => {
-      resolve = res;
-      reject = rej;
-    });
-    // Prevent unhandledRejection if PC closes while write() is still pending.
-    response.catch(() => undefined);
-    const pending: PendingRpc = { pcId, machineId: entry.machineId, resolve, reject };
-    this.pendingRpc.set(rpcKey, pending);
-
-    try {
-      await entry.channel.write(sealedBytes, handoff, canceled);
-      return await abortable(response, canceled);
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError" && !signal?.aborted) throw new PathChanged();
-      throw e instanceof PathChanged ? e : new PathChanged();
-    } finally {
-      clearTimeout(timer);
-      disposeSignal();
-      if (this.pendingRpc.get(rpcKey) === pending) this.pendingRpc.delete(rpcKey);
+  private failActiveSendsForPc(pcId: bigint, error: string) {
+    for (const send of [...this.activeSends.values()]) {
+      if (send.pcId === pcId) {
+        this.settleSend(send, false, error);
+      }
     }
   }
 
   private handleDcFrame(pcId: bigint, entry: PcEntry, raw: Uint8Array<ArrayBuffer>) {
     if (this.closed || this.pcs.get(pcId) !== entry) return;
-    try {
-      const env = fromBinary(EnvelopeSchema, raw);
-      const header = fromBinary(HeaderSchema, env.header);
-      if (entry.use === 1 && header.kind === PayloadKind.EVENT) {
-        if (entry.confirmed && header.machineId === entry.machineId && header.sender === entry.machineId) {
-          this.options.onPushedEvent(entry.machineId, pcId, env, header, raw.byteLength);
-        }
-        return;
-      }
-      if (entry.use === 1 && header.kind === PayloadKind.TERMINAL_OUTPUT) {
-        if (entry.confirmed && header.machineId === entry.machineId && header.sender === entry.machineId) {
-          this.options.onTerminalOutput?.(entry.machineId, pcId, env, header, raw);
-        }
-        return;
-      }
-      const rpcKey = `${pcId}:${header.requestId}`;
-      const pending = this.pendingRpc.get(rpcKey);
-      if (pending && pending.machineId === entry.machineId && header.machineId === entry.machineId) {
-        this.pendingRpc.delete(rpcKey);
-        pending.resolve(env);
-      }
-    } catch {
-      /* Remote authenticates every routed result. */
-    }
-  }
-
-  private rejectPendingForPc(pcId: bigint) {
-    for (const [k, pending] of this.pendingRpc) {
-      if (pending.pcId === pcId) {
-        this.pendingRpc.delete(k);
-        pending.reject(new PathChanged());
-      }
-    }
+    this.emit({
+      case: "directDcMessageReceived",
+      value: create(DirectDcMessageReceivedEventSchema, { pcId, rawEnvelope: raw }),
+    });
   }
 
   close() {
     if (this.closed) return;
     this.closed = true;
     this.leg = undefined;
+    this.activeSends.clear();
     for (const [pcId, entry] of [...this.pcs]) {
       entry.closedByCore = true;
       this.pcs.delete(pcId);
       entry.channel.close();
-    }
-    for (const [k, pending] of [...this.pendingRpc]) {
-      this.pendingRpc.delete(k);
-      pending.reject(new PathChanged());
     }
   }
 }

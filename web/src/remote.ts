@@ -1,5 +1,4 @@
 import { DirectExecutor } from "./transport/direct-executor";
-import { PathChanged } from "./transport/recovery";
 import { cleanup } from "./cleanup";
 import { Link as DeviceLink } from "./transport/link";
 import { RelayPath } from "./transport/relay-path";
@@ -14,7 +13,6 @@ import {
   type SecurityStoreV4,
 } from "./core/security-store-v4";
 import {
-  CommandRouteLeg,
   disposeCoreHost,
   getCoreHost,
   readStoredScope,
@@ -31,16 +29,10 @@ import {
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
-  CommandOutcomeEventSchema,
-  DirectEventsReceivedEventSchema,
-  EventSchema as CoreEventSchema,
-  OutcomeSource,
   type CacheBootstrapLoadedEvent,
   type CacheDeleteEffect,
   type CacheEventsLoadedEvent,
   type CacheWriteEffect,
-  type CommandOutcomeEvent,
-  type DispatchCommandEffect,
   type SecurityEffect,
   type TransportEffect,
 } from "./gen/remoteagent/core/v1/app_pb";
@@ -62,6 +54,7 @@ import {
 } from "./gen/remoteagent/core/v1/security_pb";
 import type {
   DirectDcReadStatsEffect,
+  DirectDcSendMessageEffect,
   DirectPcAddCandidatesEffect,
   DirectPcCloseEffect,
   DirectPcConfirmEffect,
@@ -81,7 +74,6 @@ import {
   type ScheduleSeenLoadedEvent,
   type ScheduleSeenToken,
 } from "./gen/remoteagent/core/v1/schedules_view_pb";
-import type { WatchedSessionRoute } from "./gen/remoteagent/core/v1/connection_view_pb";
 import type { SharedFileStore } from "./shared-file-store";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./core/security-executor";
 
@@ -104,11 +96,6 @@ import {
 import { relayFetch } from "./transport";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
 import { apiBase, errorMessage as errorText } from "./crypto";
-import {
-  EnvelopeSchema,
-  type Envelope,
-  type Header,
-} from "./gen/remoteagent/v1/envelope_pb";
 import {
   ImageFormat,
 } from "./gen/remoteagent/v1/event_pb";
@@ -148,7 +135,6 @@ export class Remote implements CoreExecutor {
   private persistedMachines = new Map<string, RemoteMachine>();
   private persistedSessions = new Map<string, RemoteSession>();
 
-  private watchedSessions = new Map<string, string>();
   private securityStatusSnapshot?: SecurityWorkflowStatus;
 
   directExec: DirectExecutor;
@@ -245,13 +231,6 @@ export class Remote implements CoreExecutor {
   private newDirectExecutor() {
     return new DirectExecutor({
       emit: (ev) => this.hostBridge?.dispatchEvent(ev),
-      onPushedEvent: (machineId, pcId, env, header, size) => {
-        this.handleDirectEvent(machineId, pcId, env, header, size);
-      },
-      onTerminalOutput: (machineId, pcId, _env, header, raw) => {
-        const s = this.terminalStreams.get(header.requestId);
-        if (s && s.machineId === machineId) s.onDirectBytes(raw, pcId);
-      },
     });
   }
 
@@ -261,13 +240,11 @@ export class Remote implements CoreExecutor {
     onStateChanged: (eff: TerminalStateChangedEffect) => void;
   }>();
   private readonly terminalStreams = new Map<string, {
-    machineId: string;
     sendRelay: (raw: Uint8Array<ArrayBuffer>) => void;
     onOpenSocket: (eff: TerminalOpenSocketEffect) => void;
     onCloseSocket: (eff: TerminalCloseSocketEffect) => void;
     onDeliver: (eff: TerminalDeliverOutputEffect) => void;
     onStateChanged: (eff: TerminalStateChangedEffect) => void;
-    onDirectBytes: (raw: Uint8Array<ArrayBuffer>, pcId: bigint) => void;
   }>();
 
   start() {
@@ -342,40 +319,8 @@ export class Remote implements CoreExecutor {
     this.ensureHost().retryPrefs();
   }
 
-  setWatchedSessions(routes: WatchedSessionRoute[]) {
-    this.watchedSessions.clear();
-    for (const r of routes) {
-      if (r.sessionId) this.watchedSessions.set(r.sessionId, r.machineId);
-    }
-  }
-
   protected sessionMachineId(sid: string): string {
-    return this.watchedSessions.get(sid) || this.hostBridge?.viewSession(sid).header?.machineId || "";
-  }
-
-  private handleDirectEvent(machineId: string, pcId: bigint, env: Envelope, header: Header, _size: number) {
-    if (this.closed) return;
-    const sid = header.sessionId;
-    if (!sid || header.seq <= 0n || !this.watchedSessions.has(sid)) return;
-    this.hostBridge?.dispatchEvent(
-      create(CoreEventSchema, {
-        domain: {
-          case: "transport",
-          value: {
-            event: {
-              case: "directEventsReceived",
-              value: create(DirectEventsReceivedEventSchema, {
-                sessionId: sid,
-                machineId,
-                pcId,
-                sender: machineId,
-                rawEnvelopes: [toBinary(EnvelopeSchema, env)],
-              }),
-            },
-          },
-        },
-      }),
-    );
+    return this.hostBridge?.viewSession(sid).header?.machineId || "";
   }
 
   get removed(): boolean { return Boolean(this.hostBridge?.viewConnection().removed || this.securityStatusSnapshot?.removed || this.removalVerified); }
@@ -636,7 +581,7 @@ export class Remote implements CoreExecutor {
   private persistMachinesList = () => this.keepValue("machines", { bytes: toBinary(ListMachinesResponseSchema, create(ListMachinesResponseSchema, { machines: [...this.persistedMachines.values()] })) });
   private persistSessionsList = () => this.keepValue("sessions", { bytes: toBinary(ListRemoteSessionsResponseSchema, create(ListRemoteSessionsResponseSchema, { sessions: [...this.persistedSessions.values()] })) });
 
-  // --- CoreExecutor: Direct DataChannel Command Dispatch (relay legs run in Core) ---
+  // --- CoreExecutor: Direct DataChannel Byte Pipe (relay & direct routing run in Core) ---
 
   directSignalSend(eff: DirectSignalSendEffect) { this.directExec.signalSend(eff); }
   directPcCreate(eff: DirectPcCreateEffect) { this.directExec.pcCreate(eff); }
@@ -647,6 +592,7 @@ export class Remote implements CoreExecutor {
   directPcClose(eff: DirectPcCloseEffect) { this.directExec.pcClose(eff); }
   directPcSendProbe(eff: DirectPcSendProbeEffect) { this.directExec.pcSendProbe(eff); }
   directDcReadStats(eff: DirectDcReadStatsEffect) { void this.directExec.dcReadStats(eff); }
+  directDcSendMessage(eff: DirectDcSendMessageEffect) { this.directExec.dcSendMessage(eff); }
   terminalDirectSend(eff: TerminalDirectSendEffect) {
     const raw = eff.sealedEnvelope as Uint8Array<ArrayBuffer>;
     if (eff.sendRelay) this.terminalStreams.get(eff.streamId)?.sendRelay(raw);
@@ -667,62 +613,6 @@ export class Remote implements CoreExecutor {
     const s = this.terminalStreams.get(eff.streamId);
     if (s) s.onStateChanged(eff);
     else this.pendingTerminalOpens.get(eff.opId)?.onStateChanged(eff);
-  }
-
-  async executeCommandAttempt(eff: DispatchCommandEffect, signal?: AbortSignal): Promise<CommandOutcomeEvent> {
-    const ticketId = eff.directTicketId;
-    const isDirect = eff.routeLeg === CommandRouteLeg.DIRECT && eff.directPcId > 0n;
-    const base = { requestId: eff.requestId, attemptId: eff.attemptId, directTicketId: ticketId };
-    const mk = (fields: Omit<Partial<CommandOutcomeEvent>, "$typeName" | "requestId" | "attemptId" | "directTicketId">) =>
-      create(CommandOutcomeEventSchema, { ...base, ...fields });
-    if (this.closed) {
-      return mk({ source: OutcomeSource.LOCAL, notForwarded: true, transportCode: "canceled", routeWasDirect: isDirect });
-    }
-    if (!isDirect || eff.rawSealedEnvelope.length === 0) {
-      return mk({
-        source: OutcomeSource.LOCAL,
-        notForwarded: !eff.retryOfUnknown,
-        transportCode: eff.retryOfUnknown ? "unknown" : "failed_precondition",
-        transportDetail: eff.rawSealedEnvelope.length === 0 ? "missing sealed command" : "relay leg handled by core",
-        routeWasDirect: isDirect,
-      });
-    }
-    let handedOff = false;
-    const handoff = () => { handedOff = true; };
-    const routeStarted = performance.now();
-    try {
-      signal?.throwIfAborted();
-      const env = await this.directExec.sendRpc(
-        eff.directPcId,
-        eff.requestId,
-        eff.rawSealedEnvelope as Uint8Array<ArrayBuffer>,
-        eff.directTimeoutMs,
-        handoff,
-        signal,
-      );
-      return mk({
-        source: OutcomeSource.DAEMON,
-        attemptBound: true,
-        rawSealedResult: toBinary(EnvelopeSchema, env),
-        handedOff,
-        routeWasDirect: true,
-        elapsedMs: performance.now() - routeStarted,
-      });
-    } catch (e) {
-      const elapsedMs = performance.now() - routeStarted;
-      if (e instanceof PathChanged) {
-        return mk({ source: OutcomeSource.TRANSPORT, notForwarded: !handedOff, handedOff, transportCode: "path_changed", routeWasDirect: true, elapsedMs });
-      }
-      return mk({
-        source: OutcomeSource.TRANSPORT,
-        notForwarded: !handedOff,
-        handedOff,
-        transportCode: !this.network ? "network" : "unknown",
-        transportDetail: errorText(e),
-        routeWasDirect: true,
-        elapsedMs,
-      });
-    }
   }
 
   private keepValue(name: string, value: Record<string, unknown> | undefined) {
@@ -965,13 +855,11 @@ export class Remote implements CoreExecutor {
         streamId = eff.streamId;
         this.pendingTerminalOpens.delete(opId);
         this.terminalStreams.set(streamId, {
-          machineId,
           sendRelay: (raw) => { if (!closed && activeWs?.ready) activeWs.send(raw); },
           onOpenSocket: openSocket,
           onCloseSocket: () => closeAllSockets(),
           onDeliver,
           onStateChanged,
-          onDirectBytes: (raw, pcId) => { if (!closed && reserveBackpressure(raw.byteLength)) host.terminalInboundBytes(streamId, raw, true, pcId); },
         });
         openSocket(eff);
       },

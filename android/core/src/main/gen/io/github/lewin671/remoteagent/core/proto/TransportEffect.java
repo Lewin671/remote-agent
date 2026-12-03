@@ -48,6 +48,7 @@ public  final class TransportEffect extends
     TERMINAL_CLOSE_SOCKET(27),
     TERMINAL_DELIVER_OUTPUT(28),
     TERMINAL_STATE_CHANGED(29),
+    DIRECT_DC_SEND_MESSAGE(30),
     EFFECT_NOT_SET(0);
     private final int value;
     private EffectCase(int value) {
@@ -92,6 +93,7 @@ public  final class TransportEffect extends
         case 27: return TERMINAL_CLOSE_SOCKET;
         case 28: return TERMINAL_DELIVER_OUTPUT;
         case 29: return TERMINAL_STATE_CHANGED;
+        case 30: return DIRECT_DC_SEND_MESSAGE;
         case 0: return EFFECT_NOT_SET;
         default: return null;
       }
@@ -479,6 +481,10 @@ public  final class TransportEffect extends
 
   public static final int WATCHED_SESSIONS_FIELD_NUMBER = 8;
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    */
   @java.lang.Override
@@ -486,6 +492,10 @@ public  final class TransportEffect extends
     return effectCase_ == 8;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    */
   @java.lang.Override
@@ -496,6 +506,10 @@ public  final class TransportEffect extends
     return io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect.getDefaultInstance();
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -505,6 +519,10 @@ public  final class TransportEffect extends
     effectCase_ = 8;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -520,6 +538,10 @@ public  final class TransportEffect extends
     effectCase_ = 8;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    */
   private void clearWatchedSessions() {
@@ -1621,6 +1643,58 @@ public  final class TransportEffect extends
     }
   }
 
+  public static final int DIRECT_DC_SEND_MESSAGE_FIELD_NUMBER = 30;
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDirectDcSendMessage() {
+    return effectCase_ == 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect getDirectDcSendMessage() {
+    if (effectCase_ == 30) {
+       return (io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect) effect_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDirectDcSendMessage(io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect value) {
+    value.getClass();  // minimal bytecode null check
+    effect_ = value;
+    effectCase_ = 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDirectDcSendMessage(io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect value) {
+    value.getClass();  // minimal bytecode null check
+    if (effectCase_ == 30 &&
+        effect_ != io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.getDefaultInstance()) {
+      effect_ = io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect) effect_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      effect_ = value;
+    }
+    effectCase_ = 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   */
+  private void clearDirectDcSendMessage() {
+    if (effectCase_ == 30) {
+      effectCase_ = 0;
+      effect_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TransportEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2067,6 +2141,10 @@ public  final class TransportEffect extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
      */
     @java.lang.Override
@@ -2074,6 +2152,10 @@ public  final class TransportEffect extends
       return instance.hasWatchedSessions();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
      */
     @java.lang.Override
@@ -2081,6 +2163,10 @@ public  final class TransportEffect extends
       return instance.getWatchedSessions();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
      */
     public Builder setWatchedSessions(io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect value) {
@@ -2089,6 +2175,10 @@ public  final class TransportEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
      */
     public Builder setWatchedSessions(
@@ -2098,6 +2188,10 @@ public  final class TransportEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
      */
     public Builder mergeWatchedSessions(io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect value) {
@@ -2106,6 +2200,10 @@ public  final class TransportEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
      */
     public Builder clearWatchedSessions() {
@@ -3122,6 +3220,54 @@ public  final class TransportEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDirectDcSendMessage() {
+      return instance.hasDirectDcSendMessage();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect getDirectDcSendMessage() {
+      return instance.getDirectDcSendMessage();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+     */
+    public Builder setDirectDcSendMessage(io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect value) {
+      copyOnWrite();
+      instance.setDirectDcSendMessage(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+     */
+    public Builder setDirectDcSendMessage(
+        io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDirectDcSendMessage(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+     */
+    public Builder mergeDirectDcSendMessage(io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect value) {
+      copyOnWrite();
+      instance.mergeDirectDcSendMessage(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+     */
+    public Builder clearDirectDcSendMessage() {
+      copyOnWrite();
+      instance.clearDirectDcSendMessage();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TransportEffect)
   }
   @java.lang.Override
@@ -3169,14 +3315,15 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.TerminalCloseSocketEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.class,
+            io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.class,
           };
           java.lang.String info =
-              "\u0000\u001d\u0001\u0000\u0001\u001d\u001d\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001e\u0001\u0000\u0001\u001e\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
               "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
               "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d" +
-              "<\u0000";
+              "<\u0000\u001e<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

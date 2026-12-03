@@ -68,10 +68,11 @@ type pendingTermSend struct {
 }
 
 type pendingTermOpen struct {
-	env        *v1.Envelope
-	rawBytes   int
-	fromDirect bool
-	pcID       uint64
+	env            *v1.Envelope
+	rawBytes       int
+	fromDirect     bool
+	pcID           uint64
+	shellAccounted bool
 }
 
 func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAction) {
@@ -562,29 +563,58 @@ func (e *Engine) handleTerminalInboundBytes(ctx *StepContext, ev *corev1.Termina
 		return
 	}
 	rawLen := len(ev.RawEnvelope)
-	if ev.FromDirect && ev.PcId != 0 && rawLen > 0 && e.transportCoord != nil {
-		e.transportCoord.RecordDCRx(e.nowMs, ev.PcId, 1, int64(rawLen))
+	var env v1.Envelope
+	if err := proto.Unmarshal(ev.RawEnvelope, &env); err != nil {
+		if !ev.FromDirect {
+			e.failTerminalOpen(ctx, ts, "invalid", nil)
+			return
+		}
+		if ev.PcId != 0 && rawLen > 0 && e.transportCoord != nil {
+			e.transportCoord.RecordDCRx(e.nowMs, ev.PcId, 1, int64(rawLen))
+		}
+		e.emitTerminalConsumedAck(ctx, ts.streamID, 1, rawLen)
+		return
+	}
+	e.handleTerminalInboundEnvelope(ctx, ts, &env, rawLen, ev.FromDirect, ev.PcId, true)
+}
+
+func (e *Engine) handleTerminalInboundEnvelope(
+	ctx *StepContext,
+	ts *activeTerminal,
+	env *v1.Envelope,
+	rawLen int,
+	fromDirect bool,
+	pcID uint64,
+	shellAccounted bool,
+) {
+	if ts == nil || ts.closed || env == nil || e.secEngine == nil {
+		return
+	}
+	if fromDirect && pcID != 0 && rawLen > 0 && e.transportCoord != nil {
+		e.transportCoord.RecordDCRx(e.nowMs, pcID, 1, int64(rawLen))
 	}
 	if ts.openPendingFrames >= maxTerminalOpenQueueFrames || ts.openPendingBytes+rawLen > maxTerminalOpenQueueBytes {
 		e.failTerminalOpen(ctx, ts, "backlog", nil)
 		return
 	}
-	var env v1.Envelope
-	if err := proto.Unmarshal(ev.RawEnvelope, &env); err != nil || devicesec.HasUnknownFields(&env) {
-		if !ev.FromDirect {
+	if devicesec.HasUnknownFields(env) {
+		if !fromDirect {
 			e.failTerminalOpen(ctx, ts, "invalid", nil)
 			return
 		}
-		e.emitTerminalConsumedAck(ctx, ts.streamID, 1, rawLen)
+		if shellAccounted {
+			e.emitTerminalConsumedAck(ctx, ts.streamID, 1, rawLen)
+		}
 		return
 	}
 	ts.openPendingFrames++
 	ts.openPendingBytes += rawLen
 	ts.openQueue = append(ts.openQueue, &pendingTermOpen{
-		env:        &env,
-		rawBytes:   rawLen,
-		fromDirect: ev.FromDirect,
-		pcID:       ev.PcId,
+		env:            env,
+		rawBytes:       rawLen,
+		fromDirect:     fromDirect,
+		pcID:           pcID,
+		shellAccounted: shellAccounted,
 	})
 	e.pumpTerminalOpenQueue(ctx, ts)
 }
@@ -691,13 +721,17 @@ func (e *Engine) finishTerminalOpen(stepCtx *StepContext, op *pendingSecOp, resu
 				e.failTerminalOpen(stepCtx, ts, sessionImageOpenErrorCode(err), nil)
 				return
 			}
-			e.emitTerminalConsumedAck(stepCtx, ts.streamID, 1, item.rawBytes)
+			if item.shellAccounted {
+				e.emitTerminalConsumedAck(stepCtx, ts.streamID, 1, item.rawBytes)
+			}
 			continue
 		}
 		r := results[i]
 		sum := sha256.Sum256(r.Plain)
-		ts.pendingConsumedFrames++
-		ts.pendingConsumedBytes += item.rawBytes
+		if item.shellAccounted {
+			ts.pendingConsumedFrames++
+			ts.pendingConsumedBytes += item.rawBytes
+		}
 		e.emitCoordEffects(stepCtx, e.ensureTransportCoord().TerminalDirectOutput(
 			e.nowMs, ts.streamID, r.Header.Seq, sum[:], r.Plain, item.fromDirect, item.pcID,
 		))

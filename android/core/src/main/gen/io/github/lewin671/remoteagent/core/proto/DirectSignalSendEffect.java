@@ -18,10 +18,15 @@ public  final class DirectSignalSendEffect extends
     toDevice_ = com.google.protobuf.ByteString.EMPTY;
     frameId_ = com.google.protobuf.ByteString.EMPTY;
     sealed_ = com.google.protobuf.ByteString.EMPTY;
+    rawPeerFrame_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int TO_DEVICE_FIELD_NUMBER = 1;
   private com.google.protobuf.ByteString toDevice_;
   /**
+   * <pre>
+   * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+   * </pre>
+   *
    * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
    * @return The toDevice.
    */
@@ -30,6 +35,10 @@ public  final class DirectSignalSendEffect extends
     return toDevice_;
   }
   /**
+   * <pre>
+   * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+   * </pre>
+   *
    * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
    * @param value The toDevice to set.
    */
@@ -39,6 +48,10 @@ public  final class DirectSignalSendEffect extends
     toDevice_ = value;
   }
   /**
+   * <pre>
+   * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+   * </pre>
+   *
    * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
    */
   private void clearToDevice() {
@@ -178,6 +191,48 @@ public  final class DirectSignalSendEffect extends
     critical_ = false;
   }
 
+  public static final int RAW_PEER_FRAME_FIELD_NUMBER = 7;
+  private com.google.protobuf.ByteString rawPeerFrame_;
+  /**
+   * <pre>
+   * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+   * migrated shells write these bytes verbatim to the main WebSocket leg.
+   * </pre>
+   *
+   * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+   * @return The rawPeerFrame.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getRawPeerFrame() {
+    return rawPeerFrame_;
+  }
+  /**
+   * <pre>
+   * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+   * migrated shells write these bytes verbatim to the main WebSocket leg.
+   * </pre>
+   *
+   * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+   * @param value The rawPeerFrame to set.
+   */
+  private void setRawPeerFrame(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    rawPeerFrame_ = value;
+  }
+  /**
+   * <pre>
+   * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+   * migrated shells write these bytes verbatim to the main WebSocket leg.
+   * </pre>
+   *
+   * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+   */
+  private void clearRawPeerFrame() {
+
+    rawPeerFrame_ = getDefaultInstance().getRawPeerFrame();
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DirectSignalSendEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -276,6 +331,10 @@ public  final class DirectSignalSendEffect extends
 
 
     /**
+     * <pre>
+     * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+     * </pre>
+     *
      * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
      * @return The toDevice.
      */
@@ -284,6 +343,10 @@ public  final class DirectSignalSendEffect extends
       return instance.getToDevice();
     }
     /**
+     * <pre>
+     * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+     * </pre>
+     *
      * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
      * @param value The toDevice to set.
      * @return This builder for chaining.
@@ -294,6 +357,10 @@ public  final class DirectSignalSendEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+     * </pre>
+     *
      * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
      * @return This builder for chaining.
      */
@@ -443,6 +510,49 @@ public  final class DirectSignalSendEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+     * migrated shells write these bytes verbatim to the main WebSocket leg.
+     * </pre>
+     *
+     * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+     * @return The rawPeerFrame.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getRawPeerFrame() {
+      return instance.getRawPeerFrame();
+    }
+    /**
+     * <pre>
+     * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+     * migrated shells write these bytes verbatim to the main WebSocket leg.
+     * </pre>
+     *
+     * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+     * @param value The rawPeerFrame to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRawPeerFrame(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setRawPeerFrame(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+     * migrated shells write these bytes verbatim to the main WebSocket leg.
+     * </pre>
+     *
+     * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRawPeerFrame() {
+      copyOnWrite();
+      instance.clearRawPeerFrame();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirectSignalSendEffect)
   }
   @java.lang.Override
@@ -465,10 +575,11 @@ public  final class DirectSignalSendEffect extends
             "sealed_",
             "deadlineMs_",
             "critical_",
+            "rawPeerFrame_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\n\u0002\u000b" +
-              "\u0003\n\u0004\n\u0005\u0002\u0006\u0007";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\n\u0002\u000b" +
+              "\u0003\n\u0004\n\u0005\u0002\u0006\u0007\u0007\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

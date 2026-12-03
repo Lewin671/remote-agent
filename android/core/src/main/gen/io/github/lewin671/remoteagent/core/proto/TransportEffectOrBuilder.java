@@ -88,11 +88,19 @@ public interface TransportEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.PushRpcResultEffect getPushRpcResult();
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    * @return Whether the watchedSessions field is set.
    */
   boolean hasWatchedSessions();
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
    * @return The watchedSessions.
    */
@@ -328,6 +336,17 @@ public interface TransportEffectOrBuilder extends
    * @return The terminalStateChanged.
    */
   io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect getTerminalStateChanged();
+
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   * @return Whether the directDcSendMessage field is set.
+   */
+  boolean hasDirectDcSendMessage();
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendMessageEffect direct_dc_send_message = 30 [json_name = "directDcSendMessage"];</code>
+   * @return The directDcSendMessage.
+   */
+  io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect getDirectDcSendMessage();
 
   public io.github.lewin671.remoteagent.core.proto.TransportEffect.EffectCase getEffectCase();
 }

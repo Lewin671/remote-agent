@@ -11,6 +11,10 @@ public interface DirectSignalSendEffectOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
+   * <pre>
+   * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
+   * </pre>
+   *
    * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
    * @return The toDevice.
    */
@@ -45,4 +49,15 @@ public interface DirectSignalSendEffectOrBuilder extends
    * @return The critical.
    */
   boolean getCritical();
+
+  /**
+   * <pre>
+   * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
+   * migrated shells write these bytes verbatim to the main WebSocket leg.
+   * </pre>
+   *
+   * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>
+   * @return The rawPeerFrame.
+   */
+  com.google.protobuf.ByteString getRawPeerFrame();
 }

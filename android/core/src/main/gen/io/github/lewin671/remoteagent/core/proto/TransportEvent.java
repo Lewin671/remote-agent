@@ -52,6 +52,8 @@ public  final class TransportEvent extends
     TERMINAL_INBOUND_BYTES(31),
     TERMINAL_INPUT(32),
     TERMINAL_CONFIRM_REBUILD(33),
+    DIRECT_DC_MESSAGE_RECEIVED(34),
+    DIRECT_DC_SEND_RESULT(35),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -100,6 +102,8 @@ public  final class TransportEvent extends
         case 31: return TERMINAL_INBOUND_BYTES;
         case 32: return TERMINAL_INPUT;
         case 33: return TERMINAL_CONFIRM_REBUILD;
+        case 34: return DIRECT_DC_MESSAGE_RECEIVED;
+        case 35: return DIRECT_DC_SEND_RESULT;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1837,6 +1841,110 @@ public  final class TransportEvent extends
     }
   }
 
+  public static final int DIRECT_DC_MESSAGE_RECEIVED_FIELD_NUMBER = 34;
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDirectDcMessageReceived() {
+    return eventCase_ == 34;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent getDirectDcMessageReceived() {
+    if (eventCase_ == 34) {
+       return (io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDirectDcMessageReceived(io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 34;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDirectDcMessageReceived(io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 34 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 34;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+   */
+  private void clearDirectDcMessageReceived() {
+    if (eventCase_ == 34) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
+  public static final int DIRECT_DC_SEND_RESULT_FIELD_NUMBER = 35;
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDirectDcSendResult() {
+    return eventCase_ == 35;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent getDirectDcSendResult() {
+    if (eventCase_ == 35) {
+       return (io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDirectDcSendResult(io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 35;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDirectDcSendResult(io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 35 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 35;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+   */
+  private void clearDirectDcSendResult() {
+    if (eventCase_ == 35) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.TransportEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3530,6 +3638,102 @@ public  final class TransportEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDirectDcMessageReceived() {
+      return instance.hasDirectDcMessageReceived();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent getDirectDcMessageReceived() {
+      return instance.getDirectDcMessageReceived();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+     */
+    public Builder setDirectDcMessageReceived(io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent value) {
+      copyOnWrite();
+      instance.setDirectDcMessageReceived(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+     */
+    public Builder setDirectDcMessageReceived(
+        io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDirectDcMessageReceived(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+     */
+    public Builder mergeDirectDcMessageReceived(io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent value) {
+      copyOnWrite();
+      instance.mergeDirectDcMessageReceived(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcMessageReceivedEvent direct_dc_message_received = 34 [json_name = "directDcMessageReceived"];</code>
+     */
+    public Builder clearDirectDcMessageReceived() {
+      copyOnWrite();
+      instance.clearDirectDcMessageReceived();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDirectDcSendResult() {
+      return instance.hasDirectDcSendResult();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent getDirectDcSendResult() {
+      return instance.getDirectDcSendResult();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+     */
+    public Builder setDirectDcSendResult(io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent value) {
+      copyOnWrite();
+      instance.setDirectDcSendResult(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+     */
+    public Builder setDirectDcSendResult(
+        io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDirectDcSendResult(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+     */
+    public Builder mergeDirectDcSendResult(io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent value) {
+      copyOnWrite();
+      instance.mergeDirectDcSendResult(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DirectDcSendResultEvent direct_dc_send_result = 35 [json_name = "directDcSendResult"];</code>
+     */
+    public Builder clearDirectDcSendResult() {
+      copyOnWrite();
+      instance.clearDirectDcSendResult();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TransportEvent)
   }
   @java.lang.Override
@@ -3581,14 +3785,16 @@ public  final class TransportEvent extends
             io.github.lewin671.remoteagent.core.proto.TerminalInboundBytesEvent.class,
             io.github.lewin671.remoteagent.core.proto.TerminalInputAction.class,
             io.github.lewin671.remoteagent.core.proto.TerminalConfirmRebuildAction.class,
+            io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent.class,
+            io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent.class,
           };
           java.lang.String info =
-              "\u0000!\u0001\u0000\u0001!!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0000#\u0001\u0000\u0001##\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
               "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
               "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
               "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
-              "<\u0000 <\u0000!<\u0000";
+              "<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

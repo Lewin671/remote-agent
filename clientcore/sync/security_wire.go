@@ -882,9 +882,10 @@ type pendingSecOp struct {
 	fromDirect     bool
 	streamID       string
 	termAttachLeg  []byte
-	termSeq        uint64
-	termDeadlineMs uint64
-	termIsInput    bool
+	termSeq         uint64
+	termDeadlineMs  uint64
+	termIsInput     bool
+	directEventCost int
 	termFrameBytes []byte
 	termItem       *pendingTermSend
 	termRawBytes   int
@@ -1941,6 +1942,7 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 }
 
 func (e *Engine) finishDirectEventsOpen(stepCtx *StepContext, op *pendingSecOp, results []security.OpenResult) {
+	e.releaseDirectEvent(op.sid, op.directEventCost)
 	if !e.running || !e.foreground || e.buffers[op.sid] != op.b || op.b.tailRequested || e.transportCoord == nil {
 		return
 	}

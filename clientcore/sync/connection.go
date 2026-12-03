@@ -156,6 +156,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		c.ClearTickets()
 		e.emitCoordEffects(ctx, c.SetMainLeg(e.nowMs, false))
 		e.emitCoordEffects(ctx, c.SetLifecycle(e.nowMs, false))
+		e.clearDirectPendingState()
 		ctx.Dirty.MarkAll()
 
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
