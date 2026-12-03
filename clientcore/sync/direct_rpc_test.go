@@ -12,6 +12,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
+	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -1330,6 +1331,94 @@ func TestCancelAllTimersDeterministicOrder(t *testing.T) {
 				t.Fatalf("run %d: non-deterministic cancelAllTimers order: got=%v want=%v", i, got, want)
 			}
 		}
+	}
+}
+
+// 2.3.2: Outside demoMode, shells must not be able to inject raw CommandOutcomeEvent
+// to bypass sealed direct/relay verification.
+func TestHandleCommandOutcomeIgnoredOutsideDemoMode(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-gate")
+	h.driveDirectHandshake()
+
+	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+		MachineID: h.daemon.id,
+		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+	})
+	if !ok || findDirectDcSend(effs) == nil {
+		t.Fatal("expected in-flight direct command")
+	}
+	prep := h.eng.inFlightCmds[reqID]
+	var attemptID string
+	for aid := range prep.PendingAttempts {
+		attemptID = aid
+		break
+	}
+	res := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: &corev1.CommandOutcomeEvent{
+				RequestId:         reqID,
+				AttemptId:         attemptID,
+				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
+				Signed:            true,
+				HashesMatch:       true,
+				AttemptBound:      true,
+				OuterMatchesInner: true,
+				OuterOutcome:      "executed",
+				RawResult:         mustMarshal(&v1.CommandResult{Outcome: "executed", ResultAvailable: true}),
+			},
+		}}},
+	})
+	if len(res.Settled) != 0 {
+		t.Fatalf("non-demo engine must ignore shell CommandOutcomeEvent, got settled=%+v", res.Settled)
+	}
+	if h.eng.inFlightCmds[reqID] == nil {
+		t.Fatal("non-demo engine must keep command in-flight after ignored CommandOutcomeEvent")
+	}
+}
+
+// 2.3.2: Local direct_rpc_limit (128 pending cap) during dual-send preflight
+// must release the direct ticket instead of calling FailTicket and penalizing
+// the peer's direct health score.
+func TestDirectRpcLimitDoesNotPenalizePeerHealth(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-limit-health")
+	h.driveDirectHandshake()
+	h.eng.relayEpoch = "ep-1"
+	h.eng.cachedToken = "tok-1"
+	h.eng.tokenExpiresMs = h.now + 60_000
+	basePending := h.eng.transportCoord.PendingTicketCount()
+
+	// Fill local directPendingRpc cap (128).
+	h.eng.directPendingRpc = make(map[directRpcKey]*pendingDirectRpc, directRpcMaxPending)
+	for i := 0; i < directRpcMaxPending; i++ {
+		k := directRpcKey{pcID: h.readPCID, requestID: fmt.Sprintf("cap-%d", i)}
+		h.eng.directPendingRpc[k] = &pendingDirectRpc{pcID: h.readPCID, requestID: k.requestID, sendID: uint64(i + 1)}
+	}
+
+	// Submit non-interactive read commands hitting the local 128 cap: on single-leg
+	// direct attempts (t.interactive=false), calling FailTicket would trip the peer's
+	// direct routing backoff/circuit breaker even though the peer is healthy.
+	for i := 0; i < 6; i++ {
+		_, ok, _ := h.submitAndDrain(SubmitCommandParams{
+			MachineID: h.daemon.id,
+			Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+		})
+		if !ok {
+			t.Fatalf("submit %d failed", i)
+		}
+	}
+	// After local cap hits, PrepareAttempt must still prefer UseDirect=true (peer
+	// direct routing health was not penalized) and all direct tickets were released.
+	dec := h.eng.transportCoord.PrepareAttempt(h.now, h.daemon.id, transport.Hint{Use: transport.UseRead}, h.now+10_000, false)
+	if dec.TicketID != 0 {
+		h.eng.transportCoord.ReleaseTicket(dec.TicketID)
+	}
+	if !dec.UseDirect {
+		t.Fatal("local direct_rpc_limit penalized peer direct routing health (PrepareAttempt fell back to relay)")
+	}
+	if got := h.eng.transportCoord.PendingTicketCount(); got != basePending {
+		t.Fatalf("expected direct tickets cleanly released on local cap, got pending=%d want=%d", got, basePending)
 	}
 }
 

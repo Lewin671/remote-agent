@@ -457,7 +457,11 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 			if !e.demoMode {
 				if _, failDetail := e.prepareDirectRpcSend(prep, directArg); failDetail != "" {
 					if dec.TicketID != 0 {
-						e.emitCoordEffects(ctx, e.transportCoord.FailTicket(e.nowMs, dec.TicketID))
+						if failDetail == "direct_rpc_limit" || failDetail == "marshal_failed" {
+							e.transportCoord.ReleaseTicket(dec.TicketID)
+						} else {
+							e.emitCoordEffects(ctx, e.transportCoord.FailTicket(e.nowMs, dec.TicketID))
+						}
 					}
 					prep.TriedDirect = true
 					prep.ForceRelay = true
@@ -501,7 +505,7 @@ type directRouteArg struct {
 }
 
 func (e *Engine) handleCommandOutcome(ctx *StepContext, ev *corev1.CommandOutcomeEvent) {
-	if ev == nil || ev.RequestId == "" {
+	if !e.demoMode || ev == nil || ev.RequestId == "" {
 		return
 	}
 	oc := &cmdOutcome{CommandOutcomeEvent: ev}
@@ -591,7 +595,7 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 				}
 			}
 		} else if ticketID != 0 {
-			if ev.RouteWasDirect {
+			if ev.RouteWasDirect && ev.TransportDetail != "direct_rpc_limit" && ev.TransportDetail != "marshal_failed" {
 				e.emitCoordEffects(ctx, c.FailTicket(e.nowMs, ticketID))
 			} else {
 				c.ReleaseTicket(ticketID)

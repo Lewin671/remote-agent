@@ -1399,17 +1399,15 @@ func TestCommandRetryResealsEnvelopeAfterContentEpochRotation(t *testing.T) {
 		t.Fatalf("expected initial seal at epoch=%d head=%x, got epoch=%d head=%x", s1.Core.ContentEpoch, s1Hash, hdr1.ContentEpoch, hdr1.State)
 	}
 
-	// Transient transport failure schedules TIMER_KIND_COMMAND_RETRY.
+	// Transient transport failure on Forward schedules TIMER_KIND_COMMAND_RETRY.
 	_, failRes := e.HandleEvent(&corev1.Event{
 		NowMs:  nowMs + 40,
 		MonoMs: 40,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:     reqID,
-				AttemptId:     fwdReq1.AttemptId,
-				Source:        corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-				TransportCode: errCodeUnavailable,
-				NotForwarded:  true,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:               fwd1.OpId,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+				DiagnosticMessage:  "timeout",
 			},
 		}}},
 	})
