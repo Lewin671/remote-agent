@@ -532,7 +532,13 @@ extension CoreHost {
                 $0.sessionEvents = demoSessionEvents
             }
         }
-        _ = await stepDemo { $0.lifecycle.syncLifecycle = .with { $0.kind = .start; $0.scopeHmacKey = self.scopeHmacKey } }
+        _ = await stepDemo {
+            $0.lifecycle.syncLifecycle = .with {
+                $0.kind = .start
+                $0.scopeHmacKey = self.scopeHmacKey
+                $0.structuredCache = true
+            }
+        }
         if !attachmentConfigured {
             attachmentConfigured = true
             _ = await stepDemo {

@@ -272,6 +272,7 @@ final class Harness {
         let started = OSAllocatedUnfairLock(initialState: false)
         await host.setDebugEventObserver { ev in
             if case .syncLifecycle(let lc)? = ev.lifecycle.event, lc.kind == .start {
+                #expect(lc.structuredCache)
                 started.withLock { $0 = true }
             }
         }
@@ -923,7 +924,7 @@ final class Harness {
         let releaseWrite1 = SignalCounter()
         let read1Done = SignalCounter()
         exec.onCacheWrite = { eff in
-            if case .rawWritePrefs(let data)? = eff.kind, data == Data("w1".utf8) {
+            if case .putMachine(let m)? = eff.kind, m.machineID == "w1" {
                 trace.withLock { $0.append("write1:start") }
                 write1Started.signal()
                 try? await releaseWrite1.wait(atLeast: 1)
@@ -938,7 +939,7 @@ final class Harness {
         }
 
         await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheWrite.rawWritePrefs = Data("w1".utf8) },
+            PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "w1"; $0.raw = Data("m1".utf8) } },
             PBCoreEffect.with {
                 $0.storage.cacheRead.events = .with {
                     $0.opID = 701
@@ -963,8 +964,8 @@ final class Harness {
         host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
         defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
         exec.onCacheWrite = { eff in
-            if case .rawWritePrefs(let data)? = eff.kind {
-                let tag = String(decoding: data, as: UTF8.self)
+            if case .writeStoredEvents(let batch)? = eff.kind {
+                let tag = batch.sessionID
                 trace.withLock { $0.append("\(tag):start") }
                 if tag == "w2" {
                     write2Started.signal()
@@ -978,8 +979,18 @@ final class Harness {
         }
 
         await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheWrite.rawWritePrefs = Data("w2".utf8) },
-            PBCoreEffect.with { $0.storage.cacheWrite.rawWritePrefs = Data("w3-dropped".utf8) },
+            PBCoreEffect.with {
+                $0.storage.cacheWrite.writeStoredEvents = .with {
+                    $0.sessionID = "w2"
+                    $0.rows = [.with { $0.seq = 1; $0.raw = Data("ev".utf8) }]
+                }
+            },
+            PBCoreEffect.with {
+                $0.storage.cacheWrite.writeStoredEvents = .with {
+                    $0.sessionID = "w3-dropped"
+                    $0.rows = [.with { $0.seq = 2; $0.raw = Data("ev".utf8) }]
+                }
+            },
         ])
         try await write2Started.wait(atLeast: 1)
 

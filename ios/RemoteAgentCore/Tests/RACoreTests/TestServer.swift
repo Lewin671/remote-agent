@@ -647,14 +647,28 @@ actor FakeDaemon {
 
 /// A CipherCache in memory, as the stored one behaves.
 final class MemoryCache: CipherCache, @unchecked Sendable {
+    private struct SessionEntry {
+        var machineId: String
+        var raw: Data
+        var listed: Bool
+    }
+
     private let lock = NSLock()
     private var imageStore: [String: Data] = [:]
-    private var machineStore: [String: PBMachine] = [:]
-    private var sessionStore: [String: PBRemoteSession] = [:]
-    private var eventStore: [String: [UInt64: PBStoredEvent]] = [:]
+    private var machineStore: [String: Data] = [:]
+    private var sessionStore: [String: SessionEntry] = [:]
+    private var eventStore: [String: [UInt64: Data]] = [:]
+    private var openSessions: Set<String> = []
     private var blobs: [String: Data] = [:]
 
     var images: [String: Data] { lock.withLock { imageStore } }
+    var openSessionIDs: Set<String> { lock.withLock { openSessions } }
+    func allEvents(sessionId: String) -> [Data] {
+        lock.withLock {
+            (eventStore[sessionId] ?? [:]).sorted { $0.key < $1.key }.map(\.value)
+        }
+    }
+
     func image(key: String) async -> Data? { lock.withLock { imageStore[key] } }
     func putImage(key: String, envelope: Data) async {
         lock.withLock { imageStore[key] = envelope }
@@ -663,44 +677,51 @@ final class MemoryCache: CipherCache, @unchecked Sendable {
     func putBlob(name: String, data: Data) async { lock.withLock { blobs[name] = data } }
     func removeBlob(name: String) async { lock.withLock { blobs[name] = nil } }
 
-    func machines() async -> [PBMachine] { lock.withLock { Array(machineStore.values) } }
-    func sessions() async -> [PBRemoteSession] { lock.withLock { Array(sessionStore.values) } }
-    func events(sessionId: String) async -> [PBStoredEvent] {
-        lock.withLock { (eventStore[sessionId] ?? [:]).values.sorted { $0.seq < $1.seq } }
+    func machines() async -> [Data] { lock.withLock { Array(machineStore.values) } }
+    func sessions() async -> [Data] {
+        lock.withLock { sessionStore.values.filter { $0.listed && !$0.raw.isEmpty }.map(\.raw) }
     }
-    func eventPage(sessionId: String, afterSeq: UInt64) async -> [PBStoredEvent] {
-        lock.withLock {
-            Array((eventStore[sessionId] ?? [:]).values.filter { $0.seq > afterSeq }
-                .sorted { $0.seq < $1.seq }.prefix(cipherEventPageLimit))
+    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async -> [Data] {
+        guard limit > 0, afterSeq < UInt64.max else { return [] }
+        return lock.withLock {
+            Array((eventStore[sessionId] ?? [:]).filter { $0.key > afterSeq }
+                .sorted { $0.key < $1.key }.prefix(limit).map(\.value))
         }
     }
-    func newestEvents(sessionId: String) async -> [PBStoredEvent] {
-        lock.withLock {
-            Array((eventStore[sessionId] ?? [:]).values.sorted { $0.seq < $1.seq }.suffix(cipherEventPageLimit))
+    func newestEvents(sessionId: String, limit: Int) async -> [Data] {
+        guard limit > 0 else { return [] }
+        return lock.withLock {
+            Array((eventStore[sessionId] ?? [:]).sorted { $0.key < $1.key }.suffix(limit).map(\.value))
         }
     }
-    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] {
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data] {
         guard beforeSeq > 1, limit > 0 else { return [] }
         return lock.withLock {
-            guard let m = eventStore[sessionId] else { return [] }
-            var expected = beforeSeq - 1
-            var out: [PBStoredEvent] = []
-            while out.count < limit, let ev = m[expected] {
-                out.append(ev)
-                if expected == 1 { break }
-                expected -= 1
-            }
-            out.reverse()
-            return out
+            Array((eventStore[sessionId] ?? [:]).filter { $0.key < beforeSeq }
+                .sorted { $0.key < $1.key }.suffix(limit).map(\.value))
         }
     }
-    func putMachine(_ m: PBMachine) async { lock.withLock { machineStore[m.id] = m } }
-    func putSession(_ s: PBRemoteSession) async { lock.withLock { sessionStore[s.sessionID] = s } }
-    func putEvents(sessionId: String, events: [PBStoredEvent]) async {
+    func putMachine(id: String, raw: Data) async {
+        guard !id.isEmpty, !raw.isEmpty else { return }
+        lock.withLock { machineStore[id] = raw }
+    }
+    func putSession(id: String, machineId: String, raw: Data) async {
+        guard !id.isEmpty, !raw.isEmpty else { return }
+        lock.withLock { sessionStore[id] = SessionEntry(machineId: machineId, raw: raw, listed: true) }
+    }
+    func keepOwner(sessionId: String, machineId: String) async {
+        guard !sessionId.isEmpty, !machineId.isEmpty else { return }
+        lock.withLock {
+            if sessionStore[sessionId] == nil {
+                sessionStore[sessionId] = SessionEntry(machineId: machineId, raw: Data(), listed: false)
+            }
+        }
+    }
+    func putEvents(sessionId: String, rows: [CachedEventRow]) async {
         // An event already stored is left as it is, as in the app's store.
         lock.withLock {
-            for e in events where eventStore[sessionId]?[e.seq] == nil {
-                eventStore[sessionId, default: [:]][e.seq] = e
+            for row in rows where row.seq > 0 && !row.raw.isEmpty && eventStore[sessionId]?[row.seq] == nil {
+                eventStore[sessionId, default: [:]][row.seq] = row.raw
             }
         }
     }
@@ -712,131 +733,47 @@ final class MemoryCache: CipherCache, @unchecked Sendable {
     }
     func dropMachineEventCaches(machineId: String) async {
         lock.withLock {
-            for s in sessionStore.values where s.machineID == machineId {
-                eventStore[s.sessionID] = nil
-                blobs["snapshot/" + s.sessionID] = nil
+            for (sid, s) in sessionStore where s.machineId == machineId {
+                eventStore[sid] = nil
+                blobs["snapshot/" + sid] = nil
             }
         }
     }
-
-    /// Changes a stored event behind the cache's back, as a damaged row would be.
-    func damage(sessionId: String, seq: UInt64, _ change: (inout PBStoredEvent) -> Void) {
-        lock.withLock {
-            if var e = eventStore[sessionId]?[seq] {
-                change(&e)
-                eventStore[sessionId]?[seq] = e
-            }
-        }
-    }
-
     func removeMachine(id: String) async {
         lock.withLock {
             machineStore[id] = nil
-            for s in sessionStore.values where s.machineID == id {
-                sessionStore[s.sessionID] = nil
-                eventStore[s.sessionID] = nil
-                blobs["snapshot/" + s.sessionID] = nil
+            for (sid, s) in sessionStore where s.machineId == id {
+                sessionStore[sid] = nil
+                eventStore[sid] = nil
+                blobs["snapshot/" + sid] = nil
+                openSessions.remove(sid)
             }
+            blobs["schedules/" + id] = nil
         }
     }
-
     func removeSession(id: String) async {
         lock.withLock {
             sessionStore[id] = nil
             eventStore[id] = nil
             blobs["snapshot/" + id] = nil
+            openSessions.remove(id)
         }
     }
-
-    func unlistSession(id: String) async { lock.withLock { sessionStore[id] = nil } }
-}
-
-/// A cache that passes everything on to `inner`, except what a test hooks.
-final class HookedCache: CipherCache, @unchecked Sendable {
-    let inner: MemoryCache
-    private let lock = NSLock()
-    private var _machines: (@Sendable () async -> Void)?
-    private var _events: (@Sendable (String) async -> [PBStoredEvent])?
-    private var _eventPage: (@Sendable (String, UInt64) async -> Void)?
-    private var _putEvents: (@Sendable (String, [PBStoredEvent]) async -> Void)?
-    private var _blob: (@Sendable (String, Data?) async -> Data?)?
-    private var _putBlob: (@Sendable (String, Data) async -> Void)?
-    private var _putMachine: (@Sendable (PBMachine) async -> Void)?
-
-    init(_ inner: MemoryCache = MemoryCache()) { self.inner = inner }
-
-    /// Runs before the machines are read.
-    func hookMachines(_ f: (@Sendable () async -> Void)?) { lock.withLock { _machines = f } }
-    func hookEvents(_ f: (@Sendable (String) async -> [PBStoredEvent])?) {
-        lock.withLock { _events = f }
-    }
-    /// Runs before a page of older events is read (not the newest window).
-    func hookEventPage(_ f: (@Sendable (String, UInt64) async -> Void)?) {
-        lock.withLock { _eventPage = f }
-    }
-    func hookPutEvents(_ f: (@Sendable (String, [PBStoredEvent]) async -> Void)?) {
-        lock.withLock { _putEvents = f }
-    }
-    func hookBlob(_ f: (@Sendable (String, Data?) async -> Data?)?) { lock.withLock { _blob = f } }
-    func hookPutBlob(_ f: (@Sendable (String, Data) async -> Void)?) { lock.withLock { _putBlob = f } }
-    func hookPutMachine(_ f: (@Sendable (PBMachine) async -> Void)?) {
-        lock.withLock { _putMachine = f }
-    }
-
-    func machines() async -> [PBMachine] {
-        if let f = lock.withLock({ _machines }) { await f() }
-        return await inner.machines()
-    }
-    func sessions() async -> [PBRemoteSession] { await inner.sessions() }
-    func events(sessionId: String) async -> [PBStoredEvent] {
-        if let f = lock.withLock({ _events }) { return await f(sessionId) }
-        return await inner.events(sessionId: sessionId)
-    }
-    func eventPage(sessionId: String, afterSeq: UInt64) async -> [PBStoredEvent] {
-        if let f = lock.withLock({ _eventPage }) { await f(sessionId, afterSeq) }
-        if let f = lock.withLock({ _events }) {
-            return Array(await f(sessionId).filter { $0.seq > afterSeq }
-                .sorted { $0.seq < $1.seq }.prefix(cipherEventPageLimit))
+    func unlistSession(id: String) async {
+        lock.withLock {
+            if var entry = sessionStore[id] {
+                entry.listed = false
+                sessionStore[id] = entry
+            }
         }
-        return await inner.eventPage(sessionId: sessionId, afterSeq: afterSeq)
     }
-    func newestEvents(sessionId: String) async -> [PBStoredEvent] {
-        if let f = lock.withLock({ _events }) {
-            return Array(await f(sessionId).sorted { $0.seq < $1.seq }.suffix(cipherEventPageLimit))
+    func setSessionOpen(sessionId: String, open: Bool) async {
+        guard !sessionId.isEmpty else { return }
+        lock.withLock {
+            if open { openSessions.insert(sessionId) }
+            else { openSessions.remove(sessionId) }
         }
-        return await inner.newestEvents(sessionId: sessionId)
     }
-    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] {
-        await inner.eventsBefore(sessionId: sessionId, beforeSeq: beforeSeq, limit: limit)
-    }
-    func putMachine(_ m: PBMachine) async {
-        if let f = lock.withLock({ _putMachine }) { await f(m) }
-        await inner.putMachine(m)
-    }
-    func putSession(_ s: PBRemoteSession) async { await inner.putSession(s) }
-    func putEvents(sessionId: String, events: [PBStoredEvent]) async {
-        if let f = lock.withLock({ _putEvents }) { return await f(sessionId, events) }
-        await inner.putEvents(sessionId: sessionId, events: events)
-    }
-    func dropEvents(sessionId: String) async { await inner.dropEvents(sessionId: sessionId) }
-    func dropMachineEventCaches(machineId: String) async { await inner.dropMachineEventCaches(machineId: machineId) }
-    func removeMachine(id: String) async { await inner.removeMachine(id: id) }
-    func removeSession(id: String) async { await inner.removeSession(id: id) }
-    func unlistSession(id: String) async { await inner.unlistSession(id: id) }
-    func image(key: String) async -> Data? { await inner.image(key: key) }
-    func putImage(key: String, envelope: Data) async {
-        await inner.putImage(key: key, envelope: envelope)
-    }
-    func blob(name: String) async -> Data? {
-        let value = await inner.blob(name: name)
-        if let f = lock.withLock({ _blob }) { return await f(name, value) }
-        return value
-    }
-    func putBlob(name: String, data: Data) async {
-        if let f = lock.withLock({ _putBlob }) { await f(name, data) }
-        await inner.putBlob(name: name, data: data)
-    }
-    func removeBlob(name: String) async { await inner.removeBlob(name: name) }
 }
 
 /// Something a test waits for, set once.

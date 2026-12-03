@@ -498,7 +498,12 @@ final class TestCoreDriver: @unchecked Sendable {
                     $0.platformAgent = "ios"
                 }
             })
-            enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .start })
+            enqueueEvent(PBCoreEvent.with {
+                $0.lifecycle.syncLifecycle = .with {
+                    $0.kind = .start
+                    $0.structuredCache = true
+                }
+            })
         }
     }
 

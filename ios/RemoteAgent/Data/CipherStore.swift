@@ -15,7 +15,6 @@ import Foundation
 import GRDB
 import os
 import RACore
-import RAProto
 
 /// A cache directory that could not be made or opened.
 struct CacheError: Error, LocalizedError, CustomStringConvertible {
@@ -25,10 +24,9 @@ struct CacheError: Error, LocalizedError, CustomStringConvertible {
 
 final class CipherStore: CipherCache {
     /// Bumped when a table changes; a database of another version is emptied.
-    static let schemaVersion = 1
-    /// Display copies of images are the one thing evicted, the least recently
-    /// shown first, once they take more than this (Android's
-    /// ImageDiskPolicy.DEFAULT_LIMIT). Events go only with their session or machine.
+    static let schemaVersion = 2
+    /// Display copies of images are evicted, least recently shown first, once
+    /// they take more than this (Android's ImageDiskPolicy.DEFAULT_LIMIT).
     static let defaultImageLimit = ImageDiskPolicy.defaultLimit
 
     /// This account's directory: the database and the image envelopes.
@@ -61,7 +59,7 @@ final class CipherStore: CipherCache {
         let pool = try DatabasePool(path: dir.appending(path: "cache.sqlite").path, configuration: config)
         try pool.write { db in
             if try Int.fetchOne(db, sql: "PRAGMA user_version") != schemaVersion {
-                for table in ["machines", "sessions", "events", "cursors", "blobs"] {
+                for table in ["machines", "sessions", "events", "cursors", "session_access", "blobs"] {
                     try db.execute(sql: "DROP TABLE IF EXISTS \(table)")
                 }
                 try db.execute(sql: """
@@ -73,7 +71,6 @@ final class CipherStore: CipherCache {
                     CREATE TABLE events (
                         sessionId TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL,
                         PRIMARY KEY (sessionId, seq)) WITHOUT ROWID;
-                    CREATE TABLE cursors (sessionId TEXT PRIMARY KEY NOT NULL, seq INTEGER NOT NULL) WITHOUT ROWID;
                     CREATE TABLE blobs (name TEXT PRIMARY KEY NOT NULL, data BLOB NOT NULL) WITHOUT ROWID;
                     PRAGMA user_version = \(schemaVersion);
                     """)
@@ -106,51 +103,52 @@ final class CipherStore: CipherCache {
 
     // MARK: CipherCache
 
-    func machines() async -> [PBMachine] {
+    func machines() async -> [Data] {
         await read([]) { db in
-            try Data.fetchAll(db, sql: "SELECT data FROM machines").compactMap { try? PBMachine(serializedBytes: $0) }
+            try Data.fetchAll(db, sql: "SELECT data FROM machines")
         }
     }
 
-    func sessions() async -> [PBRemoteSession] {
+    func sessions() async -> [Data] {
         await read([]) { db in
-            try Data.fetchAll(db, sql: "SELECT data FROM sessions WHERE listed = 1")
-                .compactMap { try? PBRemoteSession(serializedBytes: $0) }
+            try Data.fetchAll(db, sql: "SELECT data FROM sessions WHERE listed = 1 AND length(data) > 0")
         }
     }
 
-    func eventPage(sessionId: String, afterSeq: UInt64) async -> [PBStoredEvent] {
-        await read([]) { db in
+    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async -> [Data] {
+        guard limit > 0, afterSeq < UInt64.max else { return [] }
+        return await read([]) { db in
             // SQLite stores the uint64 bit pattern in a signed integer. Read
             // each half separately to preserve unsigned order and index seeks.
             let after = Int64(bitPattern: afterSeq)
             var data = try Data.fetchAll(db,
                 sql: "SELECT data FROM events WHERE sessionId = ? AND seq > ?" + (after < 0 ? " AND seq < 0" : "") + " ORDER BY seq LIMIT ?",
-                arguments: [sessionId, after, cipherEventPageLimit])
-            if after >= 0 && data.count < cipherEventPageLimit {
+                arguments: [sessionId, after, limit])
+            if after >= 0 && data.count < limit {
                 data += try Data.fetchAll(db,
                     sql: "SELECT data FROM events WHERE sessionId = ? AND seq < 0 ORDER BY seq LIMIT ?",
-                    arguments: [sessionId, cipherEventPageLimit - data.count])
+                    arguments: [sessionId, limit - data.count])
             }
-            return data.compactMap { try? PBStoredEvent(serializedBytes: $0) }
+            return data
         }
     }
 
-    func newestEvents(sessionId: String) async -> [PBStoredEvent] {
-        await read([]) { db in
+    func newestEvents(sessionId: String, limit: Int) async -> [Data] {
+        guard limit > 0 else { return [] }
+        return await read([]) { db in
             var data = try Data.fetchAll(db,
                 sql: "SELECT data FROM events WHERE sessionId = ? AND seq < 0 ORDER BY seq DESC LIMIT ?",
-                arguments: [sessionId, cipherEventPageLimit])
-            if data.count < cipherEventPageLimit {
+                arguments: [sessionId, limit])
+            if data.count < limit {
                 data += try Data.fetchAll(db,
                     sql: "SELECT data FROM events WHERE sessionId = ? AND seq >= 0 ORDER BY seq DESC LIMIT ?",
-                    arguments: [sessionId, cipherEventPageLimit - data.count])
+                    arguments: [sessionId, limit - data.count])
             }
-            return data.reversed().compactMap { try? PBStoredEvent(serializedBytes: $0) }
+            return Array(data.reversed())
         }
     }
 
-    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] {
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data] {
         guard beforeSeq > 1, limit > 0 else { return [] }
         return await read([]) { db in
             let before = Int64(bitPattern: beforeSeq)
@@ -169,50 +167,41 @@ final class CipherStore: CipherCache {
                         arguments: [sessionId, limit - data.count])
                 }
             }
-            var expected = beforeSeq - 1
-            var out: [PBStoredEvent] = []
-            out.reserveCapacity(data.count)
-            for raw in data {
-                guard let ev = try? PBStoredEvent(serializedBytes: raw), ev.seq == expected else { break }
-                out.append(ev)
-                if expected == 1 { break }
-                expected -= 1
-            }
-            out.reverse()
-            return out
+            return Array(data.reversed())
         }
     }
 
-    func putMachine(_ m: PBMachine) async {
-        guard let data = try? m.serializedData() else { return }
-        let id = m.id
+    func putMachine(id: String, raw: Data) async {
+        guard !id.isEmpty, !raw.isEmpty else { return }
         await write { db in
-            try db.execute(sql: "INSERT OR REPLACE INTO machines (id, data) VALUES (?, ?)", arguments: [id, data])
+            try db.execute(sql: "INSERT OR REPLACE INTO machines (id, data) VALUES (?, ?)", arguments: [id, raw])
         }
     }
 
-    func putSession(_ s: PBRemoteSession) async {
-        guard let data = try? s.serializedData() else { return }
-        let (id, machine) = (s.sessionID, s.machineID)
+    func putSession(id: String, machineId: String, raw: Data) async {
+        guard !id.isEmpty, !raw.isEmpty else { return }
         await write { db in
             try db.execute(
                 sql: "INSERT OR REPLACE INTO sessions (id, machineId, data, listed) VALUES (?, ?, ?, 1)",
-                arguments: [id, machine, data])
+                arguments: [id, machineId, raw])
         }
     }
 
-    func putEvents(sessionId: String, events: [PBStoredEvent]) async {
-        do {
-            try await storeEvents(sessionId: sessionId, events: events)
-        } catch {
-            Self.log.error("cache write failed: \(String(describing: error), privacy: .public)")
+    func putEvents(sessionId: String, rows: [CachedEventRow]) async {
+        let valid = rows.filter { $0.seq > 0 && !$0.raw.isEmpty }
+        guard !sessionId.isEmpty, !valid.isEmpty else { return }
+        await write { db in
+            for row in valid {
+                try db.execute(
+                    sql: "INSERT OR IGNORE INTO events (sessionId, seq, data) VALUES (?, ?, ?)",
+                    arguments: [sessionId, Int64(bitPattern: row.seq), row.raw])
+            }
         }
     }
 
     func dropEvents(sessionId: String) async {
         await write { db in
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [sessionId])
-            try db.execute(sql: "DELETE FROM cursors WHERE sessionId = ?", arguments: [sessionId])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + sessionId])
         }
     }
@@ -221,8 +210,6 @@ final class CipherStore: CipherCache {
         await write { db in
             try db.execute(
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
-            try db.execute(
-                sql: "DELETE FROM cursors WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
             try db.execute(
                 sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [machineId])
         }
@@ -234,8 +221,6 @@ final class CipherStore: CipherCache {
             try db.execute(
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
             try db.execute(
-                sql: "DELETE FROM cursors WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
-            try db.execute(
                 sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [id])
             try db.execute(sql: "DELETE FROM sessions WHERE machineId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM machines WHERE id = ?", arguments: [id])
@@ -246,23 +231,22 @@ final class CipherStore: CipherCache {
     func removeSession(id: String) async {
         await write { db in
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [id])
-            try db.execute(sql: "DELETE FROM cursors WHERE sessionId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + id])
             try db.execute(sql: "DELETE FROM sessions WHERE id = ?", arguments: [id])
         }
     }
 
     func unlistSession(id: String) async {
+        guard !id.isEmpty else { return }
         await write { db in try db.execute(sql: "UPDATE sessions SET listed = 0 WHERE id = ?", arguments: [id]) }
     }
 
-    func keepOwner(_ s: PBRemoteSession) async {
-        guard let data = try? s.serializedData() else { return }
-        let (id, machine) = (s.sessionID, s.machineID)
+    func keepOwner(sessionId: String, machineId: String) async {
+        guard !sessionId.isEmpty, !machineId.isEmpty else { return }
         await write { db in
             try db.execute(
                 sql: "INSERT OR IGNORE INTO sessions (id, machineId, data, listed) VALUES (?, ?, ?, 0)",
-                arguments: [id, machine, data])
+                arguments: [sessionId, machineId, Data()])
         }
     }
 
@@ -297,32 +281,6 @@ final class CipherStore: CipherCache {
 
     /// Removes the image envelopes (设置 › 清理查看缓存); sessions and events stay.
     func clearImages() { images.clear() }
-
-    /// Stores events and moves the session's cursor in one transaction:
-    /// after a crash or a failure there are both or neither. An event
-    /// already stored is left as it is. `beforeCommit` is run inside the
-    /// transaction, last; what it throws undoes the whole of it.
-    func storeEvents(sessionId: String, events: [PBStoredEvent], beforeCommit: (@Sendable () throws -> Void)? = nil) async throws {
-        // A sequence number is a uint64 and SQLite's integers are signed: it
-        // is stored by its bits, which keeps the order for every number
-        // below 2^63, far more than a session will ever have.
-        let rows = try events.map { (Int64(bitPattern: $0.seq), try $0.serializedData()) }
-        guard let last = rows.map(\.0).max() else { return }
-        try await pool.write { db in
-            for (seq, data) in rows {
-                try db.execute(
-                    sql: "INSERT OR IGNORE INTO events (sessionId, seq, data) VALUES (?, ?, ?)",
-                    arguments: [sessionId, seq, data])
-            }
-            try db.execute(
-                sql: """
-                    INSERT INTO cursors (sessionId, seq) VALUES (?, ?)
-                    ON CONFLICT (sessionId) DO UPDATE SET seq = max(seq, excluded.seq)
-                    """,
-                arguments: [sessionId, last])
-            try beforeCommit?()
-        }
-    }
 
     // The protocol's methods cannot fail: a cache that cannot be read is an
     // empty one, and one that cannot be written is fetched again next time.

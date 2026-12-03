@@ -1,20 +1,33 @@
 import Foundation
-import RAProto
 
 /// Bounds ciphertext decoding and memory use during history restoration.
 public let cipherEventPageLimit = 128
 
-/// Where envelopes are cached between runs. Only ciphertext is stored.
+/// A single cached event row: plaintext unsigned sequence number paired with
+/// opaque serialized `v1.StoredEvent` bytes from clientcore.
+public struct CachedEventRow: Equatable, Sendable {
+    public let seq: UInt64
+    public let raw: Data
+
+    public init(seq: UInt64, raw: Data) {
+        self.seq = seq
+        self.raw = raw
+    }
+}
+
+/// Where sealed objects are cached between runs. Only opaque ciphertext bytes
+/// and plaintext routing keys are stored; implementations never parse wire protobufs.
 public protocol CipherCache: Sendable {
-    func machines() async -> [PBMachine]
-    func sessions() async -> [PBRemoteSession]
-    /// Both queries return at most cipherEventPageLimit rows, in sequence order.
-    func eventPage(sessionId: String, afterSeq: UInt64) async -> [PBStoredEvent]
-    func newestEvents(sessionId: String) async -> [PBStoredEvent]
-    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent]
-    func putMachine(_ m: PBMachine) async
-    func putSession(_ s: PBRemoteSession) async
-    func putEvents(sessionId: String, events: [PBStoredEvent]) async
+    func machines() async -> [Data]
+    func sessions() async -> [Data]
+    /// Pure unsigned uint64 range queries returning at most `limit` opaque
+    /// `v1.StoredEvent` payloads in ascending sequence order (no gap truncation).
+    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async -> [Data]
+    func newestEvents(sessionId: String, limit: Int) async -> [Data]
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data]
+    func putMachine(id: String, raw: Data) async
+    func putSession(id: String, machineId: String, raw: Data) async
+    func putEvents(sessionId: String, rows: [CachedEventRow]) async
 
     /// Forgets a session's events, e.g. when one of them does not open; the session stays listed.
     func dropEvents(sessionId: String) async
@@ -24,13 +37,16 @@ public protocol CipherCache: Sendable {
     /// A session that no longer exists: its entry and its events.
     func removeSession(id: String) async
 
-    /// Takes a session off the cached list, which is the listing's first page; its events stay.
+    /// Takes a session off the cached list, which is the listing's first page; its events and snapshot stay.
     func unlistSession(id: String) async
 
     /// Notes whose a session outside the cached list is (one of a later page,
     /// or fetched by its ID), so that events kept for it go with its machine.
     /// A session already noted, listed or not, is left as it is.
-    func keepOwner(_ s: PBRemoteSession) async
+    func keepOwner(sessionId: String, machineId: String) async
+
+    /// Protects an open session from LRU eviction while open; closing makes it eligible again.
+    func setSessionOpen(sessionId: String, open: Bool) async
 
     /// An image's display copy as fetched: its sealed envelope, never decrypted bytes.
     func image(key: String) async -> Data?
@@ -43,22 +59,16 @@ public protocol CipherCache: Sendable {
 }
 
 extension CipherCache {
-    /// A complete inspection, e.g. for cache diagnostics. Interactive restoration
-    /// uses the bounded queries directly so it can show the tail before backfill.
-    public func events(sessionId: String) async -> [PBStoredEvent] {
-        var all: [PBStoredEvent] = []
-        var after: UInt64 = 0
-        while true {
-            let page = await eventPage(sessionId: sessionId, afterSeq: after)
-            guard let last = page.last, last.seq > after else { return all }
-            all.append(contentsOf: page)
-            if page.count < cipherEventPageLimit { return all }
-            after = last.seq
-        }
+    public func eventPage(sessionId: String, afterSeq: UInt64) async -> [Data] {
+        await eventPage(sessionId: sessionId, afterSeq: afterSeq, limit: cipherEventPageLimit)
     }
-    public func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [PBStoredEvent] { [] }
+    public func newestEvents(sessionId: String) async -> [Data] {
+        await newestEvents(sessionId: sessionId, limit: cipherEventPageLimit)
+    }
+    public func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data] { [] }
     public func dropMachineEventCaches(machineId: String) async {}
-    public func keepOwner(_ s: PBRemoteSession) async {}
+    public func keepOwner(sessionId: String, machineId: String) async {}
+    public func setSessionOpen(sessionId: String, open: Bool) async {}
     public func image(key: String) async -> Data? { nil }
     public func putImage(key: String, envelope: Data) async {}
     public func blob(name: String) async -> Data? { nil }

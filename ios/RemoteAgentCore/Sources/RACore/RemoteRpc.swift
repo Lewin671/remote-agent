@@ -1,6 +1,5 @@
 import Foundation
 import RAProto
-import SwiftProtobuf
 
 extension Remote {
     // MARK: - Cache I/O Execution
@@ -12,8 +11,8 @@ extension Remote {
             var loaded = PBCoreCacheBootstrapLoadedEvent()
             loaded.opID = req.opID
             if let cache {
-                loaded.rawMachines = await cache.machines().compactMap { try? $0.serializedData() }
-                loaded.rawSessions = await cache.sessions().compactMap { try? $0.serializedData() }
+                loaded.rawMachines = await cache.machines()
+                loaded.rawSessions = await cache.sessions()
                 if let blob = await cache.blob(name: projectPrefsID) {
                     loaded.rawPrefs = blob
                 }
@@ -24,20 +23,24 @@ extension Remote {
             loaded.opID = req.opID
             loaded.sessionID = req.sessionID
             if let cache {
-                let raw: [PBStoredEvent]
                 if req.beforeSeq > 0 {
-                    raw = await cache.eventsBefore(
+                    let limit = req.limit > 0 ? Int(req.limit) : 200
+                    loaded.rawEvents = await cache.eventsBefore(
                         sessionId: req.sessionID,
                         beforeSeq: req.beforeSeq,
-                        limit: req.limit > 0 ? Int(req.limit) : 200
+                        limit: limit
                     )
                 } else if req.newest {
-                    raw = await cache.newestEvents(sessionId: req.sessionID)
+                    let limit = req.limit > 0 ? Int(req.limit) : cipherEventPageLimit
+                    loaded.rawEvents = await cache.newestEvents(sessionId: req.sessionID, limit: limit)
                 } else {
-                    raw = await cache.eventPage(sessionId: req.sessionID, afterSeq: req.afterSeq)
+                    let limit = req.limit > 0 ? Int(req.limit) : cipherEventPageLimit
+                    loaded.rawEvents = await cache.eventPage(
+                        sessionId: req.sessionID,
+                        afterSeq: req.afterSeq,
+                        limit: limit
+                    )
                 }
-                let limited = req.limit > 0 && raw.count > Int(req.limit) ? Array(raw.prefix(Int(req.limit))) : raw
-                loaded.rawEvents = limited.compactMap { try? $0.serializedData() }
                 if req.includeSnapshot, let snap = await cache.blob(name: "snapshot/" + req.sessionID), !snap.isEmpty {
                     loaded.rawSnapshot = snap
                 }
@@ -52,22 +55,25 @@ extension Remote {
     public func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async {
         guard let cache else { return }
         switch effect.kind {
-        case .rawWriteMachine(let raw):
-            if let m = try? PBMachine(serializedBytes: raw) {
-                await cache.putMachine(m)
+        case .putMachine(let m):
+            if !m.machineID.isEmpty, !m.raw.isEmpty {
+                await cache.putMachine(id: m.machineID, raw: m.raw)
             }
-        case .rawWriteSession(let raw):
-            if let rs = try? PBRemoteSession(serializedBytes: raw) {
-                await cache.putSession(rs)
+        case .putSession(let s):
+            if !s.sessionID.isEmpty, !s.raw.isEmpty {
+                await cache.putSession(id: s.sessionID, machineId: s.machineID, raw: s.raw)
             }
-        case .rawKeepSessionOwner(let raw):
-            if let rs = try? PBRemoteSession(serializedBytes: raw) {
-                await cache.keepOwner(rs)
+        case .keepOwner(let o):
+            if !o.sessionID.isEmpty, !o.machineID.isEmpty {
+                await cache.keepOwner(sessionId: o.sessionID, machineId: o.machineID)
             }
         case .writeStoredEvents(let batch):
-            let parsed = batch.rawEvents.compactMap { try? PBStoredEvent(serializedBytes: $0) }
-            if !parsed.isEmpty {
-                await cache.putEvents(sessionId: batch.sessionID, events: parsed)
+            let rows = batch.rows.compactMap { row -> CachedEventRow? in
+                guard row.seq > 0, !row.raw.isEmpty else { return nil }
+                return CachedEventRow(seq: row.seq, raw: row.raw)
+            }
+            if !rows.isEmpty {
+                await cache.putEvents(sessionId: batch.sessionID, rows: rows)
             }
             if !batch.rawSnapshot.isEmpty {
                 await cache.putBlob(name: "snapshot/" + batch.sessionID, data: batch.rawSnapshot)
@@ -76,8 +82,11 @@ extension Remote {
             if !data.isEmpty {
                 await cache.putBlob(name: projectPrefsID, data: data)
             }
-        // Transitional stub until iOS migrates to structured_cache=true (G10).
-        case .putMachine, .putSession, .keepOwner, .setSessionOpen, nil:
+        case .setSessionOpen(let s):
+            if !s.sessionID.isEmpty {
+                await cache.setSessionOpen(sessionId: s.sessionID, open: s.open)
+            }
+        case .rawWriteMachine, .rawWriteSession, .rawKeepSessionOwner, nil:
             break
         }
     }

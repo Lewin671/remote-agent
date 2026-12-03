@@ -574,6 +574,88 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
         await remote.deleteScheduleCache("m2")
         #expect(await remote.readScheduleCacheBlob("m2") == nil)
     }
+
+    @Test func structuredCacheEffectsPassOpaquePayloadsAndForwardSetSessionOpen() async throws {
+        let cache = MemoryCache()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: cache,
+            securityStore: MemorySecurityStoreV4()
+        )
+        defer { remote.close() }
+
+        // Opaque non-protobuf payloads prove RemoteRpc performs zero v1 wire decoding.
+        let m1Raw = Data("opaque-machine-1".utf8)
+        let s1Raw = Data("opaque-session-1".utf8)
+        let e1Raw = Data("opaque-event-1".utf8)
+        let e5Raw = Data("opaque-event-5".utf8)
+        let snapRaw = Data("opaque-snap-1".utf8)
+        let prefsRaw = Data("opaque-prefs".utf8)
+
+        await remote.executeCacheWrite(.with { $0.putMachine = .with { $0.machineID = "m1"; $0.raw = m1Raw } })
+        await remote.executeCacheWrite(.with { $0.putSession = .with { $0.sessionID = "s1"; $0.machineID = "m1"; $0.raw = s1Raw } })
+        await remote.executeCacheWrite(.with { $0.keepOwner = .with { $0.sessionID = "s-owner"; $0.machineID = "m1" } })
+        await remote.executeCacheWrite(.with { $0.rawWritePrefs = prefsRaw })
+        await remote.executeCacheWrite(.with {
+            $0.writeStoredEvents = .with {
+                $0.sessionID = "s1"
+                $0.rows = [
+                    .with { $0.seq = 1; $0.raw = e1Raw },
+                    .with { $0.seq = 5; $0.raw = e5Raw },
+                ]
+                $0.rawSnapshot = snapRaw
+            }
+        })
+        await remote.executeCacheWrite(.with {
+            $0.writeStoredEvents = .with {
+                $0.sessionID = "s-owner"
+                $0.rows = [.with { $0.seq = 1; $0.raw = e1Raw }]
+            }
+        })
+
+        // Bootstrap returns only listed sessions and opaque machine/prefs bytes.
+        let boot = await remote.executeCacheRead(.with { $0.bootstrap = .with { $0.opID = 10 } }).lifecycle.cacheBootstrapLoaded
+        #expect(boot.opID == 10)
+        #expect(boot.rawMachines == [m1Raw])
+        #expect(boot.rawSessions == [s1Raw])
+        #expect(boot.rawPrefs == prefsRaw)
+
+        // Pure range read returns gapped events verbatim with no shell-side gap truncation.
+        let before = await remote.executeCacheRead(.with {
+            $0.events = .with { $0.opID = 11; $0.sessionID = "s1"; $0.beforeSeq = 6; $0.limit = 10; $0.includeSnapshot = true }
+        }).lifecycle.cacheEventsLoaded
+        #expect(before.rawEvents == [e1Raw, e5Raw])
+        #expect(before.rawSnapshot == snapRaw)
+
+        // Newest read honors caller limit directly (takes the newest 1, not prefix(1)).
+        let newest1 = await remote.executeCacheRead(.with {
+            $0.events = .with { $0.opID = 12; $0.sessionID = "s1"; $0.newest = true; $0.limit = 1 }
+        }).lifecycle.cacheEventsLoaded
+        #expect(newest1.rawEvents == [e5Raw])
+
+        // setSessionOpen forwards open/close state to the cache.
+        await remote.executeCacheWrite(.with { $0.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = true } })
+        #expect(cache.openSessionIDs == ["s1"])
+        await remote.executeCacheWrite(.with { $0.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = false } })
+        #expect(cache.openSessionIDs.isEmpty)
+
+        // unlistSession hides the session from bootstrap while keeping events & snapshot.
+        await remote.executeCacheDelete(.with { $0.unlistSessionID = "s1" })
+        let bootAfterUnlist = await remote.executeCacheRead(.with { $0.bootstrap = .with { $0.opID = 13 } }).lifecycle.cacheBootstrapLoaded
+        #expect(bootAfterUnlist.rawSessions.isEmpty)
+        let afterUnlist = await remote.executeCacheRead(.with {
+            $0.events = .with { $0.opID = 14; $0.sessionID = "s1"; $0.newest = true; $0.limit = 10; $0.includeSnapshot = true }
+        }).lifecycle.cacheEventsLoaded
+        #expect(afterUnlist.rawEvents == [e1Raw, e5Raw])
+        #expect(afterUnlist.rawSnapshot == snapRaw)
+
+        // dropMachineEventCaches clears both unlisted and keepOwner sessions for the machine.
+        await remote.executeCacheDelete(.with { $0.dropMachineEventCachesID = "m1" })
+        #expect(cache.allEvents(sessionId: "s1").isEmpty)
+        #expect(cache.allEvents(sessionId: "s-owner").isEmpty)
+        #expect(await cache.blob(name: "snapshot/s1") == nil)
+    }
 }
 
 extension ServerTests {

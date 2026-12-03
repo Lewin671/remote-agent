@@ -508,6 +508,7 @@ actor CoreHost {
                 $0.kind = .start
                 $0.homeScopeToken = savedScope
                 $0.scopeHmacKey = scopeHmacKey
+                $0.structuredCache = true
             }
         }
         if !demoMode {

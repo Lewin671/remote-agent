@@ -12,7 +12,7 @@ extension ServerTests {
             let cache = MemoryCache()
             var header = PBHeader(); header.version = 1; header.kind = .event
             var event = PBStoredEvent(); event.seq = 1; event.envelope.header = try header.serializedData()
-            await cache.putEvents(sessionId: "s1", events: [event])
+            await cache.putEvents(sessionId: "s1", rows: [CachedEventRow(seq: 1, raw: try event.serializedData())])
             header.kind = .image
             var image = PBEnvelope(); image.header = try header.serializedData()
             await cache.putImage(key: "s1/retired", envelope: try image.serializedData())
@@ -22,7 +22,7 @@ extension ServerTests {
                 $0.events = .with { $0.opID = 1; $0.sessionID = "s1"; $0.limit = 50 }
             }).lifecycle.cacheEventsLoaded
             #expect(events.rawEvents.count == 1)
-            #expect(await cache.events(sessionId: "s1").count == 1)
+            #expect(cache.allEvents(sessionId: "s1").count == 1)
             #expect(try await r.image("s1", imageId: "retired") == .retiredHistory)
         }
     }
