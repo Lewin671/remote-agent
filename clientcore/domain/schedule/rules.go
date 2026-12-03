@@ -203,7 +203,7 @@ func isScheduleTrimRune(r rune) bool {
 func runIdentity(task, run string) string { return task + "/" + run }
 
 func scheduleToolOK(tc *v1.ToolCall) bool {
-	return tc != nil && tc.Status != "failed" && (tc.ExitCode == nil || *tc.ExitCode == 0)
+	return tc != nil && tc.Status != "failed" && tc.Status != "unknown" && tc.Status != "in_progress" && (tc.ExitCode == nil || *tc.ExitCode == 0)
 }
 
 // AllRuns returns active + historical runs deduplicated by ID (active wins) and sorted newest first.

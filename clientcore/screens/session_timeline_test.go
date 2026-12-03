@@ -416,3 +416,48 @@ func TestCompactedNotePercentArgsAreBareNumbers(t *testing.T) {
 		t.Fatalf("args = %v, want before=2 after=0", got)
 	}
 }
+
+func TestBuildTimelineToolCallStatusAndFolding(t *testing.T) {
+	exit0 := int32(0)
+	exit2 := int32(2)
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+	ls := &lists.Session{
+		ID:        "s1",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE},
+	}
+	events := []*v1.Event{
+		{Seq: 1, SessionId: "s1", Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{CallId: "c1", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "true", Status: "completed", ExitCode: &exit0}}},
+		{Seq: 2, SessionId: "s1", Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{CallId: "c2", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "echo ok", Status: "completed", ExitCode: &exit0}}},
+		{Seq: 3, SessionId: "s1", Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{CallId: "c3", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "exit 2", Status: "failed", ExitCode: &exit2}}},
+		{Seq: 4, SessionId: "s1", Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{CallId: "c4", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "echo unknown", Status: "unknown"}}},
+		{Seq: 5, SessionId: "s1", Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{CallId: "c5", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "sleep 10", Status: "in_progress"}}},
+	}
+	vm := BuildSessionView(world.SessionSnapshot{
+		Found:      true,
+		Session:    ls,
+		Loaded:     true,
+		EventRev:   1,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState())
+
+	items := vm.GetTimeline().GetItems()
+	if len(items) != 4 {
+		t.Fatalf("expected 4 timeline items (1 group + failed + unknown + in_progress), got %d", len(items))
+	}
+	if grp := items[0].GetToolGroup(); grp == nil || len(grp.GetCalls()) != 2 {
+		t.Fatalf("item[0] = %+v, want 2-call completed ToolGroup", items[0])
+	}
+	failed := items[1].GetToolCall()
+	if failed == nil || failed.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR || !failed.HasExitCode || failed.ExitCode != 2 {
+		t.Fatalf("item[1] = %+v, want ERROR with exit code 2", items[1])
+	}
+	for i, wantID := range []string{"c4", "c5"} {
+		it := items[i+2].GetToolCall()
+		if it == nil || it.CallId != wantID || it.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED || !it.Unconfirmed || it.NoResult {
+			t.Fatalf("item[%d] = %+v, want UNCONFIRMED (Unconfirmed=true, NoResult=false) for %s", i+2, items[i+2], wantID)
+		}
+	}
+}

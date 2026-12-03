@@ -1815,6 +1815,7 @@ object UiMessages {
     fun toolsElapsed(duration: String): UiMessage = UiMessage("tools.elapsed", mapOf("duration" to duration))
     fun toolsElapsedSync(elapsed: String): UiMessage = UiMessage("tools.elapsed_sync", mapOf("elapsed" to elapsed))
     fun toolsExitCode(code: String): UiMessage = UiMessage("tools.exit_code", mapOf("code" to code))
+    fun toolsStatusUnknown(): UiMessage = UiMessage("tools.status_unknown")
     fun toolsTool(): UiMessage = UiMessage("tools.tool")
     fun toolsWaitingSync(): UiMessage = UiMessage("tools.waiting_sync")
     fun transportCardRelay(): UiMessage = UiMessage("transport.card_relay")

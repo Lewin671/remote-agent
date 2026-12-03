@@ -2118,6 +2118,7 @@ export const messages = {
   "tools.elapsed": "Running for {duration}",
   "tools.elapsed_sync": "{elapsed}Waiting to sync",
   "tools.exit_code": "Exit code {code}",
+  "tools.status_unknown": "Status unknown",
   "tools.tool": "Tool",
   "tools.waiting_sync": "Waiting to sync",
   "transport.card_relay": "Relay",

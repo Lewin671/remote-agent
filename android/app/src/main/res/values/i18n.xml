@@ -2011,6 +2011,7 @@
     <string name="tools_elapsed">"已运行 %1$s"</string>
     <string name="tools_elapsed_sync">"%1$s等待同步"</string>
     <string name="tools_exit_code">"退出码 %1$s"</string>
+    <string name="tools_status_unknown" formatted="false">"状态未知"</string>
     <string name="tools_tool" formatted="false">"工具"</string>
     <string name="tools_waiting_sync" formatted="false">"等待同步"</string>
     <string name="transport_card_relay" formatted="false">"中继"</string>

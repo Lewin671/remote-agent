@@ -1837,6 +1837,7 @@ public enum L10n {
     public static func toolsIosEdit(locale: String = MessageLocale.current) -> String { f("tools_ios_edit", locale) }
     public static func toolsIosFailedLabel(title: String, locale: String = MessageLocale.current) -> String { f("tools_ios_failed_label", locale, [title]) }
     public static func toolsIosRunningLabel(title: String, locale: String = MessageLocale.current) -> String { f("tools_ios_running_label", locale, [title]) }
+    public static func toolsStatusUnknown(locale: String = MessageLocale.current) -> String { f("tools_status_unknown", locale) }
     public static func toolsTool(locale: String = MessageLocale.current) -> String { f("tools_tool", locale) }
     public static func toolsWaitingSync(locale: String = MessageLocale.current) -> String { f("tools_waiting_sync", locale) }
     public static func transportCardRelay(locale: String = MessageLocale.current) -> String { f("transport_card_relay", locale) }
@@ -3918,6 +3919,7 @@ public enum L10nMessage {
     public static func toolsIosEdit() -> LocalizedMessage { .init(key: "tools_ios_edit") }
     public static func toolsIosFailedLabel(title: String) -> LocalizedMessage { .init(key: "tools_ios_failed_label", arguments: [.string(title)]) }
     public static func toolsIosRunningLabel(title: String) -> LocalizedMessage { .init(key: "tools_ios_running_label", arguments: [.string(title)]) }
+    public static func toolsStatusUnknown() -> LocalizedMessage { .init(key: "tools_status_unknown") }
     public static func toolsTool() -> LocalizedMessage { .init(key: "tools_tool") }
     public static func toolsWaitingSync() -> LocalizedMessage { .init(key: "tools_waiting_sync") }
     public static func transportCardRelay() -> LocalizedMessage { .init(key: "transport_card_relay") }
@@ -4770,8 +4772,8 @@ terminal.ios_screen_hint,terminal.ios_wait_connection,terminal.keyboard,terminal
 terminal.reading,terminal.readonly,terminal.reconnect,terminal.replay_overflow,terminal.restore,terminal.right
 terminal.size_changed,terminal.size_note,terminal.up,terminal.view_details,time.just_now,time.today,time.tomorrow
 time.yesterday,tools.background,tools.background_agent,tools.background_returned,tools.background_terminal
-tools.background_timeout,tools.background_turn,tools.command,tools.ios_edit,tools.tool,tools.waiting_sync
-transport.card_relay,transport.conn_footer_unsupported_app,transport.conn_footer_unsupported_browser
+tools.background_timeout,tools.background_turn,tools.command,tools.ios_edit,tools.status_unknown,tools.tool
+tools.waiting_sync,transport.card_relay,transport.conn_footer_unsupported_app,transport.conn_footer_unsupported_browser
 transport.detail_daemon_disabled,transport.detail_relay_only,transport.diag_active_path,transport.diag_channel
 transport.diag_check_path,transport.diag_check_peer,transport.diag_check_retry,transport.diag_close_background
 transport.diag_close_dc_closed,transport.diag_close_disabled,transport.diag_close_engine

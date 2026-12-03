@@ -154,6 +154,19 @@ it("shows background status without raw item types", async () => {
   expect(host.textContent).not.toContain("CommandExecution");
 });
 
+it("renders unknown command outcome as unconfirmed instead of success", async () => {
+  const unknown = create(SessionToolCallItemSchema, {
+    callId: "unk-1",
+    toolKind: ToolKind.COMMAND,
+    title: "false",
+    status: SessionToolStatus.UNCONFIRMED,
+    unconfirmed: true,
+  });
+  await mount(<ToolCallView item={unknown} />);
+  expect(host.querySelector(".tool .ok")).toBeNull();
+  expect(host.querySelector(".tool .muted")?.textContent).toBe("状态未知");
+});
+
 it("caps home running and other projects at five", async () => {
   const r = demo("many=1");
   await mount(<Home remote={r} go={() => undefined} />);

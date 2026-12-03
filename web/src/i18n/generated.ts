@@ -1573,6 +1573,7 @@ export interface MessageArgs {
   "tools.elapsed": { duration: string };
   "tools.elapsed_sync": { elapsed: string };
   "tools.exit_code": { code: string };
+  "tools.status_unknown": { [name: string]: never };
   "tools.tool": { [name: string]: never };
   "tools.waiting_sync": { [name: string]: never };
   "transport.card_relay": { [name: string]: never };
@@ -3888,6 +3889,7 @@ export const defaultMessages = {
   "tools.elapsed": "已运行 {duration}",
   "tools.elapsed_sync": "{elapsed}等待同步",
   "tools.exit_code": "退出码 {code}",
+  "tools.status_unknown": "状态未知",
   "tools.tool": "工具",
   "tools.waiting_sync": "等待同步",
   "transport.card_relay": "中继",

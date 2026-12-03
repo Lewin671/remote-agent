@@ -143,6 +143,7 @@ internal fun ToolCallRow(
         SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {
             ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
                 if (tool.noResult) NowRow(tool.title.lines().firstOrNull().orEmpty(), copy(UiMessages.toolsWaitingSync()), spin = false)
+                else if (tool.sinceMs == 0L) ToolLine(Lucide.LoaderCircle, p.ink3, tool.title.lines().firstOrNull().orEmpty(), meta = copy(UiMessages.toolsStatusUnknown()))
                 else ToolLine(Lucide.LoaderCircle, p.ink3, tool.title.lines().firstOrNull().orEmpty(), meta = copy(UiMessages.toolsAndroidUnconfirmed()))
             }
         }

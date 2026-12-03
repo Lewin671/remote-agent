@@ -151,15 +151,20 @@ export function ToolCallView({
     );
   }
 
-  if (item.status === SessionToolStatus.BACKGROUND || item.isBackground) {
-    const label = renderText(item.backgroundLabel) || i18n.t("tools.background");
+  if (item.status === SessionToolStatus.BACKGROUND || item.isBackground || item.status === SessionToolStatus.UNCONFIRMED) {
+    const isUnconfirmed = item.status === SessionToolStatus.UNCONFIRMED;
+    const label = isUnconfirmed
+      ? item.noResult
+        ? i18n.t("tools.waiting_sync")
+        : i18n.t("tools.status_unknown")
+      : renderText(item.backgroundLabel) || i18n.t("tools.background");
     return (
       <>
         <CommandRow
           name={item.callId}
           title={item.title}
           text={commandOf(item)}
-          mark={<span className="sp faint" role="img" aria-label={i18n.t("tools.background")}><LoaderCircle /></span>}
+          mark={<span className="sp faint" role="img" aria-label={isUnconfirmed ? label : i18n.t("tools.background")}><LoaderCircle /></span>}
           meta={<span className="muted">{label}</span>}
         />
         <ImageStrip refs={item.imageViews} seq={imageSeq} className="under-tool" />

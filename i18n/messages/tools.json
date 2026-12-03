@@ -434,6 +434,22 @@
     "zh-CN": "进行中，{title}"
   },
   {
+    "en": "Status unknown",
+    "key": "tools.status_unknown",
+    "notes": "聊天工具调用行的可视状态：命令已返回但拿不到退出码或结果时显示，避免默认显示成功。短标签保持紧凑。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "状态未知"
+  },
+  {
     "en": "Tool",
     "key": "tools.tool",
     "notes": "聊天工具调用行的可视状态/摘要。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

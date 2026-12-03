@@ -16,7 +16,11 @@ import (
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
-const toolStatusFailed = "failed"
+const (
+	toolStatusFailed     = "failed"
+	toolStatusUnknown    = "unknown"
+	toolStatusInProgress = "in_progress"
+)
 
 type timelineCacheKey struct {
 	eventRev            uint64
@@ -1154,17 +1158,28 @@ func eventItemID(seq uint64) string {
 	return "e" + strconv.FormatUint(uint64(seq), 10)
 }
 
-func toolOk(t *v1.ToolCall) bool {
+func toolFailed(t *v1.ToolCall) bool {
 	if t == nil {
-		return false
+		return true
 	}
 	if t.Status == toolStatusFailed {
-		return false
+		return true
 	}
 	if t.ExitCode != nil && *t.ExitCode != 0 {
+		return true
+	}
+	return false
+}
+
+func toolUnknown(t *v1.ToolCall) bool {
+	if t == nil || toolFailed(t) {
 		return false
 	}
-	return true
+	return t.Status == toolStatusUnknown || t.Status == toolStatusInProgress
+}
+
+func toolOk(t *v1.ToolCall) bool {
+	return t != nil && !toolFailed(t) && !toolUnknown(t)
 }
 
 func cliErrorTurnReason(reason string) string {
@@ -1237,10 +1252,12 @@ func buildToolCallView(
 	bg *projection.BackgroundTool,
 ) *corev1.SessionToolCallItem {
 	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
-	if !toolOk(tc) {
+	unconfirmed := noResult
+	if toolFailed(tc) {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR
-	} else if noResult {
+	} else if noResult || toolUnknown(tc) {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
+		unconfirmed = true
 	}
 	if wentBg {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND
@@ -1282,7 +1299,7 @@ func buildToolCallView(
 		BackgroundId:    bgID,
 		BackgroundLabel: bgLabel,
 		NoResult:        noResult,
-		Unconfirmed:     noResult,
+		Unconfirmed:     unconfirmed,
 		ImageViews:      images.BuildImageViews(tc.Images),
 		Seq:             e.Seq,
 	}

@@ -1697,6 +1697,7 @@
 "tools_ios_edit" = "编辑";
 "tools_ios_failed_label" = "失败，%1$@";
 "tools_ios_running_label" = "进行中，%1$@";
+"tools_status_unknown" = "状态未知";
 "tools_tool" = "工具";
 "tools_waiting_sync" = "等待同步";
 "transport_card_relay" = "中继";
