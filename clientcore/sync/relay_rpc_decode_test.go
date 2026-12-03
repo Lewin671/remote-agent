@@ -133,7 +133,7 @@ func TestNormalizeRelayRpcResultConnectJSONAndBase64Details(t *testing.T) {
 		RelayEpoch:   "epoch-7",
 	}
 	got := security.NormalizeRelayRpcResult(ev)
-	if got.OpId != 42 || got.RelayEpoch != "epoch-7" {
+	if got.OpID != 42 || got.RelayEpoch != "epoch-7" {
 		t.Fatalf("unexpected envelope fields: %+v", got)
 	}
 	if got.ConnectCode != security.ConnectCodeFailedPrecondition {
@@ -180,14 +180,11 @@ func TestNormalizeRelayRpcResultConnectJSONAndBase64Details(t *testing.T) {
 		t.Fatalf("html fallback = %+v", gotHTML)
 	}
 
-	// Already-decoded transport errors and 2xx responses pass through untouched.
+	// 2xx responses pass through without synthesizing error fields.
 	okEv := &corev1.RelayRpcResultEvent{OpId: 45, HttpStatus: 200, ResponseBytes: []byte("ok")}
-	if security.NormalizeRelayRpcResult(okEv) != okEv {
-		t.Fatalf("200 OK should pass through unchanged")
-	}
-	netEv := &corev1.RelayRpcResultEvent{OpId: 46, ConnectCode: security.ConnectCodeDeadlineExceeded, NetworkError: true, DiagnosticMessage: "timeout"}
-	if security.NormalizeRelayRpcResult(netEv) != netEv {
-		t.Fatalf("pre-decoded transport error should pass through unchanged")
+	gotOK := security.NormalizeRelayRpcResult(okEv)
+	if gotOK == nil || gotOK.OpID != 45 || gotOK.ConnectCode != 0 || gotOK.NetworkError || !bytes.Equal(gotOK.ResponseBytes, []byte("ok")) {
+		t.Fatalf("200 OK normalized unexpectedly: %+v", gotOK)
 	}
 }
 
@@ -299,7 +296,7 @@ func TestNormalizeRelayRpcResultTransportErrorKinds(t *testing.T) {
 				TransportErrorKind: tc.kind,
 				DiagnosticMessage:  tc.diag,
 			})
-			if got.OpId != 77 || got.RelayEpoch != "ep-t" || got.TransportErrorKind != tc.kind {
+			if got.OpID != 77 || got.RelayEpoch != "ep-t" || got.TransportErrorKind != tc.kind {
 				t.Fatalf("envelope mismatch: %+v", got)
 			}
 			if got.ConnectCode != tc.wantCode || got.NetworkError != tc.wantNetwork || got.UnresolvedHost != tc.wantUnresolved || got.DiagnosticMessage != tc.wantDiag {

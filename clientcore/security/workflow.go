@@ -642,13 +642,13 @@ func (e *Engine) HandleStorageResult(nowMs int64, ev *corev1.SecurityStorageResu
 }
 
 // HandleRelayRpcResult dispatches unified RelayRpcResultEvent completions belonging to security tasks.
-func (e *Engine) HandleRelayRpcResult(nowMs int64, ev *corev1.RelayRpcResultEvent) []*corev1.Effect {
+func (e *Engine) HandleRelayRpcResult(nowMs int64, rawEv *corev1.RelayRpcResultEvent) []*corev1.Effect {
 	e.touchNow(nowMs)
-	ev = NormalizeRelayRpcResult(ev)
+	ev := NormalizeRelayRpcResult(rawEv)
 	if ev == nil {
 		return nil
 	}
-	if w, ok := e.takeTask(ev.OpId); ok && w.task != nil {
+	if w, ok := e.takeTask(ev.OpID); ok && w.task != nil {
 		se := &secEvent{kind: evRPC, tag: w.tag, bytes: ev.ResponseBytes}
 		if ev.DiagnosticMessage != "" || ev.ConnectCode != 0 || ev.NetworkError || ev.UnresolvedHost || len(ev.ErrorDetails) > 0 {
 			rErr := &rpcError{

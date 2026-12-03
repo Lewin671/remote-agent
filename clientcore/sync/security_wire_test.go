@@ -1089,9 +1089,9 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	h.step(&corev1.Event{
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              999999,
-				DiagnosticMessage: "stale",
-				ConnectCode:       14,
+				OpId:               999999,
+				DiagnosticMessage:  "stale",
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
 			},
 		}}},
 	})
@@ -1101,9 +1101,9 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	h.step(&corev1.Event{
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              rpcOp,
-				DiagnosticMessage: "sync failed",
-				ConnectCode:       14,
+				OpId:               rpcOp,
+				DiagnosticMessage:  "sync failed",
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
 			},
 		}}},
 	})
@@ -1233,10 +1233,9 @@ func TestInitializedSyncFailureClosesAuthorizingGate(t *testing.T) {
 		MonoMs: 25_100,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              rpcOp1,
-				ConnectCode:       14,
-				DiagnosticMessage: "transient sync failure",
-				NetworkError:      true,
+				OpId:               rpcOp1,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+				DiagnosticMessage:  "transient sync failure",
 			},
 		}}},
 	})

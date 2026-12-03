@@ -2218,7 +2218,7 @@ func (e *Engine) InvalidateAccountAuthForExit(ctx *StepContext) {
 	queue := e.authRetryQueue
 	e.authRetryInFlight = false
 	e.authRetryQueue = nil
-	canceledEv := &corev1.RelayRpcResultEvent{
+	canceledEv := &security.NormalizedRelayRpcResult{
 		ConnectCode:       security.ConnectCodeCanceled,
 		DiagnosticMessage: "canceled",
 	}

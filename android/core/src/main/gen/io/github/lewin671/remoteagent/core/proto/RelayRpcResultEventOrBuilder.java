@@ -23,16 +23,6 @@ public interface RelayRpcResultEventOrBuilder extends
   com.google.protobuf.ByteString getResponseBytes();
 
   /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-   * </pre>
-   *
-   * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-   * @return The connectCode.
-   */
-  int getConnectCode();
-
-  /**
    * <code>string relay_epoch = 4 [json_name = "relayEpoch"];</code>
    * @return The relayEpoch.
    */
@@ -43,32 +33,6 @@ public interface RelayRpcResultEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getRelayEpochBytes();
-
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> 
-      getErrorDetailsList();
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes getErrorDetails(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  int getErrorDetailsCount();
-
-  /**
-   * <code>bool network_error = 6 [json_name = "networkError"];</code>
-   * @return The networkError.
-   */
-  boolean getNetworkError();
-
-  /**
-   * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-   * @return The unresolvedHost.
-   */
-  boolean getUnresolvedHost();
 
   /**
    * <code>string diagnostic_message = 8 [json_name = "diagnosticMessage"];</code>

@@ -133,7 +133,7 @@ type pendingRelayRpc struct {
 
 type pendingAuthRetry struct {
 	op     *pendingRelayRpc
-	origEv *corev1.RelayRpcResultEvent
+	origEv *security.NormalizedRelayRpcResult
 }
 
 type pendingRefreshBundle struct {
@@ -316,7 +316,7 @@ func (e *Engine) cancelAllSyncRelayRpcs(ctx *StepContext, forLogout bool) {
 	if forLogout {
 		clear(e.forwardRelayOpByAttempt)
 	}
-	canceledEv := &corev1.RelayRpcResultEvent{
+	canceledEv := &security.NormalizedRelayRpcResult{
 		ConnectCode:       security.ConnectCodeCanceled,
 		DiagnosticMessage: "canceled",
 	}
@@ -799,7 +799,7 @@ func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFe
 	)
 }
 
-func (e *Engine) handleGetImageRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleGetImageRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if ev.ConnectCode == security.ConnectCodeNotFound {
 		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{
 			OpId:      op.opID,
@@ -878,27 +878,27 @@ func (e *Engine) clearAuthTokenViaPipe(ctx *StepContext) {
 	}
 }
 
-func (e *Engine) handleRelayRpcResult(ctx *StepContext, ev *corev1.RelayRpcResultEvent) {
-	ev = security.NormalizeRelayRpcResult(ev)
-	if ev == nil {
+func (e *Engine) handleRelayRpcResult(ctx *StepContext, rawEv *corev1.RelayRpcResultEvent) {
+	if rawEv == nil {
 		return
 	}
-	if ev.RelayEpoch != "" {
-		e.relayEpoch = ev.RelayEpoch
+	if rawEv.RelayEpoch != "" {
+		e.relayEpoch = rawEv.RelayEpoch
 	}
-	if ev.OpId < syncRelayOpBase {
+	if rawEv.OpId < syncRelayOpBase {
 		if e.secEngine != nil {
-			effs := e.secEngine.HandleRelayRpcResult(e.nowMs, ev)
+			effs := e.secEngine.HandleRelayRpcResult(e.nowMs, rawEv)
 			e.emitSecurityEffects(ctx, effs)
 			e.maybeRequestEntropy(ctx)
 		}
 		return
 	}
-	op, ok := e.relayRpcOps[ev.OpId]
+	ev := security.NormalizeRelayRpcResult(rawEv)
+	op, ok := e.relayRpcOps[ev.OpID]
 	if !ok {
 		return
 	}
-	delete(e.relayRpcOps, ev.OpId)
+	delete(e.relayRpcOps, ev.OpID)
 
 	// Automatically refresh token once and retry non-Forward unary RPCs on 401 UNAUTHENTICATED.
 	// Forward MUST NOT blindly retry without a verified NotForwarded proof (handled in handleForwardRelayResult).
@@ -957,7 +957,7 @@ func (e *Engine) reemitRelayRpcWithToken(ctx *StepContext, op *pendingRelayRpc, 
 	}
 }
 
-func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	switch op.kind {
 	case relayRpcRefreshMachines, relayRpcRefreshSessions, relayRpcRefreshDevices:
 		e.handleRefreshBundlePart(ctx, op, ev)
@@ -984,7 +984,7 @@ func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, e
 	case relayRpcPushKey, relayRpcPushSub, relayRpcPushTarget:
 		e.handlePushRelayResult(ctx, op, ev)
 	case relayRpcExitPushUnregister:
-		ctx.ExitPushUnregisterDone = append(ctx.ExitPushUnregisterDone, ev.OpId)
+		ctx.ExitPushUnregisterDone = append(ctx.ExitPushUnregisterDone, ev.OpID)
 	case relayRpcGetImage:
 		e.handleGetImageRelayResult(ctx, op, ev)
 	}
@@ -1032,7 +1032,7 @@ func (e *Engine) invalidateCachedToken(ctx *StepContext, staleToken string) {
 	e.clearAuthTokenViaPipe(ctx)
 }
 
-func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	b := op.bundle
 	if b == nil || e.refreshBundle != b {
 		return
@@ -1092,7 +1092,7 @@ func (e *Engine) handleRefreshBundlePart(ctx *StepContext, op *pendingRelayRpc, 
 	}
 }
 
-func (e *Engine) handleSessionsPageRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleSessionsPageRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleSessionsPageFetched(ctx, sessionsPageResult{
 			OpID:  op.opID,
@@ -1112,7 +1112,7 @@ func (e *Engine) handleSessionsPageRelayResult(ctx *StepContext, op *pendingRela
 	})
 }
 
-func (e *Engine) handleSessionByIDRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleSessionByIDRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleSessionByIDFetched(ctx, sessionByIDResult{
 			OpID:  op.opID,
@@ -1138,7 +1138,7 @@ func (e *Engine) handleSessionByIDRelayResult(ctx *StepContext, op *pendingRelay
 	})
 }
 
-func (e *Engine) handleDevicesRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleDevicesRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleDevicesFetched(ctx, devicesFetchedResult{
 			OpID:  op.opID,
@@ -1157,7 +1157,7 @@ func (e *Engine) handleDevicesRelayResult(ctx *StepContext, op *pendingRelayRpc,
 	})
 }
 
-func (e *Engine) handleEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleEventsPageFetched(ctx, eventsPageResult{
 			OpID:      op.opID,
@@ -1185,7 +1185,7 @@ func (e *Engine) handleEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, 
 	})
 }
 
-func (e *Engine) handleEarlierEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleEarlierEventsRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleEarlierEventsPageFetched(ctx, eventsPageResult{
 			OpID:      op.opID,
@@ -1212,7 +1212,7 @@ func (e *Engine) handleEarlierEventsRelayResult(ctx *StepContext, op *pendingRel
 	})
 }
 
-func (e *Engine) handlePrefsGetRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handlePrefsGetRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleAccountPrefsFetched(ctx, accountPrefsResult{
 			OpID:  op.opID,
@@ -1231,7 +1231,7 @@ func (e *Engine) handlePrefsGetRelayResult(ctx *StepContext, op *pendingRelayRpc
 	})
 }
 
-func (e *Engine) handlePrefsPutRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handlePrefsPutRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if isRelayRpcError(ev) {
 		e.handleAccountPrefsPutResult(ctx, accountPrefsPutResult{
 			OpID:  op.opID,
@@ -1251,7 +1251,7 @@ func (e *Engine) handlePrefsPutRelayResult(ctx *StepContext, op *pendingRelayRpc
 	})
 }
 
-func (e *Engine) handleConnCheckHealthzRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleConnCheckHealthzRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	if op == nil || ev == nil {
 		return
 	}
@@ -1262,17 +1262,17 @@ func (e *Engine) handleConnCheckHealthzRelayResult(ctx *StepContext, op *pending
 		detail = relayRpcErrorText(ev)
 	}
 	ctx.HealthzProbeResults = append(ctx.HealthzProbeResults, HealthzProbeResult{
-		OpID:        ev.OpId,
+		OpID:        ev.OpID,
 		OK:          !failed,
 		RTTMs:       rtt,
-		HTTPStatus:  ev.HttpStatus,
+		HTTPStatus:  ev.HTTPStatus,
 		TimedOut:    ev.ConnectCode == security.ConnectCodeDeadlineExceeded,
 		Canceled:    ev.ConnectCode == security.ConnectCodeCanceled,
 		ErrorDetail: detail,
 	})
 }
 
-func (e *Engine) handleHealthzRelayResult(ctx *StepContext, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleHealthzRelayResult(ctx *StepContext, ev *security.NormalizedRelayRpcResult) {
 	e.healthzInFlight = false
 	e.healthzOpID = 0
 	waiters := e.healthzWaiters
@@ -1316,7 +1316,7 @@ func (e *Engine) handleHealthzRelayResult(ctx *StepContext, ev *corev1.RelayRpcR
 	}
 }
 
-func (e *Engine) handleForwardRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handleForwardRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	delete(e.forwardRelayOpByAttempt, op.attemptID)
 	elapsedMs := float64(max(int64(0), e.monoMs-op.startedMonoMs))
 	if elapsedMs <= 0 {
@@ -1392,7 +1392,7 @@ func (e *Engine) handleForwardRelayResult(ctx *StepContext, op *pendingRelayRpc,
 	})
 }
 
-func (e *Engine) handlePushRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+func (e *Engine) handlePushRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *security.NormalizedRelayRpcResult) {
 	p := op.push
 	if p == nil {
 		return
@@ -1625,12 +1625,12 @@ func extractRawPeerFrameFields(b []byte) (delivery []byte, result []byte) {
 	return delivery, result
 }
 
-func isRelayRpcError(ev *corev1.RelayRpcResultEvent) bool {
+func isRelayRpcError(ev *security.NormalizedRelayRpcResult) bool {
 	return ev.TransportErrorKind != corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NONE ||
 		ev.ConnectCode != 0 || ev.NetworkError || ev.UnresolvedHost || ev.DiagnosticMessage != ""
 }
 
-func relayRpcErrorText(ev *corev1.RelayRpcResultEvent) string {
+func relayRpcErrorText(ev *security.NormalizedRelayRpcResult) string {
 	if ev.DiagnosticMessage != "" {
 		return ev.DiagnosticMessage
 	}
@@ -1643,7 +1643,7 @@ func relayRpcErrorText(ev *corev1.RelayRpcResultEvent) string {
 	return "network error"
 }
 
-func relayRpcTransportCode(ev *corev1.RelayRpcResultEvent) string {
+func relayRpcTransportCode(ev *security.NormalizedRelayRpcResult) string {
 	if ev.UnresolvedHost {
 		return errCodeUnresolvedHost
 	}
@@ -1659,12 +1659,12 @@ func relayRpcTransportCode(ev *corev1.RelayRpcResultEvent) string {
 	return errCodeUnknown
 }
 
-func parseNotForwardedDetail(details []*corev1.RpcErrorDetailBytes, attemptID, epoch string) (*v1.NotForwarded, bool) {
+func parseNotForwardedDetail(details []security.RpcErrorDetail, attemptID, epoch string) (*v1.NotForwarded, bool) {
 	if attemptID == "" || epoch == "" {
 		return nil, false
 	}
 	for _, d := range details {
-		if d == nil || len(d.Value) == 0 {
+		if len(d.Value) == 0 {
 			continue
 		}
 		if strings.TrimPrefix(d.TypeName, "type.googleapis.com/") != notForwardedTypeName {

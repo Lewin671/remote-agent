@@ -917,9 +917,9 @@ func TestTerminalPipe_PolicyViolation1008ChecksPerLegToken(t *testing.T) {
 	}
 	b401 := c.Dispatch(&corev1.Event{
 		NowMs: nowMs + 160, MonoMs: 1510,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId: listOp, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "expired",
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(listOp, security.ConnectCodeUnauthenticated, "expired"),
+		}}},
 	})
 	for q := append([]*corev1.Effect(nil), b401.Effects...); len(q) > 0; {
 		eff := q[0]

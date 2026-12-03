@@ -15,7 +15,7 @@ func TestClassifyWorkflowErrorRelayReasonsAndFallback(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return ParseRelayErrorDetail([]*corev1.RpcErrorDetailBytes{{
+		return ParseRelayErrorDetail([]RpcErrorDetail{{
 			TypeName: RelayErrorDetailTypeName,
 			Value:    b,
 		}})

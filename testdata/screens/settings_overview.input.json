@@ -325,10 +325,9 @@
         "nowMs": "1791078060110",
         "transport": {
           "relayRpcResult": {
-            "connectCode": 14,
             "diagnosticMessage": "dial tcp: timeout",
-            "networkError": true,
-            "opId": "281474976710660"
+            "opId": "281474976710660",
+            "transportErrorKind": "RELAY_TRANSPORT_ERROR_KIND_NETWORK"
           }
         }
       },

@@ -953,11 +953,7 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	bothFail := h.step(&corev1.Event{
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              relayRpc.OpId,
-				ConnectCode:       9,
-				DiagnosticMessage: "failed_precondition",
-			},
+			RelayRpcResult: testrelay.ConnectErrorResult(relayRpc.OpId, security.ConnectCodeFailedPrecondition, "failed_precondition"),
 		}}},
 	})
 	if len(bothFail.Settled) != 1 || bothFail.Settled[0].Category != outcome.Unknown {

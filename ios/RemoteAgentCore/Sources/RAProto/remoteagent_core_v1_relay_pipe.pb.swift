@@ -381,8 +381,8 @@ public struct PBRelayRpcCancelEffect: Sendable {
 /// Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
 /// http_status, content_type, and raw_error_body so clientcore performs unified
 /// Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
-/// errors without an HTTP response, migrated shells populate transport_error_kind
-/// (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
+/// errors without an HTTP response, shells populate transport_error_kind
+/// (and optional diagnostic_message).
 public struct PBRelayRpcResultEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -392,16 +392,7 @@ public struct PBRelayRpcResultEvent: Sendable {
 
   public var responseBytes: Data = Data()
 
-  /// Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-  public var connectCode: Int32 = 0
-
   public var relayEpoch: String = String()
-
-  public var errorDetails: [PBRpcErrorDetailBytes] = []
-
-  public var networkError: Bool = false
-
-  public var unresolvedHost: Bool = false
 
   public var diagnosticMessage: String = String()
 
@@ -1070,7 +1061,7 @@ extension PBRelayRpcCancelEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayRpcResultEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}response_bytes\0\u{3}connect_code\0\u{3}relay_epoch\0\u{3}error_details\0\u{3}network_error\0\u{3}unresolved_host\0\u{3}diagnostic_message\0\u{3}http_status\0\u{3}raw_error_body\0\u{3}content_type\0\u{3}transport_error_kind\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}response_bytes\0\u{4}\u{2}relay_epoch\0\u{4}\u{4}diagnostic_message\0\u{3}http_status\0\u{3}raw_error_body\0\u{3}content_type\0\u{3}transport_error_kind\0\u{b}connect_code\0\u{b}error_details\0\u{b}network_error\0\u{b}unresolved_host\0\u{c}\u{3}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1080,11 +1071,7 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.responseBytes) }()
-      case 3: try { try decoder.decodeSingularInt32Field(value: &self.connectCode) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.relayEpoch) }()
-      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.errorDetails) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.networkError) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.unresolvedHost) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.diagnosticMessage) }()
       case 9: try { try decoder.decodeSingularInt32Field(value: &self.httpStatus) }()
       case 10: try { try decoder.decodeSingularBytesField(value: &self.rawErrorBody) }()
@@ -1102,20 +1089,8 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if !self.responseBytes.isEmpty {
       try visitor.visitSingularBytesField(value: self.responseBytes, fieldNumber: 2)
     }
-    if self.connectCode != 0 {
-      try visitor.visitSingularInt32Field(value: self.connectCode, fieldNumber: 3)
-    }
     if !self.relayEpoch.isEmpty {
       try visitor.visitSingularStringField(value: self.relayEpoch, fieldNumber: 4)
-    }
-    if !self.errorDetails.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.errorDetails, fieldNumber: 5)
-    }
-    if self.networkError != false {
-      try visitor.visitSingularBoolField(value: self.networkError, fieldNumber: 6)
-    }
-    if self.unresolvedHost != false {
-      try visitor.visitSingularBoolField(value: self.unresolvedHost, fieldNumber: 7)
     }
     if !self.diagnosticMessage.isEmpty {
       try visitor.visitSingularStringField(value: self.diagnosticMessage, fieldNumber: 8)
@@ -1138,11 +1113,7 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   public static func ==(lhs: PBRelayRpcResultEvent, rhs: PBRelayRpcResultEvent) -> Bool {
     if lhs.opID != rhs.opID {return false}
     if lhs.responseBytes != rhs.responseBytes {return false}
-    if lhs.connectCode != rhs.connectCode {return false}
     if lhs.relayEpoch != rhs.relayEpoch {return false}
-    if lhs.errorDetails != rhs.errorDetails {return false}
-    if lhs.networkError != rhs.networkError {return false}
-    if lhs.unresolvedHost != rhs.unresolvedHost {return false}
     if lhs.diagnosticMessage != rhs.diagnosticMessage {return false}
     if lhs.httpStatus != rhs.httpStatus {return false}
     if lhs.rawErrorBody != rhs.rawErrorBody {return false}

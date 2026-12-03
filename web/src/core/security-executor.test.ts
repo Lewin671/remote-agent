@@ -274,7 +274,6 @@ describe("WebSecurityExecutor", () => {
       server: "",
     });
     expect(missingServer.transportErrorKind).toBe(RelayTransportErrorKind.INVALID_INPUT);
-    expect(missingServer.connectCode).toBe(0);
 
     const netErr = await executeRelayRpcUnary({
       opId: 102n,
@@ -286,7 +285,6 @@ describe("WebSecurityExecutor", () => {
       },
     });
     expect(netErr.transportErrorKind).toBe(RelayTransportErrorKind.NETWORK);
-    expect(netErr.connectCode).toBe(0);
     expect(netErr.diagnosticMessage).toContain("Failed to fetch");
 
     const ctrl = new AbortController();
@@ -302,7 +300,6 @@ describe("WebSecurityExecutor", () => {
       },
     });
     expect(canceled.transportErrorKind).toBe(RelayTransportErrorKind.CANCELED);
-    expect(canceled.connectCode).toBe(0);
 
     vi.useFakeTimers();
     try {
@@ -319,7 +316,6 @@ describe("WebSecurityExecutor", () => {
       await vi.advanceTimersByTimeAsync(250);
       const timedOut = await pending;
       expect(timedOut.transportErrorKind).toBe(RelayTransportErrorKind.TIMEOUT);
-      expect(timedOut.connectCode).toBe(0);
     } finally {
       vi.useRealTimers();
     }

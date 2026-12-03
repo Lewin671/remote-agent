@@ -10,8 +10,8 @@ package io.github.lewin671.remoteagent.core.proto;
  * Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
  * http_status, content_type, and raw_error_body so clientcore performs unified
  * Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
- * errors without an HTTP response, migrated shells populate transport_error_kind
- * (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
+ * errors without an HTTP response, shells populate transport_error_kind
+ * (and optional diagnostic_message).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.RelayRpcResultEvent}
@@ -25,7 +25,6 @@ public  final class RelayRpcResultEvent extends
   private RelayRpcResultEvent() {
     responseBytes_ = com.google.protobuf.ByteString.EMPTY;
     relayEpoch_ = "";
-    errorDetails_ = emptyProtobufList();
     diagnosticMessage_ = "";
     rawErrorBody_ = com.google.protobuf.ByteString.EMPTY;
     contentType_ = "";
@@ -83,44 +82,6 @@ public  final class RelayRpcResultEvent extends
     responseBytes_ = getDefaultInstance().getResponseBytes();
   }
 
-  public static final int CONNECT_CODE_FIELD_NUMBER = 3;
-  private int connectCode_;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-   * </pre>
-   *
-   * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-   * @return The connectCode.
-   */
-  @java.lang.Override
-  public int getConnectCode() {
-    return connectCode_;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-   * </pre>
-   *
-   * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-   * @param value The connectCode to set.
-   */
-  private void setConnectCode(int value) {
-    
-    connectCode_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-   * </pre>
-   *
-   * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-   */
-  private void clearConnectCode() {
-
-    connectCode_ = 0;
-  }
-
   public static final int RELAY_EPOCH_FIELD_NUMBER = 4;
   private java.lang.String relayEpoch_;
   /**
@@ -167,155 +128,6 @@ public  final class RelayRpcResultEvent extends
     checkByteStringIsUtf8(value);
     relayEpoch_ = value.toStringUtf8();
 
-  }
-
-  public static final int ERROR_DETAILS_FIELD_NUMBER = 5;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> errorDetails_;
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> getErrorDetailsList() {
-    return errorDetails_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytesOrBuilder> 
-      getErrorDetailsOrBuilderList() {
-    return errorDetails_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  @java.lang.Override
-  public int getErrorDetailsCount() {
-    return errorDetails_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes getErrorDetails(int index) {
-    return errorDetails_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytesOrBuilder getErrorDetailsOrBuilder(
-      int index) {
-    return errorDetails_.get(index);
-  }
-  private void ensureErrorDetailsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> tmp = errorDetails_;
-    if (!tmp.isModifiable()) {
-      errorDetails_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setErrorDetails(
-      int index, io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes value) {
-    value.getClass();  // minimal bytecode null check
-    ensureErrorDetailsIsMutable();
-    errorDetails_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addErrorDetails(io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes value) {
-    value.getClass();  // minimal bytecode null check
-    ensureErrorDetailsIsMutable();
-    errorDetails_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addErrorDetails(
-      int index, io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes value) {
-    value.getClass();  // minimal bytecode null check
-    ensureErrorDetailsIsMutable();
-    errorDetails_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  private void addAllErrorDetails(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> values) {
-    ensureErrorDetailsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, errorDetails_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  private void clearErrorDetails() {
-    errorDetails_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-   */
-  private void removeErrorDetails(int index) {
-    ensureErrorDetailsIsMutable();
-    errorDetails_.remove(index);
-  }
-
-  public static final int NETWORK_ERROR_FIELD_NUMBER = 6;
-  private boolean networkError_;
-  /**
-   * <code>bool network_error = 6 [json_name = "networkError"];</code>
-   * @return The networkError.
-   */
-  @java.lang.Override
-  public boolean getNetworkError() {
-    return networkError_;
-  }
-  /**
-   * <code>bool network_error = 6 [json_name = "networkError"];</code>
-   * @param value The networkError to set.
-   */
-  private void setNetworkError(boolean value) {
-    
-    networkError_ = value;
-  }
-  /**
-   * <code>bool network_error = 6 [json_name = "networkError"];</code>
-   */
-  private void clearNetworkError() {
-
-    networkError_ = false;
-  }
-
-  public static final int UNRESOLVED_HOST_FIELD_NUMBER = 7;
-  private boolean unresolvedHost_;
-  /**
-   * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-   * @return The unresolvedHost.
-   */
-  @java.lang.Override
-  public boolean getUnresolvedHost() {
-    return unresolvedHost_;
-  }
-  /**
-   * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-   * @param value The unresolvedHost to set.
-   */
-  private void setUnresolvedHost(boolean value) {
-    
-    unresolvedHost_ = value;
-  }
-  /**
-   * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-   */
-  private void clearUnresolvedHost() {
-
-    unresolvedHost_ = false;
   }
 
   public static final int DIAGNOSTIC_MESSAGE_FIELD_NUMBER = 8;
@@ -597,8 +409,8 @@ public  final class RelayRpcResultEvent extends
    * Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
    * http_status, content_type, and raw_error_body so clientcore performs unified
    * Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
-   * errors without an HTTP response, migrated shells populate transport_error_kind
-   * (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
+   * errors without an HTTP response, shells populate transport_error_kind
+   * (and optional diagnostic_message).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.RelayRpcResultEvent}
@@ -671,46 +483,6 @@ public  final class RelayRpcResultEvent extends
     }
 
     /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-     * </pre>
-     *
-     * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-     * @return The connectCode.
-     */
-    @java.lang.Override
-    public int getConnectCode() {
-      return instance.getConnectCode();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-     * </pre>
-     *
-     * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-     * @param value The connectCode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setConnectCode(int value) {
-      copyOnWrite();
-      instance.setConnectCode(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-     * </pre>
-     *
-     * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearConnectCode() {
-      copyOnWrite();
-      instance.clearConnectCode();
-      return this;
-    }
-
-    /**
      * <code>string relay_epoch = 4 [json_name = "relayEpoch"];</code>
      * @return The relayEpoch.
      */
@@ -756,164 +528,6 @@ public  final class RelayRpcResultEvent extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setRelayEpochBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> getErrorDetailsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getErrorDetailsList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    @java.lang.Override
-    public int getErrorDetailsCount() {
-      return instance.getErrorDetailsCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes getErrorDetails(int index) {
-      return instance.getErrorDetails(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder setErrorDetails(
-        int index, io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes value) {
-      copyOnWrite();
-      instance.setErrorDetails(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder setErrorDetails(
-        int index, io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes.Builder builderForValue) {
-      copyOnWrite();
-      instance.setErrorDetails(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder addErrorDetails(io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes value) {
-      copyOnWrite();
-      instance.addErrorDetails(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder addErrorDetails(
-        int index, io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes value) {
-      copyOnWrite();
-      instance.addErrorDetails(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder addErrorDetails(
-        io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes.Builder builderForValue) {
-      copyOnWrite();
-      instance.addErrorDetails(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder addErrorDetails(
-        int index, io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes.Builder builderForValue) {
-      copyOnWrite();
-      instance.addErrorDetails(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder addAllErrorDetails(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes> values) {
-      copyOnWrite();
-      instance.addAllErrorDetails(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder clearErrorDetails() {
-      copyOnWrite();
-      instance.clearErrorDetails();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.RpcErrorDetailBytes error_details = 5 [json_name = "errorDetails"];</code>
-     */
-    public Builder removeErrorDetails(int index) {
-      copyOnWrite();
-      instance.removeErrorDetails(index);
-      return this;
-    }
-
-    /**
-     * <code>bool network_error = 6 [json_name = "networkError"];</code>
-     * @return The networkError.
-     */
-    @java.lang.Override
-    public boolean getNetworkError() {
-      return instance.getNetworkError();
-    }
-    /**
-     * <code>bool network_error = 6 [json_name = "networkError"];</code>
-     * @param value The networkError to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNetworkError(boolean value) {
-      copyOnWrite();
-      instance.setNetworkError(value);
-      return this;
-    }
-    /**
-     * <code>bool network_error = 6 [json_name = "networkError"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNetworkError() {
-      copyOnWrite();
-      instance.clearNetworkError();
-      return this;
-    }
-
-    /**
-     * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-     * @return The unresolvedHost.
-     */
-    @java.lang.Override
-    public boolean getUnresolvedHost() {
-      return instance.getUnresolvedHost();
-    }
-    /**
-     * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-     * @param value The unresolvedHost to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnresolvedHost(boolean value) {
-      copyOnWrite();
-      instance.setUnresolvedHost(value);
-      return this;
-    }
-    /**
-     * <code>bool unresolved_host = 7 [json_name = "unresolvedHost"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnresolvedHost() {
-      copyOnWrite();
-      instance.clearUnresolvedHost();
       return this;
     }
 
@@ -1135,12 +749,7 @@ public  final class RelayRpcResultEvent extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "opId_",
             "responseBytes_",
-            "connectCode_",
             "relayEpoch_",
-            "errorDetails_",
-            io.github.lewin671.remoteagent.core.proto.RpcErrorDetailBytes.class,
-            "networkError_",
-            "unresolvedHost_",
             "diagnosticMessage_",
             "httpStatus_",
             "rawErrorBody_",
@@ -1148,9 +757,8 @@ public  final class RelayRpcResultEvent extends
             "transportErrorKind_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0000\u0001\f\f\u0000\u0001\u0000\u0001\u0003\u0002\n\u0003\u0004" +
-              "\u0004\u0208\u0005\u001b\u0006\u0007\u0007\u0007\b\u0208\t\u0004\n\n\u000b\u0208" +
-              "\f\f";
+              "\u0000\b\u0000\u0000\u0001\f\b\u0000\u0000\u0000\u0001\u0003\u0002\n\u0004\u0208" +
+              "\b\u0208\t\u0004\n\n\u000b\u0208\f\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
+	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	stdv1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -262,14 +263,12 @@ func TestAuthTokenStaleChallengeRetryOnceAndRemovalOnSecondDenial(t *testing.T) 
 
 	// First denial (e.g. server forgot challenge): must retry once with a fresh GetChallenge.
 	detailBytes := mustMarshalStd(t, &stdv1.RelayErrorDetail{Reason: stdv1.RelayErrorReason_RELAY_ERROR_REASON_LOGIN_FAILED})
-	effs = eng.HandleRelayRpcResult(now, &corev1.RelayRpcResultEvent{
-		OpId:              login1.OpId,
-		ConnectCode:       7, // permission_denied
-		DiagnosticMessage: "login failed",
-		ErrorDetails: []*corev1.RpcErrorDetailBytes{
-			{TypeName: "remoteagent.v1.RelayErrorDetail", Value: detailBytes},
-		},
-	})
+	effs = eng.HandleRelayRpcResult(now, testrelay.ConnectErrorResult(
+		login1.OpId,
+		security.ConnectCodePermissionDenied,
+		"login failed",
+		security.RpcErrorDetail{TypeName: "remoteagent.v1.RelayErrorDetail", Value: detailBytes},
+	))
 	if _, done := sink.results[20]; done {
 		t.Fatal("should NOT fail after first stale-challenge denial")
 	}
@@ -286,14 +285,12 @@ func TestAuthTokenStaleChallengeRetryOnceAndRemovalOnSecondDenial(t *testing.T) 
 	login2 := findRelayRpc(effs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN)
 
 	// Second denial: must report Removed=true and emit cleared SecurityTokenUpdatedEffect.
-	effs = eng.HandleRelayRpcResult(now, &corev1.RelayRpcResultEvent{
-		OpId:              login2.OpId,
-		ConnectCode:       7,
-		DiagnosticMessage: "login failed",
-		ErrorDetails: []*corev1.RpcErrorDetailBytes{
-			{TypeName: "remoteagent.v1.RelayErrorDetail", Value: detailBytes},
-		},
-	})
+	effs = eng.HandleRelayRpcResult(now, testrelay.ConnectErrorResult(
+		login2.OpId,
+		security.ConnectCodePermissionDenied,
+		"login failed",
+		security.RpcErrorDetail{TypeName: "remoteagent.v1.RelayErrorDetail", Value: detailBytes},
+	))
 	res := sink.results[20]
 	if !res.Removed || res.ErrorCode != "permission_denied" {
 		t.Fatalf("expected Removed=true after second denial, got %+v", res)

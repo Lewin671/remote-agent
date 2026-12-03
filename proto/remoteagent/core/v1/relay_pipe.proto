@@ -2,7 +2,6 @@ syntax = "proto3";
 
 package remoteagent.core.v1;
 
-import "remoteagent/core/v1/security.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/event.proto";
 import "remoteagent/v1/relay.proto";
@@ -82,17 +81,14 @@ enum RelayTransportErrorKind {
 // Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
 // http_status, content_type, and raw_error_body so clientcore performs unified
 // Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
-// errors without an HTTP response, migrated shells populate transport_error_kind
-// (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
+// errors without an HTTP response, shells populate transport_error_kind
+// (and optional diagnostic_message).
 message RelayRpcResultEvent {
+  reserved 3, 5, 6, 7;
+  reserved "connect_code", "error_details", "network_error", "unresolved_host";
   uint64 op_id = 1;
   bytes response_bytes = 2;
-  // Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-  int32 connect_code = 3;
   string relay_epoch = 4;
-  repeated RpcErrorDetailBytes error_details = 5;
-  bool network_error = 6;
-  bool unresolved_host = 7;
   string diagnostic_message = 8;
   int32 http_status = 9;
   bytes raw_error_body = 10;

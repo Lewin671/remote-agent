@@ -223,7 +223,6 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         let timeoutRes = try await mailbox.take().transport.relayRpcResult
         #expect(timeoutRes.opID == 78)
         #expect(timeoutRes.transportErrorKind == .timeout)
-        #expect(timeoutRes.connectCode == 0 && !timeoutRes.networkError)
 
         exec.relayRpc(.with {
             $0.opID = 79
@@ -235,7 +234,6 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         let dnsRes = try await mailbox.take().transport.relayRpcResult
         #expect(dnsRes.opID == 79)
         #expect(dnsRes.transportErrorKind == .dnsUnresolved)
-        #expect(dnsRes.connectCode == 0 && !dnsRes.networkError && !dnsRes.unresolvedHost)
 
         exec.relayRpc(.with {
             $0.opID = 80
@@ -247,7 +245,6 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         let netRes = try await mailbox.take().transport.relayRpcResult
         #expect(netRes.opID == 80)
         #expect(netRes.transportErrorKind == .network)
-        #expect(netRes.connectCode == 0 && !netRes.networkError)
 
         exec.relayRpc(.with {
             $0.opID = 81
@@ -258,7 +255,6 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         let invalidRes = try await mailbox.take().transport.relayRpcResult
         #expect(invalidRes.opID == 81)
         #expect(invalidRes.transportErrorKind == .invalidInput)
-        #expect(invalidRes.connectCode == 0)
 
         // Core-provided timeoutMs enforces deadline on a stalled socket.
         let stallTimeoutStarted = TestLatch()
@@ -286,7 +282,6 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         let timedOutRes = try await stallTimeoutMailbox.take().transport.relayRpcResult
         #expect(timedOutRes.opID == 82)
         #expect(timedOutRes.transportErrorKind == .timeout)
-        #expect(timedOutRes.connectCode == 0 && !timedOutRes.networkError)
         try await stallTimeoutStopped.wait(timeoutMs: 5_000, label: "timed out relay rpc cancelled")
     }
 
@@ -357,7 +352,7 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         })
         let postRes = try await mailbox.take().transport.relayRpcResult
         #expect(postRes.opID == 11)
-        #expect(postRes.transportErrorKind == .none && postRes.connectCode == 0)
+        #expect(postRes.transportErrorKind == .none)
         #expect(postRes.responseBytes == respBody)
         #expect(postRes.relayEpoch == "55")
         let lastHead = captured.withLock { $0 }
@@ -373,7 +368,7 @@ private final class ScriptedErrorRPCProtocol: URLProtocol, @unchecked Sendable {
         })
         let healthRes = try await mailbox.take().transport.relayRpcResult
         #expect(healthRes.opID == 12)
-        #expect(healthRes.transportErrorKind == .none && healthRes.connectCode == 0)
+        #expect(healthRes.transportErrorKind == .none)
         #expect(healthRes.relayEpoch == "99")
 
         // Raw HTTP 503 + Content-Type + error JSON body + relayEpoch passthrough to Core.

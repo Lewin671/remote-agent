@@ -6,6 +6,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
+	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -147,11 +148,13 @@ func TestRelayPipe_StreamRawFrameReadyClockSkewAndRefreshJoin(t *testing.T) {
 	_, errRes := e.HandleEvent(&corev1.Event{
 		NowMs:  1_000_250,
 		MonoMs: 1_250,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId:              byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES].OpId,
-			ConnectCode:       security.ConnectCodeUnavailable,
-			DiagnosticMessage: "backend down",
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(
+				byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES].OpId,
+				security.ConnectCodeUnavailable,
+				"backend down",
+			),
+		}}},
 	})
 	cancels := findRelayCancels(errRes.Effects)
 	sessOpID := byMethod[corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS].OpId
@@ -246,13 +249,14 @@ func TestRelayPipe_ForwardHealthzNotForwardedAndCancel(t *testing.T) {
 	_, resStep := e.HandleEvent(&corev1.Event{
 		NowMs:  2_000_200,
 		MonoMs: 2_200,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId:        fwdRpcs[0].OpId,
-			ConnectCode: security.ConnectCodeUnavailable,
-			ErrorDetails: []*corev1.RpcErrorDetailBytes{
-				{TypeName: "type.googleapis.com/remoteagent.v1.NotForwarded", Value: nfBytes},
-			},
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(
+				fwdRpcs[0].OpId,
+				security.ConnectCodeUnavailable,
+				"",
+				security.RpcErrorDetail{TypeName: "type.googleapis.com/remoteagent.v1.NotForwarded", Value: nfBytes},
+			),
+		}}},
 	})
 	if len(resStep.Settled) != 1 || resStep.Settled[0].Category != outcome.NotSent {
 		t.Fatalf("expected NotSent settled command, got %+v", resStep.Settled)
@@ -372,11 +376,7 @@ func TestRelayPipe_Auto401RefreshAndRetryOnce(t *testing.T) {
 	_, unauthRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10, MonoMs: 1_110,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              rpcs[0].OpId,
-				ConnectCode:       security.ConnectCodeUnauthenticated,
-				DiagnosticMessage: "token expired",
-			},
+			RelayRpcResult: testrelay.ConnectErrorResult(rpcs[0].OpId, security.ConnectCodeUnauthenticated, "token expired"),
 		}}},
 	})
 	var chalRpc *corev1.RelayRpcEffect
@@ -540,7 +540,7 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 			method: corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY,
 			push:   &pendingPushRpc{opID: 602, setTarget: true},
 		},
-		origEv: &corev1.RelayRpcResultEvent{
+		origEv: &security.NormalizedRelayRpcResult{
 			ConnectCode:       security.ConnectCodeUnauthenticated,
 			DiagnosticMessage: "expired",
 		},
@@ -607,13 +607,14 @@ func TestRelayPipe_StopPreservesForwardAndPutPrefsAndSynthesizesAcks(t *testing.
 	nfBytes := mustMarshalStd(t, &v1.NotForwarded{AttemptId: findRelayRpcs(ctx.Raw)[0].AttemptHeader, Reason: "machine_offline", RelayEpoch: "ep-1"})
 	_, fwdDone := e.HandleEvent(&corev1.Event{
 		NowMs: now + 70, MonoMs: 1_070,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId:        fwdOpID,
-			ConnectCode: security.ConnectCodeUnavailable,
-			ErrorDetails: []*corev1.RpcErrorDetailBytes{
-				{TypeName: "type.googleapis.com/remoteagent.v1.NotForwarded", Value: nfBytes},
-			},
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(
+				fwdOpID,
+				security.ConnectCodeUnavailable,
+				"",
+				security.RpcErrorDetail{TypeName: "type.googleapis.com/remoteagent.v1.NotForwarded", Value: nfBytes},
+			),
+		}}},
 	})
 	if len(fwdDone.Settled) != 1 || fwdDone.Settled[0].Category != outcome.NotSent {
 		t.Fatalf("preserved Forward failed to settle while stopped: %+v", fwdDone.Settled)
@@ -829,9 +830,9 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	// RPC A hits 401 -> refreshes token to tok-new and retries A.
 	_, r401A := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10, MonoMs: 1_110,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId: opA, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "expired",
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(opA, security.ConnectCodeUnauthenticated, "expired"),
+		}}},
 	})
 	chalRpc := findRelayRpcs(r401A.Effects)[0]
 	_, chalDone := e.HandleEvent(&corev1.Event{
@@ -867,9 +868,9 @@ func TestRelayPipe_Staggered401ReusesFreshTokenWithoutReLogin(t *testing.T) {
 	// Must IMMEDIATELY retry B with tok-new, with ZERO GetChallenge and ZERO token clears!
 	_, r401B := e.HandleEvent(&corev1.Event{
 		NowMs: now + 50, MonoMs: 1_150,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId: opB, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "stale tok-old",
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(opB, security.ConnectCodeUnauthenticated, "stale tok-old"),
+		}}},
 	})
 	for _, eff := range r401B.Effects {
 		if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Cleared {

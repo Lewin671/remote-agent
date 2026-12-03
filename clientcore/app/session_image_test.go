@@ -396,7 +396,7 @@ func TestSessionImageNegativeCryptoSniffAndUntrustedCache(t *testing.T) {
 
 	// 6. NotFound -> MISSING; expired -> EXPIRED; missing session seed -> ERROR("not_found").
 	got, _, _ = runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{OpId: 6, SessionId: "s-neg", ImageId: "missing"}, nowMs+100, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
-		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, ConnectCode: 5}
+		return &corev1.RelayRpcResultEvent{OpId: rpc.OpId, HttpStatus: 404}
 	})
 	if got == nil || got.Status != corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_MISSING {
 		t.Fatalf("expected MISSING, got %+v", got)

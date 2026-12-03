@@ -1657,9 +1657,9 @@ func TestSessionRetryLoadAction(t *testing.T) {
 		NowMs: nowMs + 200,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              op1,
-				ConnectCode:       14,
-				DiagnosticMessage: "rpc unavailable",
+				OpId:               op1,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+				DiagnosticMessage:  "rpc unavailable",
 			},
 		}}},
 	})
@@ -1746,7 +1746,7 @@ func TestSessionRetryLoadAction(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs: nowMs + 470,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: fetchEvOp, ConnectCode: 4, DiagnosticMessage: "timeout"},
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: fetchEvOp, TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, DiagnosticMessage: "timeout"},
 			}}},
 		})
 	}

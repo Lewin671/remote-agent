@@ -13,7 +13,9 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"testing"
@@ -1096,4 +1098,30 @@ func DemoPrefsEvent(rev uint64, prefs *v1.ProjectPrefs) *corev1.Event_Security {
 		RawPrefs:      raw,
 		PrefsRevision: rev,
 	})
+}
+
+// ConnectErrorResult constructs a raw HTTP Connect JSON RelayRpcResultEvent matching
+// the real shell byte-pipe wire format for tests.
+func ConnectErrorResult(opID uint64, code int32, msg string, details ...security.RpcErrorDetail) *corev1.RelayRpcResultEvent {
+	obj := map[string]any{
+		"code":    security.ConnectCodeName(code),
+		"message": msg,
+	}
+	if len(details) > 0 {
+		ds := make([]map[string]string, 0, len(details))
+		for _, d := range details {
+			ds = append(ds, map[string]string{
+				"type":  d.TypeName,
+				"value": base64.RawStdEncoding.EncodeToString(d.Value),
+			})
+		}
+		obj["details"] = ds
+	}
+	raw, _ := json.Marshal(obj)
+	return &corev1.RelayRpcResultEvent{
+		OpId:         opID,
+		HttpStatus:   500,
+		ContentType:  "application/json",
+		RawErrorBody: raw,
+	}
 }

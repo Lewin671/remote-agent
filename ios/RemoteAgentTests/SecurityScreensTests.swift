@@ -71,11 +71,11 @@ private actor SecurityMockRelay {
             case .putDeviceMeta:
                 res.responseBytes = try PBPutDeviceMetaResponse.with { $0.applied = true }.serializedData()
             default:
-                res.connectCode = 12
+                res.httpStatus = 501
                 res.diagnosticMessage = "unhandled rpc \(eff.method)"
             }
         } catch {
-            res.connectCode = 13
+            res.httpStatus = 500
             res.diagnosticMessage = error.localizedDescription
         }
         return res

@@ -185,9 +185,6 @@ class SecurityExecutorTest {
             expected: RelayTransportErrorKind,
         ) {
             assertEquals(expected, ev.transportErrorKind)
-            assertEquals(0, ev.connectCode)
-            assertEquals(false, ev.networkError)
-            assertEquals(false, ev.unresolvedHost)
         }
 
         // INVALID_INPUT: missing path / server

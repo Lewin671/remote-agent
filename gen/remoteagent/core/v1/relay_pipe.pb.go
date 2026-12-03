@@ -493,18 +493,13 @@ func (x *RelayRpcCancelEffect) GetOpId() uint64 {
 // Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
 // http_status, content_type, and raw_error_body so clientcore performs unified
 // Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
-// errors without an HTTP response, migrated shells populate transport_error_kind
-// (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
+// errors without an HTTP response, shells populate transport_error_kind
+// (and optional diagnostic_message).
 type RelayRpcResultEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	ResponseBytes []byte                 `protobuf:"bytes,2,opt,name=response_bytes,json=responseBytes,proto3" json:"response_bytes,omitempty"`
-	// Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
-	ConnectCode        int32                   `protobuf:"varint,3,opt,name=connect_code,json=connectCode,proto3" json:"connect_code,omitempty"`
+	state              protoimpl.MessageState  `protogen:"open.v1"`
+	OpId               uint64                  `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	ResponseBytes      []byte                  `protobuf:"bytes,2,opt,name=response_bytes,json=responseBytes,proto3" json:"response_bytes,omitempty"`
 	RelayEpoch         string                  `protobuf:"bytes,4,opt,name=relay_epoch,json=relayEpoch,proto3" json:"relay_epoch,omitempty"`
-	ErrorDetails       []*RpcErrorDetailBytes  `protobuf:"bytes,5,rep,name=error_details,json=errorDetails,proto3" json:"error_details,omitempty"`
-	NetworkError       bool                    `protobuf:"varint,6,opt,name=network_error,json=networkError,proto3" json:"network_error,omitempty"`
-	UnresolvedHost     bool                    `protobuf:"varint,7,opt,name=unresolved_host,json=unresolvedHost,proto3" json:"unresolved_host,omitempty"`
 	DiagnosticMessage  string                  `protobuf:"bytes,8,opt,name=diagnostic_message,json=diagnosticMessage,proto3" json:"diagnostic_message,omitempty"`
 	HttpStatus         int32                   `protobuf:"varint,9,opt,name=http_status,json=httpStatus,proto3" json:"http_status,omitempty"`
 	RawErrorBody       []byte                  `protobuf:"bytes,10,opt,name=raw_error_body,json=rawErrorBody,proto3" json:"raw_error_body,omitempty"`
@@ -558,39 +553,11 @@ func (x *RelayRpcResultEvent) GetResponseBytes() []byte {
 	return nil
 }
 
-func (x *RelayRpcResultEvent) GetConnectCode() int32 {
-	if x != nil {
-		return x.ConnectCode
-	}
-	return 0
-}
-
 func (x *RelayRpcResultEvent) GetRelayEpoch() string {
 	if x != nil {
 		return x.RelayEpoch
 	}
 	return ""
-}
-
-func (x *RelayRpcResultEvent) GetErrorDetails() []*RpcErrorDetailBytes {
-	if x != nil {
-		return x.ErrorDetails
-	}
-	return nil
-}
-
-func (x *RelayRpcResultEvent) GetNetworkError() bool {
-	if x != nil {
-		return x.NetworkError
-	}
-	return false
-}
-
-func (x *RelayRpcResultEvent) GetUnresolvedHost() bool {
-	if x != nil {
-		return x.UnresolvedHost
-	}
-	return false
 }
 
 func (x *RelayRpcResultEvent) GetDiagnosticMessage() string {
@@ -2178,7 +2145,7 @@ var File_remoteagent_core_v1_relay_pipe_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\n" +
-	"$remoteagent/core/v1/relay_pipe.proto\x12\x13remoteagent.core.v1\x1a\"remoteagent/core/v1/security.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\x1a\x1aremoteagent/v1/relay.proto\"\x98\x02\n" +
+	"$remoteagent/core/v1/relay_pipe.proto\x12\x13remoteagent.core.v1\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\x1a\x1aremoteagent/v1/relay.proto\"\x98\x02\n" +
 	"\x0eRelayRpcEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12;\n" +
 	"\x06method\x18\x02 \x01(\x0e2#.remoteagent.core.v1.RelayRpcMethodR\x06method\x12\x16\n" +
@@ -2191,23 +2158,19 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\rrequest_bytes\x18\a \x01(\fR\frequestBytes\x12\x12\n" +
 	"\x04path\x18\b \x01(\tR\x04path\"+\n" +
 	"\x14RelayRpcCancelEffect\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xab\x04\n" +
+	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xc0\x03\n" +
 	"\x13RelayRpcResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12%\n" +
-	"\x0eresponse_bytes\x18\x02 \x01(\fR\rresponseBytes\x12!\n" +
-	"\fconnect_code\x18\x03 \x01(\x05R\vconnectCode\x12\x1f\n" +
+	"\x0eresponse_bytes\x18\x02 \x01(\fR\rresponseBytes\x12\x1f\n" +
 	"\vrelay_epoch\x18\x04 \x01(\tR\n" +
-	"relayEpoch\x12M\n" +
-	"\rerror_details\x18\x05 \x03(\v2(.remoteagent.core.v1.RpcErrorDetailBytesR\ferrorDetails\x12#\n" +
-	"\rnetwork_error\x18\x06 \x01(\bR\fnetworkError\x12'\n" +
-	"\x0funresolved_host\x18\a \x01(\bR\x0eunresolvedHost\x12-\n" +
+	"relayEpoch\x12-\n" +
 	"\x12diagnostic_message\x18\b \x01(\tR\x11diagnosticMessage\x12\x1f\n" +
 	"\vhttp_status\x18\t \x01(\x05R\n" +
 	"httpStatus\x12$\n" +
 	"\x0eraw_error_body\x18\n" +
 	" \x01(\fR\frawErrorBody\x12!\n" +
 	"\fcontent_type\x18\v \x01(\tR\vcontentType\x12^\n" +
-	"\x14transport_error_kind\x18\f \x01(\x0e2,.remoteagent.core.v1.RelayTransportErrorKindR\x12transportErrorKind\"V\n" +
+	"\x14transport_error_kind\x18\f \x01(\x0e2,.remoteagent.core.v1.RelayTransportErrorKindR\x12transportErrorKindJ\x04\b\x03\x10\x04J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\fconnect_codeR\rerror_detailsR\rnetwork_errorR\x0funresolved_host\"V\n" +
 	"\x13StreamRawFrameEvent\x12\x15\n" +
 	"\x06leg_id\x18\x01 \x01(\x04R\x05legId\x12(\n" +
 	"\x10raw_server_frame\x18\x02 \x01(\fR\x0erawServerFrame\"\x16\n" +
@@ -2439,31 +2402,29 @@ var file_remoteagent_core_v1_relay_pipe_proto_goTypes = []any{
 	(*TerminalDeliveredFrame)(nil),       // 25: remoteagent.core.v1.TerminalDeliveredFrame
 	(*TerminalDeliverOutputEffect)(nil),  // 26: remoteagent.core.v1.TerminalDeliverOutputEffect
 	(*TerminalStateChangedEffect)(nil),   // 27: remoteagent.core.v1.TerminalStateChangedEffect
-	(*RpcErrorDetailBytes)(nil),          // 28: remoteagent.core.v1.RpcErrorDetailBytes
-	(v1.NotifyKind)(0),                   // 29: remoteagent.v1.NotifyKind
-	(v1.ImageFormat)(0),                  // 30: remoteagent.v1.ImageFormat
-	(*Text)(nil),                         // 31: remoteagent.core.v1.Text
+	(v1.NotifyKind)(0),                   // 28: remoteagent.v1.NotifyKind
+	(v1.ImageFormat)(0),                  // 29: remoteagent.v1.ImageFormat
+	(*Text)(nil),                         // 30: remoteagent.core.v1.Text
 }
 var file_remoteagent_core_v1_relay_pipe_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.RelayRpcEffect.method:type_name -> remoteagent.core.v1.RelayRpcMethod
-	28, // 1: remoteagent.core.v1.RelayRpcResultEvent.error_details:type_name -> remoteagent.core.v1.RpcErrorDetailBytes
-	1,  // 2: remoteagent.core.v1.RelayRpcResultEvent.transport_error_kind:type_name -> remoteagent.core.v1.RelayTransportErrorKind
-	29, // 3: remoteagent.core.v1.PushRpcAction.kinds:type_name -> remoteagent.v1.NotifyKind
-	2,  // 4: remoteagent.core.v1.SessionImageLoadedEffect.status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
-	30, // 5: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
-	31, // 6: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
-	18, // 7: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
-	19, // 8: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
-	24, // 9: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
-	25, // 10: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
-	3,  // 11: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
-	31, // 12: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
-	31, // 13: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	1,  // 1: remoteagent.core.v1.RelayRpcResultEvent.transport_error_kind:type_name -> remoteagent.core.v1.RelayTransportErrorKind
+	28, // 2: remoteagent.core.v1.PushRpcAction.kinds:type_name -> remoteagent.v1.NotifyKind
+	2,  // 3: remoteagent.core.v1.SessionImageLoadedEffect.status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
+	29, // 4: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
+	30, // 5: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
+	18, // 6: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
+	19, // 7: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
+	24, // 8: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
+	25, // 9: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
+	3,  // 10: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
+	30, // 11: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
+	30, // 12: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_relay_pipe_proto_init() }
@@ -2471,7 +2432,6 @@ func file_remoteagent_core_v1_relay_pipe_proto_init() {
 	if File_remoteagent_core_v1_relay_pipe_proto != nil {
 		return
 	}
-	file_remoteagent_core_v1_security_proto_init()
 	file_remoteagent_core_v1_text_proto_init()
 	file_remoteagent_core_v1_relay_pipe_proto_msgTypes[16].OneofWrappers = []any{
 		(*TerminalInputAction_Input)(nil),

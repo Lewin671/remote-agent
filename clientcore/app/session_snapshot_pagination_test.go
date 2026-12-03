@@ -1163,9 +1163,9 @@ func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T)
 		NowMs: 60_210, MonoMs: 60_210,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              fwdRpc.opID,
-				ConnectCode:       14, // unavailable
-				DiagnosticMessage: "network down",
+				OpId:               fwdRpc.opID,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+				DiagnosticMessage:  "network down",
 			},
 		}}},
 	})
@@ -1221,9 +1221,9 @@ func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T)
 		NowMs: 60_310, MonoMs: 60_310,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
 			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:              upRpc1.opID,
-				ConnectCode:       14,
-				DiagnosticMessage: "timeout",
+				OpId:               upRpc1.opID,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+				DiagnosticMessage:  "timeout",
 			},
 		}}},
 	})

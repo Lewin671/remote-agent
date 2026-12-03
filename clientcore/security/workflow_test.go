@@ -382,9 +382,12 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 					ResponseBytes: respBytes,
 				}
 				if rErr != nil {
-					ev.ConnectCode = rErr.code
-					ev.DiagnosticMessage = rErr.msg
-					ev.NetworkError = rErr.network
+					if rErr.network {
+						ev.TransportErrorKind = corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK
+						ev.DiagnosticMessage = rErr.msg
+					} else {
+						ev = connectErrorResult(sr.OpId, rErr.code, rErr.msg)
+					}
 				}
 				queue = append(queue, h.eng.HandleRelayRpcResult(h.nowMs, ev)...)
 			}

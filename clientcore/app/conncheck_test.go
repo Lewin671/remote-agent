@@ -731,7 +731,7 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			NowMs:  now + 100,
 			MonoMs: 1_100,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: healthzOpID, ConnectCode: 14, NetworkError: true, DiagnosticMessage: "unreachable"},
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: healthzOpID, TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK, DiagnosticMessage: "unreachable"},
 			}}},
 		})
 		vm := viewSettingsVM(t, c)
@@ -1088,12 +1088,12 @@ func TestConnCheckCoreHealthzProbes(t *testing.T) {
 			},
 			{
 				name:    "timeout",
-				result:  &corev1.RelayRpcResultEvent{ConnectCode: 4, DiagnosticMessage: "connection timed out"},
+				result:  &corev1.RelayRpcResultEvent{TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, DiagnosticMessage: "connection timed out"},
 				wantKey: text.KeyConnectionNoResponse,
 			},
 			{
 				name:      "network_error",
-				result:    &corev1.RelayRpcResultEvent{ConnectCode: 14, NetworkError: true, DiagnosticMessage: "Failed to fetch"},
+				result:    &corev1.RelayRpcResultEvent{TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK, DiagnosticMessage: "Failed to fetch"},
 				wantPlain: "Failed to fetch",
 			},
 		}

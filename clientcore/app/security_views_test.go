@@ -142,12 +142,12 @@ func findSecurityRPCEffect(batch *corev1.EffectBatch, method corev1.RelayRpcMeth
 	return nil
 }
 
-func makeRelayDetailBytes(reason v1.RelayErrorReason) []*corev1.RpcErrorDetailBytes {
+func makeRelayDetailBytes(reason v1.RelayErrorReason) []security.RpcErrorDetail {
 	raw, err := proto.Marshal(&v1.RelayErrorDetail{Reason: reason})
 	if err != nil {
 		panic(err)
 	}
-	return []*corev1.RpcErrorDetailBytes{{
+	return []security.RpcErrorDetail{{
 		TypeName: "remoteagent.v1.RelayErrorDetail",
 		Value:    raw,
 	}}
@@ -337,12 +337,12 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		c.Dispatch(&corev1.Event{
 			NowMs: 1100,
 			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-				RelayRpcResult: &corev1.RelayRpcResultEvent{
-					OpId:              peek.OpId,
-					ConnectCode:       5,
-					DiagnosticMessage: "opaque",
-					ErrorDetails:      makeRelayDetailBytes(v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED),
-				},
+				RelayRpcResult: testrelay.ConnectErrorResult(
+					peek.OpId,
+					security.ConnectCodeNotFound,
+					"opaque",
+					makeRelayDetailBytes(v1.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_INVALID_OR_EXPIRED)...,
+				),
 			}}},
 		})
 		ob2 := mustViewOnboarding(t, c)
@@ -2623,9 +2623,9 @@ func TestExitInPlaceResetClearsRelayPipeStateAndPreservesCounters(t *testing.T) 
 	// and issue a second PushRpcAction (905) while token refresh is in flight so it waits in secOpPushAuth.
 	c.Dispatch(&corev1.Event{
 		NowMs: 60_108,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-			OpId: img401RpcOpID, ConnectCode: security.ConnectCodeUnauthenticated, DiagnosticMessage: "expired",
-		}}}},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: testrelay.ConnectErrorResult(img401RpcOpID, security.ConnectCodeUnauthenticated, "expired"),
+		}}},
 	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 60_112,

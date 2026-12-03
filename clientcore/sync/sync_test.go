@@ -1997,11 +1997,9 @@ func TestColdStartGraceHoldsUnknownReachabilityUntilListsOrExpiry(t *testing.T) 
 					login := testrelay.FindRelayRpc(sr.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN)
 					_, stepRes = e.HandleEvent(&corev1.Event{
 						NowMs: 1_028 + int64(attempt*10),
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{RelayRpcResult: &corev1.RelayRpcResultEvent{
-							OpId:              login.OpId,
-							ConnectCode:       security.ConnectCodePermissionDenied,
-							DiagnosticMessage: "device removed",
-						}}}},
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: testrelay.ConnectErrorResult(login.OpId, security.ConnectCodePermissionDenied, "device removed"),
+						}}},
 					})
 				}
 				after := e.BuildSyncState(SyncStateOpts{})

@@ -355,11 +355,6 @@ message SecurityStorageResultEvent {
 
 // ---- S6 Unified Security RPC Transport ----
 
-message RpcErrorDetailBytes {
-  string type_name = 1;
-  bytes value = 2;
-}
-
 message SecurityTokenUpdatedEffect {
   string token = 1;
   int64 expires_ms = 2;
