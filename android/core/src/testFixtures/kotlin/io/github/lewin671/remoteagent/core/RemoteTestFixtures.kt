@@ -279,7 +279,7 @@ internal fun seedCoreForTest(
         ))
     }
     send { setLifecycle(LifecycleEvent.newBuilder().setNetworkChanged(NetworkChangedEvent.newBuilder().setAvailable(true).setSignature("test-$seedGen"))) }
-    send { setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START))) }
+    send { setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START).setStructuredCache(true))) }
     if (!state.removed) {
         when {
             state.link == Link.NO_NETWORK -> send {

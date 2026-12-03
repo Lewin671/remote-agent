@@ -6,12 +6,9 @@ import android.content.ContextWrapper
 import android.database.sqlite.SQLiteDatabase
 import android.os.Looper
 import androidx.room.Room
-import io.github.lewin671.remoteagent.proto.Envelope
-import io.github.lewin671.remoteagent.proto.RemoteSession
-import io.github.lewin671.remoteagent.proto.StoredEvent
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.CACHE_EVENT_PAGE
-import com.google.protobuf.ByteString
+import io.github.lewin671.remoteagent.core.CacheBlobKeys
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -58,13 +55,22 @@ class RoomCacheTest {
         assertNull(c.blob("schedule:removed"));assertArrayEquals(byteArrayOf(2),c.blob("schedule:retained"))
     }
 
-    private fun event(seq: Long) = StoredEvent.newBuilder().setSeq(seq)
-        .setEnvelope(Envelope.newBuilder().setCiphertext(ByteString.copyFrom(ByteArray(64) { 7 }))).build()
-    private val bytes get() = event(1).serializedSize.toLong()
+    // Opaque non-protobuf payloads with seq embedded in the first 8 bytes for assertions,
+    // proving RoomCache never parses or re-encodes wire protobuf messages.
+    private fun payload(seq: Long): ByteArray = ByteArray(64) { 7 }.also {
+        for (i in 0 until 8) it[i] = ((seq ushr (i * 8)) and 0xff).toByte()
+    }
+    private fun event(seq: Long): Pair<Long, ByteArray> = seq to payload(seq)
+    private fun seqOf(raw: ByteArray): Long {
+        var v = 0L
+        for (i in 0 until 8) v = v or ((raw[i].toLong() and 0xff) shl (i * 8))
+        return v
+    }
+    private val bytes = 64L
     private suspend fun RoomCache.seed(sid: String, openedAt: Long) {
         now = openedAt
         newestEvents(sid)
-        putSession(RemoteSession.newBuilder().setSessionId(sid).setMachineId("machine").build())
+        putSession(sid, "machine", "session:$sid".toByteArray())
         putEvents(sid, listOf(event(1), event(2)))
     }
     private fun TestScope.trim() { advanceTimeBy(1000); runCurrent() }
@@ -91,7 +97,7 @@ class RoomCacheTest {
     }
 
     private fun SQLiteDatabase.putEvents(sid: String) {
-        for (seq in 1L..2L) execSQL("INSERT INTO events VALUES (?, ?, ?)", arrayOf(sid, seq, event(seq).toByteArray()))
+        for (seq in 1L..2L) execSQL("INSERT INTO events VALUES (?, ?, ?)", arrayOf(sid, seq, payload(seq)))
     }
 
     @After fun cleanup() {
@@ -144,7 +150,7 @@ class RoomCacheTest {
         old.seed("b", 20)
         now = 30
         old.newestEvents("a")
-        old.putSession(RemoteSession.newBuilder().setSessionId("a").setMachineId("machine").build())
+        old.putSession("a", "machine", "session:a-updated".toByteArray())
         old.close()
         cache(dao, 2 * bytes) // Startup must trim without any append.
         trim()
@@ -179,13 +185,13 @@ class RoomCacheTest {
         old.seed("b", 10)
         old.close()
         access.clear()
-        assertEquals(listOf(event(1), event(2)), dao.events("a").map { StoredEvent.parseFrom(it.data) })
+        assertEquals(listOf(1L, 2L), dao.events("a").map { seqOf(it.data) })
         assertEquals(4 * bytes, dao.eventSizes().sumOf { it.bytes })
         cache(dao, 2 * bytes)
         trim()
         // Missing timestamps tie deterministically by session ID.
         assertTrue(dao.events("a").isEmpty())
-        assertEquals(listOf(event(1), event(2)), dao.events("b").map { StoredEvent.parseFrom(it.data) })
+        assertEquals(listOf(1L, 2L), dao.events("b").map { seqOf(it.data) })
     }
 
     @Test fun evictedSessionWithNewTailRestoresWhatIsCachedForTheHistoryToFill() = runTest {
@@ -197,12 +203,12 @@ class RoomCacheTest {
         // The engine still holding a in memory can append after eviction. The rows come back
         // with their gap; the history opens each and fetches what is missing.
         cache.putEvents("a", listOf(event(3), event(4)))
-        assertEquals(listOf(3L, 4L), cache.newestEvents("a").map { it.seq })
+        assertEquals(listOf(3L, 4L), cache.newestEvents("a").map(::seqOf))
         // Relay pages refill from zero, preserving the already cached tail.
         cache.putEvents("a", listOf(event(1)))
-        assertEquals(listOf(1L, 3L, 4L), cache.newestEvents("a").map { it.seq })
+        assertEquals(listOf(1L, 3L, 4L), cache.newestEvents("a").map(::seqOf))
         cache.putEvents("a", listOf(event(2), event(3), event(4)))
-        assertEquals((1L..4L).toList(), cache.newestEvents("a").map { it.seq })
+        assertEquals((1L..4L).toList(), cache.newestEvents("a").map(::seqOf))
         assertEquals(4 * bytes, dao.eventSizes().find { it.sessionId == "a" }!!.bytes)
     }
 
@@ -214,13 +220,13 @@ class RoomCacheTest {
         cache.putEvents("a", seqs.map { event(it) })
         cache.putEvents("b", (1L..5L).map { event(it) })
         now = 40
-        val newest = cache.newestEvents("a").map { it.seq }
+        val newest = cache.newestEvents("a").map(::seqOf)
         assertEquals(seqs.takeLast(CACHE_EVENT_PAGE), newest)
         assertEquals(40L, access.times()["a"])
         val pages = mutableListOf<List<Long>>()
         var after = 0L
         while (true) {
-            val page = cache.eventPage("a", after).map { it.seq }
+            val page = cache.eventPage("a", after).map(::seqOf)
             if (page.isEmpty()) break
             assertTrue(page.size <= CACHE_EVENT_PAGE)
             pages += page
@@ -228,9 +234,104 @@ class RoomCacheTest {
         }
         assertEquals(seqs, pages.flatten())
         assertEquals(listOf(CACHE_EVENT_PAGE, CACHE_EVENT_PAGE, 300 - 2 * CACHE_EVENT_PAGE + 3), pages.map { it.size })
-        assertEquals(listOf(-1L), cache.eventPage("a", -2L).map { it.seq })
+        assertEquals(listOf(-1L), cache.eventPage("a", -2L).map(::seqOf))
         assertTrue(cache.eventPage("a", -1L).isEmpty())
-        assertEquals((1L..5L).toList(), cache.newestEvents("b").map { it.seq })
+        assertEquals((1L..5L).toList(), cache.newestEvents("b").map(::seqOf))
+    }
+
+    @Test fun unsignedSeqBoundariesAndEventsBeforeReturnRawRangeWithoutGapTruncation() = runTest {
+        val dao = database().dao()
+        val cache = cache(dao, Long.MAX_VALUE)
+        val seqs = listOf(
+            1L,
+            3L,
+            Long.MAX_VALUE - 1L,
+            Long.MAX_VALUE,
+            Long.MIN_VALUE,
+            Long.MIN_VALUE + 2L,
+            -2L,
+            -1L,
+        )
+        // seq == 0 and empty payloads must be ignored.
+        cache.putEvents("s", listOf(0L to payload(0L), 5L to ByteArray(0)) + seqs.map(::event))
+
+        assertEquals(listOf(Long.MIN_VALUE, Long.MIN_VALUE + 2L, -2L, -1L), cache.newestEvents("s", 4).map(::seqOf))
+        assertEquals(listOf(Long.MAX_VALUE, Long.MIN_VALUE, Long.MIN_VALUE + 2L, -2L, -1L), cache.newestEvents("s", 5).map(::seqOf))
+
+        assertEquals(listOf(1L, 3L, Long.MAX_VALUE - 1L), cache.eventPage("s", 0L, 3).map(::seqOf))
+        assertEquals(listOf(Long.MAX_VALUE, Long.MIN_VALUE, Long.MIN_VALUE + 2L), cache.eventPage("s", Long.MAX_VALUE - 1L, 3).map(::seqOf))
+        assertEquals(listOf(Long.MIN_VALUE, Long.MIN_VALUE + 2L, -2L), cache.eventPage("s", Long.MAX_VALUE, 3).map(::seqOf))
+        assertEquals(listOf(-1L), cache.eventPage("s", -2L, 10).map(::seqOf))
+        assertTrue(cache.eventPage("s", -1L, 10).isEmpty())
+
+        // eventsBefore is a pure unsigned range query: gaps are preserved for clientcore to truncate.
+        assertEquals(listOf(Long.MAX_VALUE, Long.MIN_VALUE, Long.MIN_VALUE + 2L, -2L), cache.eventsBefore("s", -1L, 4).map(::seqOf))
+        assertEquals(listOf(3L, Long.MAX_VALUE - 1L, Long.MAX_VALUE), cache.eventsBefore("s", Long.MIN_VALUE, 3).map(::seqOf))
+        assertEquals(listOf(1L, 3L), cache.eventsBefore("s", Long.MAX_VALUE - 1L, 5).map(::seqOf))
+        assertTrue(cache.eventsBefore("s", 1L, 5).isEmpty())
+        assertTrue(cache.eventsBefore("s", 0L, 5).isEmpty())
+        assertTrue(cache.eventsBefore("s", -1L, 0).isEmpty())
+    }
+
+    @Test fun keyedCrudUnlistAndKeepOwnerPreserveEventsAndCleanByMachine() = runTest {
+        val dao = database().dao()
+        val cache = cache(dao, Long.MAX_VALUE)
+        val m1Bytes = byteArrayOf(0xde.toByte(), 0xad.toByte(), 0x01)
+        val m2Bytes = byteArrayOf(0xbe.toByte(), 0xef.toByte(), 0x02)
+        cache.putMachine("m1", m1Bytes)
+        cache.putMachine("m2", m2Bytes)
+        assertEquals(2, cache.machines().size)
+        val m1Updated = byteArrayOf(0xca.toByte(), 0xfe.toByte(), 0x03)
+        cache.putMachine("m1", m1Updated)
+        assertTrue(cache.machines().any { it.contentEquals(m1Updated) })
+        assertFalse(cache.machines().any { it.contentEquals(m1Bytes) })
+
+        val listedRaw = byteArrayOf(11, 22, 33)
+        val unlistedRaw = byteArrayOf(44, 55, 66)
+        val otherRaw = byteArrayOf(77, 88, 99)
+        cache.putSession("s-listed", "m1", listedRaw)
+        cache.putSession("s-unlisted", "m1", unlistedRaw)
+        cache.keepOwner("s-owner", "m1")
+        // keepOwner must not overwrite an existing listed session.
+        cache.keepOwner("s-listed", "m1")
+        cache.putSession("s-other", "m2", otherRaw)
+
+        for (sid in listOf("s-listed", "s-unlisted", "s-owner", "s-other")) {
+            cache.putEvents(sid, listOf(event(1)))
+            cache.putBlob(CacheBlobKeys.snapshot(sid), "snap:$sid".toByteArray())
+        }
+        cache.unlistSession("s-unlisted")
+
+        // Bootstrap sessions() returns only listed sessions; unlist preserves events and snapshot.
+        val listedSessions = cache.sessions()
+        assertEquals(2, listedSessions.size)
+        assertTrue(listedSessions.any { it.contentEquals(listedRaw) })
+        assertTrue(listedSessions.any { it.contentEquals(otherRaw) })
+        assertEquals(listOf(1L), cache.newestEvents("s-unlisted").map(::seqOf))
+        assertArrayEquals("snap:s-unlisted".toByteArray(), cache.blob(CacheBlobKeys.snapshot("s-unlisted")))
+
+        // dropMachineEventCaches covers listed, unlisted, and keepOwner-only sessions for m1 only.
+        cache.dropMachineEventCaches("m1")
+        for (sid in listOf("s-listed", "s-unlisted", "s-owner")) {
+            assertTrue(dao.events(sid).isEmpty())
+            assertNull(cache.blob(CacheBlobKeys.snapshot(sid)))
+        }
+        assertEquals(1, dao.events("s-other").size)
+        assertNotNull(cache.blob(CacheBlobKeys.snapshot("s-other")))
+        // Listed session row itself remains until removeMachine.
+        assertEquals(2, cache.sessions().size)
+
+        // removeMachine removes machine, all listed/unlisted/keepOwner sessions, schedule and usage blobs.
+        cache.putBlob(CacheBlobKeys.schedule("m1"), byteArrayOf(9))
+        cache.putBlob(CacheBlobKeys.usage("m1", CacheBlobKeys.usagePresets.first()), byteArrayOf(8))
+        cache.removeMachine("m1")
+        assertEquals(1, cache.machines().size)
+        assertTrue(cache.machines().single().contentEquals(m2Bytes))
+        assertEquals(1, cache.sessions().size)
+        assertTrue(cache.sessions().single().contentEquals(otherRaw))
+        assertTrue(dao.sessionsOf("m1").isEmpty())
+        assertNull(cache.blob(CacheBlobKeys.schedule("m1")))
+        assertNull(cache.blob(CacheBlobKeys.usage("m1", CacheBlobKeys.usagePresets.first())))
     }
 
     @Test fun appendsDuringTheCoalescingDelayNeedOnlyOneTrim() = runTest {
@@ -302,14 +403,14 @@ class RoomCacheTest {
         val context = RuntimeEnvironment.getApplication()
         val machine = byteArrayOf(1, 2, 3)
         val blob = byteArrayOf(4, 5, 6)
-        val session = RemoteSession.newBuilder().setSessionId("old").setMachineId("machine").build()
-        val unlisted = session.toBuilder().setSessionId("unlisted").build()
+        val session = byteArrayOf(10, 20, 30)
+        val unlisted = byteArrayOf(40, 50, 60)
         var pages = 0
         var free = 0
         existingDatabase().use { db ->
             db.execSQL("INSERT INTO machines VALUES (?, ?)", arrayOf("machine", machine))
-            db.execSQL("INSERT INTO sessions VALUES (?, ?, ?, ?)", arrayOf("old", "machine", session.toByteArray(), 1))
-            db.execSQL("INSERT INTO sessions VALUES (?, ?, ?, ?)", arrayOf("unlisted", "machine", unlisted.toByteArray(), 0))
+            db.execSQL("INSERT INTO sessions VALUES (?, ?, ?, ?)", arrayOf("old", "machine", session, 1))
+            db.execSQL("INSERT INTO sessions VALUES (?, ?, ?, ?)", arrayOf("unlisted", "machine", unlisted, 0))
             db.execSQL("INSERT INTO blobs VALUES (?, ?)", arrayOf("preferences", blob))
             db.putEvents("old")
             db.putEvents("unlisted")
@@ -324,16 +425,16 @@ class RoomCacheTest {
         for (sid in listOf("old", "unlisted")) {
             val rows = dao.events(sid)
             assertEquals(listOf(1L, 2L), rows.map { it.seq })
-            rows.forEach { assertArrayEquals(event(it.seq).toByteArray(), it.data) }
+            rows.forEach { assertArrayEquals(payload(it.seq), it.data) }
         }
         assertArrayEquals(machine, dao.machines().single().data)
         assertArrayEquals(blob, dao.blob("preferences")!!.data)
-        assertArrayEquals(session.toByteArray(), dao.sessions().single().data)
+        assertArrayEquals(session, dao.sessions().single().data)
         assertEquals(listOf("old", "unlisted"), dao.sessionsOf("machine").sorted())
         val sqlite = db.openHelper.writableDatabase
         sqlite.query("SELECT data, listed FROM sessions WHERE id = 'unlisted'").use {
             assertTrue(it.moveToFirst())
-            assertArrayEquals(unlisted.toByteArray(), it.getBlob(0))
+            assertArrayEquals(unlisted, it.getBlob(0))
             assertEquals(0, it.getInt(1))
         }
         assertEquals(3, sqlite.version)
@@ -343,7 +444,7 @@ class RoomCacheTest {
             assertEquals(setOf("machines", "sessions", "events", "blobs", "room_master_table"), tables)
         }
         val cache = cache(dao, Long.MAX_VALUE)
-        assertEquals(listOf(event(1), event(2)), cache.newestEvents("old"))
+        assertEquals(listOf(1L, 2L), cache.newestEvents("old").map(::seqOf))
         assertEquals(2 * bytes, dao.eventSizes().first { it.sessionId == "old" }.bytes)
         assertEquals(0, sqlite.query("PRAGMA auto_vacuum").use { it.moveToFirst(); it.getInt(0) })
         assertEquals(pages, sqlite.query("PRAGMA page_count").use { it.moveToFirst(); it.getInt(0) })
@@ -354,7 +455,7 @@ class RoomCacheTest {
         val context = RuntimeEnvironment.getApplication()
         existingDatabase().use { db ->
             db.execSQL("INSERT INTO events VALUES (?, ?, ?)", arrayOf("large", 1, ByteArray(64 * 1024)))
-            db.execSQL("INSERT INTO events VALUES (?, ?, ?)", arrayOf("retained", 1, event(1).toByteArray()))
+            db.execSQL("INSERT INTO events VALUES (?, ?, ?)", arrayOf("retained", 1, payload(1)))
         }
         val vacuums = AtomicInteger()
         val onMain = AtomicBoolean()
@@ -380,7 +481,7 @@ class RoomCacheTest {
         assertFalse("VACUUM must run off the main thread", onMain.get())
         assertTrue("evicted pages should be returned to the filesystem", pages() < before)
         assertEquals(1, sqlite.query("PRAGMA auto_vacuum").use { it.moveToFirst(); it.getInt(0) })
-        assertEquals(listOf(event(1)), cache.newestEvents("retained"))
+        assertEquals(listOf(1L), cache.newestEvents("retained").map(::seqOf))
         cache.setSessionOpen("retained", true)
         cache.putEvents("later", listOf(event(1)))
         trim()
@@ -407,7 +508,7 @@ class RoomCacheTest {
             val read = async { cache.newestEvents("b") }
             runCurrent()
             assertTrue("cache reads must not wait for maintenance", read.isCompleted)
-            assertEquals(listOf(event(1), event(2)), read.await())
+            assertEquals(listOf(1L, 2L), read.await().map(::seqOf))
         } finally { release.complete(Unit) }
     }
 
@@ -421,17 +522,17 @@ class RoomCacheTest {
         cache.seed("b", 20)
         trim()
         assertEquals(1, attempts)
-        assertEquals(listOf(event(1), event(2)), cache.newestEvents("b"))
+        assertEquals(listOf(1L, 2L), cache.newestEvents("b").map(::seqOf))
         cache.seed("c", 30)
         trim()
         assertEquals(2, attempts)
         assertTrue(dao.events("b").isEmpty())
-        assertEquals(listOf(event(1), event(2)), cache.newestEvents("c"))
+        assertEquals(listOf(1L, 2L), cache.newestEvents("c").map(::seqOf))
     }
 
     @Test fun appendingToExistingEventsCountsBlobBytesWithoutDoubleCountingDuplicates() = runTest {
         val dao = database().dao()
-        dao.put(listOf(EventRow("old", 1, event(1).toByteArray()), EventRow("old", 2, event(2).toByteArray())))
+        dao.put(listOf(EventRow("old", 1, payload(1)), EventRow("old", 2, payload(2))))
         val cache = cache(dao, Long.MAX_VALUE)
         cache.putEvents("old", listOf(event(2), event(3)))
         assertEquals(3 * bytes, dao.eventSizes().first { it.sessionId == "old" }.bytes)
@@ -441,7 +542,7 @@ class RoomCacheTest {
 
     @Test fun openingExistingEventsProtectsThemFromEviction() = runTest {
         val dao = database().dao()
-        dao.put(listOf(EventRow("old", 1, event(1).toByteArray()), EventRow("old", 2, event(2).toByteArray())))
+        dao.put(listOf(EventRow("old", 1, payload(1)), EventRow("old", 2, payload(2))))
         val cache = cache(dao, bytes)
         now = 30
         cache.setSessionOpen("old", true)
@@ -469,7 +570,7 @@ class RoomCacheTest {
                 return evicted
             }
         }
-        dao.put(listOf(EventRow("opened", 1, event(1).toByteArray()), EventRow("opened", 2, event(2).toByteArray())))
+        dao.put(listOf(EventRow("opened", 1, payload(1)), EventRow("opened", 2, payload(2))))
         access.opened("opened", 20)
         cache(observed, 4 * bytes)
         trim()
@@ -495,7 +596,7 @@ class RoomCacheTest {
         val cache = cache(db.dao(), Long.MAX_VALUE)
         assertTrue(cache.newestEvents("old").isEmpty())
         cache.seed("temporary", 20)
-        assertEquals(listOf(event(1), event(2)), cache.newestEvents("temporary"))
+        assertEquals(listOf(1L, 2L), cache.newestEvents("temporary").map(::seqOf))
         assertArrayEquals(original, file.readBytes())
         cache.close()
         backgroundScope.coroutineContext[kotlinx.coroutines.Job]!!.children.toList().forEach { it.join() }

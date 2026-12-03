@@ -18,9 +18,6 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import io.github.lewin671.remoteagent.core.CACHE_EVENT_PAGE
 import io.github.lewin671.remoteagent.core.CacheBlobKeys
 import io.github.lewin671.remoteagent.core.CipherCache
-import io.github.lewin671.remoteagent.proto.Machine
-import io.github.lewin671.remoteagent.proto.RemoteSession
-import io.github.lewin671.remoteagent.proto.StoredEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,15 +73,15 @@ interface CacheDao {
     // A seq is unsigned; SQLite holds its bit pattern, so the upper half sorts below zero.
     @Query("SELECT * FROM events WHERE sessionId = :sid AND seq < 0 ORDER BY seq DESC LIMIT :limit")
     suspend fun newestHigh(sid: String, limit: Int): List<EventRow>
-    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq >= 0 ORDER BY seq DESC LIMIT :limit")
+    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq > 0 ORDER BY seq DESC LIMIT :limit")
     suspend fun newestLow(sid: String, limit: Int): List<EventRow>
-    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq > :after AND seq >= 0 ORDER BY seq LIMIT :limit")
+    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq > :after AND seq > 0 ORDER BY seq LIMIT :limit")
     suspend fun pageLow(sid: String, after: Long, limit: Int): List<EventRow>
     @Query("SELECT * FROM events WHERE sessionId = :sid AND seq > :after AND seq < 0 ORDER BY seq LIMIT :limit")
     suspend fun pageHigh(sid: String, after: Long, limit: Int): List<EventRow>
     @Query("SELECT * FROM events WHERE sessionId = :sid AND seq < 0 ORDER BY seq LIMIT :limit")
     suspend fun firstHigh(sid: String, limit: Int): List<EventRow>
-    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq >= 0 AND seq < :before ORDER BY seq DESC LIMIT :limit")
+    @Query("SELECT * FROM events WHERE sessionId = :sid AND seq > 0 AND seq < :before ORDER BY seq DESC LIMIT :limit")
     suspend fun beforeLow(sid: String, before: Long, limit: Int): List<EventRow>
     @Query("SELECT * FROM events WHERE sessionId = :sid AND seq < 0 AND seq < :before ORDER BY seq DESC LIMIT :limit")
     suspend fun beforeHigh(sid: String, before: Long, limit: Int): List<EventRow>
@@ -260,25 +257,27 @@ class RoomCache(
 
     override suspend fun image(key: String) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { images?.get(key) }
     override suspend fun putImage(key: String, envelope: ByteArray) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { images?.put(key, envelope) ?: Unit }
-    override suspend fun machines() = dao.machines().map { Machine.parseFrom(it.data) }
-    override suspend fun sessions() = dao.sessions().map { RemoteSession.parseFrom(it.data) }
-    // Rows may have gaps, e.g. tail appends after an eviction: the history checks each event and
-    // fetches what is missing.
-    override suspend fun newestEvents(sessionId: String) = lock.withLock {
+    override suspend fun machines(): List<ByteArray> = dao.machines().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+    override suspend fun sessions(): List<ByteArray> = dao.sessions().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
+    // Pure unsigned uint64 range queries returning opaque stored-event bytes in ascending order;
+    // clientcore enforces ordering, deduplication, and contiguous gap truncation.
+    override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> = lock.withLock {
+        val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
         access.opened(sessionId, clock())
-        val rows = dao.newestHigh(sessionId, CACHE_EVENT_PAGE).toMutableList()
-        if (rows.size < CACHE_EVENT_PAGE) rows += dao.newestLow(sessionId, CACHE_EVENT_PAGE - rows.size)
-        rows.asReversed().map { StoredEvent.parseFrom(it.data) }
+        val rows = dao.newestHigh(sessionId, cap).toMutableList()
+        if (rows.size < cap) rows += dao.newestLow(sessionId, cap - rows.size)
+        rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun eventPage(sessionId: String, afterSeq: Long) = lock.withLock {
-        val rows = if (afterSeq < 0) dao.pageHigh(sessionId, afterSeq, CACHE_EVENT_PAGE) else {
-            val low = dao.pageLow(sessionId, afterSeq, CACHE_EVENT_PAGE)
-            if (low.size < CACHE_EVENT_PAGE) low + dao.firstHigh(sessionId, CACHE_EVENT_PAGE - low.size)
+    override suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int): List<ByteArray> = lock.withLock {
+        val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
+        val rows = if (afterSeq < 0) dao.pageHigh(sessionId, afterSeq, cap) else {
+            val low = dao.pageLow(sessionId, afterSeq, cap)
+            if (low.size < cap) low + dao.firstHigh(sessionId, cap - low.size)
             else low
         }
-        rows.map { StoredEvent.parseFrom(it.data) }
+        rows.mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<StoredEvent> = lock.withLock {
+    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<ByteArray> = lock.withLock {
         if (java.lang.Long.compareUnsigned(beforeSeq, 1L) <= 0 || limit <= 0) return@withLock emptyList()
         val rows = if (beforeSeq > 0L) {
             dao.beforeLow(sessionId, beforeSeq, limit)
@@ -286,22 +285,20 @@ class RoomCache(
             val high = dao.beforeHigh(sessionId, beforeSeq, limit)
             if (high.size < limit) high + dao.newestLow(sessionId, limit - high.size) else high
         }
-        var expected = beforeSeq - 1L
-        val out = ArrayList<StoredEvent>(rows.size)
-        for (row in rows) {
-            if (row.seq != expected) break
-            out.add(StoredEvent.parseFrom(row.data))
-            if (expected == 1L) break
-            expected -= 1L
-        }
-        out.reverse()
-        out
+        rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun putMachine(m: Machine) = dao.put(MachineRow(m.id, m.toByteArray()))
-    override suspend fun putSession(s: RemoteSession) = dao.put(SessionRow(s.sessionId, s.machineId, s.toByteArray()))
-    override suspend fun putEvents(sessionId: String, events: List<StoredEvent>) = lock.withLock {
-        if (events.isNotEmpty()) {
-            dao.put(events.map { EventRow(sessionId, it.seq, it.toByteArray()) })
+    override suspend fun putMachine(id: String, raw: ByteArray) {
+        if (id.isNotEmpty() && raw.isNotEmpty()) dao.put(MachineRow(id, raw))
+    }
+    override suspend fun putSession(sessionId: String, machineId: String, raw: ByteArray) {
+        if (sessionId.isNotEmpty() && raw.isNotEmpty()) dao.put(SessionRow(sessionId, machineId, raw, listed = true))
+    }
+    override suspend fun putEvents(sessionId: String, rows: List<Pair<Long, ByteArray>>) = lock.withLock {
+        val valid = rows.mapNotNull { (seq, raw) ->
+            if (seq == 0L || raw.isEmpty()) null else EventRow(sessionId, seq, raw)
+        }
+        if (valid.isNotEmpty()) {
+            dao.put(valid)
             trims.trySend(Unit)
         }
         Unit
@@ -327,7 +324,11 @@ class RoomCache(
         access.remove(id)
     }
     override suspend fun unlistSession(id: String) = dao.unlist(id)
-    override suspend fun keepOwner(s: RemoteSession) = dao.putIfAbsent(SessionRow(s.sessionId, s.machineId, s.toByteArray(), listed = false))
+    override suspend fun keepOwner(sessionId: String, machineId: String) {
+        if (sessionId.isNotEmpty() && machineId.isNotEmpty()) {
+            dao.putIfAbsent(SessionRow(sessionId, machineId, ByteArray(0), listed = false))
+        }
+    }
     override suspend fun removeBlob(name: String) = dao.deleteBlob(name)
     override suspend fun blob(name: String) = dao.blob(name)?.data
     override suspend fun putBlob(name: String, data: ByteArray) = dao.put(BlobRow(name, data))

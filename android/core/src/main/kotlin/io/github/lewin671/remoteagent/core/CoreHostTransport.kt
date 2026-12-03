@@ -55,6 +55,7 @@ sealed interface CoreHostTransportOps {
 
     fun syncLifecycle(kind: SyncLifecycleKind, homeScopeToken: String = "", scopeHmacKey: ByteArray? = null) = host.send {
         val act = SyncLifecycleAction.newBuilder().setKind(kind)
+        if (kind == SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START) act.setStructuredCache(true)
         if (homeScopeToken.isNotEmpty()) act.setHomeScopeToken(homeScopeToken)
         if (scopeHmacKey != null && scopeHmacKey.isNotEmpty()) act.setScopeHmacKey(ByteString.copyFrom(scopeHmacKey))
         setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(act))

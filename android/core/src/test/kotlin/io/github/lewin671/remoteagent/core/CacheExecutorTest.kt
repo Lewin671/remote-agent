@@ -1,0 +1,160 @@
+package io.github.lewin671.remoteagent.core
+
+import com.google.protobuf.ByteString
+import io.github.lewin671.remoteagent.core.proto.CacheDeleteEffect
+import io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner
+import io.github.lewin671.remoteagent.core.proto.CacheReadEffect
+import io.github.lewin671.remoteagent.core.proto.CacheReadEvents
+import io.github.lewin671.remoteagent.core.proto.CacheSessionOpen
+import io.github.lewin671.remoteagent.core.proto.CacheStoredEvent
+import io.github.lewin671.remoteagent.core.proto.CacheWriteEffect
+import io.github.lewin671.remoteagent.core.proto.CacheWriteMachine
+import io.github.lewin671.remoteagent.core.proto.CacheWriteSession
+import io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CacheExecutorTest {
+    @Test
+    fun structuredCacheEffectsStoreAndQueryOpaqueBytesWithoutProtobufParsing() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val memory = MemoryCache()
+        val openCalls = mutableListOf<Pair<String, Boolean>>()
+        val readCalls = mutableListOf<String>()
+        val spy = object : CipherCache by memory {
+            override suspend fun setSessionOpen(sessionId: String, open: Boolean) {
+                openCalls += sessionId to open
+            }
+
+            override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> {
+                readCalls += "newest:$sessionId:$limit"
+                return memory.newestEvents(sessionId, limit)
+            }
+
+            override suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int): List<ByteArray> {
+                readCalls += "page:$sessionId:$afterSeq:$limit"
+                return memory.eventPage(sessionId, afterSeq, limit)
+            }
+
+            override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<ByteArray> {
+                readCalls += "before:$sessionId:$beforeSeq:$limit"
+                return memory.eventsBefore(sessionId, beforeSeq, limit)
+            }
+        }
+        val remote = Remote(
+            account = Account("http://127.0.0.1:1", "dev-1"),
+            http = Api.defaultHttp(),
+            cache = spy,
+            dispatcher = dispatcher,
+        )
+        try {
+            val rawMachine = byteArrayOf(0xff.toByte(), 0xfe.toByte(), 0x01)
+            val rawSession = byteArrayOf(0xaa.toByte(), 0xbb.toByte(), 0x02)
+            val rawSnap = byteArrayOf(0xcc.toByte(), 0xdd.toByte(), 0x03)
+            val rawPrefs = byteArrayOf(0xee.toByte(), 0x04)
+            val rawEvLow = byteArrayOf(0x10, 0x20, 0x30)
+            val rawEvHigh = byteArrayOf(0x40, 0x50, 0x60)
+
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m1").setRaw(ByteString.copyFrom(rawMachine)))
+                    .build(),
+            )
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutSession(CacheWriteSession.newBuilder().setSessionId("s1").setMachineId("m1").setRaw(ByteString.copyFrom(rawSession)))
+                    .build(),
+            )
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setKeepOwner(CacheKeepSessionOwner.newBuilder().setSessionId("s-owner").setMachineId("m1"))
+                    .build(),
+            )
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setWriteStoredEvents(
+                        CacheWriteStoredEvents.newBuilder()
+                            .setSessionId("s1")
+                            .addRows(CacheStoredEvent.newBuilder().setSeq(Long.MAX_VALUE).setRaw(ByteString.copyFrom(rawEvLow)))
+                            .addRows(CacheStoredEvent.newBuilder().setSeq(Long.MIN_VALUE).setRaw(ByteString.copyFrom(rawEvHigh)))
+                            .setRawSnapshot(ByteString.copyFrom(rawSnap)),
+                    )
+                    .build(),
+            )
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setWriteStoredEvents(
+                        CacheWriteStoredEvents.newBuilder()
+                            .setSessionId("s-owner")
+                            .addRows(CacheStoredEvent.newBuilder().setSeq(1L).setRaw(ByteString.copyFrom(rawEvLow))),
+                    )
+                    .build(),
+            )
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setRawWritePrefs(ByteString.copyFrom(rawPrefs))
+                    .build(),
+            )
+            remote.coreHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setSetSessionOpen(CacheSessionOpen.newBuilder().setSessionId("s1").setOpen(true))
+                    .build(),
+            )
+
+            // Forward explicit limits and unsigned seq cursors to CipherCache without shell truncation.
+            remote.coreHost.onCacheRead(
+                CacheReadEffect.newBuilder()
+                    .setEvents(CacheReadEvents.newBuilder().setOpId(1L).setSessionId("s1").setNewest(true).setLimit(50))
+                    .build(),
+            )
+            remote.coreHost.onCacheRead(
+                CacheReadEffect.newBuilder()
+                    .setEvents(CacheReadEvents.newBuilder().setOpId(2L).setSessionId("s1").setAfterSeq(Long.MAX_VALUE).setLimit(25))
+                    .build(),
+            )
+            remote.coreHost.onCacheRead(
+                CacheReadEffect.newBuilder()
+                    .setEvents(CacheReadEvents.newBuilder().setOpId(3L).setSessionId("s1").setBeforeSeq(Long.MIN_VALUE).setLimit(10))
+                    .build(),
+            )
+            runCurrent()
+
+            assertArrayEquals(rawMachine, memory.machines().single())
+            assertArrayEquals(rawSession, memory.sessions().single())
+            assertEquals(2, memory.events("s1").size)
+            assertArrayEquals(rawEvLow, memory.events("s1")[0])
+            assertArrayEquals(rawEvHigh, memory.events("s1")[1])
+            assertArrayEquals(rawSnap, memory.blob(CacheBlobKeys.snapshot("s1")))
+            assertArrayEquals(rawPrefs, memory.blob(PROJECT_PREFS))
+            assertEquals(listOf("s1" to true), openCalls)
+            assertEquals(
+                listOf("newest:s1:50", "page:s1:${Long.MAX_VALUE}:25", "before:s1:${Long.MIN_VALUE}:10"),
+                readCalls,
+            )
+
+            // Unlist preserves events and snapshot; machine-scoped drop covers both unlisted and keepOwner sessions.
+            remote.coreHost.onCacheDelete(CacheDeleteEffect.newBuilder().setUnlistSessionId("s1").build())
+            runCurrent()
+            assertTrue(memory.sessions().isEmpty())
+            assertEquals(2, memory.events("s1").size)
+            assertArrayEquals(rawSnap, memory.blob(CacheBlobKeys.snapshot("s1")))
+
+            remote.coreHost.onCacheDelete(CacheDeleteEffect.newBuilder().setDropMachineEventCachesId("m1").build())
+            runCurrent()
+            assertTrue(memory.events("s1").isEmpty())
+            assertTrue(memory.events("s-owner").isEmpty())
+            assertNull(memory.blob(CacheBlobKeys.snapshot("s1")))
+        } finally {
+            remote.close()
+            runCurrent()
+        }
+    }
+}

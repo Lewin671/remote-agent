@@ -36,20 +36,20 @@ object CacheBlobKeys {
 interface CipherCache {
     suspend fun setSessionOpen(sessionId: String, open: Boolean) {}
     fun close() {}
-    suspend fun machines(): List<Machine>
-    suspend fun sessions(): List<RemoteSession>
-    suspend fun newestEvents(sessionId: String): List<StoredEvent>
-    suspend fun eventPage(sessionId: String, afterSeq: Long): List<StoredEvent>
-    suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<StoredEvent> = emptyList()
-    suspend fun putMachine(m: Machine)
-    suspend fun putSession(s: RemoteSession)
-    suspend fun putEvents(sessionId: String, events: List<StoredEvent>)
+    suspend fun machines(): List<ByteArray>
+    suspend fun sessions(): List<ByteArray>
+    suspend fun newestEvents(sessionId: String, limit: Int = CACHE_EVENT_PAGE): List<ByteArray>
+    suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int = CACHE_EVENT_PAGE): List<ByteArray>
+    suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int = 200): List<ByteArray> = emptyList()
+    suspend fun putMachine(id: String, raw: ByteArray)
+    suspend fun putSession(sessionId: String, machineId: String, raw: ByteArray)
+    suspend fun putEvents(sessionId: String, rows: List<Pair<Long, ByteArray>>)
     suspend fun dropEvents(sessionId: String)
     suspend fun dropMachineEventCaches(machineId: String) {}
     suspend fun removeMachine(id: String)
     suspend fun removeSession(id: String)
     suspend fun unlistSession(id: String)
-    suspend fun keepOwner(s: RemoteSession) {}
+    suspend fun keepOwner(sessionId: String, machineId: String) {}
     suspend fun image(key: String): ByteArray? = null
     suspend fun putImage(key: String, envelope: ByteArray) {}
     suspend fun blob(name: String): ByteArray? = null
@@ -152,10 +152,10 @@ class Remote(
     private var activeLegJob: Job? = null
 
     private sealed interface CacheWritePayload {
-        class MachineWrite(val m: Machine) : CacheWritePayload
-        class SessionWrite(val s: RemoteSession) : CacheWritePayload
-        class KeepOwnerWrite(val s: RemoteSession) : CacheWritePayload
-        class EventsWrite(val sessionId: String, val events: List<StoredEvent>, val rawSnapshot: ByteArray? = null) : CacheWritePayload
+        class MachineWrite(val machineId: String, val raw: ByteArray) : CacheWritePayload
+        class SessionWrite(val sessionId: String, val machineId: String, val raw: ByteArray) : CacheWritePayload
+        class KeepOwnerWrite(val sessionId: String, val machineId: String) : CacheWritePayload
+        class EventsWrite(val sessionId: String, val rows: List<Pair<Long, ByteArray>>, val rawSnapshot: ByteArray? = null) : CacheWritePayload
         class PrefsWrite(val raw: ByteArray) : CacheWritePayload
         class SessionOpenWrite(val sessionId: String, val open: Boolean) : CacheWritePayload
     }
@@ -703,8 +703,8 @@ class Remote(
                 val b = CacheBootstrapLoadedEvent.newBuilder().setOpId(eff.bootstrap.opId)
                 try {
                     ensureSecurityBootstrapped()
-                    b.addAllRawMachines(cache?.machines().orEmpty().map { it.toByteString() })
-                        .addAllRawSessions(cache?.sessions().orEmpty().map { it.toByteString() })
+                    b.addAllRawMachines(cache?.machines().orEmpty().map { ByteString.copyFrom(it) })
+                        .addAllRawSessions(cache?.sessions().orEmpty().map { ByteString.copyFrom(it) })
                     cache?.blob(PROJECT_PREFS)?.let { b.setRawPrefs(ByteString.copyFrom(it)) }
                     homeScopeStore?.readToken()?.takeIf { it.isNotEmpty() }?.let { b.setHomeScopeToken(it) }
                     deriveScopeKey(account.localKey, "home-scope").takeIf { it.isNotEmpty() }?.let { b.setScopeHmacKey(ByteString.copyFrom(it)) }
@@ -727,12 +727,11 @@ class Remote(
                     val raw = if (req.beforeSeq != 0L) {
                         cache?.eventsBefore(sid, req.beforeSeq, if (req.limit > 0) req.limit else 200).orEmpty()
                     } else if (req.newest) {
-                        cache?.newestEvents(sid).orEmpty()
+                        cache?.newestEvents(sid, if (req.limit > 0) req.limit else CACHE_EVENT_PAGE).orEmpty()
                     } else {
-                        cache?.eventPage(sid, req.afterSeq).orEmpty()
+                        cache?.eventPage(sid, req.afterSeq, if (req.limit > 0) req.limit else CACHE_EVENT_PAGE).orEmpty()
                     }
-                    val limited = if (req.limit > 0 && raw.size > req.limit) raw.take(req.limit) else raw
-                    b.addAllRawEvents(limited.map { it.toByteString() })
+                    b.addAllRawEvents(raw.map { ByteString.copyFrom(it) })
                     if (req.includeSnapshot) {
                         cache?.blob(CacheBlobKeys.snapshot(sid))?.takeIf { it.isNotEmpty() }?.let {
                             b.setRawSnapshot(ByteString.copyFrom(it))
@@ -751,35 +750,52 @@ class Remote(
 
     private fun extractCacheWrite(eff: CacheWriteEffect): CacheWritePayload? {
         if (cache == null) return null
-        return when {
-            eff.hasRawWriteMachine() && !eff.rawWriteMachine.isEmpty ->
-                CacheWritePayload.MachineWrite(Machine.parseFrom(eff.rawWriteMachine))
-            eff.hasRawWriteSession() && !eff.rawWriteSession.isEmpty ->
-                CacheWritePayload.SessionWrite(RemoteSession.parseFrom(eff.rawWriteSession))
-            eff.hasRawKeepSessionOwner() && !eff.rawKeepSessionOwner.isEmpty ->
-                CacheWritePayload.KeepOwnerWrite(RemoteSession.parseFrom(eff.rawKeepSessionOwner))
-            eff.hasWriteStoredEvents() -> {
+        return when (eff.kindCase) {
+            CacheWriteEffect.KindCase.PUT_MACHINE -> {
+                val m = eff.putMachine
+                if (m.machineId.isNotEmpty() && !m.raw.isEmpty) {
+                    CacheWritePayload.MachineWrite(m.machineId, m.raw.toByteArray())
+                } else null
+            }
+            CacheWriteEffect.KindCase.PUT_SESSION -> {
+                val s = eff.putSession
+                if (s.sessionId.isNotEmpty() && !s.raw.isEmpty) {
+                    CacheWritePayload.SessionWrite(s.sessionId, s.machineId, s.raw.toByteArray())
+                } else null
+            }
+            CacheWriteEffect.KindCase.KEEP_OWNER -> {
+                val k = eff.keepOwner
+                if (k.sessionId.isNotEmpty() && k.machineId.isNotEmpty()) {
+                    CacheWritePayload.KeepOwnerWrite(k.sessionId, k.machineId)
+                } else null
+            }
+            CacheWriteEffect.KindCase.WRITE_STORED_EVENTS -> {
                 val we = eff.writeStoredEvents
-                val parsed = we.rawEventsList.mapNotNull { raw ->
-                    if (raw.isEmpty) null else StoredEvent.parseFrom(raw)
+                val rows = we.rowsList.mapNotNull { row ->
+                    if (row.seq == 0L || row.raw.isEmpty) null else row.seq to row.raw.toByteArray()
                 }
                 val rawSnap = we.rawSnapshot.takeIf { !it.isEmpty }?.toByteArray()
-                if (parsed.isNotEmpty() || rawSnap != null) CacheWritePayload.EventsWrite(we.sessionId, parsed, rawSnap) else null
+                if (we.sessionId.isNotEmpty() && (rows.isNotEmpty() || rawSnap != null)) {
+                    CacheWritePayload.EventsWrite(we.sessionId, rows, rawSnap)
+                } else null
             }
-            eff.hasRawWritePrefs() && !eff.rawWritePrefs.isEmpty ->
-                CacheWritePayload.PrefsWrite(eff.rawWritePrefs.toByteArray())
-            eff.hasSetSessionOpen() -> CacheWritePayload.SessionOpenWrite(eff.setSessionOpen.sessionId, eff.setSessionOpen.open)
+            CacheWriteEffect.KindCase.RAW_WRITE_PREFS -> {
+                if (!eff.rawWritePrefs.isEmpty) CacheWritePayload.PrefsWrite(eff.rawWritePrefs.toByteArray()) else null
+            }
+            CacheWriteEffect.KindCase.SET_SESSION_OPEN -> {
+                CacheWritePayload.SessionOpenWrite(eff.setSessionOpen.sessionId, eff.setSessionOpen.open)
+            }
             else -> null
         }
     }
 
     private suspend fun writeCachePayload(payload: CacheWritePayload) {
         when (payload) {
-            is CacheWritePayload.MachineWrite -> cache?.putMachine(payload.m)
-            is CacheWritePayload.SessionWrite -> cache?.putSession(payload.s)
-            is CacheWritePayload.KeepOwnerWrite -> cache?.keepOwner(payload.s)
+            is CacheWritePayload.MachineWrite -> cache?.putMachine(payload.machineId, payload.raw)
+            is CacheWritePayload.SessionWrite -> cache?.putSession(payload.sessionId, payload.machineId, payload.raw)
+            is CacheWritePayload.KeepOwnerWrite -> cache?.keepOwner(payload.sessionId, payload.machineId)
             is CacheWritePayload.EventsWrite -> {
-                if (payload.events.isNotEmpty()) cache?.putEvents(payload.sessionId, payload.events)
+                if (payload.rows.isNotEmpty()) cache?.putEvents(payload.sessionId, payload.rows)
                 if (payload.rawSnapshot != null) cache?.putBlob(CacheBlobKeys.snapshot(payload.sessionId), payload.rawSnapshot)
             }
             is CacheWritePayload.PrefsWrite -> cache?.putBlob(PROJECT_PREFS, payload.raw)

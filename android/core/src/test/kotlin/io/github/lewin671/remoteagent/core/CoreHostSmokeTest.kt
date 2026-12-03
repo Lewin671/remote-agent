@@ -237,7 +237,7 @@ class CoreHostSmokeTest {
             )
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)))
+                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START).setStructuredCache(true)))
                     .build(),
             )
             drainFakeTransport()

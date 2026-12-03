@@ -110,10 +110,19 @@ class RemoteTest {
         val cache = MemoryCache()
         val old = Envelope.newBuilder().setHeader(Header.newBuilder().setVersion(1)
             .setKind(PayloadKind.PAYLOAD_KIND_SESSION_KEY).build().toByteString()).build()
-        cache.putSession(RemoteSession.newBuilder().setSessionId("retired")
-            .setMachineId(daemon.account.deviceId).setKey(old).build())
-        cache.putEvents("s1", listOf(StoredEvent.newBuilder().setSeq(1).setEnvelope(old.toBuilder()
-            .setHeader(Header.newBuilder().setVersion(1).setKind(PayloadKind.PAYLOAD_KIND_EVENT).build().toByteString())).build()))
+        cache.putSession(
+            "retired",
+            daemon.account.deviceId,
+            RemoteSession.newBuilder().setSessionId("retired")
+                .setMachineId(daemon.account.deviceId).setKey(old).build().toByteArray(),
+        )
+        cache.putEvents(
+            "s1",
+            listOf(
+                1L to StoredEvent.newBuilder().setSeq(1).setEnvelope(old.toBuilder()
+                    .setHeader(Header.newBuilder().setVersion(1).setKind(PayloadKind.PAYLOAD_KIND_EVENT).build().toByteString())).build().toByteArray(),
+            ),
+        )
         val r = client(cache = cache)
         r.start()
         val retiredVm = kotlinx.coroutines.withTimeout(10_000) {
@@ -417,14 +426,14 @@ class RemoteTest {
             val putGate = CompletableDeferred<Unit>()
             val allCached = CompletableDeferred<Unit>()
             val cache = object : CipherCache by memory {
-                override suspend fun newestEvents(sessionId: String): List<StoredEvent> {
+                override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> {
                     if (sessionId in sids) allReadQueued.await()
-                    return memory.newestEvents(sessionId)
+                    return memory.newestEvents(sessionId, limit)
                 }
 
-                override suspend fun putEvents(sessionId: String, events: List<StoredEvent>) {
+                override suspend fun putEvents(sessionId: String, rows: List<Pair<Long, ByteArray>>) {
                     putGate.await()
-                    memory.putEvents(sessionId, events)
+                    memory.putEvents(sessionId, rows)
                     if (sids.all { memory.events(it).size >= eventsPerSession }) {
                         allCached.complete(Unit)
                     }
@@ -886,57 +895,61 @@ class MemoryCache : CipherCache {
         images[key] = envelope
     }
 
-    private val machines = ConcurrentHashMap<String, Machine>()
-    private val sessions = ConcurrentHashMap<String, RemoteSession>()
-    private val events = ConcurrentHashMap<String, java.util.TreeMap<Long, StoredEvent>>()
+    private class StoredSession(val machineId: String, val raw: ByteArray, val listed: Boolean)
 
-    override suspend fun machines() = machines.values.toList()
+    private val machines = ConcurrentHashMap<String, ByteArray>()
+    private val sessions = ConcurrentHashMap<String, StoredSession>()
+    private val events = ConcurrentHashMap<String, java.util.TreeMap<Long, ByteArray>>()
 
-    override suspend fun sessions() = sessions.values.toList()
+    override suspend fun machines(): List<ByteArray> = machines.values.toList()
+
+    override suspend fun sessions(): List<ByteArray> =
+        sessions.values.filter { it.listed && it.raw.isNotEmpty() }.map { it.raw }
 
     /** Every stored event of a session, for checking what the cache holds. */
-    fun events(sessionId: String): List<StoredEvent> =
+    fun events(sessionId: String): List<ByteArray> =
         events[sessionId]?.let { m -> synchronized(m) { m.values.toList() } }.orEmpty()
 
-    override suspend fun newestEvents(sessionId: String): List<StoredEvent> =
-        events[sessionId]?.let { m ->
-            synchronized(m) { m.descendingMap().values.take(CACHE_EVENT_PAGE).reversed() }
+    override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> {
+        val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
+        return events[sessionId]?.let { m ->
+            synchronized(m) { m.descendingMap().values.take(cap).reversed() }
         }.orEmpty()
+    }
 
-    override suspend fun eventPage(sessionId: String, afterSeq: Long): List<StoredEvent> =
-        events[sessionId]?.let { m ->
-            synchronized(m) { m.tailMap(afterSeq, false).values.take(CACHE_EVENT_PAGE) }
+    override suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int): List<ByteArray> {
+        val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
+        return events[sessionId]?.let { m ->
+            synchronized(m) { m.tailMap(afterSeq, false).values.take(cap) }
         }.orEmpty()
+    }
 
-    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<StoredEvent> {
+    override suspend fun eventsBefore(sessionId: String, beforeSeq: Long, limit: Int): List<ByteArray> {
         if (java.lang.Long.compareUnsigned(beforeSeq, 1L) <= 0 || limit <= 0) return emptyList()
         val m = events[sessionId] ?: return emptyList()
         return synchronized(m) {
-            val out = ArrayList<StoredEvent>()
-            var expected = beforeSeq - 1L
-            for (e in m.headMap(beforeSeq, false).descendingMap().values) {
-                if (out.size >= limit || e.seq != expected) break
-                out.add(e)
-                if (expected == 1L) break
-                expected -= 1L
-            }
-            out.reverse()
-            out
+            m.headMap(beforeSeq, false).descendingMap().values.take(limit).reversed()
         }
     }
 
-    override suspend fun putMachine(m: Machine) {
-        machines[m.id] = m
+    override suspend fun putMachine(id: String, raw: ByteArray) {
+        if (id.isNotEmpty() && raw.isNotEmpty()) machines[id] = raw
     }
 
-    override suspend fun putSession(s: RemoteSession) {
-        sessions[s.sessionId] = s
+    override suspend fun putSession(sessionId: String, machineId: String, raw: ByteArray) {
+        if (sessionId.isNotEmpty() && raw.isNotEmpty()) {
+            sessions[sessionId] = StoredSession(machineId, raw, listed = true)
+        }
     }
 
-    override suspend fun putEvents(sessionId: String, events: List<StoredEvent>) {
+    override suspend fun putEvents(sessionId: String, rows: List<Pair<Long, ByteArray>>) {
         val m = this.events.getOrPut(sessionId) { java.util.TreeMap(java.lang.Long::compareUnsigned) }
         // An event already stored is left as it is, as in the app's database.
-        synchronized(m) { for (e in events) m.putIfAbsent(e.seq, e) }
+        synchronized(m) {
+            for ((seq, raw) in rows) {
+                if (seq != 0L && raw.isNotEmpty()) m.putIfAbsent(seq, raw)
+            }
+        }
     }
 
     override suspend fun dropEvents(sessionId: String) {
@@ -945,29 +958,25 @@ class MemoryCache : CipherCache {
     }
 
     override suspend fun dropMachineEventCaches(machineId: String) {
-        sessions.values
-            .filter { it.machineId == machineId }
-            .forEach {
-                events.remove(it.sessionId)
-                blobs.remove("snapshot:${it.sessionId}")
+        sessions.entries
+            .filter { it.value.machineId == machineId }
+            .forEach { (sid, _) ->
+                events.remove(sid)
+                blobs.remove("snapshot:$sid")
             }
-    }
-
-    /** Changes a stored event behind the cache's back, as a damaged row would be. */
-    fun damage(sessionId: String, seq: Long, change: (StoredEvent) -> StoredEvent) {
-        val m = events[sessionId] ?: return
-        synchronized(m) { m[seq]?.let { m[seq] = change(it) } }
     }
 
     override suspend fun removeMachine(id: String) {
         machines.remove(id)
         blobs.remove("schedule:$id")
-        sessions.values
-            .filter { it.machineId == id }
-            .forEach {
-                sessions.remove(it.sessionId)
-                events.remove(it.sessionId)
-                blobs.remove("snapshot:${it.sessionId}")
+        for (key in CacheBlobKeys.usageKeys(id)) blobs.remove(key)
+        sessions.entries
+            .filter { it.value.machineId == id }
+            .map { it.key }
+            .forEach { sid ->
+                sessions.remove(sid)
+                events.remove(sid)
+                blobs.remove("snapshot:$sid")
             }
     }
 
@@ -978,6 +987,12 @@ class MemoryCache : CipherCache {
     }
 
     override suspend fun unlistSession(id: String) {
-        sessions.remove(id)
+        sessions.computeIfPresent(id) { _, existing -> StoredSession(existing.machineId, existing.raw, listed = false) }
+    }
+
+    override suspend fun keepOwner(sessionId: String, machineId: String) {
+        if (sessionId.isNotEmpty() && machineId.isNotEmpty()) {
+            sessions.putIfAbsent(sessionId, StoredSession(machineId, ByteArray(0), listed = false))
+        }
     }
 }
