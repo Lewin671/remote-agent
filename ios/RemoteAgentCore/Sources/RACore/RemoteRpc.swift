@@ -110,18 +110,14 @@ extension Remote {
     ) async {
         switch effect.kind {
         case .dropEventsSessionID(let sid):
-            await cache?.removeBlob(name: "snapshot/" + sid)
             await cache?.dropEvents(sessionId: sid)
         case .removeSessionID(let sid):
-            await cache?.removeBlob(name: "snapshot/" + sid)
             await cache?.removeSession(id: sid)
             await onSessionRemoved?(sid)
         case .unlistSessionID(let sid):
             await cache?.unlistSession(id: sid)
         case .removeMachineID(let mid):
-            await cache?.dropMachineEventCaches(machineId: mid)
             await cache?.removeMachine(id: mid)
-            await cache?.removeBlob(name: "schedules/" + mid)
         case .dropMachineEventCachesID(let mid):
             await cache?.dropMachineEventCaches(machineId: mid)
         case nil:

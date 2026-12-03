@@ -656,6 +656,50 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
         #expect(cache.allEvents(sessionId: "s-owner").isEmpty)
         #expect(await cache.blob(name: "snapshot/s1") == nil)
     }
+
+    /// §1.4: `executeCacheDelete` delegates atomic snapshot/schedule cleanup to `CipherCache`
+    /// without issuing redundant `removeBlob` or `dropMachineEventCaches` write transactions.
+    @Test func executeCacheDeleteAvoidsRedundantWriteTransactions() async throws {
+        final class RecordingDeleteCache: CipherCache, @unchecked Sendable {
+            private let lock = NSLock()
+            private var ops: [String] = []
+            var recorded: [String] { lock.withLock { ops } }
+            private func record(_ op: String) { lock.withLock { ops.append(op) } }
+
+            func machines() async throws -> [Data] { [] }
+            func sessions() async throws -> [Data] { [] }
+            func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async throws -> [Data] { [] }
+            func newestEvents(sessionId: String, limit: Int) async throws -> [Data] { [] }
+            func putMachine(id: String, raw: Data) async {}
+            func putSession(id: String, machineId: String, raw: Data) async {}
+            func putEvents(sessionId: String, rows: [CachedEventRow]) async {}
+            func dropEvents(sessionId: String) async { record("dropEvents:\(sessionId)") }
+            func dropMachineEventCaches(machineId: String) async { record("dropMachineEventCaches:\(machineId)") }
+            func removeMachine(id: String) async { record("removeMachine:\(id)") }
+            func removeSession(id: String) async { record("removeSession:\(id)") }
+            func unlistSession(id: String) async { record("unlistSession:\(id)") }
+            func removeBlob(name: String) async { record("removeBlob:\(name)") }
+        }
+
+        let spy = RecordingDeleteCache()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: spy,
+            securityStore: MemorySecurityStoreV4()
+        )
+        defer { remote.close() }
+
+        await remote.executeCacheDelete(.with { $0.dropEventsSessionID = "s1" })
+        await remote.executeCacheDelete(.with { $0.removeSessionID = "s2" })
+        await remote.executeCacheDelete(.with { $0.removeMachineID = "m1" })
+
+        #expect(spy.recorded == [
+            "dropEvents:s1",
+            "removeSession:s2",
+            "removeMachine:m1",
+        ])
+    }
 }
 
 extension ServerTests {
