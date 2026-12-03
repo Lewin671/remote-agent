@@ -11,10 +11,14 @@ extension Remote {
             var loaded = PBCoreCacheBootstrapLoadedEvent()
             loaded.opID = req.opID
             if let cache {
-                loaded.rawMachines = await cache.machines()
-                loaded.rawSessions = await cache.sessions()
-                if let blob = await cache.blob(name: projectPrefsID) {
-                    loaded.rawPrefs = blob
+                do {
+                    loaded.rawMachines = try await cache.machines()
+                    loaded.rawSessions = try await cache.sessions()
+                    if let blob = try await cache.blob(name: projectPrefsID) {
+                        loaded.rawPrefs = blob
+                    }
+                } catch {
+                    loaded.error = coreErrorDetail(error)
                 }
             }
             event.lifecycle.cacheBootstrapLoaded = loaded
@@ -23,26 +27,30 @@ extension Remote {
             loaded.opID = req.opID
             loaded.sessionID = req.sessionID
             if let cache {
-                if req.beforeSeq > 0 {
-                    let limit = req.limit > 0 ? Int(req.limit) : 200
-                    loaded.rawEvents = await cache.eventsBefore(
-                        sessionId: req.sessionID,
-                        beforeSeq: req.beforeSeq,
-                        limit: limit
-                    )
-                } else if req.newest {
-                    let limit = req.limit > 0 ? Int(req.limit) : cipherEventPageLimit
-                    loaded.rawEvents = await cache.newestEvents(sessionId: req.sessionID, limit: limit)
-                } else {
-                    let limit = req.limit > 0 ? Int(req.limit) : cipherEventPageLimit
-                    loaded.rawEvents = await cache.eventPage(
-                        sessionId: req.sessionID,
-                        afterSeq: req.afterSeq,
-                        limit: limit
-                    )
-                }
-                if req.includeSnapshot, let snap = await cache.blob(name: "snapshot/" + req.sessionID), !snap.isEmpty {
-                    loaded.rawSnapshot = snap
+                do {
+                    if req.beforeSeq > 0 {
+                        let limit = req.limit > 0 ? Int(req.limit) : 200
+                        loaded.rawEvents = try await cache.eventsBefore(
+                            sessionId: req.sessionID,
+                            beforeSeq: req.beforeSeq,
+                            limit: limit
+                        )
+                    } else if req.newest {
+                        let limit = req.limit > 0 ? Int(req.limit) : cipherEventPageLimit
+                        loaded.rawEvents = try await cache.newestEvents(sessionId: req.sessionID, limit: limit)
+                    } else {
+                        let limit = req.limit > 0 ? Int(req.limit) : cipherEventPageLimit
+                        loaded.rawEvents = try await cache.eventPage(
+                            sessionId: req.sessionID,
+                            afterSeq: req.afterSeq,
+                            limit: limit
+                        )
+                    }
+                    if req.includeSnapshot, let snap = try await cache.blob(name: "snapshot/" + req.sessionID), !snap.isEmpty {
+                        loaded.rawSnapshot = snap
+                    }
+                } catch {
+                    loaded.error = coreErrorDetail(error)
                 }
             }
             event.lifecycle.cacheEventsLoaded = loaded
@@ -122,8 +130,8 @@ extension Remote {
     }
 
     /// Reads the opaque schedule cache blob persisted for `machineID` (decrypted and verified in Go clientcore).
-    public func readScheduleCacheBlob(_ machineID: String) async -> Data? {
-        await cache?.blob(name: "schedules/" + machineID)
+    public func readScheduleCacheBlob(_ machineID: String) async throws -> Data? {
+        try await cache?.blob(name: "schedules/" + machineID)
     }
 
     /// Persists the opaque schedule cache blob produced by Go clientcore for `machineID`.

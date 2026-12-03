@@ -15,7 +15,7 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func pinSessionOpen(_ sessionId: String)
     func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async
     func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async
-    func readScheduleCacheBlob(_ machineId: String) async -> Data?
+    func readScheduleCacheBlob(_ machineId: String) async throws -> Data?
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async
     func deleteScheduleCache(_ machineId: String) async
     func renameDevice(_ id: String, name: String) async throws
@@ -50,7 +50,7 @@ extension CoreHostExecutor {
     var directConfiguredStun: String { "" }
     func applySecurityTokenUpdated(_ eff: PBSecurityTokenUpdatedEffect) async {}
     func applySecurityStatusSnapshot(_ status: PBSecurityWorkflowStatus) async {}
-    func readScheduleCacheBlob(_ machineId: String) async -> Data? { nil }
+    func readScheduleCacheBlob(_ machineId: String) async throws -> Data? { nil }
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async {}
     func deleteScheduleCache(_ machineId: String) async {}
     func loadDirectPreferences() -> [String: Bool] { [:] }

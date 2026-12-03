@@ -1102,9 +1102,9 @@ final class Harness {
         await store.putEvents(sessionId: "s2", rows: [CachedEventRow(seq: 1, raw: payload100)])
         await store.putBlob(name: "snapshot/s2", data: Data("snap-s2".utf8))
         // Touch s2 later than s1 so s1 is the oldest LRU victim unless pinned.
-        _ = await store.newestEvents(sessionId: "s1")
+        _ = try await store.newestEvents(sessionId: "s1")
         clock.advance(10)
-        _ = await store.newestEvents(sessionId: "s2")
+        _ = try await store.newestEvents(sessionId: "s2")
 
         let exec = try RecordingExecutor(account: h.account, cache: store)
         let blockerStarted = SignalCounter()
@@ -1143,9 +1143,9 @@ final class Harness {
         await store.trimEventsNow()
 
         // s1 MUST be protected; s2 (closed) is evicted to bring total under 150.
-        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
-        #expect(await store.blob(name: "snapshot/s1") == Data("snap-s1".utf8))
-        #expect(await store.eventPage(sessionId: "s2", afterSeq: 0).isEmpty)
+        #expect(try await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
+        #expect(try await store.blob(name: "snapshot/s1") == Data("snap-s1".utf8))
+        #expect(try await store.eventPage(sessionId: "s2", afterSeq: 0).isEmpty)
 
         // Unblock cacheChain so setSessionOpen("s1", true) commits, then verify closing s1 allows eviction.
         releaseBlocker.signal()
@@ -1157,10 +1157,10 @@ final class Harness {
         await host.cacheChain.drain()
         clock.advance(10)
         await store.putEvents(sessionId: "s3", rows: [CachedEventRow(seq: 1, raw: payload100)])
-        _ = await store.newestEvents(sessionId: "s3")
+        _ = try await store.newestEvents(sessionId: "s3")
         await store.trimEventsNow()
-        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
-        #expect(await store.eventPage(sessionId: "s3", afterSeq: 0) == [payload100])
+        #expect(try await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
+        #expect(try await store.eventPage(sessionId: "s3", afterSeq: 0) == [payload100])
     }
 }
 

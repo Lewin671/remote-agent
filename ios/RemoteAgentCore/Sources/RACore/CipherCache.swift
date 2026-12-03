@@ -18,13 +18,13 @@ public struct CachedEventRow: Equatable, Sendable {
 /// Where sealed objects are cached between runs. Only opaque ciphertext bytes
 /// and plaintext routing keys are stored; implementations never parse wire protobufs.
 public protocol CipherCache: Sendable {
-    func machines() async -> [Data]
-    func sessions() async -> [Data]
+    func machines() async throws -> [Data]
+    func sessions() async throws -> [Data]
     /// Pure unsigned uint64 range queries returning at most `limit` opaque
     /// `v1.StoredEvent` payloads in ascending sequence order (no gap truncation).
-    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async -> [Data]
-    func newestEvents(sessionId: String, limit: Int) async -> [Data]
-    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data]
+    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async throws -> [Data]
+    func newestEvents(sessionId: String, limit: Int) async throws -> [Data]
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async throws -> [Data]
     func putMachine(id: String, raw: Data) async
     func putSession(id: String, machineId: String, raw: Data) async
     func putEvents(sessionId: String, rows: [CachedEventRow]) async
@@ -56,26 +56,26 @@ public protocol CipherCache: Sendable {
     func putImage(key: String, envelope: Data) async
 
     /// Other sealed objects by name, such as the account's project preferences.
-    func blob(name: String) async -> Data?
+    func blob(name: String) async throws -> Data?
     func putBlob(name: String, data: Data) async
     func removeBlob(name: String) async
 }
 
 extension CipherCache {
-    public func eventPage(sessionId: String, afterSeq: UInt64) async -> [Data] {
-        await eventPage(sessionId: sessionId, afterSeq: afterSeq, limit: cipherEventPageLimit)
+    public func eventPage(sessionId: String, afterSeq: UInt64) async throws -> [Data] {
+        try await eventPage(sessionId: sessionId, afterSeq: afterSeq, limit: cipherEventPageLimit)
     }
-    public func newestEvents(sessionId: String) async -> [Data] {
-        await newestEvents(sessionId: sessionId, limit: cipherEventPageLimit)
+    public func newestEvents(sessionId: String) async throws -> [Data] {
+        try await newestEvents(sessionId: sessionId, limit: cipherEventPageLimit)
     }
-    public func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data] { [] }
+    public func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async throws -> [Data] { [] }
     public func dropMachineEventCaches(machineId: String) async {}
     public func keepOwner(sessionId: String, machineId: String) async {}
     public func setSessionOpen(sessionId: String, open: Bool) async {}
     public func pinSessionOpen(sessionId: String) {}
     public func image(key: String) async -> Data? { nil }
     public func putImage(key: String, envelope: Data) async {}
-    public func blob(name: String) async -> Data? { nil }
+    public func blob(name: String) async throws -> Data? { nil }
     public func putBlob(name: String, data: Data) async {}
     public func removeBlob(name: String) async {}
 }

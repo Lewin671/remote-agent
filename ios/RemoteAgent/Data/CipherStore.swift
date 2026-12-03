@@ -17,9 +17,10 @@ import os
 import RACore
 
 /// A cache directory that could not be made or opened.
-struct CacheError: Error, LocalizedError, CustomStringConvertible {
+struct CacheError: Error, LocalizedError, CustomStringConvertible, CoreDiagnosticError {
     let description: String
     var errorDescription: String? { description }
+    var coreDiagnosticDetail: String { "cache_error" }
 }
 
 final class CipherStore: CipherCache {
@@ -188,21 +189,21 @@ final class CipherStore: CipherCache {
 
     // MARK: CipherCache
 
-    func machines() async -> [Data] {
-        await read([]) { db in
+    func machines() async throws -> [Data] {
+        try await read { db in
             try Data.fetchAll(db, sql: "SELECT data FROM machines")
         }
     }
 
-    func sessions() async -> [Data] {
-        await read([]) { db in
+    func sessions() async throws -> [Data] {
+        try await read { db in
             try Data.fetchAll(db, sql: "SELECT data FROM sessions WHERE listed = 1 AND length(data) > 0")
         }
     }
 
-    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async -> [Data] {
+    func eventPage(sessionId: String, afterSeq: UInt64, limit: Int) async throws -> [Data] {
         guard limit > 0, afterSeq < UInt64.max else { return [] }
-        return await read([]) { db in
+        return try await read { db in
             // SQLite stores the uint64 bit pattern in a signed integer. Read
             // each half separately to preserve unsigned order and index seeks.
             let after = Int64(bitPattern: afterSeq)
@@ -218,9 +219,9 @@ final class CipherStore: CipherCache {
         }
     }
 
-    func newestEvents(sessionId: String, limit: Int) async -> [Data] {
+    func newestEvents(sessionId: String, limit: Int) async throws -> [Data] {
         guard limit > 0 else { return [] }
-        let data: [Data] = await read([]) { db in
+        let data: [Data] = try await read { db in
             var rows = try Data.fetchAll(db,
                 sql: "SELECT data FROM events WHERE sessionId = ? AND seq < 0 ORDER BY seq DESC LIMIT ?",
                 arguments: [sessionId, limit])
@@ -242,9 +243,9 @@ final class CipherStore: CipherCache {
         return data
     }
 
-    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async -> [Data] {
+    func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async throws -> [Data] {
         guard beforeSeq > 1, limit > 0 else { return [] }
-        return await read([]) { db in
+        return try await read { db in
             let before = Int64(bitPattern: beforeSeq)
             var data: [Data]
             if before > 0 {
@@ -415,8 +416,8 @@ final class CipherStore: CipherCache {
         }
     }
 
-    func blob(name: String) async -> Data? {
-        await read(nil) { db in try Data.fetchOne(db, sql: "SELECT data FROM blobs WHERE name = ?", arguments: [name]) }
+    func blob(name: String) async throws -> Data? {
+        try await read { db in try Data.fetchOne(db, sql: "SELECT data FROM blobs WHERE name = ?", arguments: [name]) }
     }
 
     func putBlob(name: String, data: Data) async {
@@ -541,16 +542,18 @@ final class CipherStore: CipherCache {
         #endif
     }
 
-    // The protocol's methods cannot fail: a cache that cannot be read is an
-    // empty one, and one that cannot be written is fetched again next time.
-    // Errors are logged without their arguments, which GRDB leaves out.
+    // Read errors are logged without arguments (GRDB omits bindings) and rethrown so Core can
+    // clear corrupted cache and refetch from relay; writes remain best-effort.
 
-    private func read<T: Sendable>(_ fallback: T, _ body: @escaping @Sendable (Database) throws -> T) async -> T {
+    private func read<T: Sendable>(_ body: @escaping @Sendable (Database) throws -> T) async throws -> T {
+        guard !trimState.withLock({ $0.closed }) else {
+            throw CacheError(description: "cache closed")
+        }
         do {
             return try await pool.read(body)
         } catch {
             Self.log.error("cache read failed: \(String(describing: error), privacy: .public)")
-            return fallback
+            throw error
         }
     }
 
@@ -559,6 +562,7 @@ final class CipherStore: CipherCache {
     }
 
     private func writeResult(_ body: @escaping @Sendable (Database) throws -> Void) async -> Bool {
+        guard !trimState.withLock({ $0.closed }) else { return false }
         do {
             try await pool.write(body)
             return true

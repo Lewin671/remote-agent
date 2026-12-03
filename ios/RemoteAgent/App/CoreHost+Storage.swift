@@ -707,14 +707,19 @@ extension CoreHost {
             }
             let gen = accountGeneration
             enqueueCacheOp { [weak self] executor in
-                let blob = await executor.readScheduleCacheBlob(r.machineID)
+                var loaded = PBScheduleCacheLoadedEvent()
+                loaded.opID = r.opID
+                loaded.machineID = r.machineID
+                do {
+                    if let blob = try await executor.readScheduleCacheBlob(r.machineID), !blob.isEmpty {
+                        loaded.rawBlob = blob
+                    }
+                } catch {
+                    loaded.error = coreErrorDetail(error)
+                }
                 guard let self else { return }
                 await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
-                    $0.schedules.scheduleCacheLoaded = .with {
-                        $0.opID = r.opID
-                        $0.machineID = r.machineID
-                        if let blob, !blob.isEmpty { $0.rawBlob = blob }
-                    }
+                    $0.schedules.scheduleCacheLoaded = loaded
                 })
             }
             return true

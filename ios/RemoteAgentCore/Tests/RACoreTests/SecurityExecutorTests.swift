@@ -565,14 +565,14 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
 
         let opaque = Data([0xde, 0xad, 0xbe, 0xef, 0x01, 0x02])
         await remote.writeScheduleCacheBlob("m1", blob: opaque)
-        #expect(await remote.readScheduleCacheBlob("m1") == opaque)
+        #expect(try await remote.readScheduleCacheBlob("m1") == opaque)
 
         await remote.executeCacheDelete(.with { $0.removeMachineID = "m1" })
-        #expect(await remote.readScheduleCacheBlob("m1") == nil)
+        #expect(try await remote.readScheduleCacheBlob("m1") == nil)
 
         await remote.writeScheduleCacheBlob("m2", blob: opaque)
         await remote.deleteScheduleCache("m2")
-        #expect(await remote.readScheduleCacheBlob("m2") == nil)
+        #expect(try await remote.readScheduleCacheBlob("m2") == nil)
     }
 
     @Test func structuredCacheEffectsPassOpaquePayloadsAndForwardSetSessionOpen() async throws {
