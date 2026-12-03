@@ -162,7 +162,21 @@ func TestLeaseStopsAndVisibilityReusesHistory(t *testing.T) {
 		if e != nil || len(first.Samples) != 1 {
 			t.Fatal(first, e)
 		}
+		if first.ServedMs != clock.Now().UnixMilli() || first.ServedMs < first.ObservedMs {
+			t.Fatalf("first ServedMs = %d, ObservedMs = %d, now = %d", first.ServedMs, first.ObservedMs, clock.Now().UnixMilli())
+		}
 		synctest.Wait()
+		clock.Advance(350 * time.Millisecond)
+		cached, e := c.Get(ctx)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if cached.ObservedMs != first.ObservedMs {
+			t.Fatalf("expected cached snapshot ObservedMs %d, got %d", first.ObservedMs, cached.ObservedMs)
+		}
+		if cached.ServedMs != first.ObservedMs+350 {
+			t.Fatalf("cached ServedMs = %d, want %d (phase 350ms)", cached.ServedMs, first.ObservedMs+350)
+		}
 		for i := 0; i < 15; i++ {
 			clock.Advance(2 * time.Second)
 			synctest.Wait()

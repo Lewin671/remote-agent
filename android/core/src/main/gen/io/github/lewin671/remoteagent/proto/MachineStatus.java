@@ -901,6 +901,44 @@ public  final class MachineStatus extends
     samples_.remove(index);
   }
 
+  public static final int SERVED_MS_FIELD_NUMBER = 17;
+  private long servedMs_;
+  /**
+   * <pre>
+   * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+   * </pre>
+   *
+   * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+   * @return The servedMs.
+   */
+  @java.lang.Override
+  public long getServedMs() {
+    return servedMs_;
+  }
+  /**
+   * <pre>
+   * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+   * </pre>
+   *
+   * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+   * @param value The servedMs to set.
+   */
+  private void setServedMs(long value) {
+    
+    servedMs_ = value;
+  }
+  /**
+   * <pre>
+   * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+   * </pre>
+   *
+   * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+   */
+  private void clearServedMs() {
+
+    servedMs_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.proto.MachineStatus parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1928,6 +1966,46 @@ public  final class MachineStatus extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+     * </pre>
+     *
+     * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+     * @return The servedMs.
+     */
+    @java.lang.Override
+    public long getServedMs() {
+      return instance.getServedMs();
+    }
+    /**
+     * <pre>
+     * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+     * </pre>
+     *
+     * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+     * @param value The servedMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServedMs(long value) {
+      copyOnWrite();
+      instance.setServedMs(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+     * </pre>
+     *
+     * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearServedMs() {
+      copyOnWrite();
+      instance.clearServedMs();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.MachineStatus)
   }
   @java.lang.Override
@@ -1964,12 +2042,13 @@ public  final class MachineStatus extends
             "battery_",
             "samples_",
             io.github.lewin671.remoteagent.proto.MachineSample.class,
+            "servedMs_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0001\u0001\u0010\u0010\u0000\u0003\u0000\u0001\u0002\u0002\u0000" +
+              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0003\u0000\u0001\u0002\u0002\u0000" +
               "\u0003\u000b\u0004\u1000\u0000\u0005\u0003\u0006\u0003\u0007\f\b\u1000\u0001\t\u1003" +
               "\u0002\n\u1009\u0003\u000b\u1003\u0004\f\u001b\r\u001b\u000e\u0003\u000f\u1009\u0005" +
-              "\u0010\u001b";
+              "\u0010\u001b\u0011\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -103,13 +103,15 @@ func (c *Collector) Run(ctx context.Context) {
 }
 func (c *Collector) Get(ctx context.Context) (*pb.MachineStatus, error) {
 	c.mu.Lock()
-	c.lastRequest = c.now()
+	now := c.now()
+	c.lastRequest = now
 	ready := c.ready
 	// Return only fresh snapshots. A new viewer after a long pause waits for a real sample.
-	fresh := c.latest != nil && c.now().UnixMilli()-c.latest.ObservedMs < int64(2*Interval/time.Millisecond)
+	fresh := c.latest != nil && now.UnixMilli()-c.latest.ObservedMs < int64(2*Interval/time.Millisecond)
 	var s *pb.MachineStatus
 	if fresh {
 		s = proto.Clone(c.latest).(*pb.MachineStatus)
+		s.ServedMs = now.UnixMilli()
 	}
 	c.mu.Unlock()
 	select {
@@ -132,7 +134,9 @@ func (c *Collector) Get(ctx context.Context) (*pb.MachineStatus, error) {
 	if c.latest == nil {
 		return nil, fmt.Errorf("machine sampler unavailable")
 	}
-	return proto.Clone(c.latest).(*pb.MachineStatus), nil
+	s = proto.Clone(c.latest).(*pb.MachineStatus)
+	s.ServedMs = c.now().UnixMilli()
+	return s, nil
 }
 
 var errCounterReset = errors.New("machine CPU counters reset")

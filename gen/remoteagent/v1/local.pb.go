@@ -5230,6 +5230,8 @@ type MachineStatus struct {
 	UptimeSeconds uint64           `protobuf:"varint,14,opt,name=uptime_seconds,json=uptimeSeconds,proto3" json:"uptime_seconds,omitempty"`
 	Battery       *MachineBattery  `protobuf:"bytes,15,opt,name=battery,proto3" json:"battery,omitempty"` // Absent when unavailable.
 	Samples       []*MachineSample `protobuf:"bytes,16,rep,name=samples,proto3" json:"samples,omitempty"` // At most 60 real points. Nominal 2s cadence; lease pauses leave gaps. Use time_ms.
+	// Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+	ServedMs      int64 `protobuf:"varint,17,opt,name=served_ms,json=servedMs,proto3" json:"served_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5374,6 +5376,13 @@ func (x *MachineStatus) GetSamples() []*MachineSample {
 		return x.Samples
 	}
 	return nil
+}
+
+func (x *MachineStatus) GetServedMs() int64 {
+	if x != nil {
+		return x.ServedMs
+	}
+	return 0
 }
 
 // Structured failure detail, independent of translated human text.
@@ -6501,7 +6510,7 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\fmemory_bytes\x18\x05 \x01(\x04R\vmemoryBytes\"F\n" +
 	"\x0eMachineBattery\x12\x18\n" +
 	"\apercent\x18\x01 \x01(\x01R\apercent\x12\x1a\n" +
-	"\bcharging\x18\x02 \x01(\bR\bcharging\"\xce\x06\n" +
+	"\bcharging\x18\x02 \x01(\bR\bcharging\"\xeb\x06\n" +
 	"\rMachineStatus\x12\x1f\n" +
 	"\vobserved_ms\x18\x01 \x01(\x03R\n" +
 	"observedMs\x12\x1f\n" +
@@ -6522,7 +6531,8 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\tprocesses\x18\r \x03(\v2\x1d.remoteagent.v1.ResourceUsageR\tprocesses\x12%\n" +
 	"\x0euptime_seconds\x18\x0e \x01(\x04R\ruptimeSeconds\x128\n" +
 	"\abattery\x18\x0f \x01(\v2\x1e.remoteagent.v1.MachineBatteryR\abattery\x127\n" +
-	"\asamples\x18\x10 \x03(\v2\x1d.remoteagent.v1.MachineSampleR\asamplesB\v\n" +
+	"\asamples\x18\x10 \x03(\v2\x1d.remoteagent.v1.MachineSampleR\asamples\x12\x1b\n" +
+	"\tserved_ms\x18\x11 \x01(\x03R\bservedMsB\v\n" +
 	"\t_load_oneB\x1b\n" +
 	"\x19_memory_pressure_positionB\x12\n" +
 	"\x10_swap_used_bytesB\x0e\n" +

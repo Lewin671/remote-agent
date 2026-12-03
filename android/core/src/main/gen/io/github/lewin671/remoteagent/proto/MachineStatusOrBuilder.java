@@ -220,4 +220,14 @@ public interface MachineStatusOrBuilder extends
    * <code>repeated .remoteagent.v1.MachineSample samples = 16 [json_name = "samples"];</code>
    */
   int getSamplesCount();
+
+  /**
+   * <pre>
+   * Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+   * </pre>
+   *
+   * <code>int64 served_ms = 17 [json_name = "servedMs"];</code>
+   * @return The servedMs.
+   */
+  long getServedMs();
 }

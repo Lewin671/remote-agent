@@ -2205,6 +2205,12 @@ public struct PBMachineStatus: @unchecked Sendable {
     set {_uniqueStorage()._samples = newValue}
   }
 
+  /// Daemon wall clock (Unix ms) when GetMachineStatus served this snapshot; 0 on older daemons.
+  public var servedMs: Int64 {
+    get {return _storage._servedMs}
+    set {_uniqueStorage()._servedMs = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5881,7 +5887,7 @@ extension PBMachineBattery: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBMachineStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineStatus"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}observed_ms\0\u{3}cpu_percent\0\u{1}cores\0\u{3}load_one\0\u{3}memory_used_bytes\0\u{3}memory_total_bytes\0\u{3}memory_pressure\0\u{3}memory_pressure_position\0\u{3}swap_used_bytes\0\u{1}disk\0\u{3}agent_bytes\0\u{1}sessions\0\u{1}processes\0\u{3}uptime_seconds\0\u{1}battery\0\u{1}samples\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}observed_ms\0\u{3}cpu_percent\0\u{1}cores\0\u{3}load_one\0\u{3}memory_used_bytes\0\u{3}memory_total_bytes\0\u{3}memory_pressure\0\u{3}memory_pressure_position\0\u{3}swap_used_bytes\0\u{1}disk\0\u{3}agent_bytes\0\u{1}sessions\0\u{1}processes\0\u{3}uptime_seconds\0\u{1}battery\0\u{1}samples\0\u{3}served_ms\0")
 
   fileprivate class _StorageClass {
     var _observedMs: Int64 = 0
@@ -5900,6 +5906,7 @@ extension PBMachineStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     var _uptimeSeconds: UInt64 = 0
     var _battery: PBMachineBattery? = nil
     var _samples: [PBMachineSample] = []
+    var _servedMs: Int64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5926,6 +5933,7 @@ extension PBMachineStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       _uptimeSeconds = source._uptimeSeconds
       _battery = source._battery
       _samples = source._samples
+      _servedMs = source._servedMs
     }
   }
 
@@ -5960,6 +5968,7 @@ extension PBMachineStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         case 14: try { try decoder.decodeSingularUInt64Field(value: &_storage._uptimeSeconds) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._battery) }()
         case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._samples) }()
+        case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._servedMs) }()
         default: break
         }
       }
@@ -6020,6 +6029,9 @@ extension PBMachineStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       if !_storage._samples.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._samples, fieldNumber: 16)
       }
+      if _storage._servedMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._servedMs, fieldNumber: 17)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6045,6 +6057,7 @@ extension PBMachineStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         if _storage._uptimeSeconds != rhs_storage._uptimeSeconds {return false}
         if _storage._battery != rhs_storage._battery {return false}
         if _storage._samples != rhs_storage._samples {return false}
+        if _storage._servedMs != rhs_storage._servedMs {return false}
         return true
       }
       if !storagesAreEqual {return false}
