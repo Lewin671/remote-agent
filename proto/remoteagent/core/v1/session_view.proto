@@ -8,7 +8,6 @@ import "remoteagent/core/v1/markdown.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/event.proto";
 import "remoteagent/v1/local.proto";
-import "remoteagent/v1/remote.proto";
 
 // SessionScreenRequest requests the computed view model for one session.
 message SessionScreenRequest {

@@ -9043,7 +9043,7 @@ var File_remoteagent_core_v1_session_view_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\n" +
-	"&remoteagent/core/v1/session_view.proto\x12\x13remoteagent.core.v1\x1a%remoteagent/core/v1/attachments.proto\x1a#remoteagent/core/v1/home_view.proto\x1a\"remoteagent/core/v1/markdown.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\x1a\x1aremoteagent/v1/local.proto\x1a\x1bremoteagent/v1/remote.proto\"x\n" +
+	"&remoteagent/core/v1/session_view.proto\x12\x13remoteagent.core.v1\x1a%remoteagent/core/v1/attachments.proto\x1a#remoteagent/core/v1/home_view.proto\x1a\"remoteagent/core/v1/markdown.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/event.proto\x1a\x1aremoteagent/v1/local.proto\"x\n" +
 	"\x14SessionScreenRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12A\n" +

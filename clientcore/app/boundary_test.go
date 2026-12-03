@@ -77,6 +77,11 @@ func scanCoreWireReferences(roots []protoreflect.MessageDescriptor) map[string]s
 					if target == nil {
 						return
 					}
+					if target.FullName() == "google.protobuf.Any" {
+						edge := string(md.Name()) + "." + string(fd.Name()) + " -> google.protobuf.Any"
+						record(edge, fieldPath)
+						return
+					}
 					switch target.ParentFile().Package() {
 					case wireProtoPkg:
 						edge := string(md.Name()) + "." + string(fd.Name()) + " -> " + shortWireName(target)
@@ -163,6 +168,48 @@ func TestCoreContractWireBoundary(t *testing.T) {
 	found := scanCoreWireReferences(roots)
 	for _, edge := range sortedKeys(found) {
 		t.Errorf("forbidden remoteagent.v1 reference in core contract: %q (path: %s)", edge, found[edge])
+	}
+
+	// Reject unused remoteagent.v1 imports in remoteagent.core.v1 files.
+	for _, fd := range coreFiles {
+		usedWireFiles := map[string]bool{}
+		var markFileRefs func(mds protoreflect.MessageDescriptors)
+		markFileRefs = func(mds protoreflect.MessageDescriptors) {
+			for i := 0; i < mds.Len(); i++ {
+				md := mds.Get(i)
+				fields := md.Fields()
+				for j := 0; j < fields.Len(); j++ {
+					f := fields.Get(j)
+					check := func(fd2 protoreflect.FieldDescriptor) {
+						switch fd2.Kind() {
+						case protoreflect.MessageKind, protoreflect.GroupKind:
+							if t := fd2.Message(); t != nil && t.ParentFile().Package() == wireProtoPkg {
+								usedWireFiles[t.ParentFile().Path()] = true
+							}
+						case protoreflect.EnumKind:
+							if e := fd2.Enum(); e != nil && e.ParentFile().Package() == wireProtoPkg {
+								usedWireFiles[e.ParentFile().Path()] = true
+							}
+						}
+					}
+					if f.IsMap() {
+						check(f.MapKey())
+						check(f.MapValue())
+					} else {
+						check(f)
+					}
+				}
+				markFileRefs(md.Messages())
+			}
+		}
+		markFileRefs(fd.Messages())
+		imps := fd.Imports()
+		for i := 0; i < imps.Len(); i++ {
+			imp := imps.Get(i)
+			if imp.Package() == wireProtoPkg && !usedWireFiles[imp.Path()] {
+				t.Errorf("%s has unused wire import %s", fd.Path(), imp.Path())
+			}
+		}
 	}
 }
 

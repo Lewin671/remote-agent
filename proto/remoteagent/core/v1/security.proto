@@ -5,10 +5,7 @@ package remoteagent.core.v1;
 import "remoteagent/core/v1/security_view.proto";
 import "remoteagent/core/v1/settings_view.proto";
 import "remoteagent/core/v1/text.proto";
-import "remoteagent/v1/event.proto";
-import "remoteagent/v1/local.proto";
 import "remoteagent/v1/relay.proto";
-import "remoteagent/v1/remote.proto";
 
 // ---- Security Engine Configuration & Record Sync (S5) ----
 
