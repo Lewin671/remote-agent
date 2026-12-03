@@ -150,6 +150,7 @@ struct MachineStatusScreen: View {
     @Environment(Navigator.self) private var nav
     @State private var cleanup: CleanupStep?
     @State private var main = StatusMetric.cpu
+    @State private var screenVisible = true
 
     private enum CleanupStep: Identifiable {
         case pickFolder
@@ -208,8 +209,11 @@ struct MachineStatusScreen: View {
                 context.dispatch { $0.settings.machineStatusCleanup.machineID = id }
             },
             onOpenSession: { sid in nav.open(.session(id: sid)) },
-            onOpenUsage: { agent, model in nav.open(.usage(machine: id, agent: agent, model: model)) }
+            onOpenUsage: { agent, model in nav.open(.usage(machine: id, agent: agent, model: model)) },
+            visible: model.foreground && screenVisible
         )
+        .onAppear { screenVisible = true }
+        .onDisappear { screenVisible = false }
         .task(id: id) {
             if HomeLaunch.value("-machineList") == "processes" {
                 await context.coreHost.dispatch(PBCoreEvent.with {
@@ -299,6 +303,7 @@ struct MachineStatusScreenContent: View {
     let onCleanup: () -> Void
     let onOpenSession: (String) -> Void
     var onOpenUsage: (PBAgent, String) -> Void = { _, _ in }
+    var visible: Bool = true
 
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -451,7 +456,7 @@ struct MachineStatusScreenContent: View {
     }
 
     private func swapGrid(_ vm: PBMachineStatusViewModel) -> some View {
-        let moving = vm.pollState == .live && !vm.dim && !reduce && !HomeLaunch.flag("-machineFrozen")
+        let moving = vm.pollState == .live && visible && !vm.dim && !reduce && !HomeLaunch.flag("-machineFrozen")
         return SwapLayout(t: position, stacked: typeSize.isAccessibilitySize) {
             ForEach([StatusMetric.cpu, .memory], id: \.self) { m in
                 StatusCardBackground().layoutValue(key: SwapRoleKey.self, value: .bg(m))
@@ -476,6 +481,7 @@ struct MachineStatusScreenContent: View {
             let chartKind: PBMachineChartKind = m == .cpu ? .cpu : .memory
             let chart = m == .cpu ? vm.cpu.chart : vm.memory.chart
             HeroContent(
+                machineID: vm.machineID,
                 metric: m,
                 cpu: vm.cpu,
                 mem: vm.memory,
@@ -811,6 +817,7 @@ private func highlightDigits(_ full: String, bold: Color, rest: Color) -> Text {
 }
 
 private struct HeroContent: View {
+    let machineID: String
     let metric: StatusMetric
     let cpu: PBMachineCpuSection
     let mem: PBMachineMemorySection
@@ -900,6 +907,7 @@ private struct HeroContent: View {
             } else {
                 if chartOn {
                     StatusChart(chart: chart, color: ink, moving: moving, onScrub: onScrub)
+                        .id(machineID)
                         .padding(.top, 6)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(chart.a11YSummary.rendered())

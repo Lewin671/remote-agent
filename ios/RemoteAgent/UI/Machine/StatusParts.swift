@@ -335,46 +335,187 @@ struct UsageMeter: Layout {
 
 // MARK: The chart (A3 ①, A4)
 
-/// Smoothly advances the visible window end when new samples arrive in live mode.
-@MainActor
-final class ChartClock {
-    private(set) var end: Double = 0
-    private var lastLatest: Int64 = 0
-    private var baseRealMs: Double = 0
-    private var baseChartMs: Double = 0
+enum ChartPlaybackConstants {
+    static let defaultWindowMs: Int64 = 116_000
+    static let defaultGapMs: Int64 = 10_000
+    static let fallbackPlaybackOffsetMs: Int64 = 2_000
+    static let minRate: Double = 0.9
+    static let maxRate: Double = 1.1
+    static let slewTauMs: Double = 2_000.0
+    static let resetGapMs: Double = 5_000.0
+    static let dotInset: CGFloat = 4
+}
 
-    func advance(now: Date, first: Int64, latest: Int64, moving: Bool) -> Double {
-        guard latest > 0 else {
-            end = 0
+/// Unified shell playback timeline (architecture §21): tracks the curve's right-edge timestamp `end`
+/// in sample `time_ms`, advancing at 1x against wall clock `nowMs - playbackOffsetMs` with bounded
+/// [0.9, 1.1]x slew convergence and clamping within `[firstMs, latestMs]` without extrapolation.
+final class ChartTimeline {
+    private(set) var endMs: Double?
+    private var lastNowMs: Double = 0
+
+    func advance(
+        nowMs: Double,
+        firstMs: Int64,
+        latestMs: Int64,
+        moving: Bool = true,
+        playbackOffsetMs: Int64? = nil
+    ) -> Double {
+        guard latestMs > 0 else {
+            endMs = nil
             return 0
         }
         guard moving else {
-            end = Double(latest)
-            lastLatest = latest
-            return end
+            endMs = nil
+            lastNowMs = nowMs
+            return Double(latestMs)
         }
-        let nowMs = now.timeIntervalSinceReferenceDate * 1000
-        if lastLatest == 0 || latest < lastLatest {
-            let start = first > 0 ? Double(min(latest, first + 2000)) : Double(latest)
-            lastLatest = latest
-            baseRealMs = nowMs
-            baseChartMs = start
-            end = start
-            return end
+        let first = Double(firstMs)
+        let latest = Double(latestMs)
+        func clamp(_ t: Double) -> Double {
+            min(latest, max(first, t))
         }
-        if latest > lastLatest {
-            let cur = min(Double(lastLatest), baseChartMs + max(0, nowMs - baseRealMs))
-            baseChartMs = max(cur, Double(first))
-            baseRealMs = nowMs
-            lastLatest = latest
+        let target = playbackOffsetMs.map { nowMs - Double($0) }
+            ?? Double(latestMs - ChartPlaybackConstants.fallbackPlaybackOffsetMs)
+        if let prev = endMs, latest >= prev, nowMs - lastNowMs <= ChartPlaybackConstants.resetGapMs {
+            let dt = max(0, nowMs - lastNowMs)
+            lastNowMs = nowMs
+            let rate: Double
+            if playbackOffsetMs != nil {
+                let err = target - (prev + dt)
+                rate = min(
+                    ChartPlaybackConstants.maxRate,
+                    max(ChartPlaybackConstants.minRate, 1.0 + err / ChartPlaybackConstants.slewTauMs)
+                )
+            } else {
+                rate = 1.0
+            }
+            let next = clamp(prev + dt * rate)
+            endMs = next
+            return next
         }
-        let elapsed = max(0, nowMs - baseRealMs)
-        let target = Double(latest)
-        let gap = target - baseChartMs
-        let speed = gap > 3000 ? max(1.0, gap / 1500.0) : 1.0
-        end = min(target, baseChartMs + elapsed * speed)
-        return end
+        let snapped = clamp(target)
+        endMs = snapped
+        lastNowMs = nowMs
+        return snapped
     }
+}
+
+struct ChartGeometry: Equatable {
+    let runs: [[CGPoint]]
+    let head: CGPoint?
+}
+
+func chartWindowMs(_ chart: PBMachineChartView) -> Int64 {
+    let span = chart.windowEndMs - chart.windowStartMs
+    return span > 0 ? max(1_000, span) : ChartPlaybackConstants.defaultWindowMs
+}
+
+func chartGapThresholdMs(_ chart: PBMachineChartView) -> Int64 {
+    chart.gapThresholdMs > 0 ? max(1_000, chart.gapThresholdMs) : ChartPlaybackConstants.defaultGapMs
+}
+
+func chartX(timeMs: Double, endMs: Double, windowMs: Int64, plotWidth: CGFloat) -> CGFloat {
+    let span = Double(max(1, windowMs))
+    return CGFloat((timeMs - (endMs - span)) / span) * plotWidth
+}
+
+func chartY(value: Double, ceiling: Double, height: CGFloat, padY: CGFloat = 4) -> CGFloat {
+    let cap = max(1.0, ceiling)
+    let frac = min(1.0, max(0.0, value / cap))
+    return padY + CGFloat(1.0 - frac) * max(0, height - 2 * padY)
+}
+
+func chartGeometry(
+    points: [PBMachineChartPoint],
+    endMs: Double,
+    windowMs: Int64,
+    gapThresholdMs: Int64,
+    ceiling: Double,
+    plotWidth: CGFloat,
+    height: CGFloat,
+    padY: CGFloat = 4
+) -> ChartGeometry {
+    guard !points.isEmpty else { return ChartGeometry(runs: [], head: nil) }
+    let gapMs = Double(gapThresholdMs > 0 ? gapThresholdMs : ChartPlaybackConstants.defaultGapMs)
+    let span = max(1, windowMs)
+
+    var shown: [(t: Double, v: Double)] = []
+    shown.reserveCapacity(points.count + 1)
+    for i in points.indices {
+        let pt = points[i]
+        let t = Double(pt.timeMs)
+        if t <= endMs {
+            shown.append((t, pt.value))
+        } else {
+            if i > 0 {
+                let prev = points[i - 1]
+                let delta = Double(pt.timeMs - prev.timeMs)
+                if delta > 0, delta <= gapMs, endMs > Double(prev.timeMs) {
+                    let frac = (endMs - Double(prev.timeMs)) / delta
+                    let value = prev.value + (pt.value - prev.value) * frac
+                    shown.append((endMs, value))
+                }
+            }
+            break
+        }
+    }
+
+    let minKeep = endMs - Double(span) - gapMs
+    var runs: [[CGPoint]] = []
+    var current: [CGPoint] = []
+    var lastTime: Double?
+    var head: CGPoint?
+    for sample in shown where sample.t >= minKeep {
+        if let prev = lastTime, sample.t - prev > gapMs, !current.isEmpty {
+            runs.append(current)
+            current = []
+        }
+        let pt = CGPoint(
+            x: chartX(timeMs: sample.t, endMs: endMs, windowMs: span, plotWidth: plotWidth),
+            y: chartY(value: sample.v, ceiling: ceiling, height: height, padY: padY)
+        )
+        current.append(pt)
+        head = pt
+        lastTime = sample.t
+    }
+    if !current.isEmpty {
+        runs.append(current)
+    }
+    return ChartGeometry(runs: runs, head: head)
+}
+
+func nearestSampleIndex(
+    points: [PBMachineChartPoint],
+    endMs: Double,
+    windowMs: Int64,
+    fracX: Double
+) -> Int {
+    guard !points.isEmpty else { return -1 }
+    let span = Double(max(1, windowMs))
+    let startMs = endMs - span
+    let clampedFrac = min(1.0, max(0.0, fracX))
+    let targetMs = startMs + span * clampedFrac
+    var bestIdx = -1
+    var bestDist = Double.infinity
+    for (i, pt) in points.enumerated() {
+        let t = Double(pt.timeMs)
+        if t > endMs + 1.0 { continue }
+        let dist = abs(t - targetMs)
+        if dist < bestDist {
+            bestDist = dist
+            bestIdx = i
+        }
+    }
+    if bestIdx >= 0 { return bestIdx }
+    bestIdx = 0
+    for (i, pt) in points.enumerated() {
+        let dist = abs(Double(pt.timeMs) - targetMs)
+        if dist < bestDist {
+            bestDist = dist
+            bestIdx = i
+        }
+    }
+    return bestIdx
 }
 
 /// The smooth curve through the points, without overshoot (a monotone cubic).
@@ -413,31 +554,58 @@ struct StatusChart: View {
     let color: Color
     let moving: Bool
     let onScrub: (Int32, Bool) -> Void
-    @State private var clock = ChartClock()
+    var nowMs: () -> Double = { Date().timeIntervalSince1970 * 1000 }
+    @State private var timeline = ChartTimeline()
     @State private var width: CGFloat = 0
     @GestureState private var pressing = false
     @State private var lastIndex: Int?
 
-    private var windowMs: Double {
-        let span = chart.windowEndMs - chart.windowStartMs
-        return span > 0 ? Double(span) : 116_000
+    private var firstMs: Int64 {
+        chart.points.first?.timeMs ?? chart.windowStartMs
+    }
+
+    private var latestMs: Int64 {
+        chart.points.last?.timeMs ?? chart.windowEndMs
+    }
+
+    private var playbackOffsetMs: Int64? {
+        chart.hasPlaybackOffset_p ? chart.playbackOffsetMs : nil
+    }
+
+    private var windowMs: Int64 {
+        chartWindowMs(chart)
+    }
+
+    private var gapThresholdMs: Int64 {
+        chartGapThresholdMs(chart)
+    }
+
+    private var liveMoving: Bool {
+        moving && !chart.hasScrub_p && !chart.points.isEmpty
+    }
+
+    private var plotWidth: CGFloat {
+        max(1, width - ChartPlaybackConstants.dotInset)
+    }
+
+    private func currentEndMs() -> Double {
+        guard liveMoving else { return Double(latestMs) }
+        if let end = timeline.endMs { return end }
+        guard latestMs > 0 else { return 0 }
+        let target = playbackOffsetMs.map { nowMs() - Double($0) }
+            ?? Double(latestMs - ChartPlaybackConstants.fallbackPlaybackOffsetMs)
+        return min(Double(latestMs), max(Double(firstMs), target))
     }
 
     private func selectedIndex(at x: CGFloat) -> Int? {
         guard width > 0, !chart.points.isEmpty else { return nil }
-        let end = clock.end > 0 ? clock.end : Double(chart.windowEndMs)
-        let clampedX = min(max(x, 0), width)
-        let targetT = end - (1.0 - Double(clampedX / width)) * windowMs
-        var bestIdx: Int?
-        var bestDist = Double.infinity
-        for (i, pt) in chart.points.enumerated() where Double(pt.timeMs) <= end {
-            let dist = abs(Double(pt.timeMs) - targetT)
-            if dist < bestDist {
-                bestDist = dist
-                bestIdx = i
-            }
-        }
-        return bestIdx ?? (chart.points.isEmpty ? nil : chart.points.count - 1)
+        let idx = nearestSampleIndex(
+            points: chart.points,
+            endMs: currentEndMs(),
+            windowMs: windowMs,
+            fracX: Double(x / plotWidth)
+        )
+        return idx >= 0 ? idx : nil
     }
 
     private func pick(_ x: CGFloat) {
@@ -450,14 +618,16 @@ struct StatusChart: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: !moving)) { tl in
-            let end = clock.advance(
-                now: tl.date,
-                first: chart.points.first?.timeMs ?? 0,
-                latest: chart.points.last?.timeMs ?? chart.windowEndMs,
-                moving: moving
+        TimelineView(.animation(minimumInterval: nil, paused: !liveMoving)) { tl in
+            let _ = tl.date
+            let end = timeline.advance(
+                nowMs: nowMs(),
+                firstMs: firstMs,
+                latestMs: latestMs,
+                moving: liveMoving,
+                playbackOffsetMs: playbackOffsetMs
             )
-            Canvas { ctx, size in draw(&ctx, size, end: Int64(end)) }
+            Canvas { ctx, size in draw(&ctx, size, endMs: end) }
         }
         .frame(height: 104)
         .background(
@@ -481,69 +651,60 @@ struct StatusChart: View {
         }
     }
 
-    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, end: Int64) {
+    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, endMs: Double) {
         let pts = chart.points
+        guard !pts.isEmpty else { return }
         let ceiling = max(chart.ceiling, 1)
-        let win = Int64(windowMs)
-        let start = end - win
-        let gapThreshold = chart.gapThresholdMs > 0 ? chart.gapThresholdMs : 6_000
+        let win = windowMs
         let h = size.height
         let pad: CGFloat = 4
-        func px(_ x: Double, _ y: Double) -> CGPoint {
-            CGPoint(x: x * size.width, y: pad + (1 - y) * (h - 2 * pad))
-        }
+        let plotW = max(1, size.width - ChartPlaybackConstants.dotInset)
+        let geom = chartGeometry(
+            points: pts,
+            endMs: endMs,
+            windowMs: win,
+            gapThresholdMs: gapThresholdMs,
+            ceiling: ceiling,
+            plotWidth: plotW,
+            height: h,
+            padY: pad
+        )
 
-        // Split visible points into contiguous runs separated by gaps > gapThreshold.
-        var runs: [[CGPoint]] = []
-        var current: [CGPoint] = []
-        var prevTime: Int64?
-        for p in pts where p.timeMs >= start - gapThreshold && p.timeMs <= end {
-            if let prev = prevTime, p.timeMs - prev > gapThreshold, !current.isEmpty {
-                runs.append(current)
-                current = []
-            }
-            let normX = Double(p.timeMs - start) / Double(win)
-            let normY = min(max(p.value / ceiling, 0), 1)
-            current.append(px(normX, normY))
-            prevTime = p.timeMs
-        }
-        if !current.isEmpty { runs.append(current) }
-
-        for runPts in runs where runPts.count >= 2 {
-            let line = smoothPath(runPts)
-            var fill = line
-            fill.addLine(to: CGPoint(x: runPts.last!.x, y: h))
-            fill.addLine(to: CGPoint(x: runPts.first!.x, y: h))
-            fill.closeSubpath()
-            let top = runPts.map(\.y).min() ?? 0
-            ctx.fill(
-                fill,
-                with: .linearGradient(
-                    Gradient(colors: [color.opacity(0.16), color.opacity(0)]),
-                    startPoint: CGPoint(x: 0, y: top),
-                    endPoint: CGPoint(x: 0, y: h)
+        ctx.drawLayer { layer in
+            layer.clip(to: Path(CGRect(origin: .zero, size: size)))
+            for runPts in geom.runs where runPts.count >= 2 {
+                let line = smoothPath(runPts)
+                var fill = line
+                fill.addLine(to: CGPoint(x: runPts.last!.x, y: h))
+                fill.addLine(to: CGPoint(x: runPts.first!.x, y: h))
+                fill.closeSubpath()
+                let top = runPts.map(\.y).min() ?? 0
+                layer.fill(
+                    fill,
+                    with: .linearGradient(
+                        Gradient(colors: [color.opacity(0.16), color.opacity(0)]),
+                        startPoint: CGPoint(x: 0, y: top),
+                        endPoint: CGPoint(x: 0, y: h)
+                    )
                 )
-            )
-            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-        }
-
-        if let latest = pts.last(where: { $0.timeMs <= end }) {
-            let o = px(1, min(max(latest.value / ceiling, 0), 1))
-            ctx.fill(Path(ellipseIn: CGRect(x: size.width - 4 - 3.5, y: o.y - 3.5, width: 7, height: 7)), with: .color(color))
+                layer.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            }
         }
 
         if chart.hasScrub_p {
             let idx = Int(chart.scrubIndex)
             if pts.indices.contains(idx) {
                 let s = pts[idx]
-                let x = CGFloat(Double(s.timeMs - start) / Double(win)) * size.width
+                let x = min(max(chartX(timeMs: Double(s.timeMs), endMs: endMs, windowMs: win, plotWidth: plotW), 0), plotW)
                 var rule = Path()
                 rule.move(to: CGPoint(x: x, y: 0))
                 rule.addLine(to: CGPoint(x: x, y: h))
                 ctx.stroke(rule, with: .color(DS.ink3), lineWidth: 1)
-                let o = px(0, min(max(s.value / ceiling, 0), 1))
-                ctx.fill(Path(ellipseIn: CGRect(x: x - 3.5, y: o.y - 3.5, width: 7, height: 7)), with: .color(color))
+                let y = chartY(value: s.value, ceiling: ceiling, height: h, padY: pad)
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 3.5, y: y - 3.5, width: 7, height: 7)), with: .color(color))
             }
+        } else if let head = geom.head {
+            ctx.fill(Path(ellipseIn: CGRect(x: head.x - 3.5, y: head.y - 3.5, width: 7, height: 7)), with: .color(color))
         }
     }
 }
