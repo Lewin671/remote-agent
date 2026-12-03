@@ -762,3 +762,164 @@ func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
 		t.Fatalf("expected ACTIVE after retry commit, got %+v", n)
 	}
 }
+
+// F7: Out-of-order / dropped PushPrefsApplied receipts must not permanently wedge
+// preserveInFlight or desync PushPrefsCommitted from UI, and pre-hydrate ApplyPush
+// must still capture the first Hydrate's persisted baseline for failure rollback.
+func TestPushPrefsOutOfOrderAndPreHydrateApply(t *testing.T) {
+	boolPtr := func(v bool) *bool { return &v }
+	statePtr := func(v corev1.PushRegistrationState) *corev1.PushRegistrationState { return &v }
+	findPersist := func(b *corev1.EffectBatch) *corev1.PersistClientPrefsEffect {
+		for _, eff := range b.Effects {
+			if p := eff.GetStorage().GetPersistClientPrefs(); p != nil {
+				return p
+			}
+		}
+		return nil
+	}
+
+	t.Run("out_of_order_or_dropped_op1_does_not_wedge_hydrate_or_desync_committed", func(t *testing.T) {
+		c := New()
+		viewNotif := func() *corev1.NotificationsView {
+			vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+			if err != nil {
+				t.Fatalf("view settings: %v", err)
+			}
+			return vm.GetSettings().GetNotifications()
+		}
+		// Hydrate baseline {false, false, false}.
+		c.Dispatch(&corev1.Event{
+			NowMs: 1_000,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					Supported:       boolPtr(true),
+					PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+					NotifyAttention: boolPtr(false),
+					NotifyTurnEnded: boolPtr(false),
+					NotifyScheduled: boolPtr(false),
+				},
+			}}},
+		})
+		// Emit op1 (attention=true) and op2 (turnEnded=true).
+		p1 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 1_100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyAttention: boolPtr(true)},
+			}}},
+		}))
+		p2 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 1_110,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyTurnEnded: boolPtr(true)},
+			}}},
+		}))
+		if p1 == nil || p2 == nil || p2.PushApplyOpId <= p1.PushApplyOpId {
+			t.Fatalf("expected op1 < op2, got p1=%+v p2=%+v", p1, p2)
+		}
+
+		// op2 completes FIRST with Ok=false (e.g., op1 dropped or reordered by shell).
+		c.Dispatch(&corev1.Event{
+			NowMs: 1_200,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:      p2.PushApplyOpId,
+					Ok:        false,
+					Supported: true,
+					PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+				},
+			}}},
+		})
+		if n := viewNotif(); n.NotifyAttention || n.NotifyTurnEnded || n.NotifyScheduled {
+			t.Fatalf("expected rollback to {false,false,false}, got %+v", n)
+		}
+
+		// Late op1(Ok=true) arriving after op2 settled must NOT corrupt PushPrefsCommitted.
+		c.Dispatch(&corev1.Event{
+			NowMs: 1_210,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:      p1.PushApplyOpId,
+					Ok:        true,
+					Supported: true,
+					PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE,
+				},
+			}}},
+		})
+		if c.m.ensureSettings().PushPrefsCommitted.Attention {
+			t.Fatalf("F7: late op1(Ok=true) after op2 failure must not desync PushPrefsCommitted from UI: %+v", c.m.ensureSettings().PushPrefsCommitted)
+		}
+
+		// Subsequent Hydrate=true must NOT be swallowed by stale InFlightPushPrefs!
+		c.Dispatch(&corev1.Event{
+			NowMs: 1_300,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					NotifyScheduled: boolPtr(true),
+					PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+				},
+			}}},
+		})
+		if n := viewNotif(); !n.NotifyScheduled || n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE {
+			t.Fatalf("F7: Hydrate=true after op2 settled was swallowed, got %+v", n)
+		}
+	})
+
+	t.Run("pre_hydrate_apply_push_captures_initial_hydrate_baseline_for_rollback", func(t *testing.T) {
+		c := New()
+		viewNotif := func() *corev1.NotificationsView {
+			vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+			if err != nil {
+				t.Fatalf("view settings: %v", err)
+			}
+			return vm.GetSettings().GetNotifications()
+		}
+		// User triggers ApplyPush=true BEFORE first Hydrate arrives.
+		p1 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 2_000,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					ApplyPush:       true,
+					NotifyAttention: boolPtr(true),
+					NotifyTurnEnded: boolPtr(false),
+					NotifyScheduled: boolPtr(false),
+				},
+			}}},
+		}))
+		if p1 == nil || p1.PushApplyOpId == 0 {
+			t.Fatalf("expected ApplyPush to emit op_id, got %+v", p1)
+		}
+		// Initial Hydrate arrives from persisted storage with {false, true, false}.
+		c.Dispatch(&corev1.Event{
+			NowMs: 2_050,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					NotifyAttention: boolPtr(false),
+					NotifyTurnEnded: boolPtr(true),
+					NotifyScheduled: boolPtr(false),
+				},
+			}}},
+		})
+		// While op1 is in-flight, UI preserves user's optimistic toggle {true, false, false}.
+		if n := viewNotif(); !n.NotifyAttention || n.NotifyTurnEnded {
+			t.Fatalf("expected in-flight UI preserved during initial Hydrate, got %+v", n)
+		}
+		// op1 fails -> must roll back to the persisted baseline {false, true, false}, NOT {false, false, false}!
+		c.Dispatch(&corev1.Event{
+			NowMs: 2_100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:      p1.PushApplyOpId,
+					Ok:        false,
+					Supported: true,
+					PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+				},
+			}}},
+		})
+		if n := viewNotif(); n.NotifyAttention || !n.NotifyTurnEnded || n.NotifyScheduled {
+			t.Fatalf("F7: expected rollback to hydrated baseline {false,true,false}, got %+v", n)
+		}
+	})
+}

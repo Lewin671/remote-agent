@@ -863,7 +863,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			TurnEnded: extra.Notifications.NotifyTurnEnded,
 			Scheduled: extra.Notifications.NotifyScheduled,
 		}
-		preserveInFlight := p.Hydrate && len(extra.InFlightPushPrefs) > 0
+		preserveInFlight := p.Hydrate && extra.PendingPushApplyOpID != 0
 		if p.Supported != nil {
 			extra.Notifications.Supported = *p.Supported
 		}
@@ -897,9 +897,20 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		c.m.settingsDirty.Settings = true
 		if p.Hydrate {
+			wasHydrated := extra.PushPrefsHydrated
 			extra.PushPrefsHydrated = true
 			if !preserveInFlight {
 				extra.PushPrefsCommitted = nextTriplet
+			} else if !wasHydrated {
+				if p.NotifyAttention != nil {
+					extra.PushPrefsCommitted.Attention = *p.NotifyAttention
+				}
+				if p.NotifyTurnEnded != nil {
+					extra.PushPrefsCommitted.TurnEnded = *p.NotifyTurnEnded
+				}
+				if p.NotifyScheduled != nil {
+					extra.PushPrefsCommitted.Scheduled = *p.NotifyScheduled
+				}
 			}
 			break
 		}
@@ -919,17 +930,22 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		ev := a.PushPrefsApplied
 		target, known := extra.InFlightPushPrefs[ev.OpId]
-		if known {
-			delete(extra.InFlightPushPrefs, ev.OpId)
+		if ev.OpId != 0 {
+			for id := range extra.InFlightPushPrefs {
+				if id <= ev.OpId {
+					delete(extra.InFlightPushPrefs, id)
+				}
+			}
 		}
 		// Because shell push writes are serialized FIFO, an earlier op that succeeded
-		// actually committed its prefs on the server even if a newer op is in flight.
-		if ev.Ok && known {
+		// actually committed its prefs on the server while a newer op is still in flight.
+		if ev.Ok && known && extra.PendingPushApplyOpID != 0 {
 			extra.PushPrefsCommitted = target
 		}
 		if ev.OpId == 0 || ev.OpId != extra.PendingPushApplyOpID {
 			break
 		}
+		clear(extra.InFlightPushPrefs)
 		extra.PendingPushApplyOpID = 0
 		extra.Notifications.Supported = ev.Supported
 		extra.Notifications.Permission = ev.Permission
