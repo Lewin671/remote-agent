@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -323,6 +324,7 @@ private fun HeroCard(
     view: MachineStatusViewModel,
     metric: StatusMetric,
     dim: Boolean,
+    moving: Boolean,
     onScrub: (MachineChartKind, Int, Boolean) -> Unit,
 ) {
     val p = pal
@@ -406,11 +408,14 @@ private fun HeroCard(
                     if (actions.isNotEmpty()) customActions = actions
                 },
             ) {
-                StatusChart(
-                    chart = chart,
-                    accent = accent,
-                    onScrub = { idx, clear -> onScrub(chartKind, idx, clear) },
-                )
+                key(view.machineId) {
+                    StatusChart(
+                        chart = chart,
+                        accent = accent,
+                        moving = moving,
+                        onScrub = { idx, clear -> onScrub(chartKind, idx, clear) },
+                    )
+                }
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (key in listOf(UiMessages.machineStatusAxis2Min(), UiMessages.machineStatusAxis1Min(), UiMessages.machineStatusAxisNow())) {
@@ -673,6 +678,7 @@ fun MachineStatusContent(
     onSession: (String) -> Unit,
     swap: SwapAnimation = remember { SwapAnimation() },
     onOpenUsage: (Agent, String) -> Unit = { _, _ -> },
+    visible: Boolean = true,
 ) {
     val p = pal
     val copy = uiText()
@@ -738,8 +744,9 @@ fun MachineStatusContent(
                 }
             }
             else -> {
+                val chartMoving = view.pollState == MachinePollState.MACHINE_POLL_STATE_LIVE && visible
                 val hero: @Composable (StatusMetric) -> Unit = { which ->
-                    HeroCard(view, which, dim, onScrub)
+                    HeroCard(view, which, dim, chartMoving, onScrub)
                 }
                 val tileOf: @Composable (StatusMetric) -> Unit = { which ->
                     if (which == StatusMetric.MEMORY) MemoryTile(view, dim, Modifier.fillMaxWidth(), card = false) { onMain(StatusMetric.MEMORY) }
@@ -802,23 +809,33 @@ fun MachineStatusScreen(id: String) {
     val rawView by remote.machineStatusView.collectAsState()
     val view = if (rawView.machineId == id) rawView else initialView
     var main by remember { mutableStateOf(StatusMetric.CPU) }
+    var visible by remember(owner) {
+        mutableStateOf(owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+    }
     val watchOwner = remember { Any() }
 
     DisposableEffect(id, owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
             when (ev) {
-                androidx.lifecycle.Lifecycle.Event.ON_START ->
+                androidx.lifecycle.Lifecycle.Event.ON_START -> {
+                    visible = true
                     remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
-                androidx.lifecycle.Lifecycle.Event.ON_STOP ->
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    visible = false
                     remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+                }
                 else -> {}
             }
         }
         owner.lifecycle.addObserver(obs)
-        if (owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+        val started = owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        visible = started
+        if (started) {
             remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
         onDispose {
+            visible = false
             owner.lifecycle.removeObserver(obs)
             remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
@@ -836,6 +853,7 @@ fun MachineStatusScreen(id: String) {
         onCleanup = { nav.cleanup(id) },
         onSession = nav.session,
         onOpenUsage = { agent, model -> nav.openUsage(id, agent, model) },
+        visible = visible,
     )
 }
 

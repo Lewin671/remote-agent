@@ -27,7 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,11 +43,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.proto.DiskPressureState
@@ -56,7 +58,6 @@ import io.github.lewin671.remoteagent.core.proto.MachineChartView
 import io.github.lewin671.remoteagent.core.proto.MachinePressureTone
 import io.github.lewin671.remoteagent.core.proto.MachineRingTone
 import kotlin.math.abs
-import kotlin.math.roundToLong
 
 /*
  * Drawings and motion for 电脑状态 (machine-status.md + ui-spec): ring gauges, rolling digits,
@@ -310,48 +311,181 @@ fun smoothPath(pts: List<Offset>, into: Path = Path()): Path {
 internal fun swapOldAlpha(progress: Float): Float = (1f - (progress * SWAP_MS) / 100f).coerceIn(0f, 1f)
 internal fun swapNewAlpha(progress: Float): Float = (((progress * SWAP_MS) - 230f) / 120f).coerceIn(0f, 1f)
 
+internal const val DEFAULT_CHART_WINDOW_MS = 116_000L
+internal const val DEFAULT_CHART_GAP_MS = 10_000L
+internal const val FALLBACK_PLAYBACK_OFFSET_MS = 2_000L
+internal const val PLAYBACK_MIN_RATE = 0.9
+internal const val PLAYBACK_MAX_RATE = 1.1
+internal const val PLAYBACK_SLEW_TAU_MS = 2_000.0
+internal const val PLAYBACK_RESET_GAP_MS = 5_000L
+
+/**
+ * Unified shell playback timeline (architecture §21): tracks the curve's right-edge timestamp `end`
+ * in sample time_ms, advancing at 1x against wall clock `nowMs - playbackOffsetMs` with bounded
+ * [0.9, 1.1]x slew convergence and clamping within `[firstMs, latestMs]` without extrapolation.
+ */
+internal class ChartTimeline {
+    private var endMs: Double? = null
+    private var lastNowMs: Long = 0L
+
+    fun advance(
+        nowMs: Long,
+        firstMs: Long,
+        latestMs: Long,
+        moving: Boolean = true,
+        playbackOffsetMs: Long? = null,
+    ): Double {
+        if (latestMs <= 0L) {
+            endMs = null
+            return 0.0
+        }
+        if (!moving) {
+            endMs = null
+            lastNowMs = nowMs
+            return latestMs.toDouble()
+        }
+        val first = firstMs.toDouble()
+        val latest = latestMs.toDouble()
+        fun clamp(t: Double): Double = t.coerceAtLeast(first).coerceAtMost(latest)
+        val target = if (playbackOffsetMs != null) {
+            (nowMs - playbackOffsetMs).toDouble()
+        } else {
+            (latestMs - FALLBACK_PLAYBACK_OFFSET_MS).toDouble()
+        }
+        val prev = endMs
+        if (prev == null || latest < prev || nowMs - lastNowMs > PLAYBACK_RESET_GAP_MS) {
+            val snapped = clamp(target)
+            endMs = snapped
+            lastNowMs = nowMs
+            return snapped
+        }
+        val dt = (nowMs - lastNowMs).coerceAtLeast(0L).toDouble()
+        lastNowMs = nowMs
+        val rate = if (playbackOffsetMs != null) {
+            val err = target - (prev + dt)
+            (1.0 + err / PLAYBACK_SLEW_TAU_MS).coerceIn(PLAYBACK_MIN_RATE, PLAYBACK_MAX_RATE)
+        } else {
+            1.0
+        }
+        val next = clamp(prev + dt * rate)
+        endMs = next
+        return next
+    }
+}
+
+internal fun chartWindowMs(chart: MachineChartView): Long {
+    val span = chart.windowEndMs - chart.windowStartMs
+    return if (span > 0L) span.coerceAtLeast(1_000L) else DEFAULT_CHART_WINDOW_MS
+}
+
+internal fun chartGapThresholdMs(chart: MachineChartView): Long {
+    return if (chart.gapThresholdMs > 0L) chart.gapThresholdMs.coerceAtLeast(1_000L) else DEFAULT_CHART_GAP_MS
+}
+
 internal data class ChartRun(val points: List<Offset>)
 
-internal fun chartRuns(
+internal data class ChartGeometry(
+    val runs: List<ChartRun>,
+    val head: Offset?,
+)
+
+internal fun chartX(timeMs: Double, endMs: Double, windowMs: Long, plotWidth: Float): Float {
+    val span = windowMs.coerceAtLeast(1L).toDouble()
+    return (((timeMs - (endMs - span)) / span) * plotWidth.toDouble()).toFloat()
+}
+
+internal fun chartY(value: Double, ceiling: Double, height: Float, padY: Float = 0f): Float {
+    val cap = ceiling.coerceAtLeast(1.0)
+    val frac = (value / cap).coerceIn(0.0, 1.0)
+    return ((1.0 - frac) * height.toDouble()).toFloat() + padY
+}
+
+internal fun chartGeometry(
     points: List<MachineChartPoint>,
-    windowStartMs: Long,
-    windowEndMs: Long,
+    endMs: Double,
+    windowMs: Long,
     gapThresholdMs: Long,
-    ceiling: Float,
-    w: Float,
-    h: Float,
-): List<ChartRun> {
-    val span = (windowEndMs - windowStartMs).coerceAtLeast(1L).toFloat()
-    val cap = ceiling.coerceAtLeast(1f)
+    ceiling: Double,
+    plotWidth: Float,
+    height: Float,
+    padY: Float = 0f,
+): ChartGeometry {
+    if (points.isEmpty()) return ChartGeometry(emptyList(), null)
+    val gapMs = if (gapThresholdMs > 0L) gapThresholdMs else DEFAULT_CHART_GAP_MS
+    val span = windowMs.coerceAtLeast(1L)
+
+    val shownTimes = ArrayList<Double>(points.size + 1)
+    val shownValues = ArrayList<Double>(points.size + 1)
+    for (i in points.indices) {
+        val pt = points[i]
+        val ptTime = pt.timeMs.toDouble()
+        if (ptTime <= endMs) {
+            shownTimes.add(ptTime)
+            shownValues.add(pt.value)
+        } else {
+            if (i > 0) {
+                val prev = points[i - 1]
+                val delta = pt.timeMs - prev.timeMs
+                if (delta > 0L && delta <= gapMs && endMs > prev.timeMs.toDouble()) {
+                    val frac = (endMs - prev.timeMs.toDouble()) / delta.toDouble()
+                    val value = prev.value + (pt.value - prev.value) * frac
+                    shownTimes.add(endMs)
+                    shownValues.add(value)
+                }
+            }
+            break
+        }
+    }
+
+    val minKeep = endMs - span.toDouble() - gapMs.toDouble()
     val runs = ArrayList<ArrayList<Offset>>()
     var current = ArrayList<Offset>()
-    var lastTime = Long.MIN_VALUE
-    for (pt in points) {
-        if (lastTime != Long.MIN_VALUE && gapThresholdMs > 0 && pt.timeMs - lastTime > gapThresholdMs) {
+    var lastTime = Double.NaN
+    var head: Offset? = null
+    for (i in shownTimes.indices) {
+        val t = shownTimes[i]
+        if (t < minKeep) continue
+        if (!lastTime.isNaN() && t - lastTime > gapMs.toDouble()) {
             if (current.isNotEmpty()) runs.add(current)
             current = ArrayList()
         }
-        val x = ((pt.timeMs - windowStartMs).toFloat() / span).coerceIn(0f, 1f) * w
-        val y = (1f - (pt.value.toFloat() / cap).coerceIn(0f, 1f)) * h
-        current.add(Offset(x, y))
-        lastTime = pt.timeMs
+        val offset = Offset(
+            x = chartX(t, endMs, span, plotWidth),
+            y = chartY(shownValues[i], ceiling, height, padY),
+        )
+        current.add(offset)
+        head = offset
+        lastTime = t
     }
     if (current.isNotEmpty()) runs.add(current)
-    return runs.map { ChartRun(it) }
+    return ChartGeometry(runs.map { ChartRun(it) }, head)
 }
 
 internal fun nearestSampleIndex(
     points: List<MachineChartPoint>,
-    startMs: Long,
-    endMs: Long,
+    endMs: Double,
+    windowMs: Long,
     fracX: Float,
 ): Int {
     if (points.isEmpty()) return -1
-    val targetMs = startMs + ((endMs - startMs).coerceAtLeast(1L) * fracX.coerceIn(0f, 1f)).roundToLong()
-    var bestIdx = 0
-    var bestDist = Long.MAX_VALUE
+    val span = windowMs.coerceAtLeast(1L).toDouble()
+    val startMs = endMs - span
+    val targetMs = startMs + span * fracX.coerceIn(0f, 1f).toDouble()
+    var bestIdx = -1
+    var bestDist = Double.POSITIVE_INFINITY
     for (i in points.indices) {
-        val d = abs(points[i].timeMs - targetMs)
+        val t = points[i].timeMs.toDouble()
+        if (t > endMs + 1.0) continue
+        val d = abs(t - targetMs)
+        if (d < bestDist) {
+            bestDist = d
+            bestIdx = i
+        }
+    }
+    if (bestIdx >= 0) return bestIdx
+    bestIdx = 0
+    for (i in points.indices) {
+        val d = abs(points[i].timeMs.toDouble() - targetMs)
         if (d < bestDist) {
             bestDist = d
             bestIdx = i
@@ -367,117 +501,192 @@ fun StatusChart(
     accent: Color,
     onScrub: (pointIndex: Int, clear: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    moving: Boolean = true,
+    nowMs: () -> Long = System::currentTimeMillis,
 ) {
     val p = pal
     val points = chart.pointsList
-    val currentOnScrub by rememberUpdatedState(onScrub)
-    val currentPoints by rememberUpdatedState(points)
-    val currentChart by rememberUpdatedState(chart)
+    val firstMs = points.firstOrNull()?.timeMs ?: chart.windowStartMs
+    val latestMs = points.lastOrNull()?.timeMs ?: chart.windowEndMs
+    val playbackOffsetMs = if (chart.hasPlaybackOffset) chart.playbackOffsetMs else null
+    val windowMs = chartWindowMs(chart)
+    val gapThresholdMs = chartGapThresholdMs(chart)
 
     val frozen = LocalChartFrozen.current || Motion.reduced
-    var animTick by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(frozen, points.size, chart.hasScrub) {
-        if (frozen || chart.hasScrub || points.isEmpty()) return@LaunchedEffect
-        var startNanos = 0L
+    val liveMoving = moving && !frozen && !chart.hasScrub && points.isNotEmpty()
+
+    val currentOnScrub by rememberUpdatedState(onScrub)
+    val currentPoints by rememberUpdatedState(points)
+    val currentFirstMs by rememberUpdatedState(firstMs)
+    val currentLatestMs by rememberUpdatedState(latestMs)
+    val currentPlaybackOffsetMs by rememberUpdatedState(playbackOffsetMs)
+    val currentWindowMs by rememberUpdatedState(windowMs)
+    val currentLiveMoving by rememberUpdatedState(liveMoving)
+    val currentNowMs by rememberUpdatedState(nowMs)
+
+    val timeline = remember { ChartTimeline() }
+    var displayEndMs by remember {
+        mutableDoubleStateOf(
+            if (liveMoving) {
+                timeline.advance(
+                    nowMs = nowMs(),
+                    firstMs = firstMs,
+                    latestMs = latestMs,
+                    moving = true,
+                    playbackOffsetMs = playbackOffsetMs,
+                )
+            } else {
+                Double.NaN
+            },
+        )
+    }
+
+    LaunchedEffect(liveMoving) {
+        if (!liveMoving) {
+            timeline.advance(
+                nowMs = currentNowMs(),
+                firstMs = currentFirstMs,
+                latestMs = currentLatestMs,
+                moving = false,
+                playbackOffsetMs = currentPlaybackOffsetMs,
+            )
+            displayEndMs = Double.NaN
+            return@LaunchedEffect
+        }
+        displayEndMs = timeline.advance(
+            nowMs = currentNowMs(),
+            firstMs = currentFirstMs,
+            latestMs = currentLatestMs,
+            moving = true,
+            playbackOffsetMs = currentPlaybackOffsetMs,
+        )
         while (true) {
-            withFrameNanos { nanos ->
-                if (startNanos == 0L) startNanos = nanos
-                animTick = (nanos - startNanos) / 16_000_000L
+            withFrameNanos {
+                displayEndMs = timeline.advance(
+                    nowMs = currentNowMs(),
+                    firstMs = currentFirstMs,
+                    latestMs = currentLatestMs,
+                    moving = true,
+                    playbackOffsetMs = currentPlaybackOffsetMs,
+                )
             }
         }
     }
 
+    fun fallbackAlignedEndMs(now: Long, first: Long, latest: Long, offset: Long?): Double {
+        if (latest <= 0L) return 0.0
+        val target = if (offset != null) (now - offset).toDouble() else (latest - FALLBACK_PLAYBACK_OFFSET_MS).toDouble()
+        return target.coerceAtLeast(first.toDouble()).coerceAtMost(latest.toDouble())
+    }
+
     val hairline = if (p.dark) Color(0x1FFFFFFF) else Color(0x17000000)
-    val grid = if (p.dark) Color(0x14FFFFFF) else Color(0x10000000)
-    val paper = p.paper
+    val cardBg = p.gbg
+    val haptic = LocalHapticFeedback.current
+    val currentEndMs: () -> Double = {
+        when {
+            !currentLiveMoving -> currentLatestMs.toDouble()
+            !displayEndMs.isNaN() -> displayEndMs
+            else -> fallbackAlignedEndMs(currentNowMs(), currentFirstMs, currentLatestMs, currentPlaybackOffsetMs)
+        }
+    }
 
     Box(
         modifier
             .fillMaxWidth()
             .height(92.dp)
-            .pointerInput(chart.windowStartMs, chart.windowEndMs) {
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val w = size.width.toFloat().coerceAtLeast(1f)
-                    val c = currentChart
-                    val idx0 = nearestSampleIndex(currentPoints, c.windowStartMs, c.windowEndMs, down.position.x / w)
-                    if (idx0 >= 0) currentOnScrub(idx0, false)
+                    val plotW = (size.width.toFloat() - 5.dp.toPx()).coerceAtLeast(1f)
+                    val idx0 = nearestSampleIndex(currentPoints, currentEndMs(), currentWindowMs, down.position.x / plotW)
                     var lastIdx = idx0
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        val idx = nearestSampleIndex(currentPoints, c.windowStartMs, c.windowEndMs, change.position.x / w)
-                        if (idx >= 0 && idx != lastIdx) {
-                            lastIdx = idx
-                            currentOnScrub(idx, false)
+                    var started = false
+                    try {
+                        if (idx0 >= 0) {
+                            started = true
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            currentOnScrub(idx0, false)
                         }
-                    } while (true)
-                    currentOnScrub(lastIdx.coerceAtLeast(0), true)
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val idx = nearestSampleIndex(currentPoints, currentEndMs(), currentWindowMs, change.position.x / plotW)
+                            if (idx >= 0 && idx != lastIdx) {
+                                lastIdx = idx
+                                started = true
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                currentOnScrub(idx, false)
+                            }
+                        } while (true)
+                    } finally {
+                        if (started) {
+                            currentOnScrub(lastIdx.coerceAtLeast(0), true)
+                        }
+                    }
                 }
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            // 2px padding top/bottom so strokes aren't clipped.
-            val padY = 4.dp.toPx()
-            val h = (size.height - padY * 2f).coerceAtLeast(1f)
-            val w = size.width
-            // Reference dashed horizontal line at 50%.
-            drawLine(
-                color = grid,
-                start = Offset(0f, padY + h * 0.5f),
-                end = Offset(w, padY + h * 0.5f),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
-            )
-            // Keep animTick read so Compose re-draws smoothly when running live.
-            @Suppress("UNUSED_VARIABLE")
-            val frame = animTick
-
             if (points.isEmpty()) return@Canvas
-            val ceiling = chart.ceiling.toFloat().takeIf { it > 0f } ?: 100f
-            val runs = chartRuns(
+            val endMs = when {
+                !liveMoving -> latestMs.toDouble()
+                !displayEndMs.isNaN() -> displayEndMs
+                else -> fallbackAlignedEndMs(nowMs(), firstMs, latestMs, playbackOffsetMs)
+            }
+            val padY = 5.dp.toPx()
+            val h = (size.height - padY * 2f).coerceAtLeast(1f)
+            val plotWidth = (size.width - 5.dp.toPx()).coerceAtLeast(1f)
+            val ceiling = chart.ceiling.takeIf { it > 0.0 } ?: 100.0
+            val geom = chartGeometry(
                 points = points,
-                windowStartMs = chart.windowStartMs,
-                windowEndMs = chart.windowEndMs,
-                gapThresholdMs = chart.gapThresholdMs,
+                endMs = endMs,
+                windowMs = windowMs,
+                gapThresholdMs = gapThresholdMs,
                 ceiling = ceiling,
-                w = w,
-                h = h,
+                plotWidth = plotWidth,
+                height = h,
+                padY = padY,
             )
             val strokePx = 2.dp.toPx()
-            for (run in runs) {
-                val shifted = run.points.map { Offset(it.x, it.y + padY) }
-                if (shifted.size == 1) {
-                    drawCircle(accent, radius = 3.dp.toPx(), center = shifted[0])
-                } else {
-                    val line = smoothPath(shifted)
-                    val fill = Path().apply {
-                        addPath(line)
-                        lineTo(shifted.last().x, padY + h)
-                        lineTo(shifted.first().x, padY + h)
-                        close()
+            clipRect(left = 0f, top = 0f, right = size.width, bottom = size.height) {
+                for (run in geom.runs) {
+                    val pts = run.points
+                    if (pts.size == 1) {
+                        drawCircle(accent, radius = 2.5.dp.toPx(), center = pts[0])
+                    } else if (pts.size >= 2) {
+                        val line = smoothPath(pts)
+                        val fill = Path().apply {
+                            addPath(line)
+                            lineTo(pts.last().x, padY + h)
+                            lineTo(pts.first().x, padY + h)
+                            close()
+                        }
+                        drawPath(
+                            path = fill,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.0f)),
+                                startY = padY,
+                                endY = padY + h,
+                            ),
+                        )
+                        drawPath(line, accent, style = Stroke(strokePx, cap = StrokeCap.Round))
                     }
-                    drawPath(
-                        path = fill,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.0f)),
-                            startY = padY,
-                            endY = padY + h,
-                        ),
-                    )
-                    drawPath(line, accent, style = Stroke(strokePx, cap = StrokeCap.Round))
                 }
             }
 
-            if (chart.hasScrub && chart.scrubIndex in points.indices) {
+            if (!chart.hasScrub) {
+                geom.head?.let { head ->
+                    drawCircle(cardBg, radius = 5.dp.toPx(), center = head)
+                    drawCircle(accent, radius = 3.5.dp.toPx(), center = head)
+                }
+            } else if (chart.scrubIndex in points.indices) {
                 val pt = points[chart.scrubIndex]
-                val span = (chart.windowEndMs - chart.windowStartMs).coerceAtLeast(1L).toFloat()
-                val sx = ((pt.timeMs - chart.windowStartMs).toFloat() / span).coerceIn(0f, 1f) * w
-                val sy = (1f - (pt.value.toFloat() / ceiling).coerceIn(0f, 1f)) * h + padY
+                val sx = chartX(pt.timeMs.toDouble(), endMs, windowMs, plotWidth).coerceIn(0f, plotWidth)
+                val sy = chartY(pt.value, ceiling, h, padY)
                 drawLine(hairline, Offset(sx, 0f), Offset(sx, size.height), strokeWidth = 1.dp.toPx())
-                drawCircle(paper, radius = 5.dp.toPx(), center = Offset(sx, sy))
-                drawCircle(accent, radius = 3.5.dp.toPx(), center = Offset(sx, sy))
+                drawCircle(cardBg, radius = 5.5.dp.toPx(), center = Offset(sx, sy))
+                drawCircle(accent, radius = 4.dp.toPx(), center = Offset(sx, sy))
             }
         }
     }

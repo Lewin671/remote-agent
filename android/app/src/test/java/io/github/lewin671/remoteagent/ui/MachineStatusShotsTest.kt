@@ -16,7 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.Account
@@ -34,6 +40,9 @@ import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.RemoteState
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.DiskReminderView
+import io.github.lewin671.remoteagent.core.proto.MachineChartKind
+import io.github.lewin671.remoteagent.core.proto.MachineChartPoint
+import io.github.lewin671.remoteagent.core.proto.MachineChartView
 import io.github.lewin671.remoteagent.core.proto.MachinePollState
 import io.github.lewin671.remoteagent.core.proto.MachineRingKind
 import io.github.lewin671.remoteagent.core.proto.MachineRingTone
@@ -395,5 +404,118 @@ class MachineStatusShotsTest {
         } finally {
             collectJob.cancel()
         }
+    }
+
+    @Test
+    fun statusChartLiveLoopDrivesTimelineAndScrubsAcrossWindow() {
+        val chartBuilder = MachineChartView.newBuilder()
+            .setVisible(true)
+            .setWindowStartMs(100_000L)
+            .setWindowEndMs(216_000L)
+            .setGapThresholdMs(10_000L)
+            .setCeiling(100.0)
+            .setHasPlaybackOffset(true)
+            .setPlaybackOffsetMs(2_000L)
+            .addPoints(MachineChartPoint.newBuilder().setTimeMs(100_000L).setValue(20.0))
+            .addPoints(MachineChartPoint.newBuilder().setTimeMs(158_000L).setValue(50.0))
+            .addPoints(MachineChartPoint.newBuilder().setTimeMs(216_000L).setValue(80.0))
+            .addPoints(MachineChartPoint.newBuilder().setTimeMs(218_000L).setValue(90.0))
+        var chart by mutableStateOf(chartBuilder.build())
+        var moving by mutableStateOf(true)
+        var fakeNow = 218_000L
+        var nowReads = 0
+        val scrubs = mutableListOf<Pair<Int, Boolean>>()
+
+        ui.mainClock.autoAdvance = false
+        show(frozen = false) {
+            StatusChart(
+                chart = chart,
+                accent = Color.Blue,
+                moving = moving,
+                onScrub = { idx, clear ->
+                    scrubs += idx to clear
+                    chart = chartBuilder
+                        .setHasScrub(!clear)
+                        .setScrubIndex(idx)
+                        .build()
+                },
+                modifier = Modifier.testTag("live-chart"),
+                nowMs = {
+                    nowReads++
+                    fakeNow
+                },
+            )
+        }
+        ui.mainClock.advanceTimeByFrame()
+        val readsAfterStart = nowReads
+        // Live frame loop advances with each frame.
+        repeat(4) {
+            fakeNow += 16L
+            ui.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("expected withFrameNanos loop to poll nowMs each frame", nowReads > readsAfterStart)
+
+        // Touch scrub from left edge to right edge and release.
+        ui.onNodeWithTag("live-chart").performTouchInput {
+            down(Offset(0f, centerY))
+            moveTo(Offset(width * 0.5f, centerY))
+            moveTo(Offset(width.toFloat(), centerY))
+            up()
+        }
+        assertTrue("expected scrub begin at first sample", scrubs.first() == (0 to false))
+        assertTrue("expected scrub middle sample", scrubs.any { it == (1 to false) })
+        assertTrue("expected scrub end cleared", scrubs.last().second)
+
+        // Stopping live mode cancels the frame loop so mainClock can go idle.
+        moving = false
+        ui.mainClock.autoAdvance = true
+        ui.waitForIdle()
+        val readsWhenStopped = nowReads
+        ui.mainClock.advanceTimeBy(64L)
+        assertEquals("frame loop should stay stopped when moving=false", readsWhenStopped, nowReads)
+    }
+
+    @Test
+    fun chartAccessibilityActionsStepPrevAndNextSample() {
+        val base = ScreenGoldenLoader.machineStatusView("machine_status_lifecycle", "processesAndScrub")
+        val scrubbed = base.toBuilder()
+            .setCpu(
+                base.cpu.toBuilder().setChart(
+                    base.cpu.chart.toBuilder()
+                        .setHasScrub(true)
+                        .setScrubIndex(2)
+                        .setCanStepPrev(true)
+                        .setCanStepNext(true),
+                ),
+            )
+            .build()
+        val steps = mutableListOf<Triple<MachineChartKind, Int, Boolean>>()
+        show {
+            MachineStatusContent(
+                view = scrubbed,
+                main = StatusMetric.CPU,
+                onMain = {},
+                onScrub = { kind, idx, clear -> steps += Triple(kind, idx, clear) },
+                onSelectTab = {},
+                onBack = {},
+                onRetry = {},
+                onOpenStorage = {},
+                onCleanup = {},
+                onSession = {},
+            )
+        }
+        val prevLabel = sessionText(UiMessages.machineStatusA11YPrevSample())
+        val nextLabel = sessionText(UiMessages.machineStatusA11YNextSample())
+        val node = ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions), useUnmergedTree = true).fetchSemanticsNode()
+        val actions = node.config[SemanticsActions.CustomActions]
+        assertTrue(actions.first { it.label == prevLabel }.action())
+        assertTrue(actions.first { it.label == nextLabel }.action())
+        assertEquals(
+            listOf(
+                Triple(MachineChartKind.MACHINE_CHART_KIND_CPU, 1, false),
+                Triple(MachineChartKind.MACHINE_CHART_KIND_CPU, 3, false),
+            ),
+            steps,
+        )
     }
 }
