@@ -276,17 +276,34 @@ async function sealedEvents(r: SyntheticRemote, n: number) {
 }
 
 it("opens a session from the cached history and downloads only what is new", async () => {
+  const { StoredEventSchema } = await import("./gen/remoteagent/v1/relay_pb");
+  const { toBinary } = await import("@bufbuild/protobuf");
   const r = await probe();
   const all = await sealedEvents(r, 3);
+  const rawAll = all.map((e) => toBinary(StoredEventSchema, create(StoredEventSchema, e)));
   const row = await r.sessionRow("s");
-  const cache = {
-    read: vi.fn(async (_sid: string, after = 0n) => all.slice(0, 2).filter(e => e.seq > after)),
+  const mockCache = (overrides: Record<string, unknown> = {}) => ({
+    read: vi.fn(async (_sid: string, after = 0n) => rawAll.slice(0, 2).filter((_, i) => BigInt(i + 1) > after)),
+    readNewest: vi.fn(async () => rawAll.slice(0, 2)),
+    readBefore: vi.fn(async () => []),
     append: vi.fn(async () => undefined),
     drop: vi.fn(async () => undefined),
-    keep: vi.fn(async () => undefined),
+    setSessionOpen: vi.fn(async () => undefined),
+    putMachine: vi.fn(async () => undefined),
+    putSession: vi.fn(async () => undefined),
+    keepSessionOwner: vi.fn(async () => undefined),
+    putPrefs: vi.fn(async () => undefined),
+    unlistSession: vi.fn(async () => undefined),
+    removeSession: vi.fn(async () => undefined),
+    dropMachineEventCaches: vi.fn(async () => undefined),
+    removeMachine: vi.fn(async () => undefined),
+    readBootstrap: vi.fn(async () => ({ machines: [], sessions: [] })),
+    trim: vi.fn(async () => undefined),
     get: vi.fn(async () => undefined),
     set: vi.fn(async () => undefined),
-  };
+    ...overrides,
+  });
+  const cache = mockCache();
   (r as any).cache = cache;
   (r as any).token = "tok";
   (r as any).tokenExpires = Date.now() + 7 * 86_400_000;
@@ -325,8 +342,11 @@ it("opens a session from the cached history and downloads only what is new", asy
 });
 
 it("drops a cached history that is not this session's", async () => {
+  const { StoredEventSchema } = await import("./gen/remoteagent/v1/relay_pb");
+  const { toBinary } = await import("@bufbuild/protobuf");
   const r = await probe();
   const all = await sealedEvents(r, 3);
+  const rawAll = all.map((e) => toBinary(StoredEventSchema, create(StoredEventSchema, e)));
   const row = await r.sessionRow("s");
   let serverLastSeq = 2n;
   const getEvents = vi.fn(async ({ afterSeq }: { afterSeq: bigint }) => ({
@@ -346,10 +366,22 @@ it("drops a cached history that is not this session's", async () => {
     cb.onRawFrame(legId, readyStreamFrame());
   // Longer than what the server has.
   const long = {
-    read: vi.fn(async () => all),
+    read: vi.fn(async () => rawAll),
+    readNewest: vi.fn(async () => rawAll),
+    readBefore: vi.fn(async () => []),
     append: vi.fn(async () => undefined),
     drop: vi.fn(async () => undefined),
-    keep: vi.fn(async () => undefined),
+    setSessionOpen: vi.fn(async () => undefined),
+    putMachine: vi.fn(async () => undefined),
+    putSession: vi.fn(async () => undefined),
+    keepSessionOwner: vi.fn(async () => undefined),
+    putPrefs: vi.fn(async () => undefined),
+    unlistSession: vi.fn(async () => undefined),
+    removeSession: vi.fn(async () => undefined),
+    dropMachineEventCaches: vi.fn(async () => undefined),
+    removeMachine: vi.fn(async () => undefined),
+    readBootstrap: vi.fn(async () => ({ machines: [], sessions: [] })),
+    trim: vi.fn(async () => undefined),
     get: vi.fn(async () => undefined),
     set: vi.fn(async () => undefined),
   };
@@ -369,13 +401,15 @@ it("drops a cached history that is not this session's", async () => {
   serverLastSeq = 3n;
   const r2 = await probe();
   const all2 = await sealedEvents(r2, 3);
+  const movedRaw = [toBinary(StoredEventSchema, create(StoredEventSchema, { seq: 1n, envelope: all2[1].envelope }))];
   const getEvents2 = vi.fn(async ({ afterSeq }: { afterSeq: bigint }) => ({
     events: all2.filter((e) => e.seq > afterSeq),
     more: false,
   }));
   const moved = {
     ...long,
-    read: vi.fn(async () => [{ seq: 1n, envelope: all2[1].envelope }]),
+    read: vi.fn(async () => movedRaw),
+    readNewest: vi.fn(async () => movedRaw),
     drop: vi.fn(async () => undefined),
   };
   (r2 as any).token = "tok";
@@ -409,19 +443,25 @@ it("starts from what the browser kept: the token, and the last listing", async (
   vi.stubGlobal("WebSocket", Socket);
   const r = await probe({ seedDefaultSession: false });
   patchSyncState(r, { sessions: new Map() });
-  const { ListMachinesResponseSchema, ListRemoteSessionsResponseSchema } =
+  const { MachineSchema, RemoteSessionSchema } =
     await import("./gen/remoteagent/v1/relay_pb");
   const { toBinary } = await import("@bufbuild/protobuf");
   const keptRow = await r.sessionRow("kept", "from last time");
-  const sessions = toBinary(
-    ListRemoteSessionsResponseSchema,
-    create(ListRemoteSessionsResponseSchema, {
-      sessions: [{ ...keptRow, lastSeq: 4n }],
+  const rawMachine = toBinary(
+    MachineSchema,
+    create(MachineSchema, {
+      id: r.machine,
+      online: true,
+      meta: undefined,
     }),
+  );
+  const rawSession = toBinary(
+    RemoteSessionSchema,
+    create(RemoteSessionSchema, { ...keptRow, lastSeq: 4n }),
   );
   const mine = {
     deviceId: r.account.deviceId,
-    server: "https://ra.example.com",
+    server: r.account.server,
   };
   vi.spyOn(await import("./core/security-store-v4"), "loadLoginToken").mockImplementation(
     async (_server, member) => member === r.account.deviceId
@@ -429,35 +469,28 @@ it("starts from what the browser kept: the token, and the last listing", async (
       : undefined,
   );
   const clearToken = vi.spyOn(await import("./core/security-store-v4"), "clearLoginToken").mockResolvedValue(undefined);
-  const kept: Record<string, unknown> = {
-    token: {
-      ...mine,
-      token: "kept-token",
-      expiresMs: Date.now() + 10 * 86_400_000,
-    },
-    machines: {
-      ...mine,
-      bytes: toBinary(
-        ListMachinesResponseSchema,
-        create(ListMachinesResponseSchema, {
-          machines: [
-            {
-              id: r.machine,
-              online: true,
-              meta: undefined,
-            },
-          ],
-        }),
-      ),
-    },
-    sessions: { ...mine, bytes: sessions },
-  };
   (r as any).cache = {
     read: vi.fn(async () => []),
-    append: vi.fn(),
-    drop: vi.fn(),
-    keep: vi.fn(async () => undefined),
-    get: vi.fn(async (k: string) => kept[k]),
+    readNewest: vi.fn(async () => []),
+    readBefore: vi.fn(async () => []),
+    append: vi.fn(async () => undefined),
+    drop: vi.fn(async () => undefined),
+    setSessionOpen: vi.fn(async () => undefined),
+    putMachine: vi.fn(async () => undefined),
+    putSession: vi.fn(async () => undefined),
+    keepSessionOwner: vi.fn(async () => undefined),
+    putPrefs: vi.fn(async () => undefined),
+    unlistSession: vi.fn(async () => undefined),
+    removeSession: vi.fn(async () => undefined),
+    dropMachineEventCaches: vi.fn(async () => undefined),
+    removeMachine: vi.fn(async () => undefined),
+    readBootstrap: vi.fn(async (acct: { deviceId: string; server: string }) =>
+      acct.deviceId === mine.deviceId && acct.server === mine.server
+        ? { machines: [rawMachine], sessions: [rawSession] }
+        : { machines: [], sessions: [] },
+    ),
+    trim: vi.fn(async () => undefined),
+    get: vi.fn(async () => undefined),
     set: vi.fn(async () => undefined),
   };
   const login = vi.fn(async () => ({ token: "fresh-token", expiresMs: BigInt(Date.now() + 7 * 86_400_000) }));
@@ -491,13 +524,7 @@ it("starts from what the browser kept: the token, and the last listing", async (
   r.stop();
   // Another account's leftovers are not used.
   const other = await probe();
-  (other as any).cache = {
-    ...(r as any).cache,
-    get: vi.fn(async (k: string) => ({
-      ...(kept[k] as object),
-      deviceId: "someone else",
-    })),
-  };
+  (other as any).cache = (r as any).cache;
   const otherLogin = vi.fn(async () => ({ token: "other-tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) }));
   (other as unknown as { api: object }).api = { login: otherLogin };
   patchSyncState(other, { sessions: new Map() });
