@@ -592,7 +592,7 @@ it("updates security status and trusted machine count when sync pulls a newly en
   expect(enrolled.json.member).not.toBe("");
 });
 
-it("drops both cached events and session snapshot when unlistSessionId fires", async () => {
+it("preserves cached events and snapshot on unlistSessionId while hiding from bootstrap, and drops them on dropMachineEventCachesId", async () => {
   const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
   const { clearEventCache, eventCache } = await import("./eventcache");
   vi.stubGlobal("indexedDB", new IDBFactory());
@@ -602,32 +602,39 @@ it("drops both cached events and session snapshot when unlistSessionId fires", a
     const cache = eventCache()!;
     (r as any).cache = cache;
     const { CacheDeleteEffectSchema, CacheWriteEffectSchema } = await import("./gen/remoteagent/core/v1/app_pb");
-    const { EnvelopeSchema } = await import("./gen/remoteagent/v1/envelope_pb");
-    const { StoredEventSchema, RemoteSessionSchema } = await import("./gen/remoteagent/v1/relay_pb");
 
     const sid = "s-unlisted";
-    const rawSess = toBinary(RemoteSessionSchema, create(RemoteSessionSchema, { sessionId: sid, machineId: r.machine }));
-    const rawEv = toBinary(
-      StoredEventSchema,
-      create(StoredEventSchema, { seq: 1n, envelope: create(EnvelopeSchema, { ciphertext: new Uint8Array([9]) }) }),
-    );
+    const rawSess = new Uint8Array([10, 20, 30]);
+    const rawEv = new Uint8Array([40, 50, 60]);
     const rawSnap = new Uint8Array([1, 2, 3, 4]);
 
-    await r.writeCache(create(CacheWriteEffectSchema, { kind: { case: "rawWriteSession", value: rawSess } }));
+    await r.writeCache(
+      create(CacheWriteEffectSchema, {
+        kind: { case: "putSession", value: { sessionId: sid, machineId: r.machine, raw: rawSess } },
+      }),
+    );
     await r.writeCache(
       create(CacheWriteEffectSchema, {
         kind: {
           case: "writeStoredEvents",
-          value: { sessionId: sid, rawEvents: [rawEv], rawSnapshot: rawSnap },
+          value: { sessionId: sid, rows: [{ seq: 1n, raw: rawEv }], rawSnapshot: rawSnap },
         },
       }),
     );
 
-    expect((await cache.read(sid)).length).toBe(1);
+    expect((await r.readBootstrapCache(1n)).rawSessions).toEqual([rawSess]);
+    expect(await cache.read(sid)).toEqual([rawEv]);
     expect(await cache.get("snapshot:" + sid)).toEqual(rawSnap);
 
+    // Unlisting only clears the listed flag: hidden from bootstrap, events & snapshot retained.
     await r.deleteCache(create(CacheDeleteEffectSchema, { kind: { case: "unlistSessionId", value: sid } }));
-    expect((await cache.read(sid)).length).toBe(0);
+    expect((await r.readBootstrapCache(2n)).rawSessions).toEqual([]);
+    expect(await cache.read(sid)).toEqual([rawEv]);
+    expect(await cache.get("snapshot:" + sid)).toEqual(rawSnap);
+
+    // Machine-level event cache prune still finds the unlisted session via its machineId index.
+    await r.deleteCache(create(CacheDeleteEffectSchema, { kind: { case: "dropMachineEventCachesId", value: r.machine } }));
+    expect(await cache.read(sid)).toEqual([]);
     expect(await cache.get("snapshot:" + sid)).toBeUndefined();
   } finally {
     await clearEventCache();

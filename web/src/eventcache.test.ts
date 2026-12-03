@@ -1,102 +1,120 @@
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
-import { create } from "@bufbuild/protobuf";
 import { afterEach, expect, it, vi } from "vitest";
-import { EnvelopeSchema } from "./gen/remoteagent/v1/envelope_pb";
-import { clearEventCache, eventCache } from "./eventcache";
+import { CACHE_DB_VERSION, clearEventCache, eventCache } from "./eventcache";
 
-const event = (seq: bigint) => ({ seq, envelope: create(EnvelopeSchema, { ciphertext: new Uint8Array([1, 2, 3]) }) });
-async function usage(sid: string, bytes: number, usedAt: number) {
+const ACCOUNT = { deviceId: "dev-1", server: "https://example.com" };
+const row = (seq: bigint, tag = Number(seq & 0xffn)) => ({ seq, raw: new Uint8Array([tag, 1, 2, 3]) });
+
+async function setUsage(sid: string, bytes: number, usedAt: number) {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("remote-agent-events", 2);
-    req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+    const req = indexedDB.open("remote-agent-events", CACHE_DB_VERSION);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
   await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("sessions", "readwrite");
-    tx.objectStore("sessions").put({ bytes, usedAt }, sid);
-    tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
+    const tx = db.transaction("usage", "readwrite");
+    tx.objectStore("usage").put({ bytes, usedAt }, sid);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
   });
   db.close();
 }
-afterEach(async () => { await clearEventCache(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
-it("trims after append activity without a listing refresh, coalescing appends and serializing explicit trims", async () => {
+
+afterEach(async () => {
+  await clearEventCache();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+it("trims closed sessions over budget, protects open sessions, and serializes explicit trims", async () => {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IDBKeyRange", IDBKeyRange);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const cache = eventCache()!;
-  await cache.append("old", [event(1n)]);
-  // Account for a large historical session without allocating a load-test payload.
-  await usage("old", 256 * 1024 * 1024, 1);
+
+  await cache.append("open-old", [row(1n)]);
+  await cache.append("closed-old", [row(2n)]);
+  await cache.setSessionOpen("open-old", true);
+  await setUsage("open-old", 200 * 1024 * 1024, 1);
+  await setUsage("closed-old", 100 * 1024 * 1024, 2);
+
   const trim = vi.spyOn(cache, "trim");
-  await cache.append("new", [event(1n)]);
-  await cache.append("new", [event(2n)]);
+  await cache.append("new", [row(1n)]);
+  await cache.append("new", [row(2n)]);
   expect(trim).not.toHaveBeenCalled();
+
   await vi.advanceTimersByTimeAsync(1000);
   expect(trim).toHaveBeenCalledTimes(1);
   await trim.mock.results[0].value;
-  expect(await cache.read("old")).toEqual([]);
-  expect((await cache.read("new")).map(e => e.seq)).toEqual([1n, 2n]);
+
+  // open-old is protected despite being oldest; closed-old is evicted instead.
+  expect(await cache.read("open-old")).toHaveLength(1);
+  expect(await cache.read("closed-old")).toEqual([]);
+  expect(await cache.read("new")).toHaveLength(2);
+
+  // Closing open-old schedules a trim pass that can now evict it if over budget.
+  await setUsage("open-old", 260 * 1024 * 1024, 1);
+  await cache.setSessionOpen("open-old", false);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(trim).toHaveBeenCalledTimes(2);
+  await trim.mock.results[1].value;
+  expect(await cache.read("open-old")).toEqual([]);
+
   const first = cache.trim();
   expect(cache.trim()).toBe(first);
   await first;
 });
-it("never replays a later suffix of an evicted session as a contiguous prefix", async () => {
-  vi.stubGlobal("indexedDB", new IDBFactory());
-  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const cache = eventCache()!;
-  await cache.append("s", [event(1n)]);
-  await usage("s", 256 * 1024 * 1024 + 1, 1);
-  const trim = vi.spyOn(cache, "trim");
-  await vi.advanceTimersByTimeAsync(1000);
-  expect(trim).toHaveBeenCalledTimes(1);
-  await trim.mock.results[0].value;
-  await cache.append("s", [event(2n)]);
-  expect(await cache.read("s")).toEqual([]);
-  await cache.drop("s");
-  await cache.append("s", [event(1n), event(2n)]);
-  expect((await cache.read("s")).map(e => e.seq)).toEqual([1n, 2n]);
-});
 
-it("reads bounded cursor batches and stops at a corrupt record or sequence gap", async () => {
+it("performs pure unsigned 64-bit seq range queries across 2^53, Int64.max, and Uint64.max without parsing", async () => {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IDBKeyRange", IDBKeyRange);
   const cache = eventCache()!;
-  await cache.append("batch", Array.from({ length: 130 }, (_, i) => event(BigInt(i + 1))));
-  const first = await cache.read("batch");
-  expect(first).toHaveLength(128);
-  expect((await cache.read("batch", 128n)).map(e => e.seq)).toEqual([129n, 130n]);
-  expect(await cache.read("batch", 130n)).toEqual([]);
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("remote-agent-events", 2);
-    req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-  });
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("events", "readwrite");
-    tx.objectStore("events").put(new Uint8Array([255]), ["batch", 129]);
-    tx.objectStore("events").delete(["batch", 4]);
-    tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
-  });
-  db.close();
-  expect((await cache.read("batch")).map(e => e.seq)).toEqual([1n, 2n, 3n]);
-  expect(await cache.read("batch", 128n)).toEqual([]);
+
+  const safePlus1 = BigInt(Number.MAX_SAFE_INTEGER) + 1n;
+  const safePlus2 = BigInt(Number.MAX_SAFE_INTEGER) + 2n;
+  const int64Max = (1n << 63n) - 1n;
+  const int64High = 1n << 63n;
+  const uint64Max = (1n << 64n) - 1n;
+
+  const seqs = [1n, safePlus1, safePlus2, int64Max, int64High, uint64Max - 1n, uint64Max];
+  await cache.append("u64", seqs.map((s, i) => ({ seq: s, raw: new Uint8Array([i + 10]) })));
+
+  // read (afterSeq) returns ascending unsigned uint64 order without shell-side gap truncation.
+  expect((await cache.read("u64", 0n, 10)).map((b) => b[0])).toEqual([10, 11, 12, 13, 14, 15, 16]);
+  expect((await cache.read("u64", safePlus1, 2)).map((b) => b[0])).toEqual([12, 13]);
+  expect((await cache.read("u64", int64Max, 10)).map((b) => b[0])).toEqual([14, 15, 16]);
+  expect(await cache.read("u64", uint64Max, 10)).toEqual([]);
+
+  // readNewest returns highest rows ordered ascending.
+  expect((await cache.readNewest("u64", 3)).map((b) => b[0])).toEqual([14, 15, 16]);
+
+  // readBefore returns highest rows strictly < beforeSeq ordered ascending.
+  expect((await cache.readBefore("u64", int64High, 3)).map((b) => b[0])).toEqual([11, 12, 13]);
+  expect((await cache.readBefore("u64", uint64Max, 2)).map((b) => b[0])).toEqual([14, 15]);
+  expect(await cache.readBefore("u64", 1n, 10)).toEqual([]);
 });
 
-it("reads pages via readonly transactions without touching session usage", async () => {
-  const factory = new IDBFactory();
-  vi.stubGlobal("indexedDB", factory);
+it("reads forward and before pages via readonly transactions without touching session usage", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IDBKeyRange", IDBKeyRange);
   const cache = eventCache()!;
-  await cache.append("ro", [event(1n), event(2n), event(3n)]);
+  await cache.append("ro", [row(1n), row(2n), row(3n)]);
+
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("remote-agent-events", 2);
+    const req = indexedDB.open("remote-agent-events", CACHE_DB_VERSION);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
   const txProto = Object.getPrototypeOf(db) as { transaction: IDBDatabase["transaction"] };
   const txSpy = vi.spyOn(txProto, "transaction");
   db.close();
-  const rows = await cache.read("ro", 0n, 2);
-  expect(rows.map(r => r.seq)).toEqual([1n, 2n]);
+
+  expect(await cache.read("ro", 0n, 2)).toHaveLength(2);
+  expect(txSpy).toHaveBeenCalledWith(["events"], "readonly");
+
+  txSpy.mockClear();
+  expect(await cache.readBefore("ro", 3n, 2)).toHaveLength(2);
   expect(txSpy).toHaveBeenCalledWith(["events"], "readonly");
 });
 
@@ -106,30 +124,112 @@ it("does not inflate session usage bytes when overwriting existing seqs", async 
   const cache = eventCache()!;
   const readBytes = async (sid: string): Promise<number> => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("remote-agent-events", 2);
-      req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+      const req = indexedDB.open("remote-agent-events", CACHE_DB_VERSION);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
     });
     const bytes = await new Promise<number>((resolve, reject) => {
-      const req = db.transaction("sessions", "readonly").objectStore("sessions").get(sid);
+      const req = db.transaction("usage", "readonly").objectStore("usage").get(sid);
       req.onsuccess = () => resolve((req.result as { bytes: number } | undefined)?.bytes ?? 0);
       req.onerror = () => reject(req.error);
     });
     db.close();
     return bytes;
   };
-  const small = event(1n);
-  const larger = { seq: 1n, envelope: create(EnvelopeSchema, { ciphertext: new Uint8Array(64) }) };
-  await cache.append("dup", [small, event(2n)]);
+  const small = { seq: 1n, raw: new Uint8Array([1, 2, 3, 4]) };
+  const larger = { seq: 1n, raw: new Uint8Array(64) };
+  await cache.append("dup", [small, row(2n)]);
   const initial = await readBytes("dup");
-  expect(initial).toBeGreaterThan(0);
-  // Overwriting the same seqs repeatedly must not inflate tracked bytes.
-  await cache.append("dup", [small, event(2n)]);
+  expect(initial).toBe(8);
+
+  await cache.append("dup", [small, row(2n)]);
   expect(await readBytes("dup")).toBe(initial);
-  // Duplicate seqs within a single append batch must count only the final entry.
+
   await cache.append("dup", [small, larger]);
-  const grown = await readBytes("dup");
-  expect(grown).toBeGreaterThan(initial);
-  // Shrinking back restores the original tracked size.
+  expect(await readBytes("dup")).toBe(68);
+
   await cache.append("dup", [small]);
   expect(await readBytes("dup")).toBe(initial);
+});
+
+it("stores machines/sessions per key, preserves events on unlist, and drops owner-only sessions on machine prune", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+
+  const m1Raw = new Uint8Array([11, 12]);
+  const s1Raw = new Uint8Array([21, 22]);
+  const s2Raw = new Uint8Array([31, 32]);
+  const prefsRaw = new Uint8Array([41, 42]);
+  const snapRaw = new Uint8Array([51, 52]);
+
+  await cache.putMachine("m1", m1Raw, ACCOUNT);
+  await cache.putSession("s1", "m1", s1Raw, ACCOUNT);
+  await cache.putSession("s2", "m1", s2Raw, ACCOUNT);
+  await cache.keepSessionOwner("s-owner-only", "m1", ACCOUNT);
+  // keepSessionOwner must not overwrite an existing listed session.
+  await cache.keepSessionOwner("s1", "m1", ACCOUNT);
+  await cache.putPrefs(prefsRaw, ACCOUNT);
+  await cache.append("s1", [row(1n)], snapRaw);
+  await cache.append("s2", [row(1n)], snapRaw);
+  await cache.append("s-owner-only", [row(1n)], snapRaw);
+
+  const boot1 = await cache.readBootstrap(ACCOUNT);
+  expect(boot1.machines).toEqual([m1Raw]);
+  expect(boot1.sessions).toHaveLength(2);
+  expect(boot1.prefs).toEqual(prefsRaw);
+
+  // Unlisting s2 hides it from bootstrap but preserves its cached events & snapshot.
+  await cache.unlistSession("s2");
+  const boot2 = await cache.readBootstrap(ACCOUNT);
+  expect(boot2.sessions).toEqual([s1Raw]);
+  expect(await cache.read("s2")).toHaveLength(1);
+  expect(await cache.get("snapshot:s2")).toEqual(snapRaw);
+
+  // dropMachineEventCaches clears events/snapshots for listed, unlisted, AND owner-only sessions.
+  await cache.dropMachineEventCaches("m1");
+  expect(await cache.read("s1")).toEqual([]);
+  expect(await cache.read("s2")).toEqual([]);
+  expect(await cache.read("s-owner-only")).toEqual([]);
+  expect(await cache.get("snapshot:s2")).toBeUndefined();
+
+  // removeMachine clears machine row, sessions, and schedules.
+  await cache.set("schedules:m1", { blob: new Uint8Array([9]) });
+  await cache.removeMachine("m1");
+  const boot3 = await cache.readBootstrap(ACCOUNT);
+  expect(boot3.machines).toEqual([]);
+  expect(boot3.sessions).toEqual([]);
+  expect(await cache.get("schedules:m1")).toBeUndefined();
+});
+
+it("clears and rebuilds cleanly when upgrading from schema v2 to v3 without migration", async () => {
+  const factory = new IDBFactory();
+  vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+
+  // Create a legacy v2 database with legacy stores and data.
+  const v2 = await new Promise<IDBDatabase>((resolve, reject) => {
+    const req = factory.open("remote-agent-events", 2);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore("events");
+      req.result.createObjectStore("sessions");
+      req.result.createObjectStore("values");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  await new Promise<void>((resolve, reject) => {
+    const tx = v2.transaction(["events", "values"], "readwrite");
+    tx.objectStore("events").put(new Uint8Array([9, 9]), ["old-s", 1]);
+    tx.objectStore("values").put({ bytes: new Uint8Array([7]), ...ACCOUNT }, "machines");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  v2.close();
+
+  const cache = eventCache()!;
+  expect(await cache.read("old-s")).toEqual([]);
+  const boot = await cache.readBootstrap(ACCOUNT);
+  expect(boot.machines).toEqual([]);
+  expect(boot.sessions).toEqual([]);
 });

@@ -1,54 +1,103 @@
-// Sealed events kept in this browser, so that opening a session again
-// downloads only what is new. They are stored as the server sent them:
-// still encrypted, and opened and checked like a fresh download. Next to
-// them are the last listing of machines and sessions and the account's
-// project preferences, sealed likewise, the login token, and the model
-// lists and settings the machines last reported (decoded: they name
-// models and defaults), so that the page shows what it knew and reaches
-// the server without logging in again.
+// Sealed objects kept in this browser, so that opening a session again
+// downloads only what is new. All payloads are stored verbatim as opaque
+// ciphertext bytes produced by clientcore; this module never parses or
+// re-encodes wire protobuf messages.
 
-import { fromBinary, toBinary } from "@bufbuild/protobuf";
-import { EnvelopeSchema, type Envelope } from "./gen/remoteagent/v1/envelope_pb";
-
-export interface CachedEvent {
+export interface CachedEventRow {
   seq: bigint;
-  envelope: Envelope;
+  raw: Uint8Array;
+}
+
+export interface CacheAccountKey {
+  deviceId: string;
+  server: string;
+}
+
+export interface BootstrapCacheData {
+  scopeHmacKey?: Uint8Array;
+  machines: Uint8Array[];
+  sessions: Uint8Array[];
+  prefs?: Uint8Array;
 }
 
 export const CACHE_PAGE_SIZE = 128;
+export const CACHE_DB_VERSION = 3;
 
 export interface EventCache {
-  /** At most `limit` contiguous events after a previously restored prefix. */
-  read(sid: string, afterSeq?: bigint, limit?: number): Promise<CachedEvent[]>;
-  /** At most `limit` newest contiguous events ending at the highest stored seq, ordered ascending. */
-  readNewest(sid: string, limit?: number): Promise<CachedEvent[]>;
-  /** At most `limit` contiguous events ending strictly at `beforeSeq - 1`, ordered ascending. */
-  readBefore?(sid: string, beforeSeq: bigint, limit?: number): Promise<CachedEvent[]>;
-  append(sid: string, events: CachedEvent[]): Promise<void>;
+  /** Pure range query: at most `limit` opaque stored-event blobs with seq > afterSeq, ordered ascending by unsigned uint64 seq. */
+  read(sid: string, afterSeq?: bigint, limit?: number): Promise<Uint8Array[]>;
+  /** Pure range query: at most `limit` newest opaque stored-event blobs ordered ascending by unsigned uint64 seq; updates LRU timestamp. */
+  readNewest(sid: string, limit?: number): Promise<Uint8Array[]>;
+  /** Pure range query: at most `limit` highest opaque stored-event blobs with seq < beforeSeq, ordered ascending by unsigned uint64 seq. */
+  readBefore(sid: string, beforeSeq: bigint, limit?: number): Promise<Uint8Array[]>;
+  append(sid: string, events: readonly CachedEventRow[], rawSnapshot?: Uint8Array): Promise<void>;
   drop(sid: string): Promise<void>;
-  /** Forgets the least recently opened sessions until the rest fits the
-   * budget. Which sessions the server still has is not known here: the
-   * listing comes a page at a time. */
+  /** Protects an open session from LRU eviction while open; closing triggers a debounced trim check. */
+  setSessionOpen(sid: string, open: boolean): Promise<void>;
+  putMachine(machineId: string, raw: Uint8Array, account: CacheAccountKey): Promise<void>;
+  putSession(sessionId: string, machineId: string, raw: Uint8Array, account: CacheAccountKey): Promise<void>;
+  keepSessionOwner(sessionId: string, machineId: string, account: CacheAccountKey): Promise<void>;
+  putPrefs(raw: Uint8Array, account: CacheAccountKey): Promise<void>;
+  unlistSession(sessionId: string): Promise<void>;
+  removeSession(sessionId: string): Promise<void>;
+  dropMachineEventCaches(machineId: string): Promise<void>;
+  removeMachine(machineId: string): Promise<void>;
+  readBootstrap(account: CacheAccountKey): Promise<BootstrapCacheData>;
+  /** Forgets the least recently opened closed sessions until the rest fits the budget. */
   trim(): Promise<void>;
-  /** Small values by name: the last listings, the login token. */
+  /** Small auxiliary values by name (prefs, schedules, snapshots, scope HMAC key). */
   get(name: string): Promise<unknown>;
   set(name: string, value: unknown): Promise<void>;
 }
 
 const DB = "remote-agent-events";
-const EVENTS = "events"; // [session ID, seq] -> envelope bytes
-const SESSIONS = "sessions"; // session ID -> Usage
-const VALUES = "values"; // name -> value
+const MACHINES = "machines"; // machineId -> Uint8Array (v1.Machine)
+const SESSIONS = "sessions"; // SessionRecord keyed by sessionId, indexed by machineId
+const EVENTS = "events";     // [sessionId, seqHex16] -> Uint8Array (v1.StoredEvent)
+const USAGE = "usage";       // sessionId -> Usage
+const VALUES = "values";     // name -> auxiliary value
+const SESSION_MACHINE_INDEX = "by_machine";
+const ACCOUNT_KEY = "account";
 const BUDGET = 256 * 1024 * 1024;
+
+const MAX_UINT64 = (1n << 64n) - 1n;
+const MIN_SEQ_KEY = "0000000000000001";
+const MAX_SEQ_KEY = "ffffffffffffffff";
 
 interface Usage {
   bytes: number;
   usedAt: number;
 }
 
+interface SessionRecord {
+  sessionId: string;
+  machineId: string;
+  raw?: Uint8Array;
+  listed: boolean;
+}
+
+export function encodeUint64SeqKey(seq: bigint): string {
+  return (seq & MAX_UINT64).toString(16).padStart(16, "0");
+}
+
+function accountMatches(stored: unknown, account: CacheAccountKey): boolean {
+  return (
+    !!stored &&
+    typeof stored === "object" &&
+    (stored as { deviceId?: string }).deviceId === account.deviceId &&
+    (stored as { server?: string }).server === account.server
+  );
+}
+
 let opening: Promise<IDBDatabase> | undefined;
 let trimJob: Promise<void> | undefined;
 let trimTimer: ReturnType<typeof setTimeout> | undefined;
+let stampedAccountSig: string | undefined;
+const openSessions = new Set<string>();
+
+function accountSig(account: CacheAccountKey): string {
+  return `${account.server}\0${account.deviceId}`;
+}
 
 function scheduleTrim() {
   if (trimTimer !== undefined) return;
@@ -64,13 +113,22 @@ function scheduleTrim() {
 
 function db(): Promise<IDBDatabase> {
   return (opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(DB, 2);
+    const req = indexedDB.open(DB, CACHE_DB_VERSION);
     req.onupgradeneeded = () => {
-      for (const name of [EVENTS, SESSIONS, VALUES]) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
+      // Cache is rebuildable ciphertext: drop all prior stores and recreate clean v3 schema.
+      const conn = req.result;
+      for (const name of Array.from(conn.objectStoreNames)) {
+        conn.deleteObjectStore(name);
+      }
+      conn.createObjectStore(MACHINES);
+      const sessStore = conn.createObjectStore(SESSIONS, { keyPath: "sessionId" });
+      sessStore.createIndex(SESSION_MACHINE_INDEX, "machineId", { unique: false });
+      conn.createObjectStore(EVENTS);
+      conn.createObjectStore(USAGE);
+      conn.createObjectStore(VALUES);
     };
     req.onsuccess = () => {
-      // Deleting the database (forgetting the account) must not wait for
-      // this connection.
+      // Deleting the database (forgetting the account) must not wait for this connection.
       req.result.onversionchange = () => {
         req.result.close();
         opening = undefined;
@@ -98,142 +156,266 @@ function result<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-const of = (sid: string) => IDBKeyRange.bound([sid, 0], [sid, Infinity]);
+const eventsOf = (sid: string) => IDBKeyRange.bound([sid, "0000000000000000"], [sid, MAX_SEQ_KEY]);
 
-function forget(tx: IDBTransaction, sid: string) {
-  tx.objectStore(EVENTS).delete(of(sid));
-  tx.objectStore(SESSIONS).delete(sid);
-  if (tx.objectStoreNames.contains(VALUES)) {
-    tx.objectStore(VALUES).delete("snapshot:" + sid);
+function forgetEvents(tx: IDBTransaction, sid: string) {
+  tx.objectStore(EVENTS).delete(eventsOf(sid));
+  tx.objectStore(USAGE).delete(sid);
+  tx.objectStore(VALUES).delete("snapshot:" + sid);
+}
+
+async function ensureAccountInTx(tx: IDBTransaction, account: CacheAccountKey): Promise<void> {
+  const sig = accountSig(account);
+  if (stampedAccountSig === sig) return;
+  const values = tx.objectStore(VALUES);
+  const existing = await result(values.get(ACCOUNT_KEY));
+  if (existing !== undefined && !accountMatches(existing, account)) {
+    tx.objectStore(MACHINES).clear();
+    tx.objectStore(SESSIONS).clear();
+    tx.objectStore(EVENTS).clear();
+    tx.objectStore(USAGE).clear();
+    values.delete("prefs");
   }
+  values.put({ deviceId: account.deviceId, server: account.server }, ACCOUNT_KEY);
+  stampedAccountSig = sig;
+}
+
+function readPrevBytes(store: IDBObjectStore, range: IDBKeyRange, cap: number): Promise<Uint8Array[]> {
+  return new Promise<Uint8Array[]>((resolve, reject) => {
+    const out: Uint8Array[] = [];
+    const req = store.openCursor(range, "prev");
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor || out.length === cap) {
+        out.reverse();
+        resolve(out);
+        return;
+      }
+      if (cursor.value instanceof Uint8Array && cursor.value.byteLength > 0) {
+        out.push(cursor.value);
+      }
+      cursor.continue();
+    };
+  });
 }
 
 const idbCache: EventCache = {
   async read(sid, afterSeq = 0n, limit = CACHE_PAGE_SIZE) {
+    if (afterSeq >= MAX_UINT64) return [];
     const cap = limit > 0 ? limit : CACHE_PAGE_SIZE;
-    const start = Number(afterSeq) + 1;
-    const range = IDBKeyRange.bound([sid, start], [sid, start + cap - 1]);
+    const lowerKey = afterSeq <= 0n ? MIN_SEQ_KEY : encodeUint64SeqKey(afterSeq);
+    const range = IDBKeyRange.bound([sid, lowerKey], [sid, MAX_SEQ_KEY], afterSeq > 0n, false);
     const tx = (await db()).transaction([EVENTS], "readonly");
-    const store = tx.objectStore(EVENTS);
-    const [keys, values] = await Promise.all([
-      result(store.getAllKeys(range, cap)),
-      result(store.getAll(range, cap) as IDBRequest<Uint8Array[]>),
-    ]);
-    const out: CachedEvent[] = [];
-    for (let i = 0; i < values.length && i < keys.length; i++) {
-      if ((keys[i] as [string, number])[1] !== start + i) break;
-      try {
-        out.push({ seq: afterSeq + BigInt(i) + 1n, envelope: fromBinary(EnvelopeSchema, values[i]) });
-      } catch { break; }
-    }
-    return out;
+    const values = await result(tx.objectStore(EVENTS).getAll(range, cap) as IDBRequest<Uint8Array[]>);
+    return values.filter((v) => v instanceof Uint8Array && v.byteLength > 0);
   },
+
   async readNewest(sid, limit = CACHE_PAGE_SIZE) {
     const cap = limit > 0 ? limit : CACHE_PAGE_SIZE;
-    const tx = (await db()).transaction([EVENTS, SESSIONS], "readwrite");
+    const tx = (await db()).transaction([EVENTS, USAGE], "readwrite");
     const finished = done(tx);
-    const rows = new Promise<Array<{ seq: bigint; bytes: Uint8Array }>>((resolve, reject) => {
-      const out: Array<{ seq: bigint; bytes: Uint8Array }> = [];
-      const req = tx.objectStore(EVENTS).openCursor(IDBKeyRange.bound([sid, 1], [sid, Infinity]), "prev");
-      req.onerror = () => reject(req.error);
-      req.onsuccess = () => {
-        const cursor = req.result;
-        if (!cursor || out.length === cap) {
-          resolve(out);
-          return;
-        }
-        const seq = (cursor.key as [string, number])[1];
-        if (out.length > 0 && seq !== Number(out[out.length - 1].seq) - 1) {
-          resolve(out);
-          return;
-        }
-        out.push({ seq: BigInt(seq), bytes: cursor.value as Uint8Array });
-        cursor.continue();
-      };
-    });
-    const usage = (await result(tx.objectStore(SESSIONS).get(sid) as IDBRequest<Usage | undefined>)) ?? { bytes: 0, usedAt: 0 };
-    tx.objectStore(SESSIONS).put({ ...usage, usedAt: Date.now() }, sid);
+    const range = IDBKeyRange.bound([sid, MIN_SEQ_KEY], [sid, MAX_SEQ_KEY]);
+    const rows = readPrevBytes(tx.objectStore(EVENTS), range, cap);
+    const usage = (await result(tx.objectStore(USAGE).get(sid) as IDBRequest<Usage | undefined>)) ?? { bytes: 0, usedAt: 0 };
+    tx.objectStore(USAGE).put({ ...usage, usedAt: Date.now() }, sid);
     const [values] = await Promise.all([rows, finished]);
-    const out: CachedEvent[] = [];
-    for (const row of values) {
-      try {
-        out.push({ seq: row.seq, envelope: fromBinary(EnvelopeSchema, row.bytes) });
-      } catch { break; }
-    }
-    out.reverse();
-    return out;
+    return values;
   },
+
   async readBefore(sid, beforeSeq, limit = 200) {
     if (beforeSeq <= 1n) return [];
     const cap = limit > 0 ? limit : 200;
-    const upper = Number(beforeSeq) - 1;
+    const upperKey = encodeUint64SeqKey(beforeSeq > MAX_UINT64 ? MAX_UINT64 : beforeSeq);
+    const upperOpen = beforeSeq <= MAX_UINT64;
+    const range = IDBKeyRange.bound([sid, MIN_SEQ_KEY], [sid, upperKey], false, upperOpen);
     const tx = (await db()).transaction([EVENTS], "readonly");
-    const rows = await new Promise<Array<{ seq: bigint; bytes: Uint8Array }>>((resolve, reject) => {
-      const out: Array<{ seq: bigint; bytes: Uint8Array }> = [];
-      const req = tx.objectStore(EVENTS).openCursor(IDBKeyRange.bound([sid, 1], [sid, upper]), "prev");
-      req.onerror = () => reject(req.error);
-      req.onsuccess = () => {
-        const cursor = req.result;
-        if (!cursor || out.length === cap) {
-          resolve(out);
-          return;
-        }
-        const seq = (cursor.key as [string, number])[1];
-        const want = out.length === 0 ? upper : Number(out[out.length - 1].seq) - 1;
-        if (seq !== want) {
-          resolve(out);
-          return;
-        }
-        out.push({ seq: BigInt(seq), bytes: cursor.value as Uint8Array });
-        cursor.continue();
-      };
-    });
-    const out: CachedEvent[] = [];
-    for (const row of rows) {
-      try {
-        out.push({ seq: row.seq, envelope: fromBinary(EnvelopeSchema, row.bytes) });
-      } catch {
-        break;
+    return readPrevBytes(tx.objectStore(EVENTS), range, cap);
+  },
+
+  async append(sid, events, rawSnapshot) {
+    const bySeq = new Map<string, Uint8Array>();
+    for (const e of events) {
+      if (e.seq <= 0n || e.seq > MAX_UINT64 || e.raw.byteLength === 0) continue;
+      bySeq.set(encodeUint64SeqKey(e.seq), e.raw);
+    }
+    const entries = [...bySeq.entries()];
+    const hasSnap = rawSnapshot !== undefined && rawSnapshot.byteLength > 0;
+    if (entries.length === 0 && !hasSnap) return;
+
+    const stores = hasSnap ? [EVENTS, USAGE, VALUES] : [EVENTS, USAGE];
+    const tx = (await db()).transaction(stores, "readwrite");
+    if (entries.length > 0) {
+      const eventStore = tx.objectStore(EVENTS);
+      const usageStore = tx.objectStore(USAGE);
+      const [usage, ...existing] = await Promise.all([
+        result(usageStore.get(sid) as IDBRequest<Usage | undefined>),
+        ...entries.map(([key]) => result(eventStore.get([sid, key]) as IDBRequest<Uint8Array | undefined>)),
+      ]);
+      let delta = 0;
+      for (let i = 0; i < entries.length; i++) {
+        const [key, bytes] = entries[i];
+        const prev = existing[i];
+        delta += bytes.byteLength - (prev instanceof Uint8Array ? prev.byteLength : 0);
+        eventStore.put(bytes, [sid, key]);
+      }
+      usageStore.put({ bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: Date.now() }, sid);
+    }
+    if (hasSnap) {
+      tx.objectStore(VALUES).put(rawSnapshot, "snapshot:" + sid);
+    }
+    await done(tx);
+    if (entries.length > 0) scheduleTrim();
+  },
+
+  async drop(sid) {
+    const tx = (await db()).transaction([EVENTS, USAGE, VALUES], "readwrite");
+    forgetEvents(tx, sid);
+    await done(tx);
+  },
+
+  async setSessionOpen(sid, open) {
+    if (!sid) return;
+    if (open) {
+      openSessions.add(sid);
+      const tx = (await db()).transaction([USAGE], "readwrite");
+      const usageStore = tx.objectStore(USAGE);
+      const usage = await result(usageStore.get(sid) as IDBRequest<Usage | undefined>);
+      if (usage) {
+        usageStore.put({ ...usage, usedAt: Date.now() }, sid);
+      }
+      await done(tx);
+    } else {
+      openSessions.delete(sid);
+      scheduleTrim();
+    }
+  },
+
+  async putMachine(machineId, raw, account) {
+    if (!machineId || raw.byteLength === 0) return;
+    const needsStamp = stampedAccountSig !== accountSig(account);
+    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [MACHINES], "readwrite");
+    if (needsStamp) await ensureAccountInTx(tx, account);
+    tx.objectStore(MACHINES).put(raw, machineId);
+    await done(tx);
+  },
+
+  async putSession(sessionId, machineId, raw, account) {
+    if (!sessionId || raw.byteLength === 0) return;
+    const needsStamp = stampedAccountSig !== accountSig(account);
+    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
+    if (needsStamp) await ensureAccountInTx(tx, account);
+    const rec: SessionRecord = { sessionId, machineId, raw, listed: true };
+    tx.objectStore(SESSIONS).put(rec);
+    await done(tx);
+  },
+
+  async keepSessionOwner(sessionId, machineId, account) {
+    if (!sessionId || !machineId) return;
+    const needsStamp = stampedAccountSig !== accountSig(account);
+    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
+    if (needsStamp) await ensureAccountInTx(tx, account);
+    const store = tx.objectStore(SESSIONS);
+    const existing = await result(store.get(sessionId) as IDBRequest<SessionRecord | undefined>);
+    if (!existing) {
+      store.put({ sessionId, machineId, listed: false } satisfies SessionRecord);
+    }
+    await done(tx);
+  },
+
+  async putPrefs(raw, account) {
+    if (raw.byteLength === 0) return;
+    const needsStamp = stampedAccountSig !== accountSig(account);
+    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [VALUES], "readwrite");
+    if (needsStamp) await ensureAccountInTx(tx, account);
+    tx.objectStore(VALUES).put({ bytes: raw, deviceId: account.deviceId, server: account.server }, "prefs");
+    await done(tx);
+  },
+
+  async unlistSession(sessionId) {
+    if (!sessionId) return;
+    const tx = (await db()).transaction([SESSIONS], "readwrite");
+    const store = tx.objectStore(SESSIONS);
+    const existing = await result(store.get(sessionId) as IDBRequest<SessionRecord | undefined>);
+    if (existing && existing.listed) {
+      store.put({ ...existing, listed: false } satisfies SessionRecord);
+    }
+    await done(tx);
+  },
+
+  async removeSession(sessionId) {
+    if (!sessionId) return;
+    const tx = (await db()).transaction([SESSIONS, EVENTS, USAGE, VALUES], "readwrite");
+    forgetEvents(tx, sessionId);
+    tx.objectStore(SESSIONS).delete(sessionId);
+    await done(tx);
+  },
+
+  async dropMachineEventCaches(machineId) {
+    if (!machineId) return;
+    const tx = (await db()).transaction([SESSIONS, EVENTS, USAGE, VALUES], "readwrite");
+    const sids = await result(
+      tx.objectStore(SESSIONS).index(SESSION_MACHINE_INDEX).getAllKeys(machineId) as IDBRequest<string[]>,
+    );
+    for (const sid of sids) {
+      forgetEvents(tx, sid);
+    }
+    await done(tx);
+  },
+
+  async removeMachine(machineId) {
+    if (!machineId) return;
+    const tx = (await db()).transaction([MACHINES, SESSIONS, EVENTS, USAGE, VALUES], "readwrite");
+    const sessStore = tx.objectStore(SESSIONS);
+    const sids = await result(sessStore.index(SESSION_MACHINE_INDEX).getAllKeys(machineId) as IDBRequest<string[]>);
+    for (const sid of sids) {
+      forgetEvents(tx, sid);
+      sessStore.delete(sid);
+    }
+    tx.objectStore(MACHINES).delete(machineId);
+    tx.objectStore(VALUES).delete("schedules:" + machineId);
+    await done(tx);
+  },
+
+  async readBootstrap(account) {
+    const tx = (await db()).transaction([MACHINES, SESSIONS, VALUES], "readonly");
+    const values = tx.objectStore(VALUES);
+    const [storedAccount, existingKey, rawMachines, allSessions, keptPrefs] = await Promise.all([
+      result(values.get(ACCOUNT_KEY)),
+      result(values.get("scope-hmac-key")),
+      result(tx.objectStore(MACHINES).getAll() as IDBRequest<Uint8Array[]>),
+      result(tx.objectStore(SESSIONS).getAll() as IDBRequest<SessionRecord[]>),
+      result(values.get("prefs")),
+    ]);
+    const scopeHmacKey = existingKey instanceof Uint8Array && existingKey.length === 32 ? new Uint8Array(existingKey) : undefined;
+    if (!accountMatches(storedAccount, account)) {
+      return { scopeHmacKey, machines: [], sessions: [] };
+    }
+    stampedAccountSig = accountSig(account);
+    const machines = rawMachines.filter((b) => b instanceof Uint8Array && b.byteLength > 0);
+    const sessions: Uint8Array[] = [];
+    for (const row of allSessions) {
+      if (row.listed && row.raw instanceof Uint8Array && row.raw.byteLength > 0) {
+        sessions.push(row.raw);
       }
     }
-    out.reverse();
-    return out;
+    const prefs =
+      accountMatches(keptPrefs, account) && (keptPrefs as { bytes?: unknown }).bytes instanceof Uint8Array
+        ? new Uint8Array((keptPrefs as { bytes: Uint8Array }).bytes)
+        : undefined;
+    return { scopeHmacKey, machines, sessions, prefs };
   },
-  async append(sid, events) {
-    const bySeq = new Map<number, Uint8Array>();
-    for (const e of events) bySeq.set(Number(e.seq), toBinary(EnvelopeSchema, e.envelope));
-    const entries = [...bySeq.entries()];
-    const tx = (await db()).transaction([EVENTS, SESSIONS], "readwrite");
-    const eventStore = tx.objectStore(EVENTS);
-    const sessionStore = tx.objectStore(SESSIONS);
-    const [usage, ...existing] = await Promise.all([
-      result(sessionStore.get(sid) as IDBRequest<Usage | undefined>),
-      ...entries.map(([seq]) => result(eventStore.get([sid, seq]) as IDBRequest<Uint8Array | undefined>)),
-    ]);
-    let delta = 0;
-    for (let i = 0; i < entries.length; i++) {
-      const [seq, bytes] = entries[i];
-      const prev = existing[i];
-      delta += bytes.byteLength - (prev instanceof Uint8Array ? prev.byteLength : 0);
-      eventStore.put(bytes, [sid, seq]);
-    }
-    sessionStore.put({ bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: Date.now() }, sid);
-    await done(tx);
-    scheduleTrim();
-  },
-  async drop(sid) {
-    const tx = (await db()).transaction([EVENTS, SESSIONS, VALUES], "readwrite");
-    forget(tx, sid);
-    await done(tx);
-  },
+
   trim() {
     if (trimJob) return trimJob;
     trimJob = trimCache().finally(() => { trimJob = undefined; });
     return trimJob;
   },
+
   async get(name) {
     return result((await db()).transaction(VALUES).objectStore(VALUES).get(name));
   },
+
   async set(name, value) {
     const tx = (await db()).transaction(VALUES, "readwrite");
     if (value === undefined) tx.objectStore(VALUES).delete(name);
@@ -243,15 +425,16 @@ const idbCache: EventCache = {
 };
 
 async function trimCache() {
-  const tx = (await db()).transaction([EVENTS, SESSIONS, VALUES], "readwrite");
-  const ids = result(tx.objectStore(SESSIONS).getAllKeys() as IDBRequest<string[]>);
-  const usages = await result(tx.objectStore(SESSIONS).getAll() as IDBRequest<Usage[]>);
+  const tx = (await db()).transaction([EVENTS, USAGE, VALUES], "readwrite");
+  const ids = result(tx.objectStore(USAGE).getAllKeys() as IDBRequest<string[]>);
+  const usages = await result(tx.objectStore(USAGE).getAll() as IDBRequest<Usage[]>);
   const kept = (await ids).map((sid, i) => ({ sid, ...usages[i] }));
-  kept.sort((a, b) => a.usedAt - b.usedAt);
+  kept.sort((a, b) => a.usedAt - b.usedAt || (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0));
   let total = kept.reduce((n, s) => n + s.bytes, 0);
   for (const s of kept) {
     if (total <= BUDGET) break;
-    forget(tx, s.sid);
+    if (openSessions.has(s.sid)) continue;
+    forgetEvents(tx, s.sid);
     total -= s.bytes;
   }
   await done(tx);
@@ -262,11 +445,19 @@ export function eventCache(): EventCache | undefined {
   return typeof indexedDB === "undefined" ? undefined : idbCache;
 }
 
-/** Deletes every cached event, with the account they belong to. */
+/** Deletes every cached object, with the account they belong to. */
 export async function clearEventCache(): Promise<void> {
   clearTimeout(trimTimer);
   trimTimer = undefined;
+  openSessions.clear();
+  stampedAccountSig = undefined;
   await trimJob?.catch(() => undefined);
+  const openPromise = opening;
+  opening = undefined;
+  if (openPromise) {
+    const conn = await openPromise.catch(() => undefined);
+    conn?.close();
+  }
   if (typeof indexedDB === "undefined") return Promise.resolve();
   return new Promise((resolve) => {
     const req = indexedDB.deleteDatabase(DB);

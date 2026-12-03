@@ -79,28 +79,13 @@ import {
 import type { SharedFileStore } from "./shared-file-store";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./core/security-executor";
 
-import {
-  ListMachinesResponseSchema,
-  ListRemoteSessionsResponseSchema,
-  MachineSchema,
-  NotifyKind,
-  RemoteSessionSchema,
-  StoredEventSchema,
-  type Machine as RemoteMachine,
-  type RemoteSession,
-} from "./gen/remoteagent/v1/relay_pb";
-import {
-  create,
-  fromBinary,
-  toBinary,
-} from "@bufbuild/protobuf";
+import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
+import { create } from "@bufbuild/protobuf";
 import { relayFetch } from "./transport";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
 import { apiBase, errorMessage as errorText } from "./crypto";
-import {
-  ImageFormat,
-} from "./gen/remoteagent/v1/event_pb";
-import { CACHE_PAGE_SIZE, eventCache, type CachedEvent, type EventCache } from "./eventcache";
+import { ImageFormat } from "./gen/remoteagent/v1/event_pb";
+import { CACHE_PAGE_SIZE, eventCache, type CachedEventRow, type EventCache } from "./eventcache";
 import { type StoredAccount } from "./storage";
 
 export { apiBase, errorText };
@@ -132,16 +117,15 @@ function legKey(legId: Uint8Array): string {
 export type ImageResult = { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat } | { kind: "expired" } | { kind: "missing" } | { kind: "bad"; why?: string };
 
 type CacheWritePayload =
-  | { kind: "machine"; raw: RemoteMachine }
-  | { kind: "session"; raw: RemoteSession }
-  | { kind: "events"; sessionId: string; raw: CachedEvent[]; rawSnapshot?: Uint8Array }
-  | { kind: "prefs"; raw: Uint8Array };
+  | { kind: "machine"; machineId: string; raw: Uint8Array }
+  | { kind: "session"; sessionId: string; machineId: string; raw: Uint8Array }
+  | { kind: "keepOwner"; sessionId: string; machineId: string }
+  | { kind: "events"; sessionId: string; rows: CachedEventRow[]; rawSnapshot?: Uint8Array }
+  | { kind: "prefs"; raw: Uint8Array }
+  | { kind: "sessionOpen"; sessionId: string; open: boolean };
 
 export class Remote implements CoreExecutor {
   private hostBridge?: HostBridge;
-
-  private persistedMachines = new Map<string, RemoteMachine>();
-  private persistedSessions = new Map<string, RemoteSession>();
 
   private securityStatusSnapshot?: SecurityWorkflowStatus;
 
@@ -427,38 +411,28 @@ export class Remote implements CoreExecutor {
   async readBootstrapCache(opId: bigint): Promise<CacheBootstrapLoadedEvent> {
     const homeScopeToken = readStoredScope();
     let scopeHmacKey = new Uint8Array(32);
-    const rawMachines: Uint8Array[] = [], rawSessions: Uint8Array[] = [];
-    let rawPrefs = new Uint8Array();
-    if (!this.cache) { crypto.getRandomValues(scopeHmacKey); return create(CacheBootstrapLoadedEventSchema, { opId, homeScopeToken, scopeHmacKey }); }
+    if (!this.cache) {
+      crypto.getRandomValues(scopeHmacKey);
+      return create(CacheBootstrapLoadedEventSchema, { opId, homeScopeToken, scopeHmacKey });
+    }
     try {
-      const existingKey = await this.cache.get(SCOPE_HMAC_KEY_VALUE);
-      if (existingKey instanceof Uint8Array && existingKey.length === 32) scopeHmacKey = new Uint8Array(existingKey);
-      else { crypto.getRandomValues(scopeHmacKey); await this.cache.set(SCOPE_HMAC_KEY_VALUE, scopeHmacKey); }
-
-      const [keptMachines, keptSessions, keptPrefs] = await Promise.all([
-        this.cache.get("machines"), this.cache.get("sessions"), this.cache.get("prefs"),
-      ]);
-      const valid = (v: unknown): v is Record<string, unknown> =>
-        !!v && typeof v === "object" && (v as { deviceId?: string }).deviceId === this.account.deviceId && (v as { server?: string }).server === this.account.server;
-
-      if (valid(keptMachines) && keptMachines.bytes instanceof Uint8Array) {
-        for (const m of fromBinary(ListMachinesResponseSchema, keptMachines.bytes).machines) {
-          this.persistedMachines.set(m.id, m);
-          rawMachines.push(toBinary(MachineSchema, m));
-        }
+      const boot = await this.cache.readBootstrap(this.account);
+      if (boot.scopeHmacKey) {
+        scopeHmacKey = new Uint8Array(boot.scopeHmacKey);
+      } else {
+        crypto.getRandomValues(scopeHmacKey);
+        await this.cache.set(SCOPE_HMAC_KEY_VALUE, scopeHmacKey);
       }
-      if (valid(keptSessions) && keptSessions.bytes instanceof Uint8Array) {
-        for (const rs of fromBinary(ListRemoteSessionsResponseSchema, keptSessions.bytes).sessions) {
-          this.persistedSessions.set(rs.sessionId, rs);
-          rawSessions.push(toBinary(RemoteSessionSchema, rs));
-        }
-      }
-      if (valid(keptPrefs) && keptPrefs.bytes instanceof Uint8Array) {
-        rawPrefs = new Uint8Array(keptPrefs.bytes);
-      }
-      return create(CacheBootstrapLoadedEventSchema, { opId, rawMachines, rawSessions, rawPrefs, homeScopeToken, scopeHmacKey });
+      return create(CacheBootstrapLoadedEventSchema, {
+        opId,
+        rawMachines: boot.machines,
+        rawSessions: boot.sessions,
+        rawPrefs: boot.prefs ?? new Uint8Array(),
+        homeScopeToken,
+        scopeHmacKey,
+      });
     } catch (e) {
-      return create(CacheBootstrapLoadedEventSchema, { opId, rawMachines, rawSessions, rawPrefs, homeScopeToken, scopeHmacKey, error: errorText(e) });
+      return create(CacheBootstrapLoadedEventSchema, { opId, homeScopeToken, scopeHmacKey, error: errorText(e) });
     }
   }
 
@@ -474,17 +448,12 @@ export class Remote implements CoreExecutor {
     if (!this.cache) return create(CacheEventsLoadedEventSchema, { opId, sessionId });
     try {
       const cap = limit > 0 ? limit : CACHE_PAGE_SIZE;
-      const rows =
+      const rawEvents =
         beforeSeq > 0n
-          ? this.cache.readBefore
-            ? await this.cache.readBefore(sessionId, beforeSeq, cap)
-            : []
-          : newest && this.cache.readNewest
+          ? await this.cache.readBefore(sessionId, beforeSeq, cap)
+          : newest
             ? await this.cache.readNewest(sessionId, cap)
             : await this.cache.read(sessionId, afterSeq, cap);
-      const rawEvents = rows.map((row) =>
-        toBinary(StoredEventSchema, create(StoredEventSchema, { seq: row.seq, ...(row.envelope ? { envelope: row.envelope } : {}) })),
-      );
       let rawSnapshot: Uint8Array<ArrayBuffer> | undefined;
       if (includeSnapshot) {
         const snap = await this.cache.get("snapshot:" + sessionId);
@@ -505,21 +474,33 @@ export class Remote implements CoreExecutor {
 
   private extractCacheWrite(eff: CacheWriteEffect): CacheWritePayload | undefined {
     switch (eff.kind.case) {
-      case "rawWriteMachine": return eff.kind.value.length > 0 ? { kind: "machine", raw: fromBinary(MachineSchema, eff.kind.value) } : undefined;
-      case "rawWriteSession":
-      case "rawKeepSessionOwner": return eff.kind.value.length > 0 ? { kind: "session", raw: fromBinary(RemoteSessionSchema, eff.kind.value) } : undefined;
+      case "putMachine": {
+        const { machineId, raw } = eff.kind.value;
+        return machineId && raw.length > 0 ? { kind: "machine", machineId, raw } : undefined;
+      }
+      case "putSession": {
+        const { sessionId, machineId, raw } = eff.kind.value;
+        return sessionId && raw.length > 0 ? { kind: "session", sessionId, machineId, raw } : undefined;
+      }
+      case "keepOwner": {
+        const { sessionId, machineId } = eff.kind.value;
+        return sessionId && machineId ? { kind: "keepOwner", sessionId, machineId } : undefined;
+      }
       case "writeStoredEvents": {
         if (!this.cache) return undefined;
-        const raw: CachedEvent[] = eff.kind.value.rawEvents.flatMap((b) => {
-          if (b.length === 0) return [];
-          const se = fromBinary(StoredEventSchema, b);
-          return se.envelope ? [{ seq: se.seq, envelope: se.envelope }] : [];
-        });
+        const rows: CachedEventRow[] = [];
+        for (const r of eff.kind.value.rows) {
+          if (r.seq > 0n && r.raw.length > 0) rows.push({ seq: r.seq, raw: r.raw });
+        }
         const rawSnapshot = eff.kind.value.rawSnapshot.length > 0 ? new Uint8Array(eff.kind.value.rawSnapshot) : undefined;
-        return raw.length > 0 || rawSnapshot ? { kind: "events", sessionId: eff.kind.value.sessionId, raw, rawSnapshot } : undefined;
+        return rows.length > 0 || rawSnapshot ? { kind: "events", sessionId: eff.kind.value.sessionId, rows, rawSnapshot } : undefined;
       }
-      case "rawWritePrefs": return eff.kind.value.length > 0 ? { kind: "prefs", raw: eff.kind.value } : undefined;
-      default: return undefined;
+      case "rawWritePrefs":
+        return eff.kind.value.length > 0 ? { kind: "prefs", raw: eff.kind.value } : undefined;
+      case "setSessionOpen":
+        return eff.kind.value.sessionId ? { kind: "sessionOpen", sessionId: eff.kind.value.sessionId, open: eff.kind.value.open } : undefined;
+      default:
+        return undefined;
     }
   }
 
@@ -535,23 +516,12 @@ export class Remote implements CoreExecutor {
 
   private async writeCachePayload(payload: CacheWritePayload): Promise<void> {
     switch (payload.kind) {
-      case "machine": this.persistedMachines.set(payload.raw.id, payload.raw); await this.persistMachinesList(); break;
-      case "session": this.persistedSessions.set(payload.raw.sessionId, payload.raw); await this.persistSessionsList(); break;
-      case "events":
-        if (payload.raw.length > 0) await this.cache?.append(payload.sessionId, payload.raw);
-        if (payload.rawSnapshot) await this.cache?.set("snapshot:" + payload.sessionId, payload.rawSnapshot);
-        break;
-      case "prefs": await this.keepValue("prefs", { bytes: payload.raw }); break;
-    }
-  }
-
-  private async dropMachineEventCaches(machineId: string): Promise<void> {
-    if (!machineId || !this.cache) return;
-    for (const [sid, rs] of this.persistedSessions.entries()) {
-      if (rs.machineId === machineId) {
-        await this.cache.drop(sid);
-        await this.cache.set("snapshot:" + sid, undefined);
-      }
+      case "machine": await this.cache?.putMachine(payload.machineId, payload.raw, this.account); break;
+      case "session": await this.cache?.putSession(payload.sessionId, payload.machineId, payload.raw, this.account); break;
+      case "keepOwner": await this.cache?.keepSessionOwner(payload.sessionId, payload.machineId, this.account); break;
+      case "events": await this.cache?.append(payload.sessionId, payload.rows, payload.rawSnapshot); break;
+      case "prefs": await this.cache?.putPrefs(payload.raw, this.account); break;
+      case "sessionOpen": await this.cache?.setSessionOpen(payload.sessionId, payload.open); break;
     }
   }
 
@@ -559,35 +529,22 @@ export class Remote implements CoreExecutor {
     switch (eff.kind.case) {
       case "dropEventsSessionId":
         await this.cache?.drop(eff.kind.value);
-        await this.cache?.set("snapshot:" + eff.kind.value, undefined);
         break;
       case "removeSessionId":
-        await this.cache?.drop(eff.kind.value);
-        await this.cache?.set("snapshot:" + eff.kind.value, undefined);
-        this.persistedSessions.delete(eff.kind.value);
+        await this.cache?.removeSession(eff.kind.value);
         this.scroll.delete(eff.kind.value);
-        await this.persistSessionsList();
         break;
       case "unlistSessionId":
-        await this.cache?.drop(eff.kind.value);
-        await this.cache?.set("snapshot:" + eff.kind.value, undefined);
-        this.persistedSessions.delete(eff.kind.value);
-        this.scroll.delete(eff.kind.value);
-        await this.persistSessionsList();
+        await this.cache?.unlistSession(eff.kind.value);
         break;
       case "removeMachineId":
-        await this.dropMachineEventCaches(eff.kind.value);
-        this.persistedMachines.delete(eff.kind.value);
-        await this.persistMachinesList();
+        await this.cache?.removeMachine(eff.kind.value);
         break;
       case "dropMachineEventCachesId":
-        await this.dropMachineEventCaches(eff.kind.value);
+        await this.cache?.dropMachineEventCaches(eff.kind.value);
         break;
     }
   }
-
-  private persistMachinesList = () => this.keepValue("machines", { bytes: toBinary(ListMachinesResponseSchema, create(ListMachinesResponseSchema, { machines: [...this.persistedMachines.values()] })) });
-  private persistSessionsList = () => this.keepValue("sessions", { bytes: toBinary(ListRemoteSessionsResponseSchema, create(ListRemoteSessionsResponseSchema, { sessions: [...this.persistedSessions.values()] })) });
 
   // --- CoreExecutor: Direct DataChannel Byte Pipe (relay & direct routing run in Core) ---
 
