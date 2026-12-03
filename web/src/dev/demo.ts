@@ -70,13 +70,21 @@ import {
   type Session,
 } from "../gen/remoteagent/v1/local_pb";
 import {
+  TerminalDeliveredFrameSchema,
+  type TerminalDeliveredFrame,
+} from "../gen/remoteagent/core/v1/relay_pipe_pb";
+import {
+  TerminalHistoryEventKind,
+  TerminalHistoryEventSchema,
+} from "../gen/remoteagent/core/v1/terminal_history_pb";
+import {
   CommandResultSchema,
   CommandSchema,
   AgentQuotaSchema,
   MachineMetaSchema,
   ProjectSummarySchema,
+  TerminalHistoryPageSchema,
   type CommandResult,
-  type TerminalFrame,
 } from "../gen/remoteagent/v1/remote_pb";
 import {
   Remote,
@@ -3652,11 +3660,11 @@ export class DemoRemote extends Remote {
 
   override async openTerminal(
     sid: string,
-    onFrame: (f: TerminalFrame) => void,
+    onFrame: (f: TerminalDeliveredFrame) => void,
     onClose: (reason: string) => void,
     _signal?: AbortSignal,
     _onStateChange?: Parameters<Remote["openTerminal"]>[4],
-    _terminalId?: string,
+    terminalId = "",
   ): Promise<TermConn> {
     await this.pause(400);
     let open = true;
@@ -3668,17 +3676,9 @@ export class DemoRemote extends Remote {
       const data = new TextEncoder().encode(
         popup ? trust : screen(this.demoSessions.get(sid)?.info?.title ?? ""),
       );
-      onFrame({
-        $typeName: "remoteagent.v1.TerminalFrame",
-        kind: {
-          case: "snapshot",
-          value: {
-            $typeName: "remoteagent.v1.TerminalSnapshot",
-            data,
-            ...size,
-          },
-        },
-      });
+      onFrame(create(TerminalDeliveredFrameSchema, {
+        kind: { case: "snapshot", value: { data, ...size } },
+      }));
     };
     setTimeout(() => {
       snapshot(own);
@@ -3689,55 +3689,57 @@ export class DemoRemote extends Remote {
         for (const at of [3000, 6000])
           setTimeout(() => {
             if (open)
-              onFrame({
-                $typeName: "remoteagent.v1.TerminalFrame",
+              onFrame(create(TerminalDeliveredFrameSchema, {
                 kind: {
                   case: "output",
                   value: new TextEncoder().encode(
                     `\r\n\x1b[32mnew output after ${at / 1000}s\x1b[0m\r\n`,
                   ),
                 },
-              });
+              }));
           }, at);
     }, 200);
     return {
+      sendInput: () => {},
       // Like the daemon: a resize is answered with a snapshot at the new size.
-      send: (f) => {
-        if (f.kind?.case === "historyRequest") {
-          const req = f.kind.value;
-          const end = req.cursor ? Number(req.cursor) : 1200;
-          const start = Math.max(0, end - 200);
-          const lines = Array.from({ length: end - start }, (_, i) =>
-            historyLine(start + i + 1),
-          );
-          setTimeout(
-            () =>
-              open &&
-              onFrame({
-                $typeName: "remoteagent.v1.TerminalFrame",
-                kind: {
-                  case: "historyPage",
-                  value: {
-                    $typeName: "remoteagent.v1.TerminalHistoryPage",
-                    requestId: req.requestId ?? "",
-                    lines,
-                    nextCursor: start ? String(start) : "",
-                    error: "",
-                    errorCode: 0,
-                  },
-                },
-              }),
-            200,
-          );
-          return;
-        }
-        if (f.kind?.case !== "resize") return;
-        const r = f.kind.value;
-        setTimeout(
-          () =>
-            snapshot(r.fit ? { cols: r.cols ?? 0, rows: r.rows ?? 0 } : own),
-          150,
+      sendResize: (cols, rows, fit) => {
+        setTimeout(() => snapshot(fit ? { cols, rows } : own), 150);
+      },
+      sendHistory: (requestId, cursor) => {
+        if (!terminalId) return;
+        const end = cursor ? Number(cursor) : 1200;
+        const start = Math.max(0, end - 200);
+        const lines = Array.from({ length: end - start }, (_, i) =>
+          historyLine(start + i + 1),
         );
+        setTimeout(() => {
+          if (!open) return;
+          const rawPage = toBinary(
+            TerminalHistoryPageSchema,
+            create(TerminalHistoryPageSchema, {
+              requestId,
+              lines,
+              nextCursor: start ? String(start) : "",
+              error: "",
+              errorCode: 0,
+            }),
+          ) as Uint8Array<ArrayBuffer>;
+          this.dispatchToHost(create(CoreEventSchema, {
+            domain: {
+              case: "transport",
+              value: {
+                event: {
+                  case: "terminalHistory",
+                  value: create(TerminalHistoryEventSchema, {
+                    terminalId,
+                    kind: TerminalHistoryEventKind.PAGE_RECEIVED,
+                    rawPage,
+                  }),
+                },
+              },
+            },
+          }));
+        }, 200);
       },
       close: () => {
         open = false;

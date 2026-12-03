@@ -334,7 +334,11 @@ describe("DirectExecutor", () => {
       }
     });
 
-    expect(exec.sendTerminalFrame(31n, new Uint8Array(1024).fill(3))).toBe(true);
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, {
+      pcId: 31n,
+      sendId: 0n,
+      payload: new Uint8Array(1024).fill(3),
+    }));
 
     // Same EffectBatch synchronous ClosePC + CreatePC for gen+1 of the same round/use.
     exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 31n }));
@@ -389,7 +393,11 @@ describe("DirectExecutor", () => {
 
     const freeSpy = vi.spyOn(exec.budget, "free");
 
-    expect(exec.sendTerminalFrame(33n, new Uint8Array(1024).fill(3))).toBe(true);
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, {
+      pcId: 33n,
+      sendId: 0n,
+      payload: new Uint8Array(1024).fill(3),
+    }));
     await started;
     exec.pcClose(create(DirectPcCloseEffectSchema, { pcId: 33n }));
 

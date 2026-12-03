@@ -300,13 +300,6 @@ export class DirectExecutor {
     }
   }
 
-  sendTerminalFrame(pcId: bigint, raw: Uint8Array<ArrayBuffer>): boolean {
-    const entry = this.pcs.get(pcId);
-    if (!entry || !entry.confirmed || !entry.channel.ready || entry.use !== 1) return false;
-    void entry.channel.write(raw, () => {}).catch(() => {});
-    return true;
-  }
-
   async dcReadStats(eff: DirectDcReadStatsEffect): Promise<void> {
     const entry = this.pcs.get(eff.pcId);
     if (!entry) {

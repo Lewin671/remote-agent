@@ -387,8 +387,6 @@ it("seals terminal frames with purpose-specific domains and a default deadline",
   const {
     CommandResultSchema,
     TerminalFrameSchema,
-    TerminalHistoryRequestSchema,
-    TerminalResizeSchema,
   } = await import("./gen/remoteagent/v1/remote_pb");
   const seed = new Uint8Array(32).fill(9);
   await r.seedSession("s", seed);
@@ -414,19 +412,17 @@ it("seals terminal frames with purpose-specific domains and a default deadline",
   wsInstance.open();
   const conn = await opening;
   sent.length = 0; // discard initial TermHello
-  const kinds = [
-    { case: "input" as const, value: new Uint8Array([13]) },
-    { case: "resize" as const, value: create(TerminalResizeSchema, { cols: 80, rows: 24 }) },
-    { case: "historyRequest" as const, value: create(TerminalHistoryRequestSchema, {}) },
-  ];
-  for (const kind of kinds) conn.send({ kind });
+  const wantCases = ["input", "resize", "historyRequest"] as const;
+  conn.sendInput(new Uint8Array([13]));
+  conn.sendResize(80, 24, false);
+  conn.sendHistory("", "");
   await vi.waitFor(() => expect(sent.length).toBe(3));
-  for (let i = 0; i < kinds.length; i++) {
+  for (let i = 0; i < wantCases.length; i++) {
     const env = fromBinary(EnvelopeSchema, sent[i]);
     const opened = await r.world.fixture.open(r.machine, env, seed);
     expect(opened.header.deadlineMs).toBeGreaterThanOrEqual(BigInt(nowBefore + 50000));
     expect(opened.header.seq).toBe(BigInt(i + 1));
-    expect(fromBinary(TerminalFrameSchema, opened.plaintext).kind.case).toBe(kinds[i].case);
+    expect(fromBinary(TerminalFrameSchema, opened.plaintext).kind.case).toBe(wantCases[i]);
   }
   conn.close();
   r.stop();
@@ -636,4 +632,108 @@ it("drops both cached events and session snapshot when unlistSessionId fires", a
   } finally {
     await clearEventCache();
   }
+});
+
+it("routes terminal sockets and relay sends strictly by leg_id and switches on structured RECOVERING/RECONCILED enums (G5)", async () => {
+  const {
+    TerminalCloseSocketEffectSchema,
+    TerminalLifecycleState,
+    TerminalOpenSocketEffectSchema,
+    TerminalRelaySendEffectSchema,
+    TerminalStateChangedEffectSchema,
+  } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
+
+  const r = await probe();
+  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
+  const socketEvents: unknown[] = [];
+  vi.spyOn(host, "terminalSocket").mockImplementation((ev) => { socketEvents.push(ev); });
+  vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
+  const openedSockets: Array<{ sent: Uint8Array[]; closed: boolean; ready: boolean; triggerOpen(): void }> = [];
+  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => {
+    const rec = {
+      sent: [] as Uint8Array[],
+      closed: false,
+      ready: false,
+      triggerOpen() {
+        rec.ready = true;
+        sock.onOpen?.();
+      },
+    };
+    const sock: import("./transport/path").FrameStream = {
+      get ready() { return rec.ready && !rec.closed; },
+      send(data) { rec.sent.push(new Uint8Array(data)); },
+      close() { rec.closed = true; },
+    };
+    openedSockets.push(rec);
+    return sock;
+  });
+
+  const states: string[] = [];
+  const opening = r.openTerminal("s", () => undefined, () => undefined, undefined, (ev) => states.push(ev.kind));
+  const leg1 = new Uint8Array([1, 2, 3, 4]);
+  const leg2 = new Uint8Array([5, 6, 7, 8]);
+  r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+    opId: 1n,
+    streamId: "st-g5",
+    legId: leg1,
+    helloBytes: new Uint8Array([0xaa]),
+    isInitial: true,
+    maxInboundFrames: 512,
+    maxInboundBytes: 2 * 1024 * 1024,
+    maxInboundFrameBytes: 1024 * 1024,
+  }));
+  expect(openedSockets).toHaveLength(1);
+  openedSockets[0].triggerOpen();
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 1n,
+    streamId: "st-g5",
+    openSettled: true,
+    openOk: true,
+  }));
+  const conn = await opening;
+
+  // Open replacement leg2 alongside leg1; shell does NOT self-close leg1 until Core sends TerminalCloseSocketEffect(leg1).
+  r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+    opId: 1n,
+    streamId: "st-g5",
+    legId: leg2,
+    helloBytes: new Uint8Array([0xbb]),
+    isInitial: false,
+  }));
+  expect(openedSockets).toHaveLength(2);
+  openedSockets[1].triggerOpen();
+  expect(openedSockets[0].closed).toBe(false);
+
+  // Per-leg relay send routes to exact leg_id.
+  r.terminalRelaySend(create(TerminalRelaySendEffectSchema, {
+    streamId: "st-g5",
+    legId: leg2,
+    sealedEnvelope: new Uint8Array([0x22]),
+  }));
+  expect(openedSockets[0].sent).toHaveLength(1); // hello only
+  expect(openedSockets[1].sent).toHaveLength(2); // hello + 0x22
+
+  // Core explicitly closes leg1 -> only leg1 closes; leg2 stays open.
+  r.terminalCloseSocket(create(TerminalCloseSocketEffectSchema, { streamId: "st-g5", legId: leg1 }));
+  expect(openedSockets[0].closed).toBe(true);
+  expect(openedSockets[1].closed).toBe(false);
+
+  // Structured RECOVERING / RECONCILED states work with empty reasonCode.
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 1n,
+    streamId: "st-g5",
+    state: TerminalLifecycleState.RECOVERING,
+    reasonCode: "",
+  }));
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 1n,
+    streamId: "st-g5",
+    state: TerminalLifecycleState.RECONCILED,
+    reasonCode: "",
+  }));
+  expect(states).toEqual(["reconnecting", "live"]);
+
+  conn.close();
+  expect(openedSockets[1].closed).toBe(true);
 });

@@ -58,6 +58,7 @@ import {
   type TerminalCloseSocketEffect,
   type TerminalDeliverOutputEffect,
   type TerminalOpenSocketEffect,
+  type TerminalRelaySendEffect,
   type TerminalStateChangedEffect,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import type {
@@ -114,7 +115,6 @@ import {
   type DirectPcSetRemoteEffect,
   type DirectPreferenceEntry,
   type DirectSignalSendEffect,
-  type TerminalDirectSendEffect,
 } from "../gen/remoteagent/core/v1/transport_pb";
 import type { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 
@@ -144,7 +144,7 @@ export interface HostBridge {
   terminalOpen(opId: bigint, sessionId: string, machineId: string, terminalId: string): void;
   terminalClose(streamId: string, opId?: bigint): void;
   terminalSocket(ev: MessageInitShape<typeof TerminalSocketEventSchema>): void;
-  terminalInboundBytes(streamId: string, rawEnvelope: Uint8Array<ArrayBuffer>, fromDirect: boolean, pcId: bigint): void;
+  terminalInboundBytes(streamId: string, rawEnvelope: Uint8Array<ArrayBuffer>): void;
   terminalInput(req: MessageInitShape<typeof TerminalInputActionSchema>): void;
   terminalConfirmRebuild(streamId: string): void;
   readonly securityClient: SecurityClient;
@@ -201,7 +201,7 @@ export interface CoreExecutor {
   directDcReadStats?(eff: DirectDcReadStatsEffect): void;
   directDcSendMessage?(eff: DirectDcSendMessageEffect): void;
   directDcCancelSend?(eff: DirectDcCancelSendEffect): void;
-  terminalDirectSend?(eff: TerminalDirectSendEffect): void;
+  terminalRelaySend?(eff: TerminalRelaySendEffect): void;
   terminalOpenSocket?(eff: TerminalOpenSocketEffect): void;
   terminalCloseSocket?(eff: TerminalCloseSocketEffect): void;
   terminalDeliverOutput?(eff: TerminalDeliverOutputEffect): void;
@@ -291,10 +291,10 @@ export class HostTransportBridge {
         this.ctx.dispatchTransport({ case: "terminalClose", value: create(TerminalCloseActionSchema, { streamId, opId }) }),
       terminalSocket: (ev) =>
         this.ctx.dispatchTransport({ case: "terminalSocket", value: create(TerminalSocketEventSchema, ev) }),
-      terminalInboundBytes: (streamId, rawEnvelope, fromDirect, pcId) =>
+      terminalInboundBytes: (streamId, rawEnvelope) =>
         this.ctx.dispatchTransport({
           case: "terminalInboundBytes",
-          value: create(TerminalInboundBytesEventSchema, { streamId, rawEnvelope, fromDirect, pcId }),
+          value: create(TerminalInboundBytesEventSchema, { streamId, rawEnvelope }),
         }),
       terminalInput: (req) =>
         this.ctx.dispatchTransport({ case: "terminalInput", value: create(TerminalInputActionSchema, req) }),
@@ -332,6 +332,7 @@ export class HostTransportBridge {
         serverHost,
         configuredStun,
         platformAgent: typeof navigator === "undefined" ? "" : navigator.userAgent,
+        terminalLegPipe: true,
       }),
     });
   }
@@ -890,8 +891,8 @@ export class HostTransportBridge {
         this.terminalHistoryUpdatedListeners.get(val.value.terminalId)?.(val.value);
         return true;
 
-      case "terminalDirectSend":
-        exec?.terminalDirectSend?.(val.value);
+      case "terminalRelaySend":
+        exec?.terminalRelaySend?.(val.value);
         return true;
 
       case "terminalOpenSocket":

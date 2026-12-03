@@ -61,14 +61,14 @@ async function mount() {
   let frame!: Parameters<Remote["openTerminal"]>[1];
   let end!: Parameters<Remote["openTerminal"]>[2];
   let onStateChange: Parameters<Remote["openTerminal"]>[4];
-  const close = vi.fn(), send = vi.fn(), confirmRebuild = vi.fn();
+  const close = vi.fn(), sendInput = vi.fn(), sendResize = vi.fn(), sendHistory = vi.fn(), confirmRebuild = vi.fn();
   const open = vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive, onClose, _sig, onState) => {
-    frame = receive; end = onClose; onStateChange = onState; return { close, send, confirmRebuild } as never;
+    frame = receive; end = onClose; onStateChange = onState; return { close, sendInput, sendResize, sendHistory, confirmRebuild };
   });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} running />));
   await act(async () => { await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
-  send.mockClear();
+  sendInput.mockClear(); sendResize.mockClear(); sendHistory.mockClear();
   const layout = (value: number, paneHeight = 480, screenHeight = 480) => {
     width = value;
     for (const o of observers) o.callback(o.elements.map(el => {
@@ -76,7 +76,7 @@ async function mount() {
       return { target: el, contentRect: { width, height }, borderBoxSize: [{ inlineSize: width, blockSize: height }] };
     }));
   };
-  return { remote, open, close, send, confirmRebuild, get frame() { return frame; }, get end() { return end; }, get onStateChange() { return onStateChange; }, hide: (value: boolean) => { hidden = value; }, resize: layout, layout };
+  return { remote, open, close, sendInput, sendResize, sendHistory, confirmRebuild, get frame() { return frame; }, get end() { return end; }, get onStateChange() { return onStateChange; }, hide: (value: boolean) => { hidden = value; }, resize: layout, layout };
 }
 it("keeps the healthy independent terminal through hiding and main reconnects", async () => {
   const { remote, open, close, frame, hide } = await mount();
@@ -91,16 +91,15 @@ it("keeps the healthy independent terminal through hiding and main reconnects", 
   expect(terminal.writes).toHaveBeenLastCalledWith(new Uint8Array([66]));
 });
 it("does not resize tmux while hidden, including a refit already scheduled before hiding", async () => {
-  const { send, hide, resize } = await mount();
+  const { sendResize, hide, resize } = await mount();
   resize(700); hide(true);
   await act(async () => vi.advanceTimersByTimeAsync(200));
-  expect(send).not.toHaveBeenCalled();
+  expect(sendResize).not.toHaveBeenCalled();
   resize(800); await act(async () => vi.advanceTimersByTimeAsync(200));
-  expect(send).not.toHaveBeenCalled();
+  expect(sendResize).not.toHaveBeenCalled();
   await act(async () => { hide(false); document.dispatchEvent(new Event("visibilitychange")); });
   await act(async () => vi.advanceTimersByTimeAsync(200));
-  expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0][0].kind.case).toBe("resize");
+  expect(sendResize).toHaveBeenCalledTimes(1);
 });
 
 it("defers the first fit of a terminal reopened in the background until visible", async () => {
@@ -114,9 +113,9 @@ it("defers the first fit of a terminal reopened in the background until visible"
   await act(async () => { setMainOnline(state.remote, true); });
   expect(state.open).toHaveBeenCalledTimes(2);
   await act(async () => { await state.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
-  expect(state.send).not.toHaveBeenCalled();
+  expect(state.sendResize).not.toHaveBeenCalled();
   await act(async () => { state.hide(false); document.dispatchEvent(new Event("visibilitychange")); });
-  expect(state.send).toHaveBeenCalledTimes(1);
+  expect(state.sendResize).toHaveBeenCalledTimes(1);
 });
 
 it("does not drop a queued reopen when offline arrives in the same turn as terminal close", async () => {
@@ -130,9 +129,9 @@ it("does not drop a queued reopen when offline arrives in the same turn as termi
   expect(state.open).toHaveBeenCalledTimes(2);
   await act(async () => { setMainOnline(state.remote, true); });
   await act(async () => { await state.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
-  expect(state.send).not.toHaveBeenCalled();
+  expect(state.sendResize).not.toHaveBeenCalled();
   await act(async () => { state.hide(false); document.dispatchEvent(new Event("visibilitychange")); });
-  expect(state.send).toHaveBeenCalledTimes(1);
+  expect(state.sendResize).toHaveBeenCalledTimes(1);
 });
 
 it("keeps the first screen out of sight until it is fitted to the pane, or for a moment at most", async () => {
@@ -144,7 +143,7 @@ it("keeps the first screen out of sight until it is fitted to the pane, or for a
   vm.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const remote = track(DemoRemote.create(new URLSearchParams())); remote.start();
   let frame!: Parameters<Remote["openTerminal"]>[1];
-  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), send: vi.fn() } as never; });
+  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() }; });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} running />));
   const pane = () => host.querySelector(".tpan")!;
@@ -166,7 +165,7 @@ it("shows the first screen as soon as the fitted one is in", async () => {
   vm.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const remote = track(DemoRemote.create(new URLSearchParams())); remote.start();
   let frame!: Parameters<Remote["openTerminal"]>[1];
-  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), send: vi.fn() } as never; });
+  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => { frame = receive; return { close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() }; });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} running />));
   const pane = () => host.querySelector(".tpan")!;
@@ -186,7 +185,7 @@ it("keeps the terminal prompt at the bottom when its pane shrinks, without resiz
   await act(async () => state.layout(600, 800, 700));
   expect(screen.style.marginTop).toBe("0px");
   await act(async () => vi.advanceTimersByTimeAsync(200));
-  expect(state.send).not.toHaveBeenCalled();
+  expect(state.sendResize).not.toHaveBeenCalled();
 });
 
 it("recovers a terminal leg that closes after the main path is already online", async () => {
@@ -197,7 +196,7 @@ it("recovers a terminal leg that closes after the main path is already online", 
   await act(async () => { vm.end("late loss"); });
   expect(vm.open).toHaveBeenCalledTimes(2);
   expect(terminal.writes).toHaveBeenCalledTimes(1);
-  expect(vm.send.mock.calls.filter(([f]) => f.kind.case === "input")).toHaveLength(0);
+  expect(vm.sendInput).not.toHaveBeenCalled();
 });
 
 it("reopens after an opening failure when main transitions from offline to online", async () => {
@@ -208,7 +207,7 @@ it("reopens after an opening failure when main transitions from offline to onlin
   const remote = track(DemoRemote.create(new URLSearchParams())); remote.start();
   const open = vi.spyOn(remote, "openTerminal")
     .mockRejectedValueOnce(Error("initial opening failure"))
-    .mockResolvedValueOnce({ close: vi.fn(), send: vi.fn() } as never);
+    .mockResolvedValueOnce({ close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   const session = demoSessions(remote).get("s-run")!;
   await act(async () => root!.render(<TerminalView remote={remote} session={session} running />));
@@ -231,7 +230,7 @@ it("does not open a newly selected session while offline, and opens it once onli
   const openedSids: string[] = [];
   vi.spyOn(remote, "openTerminal").mockImplementation(async (sid) => {
     openedSids.push(sid);
-    return { close: vi.fn(), send: vi.fn() } as never;
+    return { close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() };
   });
   const s1 = demoSessions(remote).get("s-run")!;
   const s2 = { ...s1, id: "s-next" };
@@ -270,7 +269,7 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const remote = track(DemoRemote.create(new URLSearchParams("conn=connecting")));
   await act(async () => { remote.start(); });
-  const open = vi.spyOn(remote, "openTerminal").mockResolvedValue({ close: vi.fn(), send: vi.fn() } as never);
+  const open = vi.spyOn(remote, "openTerminal").mockResolvedValue({ close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   const s1 = demoSessions(remote).get("s-run")!;
   await act(async () => root!.render(<TerminalView remote={remote} session={s1} running />));
@@ -290,7 +289,7 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   act(() => root!.unmount());
   const remote2 = track(DemoRemote.create(new URLSearchParams("conn=connecting")));
   await act(async () => { remote2.start(); });
-  const open2 = vi.spyOn(remote2, "openTerminal").mockResolvedValue({ close: vi.fn(), send: vi.fn() } as never);
+  const open2 = vi.spyOn(remote2, "openTerminal").mockResolvedValue({ close: vi.fn(), sendInput: vi.fn(), sendResize: vi.fn(), sendHistory: vi.fn() });
   root = createRoot(host);
   await act(async () => root!.render(<TerminalView remote={remote2} session={demoSessions(remote2).get("s-run")!} running />));
   expect(open2).toHaveBeenCalledTimes(0);
@@ -311,9 +310,9 @@ it("clears open history reader and restores input when switching sessions on the
   await act(async () => {
     termEl.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, bubbles: true, cancelable: true }));
   });
-  const reqCall = vm.send.mock.calls.find((c) => c[0]?.kind?.case === "historyRequest");
+  const reqCall = vm.sendHistory.mock.calls[0];
   expect(reqCall).toBeDefined();
-  const requestId = reqCall![0].kind.value.requestId as string;
+  const requestId = reqCall![0] as string;
   await act(async () => {
     const { create, toBinary } = await import("@bufbuild/protobuf");
     const { getCoreHost } = await import("../core/host");
@@ -334,7 +333,9 @@ it("clears open history reader and restores input when switching sessions on the
   expect(host.querySelector(".tpill")).not.toBeNull();
 
   // Switch session prop on the same mounted TerminalView instance.
-  vm.send.mockClear();
+  vm.sendInput.mockClear();
+  vm.sendResize.mockClear();
+  vm.sendHistory.mockClear();
   await act(async () => root!.render(<TerminalView remote={vm.remote} session={s2} running />));
   await act(async () => {
     await vm.frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([67]) } } } as never);
@@ -344,7 +345,7 @@ it("clears open history reader and restores input when switching sessions on the
   expect(host.querySelector(".terminal-history")).toBeNull();
   expect(host.querySelector(".tpill")).toBeNull();
   await act(async () => { terminal.dataHandler?.("hi"); });
-  expect(vm.send.mock.calls.some((c) => c[0]?.kind?.case === "input")).toBe(true);
+  expect(vm.sendInput).toHaveBeenCalledTimes(1);
 });
 
 it("renders Core-driven rebuild confirmation without auto-closing and dispatches confirmRebuild or close (M4)", async () => {

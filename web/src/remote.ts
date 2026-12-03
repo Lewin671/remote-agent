@@ -42,8 +42,10 @@ import {
   type RelayRpcCancelEffect,
   type RelayRpcEffect,
   type TerminalCloseSocketEffect,
+  type TerminalDeliveredFrame,
   type TerminalDeliverOutputEffect,
   type TerminalOpenSocketEffect,
+  type TerminalRelaySendEffect,
   type TerminalStateChangedEffect,
 } from "./gen/remoteagent/core/v1/relay_pipe_pb";
 import { renderText } from "./core/text";
@@ -64,7 +66,6 @@ import type {
   DirectPcSendProbeEffect,
   DirectPcSetRemoteEffect,
   DirectSignalSendEffect,
-  TerminalDirectSendEffect,
 } from "./gen/remoteagent/core/v1/transport_pb";
 import {
   ScheduleCacheLoadedEventSchema,
@@ -92,7 +93,6 @@ import {
   create,
   fromBinary,
   toBinary,
-  type MessageInitShape,
 } from "@bufbuild/protobuf";
 import { relayFetch } from "./transport";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
@@ -100,10 +100,6 @@ import { apiBase, errorMessage as errorText } from "./crypto";
 import {
   ImageFormat,
 } from "./gen/remoteagent/v1/event_pb";
-import {
-  TerminalFrameSchema,
-  type TerminalFrame,
-} from "./gen/remoteagent/v1/remote_pb";
 import { CACHE_PAGE_SIZE, eventCache, type CachedEvent, type EventCache } from "./eventcache";
 import { type StoredAccount } from "./storage";
 
@@ -116,11 +112,22 @@ export type TermStateEvent =
   | { kind: "rebuild" }
   | { kind: "reconnecting" }
   | { kind: "live" };
-export interface TermConn { send(frame: MessageInitShape<typeof TerminalFrameSchema>): void; close(): void; confirmRebuild?: () => void; }
+export interface TermConn {
+  sendInput(data: Uint8Array<ArrayBuffer>): void;
+  sendResize(cols: number, rows: number, fit: boolean): void;
+  sendHistory(requestId: string, cursor: string): void;
+  close(): void;
+  confirmRebuild?: () => void;
+}
 
 const IMAGE_CACHE = 40;
-const OPEN_TIMEOUT_MS = 15_000;
 const SCOPE_HMAC_KEY_VALUE = "scope-hmac-key";
+
+function legKey(legId: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < legId.length; i++) out += legId[i].toString(16).padStart(2, "0");
+  return out;
+}
 
 export type ImageResult = { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat } | { kind: "expired" } | { kind: "missing" } | { kind: "bad"; why?: string };
 
@@ -241,7 +248,7 @@ export class Remote implements CoreExecutor {
     onStateChanged: (eff: TerminalStateChangedEffect) => void;
   }>();
   private readonly terminalStreams = new Map<string, {
-    sendRelay: (raw: Uint8Array<ArrayBuffer>) => void;
+    onRelaySend: (eff: TerminalRelaySendEffect) => void;
     onOpenSocket: (eff: TerminalOpenSocketEffect) => void;
     onCloseSocket: (eff: TerminalCloseSocketEffect) => void;
     onDeliver: (eff: TerminalDeliverOutputEffect) => void;
@@ -595,10 +602,8 @@ export class Remote implements CoreExecutor {
   directDcReadStats(eff: DirectDcReadStatsEffect) { void this.directExec.dcReadStats(eff); }
   directDcSendMessage(eff: DirectDcSendMessageEffect) { this.directExec.dcSendMessage(eff); }
   directDcCancelSend(eff: DirectDcCancelSendEffect) { this.directExec.dcCancelSend(eff); }
-  terminalDirectSend(eff: TerminalDirectSendEffect) {
-    const raw = eff.sealedEnvelope as Uint8Array<ArrayBuffer>;
-    if (eff.sendRelay) this.terminalStreams.get(eff.streamId)?.sendRelay(raw);
-    if (eff.directPcId > 0n) this.directExec.sendTerminalFrame(eff.directPcId, raw);
+  terminalRelaySend(eff: TerminalRelaySendEffect) {
+    this.terminalStreams.get(eff.streamId)?.onRelaySend(eff);
   }
   terminalOpenSocket(eff: TerminalOpenSocketEffect) {
     const s = this.terminalStreams.get(eff.streamId);
@@ -689,7 +694,7 @@ export class Remote implements CoreExecutor {
 
   async openTerminal(
     sid: string,
-    onFrame: (f: TerminalFrame) => void | Promise<void>,
+    onFrame: (f: TerminalDeliveredFrame) => void | Promise<void>,
     onClose: (reason: string) => void,
     signal?: AbortSignal,
     onStateChange?: (ev: TermStateEvent) => void,
@@ -702,26 +707,34 @@ export class Remote implements CoreExecutor {
     const termUrl = apiBase(this.account.server).replace(/^http/, "ws") + "/v1/term";
     const opId = this.nextTerminalOpId++;
     let streamId = "";
-    let activeWs: FrameStream | undefined;
-    const allSockets = new Set<FrameStream>();
+    const sockets = new Map<string, FrameStream>();
     let closed = false;
     let settled = false;
-    let openingTimer: ReturnType<typeof setTimeout> | undefined;
     let resolveOpening: () => void = () => {};
     let rejectOpening: (e: Error) => void = () => {};
     let deliverQueue = Promise.resolve();
     let pendingBytes = 0;
     let pendingFrames = 0;
+    let maxInboundFrames = 512;
+    let maxInboundBytes = 2 * 1024 * 1024;
+    let maxInboundFrameBytes = 1024 * 1024;
 
-    const closeAllSockets = () => {
-      for (const s of allSockets) s.close();
-      allSockets.clear();
-      activeWs = undefined;
+    const closeSocket = (legId: Uint8Array) => {
+      if (legId.byteLength === 0) {
+        for (const s of sockets.values()) s.close();
+        sockets.clear();
+        return;
+      }
+      const key = legKey(legId);
+      const s = sockets.get(key);
+      if (s) {
+        sockets.delete(key);
+        s.close();
+      }
     };
     const abort = () => finish(l10n.t("errors.terminal_connection_canceled"));
     const stream = this.deviceLink.openStream(onClose, (reason) => {
       closed = true;
-      clearTimeout(openingTimer);
       signal?.removeEventListener("abort", abort);
       this.pendingTerminalOpens.delete(opId);
       if (streamId) this.terminalStreams.delete(streamId);
@@ -730,13 +743,13 @@ export class Remote implements CoreExecutor {
         settled = true;
         rejectOpening(new Error(reason));
       }
-      closeAllSockets();
+      closeSocket(new Uint8Array(0));
     });
     const finish = (reason: string, notify = true) => stream.end(reason, notify);
     signal?.addEventListener("abort", abort, { once: true });
 
     const reserveBackpressure = (bytes: number): boolean => {
-      if (pendingBytes + bytes > 2 * 1024 * 1024 || pendingFrames >= 512) {
+      if (bytes > maxInboundFrameBytes || pendingBytes + bytes > maxInboundBytes || pendingFrames >= maxInboundFrames) {
         finish(l10n.t("errors.terminal_output_backlog_reconnect_for_the_latest_display"));
         return false;
       }
@@ -751,71 +764,56 @@ export class Remote implements CoreExecutor {
 
     const openSocket = (eff: TerminalOpenSocketEffect) => {
       if (closed) return;
+      if (eff.maxInboundFrames > 0) maxInboundFrames = eff.maxInboundFrames;
+      if (eff.maxInboundBytes > 0) maxInboundBytes = eff.maxInboundBytes;
+      if (eff.maxInboundFrameBytes > 0) maxInboundFrameBytes = eff.maxInboundFrameBytes;
       const legId = new Uint8Array(eff.legId);
+      const key = legKey(legId);
       const sock = this.deviceLink.openPathStream(termUrl);
-      allSockets.add(sock);
-      if (eff.isInitial) activeWs = sock;
-      let sockOpened = false;
-      let sockEnded = false;
-      const reportClose = (error: string, code?: number) => {
-        if (sockEnded) return;
-        sockEnded = true;
-        allSockets.delete(sock);
+      sockets.set(key, sock);
+      const reportClose = (error: string, transportError: boolean, code?: number) => {
+        if (sockets.get(key) !== sock) return;
+        sockets.delete(key);
         if (closed) return;
-        if (sockOpened && activeWs !== sock) return;
         host.terminalSocket({
           streamId: eff.streamId,
           legId,
           closed: true,
           policyViolation: code === 1008,
           error,
+          transportError,
         });
       };
       sock.onOpen = () => {
-        if (closed) { sock.close(); return; }
-        sockOpened = true;
-        if (eff.isInitial) clearTimeout(openingTimer);
+        if (closed || sockets.get(key) !== sock) { sock.close(); return; }
         try {
           sock.send(new Uint8Array(eff.helloBytes));
-          const prev = activeWs;
-          activeWs = sock;
-          if (prev && prev !== sock) {
-            allSockets.delete(prev);
-            prev.close();
-          }
           host.terminalSocket({ streamId: eff.streamId, legId, opened: true });
         } catch (e) {
-          reportClose(errorText(e));
+          reportClose(errorText(e), true);
         }
       };
       sock.onFrame = (data) => {
-        if (closed || activeWs !== sock) return;
+        if (closed || sockets.get(key) !== sock) return;
         const raw = new Uint8Array(data);
         if (!reserveBackpressure(raw.byteLength)) return;
-        host.terminalInboundBytes(eff.streamId, raw, false, 0n);
+        host.terminalInboundBytes(eff.streamId, raw);
       };
-      sock.onError = () => reportClose(l10n.t("errors.cannot_connect_to_terminal"));
-      sock.onEnd = (code) => reportClose("", code);
+      sock.onError = () => reportClose("", true);
+      sock.onEnd = (code) => reportClose("", false, code);
     };
 
     const onDeliver = (eff: TerminalDeliverOutputEffect) => {
       if (closed) return;
       const cf = eff.consumedFrames;
       const cb = eff.consumedBytes;
-      const delivered: TerminalFrame[] = [];
-      for (const f of eff.frames) {
-        const k = f.kind;
-        if (k.case === "output") delivered.push(create(TerminalFrameSchema, { kind: { case: "output", value: k.value } }));
-        else if (k.case === "snapshot") delivered.push(create(TerminalFrameSchema, { kind: { case: "snapshot", value: { cols: k.value.cols, rows: k.value.rows, data: k.value.data } } }));
-        else if (k.case === "closed") delivered.push(create(TerminalFrameSchema, { kind: { case: "closed", value: k.value } }));
-      }
-      if (delivered.length === 0) {
+      if (eff.frames.length === 0) {
         releaseBackpressure(cf, cb);
         return;
       }
       deliverQueue = deliverQueue.then(async () => {
         try {
-          for (const frame of delivered) {
+          for (const frame of eff.frames) {
             if (closed) break;
             await onFrame(frame);
           }
@@ -829,25 +827,31 @@ export class Remote implements CoreExecutor {
       if (closed) return;
       if (eff.openSettled && !settled) {
         settled = true;
-        clearTimeout(openingTimer);
         if (eff.openOk) { resolveOpening(); return; }
         const msg = renderText(eff.openError ?? eff.reasonText) || l10n.t("errors.terminal_connection_closed");
         finish(msg, false);
         rejectOpening(new Error(msg));
         return;
       }
-      if (eff.state === TerminalLifecycleState.CONFIRM_INPUT || eff.state === TerminalLifecycleState.CONFIRM_RESTART) {
-        if (onStateChange) onStateChange({ kind: "confirm", confirmKind: eff.state === TerminalLifecycleState.CONFIRM_RESTART ? TermConfirmKind.Restart : TermConfirmKind.Input });
-        else finish(l10n.t("errors.terminal_connection_dropped"));
-      } else if (eff.state === TerminalLifecycleState.REBUILD) {
-        finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_closed"), false);
-        onStateChange?.({ kind: "rebuild" });
-      } else if (eff.state === TerminalLifecycleState.CLOSED) {
-        finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_dropped"));
-      } else if (eff.reasonCode === "reconnecting") {
-        onStateChange?.({ kind: "reconnecting" });
-      } else if (eff.reasonCode === "reconciled") {
-        onStateChange?.({ kind: "live" });
+      switch (eff.state) {
+        case TerminalLifecycleState.CONFIRM_INPUT:
+        case TerminalLifecycleState.CONFIRM_RESTART:
+          if (onStateChange) onStateChange({ kind: "confirm", confirmKind: eff.state === TerminalLifecycleState.CONFIRM_RESTART ? TermConfirmKind.Restart : TermConfirmKind.Input });
+          else finish(l10n.t("errors.terminal_connection_dropped"));
+          break;
+        case TerminalLifecycleState.REBUILD:
+          finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_closed"), false);
+          onStateChange?.({ kind: "rebuild" });
+          break;
+        case TerminalLifecycleState.CLOSED:
+          finish(renderText(eff.reasonText) || l10n.t("errors.terminal_connection_dropped"));
+          break;
+        case TerminalLifecycleState.RECOVERING:
+          onStateChange?.({ kind: "reconnecting" });
+          break;
+        case TerminalLifecycleState.RECONCILED:
+          onStateChange?.({ kind: "live" });
+          break;
       }
     };
 
@@ -857,9 +861,13 @@ export class Remote implements CoreExecutor {
         streamId = eff.streamId;
         this.pendingTerminalOpens.delete(opId);
         this.terminalStreams.set(streamId, {
-          sendRelay: (raw) => { if (!closed && activeWs?.ready) activeWs.send(raw); },
+          onRelaySend: (sendEff) => {
+            if (closed) return;
+            const s = sockets.get(legKey(sendEff.legId));
+            if (s?.ready) s.send(sendEff.sealedEnvelope as Uint8Array<ArrayBuffer>);
+          },
           onOpenSocket: openSocket,
-          onCloseSocket: () => closeAllSockets(),
+          onCloseSocket: (closeEff) => closeSocket(closeEff.legId),
           onDeliver,
           onStateChanged,
         });
@@ -871,18 +879,19 @@ export class Remote implements CoreExecutor {
     await new Promise<void>((resolve, reject) => {
       resolveOpening = resolve;
       rejectOpening = reject;
-      openingTimer = setTimeout(() => finish(l10n.t("errors.terminal_connection_timed_out_reconnect")), OPEN_TIMEOUT_MS);
       host.terminalOpen(opId, sid, machineId, terminalId);
     });
     if (closed) throw new Error(l10n.t("errors.terminal_connection_closed"));
 
     return {
-      send: (frame) => {
-        if (closed || !streamId || !frame.kind) return;
-        const k = frame.kind;
-        if (k.case === "input") host.terminalInput({ streamId, kind: { case: "input", value: new Uint8Array(k.value) } });
-        else if (k.case === "resize") host.terminalInput({ streamId, kind: { case: "resize", value: { cols: k.value.cols ?? 0, rows: k.value.rows ?? 0, fit: Boolean(k.value.fit) } } });
-        else if (k.case === "historyRequest") host.terminalInput({ streamId, kind: { case: "history", value: { requestId: k.value.requestId ?? "", cursor: k.value.cursor ?? "" } } });
+      sendInput: (data) => {
+        if (!closed && streamId) host.terminalInput({ streamId, kind: { case: "input", value: new Uint8Array(data) } });
+      },
+      sendResize: (cols, rows, fit) => {
+        if (!closed && streamId) host.terminalInput({ streamId, kind: { case: "resize", value: { cols, rows, fit } } });
+      },
+      sendHistory: (requestId, cursor) => {
+        if (!closed && streamId) host.terminalInput({ streamId, kind: { case: "history", value: { requestId, cursor } } });
       },
       close: () => finish(l10n.t("errors.terminal_connection_closed"), false),
       confirmRebuild: () => { if (!closed && streamId) host.terminalConfirmRebuild(streamId); },

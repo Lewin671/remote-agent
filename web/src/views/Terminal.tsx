@@ -198,7 +198,11 @@ export function TerminalView({
     // come from layout notifications, not reads after changing font size.
     viewport.current = { width: box.current!.clientWidth, height: box.current!.clientHeight };
     t.open(host.current!);
-    const typed = t.onData((d) => historyRef.current.phase !== TerminalHistoryPhase.OPEN && stateRef.current === "live" && conn.current?.send({ kind: { case: "input", value: enc.encode(d) } }));
+    const typed = t.onData((d) => {
+      if (historyRef.current.phase !== TerminalHistoryPhase.OPEN && stateRef.current === "live") {
+        conn.current?.sendInput(enc.encode(d));
+      }
+    });
     // A fitted window follows the width of its pane: the browser window, or
     // the switch between the terminal alone and side by side. Height is left
     // alone, so a phone's keyboard never resizes the remote window.
@@ -318,7 +322,7 @@ export function TerminalView({
       setAttempt(next);
     });
     const offHistReq = hostBridge.onTerminalHistorySendRequest(terminalId, (req) => {
-      conn.current?.send({ kind: { case: "historyRequest", value: { requestId: req.requestId, cursor: req.cursor } } });
+      conn.current?.sendHistory(req.requestId, req.cursor);
     });
     const offHistUpd = hostBridge.onTerminalHistoryUpdated(terminalId, (upd) => {
       const next = applyTerminalHistoryUpdate(historyRef.current, upd);
@@ -538,7 +542,7 @@ export function TerminalView({
     return () => clearTimeout(timer);
   }, [state, fitted, dims, changed, shown]);
 
-  const send = (s: string) => conn.current?.send({ kind: { case: "input", value: enc.encode(s) } });
+  const send = (s: string) => conn.current?.sendInput(enc.encode(s));
   // Any key leaves the reader first, then goes to the session as before.
   const press = (s: string) => {
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
@@ -564,7 +568,7 @@ export function TerminalView({
     if (same && fittedTo.current) return;
     fittedTo.current = same ? { cols, rows } : "pending";
     releasing.current = false;
-    conn.current?.send({ kind: { case: "resize", value: { cols, rows, fit: true } } });
+    conn.current?.sendResize(cols, rows, true);
     setFitted(true);
   };
   const fitNow = useRef(fit);
@@ -574,7 +578,7 @@ export function TerminalView({
     released.current = fitted;
     if (!fitted) return fit();
     setChanged(false);
-    conn.current?.send({ kind: { case: "resize", value: { fit: false } } });
+    conn.current?.sendResize(0, 0, false);
     fittedTo.current = undefined;
     releasing.current = true;
     setFitted(false);
