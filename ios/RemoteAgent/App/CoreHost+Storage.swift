@@ -555,24 +555,14 @@ extension CoreHost {
 
     func renameClient(deviceID: String, name: String, restoreDefault: Bool = false) async throws {
         guard !closed else { throw CoreClientError.unavailable }
-        var envelope = PBCoreEvent()
-        envelope.settings.updateClientName = .with {
-            $0.deviceID = deviceID
-            $0.name = name
-            $0.restoreDefault = restoreDefault
+        let envelope = PBCoreEvent.with {
+            $0.settings.updateClientName = .with {
+                $0.deviceID = deviceID
+                $0.name = name
+                $0.restoreDefault = restoreDefault
+            }
         }
-        envelope.nowMs = clock()
-        envelope.monoMs = monoClock()
-        if envelope.randomIds.isEmpty && !randomIdPool.isEmpty {
-            envelope.randomIds = randomIdPool
-            randomIdPool.removeAll(keepingCapacity: true)
-        }
-        if envelope.unitFloats.isEmpty && !unitFloatPool.isEmpty {
-            envelope.unitFloats = unitFloatPool
-            unitFloatPool.removeAll(keepingCapacity: true)
-        }
-        replenishEntropy(minIds: 8, minFloats: 8)
-        let batch = try client.dispatch(envelope)
+        let batch = try dispatchCoreEnvelope(envelope)
         var renameEffect: PBRenameClientEffect?
         var remaining: [PBCoreEffect] = []
         for eff in batch.effects {
@@ -773,10 +763,7 @@ extension CoreHost {
 
     func enqueueCacheOp(_ work: @escaping @Sendable (any CoreHostExecutor) async -> Void) {
         guard let executor = self.executor else { return }
-        let previous = cacheChain
-        cacheChain = Task {
-            await previous?.value
-            guard !Task.isCancelled else { return }
+        cacheChain.run {
             await work(executor)
         }
     }

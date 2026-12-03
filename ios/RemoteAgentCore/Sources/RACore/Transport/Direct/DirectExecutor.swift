@@ -52,35 +52,15 @@ final class DirectExecutor: @unchecked Sendable {
     private final class PendingRpc: @unchecked Sendable {
         let pcId: UInt64
         let machineId: String
-        private let lock = NSLock()
-        private var continuation: CheckedContinuation<PBEnvelope, Error>?
-        private var settled: Result<PBEnvelope, Error>?
+        private let waiter = ContinuationWaiter<PBEnvelope>()
 
         init(pcId: UInt64, machineId: String) {
             self.pcId = pcId
             self.machineId = machineId
         }
 
-        func install(_ c: CheckedContinuation<PBEnvelope, Error>) {
-            lock.lock()
-            if let s = settled {
-                lock.unlock()
-                c.resume(with: s)
-            } else {
-                continuation = c
-                lock.unlock()
-            }
-        }
-
-        func resolve(_ res: Result<PBEnvelope, Error>) {
-            lock.lock()
-            guard settled == nil else { lock.unlock(); return }
-            settled = res
-            let c = continuation
-            continuation = nil
-            lock.unlock()
-            c?.resume(with: res)
-        }
+        func install(_ c: CheckedContinuation<PBEnvelope, Error>) { waiter.install(c) }
+        func resolve(_ res: Result<PBEnvelope, Error>) { waiter.resolve(res) }
     }
 
     static let defaultFailedStatsTimeoutMs: Int64 = 300
@@ -540,8 +520,13 @@ final class DirectExecutor: @unchecked Sendable {
         guard inserted else { throw PathChanged() }
 
         let boundedMs = timeoutMs > 0 ? min(max(timeoutMs, 1), 30_000) : 3_000
+        let sleeper = self.sleep
         let timeoutTask = Task {
-            try? await Task.sleep(nanoseconds: UInt64(boundedMs) * 1_000_000)
+            do {
+                try await sleeper(boundedMs)
+            } catch {
+                return
+            }
             pending.resolve(.failure(PathChanged()))
         }
         defer {

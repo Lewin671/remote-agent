@@ -4,7 +4,12 @@ import Foundation
 /// Uses a single-consumer FIFO queue so fire-and-forget jobs avoid per-item Task
 /// allocations, while typed jobs allocate only their returned Task and preserve
 /// cancellation propagation into `work`.
-final class SerialChain: @unchecked Sendable {
+public final class SerialChain: @unchecked Sendable {
+    private struct Entry {
+        let work: @Sendable () async -> Void
+        let onCancel: (@Sendable () -> Void)?
+    }
+
     private final class Gate: @unchecked Sendable {
         private let lock = NSLock()
         private var opened = false
@@ -34,40 +39,66 @@ final class SerialChain: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private var queue: [(@Sendable () async -> Void)?] = []
+    private var queue: [Entry?] = []
     private var head = 0
     private var running = false
 
-    func run(_ work: @escaping @Sendable () async -> Void) {
-        enqueue(work)
+    public init() {}
+
+    public func run(_ work: @escaping @Sendable () async -> Void) {
+        enqueue(Entry(work: work, onCancel: nil))
     }
 
     @discardableResult
-    func run<T: Sendable>(_ work: @escaping @Sendable () async -> T) -> Task<T, Never> {
+    public func run<T: Sendable>(_ work: @escaping @Sendable () async -> T) -> Task<T, Never> {
         let startGate = Gate()
         let doneGate = Gate()
-        enqueue {
-            startGate.open()
-            await doneGate.wait()
-        }
-        return Task<T, Never> {
+        let task = Task<T, Never> {
             await startGate.wait()
             defer { doneGate.open() }
             return await work()
         }
+        enqueue(Entry(
+            work: {
+                startGate.open()
+                await doneGate.wait()
+            },
+            onCancel: {
+                task.cancel()
+                startGate.open()
+            }
+        ))
+        return task
     }
 
-    func drain() async {
+    public func drain() async {
         let idle = lock.withLock { !running && head == queue.count }
         if idle { return }
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            enqueue { cont.resume() }
+            enqueue(Entry(work: { cont.resume() }, onCancel: { cont.resume() }))
         }
     }
 
-    private func enqueue(_ work: @escaping @Sendable () async -> Void) {
+    /// Drops all queued, not-yet-started jobs and cancels any pending typed tasks/drain waiters.
+    public func cancelPending() {
+        let hooks: [@Sendable () -> Void] = lock.withLock {
+            guard head < queue.count else { return [] }
+            var cancelled: [@Sendable () -> Void] = []
+            for i in head..<queue.count {
+                if let hook = queue[i]?.onCancel {
+                    cancelled.append(hook)
+                }
+            }
+            queue.removeAll(keepingCapacity: false)
+            head = 0
+            return cancelled
+        }
+        for hook in hooks { hook() }
+    }
+
+    private func enqueue(_ entry: Entry) {
         let shouldStart: Bool = lock.withLock {
-            queue.append(work)
+            queue.append(entry)
             if running { return false }
             running = true
             return true
@@ -95,7 +126,7 @@ final class SerialChain: @unchecked Sendable {
                     queue.removeFirst(head)
                     head = 0
                 }
-                return item
+                return item?.work
             }
             guard let next else { return }
             await next()

@@ -65,4 +65,28 @@ import os
         await chain.drain()
         #expect(log.withLock { $0 } == ["outer", "inner"])
     }
+
+    @Test func cancelPendingDropsQueuedFireAndForgetAndCancelsQueuedTypedJobs() async {
+        let chain = SerialChain()
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let ran = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+        chain.run {
+            ran.withLock { $0.append("first") }
+            started.continuation.yield()
+            for await _ in release.stream { break }
+        }
+        for await _ in started.stream { break }
+
+        chain.run { ran.withLock { $0.append("dropped") } }
+        let queuedTyped = chain.run { () -> Bool in Task.isCancelled }
+        chain.cancelPending()
+
+        #expect(await queuedTyped.value == true)
+        release.continuation.yield()
+        release.continuation.finish()
+        await chain.drain()
+        #expect(ran.withLock { $0 } == ["first"])
+    }
 }

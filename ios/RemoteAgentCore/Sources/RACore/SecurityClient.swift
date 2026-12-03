@@ -39,7 +39,9 @@ final class ContinuationWaiter<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<T, Error>?
     private var earlyResult: Result<T, Error>?
+    private var settled = false
 
+    @discardableResult
     func install(_ cont: CheckedContinuation<T, Error>) -> Bool {
         let immediate: Result<T, Error>? = lock.withLock {
             if let early = earlyResult {
@@ -58,13 +60,13 @@ final class ContinuationWaiter<T: Sendable>: @unchecked Sendable {
 
     func resolve(_ result: Result<T, Error>) {
         let cont: CheckedContinuation<T, Error>? = lock.withLock {
+            guard !settled else { return nil }
+            settled = true
             if let c = continuation {
                 continuation = nil
                 return c
             }
-            if earlyResult == nil {
-                earlyResult = result
-            }
+            earlyResult = result
             return nil
         }
         cont?.resume(with: result)

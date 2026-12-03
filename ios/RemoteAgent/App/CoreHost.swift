@@ -153,40 +153,6 @@ actor CoreHost {
         weak var host: CoreHost?
     }
 
-    /// Serializes fire-and-forget nonisolated lifecycle & network commands in FIFO order
-    /// so rapid transitions cannot reorder while racing to acquire the `CoreHost` actor.
-    final class CommandChain: @unchecked Sendable {
-        private let lock = NSLock()
-        private var tail: Task<Void, Never>?
-
-        @discardableResult
-        func enqueue(_ work: @escaping @Sendable () async -> Void) -> Task<Void, Never> {
-            lock.withLock {
-                let previous = tail
-                let next = Task {
-                    await previous?.value
-                    await work()
-                }
-                tail = next
-                return next
-            }
-        }
-
-        func drain() async {
-            let last = lock.withLock { tail }
-            await last?.value
-        }
-
-        func cancelAndClear() {
-            let last = lock.withLock { () -> Task<Void, Never>? in
-                let prev = tail
-                tail = nil
-                return prev
-            }
-            last?.cancel()
-        }
-    }
-
     struct SessionWatchEntry {
         let token: UUID
         let sessionID: String
@@ -206,7 +172,7 @@ actor CoreHost {
     nonisolated let sharedSecurityClient: SecurityClient?
     var securityCallbacks = SecurityHostCallbacks()
     let closedFlag: OSAllocatedUnfairLock<Bool>
-    let lifecycleChain = CommandChain()
+    let lifecycleChain = SerialChain()
     let onboardingEditSeqLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
     let screens: CoreScreens
     var defaults: ScopeDefaults
@@ -289,7 +255,7 @@ actor CoreHost {
     var machinePollTimers: [String: ScheduledTimer] = [:]
     var ioTasks: [UUID: Task<Void, Never>] = [:]
     var inFlightDispatches: [String: [String: Task<Void, Never>]] = [:]
-    var cacheChain: Task<Void, Never>?
+    let cacheChain = SerialChain()
     var clockTask: Task<Void, Never>?
     var renderSeq: UInt64 = 0
 
@@ -375,8 +341,7 @@ actor CoreHost {
         attachmentConfigured = false
         cancelAllMachinePollTimers()
         cancelAllInFlightDispatches()
-        cacheChain?.cancel()
-        cacheChain = nil
+        cacheChain.cancelPending()
         sharedFileHandlers = nil
         attachmentHandlers = nil
         onSessionRemoved = nil
@@ -443,7 +408,7 @@ actor CoreHost {
     @discardableResult
     nonisolated func enqueueLifecycle(_ op: @escaping @Sendable (CoreHost) async -> Void) -> Task<Void, Never> {
         guard !closedFlag.withLock({ $0 }) else { return Task {} }
-        return lifecycleChain.enqueue { [weak self] in
+        return lifecycleChain.run { [weak self] in
             guard let self, !self.closedFlag.withLock({ $0 }) else { return }
             await op(self)
         }
@@ -471,7 +436,7 @@ actor CoreHost {
 
     nonisolated func close() {
         closedFlag.withLock { $0 = true }
-        lifecycleChain.cancelAndClear()
+        lifecycleChain.cancelPending()
         Task { await self.closeAsync() }
     }
 
@@ -615,8 +580,7 @@ actor CoreHost {
         cancelAllMachinePollTimers()
         cancelAllInFlightDispatches()
         cancelIOTasks()
-        cacheChain?.cancel()
-        cacheChain = nil
+        cacheChain.cancelPending()
         sharedFileHandlers = nil
         attachmentHandlers = nil
         visibleSessions.removeAll()
@@ -684,14 +648,7 @@ actor CoreHost {
         await dispatch(event, flushRenders: true)
     }
 
-    private func dispatch(_ event: PBCoreEvent, flushRenders: Bool) async {
-        guard !closed else { return }
-        if case .schedules(let sched)? = event.domain, case .scheduleFormClose? = sched.event {
-            activeSubscreens.remove(.scheduleForm)
-        }
-        #if DEBUG
-        debugEventObserver?(event)
-        #endif
+    func dispatchCoreEnvelope(_ event: PBCoreEvent) throws -> PBCoreEffectBatch {
         var envelope = event
         envelope.nowMs = clock()
         envelope.monoMs = monoClock()
@@ -704,11 +661,23 @@ actor CoreHost {
             unitFloatPool.removeAll(keepingCapacity: true)
         }
         replenishEntropy(minIds: 8, minFloats: 8)
+        let batch = try client.dispatch(envelope)
+        #if DEBUG
+        debugEffectObserver?(batch.effects)
+        #endif
+        return batch
+    }
+
+    private func dispatch(_ event: PBCoreEvent, flushRenders: Bool) async {
+        guard !closed else { return }
+        if case .schedules(let sched)? = event.domain, case .scheduleFormClose? = sched.event {
+            activeSubscreens.remove(.scheduleForm)
+        }
+        #if DEBUG
+        debugEventObserver?(event)
+        #endif
         do {
-            let batch = try client.dispatch(envelope)
-            #if DEBUG
-            debugEffectObserver?(batch.effects)
-            #endif
+            let batch = try dispatchCoreEnvelope(event)
             enqueueSharedFileStorageEffects(batch.effects)
             enqueueDraftStorageEffects(batch.effects)
             await handleEffects(batch.effects, flushRenders: flushRenders)
