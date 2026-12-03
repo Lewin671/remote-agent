@@ -186,6 +186,59 @@ public enum PBRelayRpcMethod: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+/// Structured local/transport failure kind reported by shells for a RelayRpcEffect
+/// when no HTTP response was received (or local pre-request validation failed).
+/// Replaces shell-hardcoded Connect numeric status codes (1/3/4/14).
+public enum PBRelayTransportErrorKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case none // = 0
+  case canceled // = 1
+  case timeout // = 2
+  case dnsUnresolved // = 3
+  case network // = 4
+  case invalidInput // = 5
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .none
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .none
+    case 1: self = .canceled
+    case 2: self = .timeout
+    case 3: self = .dnsUnresolved
+    case 4: self = .network
+    case 5: self = .invalidInput
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .none: return 0
+    case .canceled: return 1
+    case .timeout: return 2
+    case .dnsUnresolved: return 3
+    case .network: return 4
+    case .invalidInput: return 5
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBRelayTransportErrorKind] = [
+    .none,
+    .canceled,
+    .timeout,
+    .dnsUnresolved,
+    .network,
+    .invalidInput,
+  ]
+
+}
+
 public enum PBSessionImageLoadStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -327,7 +380,9 @@ public struct PBRelayRpcCancelEffect: Sendable {
 
 /// Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
 /// http_status, content_type, and raw_error_body so clientcore performs unified
-/// Connect JSON + HTTP-status + base64 ErrorDetail decoding.
+/// Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
+/// errors without an HTTP response, migrated shells populate transport_error_kind
+/// (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
 public struct PBRelayRpcResultEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -337,6 +392,7 @@ public struct PBRelayRpcResultEvent: Sendable {
 
   public var responseBytes: Data = Data()
 
+  /// Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
   public var connectCode: Int32 = 0
 
   public var relayEpoch: String = String()
@@ -354,6 +410,8 @@ public struct PBRelayRpcResultEvent: Sendable {
   public var rawErrorBody: Data = Data()
 
   public var contentType: String = String()
+
+  public var transportErrorKind: PBRelayTransportErrorKind = .none
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -903,6 +961,10 @@ extension PBRelayRpcMethod: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0RELAY_RPC_METHOD_UNSPECIFIED\0\u{1}RELAY_RPC_METHOD_GET_SECURITY_STATES\0\u{1}RELAY_RPC_METHOD_PUT_SECURITY_STATE\0\u{1}RELAY_RPC_METHOD_PIN_SECURITY_DOMAIN\0\u{1}RELAY_RPC_METHOD_CREATE_PAIRING\0\u{1}RELAY_RPC_METHOD_PEEK_PAIRING\0\u{1}RELAY_RPC_METHOD_JOIN_PAIRING\0\u{1}RELAY_RPC_METHOD_REVEAL_PAIRING\0\u{1}RELAY_RPC_METHOD_APPROVE_PAIRING\0\u{1}RELAY_RPC_METHOD_GET_PAIRING\0\u{1}RELAY_RPC_METHOD_CANCEL_PAIRING\0\u{1}RELAY_RPC_METHOD_GET_RECOVERY_CHALLENGE\0\u{1}RELAY_RPC_METHOD_GET_RECOVERY_CONTEXT\0\u{1}RELAY_RPC_METHOD_SUBMIT_RECOVERY\0\u{1}RELAY_RPC_METHOD_COMPLETE_RECOVERY\0\u{1}RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS\0\u{1}RELAY_RPC_METHOD_DELETE_ACCOUNT\0\u{1}RELAY_RPC_METHOD_GET_CHALLENGE\0\u{1}RELAY_RPC_METHOD_LOGIN\0\u{1}RELAY_RPC_METHOD_GET_SIGNUP_CHALLENGE\0\u{1}RELAY_RPC_METHOD_REGISTER_DEVICE\0\u{1}RELAY_RPC_METHOD_PUT_DEVICE_META\0\u{1}RELAY_RPC_METHOD_LIST_DEVICES\0\u{1}RELAY_RPC_METHOD_LIST_MACHINES\0\u{1}RELAY_RPC_METHOD_GET_ACCOUNT_PREFS\0\u{1}RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS\0\u{1}RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS\0\u{1}RELAY_RPC_METHOD_GET_EVENTS\0\u{1}RELAY_RPC_METHOD_FORWARD\0\u{1}RELAY_RPC_METHOD_GET_IMAGE\0\u{1}RELAY_RPC_METHOD_GET_PUSH_KEY\0\u{1}RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION\0\u{1}RELAY_RPC_METHOD_SET_PUSH_TARGET\0\u{1}RELAY_RPC_METHOD_HEALTHZ\0")
 }
 
+extension PBRelayTransportErrorKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0RELAY_TRANSPORT_ERROR_KIND_NONE\0\u{1}RELAY_TRANSPORT_ERROR_KIND_CANCELED\0\u{1}RELAY_TRANSPORT_ERROR_KIND_TIMEOUT\0\u{1}RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED\0\u{1}RELAY_TRANSPORT_ERROR_KIND_NETWORK\0\u{1}RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT\0")
+}
+
 extension PBSessionImageLoadStatus: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_IMAGE_LOAD_STATUS_UNSPECIFIED\0\u{1}SESSION_IMAGE_LOAD_STATUS_OK\0\u{1}SESSION_IMAGE_LOAD_STATUS_EXPIRED\0\u{1}SESSION_IMAGE_LOAD_STATUS_MISSING\0\u{1}SESSION_IMAGE_LOAD_STATUS_BAD\0\u{1}SESSION_IMAGE_LOAD_STATUS_ERROR\0")
 }
@@ -1008,7 +1070,7 @@ extension PBRelayRpcCancelEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayRpcResultEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}response_bytes\0\u{3}connect_code\0\u{3}relay_epoch\0\u{3}error_details\0\u{3}network_error\0\u{3}unresolved_host\0\u{3}diagnostic_message\0\u{3}http_status\0\u{3}raw_error_body\0\u{3}content_type\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}response_bytes\0\u{3}connect_code\0\u{3}relay_epoch\0\u{3}error_details\0\u{3}network_error\0\u{3}unresolved_host\0\u{3}diagnostic_message\0\u{3}http_status\0\u{3}raw_error_body\0\u{3}content_type\0\u{3}transport_error_kind\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1027,6 +1089,7 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 9: try { try decoder.decodeSingularInt32Field(value: &self.httpStatus) }()
       case 10: try { try decoder.decodeSingularBytesField(value: &self.rawErrorBody) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.contentType) }()
+      case 12: try { try decoder.decodeSingularEnumField(value: &self.transportErrorKind) }()
       default: break
       }
     }
@@ -1066,6 +1129,9 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if !self.contentType.isEmpty {
       try visitor.visitSingularStringField(value: self.contentType, fieldNumber: 11)
     }
+    if self.transportErrorKind != .none {
+      try visitor.visitSingularEnumField(value: self.transportErrorKind, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1081,6 +1147,7 @@ extension PBRelayRpcResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.httpStatus != rhs.httpStatus {return false}
     if lhs.rawErrorBody != rhs.rawErrorBody {return false}
     if lhs.contentType != rhs.contentType {return false}
+    if lhs.transportErrorKind != rhs.transportErrorKind {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -4,6 +4,7 @@ import * as l10n from "./i18n";
 import { create, toBinary } from "@bufbuild/protobuf";
 import { getCoreHost } from "./core/host";
 import { executeRelayRpcUnary } from "./core/security-executor";
+import { RelayTransportErrorKind } from "./gen/remoteagent/core/v1/relay_pipe_pb";
 import { NotifyKind, SetPushSubscriptionRequestSchema } from "./gen/remoteagent/v1/relay_pb";
 import type { Remote } from "./remote";
 
@@ -150,7 +151,12 @@ export function createStandalonePushUnsubscriber(opts: {
         requestBytes: body,
         fetch: opts.fetch,
       });
-      if ((res.httpStatus !== 0 && (res.httpStatus < 200 || res.httpStatus >= 300)) || res.connectCode !== 0 || res.networkError) {
+      if (
+        (res.httpStatus !== 0 && (res.httpStatus < 200 || res.httpStatus >= 300))
+        || res.transportErrorKind !== RelayTransportErrorKind.NONE
+        || res.connectCode !== 0
+        || res.networkError
+      ) {
         throw new Error(res.diagnosticMessage || l10n.t("errors.command_failed"));
       }
     },

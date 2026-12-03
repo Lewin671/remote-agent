@@ -9,6 +9,7 @@ import {
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
   RelayRpcResultEventSchema,
+  RelayTransportErrorKind,
   type RelayRpcCancelEffect,
   type RelayRpcEffect,
   type RelayRpcResultEvent,
@@ -57,7 +58,7 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
   if (!path) {
     return create(RelayRpcResultEventSchema, {
       opId,
-      connectCode: 3, // invalid_argument
+      transportErrorKind: RelayTransportErrorKind.INVALID_INPUT,
       diagnosticMessage: "missing relay rpc path",
     });
   }
@@ -65,7 +66,7 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
   if (!server) {
     return create(RelayRpcResultEventSchema, {
       opId,
-      connectCode: 3, // invalid_argument
+      transportErrorKind: RelayTransportErrorKind.INVALID_INPUT,
       diagnosticMessage: "missing relay server",
     });
   }
@@ -76,11 +77,12 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
     if (params.signal.aborted) ctrl.abort(params.signal.reason);
     else params.signal.addEventListener("abort", onExternalAbort, { once: true });
   }
-  const timeoutMs = params.timeoutMs && params.timeoutMs > 0 ? params.timeoutMs : 15000;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    ctrl.abort(new Error("timeout"));
-  }, timeoutMs);
+  const timer = params.timeoutMs && params.timeoutMs > 0
+    ? setTimeout(() => {
+        timedOut = true;
+        ctrl.abort(new Error("timeout"));
+      }, params.timeoutMs)
+    : undefined;
   try {
     const isHealthz = path === HEALTHZ_PATH;
     const headers: Record<string, string> = isHealthz
@@ -114,12 +116,15 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
     const isAbort = ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError");
     return create(RelayRpcResultEventSchema, {
       opId,
-      connectCode: timedOut ? 4 : isAbort ? 1 : 14, // deadline_exceeded / canceled / unavailable
-      diagnosticMessage: timedOut ? "connection timed out" : isAbort ? "canceled" : errorMessage(err),
-      networkError: !isAbort || timedOut,
+      transportErrorKind: timedOut
+        ? RelayTransportErrorKind.TIMEOUT
+        : isAbort
+          ? RelayTransportErrorKind.CANCELED
+          : RelayTransportErrorKind.NETWORK,
+      diagnosticMessage: timedOut || isAbort ? "" : errorMessage(err),
     });
   } finally {
-    clearTimeout(timer);
+    if (timer !== undefined) clearTimeout(timer);
     params.signal?.removeEventListener("abort", onExternalAbort);
   }
 }

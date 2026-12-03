@@ -1564,7 +1564,8 @@ func extractRawPeerFrameFields(b []byte) (delivery []byte, result []byte) {
 }
 
 func isRelayRpcError(ev *corev1.RelayRpcResultEvent) bool {
-	return ev.ConnectCode != 0 || ev.NetworkError || ev.UnresolvedHost || ev.DiagnosticMessage != ""
+	return ev.TransportErrorKind != corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NONE ||
+		ev.ConnectCode != 0 || ev.NetworkError || ev.UnresolvedHost || ev.DiagnosticMessage != ""
 }
 
 func relayRpcErrorText(ev *corev1.RelayRpcResultEvent) string {

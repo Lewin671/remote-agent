@@ -144,6 +144,7 @@ import {
 import {
   RelayRpcMethod,
   RelayRpcResultEventSchema,
+  RelayTransportErrorKind,
   type RelayRpcCancelEffect,
   type RelayRpcEffect,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
@@ -3218,7 +3219,10 @@ export class DemoRemote extends Remote {
       if (mode === "fail") {
         host.dispatchTransport({
           case: "relayRpcResult",
-          value: create(RelayRpcResultEventSchema, { opId: eff.opId, connectCode: 4, networkError: true }),
+          value: create(RelayRpcResultEventSchema, {
+            opId: eff.opId,
+            transportErrorKind: RelayTransportErrorKind.TIMEOUT,
+          }),
         });
       } else {
         host.dispatchTransport({

@@ -241,3 +241,99 @@ func TestSyncEngineEmitsPathAndDecodesRawHttpErrorBody(t *testing.T) {
 		t.Fatalf("expected parsed NotForwarded detail, got ok=%v nf=%+v", ok, nf)
 	}
 }
+
+func TestNormalizeRelayRpcResultTransportErrorKinds(t *testing.T) {
+	cases := []struct {
+		name           string
+		kind           corev1.RelayTransportErrorKind
+		diag           string
+		wantCode       int32
+		wantNetwork    bool
+		wantUnresolved bool
+		wantDiag       string
+	}{
+		{
+			name:        "canceled default",
+			kind:        corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_CANCELED,
+			wantCode:    security.ConnectCodeCanceled,
+			wantNetwork: false,
+			wantDiag:    "canceled",
+		},
+		{
+			name:        "timeout default",
+			kind:        corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+			wantCode:    security.ConnectCodeDeadlineExceeded,
+			wantNetwork: true,
+			wantDiag:    "connection timed out",
+		},
+		{
+			name:           "dns unresolved default",
+			kind:           corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED,
+			wantCode:       security.ConnectCodeUnavailable,
+			wantNetwork:    true,
+			wantUnresolved: true,
+			wantDiag:       "unresolved host",
+		},
+		{
+			name:        "network with custom diagnostic",
+			kind:        corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+			diag:        "connection reset",
+			wantCode:    security.ConnectCodeUnavailable,
+			wantNetwork: true,
+			wantDiag:    "connection reset",
+		},
+		{
+			name:        "invalid input with custom diagnostic",
+			kind:        corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT,
+			diag:        "missing relay server",
+			wantCode:    security.ConnectCodeInvalidArgument,
+			wantNetwork: false,
+			wantDiag:    "missing relay server",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := security.NormalizeRelayRpcResult(&corev1.RelayRpcResultEvent{
+				OpId:               77,
+				RelayEpoch:         "ep-t",
+				TransportErrorKind: tc.kind,
+				DiagnosticMessage:  tc.diag,
+			})
+			if got.OpId != 77 || got.RelayEpoch != "ep-t" || got.TransportErrorKind != tc.kind {
+				t.Fatalf("envelope mismatch: %+v", got)
+			}
+			if got.ConnectCode != tc.wantCode || got.NetworkError != tc.wantNetwork || got.UnresolvedHost != tc.wantUnresolved || got.DiagnosticMessage != tc.wantDiag {
+				t.Fatalf("got code=%d net=%v unresolved=%v diag=%q, want code=%d net=%v unresolved=%v diag=%q",
+					got.ConnectCode, got.NetworkError, got.UnresolvedHost, got.DiagnosticMessage,
+					tc.wantCode, tc.wantNetwork, tc.wantUnresolved, tc.wantDiag)
+			}
+			if !isRelayRpcError(got) {
+				t.Fatalf("expected isRelayRpcError=true for %v", tc.kind)
+			}
+		})
+	}
+}
+
+func TestSyncEngineEmitRelayRpcAlwaysSetsPositiveTimeout(t *testing.T) {
+	eng := NewEngine()
+	prev, ctx := eng.BeginStep()
+	opID := eng.emitRelayRpc(
+		ctx,
+		corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES,
+		"tok",
+		0,
+		"",
+		nil,
+		&pendingRelayRpc{kind: relayRpcDevices},
+	)
+	res := eng.EndStep(prev, ctx)
+	for _, eff := range res.Effects {
+		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.OpId == opID {
+			if r.TimeoutMs != relayRpcDefaultTimeoutMs {
+				t.Fatalf("TimeoutMs = %d, want %d", r.TimeoutMs, relayRpcDefaultTimeoutMs)
+			}
+			return
+		}
+	}
+	t.Fatalf("expected RelayRpcEffect for op %d", opID)
+}

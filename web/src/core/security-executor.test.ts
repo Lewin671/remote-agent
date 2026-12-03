@@ -3,7 +3,7 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoreHost, type CoreExecutor } from "./host";
-import { WebSecurityExecutor } from "./security-executor";
+import { WebSecurityExecutor, executeRelayRpcUnary } from "./security-executor";
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
@@ -17,6 +17,7 @@ import {
 import {
   RelayRpcEffectSchema,
   RelayRpcMethod,
+  RelayTransportErrorKind,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import {
   CryptoBatchAeadOpenItemSchema,
@@ -264,6 +265,64 @@ describe("WebSecurityExecutor", () => {
     expect(resEv.value.contentType).toBe("application/json");
     expect(resEv.value.relayEpoch).toBe("ep-1");
     expect(new TextDecoder().decode(resEv.value.rawErrorBody)).toBe(rawBody);
+  });
+
+  it("reports structured transportErrorKind instead of hardcoded connectCode", async () => {
+    const missingServer = await executeRelayRpcUnary({
+      opId: 101n,
+      path: "/healthz",
+      server: "",
+    });
+    expect(missingServer.transportErrorKind).toBe(RelayTransportErrorKind.INVALID_INPUT);
+    expect(missingServer.connectCode).toBe(0);
+
+    const netErr = await executeRelayRpcUnary({
+      opId: 102n,
+      path: "/healthz",
+      server: "https://example.com",
+      timeoutMs: 5000,
+      fetch: async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    expect(netErr.transportErrorKind).toBe(RelayTransportErrorKind.NETWORK);
+    expect(netErr.connectCode).toBe(0);
+    expect(netErr.diagnosticMessage).toContain("Failed to fetch");
+
+    const ctrl = new AbortController();
+    ctrl.abort(new DOMException("canceled", "AbortError"));
+    const canceled = await executeRelayRpcUnary({
+      opId: 103n,
+      path: "/healthz",
+      server: "https://example.com",
+      signal: ctrl.signal,
+      fetch: async (_url, init) => {
+        if (init?.signal?.aborted) throw new DOMException("aborted", "AbortError");
+        return new Response();
+      },
+    });
+    expect(canceled.transportErrorKind).toBe(RelayTransportErrorKind.CANCELED);
+    expect(canceled.connectCode).toBe(0);
+
+    vi.useFakeTimers();
+    try {
+      const pending = executeRelayRpcUnary({
+        opId: 104n,
+        path: "/healthz",
+        server: "https://example.com",
+        timeoutMs: 250,
+        fetch: (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+          }),
+      });
+      await vi.advanceTimersByTimeAsync(250);
+      const timedOut = await pending;
+      expect(timedOut.transportErrorKind).toBe(RelayTransportErrorKind.TIMEOUT);
+      expect(timedOut.connectCode).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

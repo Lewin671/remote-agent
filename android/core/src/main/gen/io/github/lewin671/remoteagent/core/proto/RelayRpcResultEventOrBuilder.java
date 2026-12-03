@@ -23,6 +23,10 @@ public interface RelayRpcResultEventOrBuilder extends
   com.google.protobuf.ByteString getResponseBytes();
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+   * </pre>
+   *
    * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
    * @return The connectCode.
    */
@@ -101,4 +105,15 @@ public interface RelayRpcResultEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getContentTypeBytes();
+
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   * @return The enum numeric value on the wire for transportErrorKind.
+   */
+  int getTransportErrorKindValue();
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   * @return The transportErrorKind.
+   */
+  io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind getTransportErrorKind();
 }

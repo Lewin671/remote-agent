@@ -9,7 +9,9 @@ package io.github.lewin671.remoteagent.core.proto;
  * <pre>
  * Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
  * http_status, content_type, and raw_error_body so clientcore performs unified
- * Connect JSON + HTTP-status + base64 ErrorDetail decoding.
+ * Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
+ * errors without an HTTP response, migrated shells populate transport_error_kind
+ * (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.RelayRpcResultEvent}
@@ -84,6 +86,10 @@ public  final class RelayRpcResultEvent extends
   public static final int CONNECT_CODE_FIELD_NUMBER = 3;
   private int connectCode_;
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+   * </pre>
+   *
    * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
    * @return The connectCode.
    */
@@ -92,6 +98,10 @@ public  final class RelayRpcResultEvent extends
     return connectCode_;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+   * </pre>
+   *
    * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
    * @param value The connectCode to set.
    */
@@ -100,6 +110,10 @@ public  final class RelayRpcResultEvent extends
     connectCode_ = value;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+   * </pre>
+   *
    * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
    */
   private void clearConnectCode() {
@@ -453,6 +467,48 @@ public  final class RelayRpcResultEvent extends
 
   }
 
+  public static final int TRANSPORT_ERROR_KIND_FIELD_NUMBER = 12;
+  private int transportErrorKind_;
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   * @return The enum numeric value on the wire for transportErrorKind.
+   */
+  @java.lang.Override
+  public int getTransportErrorKindValue() {
+    return transportErrorKind_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   * @return The transportErrorKind.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind getTransportErrorKind() {
+    io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind result = io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind.forNumber(transportErrorKind_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   * @param value The enum numeric value on the wire for transportErrorKind to set.
+   */
+  private void setTransportErrorKindValue(int value) {
+      transportErrorKind_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   * @param value The transportErrorKind to set.
+   */
+  private void setTransportErrorKind(io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind value) {
+    transportErrorKind_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+   */
+  private void clearTransportErrorKind() {
+
+    transportErrorKind_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -540,7 +596,9 @@ public  final class RelayRpcResultEvent extends
    * <pre>
    * Result of a RelayRpcEffect. For HTTP non-2xx responses, shells populate
    * http_status, content_type, and raw_error_body so clientcore performs unified
-   * Connect JSON + HTTP-status + base64 ErrorDetail decoding.
+   * Connect JSON + HTTP-status + base64 ErrorDetail decoding. For local/transport
+   * errors without an HTTP response, migrated shells populate transport_error_kind
+   * (and optional diagnostic_message) instead of hand-coding Connect numeric codes.
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.RelayRpcResultEvent}
@@ -613,6 +671,10 @@ public  final class RelayRpcResultEvent extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+     * </pre>
+     *
      * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
      * @return The connectCode.
      */
@@ -621,6 +683,10 @@ public  final class RelayRpcResultEvent extends
       return instance.getConnectCode();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+     * </pre>
+     *
      * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
      * @param value The connectCode to set.
      * @return This builder for chaining.
@@ -631,6 +697,10 @@ public  final class RelayRpcResultEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后壳侧不再手填 connect_code/network_error/unresolved_host，改填 transport_error_kind。
+     * </pre>
+     *
      * <code>int32 connect_code = 3 [json_name = "connectCode"];</code>
      * @return This builder for chaining.
      */
@@ -1001,6 +1071,52 @@ public  final class RelayRpcResultEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+     * @return The enum numeric value on the wire for transportErrorKind.
+     */
+    @java.lang.Override
+    public int getTransportErrorKindValue() {
+      return instance.getTransportErrorKindValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+     * @param value The transportErrorKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTransportErrorKindValue(int value) {
+      copyOnWrite();
+      instance.setTransportErrorKindValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+     * @return The transportErrorKind.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind getTransportErrorKind() {
+      return instance.getTransportErrorKind();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+     * @param value The enum numeric value on the wire for transportErrorKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTransportErrorKind(io.github.lewin671.remoteagent.core.proto.RelayTransportErrorKind value) {
+      copyOnWrite();
+      instance.setTransportErrorKind(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RelayTransportErrorKind transport_error_kind = 12 [json_name = "transportErrorKind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTransportErrorKind() {
+      copyOnWrite();
+      instance.clearTransportErrorKind();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.RelayRpcResultEvent)
   }
   @java.lang.Override
@@ -1029,11 +1145,12 @@ public  final class RelayRpcResultEvent extends
             "httpStatus_",
             "rawErrorBody_",
             "contentType_",
+            "transportErrorKind_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0001\u0000\u0001\u0003\u0002\n" +
-              "\u0003\u0004\u0004\u0208\u0005\u001b\u0006\u0007\u0007\u0007\b\u0208\t\u0004\n\n" +
-              "\u000b\u0208";
+              "\u0000\f\u0000\u0000\u0001\f\f\u0000\u0001\u0000\u0001\u0003\u0002\n\u0003\u0004" +
+              "\u0004\u0208\u0005\u001b\u0006\u0007\u0007\u0007\b\u0208\t\u0004\n\n\u000b\u0208" +
+              "\f\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

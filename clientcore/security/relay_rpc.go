@@ -203,29 +203,78 @@ func ParseConnectErrorBody(
 	return code, msg, details
 }
 
-// NormalizeRelayRpcResult decodes raw HTTP error metadata (http_status + content_type + raw_error_body)
-// into ConnectCode, DiagnosticMessage, and ErrorDetails when a shell returns raw HTTP error responses.
-// Results that already have ConnectCode populated or represent HTTP 2xx pass through unchanged.
+// NormalizeRelayRpcResult normalizes structured transport_error_kind and raw HTTP
+// error metadata (http_status + content_type + raw_error_body) into canonical
+// ConnectCode, NetworkError, UnresolvedHost, DiagnosticMessage, and ErrorDetails.
+// Legacy results that already have ConnectCode populated or represent HTTP 2xx pass through unchanged.
 func NormalizeRelayRpcResult(ev *corev1.RelayRpcResultEvent) *corev1.RelayRpcResultEvent {
 	if ev == nil {
 		return nil
+	}
+	if ev.TransportErrorKind != corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NONE {
+		var code int32
+		var networkErr, unresolvedHost bool
+		var defaultMsg string
+		switch ev.TransportErrorKind {
+		case corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_CANCELED:
+			code = ConnectCodeCanceled
+			defaultMsg = "canceled"
+		case corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT:
+			code = ConnectCodeDeadlineExceeded
+			networkErr = true
+			defaultMsg = "connection timed out"
+		case corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED:
+			code = ConnectCodeUnavailable
+			networkErr = true
+			unresolvedHost = true
+			defaultMsg = "unresolved host"
+		case corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK:
+			code = ConnectCodeUnavailable
+			networkErr = true
+			defaultMsg = "network error"
+		case corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_INVALID_INPUT:
+			code = ConnectCodeInvalidArgument
+			defaultMsg = "invalid argument"
+		default:
+			code = ConnectCodeUnknown
+			defaultMsg = "unknown error"
+		}
+		msg := ev.DiagnosticMessage
+		if msg == "" {
+			msg = defaultMsg
+		}
+		return &corev1.RelayRpcResultEvent{
+			OpId:               ev.OpId,
+			ResponseBytes:      ev.ResponseBytes,
+			ConnectCode:        code,
+			RelayEpoch:         ev.RelayEpoch,
+			ErrorDetails:       ev.ErrorDetails,
+			NetworkError:       networkErr,
+			UnresolvedHost:     unresolvedHost,
+			DiagnosticMessage:  msg,
+			HttpStatus:         ev.HttpStatus,
+			RawErrorBody:       ev.RawErrorBody,
+			ContentType:        ev.ContentType,
+			TransportErrorKind: ev.TransportErrorKind,
+		}
 	}
 	if ev.HttpStatus == 0 || (ev.HttpStatus >= 200 && ev.HttpStatus < 300) || ev.ConnectCode != 0 {
 		return ev
 	}
 	code, msg, details := ParseConnectErrorBody(ev.HttpStatus, ev.ContentType, ev.RawErrorBody, ev.DiagnosticMessage)
 	out := &corev1.RelayRpcResultEvent{
-		OpId:              ev.OpId,
-		ResponseBytes:     ev.ResponseBytes,
-		ConnectCode:       code,
-		RelayEpoch:        ev.RelayEpoch,
-		ErrorDetails:      ev.ErrorDetails,
-		NetworkError:      ev.NetworkError,
-		UnresolvedHost:    ev.UnresolvedHost,
-		DiagnosticMessage: msg,
-		HttpStatus:        ev.HttpStatus,
-		RawErrorBody:      ev.RawErrorBody,
-		ContentType:       ev.ContentType,
+		OpId:               ev.OpId,
+		ResponseBytes:      ev.ResponseBytes,
+		ConnectCode:        code,
+		RelayEpoch:         ev.RelayEpoch,
+		ErrorDetails:       ev.ErrorDetails,
+		NetworkError:       ev.NetworkError,
+		UnresolvedHost:     ev.UnresolvedHost,
+		DiagnosticMessage:  msg,
+		HttpStatus:         ev.HttpStatus,
+		RawErrorBody:       ev.RawErrorBody,
+		ContentType:        ev.ContentType,
+		TransportErrorKind: ev.TransportErrorKind,
 	}
 	if len(details) > 0 {
 		out.ErrorDetails = append(append([]*corev1.RpcErrorDetailBytes(nil), ev.ErrorDetails...), details...)
