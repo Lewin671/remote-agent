@@ -28,10 +28,10 @@ import Testing
         let budgetA = DirectBudget()
         let budgetB = DirectBudget()
         let deliveredB = Box<[Data]>([])
-        let deliveredSignal = AsyncSignal()
+        let deliveredLatch = TestLatch()
         let closedA = Box(false)
         let closedB = Box(false)
-        let closedBSignal = AsyncSignal()
+        let closedBLatch = TestLatch()
         let virtualNow = Box<Double>(1_000)
         let pendingCloses = Box<[@Sendable () -> Void]>([])
 
@@ -65,11 +65,11 @@ import Testing
             state: { _, _ in },
             frame: { data in
                 deliveredB.withValue { $0.append(data) }
-                deliveredSignal.signal()
+                Task { await deliveredLatch.open() }
             },
             closed: { _ in
                 closedB.withValue { $0 = true }
-                closedBSignal.signal()
+                Task { await closedBLatch.open() }
             },
             monotonic: { virtualNow.get() },
             autoTick: false,
@@ -100,10 +100,7 @@ import Testing
         try await chA.write(payload) { handoffCount.withValue { $0 += 1 } }
         #expect(handoffCount.get() == 1)
 
-        while deliveredB.get().isEmpty {
-            try Task.checkCancellation()
-            await deliveredSignal.wait(ms: 1_000)
-        }
+        try await deliveredLatch.wait(timeoutMs: 5_000, label: "fragment delivery")
         #expect(deliveredB.get() == [payload])
 
         // Injecting an unknown protobuf field into the fragment stream must close the receiving channel.
@@ -112,10 +109,7 @@ import Testing
         bogus.append(contentsOf: [0xF8, 0x01, 0x01]) // field 31, varint = 1
         _ = try #require(pcA.channels[0]).send(bogus)
 
-        while !closedB.get() {
-            try Task.checkCancellation()
-            await closedBSignal.wait(ms: 1_000)
-        }
+        try await closedBLatch.wait(timeoutMs: 5_000, label: "unknown field close")
         #expect(closedB.get())
 
         chA.close()

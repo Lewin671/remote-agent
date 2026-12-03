@@ -30,12 +30,12 @@ import Testing
 
     private final class Waiter: @unchecked Sendable {
         private let lock = NSLock()
-        private var waiters: [(predicate: @Sendable () -> Bool, cont: CheckedContinuation<Void, Never>)] = []
+        private var waiters: [(predicate: @Sendable () -> Bool, cont: CheckedContinuation<Void, Error>)] = []
 
         func signal() {
-            let ready = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
-                var fulfilled: [CheckedContinuation<Void, Never>] = []
-                var remaining: [(predicate: @Sendable () -> Bool, cont: CheckedContinuation<Void, Never>)] = []
+            let ready = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                var fulfilled: [CheckedContinuation<Void, Error>] = []
+                var remaining: [(predicate: @Sendable () -> Bool, cont: CheckedContinuation<Void, Error>)] = []
                 for w in waiters {
                     if w.predicate() { fulfilled.append(w.cont) } else { remaining.append(w) }
                 }
@@ -45,14 +45,26 @@ import Testing
             for c in ready { c.resume() }
         }
 
-        func wait(_ predicate: @escaping @Sendable () -> Bool) async {
-            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-                let now = lock.withLock { () -> Bool in
-                    if predicate() { return true }
-                    waiters.append((predicate, c))
-                    return false
+        func wait(_ predicate: @escaping @Sendable () -> Bool) async throws {
+            try Task.checkCancellation()
+            if predicate() { return }
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+                    let result: Result<Void, Error>? = lock.withLock {
+                        if predicate() { return .success(()) }
+                        if Task.isCancelled { return .failure(CancellationError()) }
+                        waiters.append((predicate, c))
+                        return nil
+                    }
+                    if let result { c.resume(with: result) }
                 }
-                if now { c.resume() }
+            } onCancel: {
+                let taken = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                    let all = waiters.map(\.cont)
+                    waiters.removeAll()
+                    return all
+                }
+                for c in taken { c.resume(throwing: CancellationError()) }
             }
         }
     }
@@ -77,7 +89,7 @@ import Testing
         while !(a.connected && b.connected && ra.state == .open && rb.state == .open && ua.state == .open) {
             for c in a.drained { try? await pb.addIceCandidate(c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, usernameFragment: "") }
             for c in b.drained { try? await pa.addIceCandidate(c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, usernameFragment: "") }
-            await waiter.wait {
+            try await waiter.wait {
                 !a.lock.withLock({ a.candidates.isEmpty }) || !b.lock.withLock({ b.candidates.isEmpty }) ||
                     (a.connected && b.connected && ra.state == .open && rb.state == .open && ua.state == .open)
             }
@@ -86,7 +98,7 @@ import Testing
         #expect(ra.state == .open && rb.state == .open && ua.state == .open)
         let frame = Data((0..<16_384).map { UInt8($0 & 0xff) })
         #expect(ra.send(frame))
-        await waiter.wait { !b.received.isEmpty }
+        try await waiter.wait { !b.received.isEmpty }
         #expect(b.received == [frame])
         #expect(a.unexpected == 0 && b.unexpected == 0)
         let liveStats = try #require(await pa.readStats())

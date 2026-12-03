@@ -460,7 +460,8 @@ final class TestCoreDriver: @unchecked Sendable {
     private let lock = NSLock()
     private var closed = false
     private var timers: [String: (id: UInt64, task: Task<Void, Never>)] = [:]
-    private let batchSignal = AsyncSignal()
+    private var batchEpoch: UInt64 = 0
+    private var batchWaiters: [(afterEpoch: UInt64, cont: CheckedContinuation<Void, Error>)] = []
 
     init(
         executor: SecurityExecutor,
@@ -515,8 +516,30 @@ final class TestCoreDriver: @unchecked Sendable {
         }
     }
 
-    func waitForBatch(timeoutMs: UInt64 = 1_000) async {
-        await batchSignal.wait(ms: timeoutMs)
+    func currentBatchEpoch() -> UInt64 {
+        lock.withLock { batchEpoch }
+    }
+
+    func waitForBatch(after epoch: UInt64) async throws {
+        try Task.checkCancellation()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                let result: Result<Void, Error>? = lock.withLock {
+                    if batchEpoch > epoch { return .success(()) }
+                    if closed || Task.isCancelled { return .failure(CancellationError()) }
+                    batchWaiters.append((epoch, cont))
+                    return nil
+                }
+                if let result { cont.resume(with: result) }
+            }
+        } onCancel: {
+            let waiters = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                let all = batchWaiters.map(\.cont)
+                batchWaiters.removeAll()
+                return all
+            }
+            for cont in waiters { cont.resume(throwing: CancellationError()) }
+        }
     }
 
     private func dispatchOnWorker(_ initial: PBCoreEvent) {
@@ -531,7 +554,17 @@ final class TestCoreDriver: @unchecked Sendable {
                 handleEffect(eff, inlineQueue: &queueEvents)
             }
         }
-        batchSignal.signal()
+        let woken: [CheckedContinuation<Void, Error>] = lock.withLock {
+            batchEpoch &+= 1
+            var remaining: [(afterEpoch: UInt64, cont: CheckedContinuation<Void, Error>)] = []
+            var ready: [CheckedContinuation<Void, Error>] = []
+            for w in batchWaiters {
+                if batchEpoch > w.afterEpoch { ready.append(w.cont) } else { remaining.append(w) }
+            }
+            batchWaiters = remaining
+            return ready
+        }
+        for cont in woken { cont.resume() }
     }
 
     private func handleEffect(_ eff: PBCoreEffect, inlineQueue: inout [PBCoreEvent]) {
@@ -646,14 +679,17 @@ final class TestCoreDriver: @unchecked Sendable {
     }
 
     func close() {
-        let pendingTimers = lock.withLock { () -> [Task<Void, Never>] in
-            guard !closed else { return [] }
+        let (pendingTimers, pendingWaiters) = lock.withLock { () -> ([Task<Void, Never>], [CheckedContinuation<Void, Error>]) in
+            guard !closed else { return ([], []) }
             closed = true
             let ts = timers.values.map(\.task)
             timers.removeAll()
-            return ts
+            let ws = batchWaiters.map(\.cont)
+            batchWaiters.removeAll()
+            return (ts, ws)
         }
         for t in pendingTimers { t.cancel() }
+        for w in pendingWaiters { w.resume(throwing: CancellationError()) }
         queue.sync {
             core.close()
         }
@@ -758,8 +794,9 @@ extension Remote {
             throw CoreClientError.unavailable
         }
         driver.enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .reconnectNow })
-        let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline {
+        while true {
+            try Task.checkCancellation()
+            let epoch = driver.currentBatchEpoch()
             if let home = driver.viewHome() {
                 let ids = home.attention.map(\.sessionID)
                     + home.running.map(\.sessionID)
@@ -768,14 +805,8 @@ extension Remote {
                     return ids
                 }
             }
-            await driver.waitForBatch(timeoutMs: 1_000)
+            try await driver.waitForBatch(after: epoch)
         }
-        if let home = driver.viewHome() {
-            return home.attention.map(\.sessionID)
-                + home.running.map(\.sessionID)
-                + home.endedGroups.flatMap { $0.items.map(\.sessionID) }
-        }
-        return []
     }
 }
 
