@@ -444,7 +444,7 @@ class SharedFileIoExecutor(
                 setProperty("total_size_bytes", eff.totalSizeBytes.toString())
                 setProperty("chunk_bytes", eff.chunkBytes.toString())
                 setProperty("committed_offset", eff.committedOffset.toString())
-                setProperty("expected_sha256", eff.expectedSha256.toByteArray().toHex())
+                setProperty("expected_sha256", eff.expectedSha256.toByteArray().hex())
             }
             writePropertiesAtomic(partialMetaFile(dir), props)
             builder.setOk(true).build()
@@ -699,22 +699,6 @@ class SharedFileIoExecutor(
         }
     }
 
-    private fun sha256File(file: File, exactBytes: Long): ByteArray? {
-        val md = MessageDigest.getInstance("SHA-256")
-        if (exactBytes == 0L) return md.digest()
-        val buf = ByteArray(8192)
-        var remaining = exactBytes
-        file.inputStream().use { input ->
-            while (remaining > 0L) {
-                val read = input.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
-                if (read <= 0) return null
-                md.update(buf, 0, read)
-                remaining -= read
-            }
-        }
-        return md.digest()
-    }
-
     companion object {
         fun safeLocalFileName(displayName: String): String =
             displayName.substringAfterLast('/').substringAfterLast('\\').trim().takeIf {
@@ -729,7 +713,5 @@ class SharedFileIoExecutor(
                 ByteArray(0)
             }
         }
-
-        private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
     }
 }

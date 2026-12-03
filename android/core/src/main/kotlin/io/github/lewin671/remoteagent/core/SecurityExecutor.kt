@@ -56,6 +56,16 @@ private val PROTO_MEDIA_TYPE = "application/proto".toMediaType()
 
 private fun errorMessage(t: Throwable): String = t.message?.takeIf { it.isNotEmpty() } ?: t.javaClass.simpleName
 
+private fun buildRpcHttpClient(http: OkHttpClient): OkHttpClient =
+    http.newBuilder()
+        .retryOnConnectionFailure(false)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .authenticator(Authenticator.NONE)
+        .proxyAuthenticator(Authenticator.NONE)
+        .apply { interceptors().add(0, OneShotRPCBody) }
+        .build()
+
 /**
  * Executes all host-side security and universal relay byte-pipe effects emitted by Go `clientcore`:
  * - Key generation, Ed25519 signing, X25519 agreement, KEM encapsulation, discard
@@ -82,14 +92,7 @@ class SecurityExecutor(
     private val cryptoScope = CoroutineScope(SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job]) + cryptoDispatcher)
     private val activeRelayJobs = ConcurrentHashMap<Long, Job>()
     private val timedRpcClients = ConcurrentHashMap<Long, OkHttpClient>()
-    private val rpcHttp = http.newBuilder()
-        .retryOnConnectionFailure(false)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .authenticator(Authenticator.NONE)
-        .proxyAuthenticator(Authenticator.NONE)
-        .apply { interceptors().add(0, OneShotRPCBody) }
-        .build()
+    private val rpcHttp = buildRpcHttpClient(http)
 
     fun close() {
         if (closed.compareAndSet(false, true)) {
@@ -329,14 +332,7 @@ suspend fun executeRelayRpcUnary(
             }
             .post(requestBytes.toRequestBody(PROTO_MEDIA_TYPE))
     }
-    val baseHttp = if (preconfiguredHttp) http else http.newBuilder()
-        .retryOnConnectionFailure(false)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .authenticator(Authenticator.NONE)
-        .proxyAuthenticator(Authenticator.NONE)
-        .apply { interceptors().add(0, OneShotRPCBody) }
-        .build()
+    val baseHttp = if (preconfiguredHttp) http else buildRpcHttpClient(http)
     val client = if (timeoutMs > 0L) {
         baseHttp.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
     } else {

@@ -6,7 +6,6 @@ package io.github.lewin671.remoteagent.core
 import java.io.File
 import java.io.IOException
 import java.io.StringReader
-import java.security.MessageDigest
 import java.util.Properties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -81,7 +80,7 @@ class Updates(http: OkHttpClient, private val base: String = RELEASES_URL) {
      */
     suspend fun download(release: Release, into: File, progress: (done: Long) -> Unit = {}): File = withContext(Dispatchers.IO) {
         val file = File(into, release.apk)
-        if (file.length() == release.size && sha256(file) == release.sha256) return@withContext file
+        if (file.length() == release.size && sha256File(file)?.hex() == release.sha256) return@withContext file
         into.mkdirs()
         val part = File(into, release.apk + ".part")
         try {
@@ -105,24 +104,11 @@ class Updates(http: OkHttpClient, private val base: String = RELEASES_URL) {
                     }
                 }
             }
-            if (part.length() != release.size || sha256(part) != release.sha256) throw MessageIOException(UiMessages.settingsAndroidDownloadedFileDoesNotMatchReleaseInformation().messageText())
+            if (part.length() != release.size || sha256File(part)?.hex() != release.sha256) throw MessageIOException(UiMessages.settingsAndroidDownloadedFileDoesNotMatchReleaseInformation().messageText())
             if (!part.renameTo(file)) throw MessageIOException(UiMessages.settingsAndroidCouldNotSaveInstallationPackage().messageText())
             file
         } finally {
             part.delete()
         }
     }
-}
-
-private fun sha256(file: File): String {
-    val md = MessageDigest.getInstance("SHA-256")
-    file.inputStream().use { src ->
-        val buf = ByteArray(64 * 1024)
-        while (true) {
-            val n = src.read(buf)
-            if (n < 0) break
-            md.update(buf, 0, n)
-        }
-    }
-    return md.digest().joinToString("") { "%02x".format(it) }
 }

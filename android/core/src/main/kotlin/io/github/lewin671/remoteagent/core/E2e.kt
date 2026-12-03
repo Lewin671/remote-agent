@@ -1,8 +1,10 @@
 package io.github.lewin671.remoteagent.core
 
 import io.github.lewin671.remoteagent.corebind.Corebind
+import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Locale
 
 const val KEY_SIZE = 32
 
@@ -10,11 +12,38 @@ private val random = SecureRandom()
 
 fun randomBytes(n: Int): ByteArray = ByteArray(n).also { random.nextBytes(it) }
 
-fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+fun ByteArray.hex(): String = buildString(size * 2) {
+    for (b in this@hex) append(String.format(Locale.ROOT, "%02x", b.toInt() and 0xff))
+}
 
 fun sha256(vararg parts: ByteArray): ByteArray {
     val md = MessageDigest.getInstance("SHA-256")
     for (p in parts) md.update(p)
+    return md.digest()
+}
+
+/** Streams a file through SHA-256; when [exactBytes] >= 0, returns null if EOF occurs early. */
+fun sha256File(file: File, exactBytes: Long = -1L): ByteArray? {
+    val md = MessageDigest.getInstance("SHA-256")
+    if (exactBytes == 0L) return md.digest()
+    val buf = ByteArray(64 * 1024)
+    file.inputStream().use { input ->
+        if (exactBytes < 0L) {
+            while (true) {
+                val read = input.read(buf)
+                if (read < 0) break
+                md.update(buf, 0, read)
+            }
+        } else {
+            var remaining = exactBytes
+            while (remaining > 0L) {
+                val read = input.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
+                if (read <= 0) return null
+                md.update(buf, 0, read)
+                remaining -= read
+            }
+        }
+    }
     return md.digest()
 }
 

@@ -17,35 +17,25 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import io.github.lewin671.remoteagent.core.hex
+import io.github.lewin671.remoteagent.core.sha256
 import kotlinx.coroutines.sync.withLock
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val FRAME_BYTES = 16 shl 10
 private const val PAYLOAD_BYTES = FRAME_BYTES - 128
 private const val INCOMING_FRAME_CAP = 128
 
-private fun sha256(bytes: ByteArray): ByteArray =
-    MessageDigest.getInstance("SHA-256").digest(bytes)
-
-private fun hexBytes(bytes: ByteArray): String = buildString(bytes.size * 2) {
-    for (b in bytes) append(String.format(Locale.ROOT, "%02x", b.toInt() and 0xff))
-}
-
-private fun decodeStrictUtf8(bytes: ByteArray): String = try {
+internal fun decodeUtf8Strict(bytes: ByteArray): String =
     StandardCharsets.UTF_8.newDecoder()
         .onMalformedInput(CodingErrorAction.REPORT)
         .onUnmappableCharacter(CodingErrorAction.REPORT)
         .decode(ByteBuffer.wrap(bytes))
         .toString()
-} catch (_: Exception) {
-    throw PathChanged()
-}
 
 private val BARE_LF_OR_CR = Regex("""(^|[^\r])\n|\r(?!\n)""")
 
@@ -57,7 +47,11 @@ internal fun validateMinimalSDP(bytes: ByteArray): String {
         bytes[1] == 0xbb.toByte() &&
         bytes[2] == 0xbf.toByte()
     ) throw PathChanged()
-    val raw = decodeStrictUtf8(bytes)
+    val raw = try {
+        decodeUtf8Strict(bytes)
+    } catch (_: Exception) {
+        throw PathChanged()
+    }
     if (!raw.endsWith("\r\n") ||
         '\u0000' in raw ||
         raw.any { it == '\u000B' || it == '\u000C' || it == '\u0085' || it == '\u2028' || it == '\u2029' } ||
@@ -524,7 +518,7 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
             frame.fragment.isEmpty
         ) return
 
-        val key = hexBytes(frame.messageId.toByteArray())
+        val key = frame.messageId.toByteArray().hex()
         val fragBytes = frame.fragment.toByteArray()
         val msgHash = frame.ciphertextSha256.toByteArray()
         var completed: ByteArray? = null
