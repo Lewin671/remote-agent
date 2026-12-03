@@ -79,6 +79,7 @@ class DirectExecutorTest {
         private val report: DirectStatsReport,
         emitSyncOnCreate: Boolean = false,
         private val hangDescribeAndStats: Boolean = false,
+        private val failReadStats: Boolean = false,
         private val onDescribeEntered: CompletableDeferred<Unit>? = null,
         private val onReadStatsEntered: CompletableDeferred<Unit>? = null,
     ) : RtcPeerConnection {
@@ -118,6 +119,7 @@ class DirectExecutorTest {
         override suspend fun readStats(): DirectStatsReport {
             onReadStatsEntered?.complete(Unit)
             if (hangDescribeAndStats) kotlinx.coroutines.awaitCancellation()
+            if (failReadStats) throw IllegalStateException("stats boom")
             return report
         }
         override fun close() {
@@ -340,7 +342,10 @@ class DirectExecutorTest {
                 descJob.await()
                 statsJob.await()
             }
-            assertTrue("expected DirectDcStatsEvent after pcClose", events.any { it.hasDirectDcStats() && it.directDcStats.pcId == 10L })
+            assertTrue(
+                "expected failed DirectDcStatsEvent after pcClose",
+                events.any { it.hasDirectDcStats() && it.directDcStats.pcId == 10L && it.directDcStats.failed },
+            )
         } finally {
             executor.close()
         }
@@ -493,15 +498,22 @@ class DirectExecutorTest {
             nowMs = 1_900L
             l1.onConnectionStateChange(RtcPeerState.CONNECTED)
             nowMs = 5_100L
+            l1.onConnectionStateChange(RtcPeerState.DISCONNECTED)
             l1.onConnectionStateChange(RtcPeerState.FAILED)
+            assertFalse("failed/disconnected must not emit DirectPcClosedEvent", events.any { it.hasDirectPcClosed() })
+            assertTrue(logs.any { it == "pc=21 use=read state=conn:disconnected at_ms=4100" })
+            assertTrue(logs.any { it == "pc=21 use=read state=conn:failed at_ms=4100" })
+
+            nowMs = 5_200L
+            l1.onConnectionStateChange(RtcPeerState.CLOSED)
 
             val closedEv = events.last { it.hasDirectPcClosed() }.directPcClosed
             assertEquals(21L, closedEv.pcId)
-            assertEquals("pc_failed", closedEv.reason)
+            assertEquals("pc_closed", closedEv.reason)
 
             assertTrue(logs.any { it == "pc=21 use=read state=ice:checking at_ms=450" })
             assertTrue(logs.any { it == "pc=21 use=read state=conn:connected at_ms=900" })
-            assertTrue(logs.any { it == "pc=21 use=read close=native reason=pc_failed at_ms=4100" })
+            assertTrue(logs.any { it == "pc=21 use=read close=native reason=pc_closed at_ms=4200" })
 
             // Core-initiated close logs close=core with Core's reason word.
             nowMs = 6_000L
@@ -516,6 +528,34 @@ class DirectExecutorTest {
             for (line in logs) {
                 assertFalse("log leaked address/sdp: $line", line.contains("192.") || line.contains("candidate:") || line.contains("v=0"))
             }
+        } finally {
+            executor.close()
+        }
+    }
+
+    @Test
+    fun dcReadStatsReportsFailedWhenPcMissingOrReadStatsThrows() = runBlocking {
+        val events = CopyOnWriteArrayList<TransportEvent>()
+        val executor = DirectExecutor(
+            emit = { events.add(it.transport) },
+            onPushedEvent = { _, _, _, _, _ -> },
+            factory = RtcFactory { _, l ->
+                StubPeerConnection(l, DirectStatsReport.getDefaultInstance(), failReadStats = true)
+            },
+        )
+        try {
+            // Missing PC -> failed = true
+            executor.dcReadStats(DirectDcReadStatsEffect.newBuilder().setPcId(99L).build())
+            val missingEv = events.last().directDcStats
+            assertEquals(99L, missingEv.pcId)
+            assertTrue(missingEv.failed)
+
+            // Existing PC whose readStats() throws -> failed = true
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(100L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            executor.dcReadStats(DirectDcReadStatsEffect.newBuilder().setPcId(100L).build())
+            val errEv = events.last().directDcStats
+            assertEquals(100L, errEv.pcId)
+            assertTrue(errEv.failed)
         } finally {
             executor.close()
         }

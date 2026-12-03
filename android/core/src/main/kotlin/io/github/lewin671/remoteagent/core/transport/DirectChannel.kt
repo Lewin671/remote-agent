@@ -175,6 +175,7 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
 
     @Volatile private var confirmed = false
     @Volatile private var ended = false
+    @Volatile private var connState = RtcPeerState.NEW
     private val reservationReleased = AtomicBoolean(false)
 
     private val partial = HashMap<String, PartialMessage>()
@@ -212,13 +213,9 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
 
                     override fun onConnectionStateChange(state: RtcPeerState) {
                         if (!valid()) return
+                        connState = state
                         options.state(DirectStateKind.DIRECT_STATE_KIND_CONN, state.name.lowercase())
-                        when (state) {
-                            RtcPeerState.FAILED -> close("pc_failed")
-                            RtcPeerState.DISCONNECTED -> close("pc_disconnected")
-                            RtcPeerState.CLOSED -> close("pc_closed")
-                            else -> Unit
-                        }
+                        if (state == RtcPeerState.CLOSED) close("pc_closed")
                     }
 
                     override fun onIceConnectionStateChange(state: String) {
@@ -369,7 +366,11 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
     private fun valid(): Boolean = !ended && options.valid()
 
     val ready: Boolean
-        get() = confirmed && valid() && data.state() == RtcChannelState.OPEN
+        get() = confirmed &&
+            valid() &&
+            data.state() == RtcChannelState.OPEN &&
+            connState != RtcPeerState.FAILED &&
+            connState != RtcPeerState.CLOSED
 
     fun sendProbe(raw: ByteArray): Boolean {
         if (confirmed && valid() && (data.state() == RtcChannelState.CLOSED || probe.state() == RtcChannelState.CLOSED)) {
@@ -424,7 +425,7 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
     }
 
     suspend fun readStats(): DirectStatsReport {
-        val report = runCatching { pc.readStats() }.getOrDefault(DirectStatsReport.getDefaultInstance())
+        val report = pc.readStats()
         return if (report.dcState.isNotEmpty()) {
             report
         } else {

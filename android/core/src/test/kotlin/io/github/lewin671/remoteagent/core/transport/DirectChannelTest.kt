@@ -833,9 +833,11 @@ class DirectChannelTest {
     }
 
     @Test
-    fun closeReportsFixedReasonWordForNativeFailures() = runTest {
+    fun connectionStateReportsFailedAndDisconnectedWithoutClosingLocallyAndClosesOnClosed() = runTest {
         val (dispatcher, closeScope) = testRuntime()
         val reasons = CopyOnWriteArrayList<String>()
+        val states = CopyOnWriteArrayList<Pair<DirectStateKind, String>>()
+        var fakePc: FakePeerConnection? = null
         var listenerRef: RtcPeerListener? = null
         val channel = DirectChannel(
             DirectChannelOptions(
@@ -848,10 +850,10 @@ class DirectChannelTest {
                 stun = emptyList(),
                 factory = RtcFactory { _, l ->
                     listenerRef = l
-                    FakePeerConnection(l)
+                    FakePeerConnection(l).also { fakePc = it }
                 },
                 candidate = {},
-                state = { _, _ -> },
+                state = { k, v -> states.add(k to v) },
                 frame = {},
                 closed = { reason -> reasons.add(reason) },
                 monotonic = { testScheduler.currentTime },
@@ -861,9 +863,21 @@ class DirectChannelTest {
             ),
         )
         try {
+            fakePc!!.channels.getValue(0).open()
+            channel.confirm()
+            assertTrue(channel.ready)
+
+            listenerRef!!.onConnectionStateChange(RtcPeerState.DISCONNECTED)
             listenerRef!!.onConnectionStateChange(RtcPeerState.FAILED)
             runCurrent()
-            assertEquals(listOf("pc_failed"), reasons.toList())
+            assertTrue("disconnected/failed must not close PC locally", reasons.isEmpty())
+            assertFalse("failed PC must no longer be ready for sends", channel.ready)
+            assertTrue(states.contains(DirectStateKind.DIRECT_STATE_KIND_CONN to "disconnected"))
+            assertTrue(states.contains(DirectStateKind.DIRECT_STATE_KIND_CONN to "failed"))
+
+            listenerRef!!.onConnectionStateChange(RtcPeerState.CLOSED)
+            runCurrent()
+            assertEquals(listOf("pc_closed"), reasons.toList())
         } finally {
             channel.close()
             runCurrent()

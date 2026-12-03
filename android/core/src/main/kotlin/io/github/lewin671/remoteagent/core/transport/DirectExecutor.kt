@@ -433,19 +433,23 @@ internal class DirectExecutor(
 
     suspend fun dcReadStats(eff: DirectDcReadStatsEffect) {
         val entry = pcs[eff.pcId]
-        val report = if (entry != null) {
-            try {
-                withEntryJob(entry) { entry.channel.readStats() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                DirectStatsReport.getDefaultInstance()
+        if (entry == null) {
+            emitEvent {
+                setDirectDcStats(DirectDcStatsEvent.newBuilder().setPcId(eff.pcId).setFailed(true))
             }
-        } else {
-            DirectStatsReport.getDefaultInstance()
+            return
         }
-        emitEvent {
-            setDirectDcStats(DirectDcStatsEvent.newBuilder().setPcId(eff.pcId).setReport(report))
+        try {
+            val report = withEntryJob(entry) { entry.channel.readStats() }
+            emitEvent {
+                setDirectDcStats(DirectDcStatsEvent.newBuilder().setPcId(eff.pcId).setReport(report))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emitEvent {
+                setDirectDcStats(DirectDcStatsEvent.newBuilder().setPcId(eff.pcId).setFailed(true))
+            }
         }
     }
 
