@@ -149,9 +149,9 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
     var onCacheRead: (@Sendable (PBCoreCacheReadEffect) async -> Void)?
     var onClose: (@Sendable () -> Void)?
 
-    init(account: Account) throws {
+    init(account: Account, cache: (any CipherCache)? = nil) throws {
         self.account = account
-        self.remote = try Remote(account: account, http: HTTP(), allowPlainHttp: true)
+        self.remote = try Remote(account: account, http: HTTP(), cache: cache, allowPlainHttp: true)
     }
 
     var calls: [String] { lock.withLock { log } }
@@ -172,8 +172,13 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
             return PBCoreEvent()
         }
     }
+    func pinSessionOpen(_ sessionId: String) {
+        remote.pinSessionOpen(sessionId)
+    }
+
     func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async {
         await onCacheWrite?(effect)
+        await remote.executeCacheWrite(effect)
     }
     func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async {}
     func close() async {
@@ -1073,6 +1078,89 @@ final class Harness {
             #expect(!remainingKeys.contains { $0.contains(acct.deviceId) })
             #expect(h.defaults.integer(forKey: TerminalFont.key) == 16)
         }
+    }
+
+    /// G10-6: a queued `setSessionOpen(sid, true)` waiting behind an earlier `cacheChain` op
+    /// must pin `sid` synchronously so background LRU `trim` cannot evict the opening session.
+    @Test func queuedSetSessionOpenProtectsSessionFromConcurrentLruTrim() async throws {
+        let h = Harness(); defer { h.cleanUp() }
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let store = try CipherStore.open(
+            root: h.root.appending(path: "g10-6-cache"),
+            account: CipherStore.accountKey(server: h.account.server, deviceId: h.account.deviceId),
+            eventLimit: 150,
+            trimDelayMs: 60_000,
+            now: { clock.now }
+        )
+        defer { try? store.close() }
+
+        let payload100 = Data(repeating: 0xEF, count: 100)
+        await store.putSession(id: "s1", machineId: "m1", raw: Data("sess-s1".utf8))
+        await store.putSession(id: "s2", machineId: "m1", raw: Data("sess-s2".utf8))
+        await store.putEvents(sessionId: "s1", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.putBlob(name: "snapshot/s1", data: Data("snap-s1".utf8))
+        await store.putEvents(sessionId: "s2", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.putBlob(name: "snapshot/s2", data: Data("snap-s2".utf8))
+        // Touch s2 later than s1 so s1 is the oldest LRU victim unless pinned.
+        _ = await store.newestEvents(sessionId: "s1")
+        clock.advance(10)
+        _ = await store.newestEvents(sessionId: "s2")
+
+        let exec = try RecordingExecutor(account: h.account, cache: store)
+        let blockerStarted = SignalCounter()
+        let releaseBlocker = SignalCounter()
+        exec.onCacheWrite = { eff in
+            if case .putMachine(let m)? = eff.kind, m.machineID == "blocker" {
+                blockerStarted.signal()
+                try? await releaseBlocker.wait(atLeast: 1)
+            }
+        }
+
+        let host = try CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(),
+            allowPlainHttp: true,
+            screens: CoreScreens(),
+            defaults: h.defaults
+        )
+        defer { host.close() }
+        await host.attachAccount(
+            executor: exec,
+            account: h.account,
+            defaults: ScopeDefaults(h.defaults, scope: [h.account.server, h.account.deviceId]),
+            pendingStore: h.pending.scoped(),
+            sharedFileStore: SharedFileStore(root: h.root.appending(path: "sf"))
+        )
+
+        // Enqueue a blocking cache write followed by setSessionOpen("s1", open: true).
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "blocker"; $0.raw = Data("m".utf8) } },
+            PBCoreEffect.with { $0.storage.cacheWrite.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = true } },
+        ])
+        try await blockerStarted.wait(atLeast: 1)
+
+        // While setSessionOpen("s1", true) is still queued on cacheChain, run LRU trim.
+        await store.trimEventsNow()
+
+        // s1 MUST be protected; s2 (closed) is evicted to bring total under 150.
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
+        #expect(await store.blob(name: "snapshot/s1") == Data("snap-s1".utf8))
+        #expect(await store.eventPage(sessionId: "s2", afterSeq: 0).isEmpty)
+
+        // Unblock cacheChain so setSessionOpen("s1", true) commits, then verify closing s1 allows eviction.
+        releaseBlocker.signal()
+        await host.cacheChain.drain()
+
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with { $0.storage.cacheWrite.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = false } },
+        ])
+        await host.cacheChain.drain()
+        clock.advance(10)
+        await store.putEvents(sessionId: "s3", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        _ = await store.newestEvents(sessionId: "s3")
+        await store.trimEventsNow()
+        #expect(await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
+        #expect(await store.eventPage(sessionId: "s3", afterSeq: 0) == [payload100])
     }
 }
 

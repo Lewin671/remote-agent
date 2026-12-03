@@ -37,11 +37,16 @@ final class CipherStore: CipherCache {
     private struct TrimState: @unchecked Sendable {
         var closed = false
         var openSessions: Set<String> = []
+        var pendingOpens: [String: Int] = [:]
         var trimTimer: DispatchSourceTimer?
         #if DEBUG
         var onTrimWriteForTesting: (@Sendable () -> Void)?
         var onTrimCompleteForTesting: (@Sendable () -> Void)?
         #endif
+
+        func isPinned(_ sid: String) -> Bool {
+            openSessions.contains(sid) || (pendingOpens[sid] ?? 0) > 0
+        }
     }
 
     /// This account's directory: the database and the image envelopes.
@@ -165,6 +170,7 @@ final class CipherStore: CipherCache {
             $0.trimTimer?.cancel()
             $0.trimTimer = nil
             $0.openSessions.removeAll()
+            $0.pendingOpens.removeAll()
         }
         trimQueue.sync {}
         images.close()
@@ -354,12 +360,27 @@ final class CipherStore: CipherCache {
         }
     }
 
+    func pinSessionOpen(sessionId: String) {
+        guard !sessionId.isEmpty else { return }
+        trimState.withLock { state in
+            guard !state.closed else { return }
+            state.pendingOpens[sessionId, default: 0] += 1
+        }
+    }
+
     func setSessionOpen(sessionId: String, open: Bool) async {
         guard !sessionId.isEmpty else { return }
         if open {
             let isClosed = trimState.withLock { state -> Bool in
                 guard !state.closed else { return true }
                 state.openSessions.insert(sessionId)
+                if let count = state.pendingOpens[sessionId] {
+                    if count <= 1 {
+                        state.pendingOpens.removeValue(forKey: sessionId)
+                    } else {
+                        state.pendingOpens[sessionId] = count - 1
+                    }
+                }
                 return false
             }
             guard !isClosed else { return }
@@ -472,7 +493,7 @@ final class CipherStore: CipherCache {
                     hook()
                 }
                 #endif
-                guard let open = trimState.withLock({ $0.closed ? nil : $0.openSessions }) else { return }
+                guard !trimState.withLock({ $0.closed }) else { return }
                 // SQLite measures BLOB lengths without loading ciphertext payloads into memory.
                 let rows = try Row.fetchAll(db, sql: """
                     SELECT e.sessionId AS sessionId,
@@ -495,8 +516,7 @@ final class CipherStore: CipherCache {
                 var total = sessions.reduce(Int64(0)) { $0 + $1.bytes }
                 for s in sessions {
                     if total <= eventLimit { break }
-                    if open.contains(s.sessionId) { continue }
-                    if trimState.withLock({ $0.closed || $0.openSessions.contains(s.sessionId) }) { continue }
+                    if trimState.withLock({ $0.closed || $0.isPinned(s.sessionId) }) { continue }
                     try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [s.sessionId])
                     try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [s.sessionId])
                     try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + s.sessionId])
@@ -505,9 +525,8 @@ final class CipherStore: CipherCache {
                 // Prune stale session_access entries for sessions with no events and not currently open.
                 let accessIds = try String.fetchAll(db, sql: "SELECT sessionId FROM session_access")
                 if !accessIds.isEmpty {
-                    let openNow = trimState.withLock { $0.openSessions }
                     let remainingEventIds = Set(try String.fetchAll(db, sql: "SELECT DISTINCT sessionId FROM events"))
-                    for sid in accessIds where !remainingEventIds.contains(sid) && !openNow.contains(sid) {
+                    for sid in accessIds where !remainingEventIds.contains(sid) && !trimState.withLock({ $0.isPinned(sid) }) {
                         try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [sid])
                     }
                 }

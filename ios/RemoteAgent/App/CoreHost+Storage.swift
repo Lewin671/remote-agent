@@ -673,6 +673,9 @@ extension CoreHost {
 
         case .cacheWrite(let w):
             guard !demoMode else { return true }
+            if case .setSessionOpen(let s)? = w.kind, s.open, !s.sessionID.isEmpty {
+                executor?.pinSessionOpen(s.sessionID)
+            }
             enqueueCacheOp { executor in
                 await executor.executeCacheWrite(w)
             }

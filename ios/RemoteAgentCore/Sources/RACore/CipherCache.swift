@@ -47,6 +47,9 @@ public protocol CipherCache: Sendable {
 
     /// Protects an open session from LRU eviction while open; closing makes it eligible again.
     func setSessionOpen(sessionId: String, open: Bool) async
+    /// Synchronously pins a session before an async `setSessionOpen(..., open: true)` runs on `cacheChain`
+    /// so concurrent background LRU trim cannot evict the opening session.
+    func pinSessionOpen(sessionId: String)
 
     /// An image's display copy as fetched: its sealed envelope, never decrypted bytes.
     func image(key: String) async -> Data?
@@ -69,6 +72,7 @@ extension CipherCache {
     public func dropMachineEventCaches(machineId: String) async {}
     public func keepOwner(sessionId: String, machineId: String) async {}
     public func setSessionOpen(sessionId: String, open: Bool) async {}
+    public func pinSessionOpen(sessionId: String) {}
     public func image(key: String) async -> Data? { nil }
     public func putImage(key: String, envelope: Data) async {}
     public func blob(name: String) async -> Data? { nil }

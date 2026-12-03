@@ -52,6 +52,11 @@ extension Remote {
         return event
     }
 
+    public nonisolated func pinSessionOpen(_ sessionId: String) {
+        guard !sessionId.isEmpty else { return }
+        cache?.pinSessionOpen(sessionId: sessionId)
+    }
+
     public func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async {
         guard let cache else { return }
         switch effect.kind {

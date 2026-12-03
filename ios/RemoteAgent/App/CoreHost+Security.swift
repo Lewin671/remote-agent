@@ -12,6 +12,7 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func openStream(legId: UInt64, helloFrame: Data, callbacks: Remote.StreamCallbacks) async
     func closeStream(legId: UInt64) async
     func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent
+    func pinSessionOpen(_ sessionId: String)
     func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async
     func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async
     func readScheduleCacheBlob(_ machineId: String) async -> Data?
@@ -55,6 +56,7 @@ extension CoreHostExecutor {
     func loadDirectPreferences() -> [String: Bool] { [:] }
     func persistDirectPreference(_ machineId: String, enabled: Bool) {}
     func detachDirectStreams() {}
+    func pinSessionOpen(_ sessionId: String) {}
     func handleDirectSignalSend(_ eff: PBCoreDirectSignalSendEffect) -> Bool { false }
     func handleDirectPcCreate(_ eff: PBCoreDirectPcCreateEffect) {}
     func handleDirectPcDescribe(_ eff: PBCoreDirectPcDescribeEffect) async {}
