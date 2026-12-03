@@ -291,6 +291,8 @@ func (a *Adapter) SetModel(t agent.Term, model, effort string) (operationErr err
 			}
 		}
 	}
+	beforeRes := latestModelResult(plain)
+	beforeKept := countKeptModelResults(plain)
 	if err := t.Write([]byte("s")); err != nil {
 		return err
 	}
@@ -315,38 +317,143 @@ func (a *Adapter) SetModel(t agent.Term, model, effort string) (operationErr err
 			return err
 		}
 	}
+	var keptNote string
 	if _, err := waitFor(t, "Claude Code to confirm the model", func(scr agent.Screen, p string) bool {
-		return scr.ComposerReady && confirmed(p, info.Name, effort)
+		if !scr.ComposerReady {
+			return false
+		}
+		if confirmed(p, info.Name, effort) {
+			return true
+		}
+		if note, ok := keptModel(p, beforeRes.text, beforeKept); ok {
+			keptNote = note
+			return true
+		}
+		return false
 	}); err != nil {
 		bail(t)
 		return err
 	}
+	if keptNote != "" {
+		return outcome.VerifiedError(fmt.Errorf("%w: %s", agent.ErrUnsupported, keptNote))
+	}
 	return nil
 }
 
-// confirmed reports whether the latest "Set model to …" note names the
-// model and effort, e.g. "Set model to Sonnet 5.5 for this session only
-// with low effort"; an effort that did not change is not named. A narrow
-// window wraps the note onto lines indented like its text, which are
-// joined to it.
-func confirmed(plain, name, effort string) bool {
-	lines := strings.Split(plain, "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		if strings.Contains(lines[i], "Set model to") {
-			l := lines[i]
-			for _, next := range lines[i+1:] {
-				if !strings.HasPrefix(next, "     ") || strings.TrimSpace(next) == "" {
-					break
-				}
-				l += " " + next
+type modelResultKind int
+
+const (
+	modelResultNone modelResultKind = iota
+	modelResultSet
+	modelResultKept
+)
+
+type modelResult struct {
+	kind modelResultKind
+	text string
+	line int
+}
+
+var keptModelNotes = []string{
+	"Model unchanged",
+	"Cannot switch model",
+	"Unable to switch model",
+	"Failed to switch model",
+	"Failed to set model",
+}
+
+func classifyModelResultLine(line string) modelResultKind {
+	if strings.Contains(line, "Set model to") {
+		return modelResultSet
+	}
+	if strings.Contains(line, "Kept model") {
+		return modelResultKept
+	}
+	if strings.Contains(line, "⎿") {
+		for _, phrase := range keptModelNotes {
+			if strings.Contains(line, phrase) {
+				return modelResultKept
 			}
-			l = normalize(l)
-			// The effort is named only when it changed.
-			return strings.Contains(l, name) && strings.Contains(l, "for this session only") &&
-				(effort == "" || !strings.Contains(l, " effort") || strings.Contains(l, "with "+effort+" effort"))
 		}
 	}
-	return false
+	return modelResultNone
+}
+
+func joinWrappedNote(lines []string, i int) string {
+	l := lines[i]
+	for _, next := range lines[i+1:] {
+		if !strings.HasPrefix(next, "     ") || strings.TrimSpace(next) == "" {
+			break
+		}
+		l += " " + next
+	}
+	return strings.TrimSpace(strings.TrimPrefix(normalize(l), "⎿"))
+}
+
+// latestModelResult returns the bottommost /model outcome note on plain,
+// joining wrapped continuation lines indented like its text.
+func latestModelResult(plain string) modelResult {
+	lines := strings.Split(plain, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if kind := classifyModelResultLine(lines[i]); kind != modelResultNone {
+			return modelResult{kind: kind, text: joinWrappedNote(lines, i), line: i}
+		}
+	}
+	return modelResult{}
+}
+
+func countKeptModelResults(plain string) int {
+	n := 0
+	for _, l := range strings.Split(plain, "\n") {
+		if classifyModelResultLine(l) == modelResultKept {
+			n++
+		}
+	}
+	return n
+}
+
+func lastModelCommandLine(plain string) int {
+	lines := strings.Split(plain, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		t := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(t, "❯") && strings.TrimSpace(strings.TrimPrefix(t, "❯")) == "/model" {
+			return i
+		}
+	}
+	return -1
+}
+
+// confirmed reports whether the latest /model note is a "Set model to …"
+// note naming the model and effort, e.g. "Set model to Sonnet 5.5 for this
+// session only with low effort"; an effort that did not change is not named.
+func confirmed(plain, name, effort string) bool {
+	res := latestModelResult(plain)
+	if res.kind != modelResultSet {
+		return false
+	}
+	// The effort is named only when it changed.
+	return strings.Contains(res.text, name) && strings.Contains(res.text, "for this session only") &&
+		(effort == "" || !strings.Contains(res.text, " effort") || strings.Contains(res.text, "with "+effort+" effort"))
+}
+
+// keptModel reports whether the latest /model note explicitly kept the
+// current model (e.g. "Kept model as Opus 5.5") as a fresh result of this
+// /model invocation rather than an older line still visible above it.
+func keptModel(plain, beforeNote string, beforeKept int) (string, bool) {
+	res := latestModelResult(plain)
+	if res.kind != modelResultKept {
+		return "", false
+	}
+	if cmdLine := lastModelCommandLine(plain); cmdLine >= 0 {
+		if res.line <= cmdLine {
+			return "", false
+		}
+		return res.text, true
+	}
+	if countKeptModelResults(plain) > beforeKept || res.text != beforeNote {
+		return res.text, true
+	}
+	return "", false
 }
 
 // lastLines is the bottom n lines of plain.

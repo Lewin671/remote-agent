@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"testing/synctest"
 
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/outcome"
 )
 
 // testdata/model/model-2.1.300.txt is a real capture of /model on Claude
@@ -290,6 +292,129 @@ func TestSetModelRechecksShortLabelDetail(t *testing.T) {
 			if k == "s" || k == "1" {
 				t.Fatalf("confirmed the wrong model: %q", f.writes)
 			}
+		}
+	})
+}
+
+type keptModelTerm struct {
+	*fakeClaude
+	keptNote      string
+	priorHistory  string
+	delayCaptures int
+	afterSubmit   bool
+}
+
+func (f *keptModelTerm) Write(b []byte) error {
+	k := string(b)
+	wasConfirm := f.confirm
+	wasMenu := f.menu != nil
+	if err := f.fakeClaude.Write(b); err != nil {
+		return err
+	}
+	if (wasConfirm && k == "1") || (wasMenu && k == "s" && !f.confirm) {
+		f.afterSubmit = true
+		f.note = f.priorHistory
+		if f.delayCaptures == 0 {
+			f.note = f.priorHistory + "❯ /model\n" + f.keptNote
+		}
+	}
+	return nil
+}
+
+func (f *keptModelTerm) Capture() (string, error) {
+	if f.afterSubmit && f.delayCaptures > 0 {
+		f.delayCaptures--
+		if f.delayCaptures == 0 {
+			f.note = f.priorHistory + "❯ /model\n" + f.keptNote
+		}
+	}
+	return f.fakeClaude.Capture()
+}
+
+// When Claude Code refuses a model switch (e.g. Haiku 4.5) and reports
+// "Kept model as …", SetModel must return a verified final failure rather than
+// timing out as an undetermined outcome.
+func TestSetModelKeptModelReportsVerifiedFailure(t *testing.T) {
+	cases := []struct {
+		name         string
+		cached       bool
+		priorHistory string
+		keptNote     string
+		wantSubstr   string
+	}{
+		{
+			name:       "kept_direct",
+			keptNote:   "  ⎿  Kept model as Opus 5.5",
+			wantSubstr: "Kept model as Opus 5.5",
+		},
+		{
+			name:       "kept_after_confirm_prompt",
+			cached:     true,
+			keptNote:   "  ⎿  Kept model as default (Opus 5.5)",
+			wantSubstr: "Kept model as default (Opus 5.5)",
+		},
+		{
+			name:       "kept_wrapped_narrow",
+			keptNote:   "  ⎿  Kept model as default\n     (Opus 5.5)",
+			wantSubstr: "Kept model as default (Opus 5.5)",
+		},
+		{
+			name:         "kept_overrides_older_set_model_note",
+			priorHistory: "❯ /model\n  ⎿  Set model to Haiku 4.5 for this session only\n",
+			keptNote:     "  ⎿  Kept model as Opus 5.5",
+			wantSubstr:   "Kept model as Opus 5.5",
+		},
+		{
+			name:       "explicit_cannot_switch_note",
+			keptNote:   "  ⎿  Cannot switch model to Haiku 4.5",
+			wantSubstr: "Cannot switch model to Haiku 4.5",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				a, cat := testAdapter(t)
+				base := &fakeClaude{cat: cat, models: menuOf(cat), cached: tc.cached, note: tc.priorHistory}
+				base.cursor = 1 // Opus 5.5
+				term := &keptModelTerm{
+					fakeClaude:   base,
+					keptNote:     tc.keptNote,
+					priorHistory: tc.priorHistory,
+				}
+				err := a.SetModel(term, "claude-haiku-4-5-20251001", "")
+				if err == nil {
+					t.Fatal("expected failure when Claude Code kept the current model")
+				}
+				if !outcome.IsFinalError(err) || !outcome.IsVerifiedError(err) {
+					t.Fatalf("expected verified final error, got %v (final=%v verified=%v)", err, outcome.IsFinalError(err), outcome.IsVerifiedError(err))
+				}
+				if !errors.Is(err, agent.ErrUnsupported) {
+					t.Fatalf("expected ErrUnsupported, got %v", err)
+				}
+				if !strings.Contains(err.Error(), tc.wantSubstr) {
+					t.Fatalf("error %q does not contain %q", err.Error(), tc.wantSubstr)
+				}
+			})
+		})
+	}
+}
+
+// An older "Kept model" line above the latest "❯ /model" must not be mistaken
+// for the outcome of the current switch while waiting for the fresh confirmation.
+func TestSetModelIgnoresStaleKeptModelAboveLatestCommand(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a, cat := testAdapter(t)
+		prior := "❯ /model\n  ⎿  Kept model as Haiku 5.5\n"
+		base := &fakeClaude{cat: cat, models: menuOf(cat), note: prior + "❯ /model\n"}
+		base.cursor, base.effort = 4, 1
+		term := &keptModelTerm{
+			fakeClaude:    base,
+			priorHistory:  prior,
+			keptNote:      "  ⎿  Set model to Sonnet 5.5 for this session only with low effort",
+			delayCaptures: 2,
+		}
+		if err := a.SetModel(term, "claude-sonnet-5-5", "low"); err != nil {
+			t.Fatalf("stale Kept model caused failure: %v", err)
 		}
 	})
 }
