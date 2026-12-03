@@ -122,6 +122,9 @@ func (b *PlaybackBuffer) Offset() (int64, bool) {
 
 // Observe records a response that carried a newer sample and updates playback_offset_ms.
 // Duplicate snapshots (same or older latest sample timestamp) are ignored.
+// When the daemon provides served_ms and the poll phase is not yet locked within
+// the deadband, lastSampleTimeMs still advances but the unlocked phase wait is not
+// appended into the jitter window so startup/re-lock phase error does not inflate P90.
 func (b *PlaybackBuffer) Observe(startedMs, recvMs int64, status *v1.MachineStatus) (int64, bool) {
 	if status == nil || recvMs <= 0 {
 		return b.offsetMs, b.hasOffset
@@ -130,10 +133,13 @@ func (b *PlaybackBuffer) Observe(startedMs, recvMs int64, status *v1.MachineStat
 	if sampleMs <= 0 {
 		return b.offsetMs, b.hasOffset
 	}
-	if b.hasOffset && sampleMs <= b.lastSampleTimeMs {
+	if b.lastSampleTimeMs > 0 && sampleMs <= b.lastSampleTimeMs {
 		return b.offsetMs, b.hasOffset
 	}
 	b.lastSampleTimeMs = sampleMs
+	if status.ServedMs > 0 && PhaseAdjustmentMs(status.ServedMs, sampleMs, PollIntervalLiveMs) != 0 {
+		return b.offsetMs, b.hasOffset
+	}
 
 	entry := PlaybackSample{
 		DiffMs: recvMs - sampleMs,

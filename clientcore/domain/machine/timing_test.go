@@ -213,3 +213,101 @@ func TestPlaybackBufferIgnoresDuplicateSampleAndResets(t *testing.T) {
 		t.Fatalf("after Reset: Offset() = (%d, %v), want (0, false)", off, has)
 	}
 }
+
+func TestPlaybackBufferSkipsUnlockedPhaseSamples(t *testing.T) {
+	cases := []struct {
+		name           string
+		initialLocked  bool
+		servedOffsetMs int64 // served_ms - sample_ms; 0 means served_ms omitted (old daemon)
+		omitServedMs   bool
+		downMs         int64
+		wantHasOffset  bool
+		wantOffsetMs   int64
+		wantSamples    int
+	}{
+		{
+			name:           "unlocked_before_lock_skipped_no_offset_yet",
+			initialLocked:  false,
+			servedOffsetMs: 1200,
+			downMs:         150,
+			wantHasOffset:  false,
+			wantOffsetMs:   0,
+			wantSamples:    0,
+		},
+		{
+			name:           "unlocked_near_wrap_skipped",
+			initialLocked:  false,
+			servedOffsetMs: 1900,
+			downMs:         150,
+			wantHasOffset:  false,
+			wantOffsetMs:   0,
+			wantSamples:    0,
+		},
+		{
+			name:           "unlocked_after_lock_does_not_inflate_window",
+			initialLocked:  true,
+			servedOffsetMs: 1500,
+			downMs:         150,
+			wantHasOffset:  true,
+			wantOffsetMs:   2750, // stays at locked baseline (300 + 150 + 2000 + 300)
+			wantSamples:    1,
+		},
+		{
+			name:           "locked_within_deadband_recorded",
+			initialLocked:  false,
+			servedOffsetMs: 330,
+			downMs:         150,
+			wantHasOffset:  true,
+			wantOffsetMs:   2780,
+			wantSamples:    1,
+		},
+		{
+			name:          "old_daemon_without_served_ms_still_recorded",
+			initialLocked: false,
+			omitServedMs:  true,
+			downMs:        1400, // simulates unlocked phase + downlink when served_ms == 0
+			wantHasOffset: true,
+			wantOffsetMs:  3700,
+			wantSamples:   1,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf PlaybackBuffer
+			sampleMs := int64(100_000)
+			if tc.initialLocked {
+				buf.Observe(sampleMs+200, sampleMs+450, &v1.MachineStatus{
+					ObservedMs: sampleMs,
+					ServedMs:   sampleMs + 300,
+					Samples:    []*v1.MachineSample{{TimeMs: sampleMs}},
+				})
+				sampleMs += 2000
+			}
+
+			var servedMs int64
+			var recvMs int64
+			if tc.omitServedMs {
+				servedMs = 0
+				recvMs = sampleMs + tc.downMs
+			} else {
+				servedMs = sampleMs + tc.servedOffsetMs
+				recvMs = servedMs + tc.downMs
+			}
+			got, has := buf.Observe(sampleMs+100, recvMs, &v1.MachineStatus{
+				ObservedMs: sampleMs,
+				ServedMs:   servedMs,
+				Samples:    []*v1.MachineSample{{TimeMs: sampleMs}},
+			})
+			if has != tc.wantHasOffset || got != tc.wantOffsetMs {
+				t.Fatalf("Observe() = (%d, %v), want (%d, %v)", got, has, tc.wantOffsetMs, tc.wantHasOffset)
+			}
+			if len(buf.samples) != tc.wantSamples {
+				t.Fatalf("len(samples) = %d, want %d", len(buf.samples), tc.wantSamples)
+			}
+			if buf.lastSampleTimeMs != sampleMs {
+				t.Fatalf("lastSampleTimeMs = %d, want %d (must advance even when skipped)", buf.lastSampleTimeMs, sampleMs)
+			}
+		})
+	}
+}
