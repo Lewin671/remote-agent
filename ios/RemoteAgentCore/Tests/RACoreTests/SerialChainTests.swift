@@ -89,4 +89,41 @@ import os
         await chain.drain()
         #expect(ran.withLock { $0 } == ["first"])
     }
+
+    @Test func cancelPendingAndDrainWaitsForInFlightAndDropsQueued() async {
+        let chain = SerialChain()
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let finished = OSAllocatedUnfairLock(initialState: false)
+        let ran = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+        chain.run {
+            ran.withLock { $0.append("first") }
+            started.continuation.yield()
+            for await _ in release.stream { break }
+            finished.withLock { $0 = true }
+        }
+        for await _ in started.stream { break }
+
+        chain.run { ran.withLock { $0.append("dropped") } }
+
+        let drainDone = OSAllocatedUnfairLock(initialState: false)
+        let drainTask = Task {
+            await chain.cancelPendingAndDrain()
+            drainDone.withLock { $0 = true }
+        }
+
+        // Subsequent cancelPending() must not prematurely resume cancelPendingAndDrain() while first is in-flight.
+        chain.cancelPending()
+        #expect(!finished.withLock { $0 })
+        #expect(!drainDone.withLock { $0 })
+
+        release.continuation.yield()
+        release.continuation.finish()
+        await drainTask.value
+
+        #expect(finished.withLock { $0 })
+        #expect(drainDone.withLock { $0 })
+        #expect(ran.withLock { $0 } == ["first"])
+    }
 }

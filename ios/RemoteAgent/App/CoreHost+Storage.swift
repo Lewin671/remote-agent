@@ -654,13 +654,20 @@ extension CoreHost {
         }
     }
 
+    private func dispatchIfAccountCurrent(_ gen: UInt64, _ event: PBCoreEvent) async {
+        guard !closed, accountGeneration == gen else { return }
+        await dispatch(event)
+    }
+
     func handleStorageEffect(_ eff: PBCoreStorageEffect, demoReplies: inout [PBCoreEvent]) async -> Bool {
         switch eff.effect {
         case .cacheRead(let r):
-            guard !demoMode, let exec = executor else { return true }
-            spawnIO { host in
-                let event = await exec.executeCacheRead(r)
-                await host.dispatch(event)
+            guard !demoMode else { return true }
+            let gen = accountGeneration
+            enqueueCacheOp { [weak self] executor in
+                let event = await executor.executeCacheRead(r)
+                guard let self else { return }
+                await self.dispatchIfAccountCurrent(gen, event)
             }
             return true
 
@@ -695,16 +702,17 @@ extension CoreHost {
                 })
                 return true
             }
-            guard let exec = executor else { return true }
-            spawnIO { host in
-                let blob = await exec.readScheduleCacheBlob(r.machineID)
-                await host.dispatch {
+            let gen = accountGeneration
+            enqueueCacheOp { [weak self] executor in
+                let blob = await executor.readScheduleCacheBlob(r.machineID)
+                guard let self else { return }
+                await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
                     $0.schedules.scheduleCacheLoaded = .with {
                         $0.opID = r.opID
                         $0.machineID = r.machineID
                         if let blob, !blob.isEmpty { $0.rawBlob = blob }
                     }
-                }
+                })
             }
             return true
 
@@ -712,10 +720,13 @@ extension CoreHost {
             guard !demoMode, !w.machineID.isEmpty, !w.blob.isEmpty else { return true }
             let mid = w.machineID
             let blob = w.blob
+            let gen = accountGeneration
             enqueueCacheOp { [weak self] executor in
                 await executor.writeScheduleCacheBlob(mid, blob: blob)
                 guard let self else { return }
-                await self.dispatch { $0.schedules.scheduleCacheWritten.machineID = mid }
+                await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                    $0.schedules.scheduleCacheWritten.machineID = mid
+                })
             }
             return true
 

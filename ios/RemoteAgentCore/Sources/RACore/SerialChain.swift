@@ -42,6 +42,13 @@ public final class SerialChain: @unchecked Sendable {
     private var queue: [Entry?] = []
     private var head = 0
     private var running = false
+    private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+    #if DEBUG
+    private var onDrainWait: (@Sendable () -> Void)?
+    public func setOnDrainWaitForTesting(_ hook: (@Sendable () -> Void)?) {
+        lock.withLock { onDrainWait = hook }
+    }
+    #endif
 
     public init() {}
 
@@ -81,7 +88,35 @@ public final class SerialChain: @unchecked Sendable {
 
     /// Drops all queued, not-yet-started jobs and cancels any pending typed tasks/drain waiters.
     public func cancelPending() {
-        let hooks: [@Sendable () -> Void] = lock.withLock {
+        let hooks = dropPendingLocked()
+        for hook in hooks { hook() }
+    }
+
+    /// Drops all queued, not-yet-started jobs and waits until any currently executing job finishes.
+    /// Unlike `drain()`, this barrier is never resumed early by subsequent `cancelPending()` calls.
+    public func cancelPendingAndDrain() async {
+        let hooks = dropPendingLocked()
+        for hook in hooks { hook() }
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            let (idle, hook): (Bool, (@Sendable () -> Void)?) = lock.withLock {
+                if !running && head == queue.count { return (true, nil) }
+                idleWaiters.append(cont)
+                #if DEBUG
+                return (false, onDrainWait)
+                #else
+                return (false, nil)
+                #endif
+            }
+            if idle {
+                cont.resume()
+            } else {
+                hook?()
+            }
+        }
+    }
+
+    private func dropPendingLocked() -> [@Sendable () -> Void] {
+        lock.withLock {
             guard head < queue.count else { return [] }
             var cancelled: [@Sendable () -> Void] = []
             for i in head..<queue.count {
@@ -93,7 +128,6 @@ public final class SerialChain: @unchecked Sendable {
             head = 0
             return cancelled
         }
-        for hook in hooks { hook() }
     }
 
     private func enqueue(_ entry: Entry) {
@@ -112,12 +146,14 @@ public final class SerialChain: @unchecked Sendable {
 
     private func consume() async {
         while true {
-            let next: (@Sendable () async -> Void)? = lock.withLock {
+            let step: (work: (@Sendable () async -> Void)?, waiters: [CheckedContinuation<Void, Never>]) = lock.withLock {
                 if head >= queue.count {
                     queue.removeAll(keepingCapacity: false)
                     head = 0
                     running = false
-                    return nil
+                    let waiters = idleWaiters
+                    idleWaiters.removeAll(keepingCapacity: false)
+                    return (nil, waiters)
                 }
                 let item = queue[head]
                 queue[head] = nil
@@ -126,9 +162,12 @@ public final class SerialChain: @unchecked Sendable {
                     queue.removeFirst(head)
                     head = 0
                 }
-                return item?.work
+                return (item?.work, [])
             }
-            guard let next else { return }
+            guard let next = step.work else {
+                for w in step.waiters { w.resume() }
+                return
+            }
             await next()
         }
     }

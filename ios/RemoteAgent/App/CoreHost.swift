@@ -254,7 +254,8 @@ actor CoreHost {
     var machinePollTimers: [String: ScheduledTimer] = [:]
     var ioTasks: [UUID: Task<Void, Never>] = [:]
     var demoRelayRpcTasks: [UInt64: Task<Void, Never>] = [:]
-    let cacheChain = SerialChain()
+    nonisolated let cacheChain = SerialChain()
+    var accountGeneration: UInt64 = 0
     var clockTask: Task<Void, Never>?
     var renderSeq: UInt64 = 0
 
@@ -325,6 +326,7 @@ actor CoreHost {
         sharedFileStore: SharedFileStore
     ) async {
         guard !closed else { return }
+        accountGeneration &+= 1
         self.executor = executor
         self.accountBox.withLock { $0 = account }
         self.defaults = defaults
@@ -341,9 +343,12 @@ actor CoreHost {
         started = false
         hooksInstalled = false
         attachmentConfigured = false
+        accountGeneration &+= 1
+        let leavingExecutor = executor
+        executor = nil
+        accountBox.withLock { $0 = Account(server: "", deviceId: "", accountId: "") }
         cancelAllMachinePollTimers()
         cancelAllDemoRelayRpcTasks()
-        cacheChain.cancelPending()
         sharedFileHandlers = nil
         attachmentHandlers = nil
         onSessionRemoved = nil
@@ -378,12 +383,11 @@ actor CoreHost {
         for list in pendingRetry.values {
             for continuation in list { continuation.resume(returning: false) }
         }
-        if let old = executor {
+        await cacheChain.cancelPendingAndDrain()
+        if let old = leavingExecutor {
             old.detachDirectStreams()
             await old.close()
         }
-        executor = nil
-        accountBox.withLock { $0 = Account(server: "", deviceId: "", accountId: "") }
         await MainActor.run { [screens] in
             screens.resetAccountViews()
         }
@@ -576,13 +580,15 @@ actor CoreHost {
         closed = true
         closedFlag.withLock { $0 = true }
         started = false
+        accountGeneration &+= 1
+        let leavingExecutor = executor
+        executor = nil
         clockTask?.cancel()
         clockTask = nil
         cancelAllTimers()
         cancelAllMachinePollTimers()
         cancelAllDemoRelayRpcTasks()
         cancelIOTasks()
-        cacheChain.cancelPending()
         sharedFileHandlers = nil
         attachmentHandlers = nil
         visibleSessions.removeAll()
@@ -603,9 +609,9 @@ actor CoreHost {
         terminalReopenListeners.removeAll()
         terminalHistoryRequestListeners.removeAll()
         terminalHistoryUpdatedListeners.removeAll()
-        executor?.detachDirectStreams()
-        await executor?.close()
-        executor = nil
+        await cacheChain.cancelPendingAndDrain()
+        leavingExecutor?.detachDirectStreams()
+        await leavingExecutor?.close()
         sharedSecurityExecutor?.close()
         sharedSecurityClient?.rejectAll()
         client.close()

@@ -145,6 +145,9 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
     let remote: Remote
     private let lock = NSLock()
     private var log: [String] = []
+    var onCacheWrite: (@Sendable (PBCoreCacheWriteEffect) async -> Void)?
+    var onCacheRead: (@Sendable (PBCoreCacheReadEffect) async -> Void)?
+    var onClose: (@Sendable () -> Void)?
 
     init(account: Account) throws {
         self.account = account
@@ -159,6 +162,7 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
     func openStream(legId: UInt64, helloFrame: Data, callbacks: Remote.StreamCallbacks) async { note("openStream") }
     func closeStream(legId: UInt64) async { note("closeStream") }
     func executeCacheRead(_ effect: PBCoreCacheReadEffect) async -> PBCoreEvent {
+        await onCacheRead?(effect)
         switch effect.kind {
         case .bootstrap(let b):
             return .with { $0.lifecycle.cacheBootstrapLoaded = .with { $0.opID = b.opID } }
@@ -168,9 +172,12 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
             return PBCoreEvent()
         }
     }
-    func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async {}
+    func executeCacheWrite(_ effect: PBCoreCacheWriteEffect) async {
+        await onCacheWrite?(effect)
+    }
     func executeCacheDelete(_ effect: PBCoreCacheDeleteEffect, onSessionRemoved: (@Sendable (String) async -> Void)?) async {}
     func close() async {
+        onClose?()
         note("close")
         remote.close()
     }
@@ -896,6 +903,104 @@ final class Harness {
         #expect(h.model.context == nil)
         _ = ImageCenter.of(ctx)
         _ = SharedFileCenter.of(ctx)
+    }
+
+    @Test func cacheReadSerializesBehindCacheWriteAndClearAccountCachesDrainsInFlightCacheOp() async throws {
+        let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let erasedSignal = SignalCounter()
+        let h = Harness(); defer { h.cleanUp() }
+        h.erase = { _ in
+            trace.withLock { $0.append("erase") }
+            erasedSignal.signal()
+        }
+        try await h.activateSyntheticAccount()
+        let host = h.model.coreHost
+        await host.lifecycleIdleForTesting()
+        let exec = h.executor
+
+        // Part 1: cacheRead is serialized behind an in-flight cacheWrite on cacheChain.
+        let write1Started = SignalCounter()
+        let releaseWrite1 = SignalCounter()
+        let read1Done = SignalCounter()
+        exec.onCacheWrite = { eff in
+            if case .rawWritePrefs(let data)? = eff.kind, data == Data("w1".utf8) {
+                trace.withLock { $0.append("write1:start") }
+                write1Started.signal()
+                try? await releaseWrite1.wait(atLeast: 1)
+                trace.withLock { $0.append("write1:end") }
+            }
+        }
+        exec.onCacheRead = { eff in
+            if case .events(let ev)? = eff.kind, ev.opID == 701 {
+                trace.withLock { $0.append("read1") }
+                read1Done.signal()
+            }
+        }
+
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with { $0.storage.cacheWrite.rawWritePrefs = Data("w1".utf8) },
+            PBCoreEffect.with {
+                $0.storage.cacheRead.events = .with {
+                    $0.opID = 701
+                    $0.sessionID = "s1"
+                }
+            },
+        ])
+        try await write1Started.wait(atLeast: 1)
+        #expect(read1Done.count == 0)
+        #expect(trace.withLock { $0 } == ["write1:start"])
+
+        releaseWrite1.signal()
+        try await read1Done.wait(atLeast: 1)
+        #expect(trace.withLock { $0 } == ["write1:start", "write1:end", "read1"])
+
+        // Part 2: ClearAccountCachesEffect / detachAccount drains the in-flight cache op
+        // before closing the executor or erasing storage, while dropping queued cache writes.
+        trace.withLock { $0.removeAll() }
+        let write2Started = SignalCounter()
+        let releaseWrite2 = SignalCounter()
+        let drainWaiting = SignalCounter()
+        host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
+        defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
+        exec.onCacheWrite = { eff in
+            if case .rawWritePrefs(let data)? = eff.kind {
+                let tag = String(decoding: data, as: UTF8.self)
+                trace.withLock { $0.append("\(tag):start") }
+                if tag == "w2" {
+                    write2Started.signal()
+                    try? await releaseWrite2.wait(atLeast: 1)
+                }
+                trace.withLock { $0.append("\(tag):end") }
+            }
+        }
+        exec.onClose = {
+            trace.withLock { $0.append("exec:close") }
+        }
+
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with { $0.storage.cacheWrite.rawWritePrefs = Data("w2".utf8) },
+            PBCoreEffect.with { $0.storage.cacheWrite.rawWritePrefs = Data("w3-dropped".utf8) },
+        ])
+        try await write2Started.wait(atLeast: 1)
+
+        let clearTask = Task {
+            await host.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.security.clearAccountCaches_p = .with { $0.opID = 801 }
+                },
+            ])
+        }
+
+        // Wait until detachAccount has cancelled queued cache work and is draining the in-flight write.
+        try await drainWaiting.wait(atLeast: 1)
+        #expect(h.model.context == nil)
+        #expect(erasedSignal.count == 0)
+        #expect(trace.withLock { $0 } == ["w2:start"])
+
+        releaseWrite2.signal()
+        await clearTask.value
+        try await erasedSignal.wait(atLeast: 1)
+        #expect(trace.withLock { $0 } == ["w2:start", "w2:end", "exec:close", "erase"])
     }
 }
 
