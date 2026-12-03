@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"errors"
 
 	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
@@ -68,10 +69,26 @@ type CoordTerminalState struct {
 	NeedsConfirmation bool
 }
 
-func (CoordTerminalSend) coordEffect()        {}
-func (CoordTerminalDeliver) coordEffect()     {}
-func (CoordTerminalAttachRelay) coordEffect() {}
-func (CoordTerminalState) coordEffect()       {}
+// CoordTerminalInputReady notifies the terminal send pump that input cache
+// capacity was freed (via daemon ACK, reconciliation, or pure-relay fallback)
+// so backpressured outbound frames can resume.
+type CoordTerminalInputReady struct {
+	StreamID string
+}
+
+// CoordTerminalInputBlocked notifies the terminal send pump that the sealed
+// frame hit a recoverable linkcore input cache budget limit and should wait
+// for CoordTerminalInputReady before retrying.
+type CoordTerminalInputBlocked struct {
+	StreamID string
+}
+
+func (CoordTerminalSend) coordEffect()         {}
+func (CoordTerminalDeliver) coordEffect()      {}
+func (CoordTerminalAttachRelay) coordEffect()  {}
+func (CoordTerminalState) coordEffect()        {}
+func (CoordTerminalInputReady) coordEffect()   {}
+func (CoordTerminalInputBlocked) coordEffect() {}
 
 type earlyTermOutput struct {
 	seq        uint64
@@ -260,6 +277,7 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 				reason = "reconciled"
 			}
 			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateLive, Reason: reason})
+			c.emit(CoordTerminalInputReady{StreamID: streamID})
 			return c.take()
 		}
 		// N5: replacement relay dial failed -> schedule bounded retry with a new generation.
@@ -319,9 +337,51 @@ func (c *Coordinator) TerminalDirectLeg(now int64, streamID string, legID []byte
 			ct.disconnectedAt = now
 			ct.stream.NetworkRecovery = true
 			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateReconnecting, Reason: "direct_closed"})
+		} else if ct.relayOpen && !ct.needsConfirm {
+			c.emit(CoordTerminalInputReady{StreamID: streamID})
 		}
 	}
 	return c.take()
+}
+
+// TerminalInputCanAccept reports whether the stream's linkcore input cache can
+// accept a frame with the given estimated charge without hitting ErrTermBudget.
+// Pure-relay streams and streams that will cleanly degrade to pure-relay or
+// surface user-confirmation return true so the send pump does not stall.
+func (c *Coordinator) TerminalInputCanAccept(now int64, streamID string, isInput bool, estimatedCharge int) bool {
+	ct := c.termStreams[streamID]
+	if ct == nil {
+		return true
+	}
+	if ct.needsConfirm || (isInput && ct.stream.FailedInputSeq() != 0) {
+		return true
+	}
+	_, _, _, directActive := c.activeTerminalRound(now, ct.machineID)
+	if !ct.phase3Used && !directActive {
+		return true
+	}
+	if !directActive && ct.relayOpen && !ct.stream.NeedsUserConfirm && ct.stream.FailedInputSeq() == 0 {
+		return true
+	}
+	return ct.stream.CanCacheInput(estimatedCharge, isInput)
+}
+
+func (c *Coordinator) isRecoverableInputCacheErr(ct *clientTermStream, err error, isInput bool, sealedLen int) bool {
+	if !errors.Is(err, linkcore.ErrTermBudget) {
+		return false
+	}
+	if ct.stream.NeedsUserConfirm || ct.stream.FailedInputSeq() != 0 {
+		return false
+	}
+	charge := sealedLen + 128
+	maxBytes := linkcore.TermInputCacheMaxBytes
+	if !isInput {
+		maxBytes += linkcore.TermInputCacheNonInputReserveBytes
+	}
+	if charge > maxBytes {
+		return false
+	}
+	return ct.stream.InputCacheLen() > 0
 }
 
 // TerminalDirectInput gates input caching on active negotiated Phase 3 direct
@@ -375,6 +435,10 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 			IsInput:     isInput,
 			RawEnvelope: append([]byte(nil), sealedEnvelope...),
 		}); err != nil {
+			if c.isRecoverableInputCacheErr(ct, err, isInput, len(sealedEnvelope)) {
+				c.emit(CoordTerminalInputBlocked{StreamID: streamID})
+				return c.take()
+			}
 			c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "input_cache_full"})
 			delete(c.termStreams, streamID)
 			return c.take()
@@ -402,6 +466,9 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 			if directPC == 0 && ct.relayOpen && !ct.stream.NeedsUserConfirm && ct.stream.FailedInputSeq() == 0 {
 				ct.stream.ClearInputCache()
 				ct.phase3Used = false
+			} else if c.isRecoverableInputCacheErr(ct, err, isInput, len(sealedEnvelope)) {
+				c.emit(CoordTerminalInputBlocked{StreamID: streamID})
+				return c.take()
 			} else {
 				// Never silently drop a frame while keeping the stream open (H1):
 				// fail/close explicitly so no unrecoverable seq hole is created on the daemon.
@@ -855,6 +922,8 @@ func (c *Coordinator) detachDirectTerminalsForPC(now int64, pcID uint64) {
 				ct.disconnectedAt = now
 				ct.stream.NetworkRecovery = true
 				c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateReconnecting, Reason: "direct_closed"})
+			} else if ct.relayOpen && !ct.needsConfirm {
+				c.emit(CoordTerminalInputReady{StreamID: ct.streamID})
 			}
 		}
 	}
@@ -984,6 +1053,9 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 			return 0, nil
 		}
 		if ack.Direction == linkcore.TermDirToDaemon {
+			prevBytes := ct.stream.InputCacheBytes()
+			prevLen := ct.stream.InputCacheLen()
+			prevPaused := ct.stream.Paused
 			if failStop := ct.stream.ApplyInputAck(ack.State); failStop {
 				ct.needsConfirm = true
 				c.emit(CoordTerminalState{
@@ -992,6 +1064,8 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 					Reason:            "input_fail_stop",
 					NeedsConfirmation: true,
 				})
+			} else if ct.stream.InputCacheBytes() < prevBytes || ct.stream.InputCacheLen() < prevLen || (prevPaused && !ct.stream.Paused) {
+				c.emit(CoordTerminalInputReady{StreamID: ct.streamID})
 			}
 		}
 		return 0, nil
@@ -1147,6 +1221,7 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 			if wasDisconnected {
 				c.emit(CoordTerminalState{StreamID: ct.streamID, State: TermStateLive, Reason: "reconciled"})
 			}
+			c.emit(CoordTerminalInputReady{StreamID: ct.streamID})
 		}
 		return 0, nil
 

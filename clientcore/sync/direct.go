@@ -570,6 +570,15 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 		case transport.CoordTerminalState:
 			e.handleTerminalCoordState(ctx, eff)
 
+		case transport.CoordTerminalInputReady:
+			if ts := e.activeTerminals[eff.StreamID]; ts != nil && !ts.closed {
+				ts.waitingInputCache = false
+				e.pumpTerminalSendQueue(ctx, ts)
+			}
+
+		case transport.CoordTerminalInputBlocked:
+			// Handled synchronously in finishTerminalSeal.
+
 		case transport.CoordRetryNowResult:
 			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectRetryNowResult{
 				DirectRetryNowResult: &corev1.DirectRetryNowResultEffect{

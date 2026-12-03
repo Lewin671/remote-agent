@@ -1038,3 +1038,111 @@ func TestTerminalRecoveryControlTimeoutsAndReplay(t *testing.T) {
 		t.Fatalf("B8: PeerUnsupported for ControlInputStatus did not enter confirm gate (sawUnsupp=%v queryInFlight=%v)", sawUnsupp, ctQ.queryInFlight)
 	}
 }
+
+func TestCoordinatorTerminalInputBackpressureAndUnrecoverableClose(t *testing.T) {
+	coord, _, daemon, now, _, rid, readPC := driveEstablishedCoordRound(t, "127.0.0.1", "")
+	r := coord.rounds[rid]
+	capBody := peerwire.PB(
+		peerwire.B(1, bytes.Repeat([]byte{0x44}, 16)),
+		peerwire.U(2, 1), peerwire.U(2, 2), peerwire.U(2, 3), peerwire.U(2, 4),
+		peerwire.U(2, 5), peerwire.U(2, 6), peerwire.U(2, 7), peerwire.U(2, 8),
+		peerwire.U(2, 11), peerwire.U(2, 12), peerwire.U(2, 15),
+		peerwire.U(4, uint64(now+60_000)), peerwire.U(5, 1), peerwire.U(6, 1048576),
+	)
+	_, _ = coord.decodeControl(now, r, linkcore.HandleControl{
+		Frame: peerwire.Opened{
+			Context: peerwire.Context{Class: 2, Seq: 10, Issued: uint64(now), Deadline: uint64(now + 55_000)},
+			Type:    1,
+			Payload: capBody,
+			Hash:    bytes.Repeat([]byte{0xaa}, 32),
+		},
+	})
+	now += 400 // pass 300ms TerminalReady stability window
+
+	// 1. Recoverable full cache emits CoordTerminalInputBlocked (does not close) and resumes after ControlAck.
+	s1 := "bp000123456789abcdef0123456789ab"
+	_ = coord.TerminalDirectOpen(now, s1, daemon.id, "sess-bp", []byte("relay-bp-1"))
+	_ = coord.TerminalDirectLeg(now+1, s1, []byte("relay-bp-1"), false, true, 0)
+	_ = coord.TerminalDirectLeg(now+2, s1, nil, true, true, readPC)
+
+	chunk := bytes.Repeat([]byte("x"), 20*1024)
+	h := sha256.Sum256(chunk)
+	// 3 * (20 KiB + 128) = ~60.4 KiB fits in 64 KiB cache; 4th hits recoverable budget limit.
+	for seq := uint64(1); seq <= 3; seq++ {
+		effs := coord.TerminalDirectInput(now+int64(seq)*10, s1, seq, true, 0, chunk, h[:])
+		var sent bool
+		for _, e := range effs {
+			if se, ok := e.(CoordTerminalSend); ok && se.DirectPCID == readPC {
+				sent = true
+			}
+		}
+		if !sent {
+			t.Fatalf("expected seq=%d to send, got %+v", seq, effs)
+		}
+	}
+	if coord.TerminalInputCanAccept(now+40, s1, true, len(chunk)+128) {
+		t.Fatal("expected TerminalInputCanAccept=false when cache has ~60.4 KiB used")
+	}
+	blockedEffs := coord.TerminalDirectInput(now+40, s1, 4, true, 0, chunk, h[:])
+	var sawBlocked bool
+	for _, e := range blockedEffs {
+		if st, ok := e.(CoordTerminalState); ok && st.State == TermStateClosed {
+			t.Fatalf("recoverable input cache full must NOT close stream, got %+v", st)
+		}
+		if b, ok := e.(CoordTerminalInputBlocked); ok && b.StreamID == s1 {
+			sawBlocked = true
+		}
+	}
+	if !sawBlocked {
+		t.Fatalf("expected CoordTerminalInputBlocked, got %+v", blockedEffs)
+	}
+
+	// Daemon ACKs seq 1..3 -> cache clears and emits CoordTerminalInputReady; seq 4 now succeeds.
+	ackBody := linkcore.EncodeTermAck(linkcore.TermAckMsg{
+		Stream:    s1,
+		Direction: linkcore.TermDirToDaemon,
+		State:     linkcore.TermWatermark{Processed: 3, InputSuccess: 3},
+	})
+	coord.handleInboundTerminalControl(now+50, r, peerwire.Opened{Type: linkcore.ControlAck, Payload: ackBody})
+	ackEffs := coord.take()
+	var sawReady bool
+	for _, e := range ackEffs {
+		if rd, ok := e.(CoordTerminalInputReady); ok && rd.StreamID == s1 {
+			sawReady = true
+		}
+	}
+	if !sawReady {
+		t.Fatalf("expected CoordTerminalInputReady after ControlAck, got %+v", ackEffs)
+	}
+	if !coord.TerminalInputCanAccept(now+60, s1, true, len(chunk)+128) {
+		t.Fatal("expected TerminalInputCanAccept=true after ControlAck freed cache")
+	}
+	retryEffs := coord.TerminalDirectInput(now+60, s1, 4, true, 0, chunk, h[:])
+	var resent bool
+	for _, e := range retryEffs {
+		if se, ok := e.(CoordTerminalSend); ok && se.DirectPCID == readPC {
+			resent = true
+		}
+	}
+	if !resent {
+		t.Fatalf("expected seq=4 to succeed after ControlAck, got %+v", retryEffs)
+	}
+
+	// 2. Unrecoverable single oversized frame (>64 KiB) still closes explicitly with "input_cache_full".
+	s2 := "bp000223456789abcdef0123456789ab"
+	_ = coord.TerminalDirectOpen(now+100, s2, daemon.id, "sess-bp2", []byte("relay-bp-2"))
+	_ = coord.TerminalDirectLeg(now+101, s2, []byte("relay-bp-2"), false, true, 0)
+	_ = coord.TerminalDirectLeg(now+102, s2, nil, true, true, readPC)
+	oversized := bytes.Repeat([]byte("z"), linkcore.TermInputCacheMaxBytes)
+	hOver := sha256.Sum256(oversized)
+	overEffs := coord.TerminalDirectInput(now+110, s2, 1, true, 0, oversized, hOver[:])
+	var sawClosed bool
+	for _, e := range overEffs {
+		if st, ok := e.(CoordTerminalState); ok && st.State == TermStateClosed && st.Reason == "input_cache_full" {
+			sawClosed = true
+		}
+	}
+	if !sawClosed {
+		t.Fatalf("expected unrecoverable oversized frame to close with input_cache_full, got %+v", overEffs)
+	}
+}

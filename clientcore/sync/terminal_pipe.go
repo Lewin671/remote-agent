@@ -32,14 +32,19 @@ const (
 	TerminalMaxInboundQueueBytes   = 2 * 1024 * 1024
 	maxTerminalOpenBatchFrames     = 64
 	TerminalMaxOutboundFrameBytes = 64 * 1024
-	// Reserve 16 bytes for TerminalFrame protobuf framing overhead (tag + length
-	// varint take at most 4 bytes for <=64 KiB payloads), keeping every chunked
-	// input frame <= TerminalMaxOutboundFrameBytes. With 64 outbound queue slots,
-	// an empty queue accepts a single paste up to 64 * 65,520 = 4,193,280 bytes
-	// (~4 MiB - 1 KiB) before tripping TERMINAL_STATE_REASON_INPUT_BACKLOG.
-	TerminalMaxOutboundInputChunkBytes = TerminalMaxOutboundFrameBytes - 16
+	// Chunk terminal input at 8 KiB so each sealed frame fits comfortably inside
+	// linkcore's 64 KiB TermInputCacheMaxBytes (charge = len(RawEnvelope) +
+	// len(PlainBytes) + 128): with ~8.6 KiB actual Coordinator charge (~16.8 KiB
+	// worst-case if PlainBytes were also populated), 7 frames (~56 KiB) stay in
+	// flight concurrently (3 even under worst-case charge), each frame fits in a
+	// single 16 KiB WebRTC fragment, and Web keeps AEAD inline (<= 16 KiB).
+	TerminalMaxOutboundInputChunkBytes = 8 * 1024
 	TerminalMaxOutboundQueueFrames     = 64
-	TerminalOpenTimeoutMs              = 20_000
+	TerminalMaxOutboundQueueBytes      = 4 * 1024 * 1024
+	// Conservative upper bound on sealed v1.Envelope overhead over TerminalFrame
+	// plaintext (Header + AEAD tag + nonce + Ed25519 signature + proto framing).
+	terminalSealOverheadBoundBytes = 1024
+	TerminalOpenTimeoutMs          = 20_000
 )
 
 // TerminalReasonFromCode maps an internal terminal reason string to its structured
@@ -72,7 +77,7 @@ func TerminalReasonFromCode(code string) corev1.TerminalStateReason {
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW
 	case "backlog":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG
-	case "input_backlog", "frame_too_large":
+	case "input_backlog", "input_cache_full", "frame_too_large":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG
 	case "input_fail_stop", "stream_failed", "reconcile_confirm":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
@@ -112,7 +117,9 @@ type activeTerminal struct {
 	sendInFlight      bool
 	sendPumping       bool
 	sendPendingFrames int
+	sendPendingBytes  int
 	waitingEntropy    bool
+	waitingInputCache bool
 	entropyRetried    bool
 	sendQueue         []*pendingTermSend
 
@@ -129,6 +136,9 @@ type pendingTermSend struct {
 	purpose    devicesec.Purpose
 	isInput    bool
 	frameBytes []byte
+	inputData  []byte
+	inputOff   int
+	inputEmpty bool
 }
 
 type pendingTermOpen struct {
@@ -474,8 +484,10 @@ func (e *Engine) onTerminalOpenCmdSettled(
 func clearTerminalQueues(ts *activeTerminal) {
 	ts.sendQueue = nil
 	ts.sendPendingFrames = 0
+	ts.sendPendingBytes = 0
 	ts.sendInFlight = false
 	ts.waitingEntropy = false
+	ts.waitingInputCache = false
 	ts.openQueue = nil
 	ts.openPendingFrames = 0
 	ts.openPendingBytes = 0
@@ -587,34 +599,18 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 	switch k := act.Kind.(type) {
 	case *corev1.TerminalInputAction_Input:
 		data := k.Input
-		chunks := 1
-		if len(data) > TerminalMaxOutboundInputChunkBytes {
-			chunks = (len(data) + TerminalMaxOutboundInputChunkBytes - 1) / TerminalMaxOutboundInputChunkBytes
-		}
-		if ts.sendPendingFrames+chunks > TerminalMaxOutboundQueueFrames {
+		if ts.sendPendingFrames >= TerminalMaxOutboundQueueFrames || ts.sendPendingBytes+len(data) > TerminalMaxOutboundQueueBytes {
 			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, nil)
 			return
 		}
-		if len(data) == 0 {
-			frameBytes := mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: nil}})
-			ts.sendPendingFrames++
-			ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
-				purpose:    devicesec.TerminalInput,
-				isInput:    true,
-				frameBytes: frameBytes,
-			})
-		} else {
-			for off := 0; off < len(data); off += TerminalMaxOutboundInputChunkBytes {
-				end := min(off+TerminalMaxOutboundInputChunkBytes, len(data))
-				frameBytes := mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: data[off:end]}})
-				ts.sendPendingFrames++
-				ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
-					purpose:    devicesec.TerminalInput,
-					isInput:    true,
-					frameBytes: frameBytes,
-				})
-			}
-		}
+		ts.sendPendingFrames++
+		ts.sendPendingBytes += len(data)
+		ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
+			purpose:    devicesec.TerminalInput,
+			isInput:    true,
+			inputData:  bytes.Clone(data),
+			inputEmpty: len(data) == 0,
+		})
 		e.pumpTerminalSendQueue(ctx, ts)
 		return
 	case *corev1.TerminalInputAction_Resize:
@@ -682,12 +678,39 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 	}
 	ts.sendPumping = true
 	defer func() { ts.sendPumping = false }()
-	for !ts.closed && !ts.sendInFlight && !ts.waitingEntropy && len(ts.sendQueue) > 0 {
+	for !ts.closed && !ts.sendInFlight && !ts.waitingEntropy && !ts.waitingInputCache && len(ts.sendQueue) > 0 {
 		item := ts.sendQueue[0]
-		ts.sendQueue[0] = nil
-		ts.sendQueue = ts.sendQueue[1:]
-		if len(ts.sendQueue) == 0 {
-			ts.sendQueue = nil
+		var frameBytes []byte
+		var prevOff int
+		var chunkBytes int
+		var popItem bool
+		if item.frameBytes != nil {
+			frameBytes = item.frameBytes
+			popItem = true
+		} else if item.inputEmpty {
+			frameBytes = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: nil}})
+			popItem = true
+		} else {
+			prevOff = item.inputOff
+			end := min(prevOff+TerminalMaxOutboundInputChunkBytes, len(item.inputData))
+			chunk := item.inputData[prevOff:end]
+			chunkBytes = len(chunk)
+			frameBytes = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: chunk}})
+			popItem = end >= len(item.inputData)
+		}
+		estCharge := len(frameBytes) + terminalSealOverheadBoundBytes + 128
+		if !e.ensureTransportCoord().TerminalInputCanAccept(e.nowMs, ts.streamID, item.isInput, estCharge) {
+			ts.waitingInputCache = true
+			break
+		}
+		if popItem {
+			ts.sendQueue[0] = nil
+			ts.sendQueue = ts.sendQueue[1:]
+			if len(ts.sendQueue) == 0 {
+				ts.sendQueue = nil
+			}
+		} else {
+			item.inputOff = prevOff + chunkBytes
 		}
 		ts.nextOutSeq++
 		seq := ts.nextOutSeq
@@ -699,8 +722,11 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 			termSeq:        seq,
 			termDeadlineMs: deadline,
 			termIsInput:    item.isInput,
-			termFrameBytes: item.frameBytes,
+			termFrameBytes: frameBytes,
 			termItem:       item,
+			termPrevOff:    prevOff,
+			termItemPopped: popItem,
+			termChunkBytes: chunkBytes,
 		})
 		effs := e.secEngine.SealEnvelopeTag(
 			e.nowMs,
@@ -710,12 +736,26 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 			ts.streamID,
 			seq,
 			deadline,
-			item.frameBytes,
+			frameBytes,
 			true,
 			nil,
 			tag,
 		)
 		e.emitRawEffects(ctx, effs)
+	}
+}
+
+func requeuePendingTermSend(ts *activeTerminal, op *pendingSecOp) {
+	if ts.nextOutSeq > 0 {
+		ts.nextOutSeq--
+	}
+	if op.termItem == nil {
+		return
+	}
+	if op.termItemPopped {
+		ts.sendQueue = append([]*pendingTermSend{op.termItem}, ts.sendQueue...)
+	} else {
+		op.termItem.inputOff = op.termPrevOff
 	}
 }
 
@@ -733,30 +773,47 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 			e.maybeRequestEntropy(stepCtx)
 			if !ts.entropyRetried && op.termItem != nil {
 				// Re-queue this frame at the head, unwind its unused seq, and resume once OS entropy arrives.
-				if ts.nextOutSeq > 0 {
-					ts.nextOutSeq--
-				}
-				ts.sendQueue = append([]*pendingTermSend{op.termItem}, ts.sendQueue...)
+				requeuePendingTermSend(ts, op)
 				ts.waitingEntropy = true
 				ts.entropyRetried = true
 				return
 			}
 		}
-		if ts.sendPendingFrames > 0 {
+		if op.termChunkBytes > 0 {
+			ts.sendPendingBytes = max(0, ts.sendPendingBytes-op.termChunkBytes)
+		}
+		if op.termItemPopped && ts.sendPendingFrames > 0 {
 			ts.sendPendingFrames--
 		}
 		e.failTerminalOpen(stepCtx, ts, sessionImageOpenErrorCode(sr.Err), nil)
 		return
 	}
 	ts.entropyRetried = false
-	if ts.sendPendingFrames > 0 {
-		ts.sendPendingFrames--
-	}
 	sealedBytes := mustMarshal(sr.Envelope)
 	sum := sha256.Sum256(op.termFrameBytes)
-	e.emitCoordEffects(stepCtx, e.ensureTransportCoord().TerminalDirectInput(
+	coordEffs := e.ensureTransportCoord().TerminalDirectInput(
 		e.nowMs, ts.streamID, op.termSeq, op.termIsInput, op.termDeadlineMs, sealedBytes, sum[:],
-	))
+	)
+	var blocked bool
+	for _, eff := range coordEffs {
+		if _, ok := eff.(transport.CoordTerminalInputBlocked); ok {
+			blocked = true
+			break
+		}
+	}
+	if blocked {
+		requeuePendingTermSend(ts, op)
+		ts.waitingInputCache = true
+		e.emitCoordEffects(stepCtx, coordEffs)
+		return
+	}
+	if op.termChunkBytes > 0 {
+		ts.sendPendingBytes = max(0, ts.sendPendingBytes-op.termChunkBytes)
+	}
+	if op.termItemPopped && ts.sendPendingFrames > 0 {
+		ts.sendPendingFrames--
+	}
+	e.emitCoordEffects(stepCtx, coordEffs)
 	e.pumpTerminalSendQueue(stepCtx, ts)
 }
 
@@ -1161,7 +1218,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 		e.cleanupClosedTerminal(ctx, ts, false)
 		reason := TerminalReasonFromCode(eff.Reason)
 		var reasonText *corev1.Text
-		if eff.Reason != "conflict" && eff.Reason != "replay_overflow" && eff.Reason != "input_backlog" && eff.Reason != "backlog" {
+		if eff.Reason != "conflict" && eff.Reason != "replay_overflow" && eff.Reason != "input_backlog" && eff.Reason != "input_cache_full" && eff.Reason != "backlog" {
 			if ts.lastSocketErr != "" {
 				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR
 				reasonText = &corev1.Text{Literal: ts.lastSocketErr}

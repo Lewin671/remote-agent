@@ -2,10 +2,19 @@ package sync
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
+	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/linkcore"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestTerminalPipeG5_RelayAndDirectDcSendMessage(t *testing.T) {
@@ -331,5 +340,244 @@ func TestTerminalPipeG5_ClosedSupersededLegDoesNotPolluteLastSocketErr(t *testin
 	if finalState.Reason == corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR ||
 		finalState.GetReasonText().GetLiteral() == "stale-old-leg-error" {
 		t.Fatalf("superseded leg error polluted final terminal state: %+v", finalState)
+	}
+}
+
+func TestTerminalPipeG5_LargeInputDirectAndRelayBackpressure(t *testing.T) {
+	t.Run("input_cache_full_reason_mapping", func(t *testing.T) {
+		if got := TerminalReasonFromCode("input_cache_full"); got != corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG {
+			t.Fatalf("TerminalReasonFromCode(input_cache_full) = %v, want INPUT_BACKLOG", got)
+		}
+	})
+
+	makePayload := func(n int) []byte {
+		out := make([]byte, n)
+		for i := range out {
+			out[i] = byte((i*31 + i/257) & 0xff)
+		}
+		return out
+	}
+
+	sendDaemonControlAck := func(h *directSyncHarness, streamID string, ackedSeq uint64) []*corev1.Effect {
+		t.Helper()
+		body := linkcore.EncodeTermAck(linkcore.TermAckMsg{
+			Stream:    streamID,
+			Direction: linkcore.TermDirToDaemon,
+			State: linkcore.TermWatermark{
+				Processed:    ackedSeq,
+				InputSuccess: ackedSeq,
+			},
+		})
+		var daemonRaw [][]byte
+		var handleDaemon func([]linkcore.Effect)
+		handleDaemon = func(effs []linkcore.Effect) {
+			for _, eff := range effs {
+				switch eff := eff.(type) {
+				case linkcore.SignFrame:
+					sig := ed25519.Sign(h.daemon.signPriv, eff.Message)
+					handleDaemon(h.daemonSec.Handle(linkcore.FrameSigned{Op: eff.Op, Signature: sig}, uint64(h.now)))
+				case linkcore.TransmitFrame:
+					daemonRaw = append(daemonRaw, eff.Raw)
+				}
+			}
+		}
+		handleDaemon(h.daemonSec.Handle(linkcore.QueueControl{Type: linkcore.ControlAck, Body: body}, uint64(h.now)))
+		if len(daemonRaw) == 0 {
+			t.Fatal("daemon failed to emit ControlAck frame")
+		}
+		var out []*corev1.Effect
+		for _, raw := range daemonRaw {
+			rawFrame := protowire.AppendBytes(protowire.AppendTag(nil, 11, protowire.BytesType), raw)
+			res := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+					StreamRawFrame: &corev1.StreamRawFrameEvent{
+						LegId:          h.eng.legID,
+						RawServerFrame: rawFrame,
+					},
+				}}},
+			})
+			out = append(out, res.Effects...)
+		}
+		return out
+	}
+
+	for _, mode := range []string{"direct", "relay"} {
+		for _, size := range []int{200 * 1024, 1024 * 1024} {
+			name := mode + "_" + func() string {
+				if size == 200*1024 {
+					return "200KiB"
+				}
+				return "1MiB"
+			}()
+			t.Run(name, func(t *testing.T) {
+				h := newDirectSyncHarness(t)
+				h.connectMainAndList("s-large")
+				var seed []byte
+				if mode == "direct" {
+					h.driveDirectHandshake()
+					seed = h.ensureSessionSeed("s-large")
+				} else {
+					h.step(&corev1.Event{
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+							TransportConfig: &corev1.TransportConfigEvent{Supported: false, Account: h.account, ProtocolVersion: PeerVersion},
+						}}},
+					})
+					h.eng.cachedToken = "tok-relay"
+					h.step(&corev1.Event{
+						Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+							EntropyProvided: &corev1.EntropyProvided{RandomBytes: testSyncRandomBytes(transport.CoordEntropyRefillBytes)},
+						}}},
+					})
+					recEffs := h.eng.secEngine.ApplyRecord(h.now, security.RecordUpdate{
+						Direct:            true,
+						PushSeq:           1,
+						NetworkGeneration: 1,
+						Account:           h.account,
+						Domain:            h.domain[:],
+						Genesis:           h.genHash[:],
+						States:            h.statesRaw,
+						Lease:             h.leaseRaw,
+					})
+					_ = h.drainCryptoEffects(recEffs)
+					_ = h.drainCryptoEffects(h.eng.Run(func(ctx *StepContext) {
+						h.eng.syncSecurityStateFromEngine(ctx, true)
+					}).Effects)
+					seed = h.ensureSessionSeed("s-large")
+				}
+				sec := bytes.Repeat([]byte{0x22}, 32)
+
+				openRes := h.step(&corev1.Event{
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+						TerminalOpen: &corev1.TerminalOpenAction{OpId: 1, SessionId: "s-large", MachineId: h.daemon.id},
+					}}},
+				})
+				var openSock *corev1.TerminalOpenSocketEffect
+				for _, eff := range openRes.Effects {
+					if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+						openSock = os
+					}
+				}
+				if openSock == nil {
+					t.Fatal("expected TerminalOpenSocketEffect")
+				}
+				streamID := openSock.StreamId
+
+				sockRes := h.step(&corev1.Event{
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+						TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: openSock.LegId, Opened: true},
+					}}},
+				})
+				_ = h.drainCryptoEffects(sockRes.Effects)
+				// Confirm OpenTerminal so direct leg attaches in direct mode.
+				ts := h.eng.activeTerminals[streamID]
+				if ts == nil || ts.openReqID == "" {
+					t.Fatalf("expected active terminal with openReqID, got %+v", ts)
+				}
+				confirmRes := h.eng.Run(func(ctx *StepContext) {
+					h.eng.onTerminalOpenCmdSettled(ctx, ts.openReqID, outcome.Executed, "", world.Reason{})
+				})
+				_ = h.drainCryptoEffects(confirmRes.Effects)
+
+				payload := makePayload(size)
+				inRes := h.step(&corev1.Event{
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+						TerminalInput: &corev1.TerminalInputAction{
+							StreamId: streamID,
+							Kind:     &corev1.TerminalInputAction_Input{Input: payload},
+						},
+					}}},
+				})
+
+				var received [][]byte
+				var lastSeq uint64
+				var directFrameCount int
+				var ackRounds int
+				queue := append([]*corev1.Effect(nil), inRes.Effects...)
+				for round := 0; round < 2000; round++ {
+					for len(queue) > 0 {
+						eff := queue[0]
+						queue = queue[1:]
+						if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
+							t.Fatalf("%s paste must NOT close/change terminal state (lastSeq=%d canSeal=%v), got %+v", name, lastSeq, h.eng.secEngine.CanSeal(h.now), st)
+						}
+						if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
+							sig := ed25519.Sign(h.client.signPriv, ks.Message)
+							next := h.step(&corev1.Event{
+								Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+									SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: sig},
+								}}},
+							})
+							queue = append(queue, next.Effects...)
+						} else if re := eff.GetLifecycle().GetRequestEntropy(); re != nil {
+							next := h.step(&corev1.Event{
+								Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+									EntropyProvided: &corev1.EntropyProvided{RandomBytes: testSyncRandomBytes(int(max(re.MinRandomBytes, 256)))},
+								}}},
+							})
+							queue = append(queue, next.Effects...)
+						} else if dc := eff.GetTransport().GetDirectDcSendMessage(); dc != nil {
+							directFrameCount++
+						} else if rs := eff.GetTransport().GetTerminalRelaySend(); rs != nil {
+							var env v1.Envelope
+							if err := proto.Unmarshal(rs.SealedEnvelope, &env); err != nil {
+								t.Fatalf("unmarshal envelope: %v", err)
+							}
+							ct, err := security.FromProtoEnvelope(&env)
+							if err != nil {
+								t.Fatalf("FromProtoEnvelope: %v", err)
+							}
+							om, err := ct.OriginBytes()
+							if err != nil {
+								t.Fatalf("OriginBytes: %v", err)
+							}
+							if !ed25519.Verify(h.client.signPub[:], om, ct.Origin) {
+								t.Fatal("Ed25519 signature verification failed")
+							}
+							hdr, plain, err := devicesec.OpenCipher(sec, seed, ct)
+							if err != nil {
+								t.Fatalf("open cipher seq=%d: %v", lastSeq+1, err)
+							}
+							if hdr.Purpose != devicesec.TerminalInput || hdr.Seq != lastSeq+1 {
+								t.Fatalf("out-of-order/purpose mismatch: purpose=%v seq=%d want=%d", hdr.Purpose, hdr.Seq, lastSeq+1)
+							}
+							lastSeq = hdr.Seq
+							var tf v1.TerminalFrame
+							if err := proto.Unmarshal(plain, &tf); err != nil {
+								t.Fatalf("unmarshal TerminalFrame: %v", err)
+							}
+							received = append(received, tf.GetInput())
+						}
+					}
+
+					var totalGot int
+					for _, b := range received {
+						totalGot += len(b)
+					}
+					if totalGot >= len(payload) {
+						break
+					}
+					if mode == "direct" && lastSeq > 0 {
+						ackRounds++
+						ackEffs := sendDaemonControlAck(h, streamID, lastSeq)
+						queue = append(queue, ackEffs...)
+						continue
+					}
+					t.Fatalf("%s stalled at %d/%d bytes (lastSeq=%d)", name, totalGot, len(payload), lastSeq)
+				}
+
+				got := bytes.Join(received, nil)
+				if !bytes.Equal(got, payload) {
+					t.Fatalf("%s reassembled mismatch: got %d bytes want %d bytes", name, len(got), len(payload))
+				}
+				if mode == "direct" {
+					if directFrameCount != len(received) {
+						t.Fatalf("direct mode expected %d direct DC frames, got %d", len(received), directFrameCount)
+					}
+					if ackRounds == 0 {
+						t.Fatalf("expected backpressure ACK rounds for %s direct paste, got 0", name)
+					}
+				}
+			})
+		}
 	}
 }

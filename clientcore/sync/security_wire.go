@@ -889,6 +889,9 @@ type pendingSecOp struct {
 	directEventGen  uint64
 	termFrameBytes []byte
 	termItem       *pendingTermSend
+	termPrevOff    int
+	termItemPopped bool
+	termChunkBytes int
 	termRawBytes   int
 	termOpenBatch  []*pendingTermOpen
 	pcID           uint64

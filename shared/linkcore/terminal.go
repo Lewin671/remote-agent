@@ -17,9 +17,11 @@ const (
 	TermOutputReplayMaxBytes         = 2 << 20 // 2 MiB
 	TermOutputReplayMaxMs     uint64 = 30_000  // 30 s
 	TermOutputMaxIdentities          = 512
-	TermInputCacheMaxFrames          = 128
-	TermInputCacheMaxBytes           = 64 << 10 // 64 KiB
-	TermInputCacheMaxMs       uint64 = 30_000   // 30 s (3x direct 10s recovery target)
+	TermInputCacheMaxFrames             = 128
+	TermInputCacheMaxBytes              = 64 << 10 // 64 KiB
+	TermInputCacheNonInputReserveFrames = 16
+	TermInputCacheNonInputReserveBytes  = 16 << 10
+	TermInputCacheMaxMs          uint64 = 30_000   // 30 s (3x direct 10s recovery target)
 	TermInputDetailMax               = 128
 	TermHotStandbyMaxBytes           = 4 << 10  // 4 KiB per frame
 	TermHotStandbyRateBPS            = 32 << 10 // 32 KiB/s
@@ -886,6 +888,22 @@ func (s *TerminalStream) ReplayOutput(now uint64, fromSeq, throughSeq uint64, ma
 	return out, nil
 }
 
+// CanCacheInput reports whether CacheInput would accept a frame with the given
+// charge (len(RawEnvelope) + len(PlainBytes) + 128) right now without hitting
+// ErrTermBudget.
+func (s *TerminalStream) CanCacheInput(charge int, isInput bool) bool {
+	if s.NeedsUserConfirm {
+		return false
+	}
+	if !isInput {
+		return s.inputCacheBytes+charge <= TermInputCacheMaxBytes+TermInputCacheNonInputReserveBytes &&
+			len(s.inputCache) < TermInputCacheMaxFrames+TermInputCacheNonInputReserveFrames
+	}
+	return !s.Paused &&
+		s.inputCacheBytes+charge <= TermInputCacheMaxBytes &&
+		len(s.inputCache) < TermInputCacheMaxFrames
+}
+
 // CacheInput records a client->daemon frame (Input, Resize, HistoryRequest) in
 // the bounded client cache so full-disconnect reconciliation resends every frame
 // with seq > Processed in order without leaving seq holes on the daemon (H-A).
@@ -901,9 +919,7 @@ func (s *TerminalStream) CacheInput(now uint64, f TermFrame) error {
 	}
 	charge := len(f.RawEnvelope) + len(f.PlainBytes) + 128
 	if !f.IsInput {
-		const nonInputReserveFrames = 16
-		const nonInputReserveBytes = 16 << 10
-		if s.inputCacheBytes+charge > TermInputCacheMaxBytes+nonInputReserveBytes || len(s.inputCache) >= TermInputCacheMaxFrames+nonInputReserveFrames {
+		if s.inputCacheBytes+charge > TermInputCacheMaxBytes+TermInputCacheNonInputReserveBytes || len(s.inputCache) >= TermInputCacheMaxFrames+TermInputCacheNonInputReserveFrames {
 			return ErrTermBudget
 		}
 		s.inputCache[f.Seq] = termInputCacheItem{frame: f, cachedAt: now, charge: charge}
@@ -1075,6 +1091,9 @@ func (s *TerminalStream) ReconcileStatus(now uint64, snap TermStatusSnapshot) (t
 			}
 			expected = f.Seq + 1
 		}
+	}
+	if !needBarrier && len(s.inputCache) == 0 && !s.NeedsUserConfirm && s.failedInputSeq == 0 {
+		s.Paused = false
 	}
 	return toResend, needBarrier, false
 }
