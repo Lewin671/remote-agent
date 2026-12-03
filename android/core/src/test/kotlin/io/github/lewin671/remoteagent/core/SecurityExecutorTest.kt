@@ -16,6 +16,7 @@ import io.github.lewin671.remoteagent.proto.RelayErrorDetail
 import io.github.lewin671.remoteagent.proto.RelayErrorReason
 import java.io.File
 import java.util.Base64
+import okio.buffer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -239,5 +240,53 @@ class SecurityExecutorTest {
             executeRelayRpcUnary(http = netClient, path = "/healthz", server = "https://relay.example.com", opId = 6L),
             RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK,
         )
+    }
+
+    @Test
+    fun executeRelayRpcUnaryResumesWithTransportErrorWhenBodyReadFails() = kotlinx.coroutines.runBlocking {
+        fun clientWithFailingBody(error: java.io.IOException): okhttp3.OkHttpClient {
+            val failingBody = object : okhttp3.ResponseBody() {
+                override fun contentType(): okhttp3.MediaType? = null
+                override fun contentLength(): Long = -1L
+                override fun source(): okio.BufferedSource = object : okio.Source {
+                    override fun read(sink: okio.Buffer, byteCount: Long): Long = throw error
+                    override fun timeout(): okio.Timeout = okio.Timeout.NONE
+                    override fun close() {}
+                }.buffer()
+            }
+            return okhttp3.OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    okhttp3.Response.Builder()
+                        .request(chain.request())
+                        .protocol(okhttp3.Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body(failingBody)
+                        .build()
+                }
+                .build()
+        }
+
+        val netEv = kotlinx.coroutines.withTimeout(1_500L) {
+            executeRelayRpcUnary(
+                http = clientWithFailingBody(java.io.IOException("tcp reset mid-body")),
+                path = "/healthz",
+                server = "https://relay.example.com",
+                opId = 101L,
+            )
+        }
+        assertEquals(101L, netEv.opId)
+        assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK, netEv.transportErrorKind)
+
+        val timeoutEv = kotlinx.coroutines.withTimeout(1_500L) {
+            executeRelayRpcUnary(
+                http = clientWithFailingBody(java.io.InterruptedIOException("body read timeout")),
+                path = "/healthz",
+                server = "https://relay.example.com",
+                opId = 102L,
+            )
+        }
+        assertEquals(102L, timeoutEv.opId)
+        assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, timeoutEv.transportErrorKind)
     }
 }

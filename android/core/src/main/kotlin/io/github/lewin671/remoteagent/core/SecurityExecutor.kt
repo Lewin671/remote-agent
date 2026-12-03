@@ -340,47 +340,53 @@ suspend fun executeRelayRpcUnary(
     } else {
         baseHttp
     }
-    val canceledByCaller = AtomicBoolean(false)
     return suspendCancellableCoroutine { cont ->
         val call = client.newCall(reqBuilder.build())
         cont.invokeOnCancellation {
-            canceledByCaller.set(true)
             call.cancel()
+        }
+        fun classifyFailure(call: Call, e: Throwable): RelayTransportErrorKind = when {
+            e is InterruptedIOException -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT
+            call.isCanceled() -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_CANCELED
+            e is UnknownHostException -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED
+            else -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK
         }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 if (!cont.isActive) return
-                val kind = when {
-                    canceledByCaller.get() -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_CANCELED
-                    e is InterruptedIOException -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT
-                    call.isCanceled() -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_CANCELED
-                    e is UnknownHostException -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED
-                    else -> RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK
-                }
                 cont.resume(
                     relayRpcErr(
                         opId = opId,
-                        kind = kind,
+                        kind = classifyFailure(call, e),
                         msg = errorMessage(e),
                     ),
                 )
             }
 
             override fun onResponse(call: Call, response: Response) {
-                val result = response.use { res ->
-                    val epoch = res.header(RELAY_EPOCH_HEADER).orEmpty()
-                    val bodyBytes = res.body?.bytes() ?: ByteArray(0)
-                    if (res.isSuccessful) {
-                        relayRpcOk(opId, bodyBytes, epoch)
-                    } else {
-                        RelayRpcResultEvent.newBuilder()
-                            .setOpId(opId)
-                            .setHttpStatus(res.code)
-                            .setContentType(res.header("Content-Type").orEmpty())
-                            .setRawErrorBody(ByteString.copyFrom(bodyBytes))
-                            .apply { if (epoch.isNotEmpty()) setRelayEpoch(epoch) }
-                            .build()
+                val result = try {
+                    response.use { res ->
+                        val epoch = res.header(RELAY_EPOCH_HEADER).orEmpty()
+                        val bodyBytes = res.body?.bytes() ?: ByteArray(0)
+                        if (res.isSuccessful) {
+                            relayRpcOk(opId, bodyBytes, epoch)
+                        } else {
+                            RelayRpcResultEvent.newBuilder()
+                                .setOpId(opId)
+                                .setHttpStatus(res.code)
+                                .setContentType(res.header("Content-Type").orEmpty())
+                                .setRawErrorBody(ByteString.copyFrom(bodyBytes))
+                                .apply { if (epoch.isNotEmpty()) setRelayEpoch(epoch) }
+                                .build()
+                        }
                     }
+                } catch (t: Throwable) {
+                    if (t is Error) throw t
+                    relayRpcErr(
+                        opId = opId,
+                        kind = classifyFailure(call, t),
+                        msg = errorMessage(t),
+                    )
                 }
                 if (cont.isActive) cont.resume(result)
             }
