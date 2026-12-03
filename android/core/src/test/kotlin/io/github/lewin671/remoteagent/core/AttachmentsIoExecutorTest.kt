@@ -660,4 +660,42 @@ class AttachmentsIoExecutorTest {
             exec.close()
         }
     }
+
+    private class FakeTypedStorageFull : java.io.IOException("simulated")
+
+    @Test
+    fun classifyIoErrorUsesTypesWithoutMessageSubstrings() = withTempDir { root ->
+        val platformIo = object : AttachmentPlatformIo {
+            override fun prepareImage(eff: AttachmentPrepareImageEffect, storeBlob: (String, ByteArray) -> String) =
+                PreparedImageOutcome(ok = false)
+            override fun hashFile(eff: AttachmentHashFileEffect) = HashedFileOutcome(ok = false)
+            override fun readFileChunk(eff: AttachmentReadChunkEffect) = ReadChunkOutcome(ok = false)
+            override fun isStorageFullError(t: Throwable): Boolean = t is FakeTypedStorageFull
+        }
+        val exec = AttachmentIoExecutor(rootDir = root, keyProvider = InMemoryAttachmentKeyProvider(), platformIo = platformIo)
+        try {
+            assertEquals(
+                AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL,
+                exec.classifyIoError(AttachmentStorageFullException()),
+            )
+            assertEquals(
+                AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL,
+                exec.classifyIoError(java.io.IOException("write failed", FakeTypedStorageFull())),
+            )
+            assertEquals(
+                AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
+                exec.classifyIoError(java.io.IOException("ENOSPC (No space left on device)")),
+            )
+            assertEquals(
+                AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
+                exec.classifyIoError(java.io.IOException("EDQUOT: disk quota exceeded")),
+            )
+            assertEquals(
+                AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING,
+                exec.classifyIoError(java.io.FileNotFoundException("missing")),
+            )
+        } finally {
+            exec.close()
+        }
+    }
 }

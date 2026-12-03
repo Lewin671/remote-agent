@@ -262,4 +262,11 @@ class AttachmentManagerTest {
         val err = runCatching { bounded.read(buf) }.exceptionOrNull()
         assertTrue("Expected ViewerSourceTooLargeException, got $err", err is ViewerSourceTooLargeException)
     }
+
+    @Test
+    fun isDirectoryErrorUsesTypedExceptionsNotMessageSubstrings() {
+        assertTrue(isDirectoryError(AttachmentDirectoryException()))
+        assertTrue(isDirectoryError(java.io.IOException("outer", AttachmentDirectoryException())))
+        assertFalse(isDirectoryError(java.io.IOException("EISDIR")))
+    }
 }

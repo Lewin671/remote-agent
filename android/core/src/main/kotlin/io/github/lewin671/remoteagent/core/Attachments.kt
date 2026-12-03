@@ -977,22 +977,19 @@ class AttachmentIoExecutor(
         }
     }
 
+    /**
+     * Classifies local storage/source errors strictly by exception type across the cause chain —
+     * never by error-message substring matching.
+     */
     fun classifyIoError(t: Throwable): AttachmentIOErrorKind {
         var cur: Throwable? = t
-        while (cur != null) {
+        val seen = HashSet<Throwable>()
+        while (cur != null && seen.add(cur)) {
             if (cur is AttachmentStorageFullException || platformIo.isStorageFullError(cur)) {
                 return AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL
             }
             if (cur is FileNotFoundException || cur is SecurityException) {
                 return AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING
-            }
-            val msg = cur.message.orEmpty()
-            if (msg.contains("ENOSPC", ignoreCase = true) ||
-                msg.contains("No space left", ignoreCase = true) ||
-                msg.contains("EDQUOT", ignoreCase = true) ||
-                msg.contains("disk quota", ignoreCase = true)
-            ) {
-                return AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL
             }
             cur = cur.cause
         }

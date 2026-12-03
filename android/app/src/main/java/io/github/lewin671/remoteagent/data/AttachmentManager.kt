@@ -209,7 +209,7 @@ class AttachmentManager(
                 val uri = Uri.parse(ref)
                 val pfd = if (uri.scheme == ContentResolver.SCHEME_FILE && uri.path != null) {
                     val f = File(uri.path!!)
-                    if (f.isDirectory) throw IOException("EISDIR")
+                    if (f.isDirectory) throw AttachmentDirectoryException()
                     ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
                 } else {
                     context.contentResolver.openFileDescriptor(uri, "r")
@@ -506,7 +506,11 @@ class AttachmentManager(
         } catch (e: FileNotFoundException) {
             HashedFileOutcome(
                 ok = false,
-                errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING,
+                errorKind = if (isDirectoryError(e)) {
+                    AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIRECTORY
+                } else {
+                    AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING
+                },
                 errorDetail = e.message.orEmpty(),
             )
         } catch (e: SecurityException) {
@@ -544,7 +548,7 @@ class AttachmentManager(
     private fun openSourceStream(uri: Uri) =
         if (uri.scheme == ContentResolver.SCHEME_FILE && uri.path != null) {
             val f = File(uri.path!!)
-            if (f.isDirectory) throw IOException("EISDIR")
+            if (f.isDirectory) throw AttachmentDirectoryException()
             FileInputStream(f)
         } else {
             context.contentResolver.openInputStream(uri)
@@ -568,16 +572,6 @@ class AttachmentManager(
         return mime == DocumentsContract.Document.MIME_TYPE_DIR
     }
 
-    private fun isDirectoryError(t: Throwable): Boolean {
-        var cur: Throwable? = t
-        while (cur != null) {
-            if (cur is ErrnoException && cur.errno == OsConstants.EISDIR) return true
-            if (cur.message?.contains("EISDIR", ignoreCase = true) == true) return true
-            cur = cur.cause
-        }
-        return false
-    }
-
     private fun probeVideoDurationMs(uri: Uri): Long? {
         val mmr = MediaMetadataRetriever()
         return try {
@@ -593,6 +587,19 @@ class AttachmentManager(
             runCatching { mmr.release() }
         }
     }
+}
+
+internal class AttachmentDirectoryException : IOException("directory")
+
+internal fun isDirectoryError(t: Throwable): Boolean {
+    var cur: Throwable? = t
+    val seen = HashSet<Throwable>()
+    while (cur != null && seen.add(cur)) {
+        if (cur is AttachmentDirectoryException) return true
+        if (cur is ErrnoException && cur.errno == OsConstants.EISDIR) return true
+        cur = cur.cause
+    }
+    return false
 }
 
 internal sealed class OpenedAttachmentSource : Closeable {
@@ -833,7 +840,11 @@ internal class SourceChunkReader(
             activeCursor?.close()
             ReadChunkOutcome(
                 ok = false,
-                errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING,
+                errorKind = if (isDirectoryError(e)) {
+                    AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIRECTORY
+                } else {
+                    AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING
+                },
                 errorDetail = e.message.orEmpty(),
             )
         } catch (e: SecurityException) {
