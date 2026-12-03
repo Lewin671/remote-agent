@@ -185,7 +185,22 @@ final class RemoteTerminal {
     @ObservationIgnored private var released = false
     @ObservationIgnored private var frames = TerminalFrames()
 
-    init() {}
+    /// Schedules main-actor work (defaulting to GCD `asyncAfter` on the main queue).
+    typealias MainScheduler = @Sendable (_ delay: TimeInterval, _ work: @escaping @MainActor @Sendable () -> Void) -> Void
+
+    @ObservationIgnored private let scheduleMain: MainScheduler
+
+    init(
+        scheduleMain: @escaping MainScheduler = { delay, work in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(work) }
+        }
+    ) {
+        self.scheduleMain = scheduleMain
+    }
+
+    #if DEBUG
+    var openTask: Task<Void, Never>? { job }
+    #endif
 
     func use(_ link: Link) {
         reopenCancel?()
@@ -242,12 +257,13 @@ final class RemoteTerminal {
         fit.reset()
         fitted = false
         autoFit = !released
+        let schedule = self.scheduleMain
         let listener = Listener(
             queue: queue,
             wake: { [weak self] offer in
                 switch offer {
-                case .schedule: onMain(after: Self.frameInterval) { self?.flush(gen, queue) }
-                case .overflow: onMain {
+                case .schedule: schedule(Self.frameInterval) { self?.flush(gen, queue) }
+                case .overflow: schedule(0) {
                     if let self, gen == self.generation {
                         let wasOpened = self.conn != nil || self.liveNotified
                         self.link?.sendHistory(self.terminalId, .disconnected, nil)
@@ -260,14 +276,14 @@ final class RemoteTerminal {
                 }
             },
             onConfirm: { [weak self] kind in
-                onMain {
+                schedule(0) {
                     if let self, gen == self.generation, !self.state.isClosed {
                         self.state = .confirmRebuild(kind)
                     }
                 }
             },
             onRebuild: { [weak self] in
-                onMain {
+                schedule(0) {
                     if let self, gen == self.generation, self.active {
                         self.openAttempt()
                     }
@@ -298,7 +314,7 @@ final class RemoteTerminal {
         guard gen == generation else { return }
         let (batch, more) = queue.drain()
         for step in terminalSteps(batch) { apply(step) }
-        if more { onMain(after: Self.frameInterval) { [weak self] in self?.flush(gen, queue) } }
+        if more { scheduleMain(Self.frameInterval) { [weak self] in self?.flush(gen, queue) } }
     }
 
     private func apply(_ step: TerminalStep) {
@@ -322,7 +338,7 @@ final class RemoteTerminal {
             state = .closed(reason)
             if opened {
                 let gen = generation
-                onMain { [weak self] in
+                scheduleMain(0) { [weak self] in
                     guard let self, gen == self.generation, self.link?.online() == true else { return }
                     self.link?.reportStream(self.terminalId, .closed, true)
                 }
@@ -510,11 +526,6 @@ final class RemoteTerminal {
         )
     }
     #endif
-}
-
-/// Runs on the main thread, later; in the order asked.
-private func onMain(after seconds: TimeInterval = 0, _ body: @escaping @MainActor @Sendable () -> Void) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { MainActor.assumeIsolated(body) }
 }
 
 /// The stream's reader puts what arrives in the queue and says when the main thread should look.

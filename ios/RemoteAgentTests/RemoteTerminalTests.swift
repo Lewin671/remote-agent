@@ -9,12 +9,39 @@ import Testing
 /// when the test says, if at all: what its listener hears is what drives the
 /// screen (Android has no test of this).
 @MainActor
-@Suite struct RemoteTerminalTests {
+@Suite(.timeLimit(.minutes(1))) struct RemoteTerminalTests {
+    /// Deterministic main-actor scheduler replacing the 33 ms GCD batch timer in tests.
+    private final class TestMainScheduler: @unchecked Sendable {
+        private let lock = NSLock()
+        private var pending: [@MainActor @Sendable () -> Void] = []
+
+        func schedule(_ delay: TimeInterval, _ work: @escaping @MainActor @Sendable () -> Void) {
+            _ = delay
+            lock.withLock { pending.append(work) }
+        }
+
+        @MainActor
+        func drain() {
+            while true {
+                let batch = lock.withLock { () -> [@MainActor @Sendable () -> Void] in
+                    let current = pending
+                    pending.removeAll()
+                    return current
+                }
+                guard !batch.isEmpty else { return }
+                for work in batch { work() }
+            }
+        }
+    }
+
     /// The streams asked for, each with the listener it was given, and what was sent on those that opened.
     private final class Streams: @unchecked Sendable {
         private let lock = NSLock()
         private var heard: [any TermListener] = []
         private var answered: [Int: TermConn] = [:]
+        private var openWaiters: [Int: [CheckedContinuation<TermConn, Error>]] = [:]
+        private var countWaiters: [(target: Int, cont: CheckedContinuation<Void, Error>)] = []
+        private var sentWaiters: [(predicate: @Sendable ([PBTerminalFrame]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
         private var typed: [PBTerminalFrame] = []
         private var historyDeliverer: (@MainActor (PBTerminalHistoryPage) -> Void)?
         /// Whether a stream's opening command answers at once, or when `answer` says.
@@ -30,25 +57,112 @@ import Testing
             historyDeliverer?(page)
         }
         func add(_ l: any TermListener) -> Int {
-            let i = lock.withLock {
+            let (i, readyCountWaiters): (Int, [CheckedContinuation<Void, Error>]) = lock.withLock {
                 heard.append(l)
-                return heard.count - 1
+                let idx = heard.count - 1
+                var remaining: [(target: Int, cont: CheckedContinuation<Void, Error>)] = []
+                var ready: [CheckedContinuation<Void, Error>] = []
+                for w in countWaiters {
+                    if heard.count >= w.target { ready.append(w.cont) } else { remaining.append(w) }
+                }
+                countWaiters = remaining
+                return (idx, ready)
             }
+            for cont in readyCountWaiters { cont.resume() }
             if answers { answer(i) }
             return i
         }
 
-        func conn(_ i: Int) -> TermConn? { lock.withLock { answered[i] } }
+        func waitForAnswer(_ i: Int) async throws -> TermConn {
+            try Task.checkCancellation()
+            return try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<TermConn, Error>) in
+                    let immediate: TermConn? = lock.withLock {
+                        if let conn = answered[i] { return conn }
+                        if Task.isCancelled { return nil }
+                        openWaiters[i, default: []].append(cont)
+                        return nil
+                    }
+                    if let immediate {
+                        cont.resume(returning: immediate)
+                    } else if Task.isCancelled {
+                        let taken = lock.withLock { openWaiters.removeValue(forKey: i) ?? [] }
+                        for c in taken { c.resume(throwing: CancellationError()) }
+                    }
+                }
+            } onCancel: {
+                let taken = lock.withLock { openWaiters.removeValue(forKey: i) ?? [] }
+                for c in taken { c.resume(throwing: CancellationError()) }
+            }
+        }
+
+        func waitForCount(_ target: Int) async throws {
+            try Task.checkCancellation()
+            if count >= target { return }
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                    let immediate: Bool = lock.withLock {
+                        if heard.count >= target { return true }
+                        countWaiters.append((target, cont))
+                        return false
+                    }
+                    if immediate { cont.resume() }
+                }
+            } onCancel: {
+                let taken = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                    let all = countWaiters.map(\.cont)
+                    countWaiters.removeAll()
+                    return all
+                }
+                for c in taken { c.resume(throwing: CancellationError()) }
+            }
+        }
+
+        func waitForSent(_ predicate: @escaping @Sendable ([PBTerminalFrame]) -> Bool) async throws {
+            try Task.checkCancellation()
+            if predicate(sent) { return }
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                    let immediate: Bool = lock.withLock {
+                        if predicate(typed) { return true }
+                        sentWaiters.append((predicate, cont))
+                        return false
+                    }
+                    if immediate { cont.resume() }
+                }
+            } onCancel: {
+                let taken = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                    let all = sentWaiters.map(\.cont)
+                    sentWaiters.removeAll()
+                    return all
+                }
+                for c in taken { c.resume(throwing: CancellationError()) }
+            }
+        }
 
         /// The opening command of stream `i` answers; frames are captured directly in memory.
         func answer(_ i: Int) {
             let conn = TermConn(
                 sendFrame: { [self] frame in
-                    lock.withLock { typed.append(frame) }
+                    let ready: [CheckedContinuation<Void, Error>] = lock.withLock {
+                        typed.append(frame)
+                        var remaining: [(predicate: @Sendable ([PBTerminalFrame]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
+                        var woken: [CheckedContinuation<Void, Error>] = []
+                        for w in sentWaiters {
+                            if w.predicate(typed) { woken.append(w.cont) } else { remaining.append(w) }
+                        }
+                        sentWaiters = remaining
+                        return woken
+                    }
+                    for cont in ready { cont.resume() }
                 },
                 closeLocal: {}
             )
-            lock.withLock { answered[i] = conn }
+            let waiters: [CheckedContinuation<TermConn, Error>] = lock.withLock {
+                answered[i] = conn
+                return openWaiters.removeValue(forKey: i) ?? []
+            }
+            for cont in waiters { cont.resume(returning: conn) }
         }
     }
 
@@ -69,6 +183,7 @@ import Testing
     private final class CoreRecorder: @unchecked Sendable {
         private let lock = NSLock()
         private var events: [RecordedEvent] = []
+        private var waiters: [(predicate: @Sendable ([RecordedEvent]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
         private var reopenHandler: (@MainActor @Sendable () -> Void)?
 
         var recorded: [RecordedEvent] {
@@ -76,7 +191,39 @@ import Testing
         }
 
         func append(_ kind: PBCoreTerminalStreamEventKind, _ opened: Bool) {
-            lock.withLock { events.append(RecordedEvent(kind: kind, opened: opened)) }
+            let woken: [CheckedContinuation<Void, Error>] = lock.withLock {
+                events.append(RecordedEvent(kind: kind, opened: opened))
+                var remaining: [(predicate: @Sendable ([RecordedEvent]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
+                var ready: [CheckedContinuation<Void, Error>] = []
+                for w in waiters {
+                    if w.predicate(events) { ready.append(w.cont) } else { remaining.append(w) }
+                }
+                waiters = remaining
+                return ready
+            }
+            for cont in woken { cont.resume() }
+        }
+
+        func waitFor(_ predicate: @escaping @Sendable ([RecordedEvent]) -> Bool) async throws {
+            try Task.checkCancellation()
+            if predicate(recorded) { return }
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                    let immediate: Bool = lock.withLock {
+                        if predicate(events) { return true }
+                        waiters.append((predicate, cont))
+                        return false
+                    }
+                    if immediate { cont.resume() }
+                }
+            } onCancel: {
+                let taken = lock.withLock { () -> [CheckedContinuation<Void, Error>] in
+                    let all = waiters.map(\.cont)
+                    waiters.removeAll()
+                    return all
+                }
+                for c in taken { c.resume(throwing: CancellationError()) }
+            }
         }
 
         func setReopen(_ handler: @escaping @MainActor @Sendable () -> Void) {
@@ -142,14 +289,15 @@ import Testing
 
     private func terminal(
         _ streams: Streams,
+        scheduler: TestMainScheduler = TestMainScheduler(),
         online: Flag = Flag(),
         fail: String? = nil,
         recorder: CoreRecorder = CoreRecorder(),
         autoReopenOnClosed: Bool = false
-    )
-        -> RemoteTerminal
-    {
-        let terminal = RemoteTerminal()
+    ) -> RemoteTerminal {
+        let terminal = RemoteTerminal(scheduleMain: { delay, work in
+            scheduler.schedule(delay, work)
+        })
         let historyDriver = CoreHistoryDriver()
         streams.setHistoryDeliverer { page in
             historyDriver.send(terminalID: terminal.terminalId, kind: .pageReceived, rawPage: (try? page.serializedData()) ?? Data())
@@ -161,10 +309,7 @@ import Testing
                 open: { listener in
                     let i = streams.add(listener)
                     if let fail { throw UserError(fail) }
-                    while true {
-                        if let conn = streams.conn(i) { return conn }
-                        try await Task.sleep(for: .milliseconds(5))
-                    }
+                    return try await streams.waitForAnswer(i)
                 },
                 online: { online.on },
                 hold: { _ in UUID() },
@@ -172,9 +317,7 @@ import Testing
                 reportStream: { _, kind, opened in
                     recorder.append(kind, opened)
                     if autoReopenOnClosed && kind == .closed && opened {
-                        DispatchQueue.main.async {
-                            MainActor.assumeIsolated { recorder.triggerReopen() }
-                        }
+                        scheduler.schedule(0) { recorder.triggerReopen() }
                     }
                 },
                 subscribeReopen: { _, handler in
@@ -202,48 +345,56 @@ import Testing
 
     private func output(_ text: String) -> PBTerminalFrame { .with { $0.output = Data(text.utf8) } }
 
-    @Test func relayRecoveryKeepsHealthyTerminalAndDoesNotRetypeAfterRealLegLoss() async {
-        let streams=Streams(), online=Flag()
-        let terminal=terminal(streams, online: online, autoReopenOnClosed: true)
-        defer {terminal.close()}
+    @Test func relayRecoveryKeepsHealthyTerminalAndDoesNotRetypeAfterRealLegLoss() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
+        let terminal = terminal(streams, scheduler: scheduler, online: online, autoReopenOnClosed: true)
+        defer { terminal.close() }
         terminal.connect()
-        await eventually {streams.count==1}
+        try await streams.waitForCount(1)
+        await terminal.openTask?.value
         streams.listener(0).onFrame(snapshot("retained"))
-        await eventually {terminal.state == .live}
+        scheduler.drain()
+        #expect(terminal.state == .live)
         terminal.send(Data("once".utf8))
-        await eventually {streams.sent.contains{$0.input==Data("once".utf8)}}
-        online.on=false;terminal.connectIfNeeded()
-        #expect(terminal.state == .live && streams.count==1)
+        #expect(streams.sent.contains { $0.input == Data("once".utf8) })
+        online.on = false; terminal.connectIfNeeded()
+        #expect(terminal.state == .live && streams.count == 1)
         streams.listener(0).onFrame(output(" screen"))
-        await eventually {terminal.host.screenText=="retained screen"}
-        online.on=true;terminal.connectIfNeeded()
-        #expect(streams.count==1)
+        scheduler.drain()
+        #expect(terminal.host.screenText == "retained screen")
+        online.on = true; terminal.connectIfNeeded()
+        #expect(streams.count == 1)
         streams.listener(0).onClose("closed")
-        await eventually {streams.count==2}
-        guard streams.count==2 else { #expect(Bool(false), "terminal leg was not recovered"); return }
-        #expect(terminal.host.screenText=="retained screen")
+        scheduler.drain()
+        try await streams.waitForCount(2)
+        await terminal.openTask?.value
+        #expect(terminal.host.screenText == "retained screen")
         streams.listener(1).onFrame(snapshot("latest"))
-        await eventually {terminal.state == .live}
-        #expect(streams.sent.filter{$0.input==Data("once".utf8)}.count==1)
+        scheduler.drain()
+        #expect(terminal.state == .live)
+        #expect(streams.sent.filter { $0.input == Data("once".utf8) }.count == 1)
     }
 
     /// A pull down reads the record; the live screen keeps being written to behind the
     /// reader and never moves it, and a key leaves reading before it is sent
     /// (architecture §11 「回看历史」).
-    @Test func aPullReadsTheRecordApartFromTheLiveScreenAndAKeyLeavesIt() async {
-        let streams = Streams()
-        let t = terminal(streams)
+    @Test func aPullReadsTheRecordApartFromTheLiveScreenAndAKeyLeavesIt() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("live"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
 
         t.readUp(40)
         #expect(t.reading && t.history.phase == .opening && t.entryPull == 40)
         t.readUp(65)
         #expect(t.entryPull == 65)
-        await eventually { streams.sent.last?.historyRequest.requestID.isEmpty == false }
-        let request = streams.sent.last!.historyRequest
+        try await streams.waitForSent { $0.last?.historyRequest.requestID.isEmpty == false }
+        let request = try #require(streams.sent.last?.historyRequest)
         #expect(!request.requestID.isEmpty && request.cursor.isEmpty)
 
         streams.deliverHistory(
@@ -253,7 +404,8 @@ import Testing
                 $0.nextCursor = "capture:200"
             })
         streams.listener(0).onFrame(output(" output"))
-        await eventually { !t.history.pending && t.hasNewOutput }
+        scheduler.drain()
+        try await awaitObservable("history ready and new output noted") { !t.history.pending && t.hasNewOutput }
         #expect(t.history.open && plainLines(t.history.pages.first) == ["older"])
         t.readUp(90)
         #expect(t.entryPull == 65)
@@ -265,9 +417,8 @@ import Testing
         // A key leaves reading first, and then goes as it always did.
         t.send(Data("input".utf8))
         #expect(!t.reading)
-        await eventually { streams.sent.last?.input == Data("input".utf8) }
+        try await streams.waitForSent { $0.last?.input == Data("input".utf8) }
         #expect(streams.sent.last?.input == Data("input".utf8))
-        t.close()
     }
 
     /// Reading the record needs a live stream: before one there is nothing to capture.
@@ -280,45 +431,47 @@ import Testing
 
     /// A pull has to be worth something: an accidental small drag asks for nothing
     /// (client-v40 · 终端 · 「往上滑不会变成方向键发给 CLI」).
-    @Test func aSmallPullIsNotAWishToRead() async {
-        let streams = Streams()
-        let t = terminal(streams)
+    @Test func aSmallPullIsNotAWishToRead() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("live"))
-        await eventually { t.state == .live }
-        // Going live queues the initial fit on TermConn's asynchronous writer.
-        // Observe it before counting: otherwise the wait below can mistake that
-        // resize for the history request and race its actual delivery.
-        await eventually { streams.sent.contains { $0.resize.fit } }
+        scheduler.drain()
+        #expect(t.state == .live)
+        try await streams.waitForSent { $0.contains { $0.resize.fit } }
         let before = streams.sent.count
         t.readUp(RemoteTerminal.readPull - 1)
         #expect(!t.reading && streams.sent.count == before)
         t.readUp(RemoteTerminal.readPull)
-        await eventually { streams.sent.count == before + 1 }
+        try await streams.waitForSent { $0.count == before + 1 }
         #expect(t.history.phase == .opening && streams.sent.count == before + 1)
-        t.close()
     }
 
     /// A first page that failed does not open the reader: the live screen and its toolbar
     /// stay, a key clears it before going, and the next pull up is the retry.
-    @Test func aFailedFirstPageStaysLiveAndAKeyOrAnotherPullClearsIt() async {
-        let streams = Streams()
-        let t = terminal(streams)
+    @Test func aFailedFirstPageStaysLiveAndAKeyOrAnotherPullClearsIt() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("live"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
 
         t.readUp(40)
-        await eventually { streams.sent.last?.historyRequest.requestID.isEmpty == false }
-        let first = streams.sent.last!.historyRequest
+        try await streams.waitForSent { $0.last?.historyRequest.requestID.isEmpty == false }
+        let first = try #require(streams.sent.last?.historyRequest)
         streams.deliverHistory(
             .with {
                 $0.requestID = first.requestID
                 $0.error = "cannot capture terminal history; retry"
             })
-        await eventually { t.history.phase == .openingFailed }
+        try await awaitObservable("openingFailed") { t.history.phase == .openingFailed }
         #expect(
             !t.history.open && t.history.opening && t.history.canRetry
                 && t.state == .live)
@@ -328,28 +481,28 @@ import Testing
         // A key-bar key clears it first, and then goes as it always did.
         t.send(Data("x".utf8))
         #expect(!t.reading && !t.history.opening)
-        await eventually { streams.sent.last?.input == Data("x".utf8) }
+        try await streams.waitForSent { $0.last?.input == Data("x".utf8) }
         #expect(streams.sent.last?.input == Data("x".utf8))
 
         // The 键盘 key does the same before it acts.
         t.readUp(40)
-        await eventually { streams.sent.last?.historyRequest.requestID.isEmpty == false }
-        let asked = streams.sent.last!.historyRequest
+        try await streams.waitForSent { $0.last?.historyRequest.requestID.isEmpty == false }
+        let asked = try #require(streams.sent.last?.historyRequest)
         streams.deliverHistory(
             .with {
                 $0.requestID = asked.requestID
                 $0.error = "cannot capture terminal history; retry"
             })
-        await eventually { t.history.phase == .openingFailed }
+        try await awaitObservable("openingFailed retry") { t.history.phase == .openingFailed }
         t.leaveReading()
         #expect(!t.reading)
 
         // Another pull up asks for the capture again, with no cursor.
         let before = streams.sent.count
         t.readUp(40)
-        await eventually { streams.sent.count == before + 1 }
+        try await streams.waitForSent { $0.count == before + 1 }
         #expect(t.history.phase == .opening && streams.sent.count == before + 1)
-        let second = streams.sent.last!.historyRequest
+        let second = try #require(streams.sent.last?.historyRequest)
         #expect(second.cursor.isEmpty && second.requestID != first.requestID)
         streams.deliverHistory(
             .with {
@@ -357,100 +510,107 @@ import Testing
                 $0.lines = ["older"]
                 $0.nextCursor = "capture:200"
             })
-        await eventually { t.history.open }
+        try await awaitObservable("history open") { t.history.open }
         #expect(plainLines(t.history.pages.first) == ["older"])
-        t.close()
     }
 
-    @Test func aSnapshotThenOutputIsTheScreen() async {
-        let streams = Streams()
-        let online = Flag()
-        let t = terminal(streams, online: online)
+    @Test func aSnapshotThenOutputIsTheScreen() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
+        let t = terminal(streams, scheduler: scheduler, online: online)
+        defer { t.close() }
         #expect(t.state == .connecting)
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("one"))
         streams.listener(0).onFrame(output("\r\ntwo"))
-        await eventually { t.host.screenText == "one\ntwo" }
+        scheduler.drain()
         #expect(t.state == .live)
         #expect(t.size == TerminalSize(80, 24))
         #expect(t.host.screenText == "one\ntwo")
         online.on = false
         streams.listener(0).onClose("终端连接断开")
-        await eventually { t.state != .live }
+        scheduler.drain()
         #expect(t.state == .closed(L10n.errorsTerminalConnectionDropped()))
         // The last picture stays under the notice.
         #expect(t.host.screenText == "one\ntwo")
-        t.close()
     }
 
     /// architecture §11 「积压」: more than the screen keeps up with ends the stream, and Core's reopen opens another from a snapshot.
-    @Test func aBacklogReopensTheStreamInsteadOfSkippingBytes() async {
-        let streams = Streams()
-        let t = terminal(streams, autoReopenOnClosed: true)
+    @Test func aBacklogReopensTheStreamInsteadOfSkippingBytes() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler, autoReopenOnClosed: true)
+        defer { t.close() }
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         let old = streams.listener(0)
         old.onFrame(snapshot("before"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
         // All at once, before the main thread gets to look.
         let chunk = PBTerminalFrame.with { $0.output = Data(repeating: 0x78, count: 64 * 1024) }
         for _ in 0..<40 { old.onFrame(chunk) }
-        await eventually { streams.count == 2 }
+        scheduler.drain()
+        try await streams.waitForCount(2)
+        await t.openTask?.value
         #expect(streams.count == 2)
         #expect(t.state == .connecting)
         // What the old stream still delivers changes nothing.
         old.onFrame(snapshot("stale"))
         old.onClose("late")
-        try? await Task.sleep(for: .milliseconds(120))
+        scheduler.drain()
         #expect(t.state == .connecting)
         #expect(!t.host.screenText.contains("stale"))
         streams.listener(1).onFrame(snapshot("fresh"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
         #expect(t.host.screenText == "fresh")
         #expect(streams.count == 2)
-        t.close()
     }
 
-    @Test func closingStopsListeningAndWithoutTheServerNothingOpens() async {
-        let streams = Streams()
-        let online = Flag()
-        let t = terminal(streams, online: online)
+    @Test func closingStopsListeningAndWithoutTheServerNothingOpens() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
+        let t = terminal(streams, scheduler: scheduler, online: online)
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("shown"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
         t.close()
         #expect(t.state == .closed(RemoteTerminal.paused))
         streams.listener(0).onFrame(output(" more"))
         streams.listener(0).onClose("late")
-        try? await Task.sleep(for: .milliseconds(120))
+        scheduler.drain()
         #expect(t.state == .closed(RemoteTerminal.paused))
         #expect(t.host.screenText == "shown")
         online.on = false
         t.connect()
-        try? await Task.sleep(for: .milliseconds(50))
+        scheduler.drain()
         #expect(streams.count == 1)
         #expect(t.state == .closed(RemoteTerminal.paused))
     }
 
-    @Test func aStreamThatCannotOpenSaysWhy() async {
-        let streams = Streams()
-        let t = terminal(streams, fail: "连不上终端")
+    @Test func aStreamThatCannotOpenSaysWhy() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler, fail: "连不上终端")
         t.connect()
-        await eventually { t.state != .connecting }
+        await t.openTask?.value
+        scheduler.drain()
         #expect(t.state == .closed(L10n.errorsCannotConnectToTerminal()))
     }
 
     /// A picture can come before the opening command answers: it is shown, but the terminal is not live, so
     /// the pane offers no keys that would go nowhere, and no fit is claimed.
-    @Test func theTerminalIsLiveOnceItHasAPictureAndCanSend() async {
-        let streams = Streams(answers: false)
-        let t = terminal(streams)
+    @Test func theTerminalIsLiveOnceItHasAPictureAndCanSend() async throws {
+        let streams = Streams(answers: false), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
         streams.listener(0).onFrame(snapshot("x"))
-        await eventually { t.host.screenText == "x" }
+        scheduler.drain()
         #expect(t.host.screenText == "x")
         #expect(t.state == .connecting)
         t.send(Data("ls".utf8))
@@ -458,131 +618,140 @@ import Testing
         #expect(!t.fitted && streams.sent.isEmpty)
         // The command answered: live, fitted on its own, and what is typed goes out.
         streams.answer(0)
-        await eventually { t.state == .live }
+        await t.openTask?.value
+        scheduler.drain()
         #expect(t.state == .live)
-        await eventually { !streams.sent.isEmpty } // TermConn seals/sends on its asynchronous writer.
+        try await streams.waitForSent { !$0.isEmpty }
         #expect(t.fitted && streams.sent.map(\.resize.fit) == [true])
         t.send(Data("ls".utf8))
-        await eventually { streams.sent.last?.input == Data("ls".utf8) }
+        try await streams.waitForSent { $0.last?.input == Data("ls".utf8) }
         #expect(streams.sent.last?.input == Data("ls".utf8))
-        t.close()
     }
 
     /// The other order: the command answers first, and nothing is typed into a screen that shows nothing yet.
-    @Test func anOpenStreamWithoutAPictureIsNotLiveYet() async {
-        let streams = Streams(answers: false)
-        let t = terminal(streams)
+    @Test func anOpenStreamWithoutAPictureIsNotLiveYet() async throws {
+        let streams = Streams(answers: false), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
         streams.answer(0)
-        try? await Task.sleep(for: .milliseconds(100))
+        await t.openTask?.value
+        scheduler.drain()
         #expect(t.state == .connecting)
         streams.listener(0).onFrame(snapshot("x"))
-        await eventually { t.state == .live }
+        scheduler.drain()
         #expect(t.state == .live && t.fitted)
-        t.close()
     }
 
     /// The daemon says why it ends a stream and then hangs up: what the connection's end says does not replace it.
-    @Test func theDaemonsReasonForClosingStays() async {
-        let streams = Streams()
-        let online = Flag()
-        let t = terminal(streams, online: online)
+    @Test func theDaemonsReasonForClosingStays() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
+        let t = terminal(streams, scheduler: scheduler, online: online)
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("x"))
         online.on = false
         streams.listener(0).onFrame(.with { $0.closed = "cannot read the screen" })
         streams.listener(0).onClose("终端连接断开")
-        await eventually { t.state != .connecting }
-        try? await Task.sleep(for: .milliseconds(100))
+        scheduler.drain()
         #expect(t.state == .closed("cannot read the screen"))
         // A stream that just ends says what the connection says.
         online.on = true
         t.connect()
-        await eventually { streams.count == 2 }
+        try await streams.waitForCount(2)
+        await t.openTask?.value
         online.on = false
         streams.listener(1).onClose("终端连接断开")
-        await eventually { t.state != .connecting }
+        scheduler.drain()
         #expect(t.state == .closed(L10n.errorsTerminalConnectionDropped()))
     }
 
-    @Test func terminalEmitsCoreStreamEventsAndReopensOnlyWhenActiveAndOnline() async {
-        let streams = Streams()
-        let online = Flag()
+    @Test func terminalEmitsCoreStreamEventsAndReopensOnlyWhenActiveAndOnline() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
         let recorder = CoreRecorder()
-        let t = terminal(streams, online: online, recorder: recorder)
+        let t = terminal(streams, scheduler: scheduler, online: online, recorder: recorder)
 
         t.connect()
         #expect(recorder.recorded.last == RecordedEvent(kind: .manualReconnect, opened: false))
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("s0"))
-        await eventually { t.state == .live }
-        await eventually { recorder.recorded.last == RecordedEvent(kind: .live, opened: true) }
+        scheduler.drain()
+        #expect(t.state == .live)
+        #expect(recorder.recorded.last == RecordedEvent(kind: .live, opened: true))
 
         // A close on a previously live stream emits `.closed(opened: true)` and waits for Core's reopen signal.
         streams.listener(0).onClose("c0")
-        await eventually { recorder.recorded.last == RecordedEvent(kind: .closed, opened: true) }
-        try? await Task.sleep(for: .milliseconds(50))
+        scheduler.drain()
+        try await recorder.waitFor { $0.last == RecordedEvent(kind: .closed, opened: true) }
         #expect(streams.count == 1)
 
         // Core's reopen callback opens a new stream while active and online.
         recorder.triggerReopen()
-        await eventually { streams.count == 2 }
+        try await streams.waitForCount(2)
+        await t.openTask?.value
         streams.listener(1).onFrame(snapshot("s1"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
 
         // Explicit close emits `.disposed` and suppresses later Core reopen signals until connect/connectIfNeeded.
         t.close()
         #expect(recorder.recorded.last == RecordedEvent(kind: .disposed, opened: false))
         recorder.triggerReopen()
-        try? await Task.sleep(for: .milliseconds(50))
+        scheduler.drain()
         #expect(streams.count == 2)
 
         // Coming back online calls `connectIfNeeded`, reactivating and opening a fresh stream.
         t.connectIfNeeded()
-        await eventually { streams.count == 3 }
+        try await streams.waitForCount(3)
         t.close()
     }
 
-    @Test func openFailureReportsUnopenedCloseAndDoesNotAutoSpin() async {
-        let streams = Streams()
+    @Test func openFailureReportsUnopenedCloseAndDoesNotAutoSpin() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
         let recorder = CoreRecorder()
-        let t = terminal(streams, fail: "连不上终端", recorder: recorder)
+        let t = terminal(streams, scheduler: scheduler, fail: "连不上终端", recorder: recorder)
 
         t.connect()
-        await eventually { t.state != .connecting }
+        await t.openTask?.value
+        scheduler.drain()
+        #expect(t.state != .connecting)
         #expect(recorder.recorded.contains { $0 == RecordedEvent(kind: .manualReconnect, opened: false) })
         #expect(recorder.recorded.last == RecordedEvent(kind: .closed, opened: false))
 
         // Calling connectIfNeeded while still active and in `.closed` waits for Core rather than re-opening immediately.
         t.connectIfNeeded()
-        try? await Task.sleep(for: .milliseconds(50))
+        scheduler.drain()
         #expect(streams.count == 1)
     }
 
-    @Test func offlineReopenSignalDeactivatesAndAllowsConnectIfNeededWhenOnline() async {
-        let streams = Streams()
-        let online = Flag()
+    @Test func offlineReopenSignalDeactivatesAndAllowsConnectIfNeededWhenOnline() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag()
         let recorder = CoreRecorder()
-        let t = terminal(streams, online: online, recorder: recorder)
+        let t = terminal(streams, scheduler: scheduler, online: online, recorder: recorder)
 
         t.connect()
-        await eventually { streams.count == 1 }
+        try await streams.waitForCount(1)
+        await t.openTask?.value
         streams.listener(0).onFrame(snapshot("s0"))
-        await eventually { t.state == .live }
+        scheduler.drain()
+        #expect(t.state == .live)
 
         online.on = false
         streams.listener(0).onClose("c0")
-        await eventually { t.state.isClosed }
+        scheduler.drain()
+        #expect(t.state.isClosed)
 
         // A reopen signal arriving before peer readiness must transition to disposed/inactive so `connectIfNeeded` works later.
         recorder.triggerReopen()
-        await eventually { recorder.recorded.last == RecordedEvent(kind: .disposed, opened: false) }
+        scheduler.drain()
+        try await recorder.waitFor { $0.last == RecordedEvent(kind: .disposed, opened: false) }
 
         online.on = true
         t.connectIfNeeded()
-        await eventually { streams.count == 2 }
+        try await streams.waitForCount(2)
         t.close()
     }
 }
