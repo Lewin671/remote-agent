@@ -3,29 +3,24 @@ package io.github.lewin671.remoteagent.core.transport
 import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.proto.DirectCandFamily
 import io.github.lewin671.remoteagent.core.proto.DirectCandType
+import io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect
 import io.github.lewin671.remoteagent.core.proto.DirectDcReadStatsEffect
+import io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect
 import io.github.lewin671.remoteagent.core.proto.DirectPcAddCandidatesEffect
 import io.github.lewin671.remoteagent.core.proto.DirectPcCloseEffect
 import io.github.lewin671.remoteagent.core.proto.DirectPcConfirmEffect
 import io.github.lewin671.remoteagent.core.proto.DirectPcCreateEffect
 import io.github.lewin671.remoteagent.core.proto.DirectPcDescribeEffect
 import io.github.lewin671.remoteagent.core.proto.DirectPcSetRemoteEffect
+import io.github.lewin671.remoteagent.core.proto.DirectSignalSendEffect
 import io.github.lewin671.remoteagent.core.proto.DirectIceCandidate
 import io.github.lewin671.remoteagent.core.proto.DirectStatsPair
 import io.github.lewin671.remoteagent.core.proto.DirectStatsReport
-import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.proto.TransportEvent
-import io.github.lewin671.remoteagent.corebind.Corebind
-import io.github.lewin671.remoteagent.proto.Envelope
 import io.github.lewin671.remoteagent.proto.Fragment
-import io.github.lewin671.remoteagent.proto.Header
-import io.github.lewin671.remoteagent.proto.PayloadKind
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +33,7 @@ class DirectExecutorTest {
     private class StubDataChannel(private val listener: RtcDataChannelListener) : RtcDataChannel {
         @Volatile var chState = RtcChannelState.CONNECTING
         @Volatile var buffered: Long = 0L
+        @Volatile var failNextSend: Boolean = false
         @Volatile var onBufferedAmountChecked: (() -> Unit)? = null
         val sent = CopyOnWriteArrayList<ByteArray>()
         private val sentSignals = kotlinx.coroutines.channels.Channel<Int>(kotlinx.coroutines.channels.Channel.UNLIMITED)
@@ -50,9 +46,17 @@ class DirectExecutorTest {
         }
         override fun send(data: ByteArray, binary: Boolean): Boolean {
             if (closed || chState != RtcChannelState.OPEN) return false
+            if (failNextSend) {
+                failNextSend = false
+                return false
+            }
             sent.add(data.copyOf())
             sentSignals.trySend(sent.size)
             return true
+        }
+
+        fun notifyBufferedAmountLow(previousAmount: Long) {
+            listener.onBufferedAmountChange(previousAmount)
         }
 
         suspend fun awaitSentCount(expected: Int) {
@@ -130,12 +134,9 @@ class DirectExecutorTest {
     }
 
     @Test
-    fun keyOpsAndPcLifecycleAndRpcAndCloseWorkEndToEnd() = runBlocking {
+    fun pcLifecycleSignalSendBytePipeAndCloseWorkEndToEnd() = runBlocking {
         val events = CopyOnWriteArrayList<TransportEvent>()
-        val seed = ByteArray(32) { (it + 1).toByte() }
-        val xPriv = ByteArray(32) { (it + 41).toByte() }
-        val peerXPriv = ByteArray(32) { (it + 81).toByte() }
-        val peerXPub = Corebind.x25519PublicKey(peerXPriv)
+        val eventSignals = kotlinx.coroutines.channels.Channel<TransportEvent>(kotlinx.coroutines.channels.Channel.UNLIMITED)
         val report = DirectStatsReport.newBuilder()
             .setIceState("connected")
             .setDcState("open")
@@ -148,17 +149,32 @@ class DirectExecutorTest {
             )
             .build()
         var pc: StubPeerConnection? = null
-        val pushed = CopyOnWriteArrayList<String>()
-        val pushedFirst = CompletableDeferred<String>()
 
         val executor = DirectExecutor(
-            emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, hdr, _ ->
-                pushed.add(hdr.requestId)
-                pushedFirst.complete(hdr.requestId)
+            emit = {
+                events.add(it.transport)
+                eventSignals.trySend(it.transport)
             },
             factory = RtcFactory { _, l -> StubPeerConnection(l, report, emitSyncOnCreate = true).also { pc = it } },
         )
+
+        // 0. signalSend forwards rawPeerFrame verbatim and rejects empty / missing leg
+        val signalSent = CopyOnWriteArrayList<ByteArray>()
+        val fakeStream = object : FrameStream {
+            override fun send(frame: ByteArray): Boolean {
+                signalSent.add(frame.copyOf())
+                return true
+            }
+            override fun close(): Boolean = true
+            override fun cancel() {}
+        }
+        val rawPeerFrame = byteArrayOf(0x0a, 0x03, 0x11, 0x22, 0x33)
+        assertFalse(executor.signalSend(DirectSignalSendEffect.newBuilder().setRawPeerFrame(ByteString.copyFrom(rawPeerFrame)).build()))
+        executor.attachLeg(fakeStream)
+        assertFalse(executor.signalSend(DirectSignalSendEffect.getDefaultInstance()))
+        assertTrue(executor.signalSend(DirectSignalSendEffect.newBuilder().setRawPeerFrame(ByteString.copyFrom(rawPeerFrame)).build()))
+        assertEquals(1, signalSent.size)
+        assertArrayEquals(rawPeerFrame, signalSent[0])
 
         // 1. Synchronous callbacks during factory.create() must not lose pcId events before DirectPcCreatedEvent
         executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(10L).setMachineId("m-1").setRoundId(100L).setUse(1).setGeneration(5L).build())
@@ -166,7 +182,7 @@ class DirectExecutorTest {
         assertTrue(events.any { it.hasDirectPcLocalCandidate() && it.directPcLocalCandidate.pcId == 10L })
         assertTrue(events.any { it.hasDirectPcCreated() && it.directPcCreated.pcId == 10L && it.directPcCreated.ok })
 
-        // 3. Describe / SetRemote / AddCandidates / Confirm / DcReadStats
+        // 2. Describe / SetRemote / AddCandidates / Confirm / DcReadStats
         executor.pcDescribe(DirectPcDescribeEffect.newBuilder().setPcId(10L).setOffer(true).build())
         assertTrue(events.last().directPcDescription.ok)
 
@@ -183,6 +199,20 @@ class DirectExecutorTest {
         )
         assertTrue(events.last().directPcCandidatesAdded.ok)
 
+        // Before confirm, dcSendMessage immediately reports not_ready with handedOff=false.
+        executor.dcSendMessage(
+            DirectDcSendMessageEffect.newBuilder()
+                .setPcId(10L)
+                .setSendId(1L)
+                .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
+                .build(),
+        )
+        val notReady = events.last().directDcSendResult
+        assertEquals(1L, notReady.sendId)
+        assertFalse(notReady.ok)
+        assertFalse(notReady.handedOff)
+        assertEquals("not_ready", notReady.error)
+
         pc!!.channels.getValue(0).open()
         executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(10L).setMachineId("m-1").setUse(1).build())
 
@@ -191,51 +221,56 @@ class DirectExecutorTest {
         assertEquals(10L, statsEv.pcId)
         assertEquals(DirectCandFamily.DIRECT_CAND_FAMILY_V6, statsEv.report.pairsList[0].localFamily)
 
-        // 4. sendRpc + response matching + pushed event forwarding
-        val reqHdr = Header.newBuilder().setMachineId("m-1").setSender("client").setRequestId("req-1").setKind(PayloadKind.PAYLOAD_KIND_COMMAND).build()
-        val reqBytes = Envelope.newBuilder().setHeader(reqHdr.toByteString()).build().toByteArray()
-        val rpcDeferred = async { executor.sendRpc(10L, "req-1", reqBytes, 5_000L) {} }
+        // 3. dcSendMessage transmits raw payload & emits DirectDcSendResultEvent(ok=true, handedOff=true)
+        val reqBytes = byteArrayOf(0xde.toByte(), 0xad.toByte(), 0xbe.toByte(), 0xef.toByte())
+        executor.dcSendMessage(
+            DirectDcSendMessageEffect.newBuilder()
+                .setPcId(10L)
+                .setSendId(2L)
+                .setPayload(ByteString.copyFrom(reqBytes))
+                .build(),
+        )
         val dataCh = pc!!.channels.getValue(0)
         kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(1) }
-        val respEnv = Envelope.newBuilder()
-            .setHeader(Header.newBuilder().setMachineId("m-1").setSender("m-1").setRequestId("req-1").build().toByteString())
-            .build()
-        val respFrag = Fragment.newBuilder()
+        val sendOk = kotlinx.coroutines.withTimeout(2_000L) {
+            while (true) {
+                val ev = eventSignals.receive()
+                if (ev.hasDirectDcSendResult() && ev.directDcSendResult.sendId == 2L) return@withTimeout ev.directDcSendResult
+            }
+            @Suppress("UNREACHABLE_CODE")
+            error("unreachable")
+        }
+        assertTrue(sendOk.ok)
+        assertTrue(sendOk.handedOff)
+
+        // 4. Inbound DC frame is emitted verbatim as DirectDcMessageReceivedEvent without parsing Envelope/Header
+        val rawInbound = byteArrayOf(0xca.toByte(), 0xfe.toByte(), 0xba.toByte(), 0xbe.toByte())
+        val inFrag = Fragment.newBuilder()
             .setMessageId(ByteString.copyFrom(ByteArray(16) { 1 }))
             .setIndex(0)
             .setCount(1)
-            .setCiphertextLength(respEnv.toByteArray().size)
-            .setCiphertextSha256(ByteString.copyFrom(sha256Bytes(respEnv.toByteArray())))
+            .setCiphertextLength(rawInbound.size)
+            .setCiphertextSha256(ByteString.copyFrom(sha256Bytes(rawInbound)))
             .setPathGeneration(5L)
-            .setFragment(respEnv.toByteString())
+            .setFragment(ByteString.copyFrom(rawInbound))
             .build()
-        dataCh.deliver(respFrag.toByteArray())
-        assertEquals(respEnv.toByteArray().toList(), rpcDeferred.await().toByteArray().toList())
+        dataCh.deliver(inFrag.toByteArray())
+        val receivedEv = kotlinx.coroutines.withTimeout(2_000L) {
+            while (true) {
+                val ev = eventSignals.receive()
+                if (ev.hasDirectDcMessageReceived()) return@withTimeout ev.directDcMessageReceived
+            }
+            @Suppress("UNREACHABLE_CODE")
+            error("unreachable")
+        }
+        assertEquals(10L, receivedEv.pcId)
+        assertArrayEquals(rawInbound, receivedEv.rawEnvelope.toByteArray())
 
-        val evEnv = Envelope.newBuilder()
-            .setHeader(Header.newBuilder().setMachineId("m-1").setSender("m-1").setRequestId("ev-1").setKind(PayloadKind.PAYLOAD_KIND_EVENT).build().toByteString())
-            .build()
-        val evFrag = Fragment.newBuilder()
-            .setMessageId(ByteString.copyFrom(ByteArray(16) { 2 }))
-            .setIndex(0)
-            .setCount(1)
-            .setCiphertextLength(evEnv.toByteArray().size)
-            .setCiphertextSha256(ByteString.copyFrom(sha256Bytes(evEnv.toByteArray())))
-            .setPathGeneration(5L)
-            .setFragment(evEnv.toByteString())
-            .build()
-        dataCh.deliver(evFrag.toByteArray())
-        kotlinx.coroutines.withTimeout(2_000L) { pushedFirst.await() }
-        assertEquals(listOf("ev-1"), pushed.toList())
-
-        // 5. pcClose rejects in-flight RPC without emitting unexpected DirectPcClosedEvent
-        val pendingRpc = async { runCatching { executor.sendRpc(10L, "req-2", reqBytes, 5_000L) {} } }
-        kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(2) }
+        // 5. pcClose closes PC without emitting unexpected DirectPcClosedEvent
         val countBeforeClose = events.size
         executor.pcClose(DirectPcCloseEffect.newBuilder().setPcId(10L).setReason("done").build())
         kotlinx.coroutines.withTimeout(2_000L) { pc!!.closedDeferred.await() }
         assertTrue(pc!!.closed)
-        assertTrue(pendingRpc.await().exceptionOrNull() is PathChanged)
         assertFalse(events.drop(countBeforeClose).any { it.hasDirectPcClosed() })
 
         executor.close()
@@ -247,7 +282,6 @@ class DirectExecutorTest {
         val createdPcs = ArrayList<Pair<StubPeerConnection, RtcPeerListener>>()
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l ->
                 StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { createdPcs.add(it to l) }
             },
@@ -314,7 +348,6 @@ class DirectExecutorTest {
         val statsEntered = CompletableDeferred<Unit>()
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l ->
                 StubPeerConnection(
                     l,
@@ -357,7 +390,6 @@ class DirectExecutorTest {
         var pc: StubPeerConnection? = null
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
         )
         try {
@@ -380,7 +412,6 @@ class DirectExecutorTest {
         var pc: StubPeerConnection? = null
         val executor = DirectExecutor(
             emit = {},
-            onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
         )
         try {
@@ -481,7 +512,6 @@ class DirectExecutorTest {
         val listeners = ArrayList<Pair<StubPeerConnection, RtcPeerListener>>()
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l ->
                 StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { listeners.add(it to l) }
             },
@@ -538,7 +568,6 @@ class DirectExecutorTest {
         val events = CopyOnWriteArrayList<TransportEvent>()
         val executor = DirectExecutor(
             emit = { events.add(it.transport) },
-            onPushedEvent = { _, _, _, _, _ -> },
             factory = RtcFactory { _, l ->
                 StubPeerConnection(l, DirectStatsReport.getDefaultInstance(), failReadStats = true)
             },
@@ -556,6 +585,147 @@ class DirectExecutorTest {
             val errEv = events.last().directDcStats
             assertEquals(100L, errEv.pcId)
             assertTrue(errEv.failed)
+        } finally {
+            executor.close()
+        }
+    }
+
+    @Test
+    fun dcCancelSendAbortsQueuedWriteBeforeHandoffAndSendsZeroBytes() = runBlocking {
+        val events = CopyOnWriteArrayList<TransportEvent>()
+        var pc: StubPeerConnection? = null
+        val executor = DirectExecutor(
+            emit = { events.add(it.transport) },
+            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
+        )
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(61L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(61L).setMachineId("m-1").setUse(1).build())
+            val backpressureEntered = CompletableDeferred<Unit>()
+            dataCh.onBufferedAmountChecked = { backpressureEntered.complete(Unit) }
+            dataCh.buffered = (64 shl 10) + 1024L
+            events.clear()
+
+            executor.dcSendMessage(
+                DirectDcSendMessageEffect.newBuilder()
+                    .setPcId(61L)
+                    .setSendId(77L)
+                    .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3, 4)))
+                    .build(),
+            )
+            kotlinx.coroutines.withTimeout(2_000L) { backpressureEntered.await() }
+            assertEquals(0, dataCh.sent.size)
+
+            executor.dcCancelSend(DirectDcCancelSendEffect.newBuilder().setPcId(61L).setSendId(77L).build())
+            val res = events.firstOrNull { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 77L }?.directDcSendResult
+            assertTrue("expected immediate DirectDcSendResultEvent on cancel before handoff", res != null)
+            assertFalse(res!!.ok)
+            assertFalse(res.handedOff)
+            assertEquals("canceled", res.error)
+
+            // Even after buffer drains, canceled send must never transmit bytes on DC.
+            dataCh.buffered = 0L
+            dataCh.notifyBufferedAmountLow((64 shl 10) + 1024L)
+            // Send a second message to prove the channel is unblocked and only the second message is transmitted.
+            executor.dcSendMessage(
+                DirectDcSendMessageEffect.newBuilder()
+                    .setPcId(61L)
+                    .setSendId(78L)
+                    .setPayload(ByteString.copyFrom(byteArrayOf(5, 6)))
+                    .build(),
+            )
+            kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(1) }
+            assertEquals(1, dataCh.sent.size)
+            val onlyFrag = Fragment.parseFrom(dataCh.sent[0])
+            assertArrayEquals(byteArrayOf(5, 6), onlyFrag.fragment.toByteArray())
+        } finally {
+            executor.close()
+        }
+    }
+
+    @Test
+    fun nativePcCloseFlushesHandedOffFalseBeforeDirectPcClosed() = runBlocking {
+        val events = CopyOnWriteArrayList<TransportEvent>()
+        var pc: StubPeerConnection? = null
+        var peerListener: RtcPeerListener? = null
+        val executor = DirectExecutor(
+            emit = { events.add(it.transport) },
+            factory = RtcFactory { _, l ->
+                peerListener = l
+                StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it }
+            },
+        )
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(41L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(41L).setMachineId("m-1").setUse(1).build())
+            val backpressureEntered = CompletableDeferred<Unit>()
+            dataCh.onBufferedAmountChecked = { backpressureEntered.complete(Unit) }
+            dataCh.buffered = (128 shl 10).toLong()
+            events.clear()
+
+            executor.dcSendMessage(
+                DirectDcSendMessageEffect.newBuilder()
+                    .setPcId(41L)
+                    .setSendId(77L)
+                    .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
+                    .build(),
+            )
+            kotlinx.coroutines.withTimeout(2_000L) { backpressureEntered.await() }
+            peerListener!!.onConnectionStateChange(RtcPeerState.CLOSED)
+
+            val sendIdx = events.indexOfFirst { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 77L }
+            val closeIdx = events.indexOfFirst { it.hasDirectPcClosed() && it.directPcClosed.pcId == 41L }
+            assertTrue("expected DirectDcSendResultEvent, events=$events", sendIdx >= 0)
+            assertTrue("expected DirectPcClosedEvent after DirectDcSendResultEvent", closeIdx > sendIdx)
+            val sendEv = events[sendIdx].directDcSendResult
+            assertFalse(sendEv.ok)
+            assertFalse(sendEv.handedOff)
+        } finally {
+            executor.close()
+        }
+    }
+
+    @Test
+    fun dcSendFailureAfterHandoffFlushesHandedOffTrueBeforeDirectPcClosed() = runBlocking {
+        val events = CopyOnWriteArrayList<TransportEvent>()
+        val closedSeen = CompletableDeferred<Unit>()
+        var pc: StubPeerConnection? = null
+        val executor = DirectExecutor(
+            emit = {
+                events.add(it.transport)
+                if (it.transport.hasDirectPcClosed() && it.transport.directPcClosed.pcId == 42L) {
+                    closedSeen.complete(Unit)
+                }
+            },
+            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
+        )
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(42L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(42L).setMachineId("m-1").setUse(1).build())
+            dataCh.failNextSend = true
+            events.clear()
+
+            executor.dcSendMessage(
+                DirectDcSendMessageEffect.newBuilder()
+                    .setPcId(42L)
+                    .setSendId(88L)
+                    .setPayload(ByteString.copyFrom(byteArrayOf(9, 8)))
+                    .build(),
+            )
+            kotlinx.coroutines.withTimeout(2_000L) { closedSeen.await() }
+            val sendIdx = events.indexOfFirst { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 88L }
+            val closeIdx = events.indexOfFirst { it.hasDirectPcClosed() && it.directPcClosed.pcId == 42L }
+            assertTrue("expected DirectDcSendResultEvent", sendIdx >= 0)
+            assertTrue("expected DirectPcClosedEvent after DirectDcSendResultEvent", closeIdx > sendIdx)
+            val sendEv = events[sendIdx].directDcSendResult
+            assertFalse(sendEv.ok)
+            assertTrue(sendEv.handedOff)
         } finally {
             executor.close()
         }

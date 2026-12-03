@@ -71,8 +71,8 @@ sealed interface CoreHostSecurityOps {
         h.onCacheRead = {}
         h.onCacheWrite = {}
         h.onCacheDelete = {}
-        h.onDispatchCommand = {}
-        h.onCancelDispatch = {}
+        h.onDispatchCommand = null
+        h.onCancelDispatch = null
         h.onSaveHomeScope = {}
         h.onDirectPreference = {}
         h.onSecurityTokenUpdated = {}
@@ -86,12 +86,13 @@ sealed interface CoreHostSecurityOps {
         h.onDirectPcClose = {}
         h.onDirectPcSendProbe = {}
         h.onDirectDcReadStats = {}
+        h.onDirectDcSendMessage = {}
+        h.onDirectDcCancelSend = {}
         h.onTerminalDirectSend = {}
         h.onTerminalOpenSocket = {}
         h.onTerminalCloseSocket = {}
         h.onTerminalDeliverOutput = {}
         h.onTerminalStateChanged = {}
-        h.onWatchedSessions = {}
         h.onUsageCacheRequest = {}
         h.onUsageCacheWrite = {}
         h.onHydrateUsageCache = {}

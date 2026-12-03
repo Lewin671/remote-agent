@@ -13,7 +13,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.WebSocket
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -118,7 +117,6 @@ class Remote(
         if (stunUrls != null) "" else runCatching { java.net.URI(account.server).host.orEmpty() }.getOrDefault("")
     private val directConfiguredStun: String = stunUrls?.joinToString(",") ?: ""
     private val scope = CoroutineScope(SupervisorJob() + this.dispatcher)
-    private val inFlightDispatches = ConcurrentHashMap<String, Pair<DispatchCommandEffect, Job>>()
     private val usageHydratedMachines = ConcurrentHashMap.newKeySet<String>()
 
     private suspend fun removeUsageBlobs(machineId: String) {
@@ -221,7 +219,6 @@ class Remote(
         val onCloseSocket: (TerminalCloseSocketEffect) -> Unit,
         val onDeliver: (TerminalDeliverOutputEffect) -> Unit,
         val onStateChanged: (TerminalStateChangedEffect) -> Unit,
-        val onDirectBytes: (String, Long, ByteArray) -> Unit,
     )
 
     private val nextTerminalOpId = AtomicLong(1L)
@@ -230,12 +227,6 @@ class Remote(
 
     internal val directExecutor: DirectExecutor = DirectExecutor(
         emit = { ev -> coreHost.dispatch(ev) },
-        onPushedEvent = { machineId, pcId, env, header, size ->
-            handleDirectEvent(machineId, pcId, env, header, size)
-        },
-        onTerminalOutput = { machineId, pcId, _, header, raw ->
-            activeTerminals[header.requestId]?.onDirectBytes?.invoke(machineId, pcId, raw)
-        },
         factory = rtcFactory,
         clock = clock,
         monotonic = monotonic,
@@ -300,8 +291,6 @@ class Remote(
             .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()
     }
-
-    @Volatile private var watchedSessionRoutes: Map<String, String> = emptyMap()
 
     private var authorityJob = SupervisorJob(scope.coroutineContext[Job])
 
@@ -403,6 +392,8 @@ class Remote(
         coreHost.onDirectPcClose = { eff -> scope.launch(directDispatcher) { directExecutor.pcClose(eff) } }
         coreHost.onDirectPcSendProbe = { eff -> scope.launch(directDispatcher) { directExecutor.pcSendProbe(eff) } }
         coreHost.onDirectDcReadStats = { eff -> scope.launch(directDispatcher) { directExecutor.dcReadStats(eff) } }
+        coreHost.onDirectDcSendMessage = { eff -> scope.launch(directDispatcher) { directExecutor.dcSendMessage(eff) } }
+        coreHost.onDirectDcCancelSend = { eff -> scope.launch(directDispatcher) { directExecutor.dcCancelSend(eff) } }
         coreHost.onTerminalDirectSend = { eff ->
             val raw = eff.sealedEnvelope.toByteArray()
             val term = activeTerminals[eff.streamId]
@@ -428,9 +419,6 @@ class Remote(
             if (active != null) active.onStateChanged(eff)
             else pendingTerminalOpens[eff.opId]?.onStateChanged?.invoke(eff)
         }
-        coreHost.onWatchedSessions = { eff ->
-            watchedSessionRoutes = eff.sessionsList.associate { it.sessionId to it.machineId }
-        }
         coreHost.onSaveHomeScope = { eff ->
             homeScopeStore?.writeToken(eff.scopeToken.ifEmpty { encodeHomeScopeToken(account.localKey, eff.scopeKey) })
         }
@@ -451,22 +439,6 @@ class Remote(
         coreHost.onCacheDelete = { eff ->
             if (cache != null || eff.kindCase == CacheDeleteEffect.KindCase.REMOVE_SESSION_ID || eff.kindCase == CacheDeleteEffect.KindCase.REMOVE_MACHINE_ID) {
                 enqueueCacheOp { executeCacheDelete(eff) }
-            }
-        }
-        coreHost.onDispatchCommand = { eff ->
-            val job = scope.launch { executeDispatchCommand(eff) }
-            inFlightDispatches[eff.attemptId] = eff to job
-            job.invokeOnCompletion { inFlightDispatches.remove(eff.attemptId) }
-        }
-        coreHost.onCancelDispatch = { eff ->
-            val rid = eff.requestId
-            if (rid.isNotEmpty()) {
-                for ((aid, pair) in inFlightDispatches.entries.toList()) {
-                    val (dispatched, job) = pair
-                    if (dispatched.requestId == rid) {
-                        if (inFlightDispatches.remove(aid, pair)) job.cancel()
-                    }
-                }
             }
         }
         coreHost.onScheduleReadCache = { eff ->
@@ -722,28 +694,7 @@ class Remote(
     // --- Security Gate: Opening wire & cached objects ---
 
     private fun sessionMachineId(sessionId: String): String =
-        watchedSessionRoutes[sessionId]?.takeIf { it.isNotEmpty() }
-            ?: coreHost.currentSessionView(sessionId)?.header?.machineId.orEmpty()
-
-    private fun handleDirectEvent(machineId: String, pcId: Long, env: Envelope, header: Header, @Suppress("UNUSED_PARAMETER") size: Int) {
-        if (closed) return
-        val sid = header.sessionId
-        if (sid.isEmpty() || header.seq <= 0L) return
-        val routeMid = watchedSessionRoutes[sid] ?: return
-        if (routeMid != machineId || header.sender != machineId) return
-        coreHost.dispatch(
-            CoreEvent.newBuilder()
-                .setTransport(TransportEvent.newBuilder().setDirectEventsReceived(
-                    DirectEventsReceivedEvent.newBuilder()
-                        .setSessionId(sid)
-                        .setMachineId(machineId)
-                        .setPcId(pcId)
-                        .setSender(machineId)
-                        .addRawEnvelopes(env.toByteString()),
-                ))
-                .build(),
-        )
-    }
+        coreHost.currentSessionView(sessionId)?.header?.machineId.orEmpty()
 
     // --- Storage Executor ---
 
@@ -874,92 +825,6 @@ class Remote(
         block: CoreEvent.Builder.() -> Unit,
     ) = coreHost.dispatch(CoreEvent.newBuilder().apply(block).build())
 
-    // --- Direct DataChannel Command Executor (relay legs run in Core) ---
-
-    private suspend fun executeDispatchCommand(eff: io.github.lewin671.remoteagent.core.proto.DispatchCommandEffect) {
-        val outcome = try {
-            dispatchSingleCommand(eff)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            CommandOutcomeEvent.newBuilder()
-                .setRequestId(eff.requestId)
-                .setAttemptId(eff.attemptId)
-                .setSource(OutcomeSource.OUTCOME_SOURCE_LOCAL)
-                .setNotForwarded(true)
-                .setTransportCode("failed_precondition")
-                .setTransportDetail(e.message ?: e.javaClass.simpleName)
-                .build()
-        }
-        coreHost.dispatch(CoreEvent.newBuilder().setTransport(TransportEvent.newBuilder().setCommandOutcome(outcome)).build())
-    }
-
-    internal suspend fun dispatchSingleCommand(
-        eff: io.github.lewin671.remoteagent.core.proto.DispatchCommandEffect,
-    ): CommandOutcomeEvent {
-        fun localFailure(code: String, detail: String = ""): CommandOutcomeEvent =
-            CommandOutcomeEvent.newBuilder()
-                .setRequestId(eff.requestId)
-                .setAttemptId(eff.attemptId)
-                .setSource(OutcomeSource.OUTCOME_SOURCE_LOCAL)
-                .setNotForwarded(true)
-                .setTransportCode(code)
-                .setTransportDetail(detail)
-                .build()
-
-        if (coreHost.securityClient.currentStatus?.clockSkewed == true) return localFailure("failed_precondition", "clock skew")
-        if (eff.rawSealedEnvelope.isEmpty) return localFailure("failed_precondition", "missing sealed command")
-
-        val useDirect = eff.routeLeg == CommandRouteLeg.COMMAND_ROUTE_LEG_DIRECT && eff.directPcId > 0L
-        if (!useDirect) return localFailure("failed_precondition", "relay leg handled by core")
-
-        var handedOff = false
-        val handoff: () -> Unit = { handedOff = true }
-        val startedNs = System.nanoTime()
-        fun elapsedMs(): Double = maxOf((System.nanoTime() - startedNs) / 1_000_000.0, 0.01)
-        fun baseOutcome(source: OutcomeSource): CommandOutcomeEvent.Builder =
-            CommandOutcomeEvent.newBuilder()
-                .setRequestId(eff.requestId)
-                .setAttemptId(eff.attemptId)
-                .setSource(source)
-                .setRouteWasDirect(true)
-
-        return try {
-            val env = directExecutor.sendRpc(eff.directPcId, eff.requestId, eff.rawSealedEnvelope.toByteArray(), eff.directTimeoutMs, handoff)
-            baseOutcome(OutcomeSource.OUTCOME_SOURCE_DAEMON)
-                .setAttemptBound(true)
-                .setRawSealedResult(env.toByteString())
-                .setHandedOff(handedOff)
-                .setElapsedMs(elapsedMs())
-                .build()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: PathChanged) {
-            baseOutcome(if (handedOff) OutcomeSource.OUTCOME_SOURCE_TRANSPORT else OutcomeSource.OUTCOME_SOURCE_LOCAL)
-                .setNotForwarded(!handedOff)
-                .setHandedOff(handedOff)
-                .setTransportCode("path_changed")
-                .setElapsedMs(elapsedMs())
-                .build()
-        } catch (e: IOException) {
-            baseOutcome(OutcomeSource.OUTCOME_SOURCE_TRANSPORT)
-                .setNotForwarded(!handedOff)
-                .setHandedOff(handedOff)
-                .setTransportCode(if (unresolvedHost(e)) "unresolved_host" else "network")
-                .setTransportDetail(e.message ?: e.javaClass.simpleName)
-                .setElapsedMs(elapsedMs())
-                .build()
-        } catch (e: Exception) {
-            baseOutcome(if (handedOff) OutcomeSource.OUTCOME_SOURCE_TRANSPORT else OutcomeSource.OUTCOME_SOURCE_LOCAL)
-                .setNotForwarded(!handedOff)
-                .setHandedOff(handedOff)
-                .setTransportCode("failed_precondition")
-                .setTransportDetail(e.message ?: e.javaClass.simpleName)
-                .setElapsedMs(elapsedMs())
-                .build()
-        }
-    }
-
     // --- Lifecycle ---
 
     fun start() {
@@ -975,6 +840,7 @@ class Remote(
             serverHost = directServerHost,
             configuredStun = directConfiguredStun,
             platformAgent = "android",
+            directDcBytePipe = true,
         )
         coreHost.sendDirectPreferencesLoaded(
             runCatching { directPrefs.allEnabled(account.server, account.deviceId) }.getOrDefault(emptyMap()),
@@ -1097,7 +963,8 @@ class Remote(
                             .setProtocolVersion(PEER_PROTOCOL_VERSION)
                             .setServerHost(directServerHost)
                             .setConfiguredStun(directConfiguredStun)
-                            .setPlatformAgent("android"),
+                            .setPlatformAgent("android")
+                            .setDirectDcBytePipe(true),
                     ))
                     .build(),
             )
@@ -1397,11 +1264,6 @@ class Remote(
                         },
                         onDeliver = ::onDeliver,
                         onStateChanged = ::onStateChanged,
-                        onDirectBytes = { machineId, pcId, raw ->
-                            if (!closed.get() && (sessionMachineId.isEmpty() || machineId == sessionMachineId) && reserveInbound(raw.size)) {
-                                coreHost.terminalInboundBytes(eff.streamId, raw, fromDirect = true, pcId = pcId)
-                            }
-                        },
                     )
                     openSocket(eff)
                 }

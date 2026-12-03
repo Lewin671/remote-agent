@@ -1,7 +1,11 @@
 package io.github.lewin671.remoteagent.core.transport
 
 import com.google.protobuf.ByteString
+import io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect
+import io.github.lewin671.remoteagent.core.proto.DirectDcMessageReceivedEvent
 import io.github.lewin671.remoteagent.core.proto.DirectDcReadStatsEffect
+import io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect
+import io.github.lewin671.remoteagent.core.proto.DirectDcSendResultEvent
 import io.github.lewin671.remoteagent.core.proto.DirectDcStateEvent
 import io.github.lewin671.remoteagent.core.proto.DirectDcStatsEvent
 import io.github.lewin671.remoteagent.core.proto.DirectPcAddCandidatesEffect
@@ -22,38 +26,30 @@ import io.github.lewin671.remoteagent.core.proto.DirectPcStateEvent
 import io.github.lewin671.remoteagent.core.proto.DirectPcStunErrorEvent
 import io.github.lewin671.remoteagent.core.proto.DirectSignalSendEffect
 import io.github.lewin671.remoteagent.core.proto.DirectStateKind
-import io.github.lewin671.remoteagent.core.proto.DirectStatsReport
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.proto.TransportEvent
-import io.github.lewin671.remoteagent.corebind.Corebind
-import io.github.lewin671.remoteagent.proto.DirectedPeerFrame
-import io.github.lewin671.remoteagent.proto.Envelope
-import io.github.lewin671.remoteagent.proto.Header
-import io.github.lewin671.remoteagent.proto.PayloadKind
-import io.github.lewin671.remoteagent.proto.PeerFrame
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Platform executor for Core's direct-path coordinator: owns WebRTC PCs,
- * leaf Ed25519/X25519 operations, and main-WS signaling framing.
- * Bulk AES-GCM and batch signature verification stay outside Core.
+ * Thin platform I/O executor for Core's direct-path coordinator: owns WebRTC PCs
+ * and raw byte send/receive without parsing v1.PeerFrame or v1.Envelope payloads.
  */
 internal class DirectExecutor(
     private val emit: (CoreEvent) -> Unit,
-    private val onPushedEvent: (machineId: String, pcId: Long, env: Envelope, header: Header, size: Int) -> Unit,
-    private val onTerminalOutput: ((machineId: String, pcId: Long, env: Envelope, header: Header, raw: ByteArray) -> Unit)? = null,
     private val factory: RtcFactory? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     private val monotonic: () -> Long = { System.nanoTime() / 1_000_000L },
@@ -111,15 +107,21 @@ internal class DirectExecutor(
         }
     }
 
-    private class PendingRpc(
+    private class ActiveSend(
         val pcId: Long,
-        val machineId: String,
-        val response: CompletableDeferred<Envelope>,
-    )
+        val sendId: Long,
+    ) {
+        val lock = Any()
+        var handedOff: Boolean = false
+        var canceled: Boolean = false
+        var settled: Boolean = false
+        var job: Job? = null
+    }
 
+    private val sendScope = CoroutineScope(SupervisorJob() + dispatcher)
     val budget = DirectBudget()
     private val pcs = ConcurrentHashMap<Long, PcEntry>()
-    private val pendingRpc = ConcurrentHashMap<String, PendingRpc>()
+    private val activeSends = ConcurrentHashMap<Long, ActiveSend>()
     @Volatile private var leg: FrameStream? = null
     private val closed = AtomicBoolean(false)
 
@@ -165,16 +167,9 @@ internal class DirectExecutor(
 
     fun signalSend(eff: DirectSignalSendEffect): Boolean {
         val stream = leg ?: return false
-        if (closed.get()) return false
-        val frame = PeerFrame.newBuilder().setDirectedPeerFrame(
-            DirectedPeerFrame.newBuilder()
-                .setToDevice(eff.toDevice)
-                .setFrameClassValue(eff.frameClass)
-                .setFrameId(eff.frameId)
-                .setSealed(eff.sealed),
-        ).build().toByteArray()
+        if (closed.get() || eff.rawPeerFrame.isEmpty) return false
         return try {
-            stream.send(frame)
+            stream.send(eff.rawPeerFrame.toByteArray())
         } catch (_: Exception) {
             false
         }
@@ -192,7 +187,7 @@ internal class DirectExecutor(
             prev.closedByCore = true
             logEvent("pc=${eff.pcId} use=${useName(prev.use)} close=core reason=replaced at_ms=${elapsedMs(prev)}")
             prev.cancelInFlightJobs()
-            rejectPendingForPc(eff.pcId)
+            failActiveSendsForPc(eff.pcId, "pc_replaced")
             runCatching { prev.channel.close("replaced") }
         }
         val entry = PcEntry(
@@ -272,7 +267,8 @@ internal class DirectExecutor(
                     closed = { reason ->
                         pcs.remove(eff.pcId, entry)
                         entry.cancelInFlightJobs()
-                        rejectPendingForPc(eff.pcId)
+                        // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
+                        failActiveSendsForPc(eff.pcId, reason.ifEmpty { "pc_closed" })
                         if (!entry.closedByCore) {
                             logEvent("pc=${eff.pcId} use=${useName(eff.use)} close=native reason=$reason at_ms=${elapsedMs(entry)}")
                             emitEvent {
@@ -409,7 +405,7 @@ internal class DirectExecutor(
         val reason = eff.reason.ifEmpty { "core_close" }
         logEvent("pc=${eff.pcId} use=${useName(entry.use)} close=core reason=$reason at_ms=${elapsedMs(entry)}")
         entry.cancelInFlightJobs()
-        rejectPendingForPc(eff.pcId)
+        failActiveSendsForPc(eff.pcId, reason)
         entry.channel.close(reason)
     }
 
@@ -453,92 +449,142 @@ internal class DirectExecutor(
         }
     }
 
-    suspend fun sendRpc(
-        pcId: Long,
-        requestId: String,
-        sealedBytes: ByteArray,
-        timeoutMs: Long,
-        handoff: () -> Unit,
-    ): Envelope {
-        val entry = pcs[pcId]
-        if (entry == null || !entry.confirmed || !entry.channel.ready || pendingRpc.size >= 128) {
-            throw PathChanged()
+    fun dcSendMessage(eff: DirectDcSendMessageEffect) {
+        val entry = pcs[eff.pcId]
+        if (closed.get() || entry == null || !entry.confirmed || !entry.channel.ready) {
+            emitSendResult(eff.pcId, eff.sendId, ok = false, handedOff = false, error = "not_ready")
+            return
         }
-        val rpcKey = "$pcId:$requestId"
-        val response = CompletableDeferred<Envelope>()
-        val pending = PendingRpc(pcId, entry.machineId, response)
-        if (pendingRpc.putIfAbsent(rpcKey, pending) != null) throw PathChanged()
-
-        val boundedMs = if (timeoutMs > 0L) timeoutMs.coerceIn(1L, 30_000L) else 3_000L
-        return try {
-            withTimeout(boundedMs) {
-                entry.channel.write(sealedBytes, handoff)
-                response.await()
+        val raw = eff.payload.toByteArray()
+        if (eff.sendId == 0L) {
+            sendScope.launch {
+                try {
+                    entry.channel.write(raw) {}
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
             }
-        } catch (e: TimeoutCancellationException) {
-            throw PathChanged()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            throw PathChanged()
-        } finally {
-            pendingRpc.remove(rpcKey, pending)
+            return
+        }
+        val send = ActiveSend(eff.pcId, eff.sendId)
+        activeSends[eff.sendId] = send
+        if (closed.get() || pcs[eff.pcId] !== entry) {
+            settleSend(send, ok = false, error = "not_ready")
+            return
+        }
+        val job = sendScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                entry.channel.write(raw) {
+                    synchronized(send.lock) {
+                        if (send.canceled || send.settled) throw CancellationException("canceled")
+                        send.handedOff = true
+                    }
+                }
+                settleSend(send, ok = true, error = "")
+            } catch (e: CancellationException) {
+                settleSend(send, ok = false, error = "canceled")
+                throw e
+            } catch (_: Exception) {
+                val err = synchronized(send.lock) { if (send.canceled) "canceled" else "write_failed" }
+                settleSend(send, ok = false, error = err)
+            }
+        }
+        val shouldStart = synchronized(send.lock) {
+            send.job = job
+            !send.canceled && !send.settled
+        }
+        if (shouldStart) job.start() else job.cancel()
+    }
+
+    fun dcCancelSend(eff: DirectDcCancelSendEffect) {
+        val send = activeSends[eff.sendId] ?: return
+        if (send.pcId == eff.pcId) cancelSend(send, error = "canceled", onlyBeforeHandoff = true)
+    }
+
+    private fun cancelSend(send: ActiveSend, error: String, onlyBeforeHandoff: Boolean) {
+        val jobToCancel: Job?
+        val removeAfter: Boolean
+        synchronized(send.lock) {
+            send.canceled = true
+            jobToCancel = send.job
+            val canSettle = !send.settled && (!onlyBeforeHandoff || !send.handedOff)
+            if (canSettle) {
+                send.settled = true
+                removeAfter = true
+                emitSendResult(send.pcId, send.sendId, ok = false, handedOff = send.handedOff, error = error)
+            } else {
+                removeAfter = false
+            }
+        }
+        jobToCancel?.cancel()
+        if (removeAfter) activeSends.remove(send.sendId, send)
+    }
+
+    private fun emitSendResult(pcId: Long, sendId: Long, ok: Boolean, handedOff: Boolean, error: String) {
+        if (sendId > 0L) {
+            emitEvent {
+                setDirectDcSendResult(
+                    DirectDcSendResultEvent.newBuilder()
+                        .setPcId(pcId)
+                        .setSendId(sendId)
+                        .setOk(ok)
+                        .setHandedOff(handedOff)
+                        .setError(error),
+                )
+            }
+        }
+    }
+
+    private fun settleSend(send: ActiveSend, ok: Boolean, error: String) {
+        synchronized(send.lock) {
+            if (send.settled) return
+            send.settled = true
+            emitSendResult(send.pcId, send.sendId, ok = ok, handedOff = send.handedOff, error = error)
+        }
+        activeSends.remove(send.sendId, send)
+    }
+
+    private fun failActiveSendsForPc(pcId: Long, error: String) {
+        for (send in activeSends.values) {
+            if (send.pcId == pcId) cancelSend(send, error = error, onlyBeforeHandoff = false)
         }
     }
 
     private fun handleDcFrame(pcId: Long, entry: PcEntry, raw: ByteArray) {
         if (closed.get() || pcs[pcId] !== entry) return
-        try {
-            val env = Envelope.parseFrom(raw)
-            val header = Header.parseFrom(env.header)
-            if (entry.use == 1 && header.kind == PayloadKind.PAYLOAD_KIND_EVENT) {
-                if (entry.confirmed && header.machineId == entry.machineId && header.sender == entry.machineId) {
-                    onPushedEvent(entry.machineId, pcId, env, header, raw.size)
-                }
-                return
-            }
-            if (entry.use == 1 && header.kind == PayloadKind.PAYLOAD_KIND_TERMINAL_OUTPUT) {
-                if (entry.confirmed && header.machineId == entry.machineId && header.sender == entry.machineId) {
-                    onTerminalOutput?.invoke(entry.machineId, pcId, env, header, raw)
-                }
-                return
-            }
-            val rpcKey = "$pcId:${header.requestId}"
-            val pending = pendingRpc[rpcKey] ?: return
-            if (pending.machineId == entry.machineId && header.machineId == entry.machineId) {
-                pendingRpc.remove(rpcKey, pending)
-                pending.response.complete(env)
-            }
-        } catch (_: Exception) {
-            // Remote authenticates every routed result.
-        }
-    }
-
-    private fun rejectPendingForPc(pcId: Long) {
-        val iter = pendingRpc.entries.iterator()
-        while (iter.hasNext()) {
-            val e = iter.next()
-            if (e.value.pcId == pcId && pendingRpc.remove(e.key, e.value)) {
-                e.value.response.completeExceptionally(PathChanged())
-            }
+        emitEvent {
+            setDirectDcMessageReceived(
+                DirectDcMessageReceivedEvent.newBuilder()
+                    .setPcId(pcId)
+                    .setRawEnvelope(ByteString.copyFrom(raw)),
+            )
         }
     }
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
         leg = null
-        val snapshot = pcs.entries.toList()
-        pcs.clear()
-        for ((pcId, entry) in snapshot) {
+        val sendsIter = activeSends.values.iterator()
+        while (sendsIter.hasNext()) {
+            val send = sendsIter.next()
+            sendsIter.remove()
+            val job = synchronized(send.lock) {
+                send.canceled = true
+                send.settled = true
+                send.job
+            }
+            job?.cancel()
+        }
+        sendScope.cancel()
+        val pcsIter = pcs.entries.iterator()
+        while (pcsIter.hasNext()) {
+            val (pcId, entry) = pcsIter.next()
+            pcsIter.remove()
             entry.closedByCore = true
             logEvent("pc=$pcId use=${useName(entry.use)} close=core reason=executor_close at_ms=${elapsedMs(entry)}")
             entry.cancelInFlightJobs()
             runCatching { entry.channel.close("executor_close") }
-        }
-        val pendSnapshot = pendingRpc.entries.toList()
-        pendingRpc.clear()
-        for ((_, p) in pendSnapshot) {
-            p.response.completeExceptionally(PathChanged())
         }
     }
 }

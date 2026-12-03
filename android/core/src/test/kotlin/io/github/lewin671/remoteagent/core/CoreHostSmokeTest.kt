@@ -754,6 +754,10 @@ class CoreHostSmokeTest {
             h.onTerminalCloseSocket = { hits++ }
             h.onTerminalDeliverOutput = { hits++ }
             h.onTerminalStateChanged = { hits++ }
+            h.onDirectDcSendMessage = { hits++ }
+            h.onDirectDcCancelSend = { hits++ }
+            h.onDispatchCommand = { hits++ }
+            h.onCancelDispatch = { hits++ }
 
             h.clearRemoteCallbacks()
 
@@ -761,6 +765,10 @@ class CoreHostSmokeTest {
             h.onTerminalCloseSocket(io.github.lewin671.remoteagent.core.proto.TerminalCloseSocketEffect.getDefaultInstance())
             h.onTerminalDeliverOutput(io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.getDefaultInstance())
             h.onTerminalStateChanged(io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.getDefaultInstance())
+            h.onDirectDcSendMessage(io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.getDefaultInstance())
+            h.onDirectDcCancelSend(io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.getDefaultInstance())
+            assertEquals(null, h.onDispatchCommand)
+            assertEquals(null, h.onCancelDispatch)
             assertEquals(0, hits)
         } finally {
             h.close()

@@ -352,6 +352,7 @@ sealed interface CoreHostTransportOps {
         serverHost: String,
         configuredStun: String,
         platformAgent: String = "android",
+        directDcBytePipe: Boolean = true,
     ) = host.send {
         setTransport(TransportEvent.newBuilder().setTransportConfig(
             TransportConfigEvent.newBuilder()
@@ -360,7 +361,8 @@ sealed interface CoreHostTransportOps {
                 .setProtocolVersion(protocolVersion)
                 .setServerHost(serverHost)
                 .setConfiguredStun(configuredStun)
-                .setPlatformAgent(platformAgent),
+                .setPlatformAgent(platformAgent)
+                .setDirectDcBytePipe(directDcBytePipe),
         ))
     }
 
@@ -413,8 +415,30 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
     when (effect.effectCase) {
         TransportEffect.EffectCase.OPEN_STREAM -> onOpenStream(effect.openStream)
         TransportEffect.EffectCase.CLOSE_STREAM -> onCloseStream(effect.closeStream)
-        TransportEffect.EffectCase.DISPATCH_COMMAND -> onDispatchCommand(effect.dispatchCommand)
-        TransportEffect.EffectCase.CANCEL_DISPATCH -> onCancelDispatch(effect.cancelDispatch)
+        TransportEffect.EffectCase.DISPATCH_COMMAND -> {
+            val handler = onDispatchCommand
+            if (handler != null) {
+                handler(effect.dispatchCommand)
+            } else {
+                val cmd = effect.dispatchCommand
+                dispatch(
+                    CoreEvent.newBuilder()
+                        .setTransport(
+                            TransportEvent.newBuilder().setCommandOutcome(
+                                CommandOutcomeEvent.newBuilder()
+                                    .setRequestId(cmd.requestId)
+                                    .setAttemptId(cmd.attemptId)
+                                    .setSource(OutcomeSource.OUTCOME_SOURCE_LOCAL)
+                                    .setNotForwarded(true)
+                                    .setTransportCode("failed_precondition")
+                                    .setTransportDetail("missing command executor"),
+                            ),
+                        )
+                        .build(),
+                )
+            }
+        }
+        TransportEffect.EffectCase.CANCEL_DISPATCH -> onCancelDispatch?.invoke(effect.cancelDispatch)
         TransportEffect.EffectCase.RELAY_RPC,
         TransportEffect.EffectCase.RELAY_RPC_CANCEL -> {
             onSecurityEffect(outer)
@@ -423,7 +447,7 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
             val res = effect.pushRpcResult
             pendingPushRpcs.remove(res.opId)?.complete(res)
         }
-        TransportEffect.EffectCase.WATCHED_SESSIONS -> onWatchedSessions(effect.watchedSessions)
+        TransportEffect.EffectCase.WATCHED_SESSIONS -> Unit
         TransportEffect.EffectCase.SCHEDULE_MACHINE_POLL -> scheduleMachinePoll(effect.scheduleMachinePoll)
         TransportEffect.EffectCase.PREPARE_CLEANUP_SESSION -> {
             _prepareCleanupEvents.tryEmit(effect.prepareCleanupSession)
@@ -438,9 +462,8 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
         TransportEffect.EffectCase.DIRECT_PC_CLOSE -> onDirectPcClose(effect.directPcClose)
         TransportEffect.EffectCase.DIRECT_PC_SEND_PROBE -> onDirectPcSendProbe(effect.directPcSendProbe)
         TransportEffect.EffectCase.DIRECT_DC_READ_STATS -> onDirectDcReadStats(effect.directDcReadStats)
-        // Transitional stubs until Android migrates to direct_dc_byte_pipe=true (G2).
-        TransportEffect.EffectCase.DIRECT_DC_SEND_MESSAGE -> Unit
-        TransportEffect.EffectCase.DIRECT_DC_CANCEL_SEND -> Unit
+        TransportEffect.EffectCase.DIRECT_DC_SEND_MESSAGE -> onDirectDcSendMessage(effect.directDcSendMessage)
+        TransportEffect.EffectCase.DIRECT_DC_CANCEL_SEND -> onDirectDcCancelSend(effect.directDcCancelSend)
         TransportEffect.EffectCase.DIRECT_RETRY_NOW_RESULT -> {
             val res = effect.directRetryNowResult
             val list = synchronized(retryNowWaiters) { retryNowWaiters.remove(res.machineId) }

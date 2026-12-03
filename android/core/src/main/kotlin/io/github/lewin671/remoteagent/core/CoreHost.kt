@@ -131,8 +131,8 @@ class CoreHost(
     var onCacheRead: (CacheReadEffect) -> Unit = {}
     var onCacheWrite: (CacheWriteEffect) -> Unit = {}
     var onCacheDelete: (CacheDeleteEffect) -> Unit = {}
-    var onDispatchCommand: (DispatchCommandEffect) -> Unit = {}
-    var onCancelDispatch: (CancelDispatchEffect) -> Unit = {}
+    var onDispatchCommand: ((DispatchCommandEffect) -> Unit)? = null
+    var onCancelDispatch: ((CancelDispatchEffect) -> Unit)? = null
     var onSaveHomeScope: (SaveHomeScopeEffect) -> Unit = {}
     var onDirectPreference: (DirectPreferenceEffect) -> Unit = {}
     var onSecurityEffect: (Effect) -> Boolean = { false }
@@ -161,10 +161,11 @@ class CoreHost(
     var onDirectPcClose: (DirectPcCloseEffect) -> Unit = {}
     var onDirectPcSendProbe: (DirectPcSendProbeEffect) -> Unit = {}
     var onDirectDcReadStats: (DirectDcReadStatsEffect) -> Unit = {}
+    var onDirectDcSendMessage: (DirectDcSendMessageEffect) -> Unit = {}
+    var onDirectDcCancelSend: (DirectDcCancelSendEffect) -> Unit = {}
     var onTerminalDirectSend: (TerminalDirectSendEffect) -> Unit = {}
     var onCheckUpdates: (CheckUpdatesEffect) -> Unit = {}
     var onPersistClientPrefs: (PersistClientPrefsEffect) -> Unit = {}
-    var onWatchedSessions: (WatchedSessionsEffect) -> Unit = {}
     var onUsageCacheRequest: (UsageCacheRequestEffect) -> Unit = {}
     var onScheduleReadCache: (ScheduleReadCacheEffect) -> Unit = {}
     var onScheduleWriteCache: (ScheduleWriteCacheEffect) -> Unit = {}
