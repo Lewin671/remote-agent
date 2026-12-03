@@ -44,17 +44,6 @@ public interface TransportEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DispatchCommandEffect getDispatchCommand();
 
   /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   * @return Whether the cancelDispatch field is set.
-   */
-  boolean hasCancelDispatch();
-  /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   * @return The cancelDispatch.
-   */
-  io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect getCancelDispatch();
-
-  /**
    * <code>.remoteagent.core.v1.RelayRpcEffect relay_rpc = 5 [json_name = "relayRpc"];</code>
    * @return Whether the relayRpc field is set.
    */

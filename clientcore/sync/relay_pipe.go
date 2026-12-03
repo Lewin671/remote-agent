@@ -424,13 +424,15 @@ func (e *Engine) startRefreshViaRelayPipe(ctx *StepContext) {
 
 func (e *Engine) emitCommandRelayLegViaPipe(ctx *StepContext, prep *PreparedCommand, attemptID string) {
 	if prep.SealedEnvelope == nil {
-		e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
-			RequestId:       prep.RequestID,
-			AttemptId:       attemptID,
-			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_LOCAL,
-			NotForwarded:    true,
-			TransportCode:   errCodeFailedPrecond,
-			TransportDetail: "missing sealed command",
+		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+				RequestId:       prep.RequestID,
+				AttemptId:       attemptID,
+				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_LOCAL,
+				NotForwarded:    true,
+				TransportCode:   errCodeFailedPrecond,
+				TransportDetail: "missing sealed command",
+			},
 		})
 		return
 	}
@@ -508,14 +510,16 @@ func (e *Engine) finishForwardAuth(ctx *StepContext, leg *pendingForwardLeg, res
 		if code == "" {
 			code = errCodeUnauthenticated
 		}
-		e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
-			RequestId:       leg.requestID,
-			AttemptId:       leg.attemptID,
-			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_LOCAL,
-			NotForwarded:    true,
-			HandedOff:       false,
-			TransportCode:   code,
-			TransportDetail: res.Error,
+		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+				RequestId:       leg.requestID,
+				AttemptId:       leg.attemptID,
+				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_LOCAL,
+				NotForwarded:    true,
+				TransportCode:   code,
+				TransportDetail: res.Error,
+			},
+			HandedOff: false,
 		})
 		return
 	}
@@ -1298,14 +1302,16 @@ func (e *Engine) handleHealthzRelayResult(ctx *StepContext, ev *corev1.RelayRpcR
 		if leg == nil || e.inFlightCmds[leg.requestID] == nil {
 			continue
 		}
-		e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
-			RequestId:       leg.requestID,
-			AttemptId:       leg.attemptID,
-			Source:          source,
-			NotForwarded:    true,
-			HandedOff:       false,
-			TransportCode:   code,
-			TransportDetail: detail,
+		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+				RequestId:       leg.requestID,
+				AttemptId:       leg.attemptID,
+				Source:          source,
+				NotForwarded:    true,
+				TransportCode:   code,
+				TransportDetail: detail,
+			},
+			HandedOff: false,
 		})
 	}
 }
@@ -1323,44 +1329,50 @@ func (e *Engine) handleForwardRelayResult(ctx *StepContext, op *pendingRelayRpc,
 			if nf.Reason == "machine_offline" {
 				detail = ""
 			}
-			e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
-				RequestId:       op.requestID,
-				AttemptId:       op.attemptID,
-				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_SERVER,
-				NotForwarded:    true,
-				AttemptBound:    true,
-				OuterReason:     nf.Reason,
-				TransportCode:   security.ConnectCodeName(ev.ConnectCode),
-				TransportDetail: detail,
-				ElapsedMs:       elapsedMs,
+			e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+				CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+					RequestId:       op.requestID,
+					AttemptId:       op.attemptID,
+					Source:          corev1.OutcomeSource_OUTCOME_SOURCE_SERVER,
+					NotForwarded:    true,
+					AttemptBound:    true,
+					OuterReason:     nf.Reason,
+					TransportCode:   security.ConnectCodeName(ev.ConnectCode),
+					TransportDetail: detail,
+					ElapsedMs:       elapsedMs,
+				},
 			})
 			return
 		}
-		e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
-			RequestId:       op.requestID,
-			AttemptId:       op.attemptID,
-			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-			NotForwarded:    false,
-			HandedOff:       true,
-			AttemptBound:    false,
-			TransportCode:   relayRpcTransportCode(ev),
-			TransportDetail: ev.DiagnosticMessage,
-			ElapsedMs:       elapsedMs,
+		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+				RequestId:       op.requestID,
+				AttemptId:       op.attemptID,
+				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
+				NotForwarded:    false,
+				AttemptBound:    false,
+				TransportCode:   relayRpcTransportCode(ev),
+				TransportDetail: ev.DiagnosticMessage,
+				ElapsedMs:       elapsedMs,
+			},
+			HandedOff: true,
 		})
 		return
 	}
 
 	var resp v1.ForwardResponse
 	if err := proto.Unmarshal(ev.ResponseBytes, &resp); err != nil {
-		e.handleCommandOutcome(ctx, &corev1.CommandOutcomeEvent{
-			RequestId:       op.requestID,
-			AttemptId:       op.attemptID,
-			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-			NotForwarded:    false,
-			HandedOff:       true,
-			TransportCode:   errCodeUnknown,
-			TransportDetail: err.Error(),
-			ElapsedMs:       elapsedMs,
+		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
+			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
+				RequestId:       op.requestID,
+				AttemptId:       op.attemptID,
+				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
+				NotForwarded:    false,
+				TransportCode:   errCodeUnknown,
+				TransportDetail: err.Error(),
+				ElapsedMs:       elapsedMs,
+			},
+			HandedOff: true,
 		})
 		return
 	}
@@ -1373,9 +1385,9 @@ func (e *Engine) handleForwardRelayResult(ctx *StepContext, op *pendingRelayRpc,
 			AttemptBound: resp.AttemptId == op.attemptID,
 			OuterOutcome: resp.Outcome,
 			OuterReason:  resp.Reason,
-			HandedOff:    true,
 			ElapsedMs:    elapsedMs,
 		},
+		HandedOff:    true,
 		SealedResult: resp.Result,
 	})
 }

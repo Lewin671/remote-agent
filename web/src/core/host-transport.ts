@@ -95,7 +95,6 @@ import {
   type TerminalHistoryUpdatedEffect,
 } from "../gen/remoteagent/core/v1/terminal_history_pb";
 import {
-  CommandRouteLeg,
   DirectPreferenceEntrySchema,
   DirectPreferencesLoadedEventSchema,
   DirectRefreshDiagnosticsActionSchema,
@@ -181,7 +180,7 @@ export interface CoreExecutor {
   relayRpc?(eff: RelayRpcEffect): void;
   relayRpcCancel?(eff: RelayRpcCancelEffect): void;
   /** Minimal hook for DemoRemote / test fake executors (production paths use RelayRpcEffect & DirectDcSendMessageEffect). */
-  executeCommandAttempt?(eff: DispatchCommandEffect, signal?: AbortSignal): Promise<CommandOutcomeEvent>;
+  executeCommandAttempt?(eff: DispatchCommandEffect): Promise<CommandOutcomeEvent>;
   readScheduleCache?(opId: bigint, machineId: string): Promise<ScheduleCacheLoadedEvent>;
   writeScheduleCache?(machineId: string, blob: Uint8Array): Promise<void>;
   deleteScheduleCache?(machineId: string): Promise<void>;
@@ -250,7 +249,6 @@ export interface HostTransportContext {
  * WebRTC direct transport executor callbacks, terminal socket/history pipes, and machine poll/conncheck.
  */
 export class HostTransportBridge {
-  private readonly inFlightDispatches = new Map<string, Map<string, AbortController>>();
   private readonly retryNowWaiters = new Map<string, Array<(started: boolean) => void>>();
   private readonly terminalReopenListeners = new Map<string, () => void>();
   private readonly terminalHistoryRequestListeners = new Map<string, (req: TerminalHistorySendRequestEffect) => void>();
@@ -350,18 +348,10 @@ export class HostTransportBridge {
     this.pushRpcWaiters.clear();
   }
 
-  abortInFlightDispatches(): void {
-    for (const map of this.inFlightDispatches.values()) {
-      for (const ac of map.values()) ac.abort();
-    }
-    this.inFlightDispatches.clear();
-  }
-
   resetOnDetach(): void {
     this.rejectPushWaiters();
     this.directToggleErrors.clear();
     this.clearMachinePollTimers();
-    this.abortInFlightDispatches();
   }
 
   dispose(): void {
@@ -372,7 +362,6 @@ export class HostTransportBridge {
     this.terminalHistoryRequestListeners.clear();
     this.terminalHistoryUpdatedListeners.clear();
     this.clearMachinePollTimers();
-    this.abortInFlightDispatches();
     this.rejectPushWaiters();
     for (const list of this.retryNowWaiters.values()) {
       for (const fn of list) fn(false);
@@ -748,28 +737,12 @@ export class HostTransportBridge {
           });
           return true;
         }
-        const ac = new AbortController();
-        let byAttempt = this.inFlightDispatches.get(cmdEff.requestId);
-        if (!byAttempt) {
-          byAttempt = new Map();
-          this.inFlightDispatches.set(cmdEff.requestId, byAttempt);
-        }
-        byAttempt.set(cmdEff.attemptId, ac);
-        const cleanup = () => {
-          const map = this.inFlightDispatches.get(cmdEff.requestId);
-          if (map) {
-            map.delete(cmdEff.attemptId);
-            if (map.size === 0) this.inFlightDispatches.delete(cmdEff.requestId);
-          }
-        };
-        void exec.executeCommandAttempt(cmdEff, ac.signal).then(
+        void exec.executeCommandAttempt(cmdEff).then(
           (value) => {
-            cleanup();
-            if (!this.ctx.isClosed() && !ac.signal.aborted) this.ctx.dispatchTransport({ case: "commandOutcome", value });
+            if (!this.ctx.isClosed()) this.ctx.dispatchTransport({ case: "commandOutcome", value });
           },
           (err) => {
-            cleanup();
-            if (this.ctx.isClosed() || ac.signal.aborted) return;
+            if (this.ctx.isClosed()) return;
             const c = err as { code?: string; outcome?: string };
             this.ctx.dispatchTransport({
               case: "commandOutcome",
@@ -784,15 +757,6 @@ export class HostTransportBridge {
             });
           },
         );
-        return true;
-      }
-
-      case "cancelDispatch": {
-        const map = this.inFlightDispatches.get(val.value.requestId);
-        if (map) {
-          this.inFlightDispatches.delete(val.value.requestId);
-          for (const ac of map.values()) ac.abort();
-        }
         return true;
       }
 
@@ -953,7 +917,6 @@ export class HostTransportBridge {
 }
 
 export {
-  CommandRouteLeg,
   ConnBannerKind,
   ConnProbeState,
   ConnState,

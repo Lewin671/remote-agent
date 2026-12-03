@@ -22,7 +22,6 @@ public  final class TransportEffect extends
     OPEN_STREAM(1),
     CLOSE_STREAM(2),
     DISPATCH_COMMAND(3),
-    CANCEL_DISPATCH(4),
     RELAY_RPC(5),
     RELAY_RPC_CANCEL(6),
     PUSH_RPC_RESULT(7),
@@ -67,7 +66,6 @@ public  final class TransportEffect extends
         case 1: return OPEN_STREAM;
         case 2: return CLOSE_STREAM;
         case 3: return DISPATCH_COMMAND;
-        case 4: return CANCEL_DISPATCH;
         case 5: return RELAY_RPC;
         case 6: return RELAY_RPC_CANCEL;
         case 7: return PUSH_RPC_RESULT;
@@ -266,58 +264,6 @@ public  final class TransportEffect extends
    */
   private void clearDispatchCommand() {
     if (effectCase_ == 3) {
-      effectCase_ = 0;
-      effect_ = null;
-    }
-  }
-
-  public static final int CANCEL_DISPATCH_FIELD_NUMBER = 4;
-  /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   */
-  @java.lang.Override
-  public boolean hasCancelDispatch() {
-    return effectCase_ == 4;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect getCancelDispatch() {
-    if (effectCase_ == 4) {
-       return (io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect) effect_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCancelDispatch(io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect value) {
-    value.getClass();  // minimal bytecode null check
-    effect_ = value;
-    effectCase_ = 4;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeCancelDispatch(io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect value) {
-    value.getClass();  // minimal bytecode null check
-    if (effectCase_ == 4 &&
-        effect_ != io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect.getDefaultInstance()) {
-      effect_ = io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect) effect_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      effect_ = value;
-    }
-    effectCase_ = 4;
-  }
-  /**
-   * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-   */
-  private void clearCancelDispatch() {
-    if (effectCase_ == 4) {
       effectCase_ = 0;
       effect_ = null;
     }
@@ -1929,54 +1875,6 @@ public  final class TransportEffect extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-     */
-    @java.lang.Override
-    public boolean hasCancelDispatch() {
-      return instance.hasCancelDispatch();
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect getCancelDispatch() {
-      return instance.getCancelDispatch();
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-     */
-    public Builder setCancelDispatch(io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect value) {
-      copyOnWrite();
-      instance.setCancelDispatch(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-     */
-    public Builder setCancelDispatch(
-        io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect.Builder builderForValue) {
-      copyOnWrite();
-      instance.setCancelDispatch(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-     */
-    public Builder mergeCancelDispatch(io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect value) {
-      copyOnWrite();
-      instance.mergeCancelDispatch(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.CancelDispatchEffect cancel_dispatch = 4 [json_name = "cancelDispatch"];</code>
-     */
-    public Builder clearCancelDispatch() {
-      copyOnWrite();
-      instance.clearCancelDispatch();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.RelayRpcEffect relay_rpc = 5 [json_name = "relayRpc"];</code>
      */
     @java.lang.Override
@@ -3245,7 +3143,6 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.OpenStreamEffect.class,
             io.github.lewin671.remoteagent.core.proto.CloseStreamEffect.class,
             io.github.lewin671.remoteagent.core.proto.DispatchCommandEffect.class,
-            io.github.lewin671.remoteagent.core.proto.CancelDispatchEffect.class,
             io.github.lewin671.remoteagent.core.proto.RelayRpcEffect.class,
             io.github.lewin671.remoteagent.core.proto.RelayRpcCancelEffect.class,
             io.github.lewin671.remoteagent.core.proto.PushRpcResultEffect.class,
@@ -3274,12 +3171,12 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.class,
           };
           java.lang.String info =
-              "\u0000\u001e\u0001\u0000\u0001\u001f\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000" +
-              "\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011" +
-              "<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000" +
-              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e" +
-              "<\u0000\u001f<\u0000";
+              "\u0000\u001d\u0001\u0000\u0001\u001f\u001d\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0003<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b" +
+              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
+              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
+              "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
+              "<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

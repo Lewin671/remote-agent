@@ -21,44 +21,6 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
-public enum PBCoreCommandRouteLeg: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case relay // = 1
-  case direct // = 2
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .relay
-    case 2: self = .direct
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .relay: return 1
-    case .direct: return 2
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBCoreCommandRouteLeg] = [
-    .unspecified,
-    .relay,
-    .direct,
-  ]
-
-}
-
 public enum PBCoreDirectStateKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -874,10 +836,6 @@ public struct PBCoreDirectDcCancelSendEffect: Sendable {
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate let _protobuf_package = "remoteagent.core.v1"
-
-extension PBCoreCommandRouteLeg: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0COMMAND_ROUTE_LEG_UNSPECIFIED\0\u{1}COMMAND_ROUTE_LEG_RELAY\0\u{1}COMMAND_ROUTE_LEG_DIRECT\0")
-}
 
 extension PBCoreDirectStateKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DIRECT_STATE_KIND_UNSPECIFIED\0\u{1}DIRECT_STATE_KIND_GATHER\0\u{1}DIRECT_STATE_KIND_ICE\0\u{1}DIRECT_STATE_KIND_CONN\0\u{1}DIRECT_STATE_KIND_DTLS\0\u{1}DIRECT_STATE_KIND_SCTP\0\u{1}DIRECT_STATE_KIND_DC\0")

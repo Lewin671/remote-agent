@@ -2688,7 +2688,7 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 		t.Fatalf("expected ConnCheck to dispatch ProbeLatency, err=%v cmd=%+v", err, &probeCmd)
 	}
 
-	timeout1Batch := c.Dispatch(&corev1.Event{
+	c.Dispatch(&corev1.Event{
 		NowMs:  now + 38,
 		MonoMs: 2_008,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
@@ -2699,31 +2699,32 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 			},
 		}}},
 	})
-	var canceledIDs []string
-	for _, ef := range timeout1Batch.GetEffects() {
-		if cd := ef.GetTransport().GetCancelDispatch(); cd != nil {
-			canceledIDs = append(canceledIDs, cd.RequestId)
-		}
-	}
-	if len(canceledIDs) != 1 || canceledIDs[0] != dc1.RequestId {
-		t.Fatalf("expected CancelDispatchEffect only for %q, got %v", dc1.RequestId, canceledIDs)
+	// Late outcome for timed-out m-on must be ignored while m-on-2 remains pending until ConnCheckStop.
+	lateM1 := c.Dispatch(&corev1.Event{
+		NowMs: now + 39,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: probeResultOutcome(dc1, false, 10, 1_000, 0, 0),
+		}}},
+	})
+	if len(collectDispatchedCommands(lateM1)) != 0 {
+		t.Fatalf("expected timed-out m-on probe to ignore late outcome")
 	}
 
-	stopBatch := c.Dispatch(&corev1.Event{
+	c.Dispatch(&corev1.Event{
 		NowMs:  now + 40,
 		MonoMs: 2_010,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{
 			ConnCheckStop: &corev1.ConnCheckStopEvent{},
 		}}},
 	})
-	var sawCancel2 bool
-	for _, ef := range stopBatch.GetEffects() {
-		if cd := ef.GetTransport().GetCancelDispatch(); cd != nil && cd.RequestId == dc2.RequestId {
-			sawCancel2 = true
-		}
-	}
-	if !sawCancel2 {
-		t.Fatalf("expected CancelDispatchEffect for stopped ConnCheck probe %q, got %+v", dc2.RequestId, stopBatch.GetEffects())
+	lateM2 := c.Dispatch(&corev1.Event{
+		NowMs: now + 41,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+			CommandOutcome: probeResultOutcome(dc2, false, 10, 1_000, 0, 0),
+		}}},
+	})
+	if len(collectDispatchedCommands(lateM2)) != 0 {
+		t.Fatalf("expected stopped ConnCheck probe %q to ignore late outcome", dc2.RequestId)
 	}
 }
 

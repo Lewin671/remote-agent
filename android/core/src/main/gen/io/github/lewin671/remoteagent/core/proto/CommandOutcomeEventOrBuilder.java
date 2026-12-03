@@ -136,32 +136,8 @@ public interface CommandOutcomeEventOrBuilder extends
   double getElapsedMs();
 
   /**
-   * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-   * @return The observedBytes.
-   */
-  long getObservedBytes();
-
-  /**
-   * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-   * @return The handedOff.
-   */
-  boolean getHandedOff();
-
-  /**
-   * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-   * @return The directTicketId.
-   */
-  long getDirectTicketId();
-
-  /**
    * <code>bytes raw_result = 21 [json_name = "rawResult"];</code>
    * @return The rawResult.
    */
   com.google.protobuf.ByteString getRawResult();
-
-  /**
-   * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-   * @return The rawSealedResult.
-   */
-  com.google.protobuf.ByteString getRawSealedResult();
 }

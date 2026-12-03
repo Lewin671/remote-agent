@@ -9,7 +9,6 @@ import {
   EventSchema,
   OutcomeSource,
   ScreenTarget,
-  TimerKind,
   type CacheWriteEffect,
   type DispatchCommandEffect,
   type Effect,
@@ -334,76 +333,6 @@ test("CoreHost dispatches LocaleChangedEvent on init and locale changes and unsu
   host.dispose();
   localeStore.overrideForTesting("zh-CN");
   expect(rendered).toEqual([]);
-});
-
-test("cancelDispatch aborts only the matching request_id signal", async () => {
-  const { RelayRpcMethod, RelayRpcResultEventSchema } = await import("../gen/remoteagent/core/v1/relay_pipe_pb");
-  const attempts: Array<{ eff: DispatchCommandEffect; signal?: AbortSignal; resolve: (ev: ReturnType<typeof create<typeof CommandOutcomeEventSchema>>) => void }> = [];
-  let hostRef: CoreHost | undefined;
-  const exec = makeExecutor({
-    relayRpc(eff) {
-      if (eff.method === RelayRpcMethod.HEALTHZ) {
-        hostRef?.dispatchTransport({
-          case: "relayRpcResult",
-          value: create(RelayRpcResultEventSchema, { opId: eff.opId, httpStatus: 200 }),
-        });
-      }
-    },
-    executeCommandAttempt(eff, signal) {
-      return new Promise((resolve) => {
-        attempts.push({ eff, signal, resolve });
-      });
-    },
-  });
-  const host = new CoreHost(undefined, { executor: exec });
-  hostRef = host;
-  hosts.push(host);
-  host.start();
-  await flushPromises();
-  const now = BigInt(Date.now());
-  host.dispatch(
-    create(EventSchema, {
-      nowMs: now,
-      domain: { case: "security", value: { event: {
-        case: "seedDemoWorld",
-        value: create(SeedDemoWorldEventSchema, {
-          machines: [
-            create(DemoMachineSchema, {
-              machineId: "m1",
-              online: true,
-              rawMeta: toBinary(MachineMetaSchema, create(MachineMetaSchema, { hostname: "Box1", protocolVersion: PEER_PROTOCOL_VERSION })),
-            }),
-            create(DemoMachineSchema, {
-              machineId: "m2",
-              online: true,
-              rawMeta: toBinary(MachineMetaSchema, create(MachineMetaSchema, { hostname: "Box2", protocolVersion: PEER_PROTOCOL_VERSION })),
-            }),
-          ],
-          security: create(DemoSecuritySchema, {
-            isMember: true,
-            selfDeviceId: "c1",
-            authorityDeviceId: "c1",
-            trustedMachineIds: ["m1", "m2"],
-            headEpoch: 1n,
-            leaseEndMs: now + 3_600_000n,
-          }),
-        }),
-      } } },
-    }),
-  );
-
-  host.startConnCheck();
-  expect(attempts).toHaveLength(2);
-  expect(attempts[0].eff.requestId).not.toBe(attempts[1].eff.requestId);
-  expect(attempts[0].signal?.aborted).toBe(false);
-  expect(attempts[1].signal?.aborted).toBe(false);
-
-  host.fireActiveTimer(TimerKind.UI_TRANSIENT, "conncheck:echo:1:m1");
-  expect(attempts[0].signal?.aborted).toBe(true);
-  expect(attempts[1].signal?.aborted).toBe(false);
-
-  host.stopConnCheck();
-  expect(attempts[1].signal?.aborted).toBe(true);
 });
 
 test("cold-start networkChanged does not forge a signature or tear down the initial Ready stream on first real observation (audit #3)", async () => {

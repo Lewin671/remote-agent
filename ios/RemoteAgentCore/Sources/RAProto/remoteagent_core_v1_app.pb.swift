@@ -1184,113 +1184,46 @@ public struct PBCoreStreamClosedEvent: Sendable {
   public init() {}
 }
 
-/// Transitional: direct production legs migrated to DirectDcMessageReceivedEvent /
-/// DirectDcSendResultEvent; kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
-public struct PBCoreCommandOutcomeEvent: @unchecked Sendable {
+/// Demo-only command outcome event (production legs settle inside clientcore via
+/// RelayRpcResultEvent and DirectDcMessageReceivedEvent / DirectDcSendResultEvent).
+public struct PBCoreCommandOutcomeEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var requestID: String {
-    get {return _storage._requestID}
-    set {_uniqueStorage()._requestID = newValue}
-  }
+  public var requestID: String = String()
 
-  public var attemptID: String {
-    get {return _storage._attemptID}
-    set {_uniqueStorage()._attemptID = newValue}
-  }
+  public var attemptID: String = String()
 
-  public var source: PBCoreOutcomeSource {
-    get {return _storage._source}
-    set {_uniqueStorage()._source = newValue}
-  }
+  public var source: PBCoreOutcomeSource = .unspecified
 
-  public var notForwarded: Bool {
-    get {return _storage._notForwarded}
-    set {_uniqueStorage()._notForwarded = newValue}
-  }
+  public var notForwarded: Bool = false
 
-  public var attemptBound: Bool {
-    get {return _storage._attemptBound}
-    set {_uniqueStorage()._attemptBound = newValue}
-  }
+  public var attemptBound: Bool = false
 
-  public var signed: Bool {
-    get {return _storage._signed}
-    set {_uniqueStorage()._signed = newValue}
-  }
+  public var signed: Bool = false
 
-  public var hashesMatch: Bool {
-    get {return _storage._hashesMatch}
-    set {_uniqueStorage()._hashesMatch = newValue}
-  }
+  public var hashesMatch: Bool = false
 
-  public var outerMatchesInner: Bool {
-    get {return _storage._outerMatchesInner}
-    set {_uniqueStorage()._outerMatchesInner = newValue}
-  }
+  public var outerMatchesInner: Bool = false
 
-  public var outerOutcome: String {
-    get {return _storage._outerOutcome}
-    set {_uniqueStorage()._outerOutcome = newValue}
-  }
+  public var outerOutcome: String = String()
 
-  public var outerReason: String {
-    get {return _storage._outerReason}
-    set {_uniqueStorage()._outerReason = newValue}
-  }
+  public var outerReason: String = String()
 
-  public var transportCode: String {
-    get {return _storage._transportCode}
-    set {_uniqueStorage()._transportCode = newValue}
-  }
+  public var transportCode: String = String()
 
-  public var transportDetail: String {
-    get {return _storage._transportDetail}
-    set {_uniqueStorage()._transportDetail = newValue}
-  }
+  public var transportDetail: String = String()
 
-  public var routeWasDirect: Bool {
-    get {return _storage._routeWasDirect}
-    set {_uniqueStorage()._routeWasDirect = newValue}
-  }
+  public var routeWasDirect: Bool = false
 
-  public var elapsedMs: Double {
-    get {return _storage._elapsedMs}
-    set {_uniqueStorage()._elapsedMs = newValue}
-  }
+  public var elapsedMs: Double = 0
 
-  public var observedBytes: Int64 {
-    get {return _storage._observedBytes}
-    set {_uniqueStorage()._observedBytes = newValue}
-  }
-
-  public var handedOff: Bool {
-    get {return _storage._handedOff}
-    set {_uniqueStorage()._handedOff = newValue}
-  }
-
-  public var directTicketID: UInt64 {
-    get {return _storage._directTicketID}
-    set {_uniqueStorage()._directTicketID = newValue}
-  }
-
-  public var rawResult: Data {
-    get {return _storage._rawResult}
-    set {_uniqueStorage()._rawResult = newValue}
-  }
-
-  public var rawSealedResult: Data {
-    get {return _storage._rawSealedResult}
-    set {_uniqueStorage()._rawSealedResult = newValue}
-  }
+  public var rawResult: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBCoreSessionWatchEvent: Sendable {
@@ -4299,112 +4232,30 @@ public struct PBCoreCacheDeleteEffect: Sendable {
   public init() {}
 }
 
-/// Transitional: direct production legs migrated to DirectDcSendMessageEffect;
-/// kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
-public struct PBCoreDispatchCommandEffect: @unchecked Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var requestID: String {
-    get {return _storage._requestID}
-    set {_uniqueStorage()._requestID = newValue}
-  }
-
-  public var attemptID: String {
-    get {return _storage._attemptID}
-    set {_uniqueStorage()._attemptID = newValue}
-  }
-
-  public var machineID: String {
-    get {return _storage._machineID}
-    set {_uniqueStorage()._machineID = newValue}
-  }
-
-  public var sessionID: String {
-    get {return _storage._sessionID}
-    set {_uniqueStorage()._sessionID = newValue}
-  }
-
-  public var deadlineMs: Int64 {
-    get {return _storage._deadlineMs}
-    set {_uniqueStorage()._deadlineMs = newValue}
-  }
-
-  public var commandBytes: Data {
-    get {return _storage._commandBytes}
-    set {_uniqueStorage()._commandBytes = newValue}
-  }
-
-  public var routeHint: PBCoreCommandRouteHint {
-    get {return _storage._routeHint}
-    set {_uniqueStorage()._routeHint = newValue}
-  }
-
-  public var retryOfUnknown: Bool {
-    get {return _storage._retryOfUnknown}
-    set {_uniqueStorage()._retryOfUnknown = newValue}
-  }
-
-  public var forceRelay: Bool {
-    get {return _storage._forceRelay}
-    set {_uniqueStorage()._forceRelay = newValue}
-  }
-
-  public var bulkFileKey: String {
-    get {return _storage._bulkFileKey}
-    set {_uniqueStorage()._bulkFileKey = newValue}
-  }
-
-  public var bulkBytes: Int64 {
-    get {return _storage._bulkBytes}
-    set {_uniqueStorage()._bulkBytes = newValue}
-  }
-
-  public var bulkUpload: Bool {
-    get {return _storage._bulkUpload}
-    set {_uniqueStorage()._bulkUpload = newValue}
-  }
-
-  public var routeLeg: PBCoreCommandRouteLeg {
-    get {return _storage._routeLeg}
-    set {_uniqueStorage()._routeLeg = newValue}
-  }
-
-  public var directPcID: UInt64 {
-    get {return _storage._directPcID}
-    set {_uniqueStorage()._directPcID = newValue}
-  }
-
-  public var directTimeoutMs: Int64 {
-    get {return _storage._directTimeoutMs}
-    set {_uniqueStorage()._directTimeoutMs = newValue}
-  }
-
-  public var directTicketID: UInt64 {
-    get {return _storage._directTicketID}
-    set {_uniqueStorage()._directTicketID = newValue}
-  }
-
-  public var rawSealedEnvelope: Data {
-    get {return _storage._rawSealedEnvelope}
-    set {_uniqueStorage()._rawSealedEnvelope = newValue}
-  }
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
-}
-
-/// Transitional: Android/iOS 迁移后删除。
-public struct PBCoreCancelDispatchEffect: Sendable {
+/// Demo-only command dispatch effect (production legs run inside clientcore via
+/// RelayRpcEffect(FORWARD) and DirectDcSendMessageEffect).
+public struct PBCoreDispatchCommandEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var requestID: String = String()
+
+  public var attemptID: String = String()
+
+  public var machineID: String = String()
+
+  public var sessionID: String = String()
+
+  public var deadlineMs: Int64 = 0
+
+  public var commandBytes: Data = Data()
+
+  public var routeHint: PBCoreCommandRouteHint = .unspecified
+
+  public var retryOfUnknown: Bool = false
+
+  public var forceRelay: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4916,14 +4767,6 @@ public struct PBCoreTransportEffect: Sendable {
     set {effect = .dispatchCommand(newValue)}
   }
 
-  public var cancelDispatch: PBCoreCancelDispatchEffect {
-    get {
-      if case .cancelDispatch(let v)? = effect {return v}
-      return PBCoreCancelDispatchEffect()
-    }
-    set {effect = .cancelDispatch(newValue)}
-  }
-
   public var relayRpc: PBRelayRpcEffect {
     get {
       if case .relayRpc(let v)? = effect {return v}
@@ -5138,7 +4981,6 @@ public struct PBCoreTransportEffect: Sendable {
     case openStream(PBCoreOpenStreamEffect)
     case closeStream(PBCoreCloseStreamEffect)
     case dispatchCommand(PBCoreDispatchCommandEffect)
-    case cancelDispatch(PBCoreCancelDispatchEffect)
     case relayRpc(PBRelayRpcEffect)
     case relayRpcCancel(PBRelayRpcCancelEffect)
     case pushRpcResult(PBPushRpcResultEffect)
@@ -6969,191 +6811,99 @@ extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreCommandOutcomeEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CommandOutcomeEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{3}attempt_id\0\u{1}source\0\u{3}not_forwarded\0\u{3}attempt_bound\0\u{1}signed\0\u{3}hashes_match\0\u{3}outer_matches_inner\0\u{3}outer_outcome\0\u{3}outer_reason\0\u{4}\u{2}transport_code\0\u{3}transport_detail\0\u{3}route_was_direct\0\u{3}elapsed_ms\0\u{3}observed_bytes\0\u{3}handed_off\0\u{3}direct_ticket_id\0\u{4}\u{3}raw_result\0\u{3}raw_sealed_result\0\u{b}result\0\u{b}sealed_result\0\u{c}\u{b}\u{1}\u{c}\u{14}\u{1}")
-
-  fileprivate class _StorageClass {
-    var _requestID: String = String()
-    var _attemptID: String = String()
-    var _source: PBCoreOutcomeSource = .unspecified
-    var _notForwarded: Bool = false
-    var _attemptBound: Bool = false
-    var _signed: Bool = false
-    var _hashesMatch: Bool = false
-    var _outerMatchesInner: Bool = false
-    var _outerOutcome: String = String()
-    var _outerReason: String = String()
-    var _transportCode: String = String()
-    var _transportDetail: String = String()
-    var _routeWasDirect: Bool = false
-    var _elapsedMs: Double = 0
-    var _observedBytes: Int64 = 0
-    var _handedOff: Bool = false
-    var _directTicketID: UInt64 = 0
-    var _rawResult: Data = Data()
-    var _rawSealedResult: Data = Data()
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _requestID = source._requestID
-      _attemptID = source._attemptID
-      _source = source._source
-      _notForwarded = source._notForwarded
-      _attemptBound = source._attemptBound
-      _signed = source._signed
-      _hashesMatch = source._hashesMatch
-      _outerMatchesInner = source._outerMatchesInner
-      _outerOutcome = source._outerOutcome
-      _outerReason = source._outerReason
-      _transportCode = source._transportCode
-      _transportDetail = source._transportDetail
-      _routeWasDirect = source._routeWasDirect
-      _elapsedMs = source._elapsedMs
-      _observedBytes = source._observedBytes
-      _handedOff = source._handedOff
-      _directTicketID = source._directTicketID
-      _rawResult = source._rawResult
-      _rawSealedResult = source._rawSealedResult
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{3}attempt_id\0\u{1}source\0\u{3}not_forwarded\0\u{3}attempt_bound\0\u{1}signed\0\u{3}hashes_match\0\u{3}outer_matches_inner\0\u{3}outer_outcome\0\u{3}outer_reason\0\u{4}\u{2}transport_code\0\u{3}transport_detail\0\u{3}route_was_direct\0\u{3}elapsed_ms\0\u{4}\u{6}raw_result\0\u{b}result\0\u{b}observed_bytes\0\u{b}handed_off\0\u{b}direct_ticket_id\0\u{b}sealed_result\0\u{b}raw_sealed_result\0\u{c}\u{b}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularStringField(value: &_storage._requestID) }()
-        case 2: try { try decoder.decodeSingularStringField(value: &_storage._attemptID) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._source) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._notForwarded) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._attemptBound) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._signed) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._hashesMatch) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._outerMatchesInner) }()
-        case 9: try { try decoder.decodeSingularStringField(value: &_storage._outerOutcome) }()
-        case 10: try { try decoder.decodeSingularStringField(value: &_storage._outerReason) }()
-        case 12: try { try decoder.decodeSingularStringField(value: &_storage._transportCode) }()
-        case 13: try { try decoder.decodeSingularStringField(value: &_storage._transportDetail) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._routeWasDirect) }()
-        case 15: try { try decoder.decodeSingularDoubleField(value: &_storage._elapsedMs) }()
-        case 16: try { try decoder.decodeSingularInt64Field(value: &_storage._observedBytes) }()
-        case 17: try { try decoder.decodeSingularBoolField(value: &_storage._handedOff) }()
-        case 18: try { try decoder.decodeSingularUInt64Field(value: &_storage._directTicketID) }()
-        case 21: try { try decoder.decodeSingularBytesField(value: &_storage._rawResult) }()
-        case 22: try { try decoder.decodeSingularBytesField(value: &_storage._rawSealedResult) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.requestID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.attemptID) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.source) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.notForwarded) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.attemptBound) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.signed) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.hashesMatch) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.outerMatchesInner) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.outerOutcome) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.outerReason) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.transportCode) }()
+      case 13: try { try decoder.decodeSingularStringField(value: &self.transportDetail) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.routeWasDirect) }()
+      case 15: try { try decoder.decodeSingularDoubleField(value: &self.elapsedMs) }()
+      case 21: try { try decoder.decodeSingularBytesField(value: &self.rawResult) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      if !_storage._requestID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._requestID, fieldNumber: 1)
-      }
-      if !_storage._attemptID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._attemptID, fieldNumber: 2)
-      }
-      if _storage._source != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._source, fieldNumber: 3)
-      }
-      if _storage._notForwarded != false {
-        try visitor.visitSingularBoolField(value: _storage._notForwarded, fieldNumber: 4)
-      }
-      if _storage._attemptBound != false {
-        try visitor.visitSingularBoolField(value: _storage._attemptBound, fieldNumber: 5)
-      }
-      if _storage._signed != false {
-        try visitor.visitSingularBoolField(value: _storage._signed, fieldNumber: 6)
-      }
-      if _storage._hashesMatch != false {
-        try visitor.visitSingularBoolField(value: _storage._hashesMatch, fieldNumber: 7)
-      }
-      if _storage._outerMatchesInner != false {
-        try visitor.visitSingularBoolField(value: _storage._outerMatchesInner, fieldNumber: 8)
-      }
-      if !_storage._outerOutcome.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._outerOutcome, fieldNumber: 9)
-      }
-      if !_storage._outerReason.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._outerReason, fieldNumber: 10)
-      }
-      if !_storage._transportCode.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._transportCode, fieldNumber: 12)
-      }
-      if !_storage._transportDetail.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._transportDetail, fieldNumber: 13)
-      }
-      if _storage._routeWasDirect != false {
-        try visitor.visitSingularBoolField(value: _storage._routeWasDirect, fieldNumber: 14)
-      }
-      if _storage._elapsedMs.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._elapsedMs, fieldNumber: 15)
-      }
-      if _storage._observedBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._observedBytes, fieldNumber: 16)
-      }
-      if _storage._handedOff != false {
-        try visitor.visitSingularBoolField(value: _storage._handedOff, fieldNumber: 17)
-      }
-      if _storage._directTicketID != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._directTicketID, fieldNumber: 18)
-      }
-      if !_storage._rawResult.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._rawResult, fieldNumber: 21)
-      }
-      if !_storage._rawSealedResult.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._rawSealedResult, fieldNumber: 22)
-      }
+    if !self.requestID.isEmpty {
+      try visitor.visitSingularStringField(value: self.requestID, fieldNumber: 1)
+    }
+    if !self.attemptID.isEmpty {
+      try visitor.visitSingularStringField(value: self.attemptID, fieldNumber: 2)
+    }
+    if self.source != .unspecified {
+      try visitor.visitSingularEnumField(value: self.source, fieldNumber: 3)
+    }
+    if self.notForwarded != false {
+      try visitor.visitSingularBoolField(value: self.notForwarded, fieldNumber: 4)
+    }
+    if self.attemptBound != false {
+      try visitor.visitSingularBoolField(value: self.attemptBound, fieldNumber: 5)
+    }
+    if self.signed != false {
+      try visitor.visitSingularBoolField(value: self.signed, fieldNumber: 6)
+    }
+    if self.hashesMatch != false {
+      try visitor.visitSingularBoolField(value: self.hashesMatch, fieldNumber: 7)
+    }
+    if self.outerMatchesInner != false {
+      try visitor.visitSingularBoolField(value: self.outerMatchesInner, fieldNumber: 8)
+    }
+    if !self.outerOutcome.isEmpty {
+      try visitor.visitSingularStringField(value: self.outerOutcome, fieldNumber: 9)
+    }
+    if !self.outerReason.isEmpty {
+      try visitor.visitSingularStringField(value: self.outerReason, fieldNumber: 10)
+    }
+    if !self.transportCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.transportCode, fieldNumber: 12)
+    }
+    if !self.transportDetail.isEmpty {
+      try visitor.visitSingularStringField(value: self.transportDetail, fieldNumber: 13)
+    }
+    if self.routeWasDirect != false {
+      try visitor.visitSingularBoolField(value: self.routeWasDirect, fieldNumber: 14)
+    }
+    if self.elapsedMs.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.elapsedMs, fieldNumber: 15)
+    }
+    if !self.rawResult.isEmpty {
+      try visitor.visitSingularBytesField(value: self.rawResult, fieldNumber: 21)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreCommandOutcomeEvent, rhs: PBCoreCommandOutcomeEvent) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._requestID != rhs_storage._requestID {return false}
-        if _storage._attemptID != rhs_storage._attemptID {return false}
-        if _storage._source != rhs_storage._source {return false}
-        if _storage._notForwarded != rhs_storage._notForwarded {return false}
-        if _storage._attemptBound != rhs_storage._attemptBound {return false}
-        if _storage._signed != rhs_storage._signed {return false}
-        if _storage._hashesMatch != rhs_storage._hashesMatch {return false}
-        if _storage._outerMatchesInner != rhs_storage._outerMatchesInner {return false}
-        if _storage._outerOutcome != rhs_storage._outerOutcome {return false}
-        if _storage._outerReason != rhs_storage._outerReason {return false}
-        if _storage._transportCode != rhs_storage._transportCode {return false}
-        if _storage._transportDetail != rhs_storage._transportDetail {return false}
-        if _storage._routeWasDirect != rhs_storage._routeWasDirect {return false}
-        if _storage._elapsedMs != rhs_storage._elapsedMs {return false}
-        if _storage._observedBytes != rhs_storage._observedBytes {return false}
-        if _storage._handedOff != rhs_storage._handedOff {return false}
-        if _storage._directTicketID != rhs_storage._directTicketID {return false}
-        if _storage._rawResult != rhs_storage._rawResult {return false}
-        if _storage._rawSealedResult != rhs_storage._rawSealedResult {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.requestID != rhs.requestID {return false}
+    if lhs.attemptID != rhs.attemptID {return false}
+    if lhs.source != rhs.source {return false}
+    if lhs.notForwarded != rhs.notForwarded {return false}
+    if lhs.attemptBound != rhs.attemptBound {return false}
+    if lhs.signed != rhs.signed {return false}
+    if lhs.hashesMatch != rhs.hashesMatch {return false}
+    if lhs.outerMatchesInner != rhs.outerMatchesInner {return false}
+    if lhs.outerOutcome != rhs.outerOutcome {return false}
+    if lhs.outerReason != rhs.outerReason {return false}
+    if lhs.transportCode != rhs.transportCode {return false}
+    if lhs.transportDetail != rhs.transportDetail {return false}
+    if lhs.routeWasDirect != rhs.routeWasDirect {return false}
+    if lhs.elapsedMs != rhs.elapsedMs {return false}
+    if lhs.rawResult != rhs.rawResult {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -13046,185 +12796,7 @@ extension PBCoreCacheDeleteEffect: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreDispatchCommandEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DispatchCommandEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{3}attempt_id\0\u{3}machine_id\0\u{3}session_id\0\u{3}deadline_ms\0\u{3}command_bytes\0\u{3}route_hint\0\u{3}retry_of_unknown\0\u{3}force_relay\0\u{3}bulk_file_key\0\u{3}bulk_bytes\0\u{3}bulk_upload\0\u{3}route_leg\0\u{3}direct_pc_id\0\u{3}direct_timeout_ms\0\u{3}direct_ticket_id\0\u{4}\u{5}raw_sealed_envelope\0\u{b}sealed_envelope\0\u{c}\u{14}\u{1}")
-
-  fileprivate class _StorageClass {
-    var _requestID: String = String()
-    var _attemptID: String = String()
-    var _machineID: String = String()
-    var _sessionID: String = String()
-    var _deadlineMs: Int64 = 0
-    var _commandBytes: Data = Data()
-    var _routeHint: PBCoreCommandRouteHint = .unspecified
-    var _retryOfUnknown: Bool = false
-    var _forceRelay: Bool = false
-    var _bulkFileKey: String = String()
-    var _bulkBytes: Int64 = 0
-    var _bulkUpload: Bool = false
-    var _routeLeg: PBCoreCommandRouteLeg = .unspecified
-    var _directPcID: UInt64 = 0
-    var _directTimeoutMs: Int64 = 0
-    var _directTicketID: UInt64 = 0
-    var _rawSealedEnvelope: Data = Data()
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _requestID = source._requestID
-      _attemptID = source._attemptID
-      _machineID = source._machineID
-      _sessionID = source._sessionID
-      _deadlineMs = source._deadlineMs
-      _commandBytes = source._commandBytes
-      _routeHint = source._routeHint
-      _retryOfUnknown = source._retryOfUnknown
-      _forceRelay = source._forceRelay
-      _bulkFileKey = source._bulkFileKey
-      _bulkBytes = source._bulkBytes
-      _bulkUpload = source._bulkUpload
-      _routeLeg = source._routeLeg
-      _directPcID = source._directPcID
-      _directTimeoutMs = source._directTimeoutMs
-      _directTicketID = source._directTicketID
-      _rawSealedEnvelope = source._rawSealedEnvelope
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularStringField(value: &_storage._requestID) }()
-        case 2: try { try decoder.decodeSingularStringField(value: &_storage._attemptID) }()
-        case 3: try { try decoder.decodeSingularStringField(value: &_storage._machineID) }()
-        case 4: try { try decoder.decodeSingularStringField(value: &_storage._sessionID) }()
-        case 5: try { try decoder.decodeSingularInt64Field(value: &_storage._deadlineMs) }()
-        case 6: try { try decoder.decodeSingularBytesField(value: &_storage._commandBytes) }()
-        case 7: try { try decoder.decodeSingularEnumField(value: &_storage._routeHint) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._retryOfUnknown) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._forceRelay) }()
-        case 10: try { try decoder.decodeSingularStringField(value: &_storage._bulkFileKey) }()
-        case 11: try { try decoder.decodeSingularInt64Field(value: &_storage._bulkBytes) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._bulkUpload) }()
-        case 13: try { try decoder.decodeSingularEnumField(value: &_storage._routeLeg) }()
-        case 14: try { try decoder.decodeSingularUInt64Field(value: &_storage._directPcID) }()
-        case 15: try { try decoder.decodeSingularInt64Field(value: &_storage._directTimeoutMs) }()
-        case 16: try { try decoder.decodeSingularUInt64Field(value: &_storage._directTicketID) }()
-        case 21: try { try decoder.decodeSingularBytesField(value: &_storage._rawSealedEnvelope) }()
-        default: break
-        }
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      if !_storage._requestID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._requestID, fieldNumber: 1)
-      }
-      if !_storage._attemptID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._attemptID, fieldNumber: 2)
-      }
-      if !_storage._machineID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._machineID, fieldNumber: 3)
-      }
-      if !_storage._sessionID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._sessionID, fieldNumber: 4)
-      }
-      if _storage._deadlineMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._deadlineMs, fieldNumber: 5)
-      }
-      if !_storage._commandBytes.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._commandBytes, fieldNumber: 6)
-      }
-      if _storage._routeHint != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._routeHint, fieldNumber: 7)
-      }
-      if _storage._retryOfUnknown != false {
-        try visitor.visitSingularBoolField(value: _storage._retryOfUnknown, fieldNumber: 8)
-      }
-      if _storage._forceRelay != false {
-        try visitor.visitSingularBoolField(value: _storage._forceRelay, fieldNumber: 9)
-      }
-      if !_storage._bulkFileKey.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._bulkFileKey, fieldNumber: 10)
-      }
-      if _storage._bulkBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._bulkBytes, fieldNumber: 11)
-      }
-      if _storage._bulkUpload != false {
-        try visitor.visitSingularBoolField(value: _storage._bulkUpload, fieldNumber: 12)
-      }
-      if _storage._routeLeg != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._routeLeg, fieldNumber: 13)
-      }
-      if _storage._directPcID != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._directPcID, fieldNumber: 14)
-      }
-      if _storage._directTimeoutMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._directTimeoutMs, fieldNumber: 15)
-      }
-      if _storage._directTicketID != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._directTicketID, fieldNumber: 16)
-      }
-      if !_storage._rawSealedEnvelope.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._rawSealedEnvelope, fieldNumber: 21)
-      }
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreDispatchCommandEffect, rhs: PBCoreDispatchCommandEffect) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._requestID != rhs_storage._requestID {return false}
-        if _storage._attemptID != rhs_storage._attemptID {return false}
-        if _storage._machineID != rhs_storage._machineID {return false}
-        if _storage._sessionID != rhs_storage._sessionID {return false}
-        if _storage._deadlineMs != rhs_storage._deadlineMs {return false}
-        if _storage._commandBytes != rhs_storage._commandBytes {return false}
-        if _storage._routeHint != rhs_storage._routeHint {return false}
-        if _storage._retryOfUnknown != rhs_storage._retryOfUnknown {return false}
-        if _storage._forceRelay != rhs_storage._forceRelay {return false}
-        if _storage._bulkFileKey != rhs_storage._bulkFileKey {return false}
-        if _storage._bulkBytes != rhs_storage._bulkBytes {return false}
-        if _storage._bulkUpload != rhs_storage._bulkUpload {return false}
-        if _storage._routeLeg != rhs_storage._routeLeg {return false}
-        if _storage._directPcID != rhs_storage._directPcID {return false}
-        if _storage._directTimeoutMs != rhs_storage._directTimeoutMs {return false}
-        if _storage._directTicketID != rhs_storage._directTicketID {return false}
-        if _storage._rawSealedEnvelope != rhs_storage._rawSealedEnvelope {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBCoreCancelDispatchEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".CancelDispatchEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}request_id\0\u{3}attempt_id\0\u{3}machine_id\0\u{3}session_id\0\u{3}deadline_ms\0\u{3}command_bytes\0\u{3}route_hint\0\u{3}retry_of_unknown\0\u{3}force_relay\0\u{b}bulk_file_key\0\u{b}bulk_bytes\0\u{b}bulk_upload\0\u{b}route_leg\0\u{b}direct_pc_id\0\u{b}direct_timeout_ms\0\u{b}direct_ticket_id\0\u{b}sealed_envelope\0\u{b}raw_sealed_envelope\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -13233,6 +12805,14 @@ extension PBCoreCancelDispatchEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.requestID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.attemptID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.deadlineMs) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.commandBytes) }()
+      case 7: try { try decoder.decodeSingularEnumField(value: &self.routeHint) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.retryOfUnknown) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.forceRelay) }()
       default: break
       }
     }
@@ -13242,11 +12822,43 @@ extension PBCoreCancelDispatchEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if !self.requestID.isEmpty {
       try visitor.visitSingularStringField(value: self.requestID, fieldNumber: 1)
     }
+    if !self.attemptID.isEmpty {
+      try visitor.visitSingularStringField(value: self.attemptID, fieldNumber: 2)
+    }
+    if !self.machineID.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 3)
+    }
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 4)
+    }
+    if self.deadlineMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.deadlineMs, fieldNumber: 5)
+    }
+    if !self.commandBytes.isEmpty {
+      try visitor.visitSingularBytesField(value: self.commandBytes, fieldNumber: 6)
+    }
+    if self.routeHint != .unspecified {
+      try visitor.visitSingularEnumField(value: self.routeHint, fieldNumber: 7)
+    }
+    if self.retryOfUnknown != false {
+      try visitor.visitSingularBoolField(value: self.retryOfUnknown, fieldNumber: 8)
+    }
+    if self.forceRelay != false {
+      try visitor.visitSingularBoolField(value: self.forceRelay, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBCoreCancelDispatchEffect, rhs: PBCoreCancelDispatchEffect) -> Bool {
+  public static func ==(lhs: PBCoreDispatchCommandEffect, rhs: PBCoreDispatchCommandEffect) -> Bool {
     if lhs.requestID != rhs.requestID {return false}
+    if lhs.attemptID != rhs.attemptID {return false}
+    if lhs.machineID != rhs.machineID {return false}
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.deadlineMs != rhs.deadlineMs {return false}
+    if lhs.commandBytes != rhs.commandBytes {return false}
+    if lhs.routeHint != rhs.routeHint {return false}
+    if lhs.retryOfUnknown != rhs.retryOfUnknown {return false}
+    if lhs.forceRelay != rhs.forceRelay {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -14187,7 +13799,7 @@ extension PBCoreMediaEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{3}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{b}watched_sessions\0\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{4}\u{2}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{b}cancel_dispatch\0\u{b}watched_sessions\0\u{c}\u{4}\u{1}\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14232,19 +13844,6 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.effect = .dispatchCommand(v)
-        }
-      }()
-      case 4: try {
-        var v: PBCoreCancelDispatchEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .cancelDispatch(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .cancelDispatch(v)
         }
       }()
       case 5: try {
@@ -14607,10 +14206,6 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .dispatchCommand?: try {
       guard case .dispatchCommand(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    }()
-    case .cancelDispatch?: try {
-      guard case .cancelDispatch(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
     case .relayRpc?: try {
       guard case .relayRpc(let v)? = self.effect else { preconditionFailure() }

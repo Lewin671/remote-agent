@@ -665,29 +665,11 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			t.Fatalf("expected 15s work timer for m-work-to, got %+v", workTimer)
 		}
 
-		// Fire echo 5s timeout -> cancels echo, marks FAILED with Over 5 s stuck.
-		echoFired := fireTimer(c, now+20+latency.EchoTimeoutMs, echoTimer)
-		var canceledEcho bool
-		for _, ef := range echoFired.GetEffects() {
-			if ef.GetTransport().GetCancelDispatch() != nil {
-				canceledEcho = true
-			}
-		}
-		if !canceledEcho {
-			t.Fatalf("expected CancelDispatchEffect on echo timeout")
-		}
+		// Fire echo 5s timeout -> cancels echo in Core, marks FAILED with Over 5 s stuck.
+		fireTimer(c, now+20+latency.EchoTimeoutMs, echoTimer)
 
-		// Fire work 15s timeout -> cancels work, marks FAILED with slow network + Over 15 s stuck.
-		workFired := fireTimer(c, curNow+latency.WorkTimeoutMs, workTimer)
-		var canceledWork bool
-		for _, ef := range workFired.GetEffects() {
-			if ef.GetTransport().GetCancelDispatch() != nil {
-				canceledWork = true
-			}
-		}
-		if !canceledWork {
-			t.Fatalf("expected CancelDispatchEffect on work timeout")
-		}
+		// Fire work 15s timeout -> cancels work in Core, marks FAILED with slow network + Over 15 s stuck.
+		fireTimer(c, curNow+latency.WorkTimeoutMs, workTimer)
 
 		vm := viewSettingsVM(t, c)
 		latEcho := findMachineCard(t, vm, "m-echo-to").GetLatency()
@@ -778,19 +760,10 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			t.Fatalf("expected 1 echo command, got %d", len(dcs))
 		}
 
-		stopBatch := c.Dispatch(&corev1.Event{
+		c.Dispatch(&corev1.Event{
 			NowMs:  now + 20,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}},
 		})
-		var sawCancel bool
-		for _, ef := range stopBatch.GetEffects() {
-			if ef.GetTransport().GetCancelDispatch() != nil && ef.GetTransport().GetCancelDispatch().RequestId == dcs[0].RequestId {
-				sawCancel = true
-			}
-		}
-		if !sawCancel {
-			t.Fatalf("expected ConnCheckStop to cancel in-flight command")
-		}
 
 		// Late outcome after stop must not dispatch follow-up or flip state to DONE.
 		lateBatch := c.Dispatch(&corev1.Event{
@@ -821,18 +794,19 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		if len(dcs2) != 1 {
 			t.Fatalf("expected 1 echo command on restart after WORKING, got %d", len(dcs2))
 		}
-		logoutBatch := c.Dispatch(&corev1.Event{
+		c.Dispatch(&corev1.Event{
 			NowMs:  now + 70,
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
 		})
-		var sawLogoutCancel bool
-		for _, ef := range logoutBatch.GetEffects() {
-			if ef.GetTransport().GetCancelDispatch() != nil && ef.GetTransport().GetCancelDispatch().RequestId == dcs2[0].RequestId {
-				sawLogoutCancel = true
-			}
-		}
-		if !sawLogoutCancel {
-			t.Fatalf("expected ExternalLogout to cancel in-flight conncheck command")
+		// Late outcome after ExternalLogout must not dispatch follow-up or flip state.
+		lateLogoutBatch := c.Dispatch(&corev1.Event{
+			NowMs: now + 90,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+				CommandOutcome: probeResultOutcome(dcs2[0], false, 30, 5_000, 1_000, 0),
+			}}},
+		})
+		if len(collectDispatchedCommands(lateLogoutBatch)) != 0 {
+			t.Fatalf("late outcome after ExternalLogout must not dispatch follow-up")
 		}
 	})
 

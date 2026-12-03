@@ -39,12 +39,16 @@ func (d *DispatchState) HasPrior() bool {
 	return d.PriorUnknown || d.Possible > 0
 }
 
-// cmdOutcome wraps a corev1.CommandOutcomeEvent with its decoded wire CommandResult
-// and Envelope so internal relay/security paths avoid redundant re-serialization.
+// cmdOutcome wraps a corev1.CommandOutcomeEvent with its decoded wire CommandResult,
+// Envelope, and Core-internal transport accounting fields so internal relay/direct
+// paths avoid redundant re-serialization and keep the proto Demo-only.
 type cmdOutcome struct {
 	*corev1.CommandOutcomeEvent
-	Result       *v1.CommandResult
-	SealedResult *v1.Envelope
+	Result         *v1.CommandResult
+	SealedResult   *v1.Envelope
+	ObservedBytes  int64
+	HandedOff      bool
+	DirectTicketID uint64
 }
 
 func cloneCmdOutcome(ev *cmdOutcome) cmdOutcome {
@@ -56,6 +60,9 @@ func cloneCmdOutcome(ev *cmdOutcome) cmdOutcome {
 		CommandOutcomeEvent: inner,
 		Result:              ev.Result,
 		SealedResult:        ev.SealedResult,
+		ObservedBytes:       ev.ObservedBytes,
+		HandedOff:           ev.HandedOff,
+		DirectTicketID:      ev.DirectTicketID,
 	}
 }
 
@@ -105,7 +112,6 @@ type PreparedCommand struct {
 	SealedHeadHash            [32]byte
 	RequestKeyHash            []byte
 	PayloadHash               []byte
-	UsedLegacyDispatch        bool
 
 	VerifiedSealedResult *v1.Envelope
 }
@@ -247,14 +253,6 @@ func (e *Engine) CancelCommand(ctx *StepContext, requestID string) {
 	clear(prep.PendingAttempts)
 	clear(prep.ActiveLegs)
 	prep.DualMode = false
-	if prep.UsedLegacyDispatch {
-		ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_CancelDispatch{
-			CancelDispatch: &corev1.CancelDispatchEffect{
-				RequestId: requestID,
-			},
-		}}),
-		)
-	}
 }
 
 // AttemptState reports whether slotKey currently has a frozen or expired unknown attempt.
@@ -349,7 +347,7 @@ func (e *Engine) emitCommandLeg(
 	prep *PreparedCommand,
 	retryOfUnknown bool,
 	attemptID string,
-	leg corev1.CommandRouteLeg,
+	isDirect bool,
 	dec directRouteArg,
 ) {
 	prep.Dispatch.Active++
@@ -357,7 +355,6 @@ func (e *Engine) emitCommandLeg(
 	prep.DispatchedAttempts++
 	prep.PendingAttempts[attemptID] = true
 	e.reqIDByAttempt[attemptID] = prep.RequestID
-	isDirect := leg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT
 	if isDirect {
 		prep.TriedDirect = true
 	}
@@ -367,38 +364,25 @@ func (e *Engine) emitCommandLeg(
 		PCID:      dec.pcID,
 		TicketID:  dec.ticketID,
 	}
-	if !isDirect && !e.demoMode && prep.SealedEnvelope != nil {
-		e.emitCommandRelayLegViaPipe(ctx, prep, attemptID)
+	if !e.demoMode {
+		if isDirect {
+			e.emitCommandDirectLegViaPipe(ctx, prep, attemptID, dec)
+		} else {
+			e.emitCommandRelayLegViaPipe(ctx, prep, attemptID)
+		}
 		return
-	}
-	if isDirect && !e.demoMode && prep.SealedEnvelope != nil {
-		e.emitCommandDirectLegViaPipe(ctx, prep, attemptID, dec)
-		return
-	}
-	prep.UsedLegacyDispatch = true
-	var rawSealed []byte
-	if prep.SealedEnvelope != nil {
-		rawSealed, _ = proto.Marshal(prep.SealedEnvelope)
 	}
 	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DispatchCommand{
 		DispatchCommand: &corev1.DispatchCommandEffect{
-			RequestId:         prep.RequestID,
-			AttemptId:         attemptID,
-			MachineId:         prep.MachineID,
-			SessionId:         prep.SessionID,
-			DeadlineMs:        prep.DeadlineMs,
-			CommandBytes:      prep.CommandBytes,
-			RouteHint:         prep.RouteHint,
-			RetryOfUnknown:    retryOfUnknown,
-			ForceRelay:        prep.ForceRelay,
-			BulkFileKey:       prep.BulkFileKey,
-			BulkBytes:         prep.BulkBytes,
-			BulkUpload:        prep.BulkUpload,
-			RouteLeg:          leg,
-			DirectPcId:        dec.pcID,
-			DirectTimeoutMs:   dec.timeoutMs,
-			DirectTicketId:    dec.ticketID,
-			RawSealedEnvelope: rawSealed,
+			RequestId:      prep.RequestID,
+			AttemptId:      attemptID,
+			MachineId:      prep.MachineID,
+			SessionId:      prep.SessionID,
+			DeadlineMs:     prep.DeadlineMs,
+			CommandBytes:   prep.CommandBytes,
+			RouteHint:      prep.RouteHint,
+			RetryOfUnknown: retryOfUnknown,
+			ForceRelay:     prep.ForceRelay,
 		},
 	}}),
 	)
@@ -462,7 +446,7 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 					prep.TriedDirect = true
 					prep.ForceRelay = true
 					attemptR := e.nextID(ctx)
-					e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptR, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY, directRouteArg{})
+					e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptR, false, directRouteArg{})
 					e.syncDirectTimers(ctx)
 					return
 				}
@@ -472,8 +456,8 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 			prep.DualMode = true
 			prep.DirectLegID = attemptD
 			prep.RelayLegID = attemptR
-			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptD, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT, directArg)
-			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptR, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY, directRouteArg{})
+			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptD, true, directArg)
+			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptR, false, directRouteArg{})
 			e.syncDirectTimers(ctx)
 			return
 		}
@@ -484,19 +468,14 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 			dec := e.transportCoord.PrepareAttempt(e.nowMs, prep.MachineID, h, prep.DeadlineMs, prep.ForceRelay)
 			e.syncDirectTimers(ctx)
 			attemptID := e.nextID(ctx)
-			leg := corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY
-			var arg directRouteArg
-			if dec.UseDirect {
-				leg = corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT
-			}
-			arg = directRouteArg{pcID: dec.PCID, timeoutMs: dec.TimeoutMs, ticketID: dec.TicketID}
-			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptID, leg, arg)
+			arg := directRouteArg{pcID: dec.PCID, timeoutMs: dec.TimeoutMs, ticketID: dec.TicketID}
+			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptID, dec.UseDirect, arg)
 			return
 		}
 	}
 
 	attemptID := e.nextID(ctx)
-	e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptID, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY, directRouteArg{})
+	e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptID, false, directRouteArg{})
 }
 
 type directRouteArg struct {
@@ -509,44 +488,11 @@ func (e *Engine) handleCommandOutcome(ctx *StepContext, ev *corev1.CommandOutcom
 	if ev == nil || ev.RequestId == "" {
 		return
 	}
-	if ev.RouteWasDirect && ev.Source == corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON && e.transportCoord != nil {
-		rxBytes := int64(len(ev.RawSealedResult))
-		if rxBytes == 0 {
-			rxBytes = int64(len(ev.RawResult))
-		}
-		if rxBytes == 0 && ev.ObservedBytes > 0 {
-			rxBytes = ev.ObservedBytes
-		}
-		var pcID uint64
-		ticketID := ev.DirectTicketId
-		if prep := e.inFlightCmds[ev.RequestId]; prep != nil && ev.AttemptId != "" {
-			if leg := prep.ActiveLegs[ev.AttemptId]; leg != nil {
-				pcID = leg.PCID
-				if ticketID == 0 {
-					ticketID = leg.TicketID
-				}
-			}
-		}
-		if ticketID == 0 && ev.AttemptId != "" {
-			ticketID = e.lateDirectTickets[ev.AttemptId]
-		}
-		if pcID != 0 {
-			e.transportCoord.RecordDCRx(e.nowMs, pcID, 1, rxBytes)
-		} else if ticketID != 0 {
-			e.transportCoord.RecordDCRxByTicket(e.nowMs, ticketID, 1, rxBytes)
-		}
-	}
 	oc := &cmdOutcome{CommandOutcomeEvent: ev}
 	if len(ev.RawResult) > 0 {
 		var res v1.CommandResult
 		if err := proto.Unmarshal(ev.RawResult, &res); err == nil {
 			oc.Result = &res
-		}
-	}
-	if len(ev.RawSealedResult) > 0 {
-		var env v1.Envelope
-		if err := proto.Unmarshal(ev.RawSealedResult, &env); err == nil {
-			oc.SealedResult = &env
 		}
 	}
 	e.handleCommandOutcomeInternal(ctx, oc)
@@ -610,7 +556,7 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 	priorBefore := prep.Dispatch.PriorUnknown || (prep.Dispatch.Possible > 1) || (ev.Source != corev1.OutcomeSource_OUTCOME_SOURCE_LOCAL && !ev.NotForwarded)
 
 	if c := e.transportCoord; c != nil {
-		ticketID := ev.DirectTicketId
+		ticketID := ev.DirectTicketID
 		if ticketID == 0 && leg != nil {
 			ticketID = leg.TicketID
 		}

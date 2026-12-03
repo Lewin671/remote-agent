@@ -264,9 +264,6 @@ extension CoreHost {
             }
             return true
 
-        case .cancelDispatch:
-            return true
-
         case .scheduleMachinePoll(let eff):
             scheduleMachinePoll(eff)
             return true

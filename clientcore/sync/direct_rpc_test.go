@@ -396,9 +396,6 @@ func TestDirectBytePipeTimeoutPcCloseAndCancel(t *testing.T) {
 		t.Fatalf("expected CancelCommand to emit DirectDcCancelSendEffect while write is queued, got %+v", cancelEff)
 	}
 	for _, eff := range cancelRes.Effects {
-		if eff.GetTransport().GetCancelDispatch() != nil {
-			t.Fatal("byte-pipe CancelCommand must not emit legacy CancelDispatchEffect")
-		}
 		if eff.GetTransport().GetRelayRpc() != nil {
 			t.Fatal("CancelCommand must not fold into PathChanged relay fallback")
 		}

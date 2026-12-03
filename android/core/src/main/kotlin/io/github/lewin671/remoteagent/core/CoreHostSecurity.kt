@@ -72,7 +72,6 @@ sealed interface CoreHostSecurityOps {
         h.onCacheWrite = {}
         h.onCacheDelete = {}
         h.onDispatchCommand = null
-        h.onCancelDispatch = null
         h.onSaveHomeScope = {}
         h.onDirectPreference = {}
         h.onSecurityTokenUpdated = {}

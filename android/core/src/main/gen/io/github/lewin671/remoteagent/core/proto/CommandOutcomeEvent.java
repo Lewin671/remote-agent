@@ -7,8 +7,8 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Transitional: direct production legs migrated to DirectDcMessageReceivedEvent /
- * DirectDcSendResultEvent; kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
+ * Demo-only command outcome event (production legs settle inside clientcore via
+ * RelayRpcResultEvent and DirectDcMessageReceivedEvent / DirectDcSendResultEvent).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.CommandOutcomeEvent}
@@ -27,7 +27,6 @@ public  final class CommandOutcomeEvent extends
     transportCode_ = "";
     transportDetail_ = "";
     rawResult_ = com.google.protobuf.ByteString.EMPTY;
-    rawSealedResult_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int REQUEST_ID_FIELD_NUMBER = 1;
   private java.lang.String requestId_;
@@ -541,84 +540,6 @@ public  final class CommandOutcomeEvent extends
     elapsedMs_ = 0D;
   }
 
-  public static final int OBSERVED_BYTES_FIELD_NUMBER = 16;
-  private long observedBytes_;
-  /**
-   * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-   * @return The observedBytes.
-   */
-  @java.lang.Override
-  public long getObservedBytes() {
-    return observedBytes_;
-  }
-  /**
-   * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-   * @param value The observedBytes to set.
-   */
-  private void setObservedBytes(long value) {
-    
-    observedBytes_ = value;
-  }
-  /**
-   * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-   */
-  private void clearObservedBytes() {
-
-    observedBytes_ = 0L;
-  }
-
-  public static final int HANDED_OFF_FIELD_NUMBER = 17;
-  private boolean handedOff_;
-  /**
-   * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-   * @return The handedOff.
-   */
-  @java.lang.Override
-  public boolean getHandedOff() {
-    return handedOff_;
-  }
-  /**
-   * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-   * @param value The handedOff to set.
-   */
-  private void setHandedOff(boolean value) {
-    
-    handedOff_ = value;
-  }
-  /**
-   * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-   */
-  private void clearHandedOff() {
-
-    handedOff_ = false;
-  }
-
-  public static final int DIRECT_TICKET_ID_FIELD_NUMBER = 18;
-  private long directTicketId_;
-  /**
-   * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-   * @return The directTicketId.
-   */
-  @java.lang.Override
-  public long getDirectTicketId() {
-    return directTicketId_;
-  }
-  /**
-   * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-   * @param value The directTicketId to set.
-   */
-  private void setDirectTicketId(long value) {
-    
-    directTicketId_ = value;
-  }
-  /**
-   * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-   */
-  private void clearDirectTicketId() {
-
-    directTicketId_ = 0L;
-  }
-
   public static final int RAW_RESULT_FIELD_NUMBER = 21;
   private com.google.protobuf.ByteString rawResult_;
   /**
@@ -644,33 +565,6 @@ public  final class CommandOutcomeEvent extends
   private void clearRawResult() {
 
     rawResult_ = getDefaultInstance().getRawResult();
-  }
-
-  public static final int RAW_SEALED_RESULT_FIELD_NUMBER = 22;
-  private com.google.protobuf.ByteString rawSealedResult_;
-  /**
-   * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-   * @return The rawSealedResult.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getRawSealedResult() {
-    return rawSealedResult_;
-  }
-  /**
-   * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-   * @param value The rawSealedResult to set.
-   */
-  private void setRawSealedResult(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    rawSealedResult_ = value;
-  }
-  /**
-   * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-   */
-  private void clearRawSealedResult() {
-
-    rawSealedResult_ = getDefaultInstance().getRawSealedResult();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.CommandOutcomeEvent parseFrom(
@@ -758,8 +652,8 @@ public  final class CommandOutcomeEvent extends
 
   /**
    * <pre>
-   * Transitional: direct production legs migrated to DirectDcMessageReceivedEvent /
-   * DirectDcSendResultEvent; kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
+   * Demo-only command outcome event (production legs settle inside clientcore via
+   * RelayRpcResultEvent and DirectDcMessageReceivedEvent / DirectDcSendResultEvent).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.CommandOutcomeEvent}
@@ -1312,90 +1206,6 @@ public  final class CommandOutcomeEvent extends
     }
 
     /**
-     * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-     * @return The observedBytes.
-     */
-    @java.lang.Override
-    public long getObservedBytes() {
-      return instance.getObservedBytes();
-    }
-    /**
-     * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-     * @param value The observedBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setObservedBytes(long value) {
-      copyOnWrite();
-      instance.setObservedBytes(value);
-      return this;
-    }
-    /**
-     * <code>int64 observed_bytes = 16 [json_name = "observedBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearObservedBytes() {
-      copyOnWrite();
-      instance.clearObservedBytes();
-      return this;
-    }
-
-    /**
-     * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-     * @return The handedOff.
-     */
-    @java.lang.Override
-    public boolean getHandedOff() {
-      return instance.getHandedOff();
-    }
-    /**
-     * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-     * @param value The handedOff to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHandedOff(boolean value) {
-      copyOnWrite();
-      instance.setHandedOff(value);
-      return this;
-    }
-    /**
-     * <code>bool handed_off = 17 [json_name = "handedOff"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHandedOff() {
-      copyOnWrite();
-      instance.clearHandedOff();
-      return this;
-    }
-
-    /**
-     * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-     * @return The directTicketId.
-     */
-    @java.lang.Override
-    public long getDirectTicketId() {
-      return instance.getDirectTicketId();
-    }
-    /**
-     * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-     * @param value The directTicketId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDirectTicketId(long value) {
-      copyOnWrite();
-      instance.setDirectTicketId(value);
-      return this;
-    }
-    /**
-     * <code>uint64 direct_ticket_id = 18 [json_name = "directTicketId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDirectTicketId() {
-      copyOnWrite();
-      instance.clearDirectTicketId();
-      return this;
-    }
-
-    /**
      * <code>bytes raw_result = 21 [json_name = "rawResult"];</code>
      * @return The rawResult.
      */
@@ -1420,34 +1230,6 @@ public  final class CommandOutcomeEvent extends
     public Builder clearRawResult() {
       copyOnWrite();
       instance.clearRawResult();
-      return this;
-    }
-
-    /**
-     * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-     * @return The rawSealedResult.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getRawSealedResult() {
-      return instance.getRawSealedResult();
-    }
-    /**
-     * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-     * @param value The rawSealedResult to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawSealedResult(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRawSealedResult(value);
-      return this;
-    }
-    /**
-     * <code>bytes raw_sealed_result = 22 [json_name = "rawSealedResult"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawSealedResult() {
-      copyOnWrite();
-      instance.clearRawSealedResult();
       return this;
     }
 
@@ -1481,17 +1263,12 @@ public  final class CommandOutcomeEvent extends
             "transportDetail_",
             "routeWasDirect_",
             "elapsedMs_",
-            "observedBytes_",
-            "handedOff_",
-            "directTicketId_",
             "rawResult_",
-            "rawSealedResult_",
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0000\u0001\u0016\u0013\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u000f\u0000\u0000\u0001\u0015\u000f\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\f\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0208\n\u0208" +
-              "\f\u0208\r\u0208\u000e\u0007\u000f\u0000\u0010\u0002\u0011\u0007\u0012\u0003\u0015" +
-              "\n\u0016\n";
+              "\f\u0208\r\u0208\u000e\u0007\u000f\u0000\u0015\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

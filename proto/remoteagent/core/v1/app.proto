@@ -238,11 +238,11 @@ enum OutcomeSource {
   OUTCOME_SOURCE_TRANSPORT = 4;
 }
 
-// Transitional: direct production legs migrated to DirectDcMessageReceivedEvent /
-// DirectDcSendResultEvent; kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
+// Demo-only command outcome event (production legs settle inside clientcore via
+// RelayRpcResultEvent and DirectDcMessageReceivedEvent / DirectDcSendResultEvent).
 message CommandOutcomeEvent {
-  reserved 11, 20;
-  reserved "result", "sealed_result";
+  reserved 11, 16, 17, 18, 20, 22;
+  reserved "result", "observed_bytes", "handed_off", "direct_ticket_id", "sealed_result", "raw_sealed_result";
   string request_id = 1;
   string attempt_id = 2;
   OutcomeSource source = 3;
@@ -257,11 +257,7 @@ message CommandOutcomeEvent {
   string transport_detail = 13;
   bool route_was_direct = 14;
   double elapsed_ms = 15;
-  int64 observed_bytes = 16;
-  bool handed_off = 17;
-  uint64 direct_ticket_id = 18;
   bytes raw_result = 21;
-  bytes raw_sealed_result = 22;
 }
 
 message SessionWatchEvent {
@@ -779,11 +775,11 @@ enum CommandRouteHint {
   COMMAND_ROUTE_HINT_BULK = 3;
 }
 
-// Transitional: direct production legs migrated to DirectDcSendMessageEffect;
-// kept for Android/iOS and Demo mode. Android/iOS 迁移后收窄/删除。
+// Demo-only command dispatch effect (production legs run inside clientcore via
+// RelayRpcEffect(FORWARD) and DirectDcSendMessageEffect).
 message DispatchCommandEffect {
-  reserved 20;
-  reserved "sealed_envelope";
+  reserved 10, 11, 12, 13, 14, 15, 16, 20, 21;
+  reserved "bulk_file_key", "bulk_bytes", "bulk_upload", "route_leg", "direct_pc_id", "direct_timeout_ms", "direct_ticket_id", "sealed_envelope", "raw_sealed_envelope";
   string request_id = 1;
   string attempt_id = 2;
   string machine_id = 3;
@@ -793,19 +789,6 @@ message DispatchCommandEffect {
   CommandRouteHint route_hint = 7;
   bool retry_of_unknown = 8;
   bool force_relay = 9;
-  string bulk_file_key = 10;
-  int64 bulk_bytes = 11;
-  bool bulk_upload = 12;
-  CommandRouteLeg route_leg = 13;
-  uint64 direct_pc_id = 14;
-  int64 direct_timeout_ms = 15;
-  uint64 direct_ticket_id = 16;
-  bytes raw_sealed_envelope = 21;
-}
-
-// Transitional: Android/iOS 迁移后删除。
-message CancelDispatchEffect {
-  string request_id = 1;
 }
 
 message SaveHomeScopeEffect {
@@ -892,13 +875,12 @@ message MediaEffect {
 }
 
 message TransportEffect {
-  reserved 8;
-  reserved "watched_sessions";
+  reserved 4, 8;
+  reserved "cancel_dispatch", "watched_sessions";
   oneof effect {
     OpenStreamEffect open_stream = 1;
     CloseStreamEffect close_stream = 2;
     DispatchCommandEffect dispatch_command = 3;
-    CancelDispatchEffect cancel_dispatch = 4;
     RelayRpcEffect relay_rpc = 5;
     RelayRpcCancelEffect relay_rpc_cancel = 6;
     PushRpcResultEffect push_rpc_result = 7;

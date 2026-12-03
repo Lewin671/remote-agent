@@ -1830,7 +1830,7 @@ export class DemoRemote extends Remote {
 
   async executeCommandAttempt(eff: DispatchCommandEffect): Promise<CommandOutcomeEvent> {
     const started = performance.now();
-    const directAttempt = !eff.forceRelay && eff.routeLeg === 1;
+    const directAttempt = !eff.forceRelay;
     try {
       const cmd = fromBinary(CommandSchema, eff.commandBytes).kind;
       const slot = eff.requestId ? new RequestSlot(eff.requestId, Date.now() + 30_000) : undefined;

@@ -2,12 +2,6 @@ syntax = "proto3";
 
 package remoteagent.core.v1;
 
-enum CommandRouteLeg {
-  COMMAND_ROUTE_LEG_UNSPECIFIED = 0;
-  COMMAND_ROUTE_LEG_RELAY = 1;
-  COMMAND_ROUTE_LEG_DIRECT = 2;
-}
-
 enum DirectStateKind {
   DIRECT_STATE_KIND_UNSPECIFIED = 0;
   DIRECT_STATE_KIND_GATHER = 1;

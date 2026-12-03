@@ -436,7 +436,6 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
                 )
             }
         }
-        TransportEffect.EffectCase.CANCEL_DISPATCH -> onCancelDispatch?.invoke(effect.cancelDispatch)
         TransportEffect.EffectCase.RELAY_RPC,
         TransportEffect.EffectCase.RELAY_RPC_CANCEL -> {
             onSecurityEffect(outer)

@@ -122,15 +122,15 @@ func (e *Engine) emitCommandDirectLegViaPipe(
 			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 				RequestId:       prep.RequestID,
 				AttemptId:       attemptID,
-				DirectTicketId:  dec.ticketID,
 				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
 				NotForwarded:    true,
-				HandedOff:       false,
 				TransportCode:   errCodePathChanged,
 				TransportDetail: failDetail,
 				RouteWasDirect:  true,
 				ElapsedMs:       0.01,
 			},
+			DirectTicketID: dec.ticketID,
+			HandedOff:      false,
 		})
 		return
 	}
@@ -221,15 +221,15 @@ func (e *Engine) handleDirectDcSendResult(ctx *StepContext, ev *corev1.DirectDcS
 		CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 			RequestId:       p.requestID,
 			AttemptId:       p.attemptID,
-			DirectTicketId:  p.ticketID,
 			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
 			NotForwarded:    !p.handedOff,
-			HandedOff:       p.handedOff,
 			TransportCode:   errCodePathChanged,
 			TransportDetail: detail,
 			RouteWasDirect:  true,
 			ElapsedMs:       e.directElapsedMs(p.startedMonoMs),
 		},
+		DirectTicketID: p.ticketID,
+		HandedOff:      p.handedOff,
 	})
 }
 
@@ -258,15 +258,15 @@ func (e *Engine) onDirectRpcTimer(ctx *StepContext, key string) {
 		CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 			RequestId:       p.requestID,
 			AttemptId:       p.attemptID,
-			DirectTicketId:  p.ticketID,
 			Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
 			NotForwarded:    !p.handedOff,
-			HandedOff:       p.handedOff,
 			TransportCode:   errCodePathChanged,
 			TransportDetail: "direct_rpc_timeout",
 			RouteWasDirect:  true,
 			ElapsedMs:       e.directElapsedMs(p.startedMonoMs),
 		},
+		DirectTicketID: p.ticketID,
+		HandedOff:      p.handedOff,
 	})
 }
 
@@ -299,15 +299,15 @@ func (e *Engine) failDirectRpcsForPC(ctx *StepContext, pcID uint64, reason strin
 			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 				RequestId:       p.requestID,
 				AttemptId:       p.attemptID,
-				DirectTicketId:  p.ticketID,
 				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
 				NotForwarded:    !handedOff,
-				HandedOff:       handedOff,
 				TransportCode:   errCodePathChanged,
 				TransportDetail: reason,
 				RouteWasDirect:  true,
 				ElapsedMs:       e.directElapsedMs(p.startedMonoMs),
 			},
+			DirectTicketID: p.ticketID,
+			HandedOff:      handedOff,
 		})
 	}
 }
@@ -441,13 +441,13 @@ func (e *Engine) handleDirectDcMessageReceived(ctx *StepContext, ev *corev1.Dire
 		CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 			RequestId:      p.requestID,
 			AttemptId:      p.attemptID,
-			DirectTicketId: p.ticketID,
 			Source:         corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
 			AttemptBound:   true,
-			HandedOff:      true,
 			RouteWasDirect: true,
 			ElapsedMs:      e.directElapsedMs(p.startedMonoMs),
 		},
-		SealedResult: &env,
+		DirectTicketID: p.ticketID,
+		HandedOff:      true,
+		SealedResult:   &env,
 	})
 }

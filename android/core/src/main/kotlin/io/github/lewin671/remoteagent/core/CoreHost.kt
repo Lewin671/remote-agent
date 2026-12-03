@@ -132,7 +132,6 @@ class CoreHost(
     var onCacheWrite: (CacheWriteEffect) -> Unit = {}
     var onCacheDelete: (CacheDeleteEffect) -> Unit = {}
     var onDispatchCommand: ((DispatchCommandEffect) -> Unit)? = null
-    var onCancelDispatch: ((CancelDispatchEffect) -> Unit)? = null
     var onSaveHomeScope: (SaveHomeScopeEffect) -> Unit = {}
     var onDirectPreference: (DirectPreferenceEffect) -> Unit = {}
     var onSecurityEffect: (Effect) -> Boolean = { false }

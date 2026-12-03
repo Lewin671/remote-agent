@@ -21,55 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type CommandRouteLeg int32
-
-const (
-	CommandRouteLeg_COMMAND_ROUTE_LEG_UNSPECIFIED CommandRouteLeg = 0
-	CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY       CommandRouteLeg = 1
-	CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT      CommandRouteLeg = 2
-)
-
-// Enum value maps for CommandRouteLeg.
-var (
-	CommandRouteLeg_name = map[int32]string{
-		0: "COMMAND_ROUTE_LEG_UNSPECIFIED",
-		1: "COMMAND_ROUTE_LEG_RELAY",
-		2: "COMMAND_ROUTE_LEG_DIRECT",
-	}
-	CommandRouteLeg_value = map[string]int32{
-		"COMMAND_ROUTE_LEG_UNSPECIFIED": 0,
-		"COMMAND_ROUTE_LEG_RELAY":       1,
-		"COMMAND_ROUTE_LEG_DIRECT":      2,
-	}
-)
-
-func (x CommandRouteLeg) Enum() *CommandRouteLeg {
-	p := new(CommandRouteLeg)
-	*p = x
-	return p
-}
-
-func (x CommandRouteLeg) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (CommandRouteLeg) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_transport_proto_enumTypes[0].Descriptor()
-}
-
-func (CommandRouteLeg) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_transport_proto_enumTypes[0]
-}
-
-func (x CommandRouteLeg) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use CommandRouteLeg.Descriptor instead.
-func (CommandRouteLeg) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{0}
-}
-
 type DirectStateKind int32
 
 const (
@@ -115,11 +66,11 @@ func (x DirectStateKind) String() string {
 }
 
 func (DirectStateKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_transport_proto_enumTypes[1].Descriptor()
+	return file_remoteagent_core_v1_transport_proto_enumTypes[0].Descriptor()
 }
 
 func (DirectStateKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_transport_proto_enumTypes[1]
+	return &file_remoteagent_core_v1_transport_proto_enumTypes[0]
 }
 
 func (x DirectStateKind) Number() protoreflect.EnumNumber {
@@ -128,7 +79,7 @@ func (x DirectStateKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DirectStateKind.Descriptor instead.
 func (DirectStateKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{0}
 }
 
 type DirectCandType int32
@@ -173,11 +124,11 @@ func (x DirectCandType) String() string {
 }
 
 func (DirectCandType) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_transport_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_core_v1_transport_proto_enumTypes[1].Descriptor()
 }
 
 func (DirectCandType) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_transport_proto_enumTypes[2]
+	return &file_remoteagent_core_v1_transport_proto_enumTypes[1]
 }
 
 func (x DirectCandType) Number() protoreflect.EnumNumber {
@@ -186,7 +137,7 @@ func (x DirectCandType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DirectCandType.Descriptor instead.
 func (DirectCandType) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{1}
 }
 
 type DirectCandFamily int32
@@ -222,11 +173,11 @@ func (x DirectCandFamily) String() string {
 }
 
 func (DirectCandFamily) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_transport_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_core_v1_transport_proto_enumTypes[2].Descriptor()
 }
 
 func (DirectCandFamily) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_transport_proto_enumTypes[3]
+	return &file_remoteagent_core_v1_transport_proto_enumTypes[2]
 }
 
 func (x DirectCandFamily) Number() protoreflect.EnumNumber {
@@ -235,7 +186,7 @@ func (x DirectCandFamily) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DirectCandFamily.Descriptor instead.
 func (DirectCandFamily) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{2}
 }
 
 type TerminalStreamEventKind int32
@@ -277,11 +228,11 @@ func (x TerminalStreamEventKind) String() string {
 }
 
 func (TerminalStreamEventKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_transport_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_core_v1_transport_proto_enumTypes[3].Descriptor()
 }
 
 func (TerminalStreamEventKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_transport_proto_enumTypes[4]
+	return &file_remoteagent_core_v1_transport_proto_enumTypes[3]
 }
 
 func (x TerminalStreamEventKind) Number() protoreflect.EnumNumber {
@@ -290,7 +241,7 @@ func (x TerminalStreamEventKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TerminalStreamEventKind.Descriptor instead.
 func (TerminalStreamEventKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{3}
 }
 
 type DirectIceCandidate struct {
@@ -2723,11 +2674,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\apayload\x18\x03 \x01(\fR\apayload\"H\n" +
 	"\x18DirectDcCancelSendEffect\x12\x13\n" +
 	"\x05pc_id\x18\x01 \x01(\x04R\x04pcId\x12\x17\n" +
-	"\asend_id\x18\x02 \x01(\x04R\x06sendId*o\n" +
-	"\x0fCommandRouteLeg\x12!\n" +
-	"\x1dCOMMAND_ROUTE_LEG_UNSPECIFIED\x10\x00\x12\x1b\n" +
-	"\x17COMMAND_ROUTE_LEG_RELAY\x10\x01\x12\x1c\n" +
-	"\x18COMMAND_ROUTE_LEG_DIRECT\x10\x02*\xdb\x01\n" +
+	"\asend_id\x18\x02 \x01(\x04R\x06sendId*\xdb\x01\n" +
 	"\x0fDirectStateKind\x12!\n" +
 	"\x1dDIRECT_STATE_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18DIRECT_STATE_KIND_GATHER\x10\x01\x12\x19\n" +
@@ -2767,64 +2714,63 @@ func file_remoteagent_core_v1_transport_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_transport_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_transport_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_remoteagent_core_v1_transport_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
 var file_remoteagent_core_v1_transport_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_remoteagent_core_v1_transport_proto_goTypes = []any{
-	(CommandRouteLeg)(0),                   // 0: remoteagent.core.v1.CommandRouteLeg
-	(DirectStateKind)(0),                   // 1: remoteagent.core.v1.DirectStateKind
-	(DirectCandType)(0),                    // 2: remoteagent.core.v1.DirectCandType
-	(DirectCandFamily)(0),                  // 3: remoteagent.core.v1.DirectCandFamily
-	(TerminalStreamEventKind)(0),           // 4: remoteagent.core.v1.TerminalStreamEventKind
-	(*DirectIceCandidate)(nil),             // 5: remoteagent.core.v1.DirectIceCandidate
-	(*DirectPreferenceEntry)(nil),          // 6: remoteagent.core.v1.DirectPreferenceEntry
-	(*DirectStatsPair)(nil),                // 7: remoteagent.core.v1.DirectStatsPair
-	(*DirectStatsReport)(nil),              // 8: remoteagent.core.v1.DirectStatsReport
-	(*TransportConfigEvent)(nil),           // 9: remoteagent.core.v1.TransportConfigEvent
-	(*DirectSignalReceivedEvent)(nil),      // 10: remoteagent.core.v1.DirectSignalReceivedEvent
-	(*DirectSignalDeliveryEvent)(nil),      // 11: remoteagent.core.v1.DirectSignalDeliveryEvent
-	(*DirectPcCreatedEvent)(nil),           // 12: remoteagent.core.v1.DirectPcCreatedEvent
-	(*DirectPcDescriptionEvent)(nil),       // 13: remoteagent.core.v1.DirectPcDescriptionEvent
-	(*DirectPcRemoteSetEvent)(nil),         // 14: remoteagent.core.v1.DirectPcRemoteSetEvent
-	(*DirectPcCandidatesAddedEvent)(nil),   // 15: remoteagent.core.v1.DirectPcCandidatesAddedEvent
-	(*DirectPcLocalCandidateEvent)(nil),    // 16: remoteagent.core.v1.DirectPcLocalCandidateEvent
-	(*DirectPcStateEvent)(nil),             // 17: remoteagent.core.v1.DirectPcStateEvent
-	(*DirectPcStunErrorEvent)(nil),         // 18: remoteagent.core.v1.DirectPcStunErrorEvent
-	(*DirectPcClosedEvent)(nil),            // 19: remoteagent.core.v1.DirectPcClosedEvent
-	(*DirectDcStateEvent)(nil),             // 20: remoteagent.core.v1.DirectDcStateEvent
-	(*DirectDcStatsEvent)(nil),             // 21: remoteagent.core.v1.DirectDcStatsEvent
-	(*DirectRetryNowAction)(nil),           // 22: remoteagent.core.v1.DirectRetryNowAction
-	(*DirectRefreshDiagnosticsAction)(nil), // 23: remoteagent.core.v1.DirectRefreshDiagnosticsAction
-	(*TerminalStreamEvent)(nil),            // 24: remoteagent.core.v1.TerminalStreamEvent
-	(*DirectPreferencesLoadedEvent)(nil),   // 25: remoteagent.core.v1.DirectPreferencesLoadedEvent
-	(*DirectPcProbeReceivedEvent)(nil),     // 26: remoteagent.core.v1.DirectPcProbeReceivedEvent
-	(*DirectDcMessageReceivedEvent)(nil),   // 27: remoteagent.core.v1.DirectDcMessageReceivedEvent
-	(*DirectDcSendResultEvent)(nil),        // 28: remoteagent.core.v1.DirectDcSendResultEvent
-	(*DirectSignalSendEffect)(nil),         // 29: remoteagent.core.v1.DirectSignalSendEffect
-	(*DirectPcCreateEffect)(nil),           // 30: remoteagent.core.v1.DirectPcCreateEffect
-	(*DirectPcDescribeEffect)(nil),         // 31: remoteagent.core.v1.DirectPcDescribeEffect
-	(*DirectPcSetRemoteEffect)(nil),        // 32: remoteagent.core.v1.DirectPcSetRemoteEffect
-	(*DirectPcAddCandidatesEffect)(nil),    // 33: remoteagent.core.v1.DirectPcAddCandidatesEffect
-	(*DirectPcConfirmEffect)(nil),          // 34: remoteagent.core.v1.DirectPcConfirmEffect
-	(*DirectPcCloseEffect)(nil),            // 35: remoteagent.core.v1.DirectPcCloseEffect
-	(*DirectDcReadStatsEffect)(nil),        // 36: remoteagent.core.v1.DirectDcReadStatsEffect
-	(*TerminalReopenEffect)(nil),           // 37: remoteagent.core.v1.TerminalReopenEffect
-	(*DirectRetryNowResultEffect)(nil),     // 38: remoteagent.core.v1.DirectRetryNowResultEffect
-	(*DirectPcSendProbeEffect)(nil),        // 39: remoteagent.core.v1.DirectPcSendProbeEffect
-	(*TerminalDirectSendEffect)(nil),       // 40: remoteagent.core.v1.TerminalDirectSendEffect
-	(*DirectDcSendMessageEffect)(nil),      // 41: remoteagent.core.v1.DirectDcSendMessageEffect
-	(*DirectDcCancelSendEffect)(nil),       // 42: remoteagent.core.v1.DirectDcCancelSendEffect
+	(DirectStateKind)(0),                   // 0: remoteagent.core.v1.DirectStateKind
+	(DirectCandType)(0),                    // 1: remoteagent.core.v1.DirectCandType
+	(DirectCandFamily)(0),                  // 2: remoteagent.core.v1.DirectCandFamily
+	(TerminalStreamEventKind)(0),           // 3: remoteagent.core.v1.TerminalStreamEventKind
+	(*DirectIceCandidate)(nil),             // 4: remoteagent.core.v1.DirectIceCandidate
+	(*DirectPreferenceEntry)(nil),          // 5: remoteagent.core.v1.DirectPreferenceEntry
+	(*DirectStatsPair)(nil),                // 6: remoteagent.core.v1.DirectStatsPair
+	(*DirectStatsReport)(nil),              // 7: remoteagent.core.v1.DirectStatsReport
+	(*TransportConfigEvent)(nil),           // 8: remoteagent.core.v1.TransportConfigEvent
+	(*DirectSignalReceivedEvent)(nil),      // 9: remoteagent.core.v1.DirectSignalReceivedEvent
+	(*DirectSignalDeliveryEvent)(nil),      // 10: remoteagent.core.v1.DirectSignalDeliveryEvent
+	(*DirectPcCreatedEvent)(nil),           // 11: remoteagent.core.v1.DirectPcCreatedEvent
+	(*DirectPcDescriptionEvent)(nil),       // 12: remoteagent.core.v1.DirectPcDescriptionEvent
+	(*DirectPcRemoteSetEvent)(nil),         // 13: remoteagent.core.v1.DirectPcRemoteSetEvent
+	(*DirectPcCandidatesAddedEvent)(nil),   // 14: remoteagent.core.v1.DirectPcCandidatesAddedEvent
+	(*DirectPcLocalCandidateEvent)(nil),    // 15: remoteagent.core.v1.DirectPcLocalCandidateEvent
+	(*DirectPcStateEvent)(nil),             // 16: remoteagent.core.v1.DirectPcStateEvent
+	(*DirectPcStunErrorEvent)(nil),         // 17: remoteagent.core.v1.DirectPcStunErrorEvent
+	(*DirectPcClosedEvent)(nil),            // 18: remoteagent.core.v1.DirectPcClosedEvent
+	(*DirectDcStateEvent)(nil),             // 19: remoteagent.core.v1.DirectDcStateEvent
+	(*DirectDcStatsEvent)(nil),             // 20: remoteagent.core.v1.DirectDcStatsEvent
+	(*DirectRetryNowAction)(nil),           // 21: remoteagent.core.v1.DirectRetryNowAction
+	(*DirectRefreshDiagnosticsAction)(nil), // 22: remoteagent.core.v1.DirectRefreshDiagnosticsAction
+	(*TerminalStreamEvent)(nil),            // 23: remoteagent.core.v1.TerminalStreamEvent
+	(*DirectPreferencesLoadedEvent)(nil),   // 24: remoteagent.core.v1.DirectPreferencesLoadedEvent
+	(*DirectPcProbeReceivedEvent)(nil),     // 25: remoteagent.core.v1.DirectPcProbeReceivedEvent
+	(*DirectDcMessageReceivedEvent)(nil),   // 26: remoteagent.core.v1.DirectDcMessageReceivedEvent
+	(*DirectDcSendResultEvent)(nil),        // 27: remoteagent.core.v1.DirectDcSendResultEvent
+	(*DirectSignalSendEffect)(nil),         // 28: remoteagent.core.v1.DirectSignalSendEffect
+	(*DirectPcCreateEffect)(nil),           // 29: remoteagent.core.v1.DirectPcCreateEffect
+	(*DirectPcDescribeEffect)(nil),         // 30: remoteagent.core.v1.DirectPcDescribeEffect
+	(*DirectPcSetRemoteEffect)(nil),        // 31: remoteagent.core.v1.DirectPcSetRemoteEffect
+	(*DirectPcAddCandidatesEffect)(nil),    // 32: remoteagent.core.v1.DirectPcAddCandidatesEffect
+	(*DirectPcConfirmEffect)(nil),          // 33: remoteagent.core.v1.DirectPcConfirmEffect
+	(*DirectPcCloseEffect)(nil),            // 34: remoteagent.core.v1.DirectPcCloseEffect
+	(*DirectDcReadStatsEffect)(nil),        // 35: remoteagent.core.v1.DirectDcReadStatsEffect
+	(*TerminalReopenEffect)(nil),           // 36: remoteagent.core.v1.TerminalReopenEffect
+	(*DirectRetryNowResultEffect)(nil),     // 37: remoteagent.core.v1.DirectRetryNowResultEffect
+	(*DirectPcSendProbeEffect)(nil),        // 38: remoteagent.core.v1.DirectPcSendProbeEffect
+	(*TerminalDirectSendEffect)(nil),       // 39: remoteagent.core.v1.TerminalDirectSendEffect
+	(*DirectDcSendMessageEffect)(nil),      // 40: remoteagent.core.v1.DirectDcSendMessageEffect
+	(*DirectDcCancelSendEffect)(nil),       // 41: remoteagent.core.v1.DirectDcCancelSendEffect
 }
 var file_remoteagent_core_v1_transport_proto_depIdxs = []int32{
-	2,  // 0: remoteagent.core.v1.DirectStatsPair.local_type:type_name -> remoteagent.core.v1.DirectCandType
-	3,  // 1: remoteagent.core.v1.DirectStatsPair.local_family:type_name -> remoteagent.core.v1.DirectCandFamily
-	2,  // 2: remoteagent.core.v1.DirectStatsPair.remote_type:type_name -> remoteagent.core.v1.DirectCandType
-	3,  // 3: remoteagent.core.v1.DirectStatsPair.remote_family:type_name -> remoteagent.core.v1.DirectCandFamily
-	7,  // 4: remoteagent.core.v1.DirectStatsReport.pairs:type_name -> remoteagent.core.v1.DirectStatsPair
-	1,  // 5: remoteagent.core.v1.DirectPcStateEvent.kind:type_name -> remoteagent.core.v1.DirectStateKind
-	8,  // 6: remoteagent.core.v1.DirectDcStatsEvent.report:type_name -> remoteagent.core.v1.DirectStatsReport
-	4,  // 7: remoteagent.core.v1.TerminalStreamEvent.kind:type_name -> remoteagent.core.v1.TerminalStreamEventKind
-	6,  // 8: remoteagent.core.v1.DirectPreferencesLoadedEvent.entries:type_name -> remoteagent.core.v1.DirectPreferenceEntry
-	5,  // 9: remoteagent.core.v1.DirectPcAddCandidatesEffect.candidates:type_name -> remoteagent.core.v1.DirectIceCandidate
+	1,  // 0: remoteagent.core.v1.DirectStatsPair.local_type:type_name -> remoteagent.core.v1.DirectCandType
+	2,  // 1: remoteagent.core.v1.DirectStatsPair.local_family:type_name -> remoteagent.core.v1.DirectCandFamily
+	1,  // 2: remoteagent.core.v1.DirectStatsPair.remote_type:type_name -> remoteagent.core.v1.DirectCandType
+	2,  // 3: remoteagent.core.v1.DirectStatsPair.remote_family:type_name -> remoteagent.core.v1.DirectCandFamily
+	6,  // 4: remoteagent.core.v1.DirectStatsReport.pairs:type_name -> remoteagent.core.v1.DirectStatsPair
+	0,  // 5: remoteagent.core.v1.DirectPcStateEvent.kind:type_name -> remoteagent.core.v1.DirectStateKind
+	7,  // 6: remoteagent.core.v1.DirectDcStatsEvent.report:type_name -> remoteagent.core.v1.DirectStatsReport
+	3,  // 7: remoteagent.core.v1.TerminalStreamEvent.kind:type_name -> remoteagent.core.v1.TerminalStreamEventKind
+	5,  // 8: remoteagent.core.v1.DirectPreferencesLoadedEvent.entries:type_name -> remoteagent.core.v1.DirectPreferenceEntry
+	4,  // 9: remoteagent.core.v1.DirectPcAddCandidatesEffect.candidates:type_name -> remoteagent.core.v1.DirectIceCandidate
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
@@ -2842,7 +2788,7 @@ func file_remoteagent_core_v1_transport_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_transport_proto_rawDesc), len(file_remoteagent_core_v1_transport_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      4,
 			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   0,

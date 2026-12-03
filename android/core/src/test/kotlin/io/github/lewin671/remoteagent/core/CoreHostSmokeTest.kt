@@ -524,123 +524,6 @@ class CoreHostSmokeTest {
     }
 
     @Test
-    fun cancelDispatchCancelsOnlyMatchingRequestId() = kotlinx.coroutines.runBlocking {
-        val nowMs = 1_776_000_000_000L
-        val h = CoreHost(
-            workerDispatcher = Dispatchers.Unconfined,
-            clock = { nowMs },
-            zone = { ZoneId.of("UTC") },
-        )
-        try {
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
-                        SeedDemoWorldEvent.newBuilder()
-                            .addMachines(
-                                io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
-                                    .setMachineId("m1")
-                                    .setOnline(true)
-                                    .setRawMeta(
-                                        MachineMeta.newBuilder()
-                                            .setHostname("Mac Studio")
-                                            .setHome("/Users/dev")
-                                            .setProtocolVersion(PEER_PROTOCOL_VERSION)
-                                            .build()
-                                            .toByteString(),
-                                    ),
-                            )
-                            .addMachines(
-                                io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
-                                    .setMachineId("m2")
-                                    .setOnline(true)
-                                    .setRawMeta(
-                                        MachineMeta.newBuilder()
-                                            .setHostname("Mac Mini")
-                                            .setHome("/Users/dev")
-                                            .setProtocolVersion(PEER_PROTOCOL_VERSION)
-                                            .build()
-                                            .toByteString(),
-                                    ),
-                            )
-                            .setSecurity(
-                                DemoSecurity.newBuilder()
-                                    .setIsMember(true)
-                                    .setSelfDeviceId("c1")
-                                    .setAuthorityDeviceId("c1")
-                                    .addTrustedMachineIds("m1")
-                                    .addTrustedMachineIds("m2")
-                                    .setHeadEpoch(1L)
-                                    .setLeaseEndMs(nowMs + 3_600_000L),
-                            ),
-                    ))
-                    .build(),
-            )
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)))
-                    .build(),
-            )
-            val dispatched = mutableListOf<DispatchCommandEffect>()
-            val canceledRequestIds = mutableListOf<String>()
-            val healthzOps = mutableListOf<RelayRpcEffect>()
-            h.onDispatchCommand = { eff -> dispatched.add(eff) }
-            h.onCancelDispatch = { eff -> canceledRequestIds.add(eff.requestId) }
-            h.onSecurityEffect = { outer ->
-                if (outer.hasTransport() && outer.transport.hasRelayRpc() && outer.transport.relayRpc.method == RelayRpcMethod.RELAY_RPC_METHOD_HEALTHZ) {
-                    healthzOps.add(outer.transport.relayRpc)
-                    true
-                } else {
-                    false
-                }
-            }
-
-            h.dispatchOnWorker(CoreEvent.newBuilder().setSettings(SettingsEvent.newBuilder().setConnCheckStart(ConnCheckStartEvent.getDefaultInstance())).build())
-            var probeBatch = io.github.lewin671.remoteagent.core.proto.EffectBatch.getDefaultInstance()
-            var monoMs = 1_000L
-            for (i in 0 until 3) {
-                assertEquals(i + 1, healthzOps.size)
-                monoMs += 10L
-                probeBatch = h.dispatchOnWorker(
-                    CoreEvent.newBuilder()
-                        .setNowMs(nowMs + monoMs)
-                        .setMonoMs(monoMs)
-                        .setTransport(TransportEvent.newBuilder().setRelayRpcResult(
-                            RelayRpcResultEvent.newBuilder().setOpId(healthzOps[i].opId),
-                        ))
-                        .build(),
-                )
-            }
-            assertEquals(ConnProbeState.CONN_PROBE_STATE_WORKING, h.snapshotSettingsView().connCheck.serverState)
-
-            assertEquals(2, dispatched.size)
-            val d1 = dispatched.first { it.machineId == "m1" }
-            val d2 = dispatched.first { it.machineId == "m2" }
-            org.junit.Assert.assertNotEquals(d1.requestId, d2.requestId)
-
-            val echoTimer1 = probeBatch.effectsList
-                .filter { it.hasLifecycle() && it.lifecycle.hasScheduleTimer() }
-                .map { it.lifecycle.scheduleTimer }
-                .first { it.key == "conncheck:echo:1:m1" }
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setLifecycle(LifecycleEvent.newBuilder().setTimerFired(
-                        TimerFiredEvent.newBuilder()
-                            .setTimerId(echoTimer1.timerId)
-                            .setKind(echoTimer1.kind)
-                            .setKey(echoTimer1.key),
-                    ))
-                    .build(),
-            )
-            assertEquals(listOf(d1.requestId), canceledRequestIds)
-
-            h.dispatchOnWorker(CoreEvent.newBuilder().setSettings(SettingsEvent.newBuilder().setConnCheckStop(ConnCheckStopEvent.getDefaultInstance())).build())
-            assertEquals(listOf(d1.requestId, d2.requestId), canceledRequestIds)
-        } finally {
-            h.close()
-        }
-    }
-
-    @Test
     fun lazySubscreensSkipUnsubscribedRendersAndRefreshOnFirstSubscribe() = runBlocking<Unit> {
         val nowMs = 1_700_000_000_000L
         val h = CoreHost(clock = { nowMs }, monotonic = { 10_000L })
@@ -757,7 +640,6 @@ class CoreHostSmokeTest {
             h.onDirectDcSendMessage = { hits++ }
             h.onDirectDcCancelSend = { hits++ }
             h.onDispatchCommand = { hits++ }
-            h.onCancelDispatch = { hits++ }
 
             h.clearRemoteCallbacks()
 
@@ -768,7 +650,6 @@ class CoreHostSmokeTest {
             h.onDirectDcSendMessage(io.github.lewin671.remoteagent.core.proto.DirectDcSendMessageEffect.getDefaultInstance())
             h.onDirectDcCancelSend(io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.getDefaultInstance())
             assertEquals(null, h.onDispatchCommand)
-            assertEquals(null, h.onCancelDispatch)
             assertEquals(0, hits)
         } finally {
             h.close()
