@@ -715,9 +715,8 @@ class AttachmentIoExecutor(
             val chunkCount = if (plain.isEmpty()) 0 else (plain.size + BLOB_CHUNK_PLAIN_BYTES - 1) / BLOB_CHUNK_PLAIN_BYTES
             val estimatedSize = BLOB_HEADER_BYTES.toLong() + totalSize + chunkCount.toLong() * (GCM_IV_BYTES + GCM_TAG_BYTES)
             requireRoomForWrite(target, estimatedSize)
-            val tmp = File(target.parentFile, "$fileName.${UUID.randomUUID()}.tmp")
-            try {
-                tmp.outputStream().buffered().use { out ->
+            writeFileAtomic(target) { rawOut ->
+                rawOut.buffered().use { out ->
                     val header = ByteBuffer.allocate(BLOB_HEADER_BYTES)
                         .put(BLOB_MAGIC)
                         .putLong(totalSize)
@@ -741,9 +740,6 @@ class AttachmentIoExecutor(
                     }
                     out.flush()
                 }
-                moveAtomic(tmp, target)
-            } finally {
-                tmp.delete()
             }
             return LOCAL_BLOB_REF_PREFIX + fileName
         } finally {
@@ -956,25 +952,7 @@ class AttachmentIoExecutor(
     private fun writeFileAtomicWithQuota(target: File, bytes: ByteArray) {
         target.parentFile?.mkdirs()
         requireRoomForWrite(target, bytes.size.toLong())
-        val tmp = File(target.parentFile, "${target.name}.${UUID.randomUUID()}.tmp")
-        try {
-            tmp.writeBytes(bytes)
-            moveAtomic(tmp, target)
-        } finally {
-            tmp.delete()
-        }
-    }
-
-    private fun moveAtomic(src: File, dst: File) {
-        try {
-            Files.move(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        } catch (_: Throwable) {
-            try {
-                Files.move(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            } catch (_: Throwable) {
-                if (!src.renameTo(dst)) throw IOException("atomic_move_failed")
-            }
-        }
+        writeFileAtomic(target) { it.write(bytes) }
     }
 
     /**

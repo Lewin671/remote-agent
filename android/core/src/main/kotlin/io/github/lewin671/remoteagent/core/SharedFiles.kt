@@ -678,25 +678,7 @@ class SharedFileIoExecutor(
     }
 
     private fun writePropertiesAtomic(target: File, props: Properties) {
-        val parent = target.parentFile
-        if (parent != null && !parent.exists()) parent.mkdirs()
-        val tmp = File(parent, "${target.name}.tmp")
-        try {
-            tmp.outputStream().use { props.store(it, null) }
-            try {
-                Files.move(
-                    tmp.toPath(),
-                    target.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE,
-                )
-            } catch (_: Exception) {
-                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
-        } catch (e: Throwable) {
-            tmp.delete()
-            throw e
-        }
+        writeFileAtomic(target, uniqueTmp = false) { props.store(it, null) }
     }
 
     companion object {

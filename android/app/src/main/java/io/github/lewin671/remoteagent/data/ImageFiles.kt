@@ -29,12 +29,14 @@ class ImageEnvelopes(context: Context) {
     }
 
     @Synchronized fun put(key: String, envelope: ByteArray) {
-        val f = file(key)
-        val tmp = File(dir, f.name + ".tmp")
         try {
-            tmp.writeBytes(envelope)
-            if (!tmp.renameTo(f)) throw io.github.lewin671.remoteagent.core.MessageException(io.github.lewin671.remoteagent.core.MessageText.Message(UiMessages.imageAndroidCouldNotSaveImageCache()))
-        } finally { tmp.delete() }
+            io.github.lewin671.remoteagent.core.writeFileAtomic(file(key), uniqueTmp = false) { it.write(envelope) }
+        } catch (e: java.io.IOException) {
+            throw io.github.lewin671.remoteagent.core.MessageException(
+                io.github.lewin671.remoteagent.core.MessageText.Message(UiMessages.imageAndroidCouldNotSaveImageCache()),
+                e,
+            )
+        }
         trim()
     }
 

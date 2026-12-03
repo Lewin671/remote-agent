@@ -139,13 +139,7 @@ internal class AndroidAttachmentKeyProvider(
         } catch (t: Throwable) {
             throw AttachmentKeyUnavailableException("keystore_seal_failed", t)
         }
-        val tmp = File(dir, "key.${java.util.UUID.randomUUID()}.tmp")
-        try {
-            tmp.writeBytes(sealed)
-            if (!tmp.renameTo(keyFile)) keyFile.writeBytes(sealed)
-        } finally {
-            tmp.delete()
-        }
+        io.github.lewin671.remoteagent.core.writeFileAtomic(keyFile) { it.write(sealed) }
         cachedKey = fresh
         return fresh.copyOf()
     }

@@ -659,17 +659,8 @@ class Vault internal constructor(
             }
             encryptWithKey(reloaded, plain)
         }
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        try {
-            FileOutputStream(tmp).use { out ->
-                out.write(payload)
-                out.fd.sync()
-            }
-            check(tmp.renameTo(f)) { "Unable to persist security file" }
-            syncDirectory(f.parentFile!!)
-        } finally {
-            tmp.delete()
-        }
+        io.github.lewin671.remoteagent.core.writeFileAtomic(f, uniqueTmp = false, sync = true) { it.write(payload) }
+        syncDirectory(f.parentFile!!)
         return payload
     }
 
