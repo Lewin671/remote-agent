@@ -21,9 +21,16 @@ export function hex(b: Uint8Array): string {
 }
 
 export function fromHex(s: string): Uint8Array<ArrayBuffer> {
+  if (s.length % 2 !== 0) return new Uint8Array();
   const out = new Uint8Array(s.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(2 * i, 2 * i + 2), 16);
   return out;
+}
+
+export function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** All entry points use the same transport policy, including pairing. */

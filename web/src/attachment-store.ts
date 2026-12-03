@@ -12,7 +12,7 @@ import {
 import { newRequestID } from "./crypto";
 import { DraftStorageBucket } from "./gen/remoteagent/core/v1/attachments_pb";
 import { hashBlobStreaming, StreamingSha256 } from "./shared-file-sha256";
-import { hasQuotaExceeded, StorageQuotaError } from "./shared-file-store";
+import { hasQuotaExceeded, isNotFound, removeEntryQuiet as removeQuiet, StorageQuotaError } from "./shared-file-store";
 
 export interface StoredDraftEntry {
   bucket: DraftStorageBucket;
@@ -141,18 +141,6 @@ function bucketToName(bucket: DraftStorageBucket): DraftRecordBucketName {
 
 function nameToBucket(name: DraftRecordBucketName): DraftStorageBucket {
   return name === "outbox" ? DraftStorageBucket.OUTBOX : DraftStorageBucket.DRAFT;
-}
-
-function isNotFound(err: unknown): boolean {
-  return !!err && typeof err === "object" && (err as { name?: string }).name === "NotFoundError";
-}
-
-async function removeQuiet(dir: FileSystemDirectoryHandle, name: string, recursive = false): Promise<void> {
-  try {
-    await dir.removeEntry(name, { recursive });
-  } catch {
-    /* already absent */
-  }
 }
 
 async function readSliceFromBlob(blob: Blob, offset: number, length: number, expectedSize: number): Promise<ReadLocalSliceResult> {

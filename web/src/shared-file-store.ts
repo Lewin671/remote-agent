@@ -2,6 +2,9 @@
  * Prefers Origin Private File System (OPFS) and falls back cleanly to in-memory storage
  * when OPFS or writable file streams are unavailable. */
 
+import { fromHex as hexToBytes, hex as bytesToHex } from "./crypto";
+
+export { bytesToHex, hexToBytes };
 export const SHARED_FILE_META_VERSION = 2;
 
 export interface SharedFilePartialMeta {
@@ -75,19 +78,6 @@ export function hasQuotaExceeded(err: unknown): boolean {
   if (!isRecord(err)) return false;
   const e = err as { name?: string; code?: number };
   return e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014;
-}
-
-export function bytesToHex(bytes: Uint8Array): string {
-  let out = "";
-  for (const b of bytes) out += b.toString(16).padStart(2, "0");
-  return out;
-}
-
-export function hexToBytes(hex: string): Uint8Array {
-  if (hex.length % 2 !== 0) return new Uint8Array();
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return out;
 }
 
 export function safeSegment(id: string): string {
@@ -170,7 +160,7 @@ function rethrowQuota(err: unknown): never {
   throw err;
 }
 
-function isNotFound(err: unknown): boolean {
+export function isNotFound(err: unknown): boolean {
   return isRecord(err) && err.name === "NotFoundError";
 }
 
@@ -351,7 +341,7 @@ type IterableDirectoryHandle = FileSystemDirectoryHandle & {
   entries(): AsyncIterableIterator<[string, FileSystemHandle]>;
 };
 
-async function removeEntryQuiet(dir: FileSystemDirectoryHandle, name: string, recursive = false) {
+export async function removeEntryQuiet(dir: FileSystemDirectoryHandle, name: string, recursive = false) {
   try { await dir.removeEntry(name, { recursive }); } catch { /* absent */ }
 }
 

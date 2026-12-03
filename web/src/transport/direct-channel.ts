@@ -2,6 +2,7 @@ import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { DirectCandFamily, DirectCandType, DirectStatsPairSchema, DirectStatsReportSchema, DirectStateKind, type DirectStatsPair, type DirectStatsReport } from "../gen/remoteagent/core/v1/transport_pb";
 import { FragmentSchema } from "../gen/remoteagent/v1/transport_pb";
 import { cleanup } from "../cleanup";
+import { equalBytes, hex } from "../crypto";
 import { PathChanged, abortable, combineSignals } from "./recovery";
 
 const FRAME_BYTES = 16 << 10;
@@ -10,16 +11,6 @@ const FAST_TICK_MS = 100;
 const IDLE_TICK_MS = 1000;
 const textEnc = new TextEncoder();
 const textDec = new TextDecoder("utf-8", { fatal: true });
-
-function hexBytes(b: Uint8Array): string {
-  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-}
-
-function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-}
 
 async function sha256(b: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", b));
@@ -535,7 +526,7 @@ export class DirectChannel {
     ) {
       return;
     }
-    const key = hexBytes(frame.messageId);
+    const key = hex(frame.messageId);
     let part = this.partial.get(key);
     if (!part) {
       part = {

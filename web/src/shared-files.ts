@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { errorMessage } from "./crypto";
+import { equalBytes, errorMessage } from "./crypto";
 import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import {
   SharedFileDiskInspectedEventSchema,
@@ -37,12 +37,6 @@ export function saveBlobAsDownload(blob: Blob, safeFileName: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
 }
 
 function classifyIOError(err: unknown): { errorKind: SharedFileIOErrorKind; errorDetail: string } {
