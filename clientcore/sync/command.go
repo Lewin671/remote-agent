@@ -449,16 +449,30 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 	phase2Ready := e.transportCoord != nil && e.transportCoord.Phase2CommandsReady(e.nowMs, prep.MachineID)
 	if !prep.ForceRelay && (isLegacyInteractiveCommand(prep) || (phase2Ready && isDualSendCommand(prep))) {
 		if dec, ok := e.transportCoord.PrepareInteractive(e.nowMs, prep.MachineID, prep.DeadlineMs); ok {
+			directArg := directRouteArg{
+				pcID:      dec.PCID,
+				timeoutMs: dec.TimeoutMs,
+				ticketID:  dec.TicketID,
+			}
+			if e.directDcBytePipe && !e.demoMode {
+				if _, failDetail := e.prepareDirectRpcSend(prep, directArg); failDetail != "" {
+					if dec.TicketID != 0 {
+						e.emitCoordEffects(ctx, e.transportCoord.FailTicket(e.nowMs, dec.TicketID))
+					}
+					prep.TriedDirect = true
+					prep.ForceRelay = true
+					attemptR := e.nextID(ctx)
+					e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptR, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY, directRouteArg{})
+					e.syncDirectTimers(ctx)
+					return
+				}
+			}
 			attemptD := e.nextID(ctx)
 			attemptR := e.nextID(ctx)
 			prep.DualMode = true
 			prep.DirectLegID = attemptD
 			prep.RelayLegID = attemptR
-			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptD, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT, directRouteArg{
-				pcID:      dec.PCID,
-				timeoutMs: dec.TimeoutMs,
-				ticketID:  dec.TicketID,
-			})
+			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptD, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT, directArg)
 			e.emitCommandLeg(ctx, prep, retryOfUnknown, attemptR, corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_RELAY, directRouteArg{})
 			e.syncDirectTimers(ctx)
 			return

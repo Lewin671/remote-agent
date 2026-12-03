@@ -659,6 +659,103 @@ func TestDirectBytePipeMissingSealedEnvelopeSettlesImmediately(t *testing.T) {
 	}
 }
 
+func TestDirectBytePipeDualSendSyncFailureEmitsSingleRelayForward(t *testing.T) {
+	t.Run("128 pending cap reached", func(t *testing.T) {
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList("s-dual")
+		h.driveDirectHandshake()
+		enableBytePipe(h)
+		h.eng.relayEpoch = "ep-1"
+		h.eng.cachedToken = "tok-1"
+		h.eng.tokenExpiresMs = h.now + 60_000
+
+		h.eng.directPendingRpc = make(map[directRpcKey]*pendingDirectRpc, directRpcMaxPending)
+		for i := 0; i < directRpcMaxPending; i++ {
+			k := directRpcKey{pcID: h.readPCID, requestID: fmt.Sprintf("fill-%d", i)}
+			h.eng.directPendingRpc[k] = &pendingDirectRpc{pcID: h.readPCID, requestID: k.requestID, sendID: uint64(i + 1)}
+		}
+
+		reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+			MachineID: h.daemon.id,
+			SessionID: "s-dual",
+			Command: &v1.Command{Kind: &v1.Command_Send{
+				Send: &v1.SendRequest{SessionId: "s-dual", Text: "hello"},
+			}},
+		})
+		if !ok {
+			t.Fatal("submit failed")
+		}
+		var forwardCount, directSendCount int
+		for _, eff := range effs {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+				forwardCount++
+			}
+			if eff.GetTransport().GetDirectDcSendMessage() != nil {
+				directSendCount++
+			}
+		}
+		if directSendCount != 0 {
+			t.Fatalf("expected 0 DirectDcSendMessageEffect when 128 cap reached, got %d", directSendCount)
+		}
+		if forwardCount != 1 {
+			t.Fatalf("expected exactly 1 RelayRpcEffect(FORWARD) (no nested double-forward), got %d", forwardCount)
+		}
+		prep := h.eng.inFlightCmds[reqID]
+		if prep == nil || prep.DualMode || len(prep.ActiveLegs) != 1 {
+			t.Fatalf("expected single relay leg in flight, prep=%+v", prep)
+		}
+	})
+
+	t.Run("duplicate pcID+requestID key", func(t *testing.T) {
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList("s-dual")
+		h.driveDirectHandshake()
+		enableBytePipe(h)
+		h.eng.relayEpoch = "ep-1"
+		h.eng.cachedToken = "tok-1"
+		h.eng.tokenExpiresMs = h.now + 60_000
+
+		// Submit a Send command and seed a colliding directRpcKey before re-emitting an attempt.
+		reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+			MachineID: h.daemon.id,
+			SessionID: "s-dual",
+			Command: &v1.Command{Kind: &v1.Command_Send{
+				Send: &v1.SendRequest{SessionId: "s-dual", Text: "dup"},
+			}},
+		})
+		if !ok || findDirectDcSend(effs) == nil {
+			t.Fatal("expected initial dual-send direct leg")
+		}
+		prep := h.eng.inFlightCmds[reqID]
+		if prep == nil {
+			t.Fatal("missing in-flight prep")
+		}
+		// Keep the existing directPendingRpc entry for (readPCID, reqID) and invoke emitCommandAttempt again.
+		prep.ForceRelay = false
+		res := h.eng.Run(func(ctx *StepContext) {
+			h.eng.emitCommandAttempt(ctx, prep, true)
+		})
+		var forwardCount, directSendCount int
+		for _, eff := range res.Effects {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+				forwardCount++
+			}
+			if eff.GetTransport().GetDirectDcSendMessage() != nil {
+				directSendCount++
+			}
+		}
+		if directSendCount != 0 {
+			t.Fatalf("expected 0 DirectDcSendMessageEffect on duplicate key, got %d", directSendCount)
+		}
+		if forwardCount != 1 {
+			t.Fatalf("expected exactly 1 RelayRpcEffect(FORWARD) on duplicate key, got %d", forwardCount)
+		}
+		if prep.DualMode || len(prep.ActiveLegs) != 1 {
+			t.Fatalf("expected single relay leg after duplicate key preflight failure, DualMode=%v legs=%d", prep.DualMode, len(prep.ActiveLegs))
+		}
+	})
+}
+
 func TestDirectBytePipeInboundTerminalOutput(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-term")

@@ -90,13 +90,33 @@ func (e *Engine) removeDirectRpc(ctx *StepContext, p *pendingDirectRpc, cancelTi
 	}
 }
 
+func (e *Engine) prepareDirectRpcSend(prep *PreparedCommand, dec directRouteArg) ([]byte, string) {
+	if prep.SealedEnvelope == nil || dec.pcID == 0 || e.transportCoord == nil {
+		return nil, "direct_not_ready"
+	}
+	_, machineID, _, ok := e.transportCoord.InboundDCContext(e.nowMs, dec.pcID)
+	if !ok || machineID != prep.MachineID {
+		return nil, "direct_not_ready"
+	}
+	key := directRpcKey{pcID: dec.pcID, requestID: prep.RequestID}
+	if len(e.directPendingRpc) >= directRpcMaxPending || e.directPendingRpc[key] != nil {
+		return nil, "direct_rpc_limit"
+	}
+	rawSealed, err := proto.Marshal(prep.SealedEnvelope)
+	if err != nil || len(rawSealed) == 0 {
+		return nil, "marshal_failed"
+	}
+	return rawSealed, ""
+}
+
 func (e *Engine) emitCommandDirectLegViaPipe(
 	ctx *StepContext,
 	prep *PreparedCommand,
 	attemptID string,
 	dec directRouteArg,
 ) {
-	failBeforeSend := func(detail string) {
+	rawSealed, failDetail := e.prepareDirectRpcSend(prep, dec)
+	if failDetail != "" {
 		e.handleCommandOutcomeInternal(ctx, &cmdOutcome{
 			CommandOutcomeEvent: &corev1.CommandOutcomeEvent{
 				RequestId:       prep.RequestID,
@@ -106,19 +126,11 @@ func (e *Engine) emitCommandDirectLegViaPipe(
 				NotForwarded:    true,
 				HandedOff:       false,
 				TransportCode:   errCodePathChanged,
-				TransportDetail: detail,
+				TransportDetail: failDetail,
 				RouteWasDirect:  true,
 				ElapsedMs:       0.01,
 			},
 		})
-	}
-	if prep.SealedEnvelope == nil || dec.pcID == 0 || e.transportCoord == nil {
-		failBeforeSend("direct_not_ready")
-		return
-	}
-	_, machineID, _, ok := e.transportCoord.InboundDCContext(e.nowMs, dec.pcID)
-	if !ok || machineID != prep.MachineID {
-		failBeforeSend("direct_not_ready")
 		return
 	}
 	if e.directPendingRpc == nil {
@@ -131,15 +143,6 @@ func (e *Engine) emitCommandDirectLegViaPipe(
 		e.directPendingByAttempt = make(map[string]*pendingDirectRpc)
 	}
 	key := directRpcKey{pcID: dec.pcID, requestID: prep.RequestID}
-	if len(e.directPendingRpc) >= directRpcMaxPending || e.directPendingRpc[key] != nil {
-		failBeforeSend("direct_rpc_limit")
-		return
-	}
-	rawSealed, err := proto.Marshal(prep.SealedEnvelope)
-	if err != nil || len(rawSealed) == 0 {
-		failBeforeSend("marshal_failed")
-		return
-	}
 	sendID := e.allocDirectSendID()
 	timerKey := directRpcTimerPrefix + strconv.FormatUint(sendID, 10)
 	p := &pendingDirectRpc{
