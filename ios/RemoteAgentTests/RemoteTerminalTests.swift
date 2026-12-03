@@ -168,7 +168,8 @@ import Testing
 
     private final class Flag: @unchecked Sendable {
         private let lock = NSLock()
-        private var value = true
+        private var value: Bool
+        init(_ initial: Bool = true) { self.value = initial }
         var on: Bool {
             get { lock.withLock { value } }
             set { lock.withLock { value = newValue } }
@@ -291,6 +292,7 @@ import Testing
         _ streams: Streams,
         scheduler: TestMainScheduler = TestMainScheduler(),
         online: Flag = Flag(),
+        waiting: Flag = Flag(false),
         fail: String? = nil,
         recorder: CoreRecorder = CoreRecorder(),
         autoReopenOnClosed: Bool = false
@@ -312,6 +314,7 @@ import Testing
                     return try await streams.waitForAnswer(i)
                 },
                 online: { online.on },
+                waiting: { waiting.on },
                 hold: { _ in UUID() },
                 release: { _ in },
                 reportStream: { _, kind, opened in
@@ -753,5 +756,85 @@ import Testing
         t.connectIfNeeded()
         try await streams.waitForCount(2)
         t.close()
+    }
+
+    /// RECOVERING keeps the open stream in `.connecting` and blocks input; RECONCILED restores `.live`
+    /// on the same stream. When neither online nor waiting, RECOVERING closes the stream.
+    @Test func recoveringShowsConnectingBlocksInputAndReconciledRestoresLiveOnSameStream() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler(), online = Flag(), waiting = Flag(false)
+        let t = terminal(streams, scheduler: scheduler, online: online, waiting: waiting)
+        defer { t.close() }
+
+        t.connect()
+        try await streams.waitForCount(1)
+        await t.openTask?.value
+        streams.listener(0).onFrame(snapshot("ready"))
+        scheduler.drain()
+        #expect(t.state == .live)
+        try await streams.waitForSent { $0.contains { $0.resize.fit } }
+        let before = streams.sent.count
+
+        // Entering RECOVERING while online keeps the stream, switches to `.connecting`, and blocks input/history/fit.
+        streams.listener(0).onRecovering()
+        scheduler.drain()
+        #expect(t.state == .connecting)
+        #expect(streams.count == 1)
+        t.send(Data("blocked".utf8))
+        t.readUp(40)
+        t.toggleFit()
+        #expect(!t.reading)
+        #expect(streams.sent.count == before)
+
+        // RECONCILED restores `.live` on the same stream and re-enables input.
+        streams.listener(0).onReconciled()
+        scheduler.drain()
+        #expect(t.state == .live)
+        #expect(streams.count == 1)
+        t.send(Data("ok".utf8))
+        try await streams.waitForSent { $0.last?.input == Data("ok".utf8) }
+        #expect(streams.sent.last?.input == Data("ok".utf8))
+
+        // RECOVERING during grace (`!online && waiting`) also keeps the stream in `.connecting`.
+        online.on = false
+        waiting.on = true
+        streams.listener(0).onRecovering()
+        scheduler.drain()
+        #expect(t.state == .connecting)
+        #expect(streams.count == 1)
+        streams.listener(0).onReconciled()
+        scheduler.drain()
+        #expect(t.state == .live)
+
+        // RECOVERING when offline and outside grace (`!online && !waiting`) closes the stream.
+        online.on = false
+        waiting.on = false
+        streams.listener(0).onRecovering()
+        scheduler.drain()
+        #expect(t.state == .closed(L10n.errorsTerminalConnectionDropped()))
+        #expect(streams.count == 1)
+    }
+
+    @Test func recoveringBeforeOpenSettleHoldsConnectingUntilReconciled() async throws {
+        let streams = Streams(answers: false), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler)
+        defer { t.close() }
+
+        t.connect()
+        try await streams.waitForCount(1)
+        streams.listener(0).onFrame(snapshot("snap"))
+        streams.listener(0).onRecovering()
+        scheduler.drain()
+        streams.answer(0)
+        await t.openTask?.value
+        scheduler.drain()
+        #expect(t.state == .connecting)
+        t.send(Data("blocked".utf8))
+        #expect(streams.sent.isEmpty)
+
+        streams.listener(0).onReconciled()
+        scheduler.drain()
+        #expect(t.state == .live)
+        t.send(Data("after".utf8))
+        try await streams.waitForSent { $0.last?.input == Data("after".utf8) }
     }
 }

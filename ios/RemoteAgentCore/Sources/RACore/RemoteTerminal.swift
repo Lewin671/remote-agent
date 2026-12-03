@@ -22,15 +22,42 @@ public protocol TermListener: Sendable {
     func onConfirmRebuild(_ kind: TermConfirmKind)
     /// Called after the user confirmed rebuild and Core closed the old stream.
     func onRebuildConfirmed()
+    /// Called when both relay and direct legs drop on a Phase 3 stream and Core starts bounded recovery.
+    func onRecovering()
+    /// Called when bounded recovery succeeds and live delivery resumes.
+    func onReconciled()
 }
 
 public extension TermListener {
     func onConfirmRebuild(_ kind: TermConfirmKind) {}
     func onRebuildConfirmed() {}
+    func onRecovering() {}
+    func onReconciled() {}
 }
 
-enum TerminalPipeLimits {
-    static let socketFailureCodes: Set<String> = ["socket_error", "closed"]
+private func terminalErrorCode(_ reason: PBTerminalStateReason) -> String {
+    switch reason {
+    case .closed: "closed"
+    case .dropped: "dropped"
+    case .socketError: "socket_error"
+    case .timeout: "timeout"
+    case .canceled: "canceled"
+    case .notFound: "not_found"
+    case .unavailable: "unavailable"
+    case .unauthenticated: "unauthenticated"
+    case .leaseExpired: "lease_expired"
+    case .invalid: "invalid"
+    case .conflict: "conflict"
+    case .replayOverflow: "replay_overflow"
+    case .outputBacklog: "output_backlog"
+    case .inputBacklog: "input_backlog"
+    case .inputFailStop: "input_fail_stop"
+    case .instanceChanged: "instance_changed"
+    case .rebuildConfirmed: "rebuild_confirmed"
+    case .recovering: "recovering"
+    case .reconciled: "reconciled"
+    case .unspecified, .UNRECOGNIZED: "failed"
+    }
 }
 
 /// Stateless lookup table mapping pending open op_ids and active logical terminal
@@ -398,16 +425,15 @@ extension Remote {
                     settleOpen(.success(()))
                     return
                 }
-                let code = eff.reasonCode.isEmpty ? "failed" : eff.reasonCode
                 let rendered = eff.hasOpenError
                     ? renderCoreText(eff.openError)
                     : (eff.hasReasonText ? renderCoreText(eff.reasonText) : "")
                 let err: Error
-                if TerminalPipeLimits.socketFailureCodes.contains(code) {
+                if eff.reason == .socketError || eff.reason == .closed {
                     err = UserError(L10nMessage.errorsCannotConnectToTerminal())
                 } else {
                     err = CommandError(
-                        code,
+                        terminalErrorCode(eff.reason),
                         rendered.isEmpty ? L10nMessage.errorsTerminalConnectionClosed() : LocalizedMessage(raw: rendered)
                     )
                 }
@@ -423,6 +449,10 @@ extension Remote {
             case .rebuild:
                 stream.end(cancelPath: true)
                 listener.onRebuildConfirmed()
+            case .recovering:
+                listener.onRecovering()
+            case .reconciled:
+                listener.onReconciled()
             case .closed:
                 let rendered = eff.hasReasonText ? renderCoreText(eff.reasonText) : ""
                 finish(rendered.isEmpty ? L10n.errorsTerminalConnectionDropped() : rendered)

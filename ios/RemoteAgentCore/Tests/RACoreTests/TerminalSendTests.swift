@@ -264,8 +264,12 @@ import os
     private final class RecordingListener: TermListener, @unchecked Sendable {
         let frames = Mailbox<PBTerminalFrame>()
         let closes = Mailbox<String>()
+        let recovering = Counter()
+        let reconciled = Counter()
         func onFrame(_ frame: PBTerminalFrame) { frames.put(frame) }
         func onClose(_ reason: String) { closes.put(reason) }
+        func onRecovering() { recovering.increment() }
+        func onReconciled() { reconciled.increment() }
     }
 
     /// Full byte-pipe round-trip test using `installCoreHooks` + a fake `FrameStream`:
@@ -449,7 +453,7 @@ import os
                             $0.opID = req.opID
                             $0.openSettled = true
                             $0.openOk = false
-                            $0.reasonCode = "not_found"
+                            $0.reason = .notFound
                             $0.openError = .with { $0.literal = "session missing" }
                         })
                     }
@@ -752,5 +756,124 @@ import os
         sock.pushInbound(Data("3".utf8))
         let closeReason = try await listener.closes.take()
         #expect(closeReason == L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay())
+    }
+
+    /// Structured TerminalStateReason (no reason_code string matching) and RECOVERING/RECONCILED dispatch.
+    @Test func terminalPipeDispatchesStructuredReasonAndRecoveringReconciled() async throws {
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        defer { remote.close() }
+
+        let streamID = "term-state"
+        let leg = Data([0x07])
+        let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                switch ev.domain {
+                case .security(let sec):
+                    if case .securityAction(let req)? = sec.event {
+                        remote?.securityClient.handleWorkflowResult(.with {
+                            $0.actionID = req.actionID
+                            $0.ok = true
+                        })
+                    }
+                case .transport(let tr):
+                    switch tr.event {
+                    case .terminalOpen(let req)?:
+                        openedOp.withLock { $0 = req.opID }
+                        remote?.handleTerminalOpenSocket(.with {
+                            $0.opID = req.opID
+                            $0.streamID = streamID
+                            $0.legID = leg
+                            $0.helloBytes = Data([0x01])
+                            $0.isInitial = true
+                        })
+                    case .terminalSocket(let s)?:
+                        if s.opened {
+                            remote?.handleTerminalStateChanged(.with {
+                                $0.opID = openedOp.withLock { $0 }
+                                $0.streamID = streamID
+                                $0.openSettled = true
+                                $0.openOk = true
+                            })
+                        }
+                    default:
+                        break
+                    }
+                default:
+                    break
+                }
+            }
+        ))
+
+        let listener = RecordingListener()
+        let conn = try await remote.openTerminal("s-state", listener: listener)
+        remote.handleTerminalStateChanged(.with {
+            $0.streamID = streamID
+            $0.state = .recovering
+            $0.reason = .recovering
+        })
+        #expect(listener.recovering.value == 1)
+        #expect(listener.closes.all.isEmpty)
+        remote.handleTerminalStateChanged(.with {
+            $0.streamID = streamID
+            $0.state = .reconciled
+            $0.reason = .reconciled
+        })
+        #expect(listener.reconciled.value == 1)
+        #expect(listener.closes.all.isEmpty)
+        conn.close()
+
+        // Structured reason == .socketError / .closed maps to cannotConnectToTerminal without reasonCode.
+        for reason in [PBTerminalStateReason.socketError, .closed] {
+            let errRemote = try Remote(
+                account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+                http: HTTP(),
+                cache: MemoryCache(),
+                securityStore: MemorySecurityStoreV4(),
+                relayPath: FakePath()
+            )
+            defer { errRemote.close() }
+            await errRemote.installCoreHooks(Remote.CoreHooks(
+                onRefresh: {},
+                onRefreshDevices: {},
+                onCoreEvent: { [weak errRemote] ev in
+                    switch ev.domain {
+                    case .security(let sec):
+                        if case .securityAction(let req)? = sec.event {
+                            errRemote?.securityClient.handleWorkflowResult(.with {
+                                $0.actionID = req.actionID
+                                $0.ok = true
+                            })
+                        }
+                    case .transport(let tr):
+                        if case .terminalOpen(let req)? = tr.event {
+                            errRemote?.handleTerminalStateChanged(.with {
+                                $0.opID = req.opID
+                                $0.openSettled = true
+                                $0.openOk = false
+                                $0.reason = reason
+                            })
+                        }
+                    default:
+                        break
+                    }
+                }
+            ))
+            do {
+                _ = try await errRemote.openTerminal("s-err", listener: RecordingListener())
+                Issue.record("expected openTerminal to fail for \(reason)")
+            } catch {
+                #expect(errorText(error) == L10n.errorsCannotConnectToTerminal())
+            }
+        }
     }
 }

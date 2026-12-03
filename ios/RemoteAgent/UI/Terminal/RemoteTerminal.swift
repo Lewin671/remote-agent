@@ -69,6 +69,7 @@ final class RemoteTerminal {
     struct Link {
         var open: @Sendable (any TermListener) async throws -> TermConn
         var online: @MainActor () -> Bool
+        var waiting: @MainActor () -> Bool = { false }
         var hold: @MainActor (TermConn) -> UUID
         var release: @MainActor (UUID) -> Void
         var reportStream: @MainActor (String, PBCoreTerminalStreamEventKind, Bool) -> Void = { _, _, _ in }
@@ -173,6 +174,8 @@ final class RemoteTerminal {
     @ObservationIgnored private var conn: TermConn?
     /// This connection's first snapshot is on the screen.
     @ObservationIgnored private var pictured = false
+    /// Core is running bounded recovery after all legs dropped; stay in `.connecting` until reconciled.
+    @ObservationIgnored private var recovering = false
     @ObservationIgnored private var held: UUID?
     @ObservationIgnored private var job: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
@@ -253,6 +256,7 @@ final class RemoteTerminal {
         frames = queue
         state = .connecting
         pictured = false
+        recovering = false
         liveNotified = false
         fit.reset()
         fitted = false
@@ -265,11 +269,7 @@ final class RemoteTerminal {
                 case .schedule: schedule(Self.frameInterval) { self?.flush(gen, queue) }
                 case .overflow: schedule(0) {
                     if let self, gen == self.generation {
-                        let wasOpened = self.conn != nil || self.liveNotified
-                        self.link?.sendHistory(self.terminalId, .disconnected, nil)
-                        self.drop()
-                        self.state = .closed(L10n.errorsTerminalConnectionDropped())
-                        self.link?.reportStream(self.terminalId, .closed, wasOpened)
+                        self.closeDisconnected()
                     }
                 }
                 case .queued, .closed: break
@@ -278,6 +278,7 @@ final class RemoteTerminal {
             onConfirm: { [weak self] kind in
                 schedule(0) {
                     if let self, gen == self.generation, !self.state.isClosed {
+                        self.recovering = false
                         self.state = .confirmRebuild(kind)
                     }
                 }
@@ -287,6 +288,24 @@ final class RemoteTerminal {
                     if let self, gen == self.generation, self.active {
                         self.openAttempt()
                     }
+                }
+            },
+            onRecovering: { [weak self] in
+                schedule(0) {
+                    guard let self, gen == self.generation, !self.state.isClosed else { return }
+                    self.recovering = true
+                    if let link = self.link, !link.online() && !link.waiting() {
+                        self.closeDisconnected()
+                    } else if self.state == .live {
+                        self.state = .connecting
+                    }
+                }
+            },
+            onReconciled: { [weak self] in
+                schedule(0) {
+                    guard let self, gen == self.generation, !self.state.isClosed else { return }
+                    self.recovering = false
+                    self.goLive()
                 }
             }
         )
@@ -320,6 +339,7 @@ final class RemoteTerminal {
     private func apply(_ step: TerminalStep) {
         switch step {
         case .snapshot(let cols, let rows, let data):
+            recovering = false
             host.snapshot(cols: cols, rows: rows, data: data)
             size = TerminalSize(cols, rows)
             if fit.onSnapshot(size) { resizedElsewhere = true }
@@ -331,6 +351,7 @@ final class RemoteTerminal {
             if history.reading { hasNewOutput = true }
             host.append(data)
         case .closed(let reason):
+            recovering = false
             link?.sendHistory(terminalId, .disconnected, nil)
             // The daemon says why before it hangs up; the end of the connection that follows says less.
             if case .closed = state { return }
@@ -350,15 +371,24 @@ final class RemoteTerminal {
     /// snapshot can be here before the opening command has answered. Live,
     /// and fitted, once both are here; until then keys would go nowhere.
     private func goLive() {
-        guard pictured, conn != nil else { return }
-        if state == .connecting {
-            state = .live
-        }
+        guard pictured, conn != nil, !recovering, state == .connecting else { return }
+        state = .live
         fitOnOpen()
         if !liveNotified {
             liveNotified = true
             link?.reportStream(terminalId, .live, true)
         }
+    }
+
+    private func closeDisconnected() {
+        guard !state.isClosed else { return }
+        if case .confirmRebuild = state { return }
+        let wasOpened = conn != nil || liveNotified
+        recovering = false
+        link?.sendHistory(terminalId, .disconnected, nil)
+        drop()
+        state = .closed(L10n.errorsTerminalConnectionDropped())
+        link?.reportStream(terminalId, .closed, wasOpened)
     }
 
     func send(_ data: Data) {
@@ -376,7 +406,7 @@ final class RemoteTerminal {
 
     /// Resizes the tmux window to this screen, or lets it follow the attached terminals again.
     func toggleFit() {
-        guard let conn else { return }
+        guard state == .live, let conn else { return }
         if fitted {
             var frame = PBTerminalFrame()
             frame.resize.fit = false
@@ -437,6 +467,7 @@ final class RemoteTerminal {
 
     func close() {
         active = false
+        recovering = false
         liveNotified = false
         hasNewOutput = false
         entryPull = 0
@@ -534,17 +565,23 @@ private final class Listener: TermListener {
     private let wake: @Sendable (TerminalFrames.Offer) -> Void
     private let onConfirm: @Sendable (TermConfirmKind) -> Void
     private let onRebuild: @Sendable () -> Void
+    private let onRecoveringHandler: @Sendable () -> Void
+    private let onReconciledHandler: @Sendable () -> Void
 
     init(
         queue: TerminalFrames,
         wake: @escaping @Sendable (TerminalFrames.Offer) -> Void,
         onConfirm: @escaping @Sendable (TermConfirmKind) -> Void = { _ in },
-        onRebuild: @escaping @Sendable () -> Void = {}
+        onRebuild: @escaping @Sendable () -> Void = {},
+        onRecovering: @escaping @Sendable () -> Void = {},
+        onReconciled: @escaping @Sendable () -> Void = {}
     ) {
         self.queue = queue
         self.wake = wake
         self.onConfirm = onConfirm
         self.onRebuild = onRebuild
+        self.onRecoveringHandler = onRecovering
+        self.onReconciledHandler = onReconciled
     }
 
     func onFrame(_ frame: PBTerminalFrame) {
@@ -563,5 +600,13 @@ private final class Listener: TermListener {
 
     func onRebuildConfirmed() {
         onRebuild()
+    }
+
+    func onRecovering() {
+        onRecoveringHandler()
+    }
+
+    func onReconciled() {
+        onReconciledHandler()
     }
 }

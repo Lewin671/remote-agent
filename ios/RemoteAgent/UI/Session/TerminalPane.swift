@@ -111,6 +111,9 @@ struct TerminalPane: View {
                 online: {
                     Self.readiness(core: core, sessionID: sid).ready && app.foreground
                 },
+                waiting: {
+                    Self.readiness(core: core, sessionID: sid).waiting && app.foreground
+                },
                 hold: { app.holdTerminal($0) },
                 release: { app.releaseTerminal($0) },
                 reportStream: { id, kind, opened in
