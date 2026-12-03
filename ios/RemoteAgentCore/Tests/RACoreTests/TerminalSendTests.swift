@@ -359,11 +359,12 @@ import os
 
         // 1. Open -> TerminalOpenAction -> OpenSocket -> socket opened -> openTerminal resolves.
         let listener = RecordingListener()
-        let conn = try await remote.openTerminal("sess-1", listener: listener, terminalId: "tid-9")
+        let conn = try await remote.openTerminal("sess-1", listener: listener, terminalId: "tid-9", machineId: "m-hint")
         try await socketOpenedLatch.wait(timeoutMs: 5_000, label: "terminal socket opened")
         #expect(openEvents.all.count == 1)
         #expect(openEvents.all[0].sessionID == "sess-1")
         #expect(openEvents.all[0].terminalID == "tid-9")
+        #expect(openEvents.all[0].machineID == "m-hint")
         #expect(fakePath.streams.count == 1)
         #expect(fakePath.streams[0].route == "/v1/term")
         #expect(fakePath.streams[0].hello == expectedHello)

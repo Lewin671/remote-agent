@@ -240,7 +240,12 @@ extension Remote {
     /// Joins a session's terminal stream using Core's unified byte-pipe
     /// (`TerminalOpenAction` / `TerminalOpenSocketEffect` / `TerminalInboundBytesEvent` /
     /// `TerminalInputAction` / `TerminalDeliverOutputEffect` / `TerminalStateChangedEffect`).
-    public func openTerminal(_ sid: String, listener: any TermListener, terminalId: String = "") async throws -> TermConn {
+    public func openTerminal(
+        _ sid: String,
+        listener: any TermListener,
+        terminalId: String = "",
+        machineId: String = ""
+    ) async throws -> TermConn {
         guard !self.closed, !isClosedFlag else {
             throw UserError(L10nMessage.errorsIosTerminalClosed())
         }
@@ -507,6 +512,7 @@ extension Remote {
                     $0.opID = opId
                     $0.sessionID = sid
                     $0.terminalID = terminalId
+                    $0.machineID = machineId
                 }
             })
             try await withTaskCancellationHandler {

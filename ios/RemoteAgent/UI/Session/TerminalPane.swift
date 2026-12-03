@@ -107,7 +107,10 @@ struct TerminalPane: View {
         let historyQueue = SerialMainQueue()
         terminal.use(
             RemoteTerminal.Link(
-                open: { try await remote.openTerminal(sid, listener: $0, terminalId: terminal.terminalId) },
+                open: {
+                    let machineId = await MainActor.run { core.sessions[sid]?.header.machineID ?? "" }
+                    return try await remote.openTerminal(sid, listener: $0, terminalId: terminal.terminalId, machineId: machineId)
+                },
                 online: {
                     Self.readiness(core: core, sessionID: sid).ready && app.foreground
                 },
