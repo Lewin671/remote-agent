@@ -22,10 +22,8 @@ import com.google.firebase.messaging.FirebaseMessaging
 import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.Remote
-import io.github.lewin671.remoteagent.core.executeRelayRpcUnary
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.proto.PushType
-import io.github.lewin671.remoteagent.proto.SetPushTargetRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,41 +54,6 @@ object Push {
     fun close() = registration.close()
 
     fun open() = registration.open()
-
-    /** Withdraws the old account's subscription without waiting for a Google token. */
-    suspend fun unregister(remote: Remote) {
-        kotlinx.coroutines.withTimeoutOrNull(5_000) {
-            try {
-                remote.setPushTarget(PushType.PUSH_TYPE_FCM, "", emptyList())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "push withdrawal failed: ${e.javaClass.simpleName}")
-            }
-        }
-    }
-
-    /** Withdraws the FCM target when exiting before a live [Remote] exists (rejoin/reset). */
-    suspend fun unregisterStandalone(http: okhttp3.OkHttpClient, server: String, token: String) {
-        if (server.isBlank() || token.isBlank()) return
-        kotlinx.coroutines.withTimeoutOrNull(5_000) {
-            try {
-                val body = SetPushTargetRequest.newBuilder().setType(PushType.PUSH_TYPE_FCM).build().toByteArray()
-                executeRelayRpcUnary(
-                    http = http,
-                    path = "/remoteagent.v1.ClientService/SetPushTarget",
-                    server = server,
-                    authToken = token,
-                    timeoutMs = 5_000L,
-                    requestBytes = body,
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "standalone push withdrawal failed: ${e.javaClass.simpleName}")
-            }
-        }
-    }
 
     fun createChannels(context: Context, copy: io.github.lewin671.remoteagent.core.MessageResolver = { io.github.lewin671.remoteagent.ui.resolveUiMessage(context, it) }) {
         val nm = context.getSystemService(NotificationManager::class.java)

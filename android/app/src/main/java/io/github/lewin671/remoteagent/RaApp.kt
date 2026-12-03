@@ -22,7 +22,7 @@ import io.github.lewin671.remoteagent.core.proto.AccountRuntimeChangedEffect
 import io.github.lewin671.remoteagent.core.proto.AppRootStage
 import io.github.lewin671.remoteagent.core.proto.AppRootViewModel
 import io.github.lewin671.remoteagent.core.proto.ClearAccountCachesEffect
-import io.github.lewin671.remoteagent.core.proto.UnregisterPushOnExitEffect
+import io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode
 import io.github.lewin671.remoteagent.data.CacheDb
 import io.github.lewin671.remoteagent.data.Prefs
 import io.github.lewin671.remoteagent.data.RoomCache
@@ -175,7 +175,11 @@ class RaApp : Application() {
                 host.sendStoragePersistResult(eff.opId, persisted = true)
             }
             host.onUnregisterPushOnExit = { eff ->
-                scope.launch { handleUnregisterPushOnExit(host, eff) }
+                scope.launch {
+                    erasePending = true
+                    Push.close()
+                    host.sendPushUnregistered(eff.opId)
+                }
             }
             host.onClearAccountCaches = { eff ->
                 scope.launch { handleClearAccountCaches(host, eff) }
@@ -204,6 +208,7 @@ class RaApp : Application() {
                     inlineCrypto = true, foreground = foreground, networkAvailable = online,
                     networkSignature = networkSignature.orEmpty(), defaultServer = lastServer,
                     requestStoragePersist = false,
+                    exitPushUnregisterMode = ExitPushUnregisterMode.EXIT_PUSH_UNREGISTER_MODE_FCM,
                 )
             } else if (foreground && !isDeviceLocked() && host.appRootView.value.isStorageBootstrapError()) {
                 retryStorage = true
@@ -433,31 +438,6 @@ class RaApp : Application() {
             cur?.close()
             use(Account(eff.server, eff.deviceId, eff.accountId), host)
         }
-    }
-
-    private suspend fun handleUnregisterPushOnExit(host: CoreHost, eff: UnregisterPushOnExitEffect) {
-        erasePending = true
-        Push.close()
-        val cur = _remote.value
-        runCatching {
-            if (cur != null) {
-                Push.unregister(cur)
-            } else {
-                val srv = eff.server.ifEmpty { lastServer }
-                val tok = eff.authToken.ifEmpty {
-                    if (srv.isNotEmpty()) {
-                        val devId = host.appRootView.value.deviceId
-                        if (devId.isNotEmpty()) {
-                            withContext(Dispatchers.IO) { runCatching { vault.loadLoginToken(srv, devId)?.token }.getOrNull() }.orEmpty()
-                        } else ""
-                    } else ""
-                }
-                if (srv.isNotEmpty() && tok.isNotEmpty()) {
-                    Push.unregisterStandalone(http, srv, tok)
-                }
-            }
-        }
-        host.sendPushUnregistered(eff.opId)
     }
 
     private suspend fun handleClearAccountCaches(host: CoreHost, eff: ClearAccountCachesEffect) = finishAccountChange {

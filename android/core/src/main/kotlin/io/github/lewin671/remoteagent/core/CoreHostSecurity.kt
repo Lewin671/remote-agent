@@ -115,13 +115,15 @@ sealed interface CoreHostSecurityOps {
         initialUrl: String = "",
         defaultServer: String = "",
         requestStoragePersist: Boolean = false,
+        exitPushUnregisterMode: ExitPushUnregisterMode = ExitPushUnregisterMode.EXIT_PUSH_UNREGISTER_MODE_FCM,
     ) = host.send {
         setSecurity(SecurityEvent.newBuilder().setClientInit(
             ClientInitEvent.newBuilder()
                 .setUiLocale(uiLocale).setPlatform(platform).setDeviceDescription(deviceDescription)
                 .setInlineCrypto(inlineCrypto).setForeground(foreground).setNetworkAvailable(networkAvailable)
                 .setNetworkSignature(networkSignature).setInitialUrl(initialUrl)
-                .setDefaultServer(defaultServer).setRequestStoragePersist(requestStoragePersist),
+                .setDefaultServer(defaultServer).setRequestStoragePersist(requestStoragePersist)
+                .setExitPushUnregisterMode(exitPushUnregisterMode),
         ))
     }
 
