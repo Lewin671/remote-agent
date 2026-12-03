@@ -416,14 +416,7 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 		e.markSessionRetired(ds.SessionID)
 	}
 	if ds.OpenFailed {
-		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-			CacheWrite: &corev1.CacheWriteEffect{
-				Kind: &corev1.CacheWriteEffect_SetSessionOpen{
-					SetSessionOpen: &corev1.CacheSessionOpen{SessionId: ds.SessionID, Open: false},
-				},
-			},
-		}}),
-		)
+		e.emitSetSessionOpen(ctx, ds.SessionID, false)
 	}
 	if e.watchedSessions[ds.SessionID] && e.buffers[ds.SessionID] == nil {
 		e.startLoadEvents(ctx, ds.SessionID)
@@ -468,6 +461,9 @@ func (e *Engine) removeSession(ctx *StepContext, sid string, dropFromCache bool)
 	delete(e.buffers, sid)
 	delete(e.livePollInFlight, sid)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, sid)
+	if e.cacheOpenSessions[sid] {
+		e.emitSetSessionOpen(ctx, sid, false)
+	}
 	if dropFromCache {
 		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
 			CacheDelete: &corev1.CacheDeleteEffect{

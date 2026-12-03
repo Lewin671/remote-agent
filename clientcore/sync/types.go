@@ -538,6 +538,7 @@ type Engine struct {
 	sessionReplacements map[string][]*v1.MachineReplacementProof
 	machineReplacements map[string]string
 	watchedSessions     map[string]bool
+	cacheOpenSessions   map[string]bool
 	livePollInFlight    map[string]string // session_id -> active request_id
 	livePollReqToSid    map[string]string // request_id -> session_id
 
@@ -660,6 +661,7 @@ func NewEngine() *Engine {
 		sessionReplacements: make(map[string][]*v1.MachineReplacementProof),
 		machineReplacements: make(map[string]string),
 		watchedSessions:     make(map[string]bool),
+		cacheOpenSessions:   make(map[string]bool),
 		livePollInFlight:    make(map[string]string),
 		livePollReqToSid:    make(map[string]string),
 		inFlightCmds:        make(map[string]*PreparedCommand),

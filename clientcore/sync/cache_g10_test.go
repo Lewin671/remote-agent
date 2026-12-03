@@ -400,6 +400,82 @@ func TestSessionWatchEmitsSetSessionOpenTransitions(t *testing.T) {
 	}
 }
 
+func TestSetSessionOpenReleasedOnStopLogoutAndRemove(t *testing.T) {
+	e, _, nowMs := setupG10SyncEngine(t, true)
+
+	type openEv struct {
+		sid  string
+		open bool
+	}
+	collect := func(effs []*corev1.Effect) []openEv {
+		var out []openEv
+		for _, ef := range effs {
+			if so := ef.GetStorage().GetCacheWrite().GetSetSessionOpen(); so != nil {
+				out = append(out, openEv{sid: so.SessionId, open: so.Open})
+			}
+		}
+		return out
+	}
+
+	for i, sid := range []string{"s-b", "s-a"} {
+		_, r := e.HandleEvent(&corev1.Event{
+			NowMs:  nowMs + int64(i+1),
+			MonoMs: nowMs + int64(i+1),
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+			}}},
+		})
+		if got := collect(r.Effects); !slices.Equal(got, []openEv{{sid, true}}) {
+			t.Fatalf("watch(%s): got %+v", sid, got)
+		}
+	}
+
+	// STOP must release all open sessions in deterministic sorted order.
+	_, stopRes := e.HandleEvent(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: nowMs + 10,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	wantClose := []openEv{{"s-a", false}, {"s-b", false}}
+	if got := collect(stopRes.Effects); !slices.Equal(got, wantClose) {
+		t.Fatalf("STOP open-session release: got %+v, want %+v", got, wantClose)
+	}
+
+	// Re-START while sessions are still watched re-asserts SetSessionOpen(true).
+	_, restartRes := e.HandleEvent(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: nowMs + 20,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START, StructuredCache: true},
+		}}},
+	})
+	wantReopen := []openEv{{"s-a", true}, {"s-b", true}}
+	if got := collect(restartRes.Effects); !slices.Equal(got, wantReopen) {
+		t.Fatalf("START re-open: got %+v, want %+v", got, wantReopen)
+	}
+
+	// Removing a watched session releases its open pin immediately.
+	rmRes := e.Run(func(ctx *StepContext) {
+		e.removeSession(ctx, "s-a", true)
+	})
+	if got := collect(rmRes.Effects); !slices.Equal(got, []openEv{{"s-a", false}}) {
+		t.Fatalf("removeSession(s-a): got %+v, want [{s-a false}]", got)
+	}
+
+	// StopAllForLogout releases remaining open pins and clears watchedSessions.
+	logoutRes := e.Run(func(ctx *StepContext) {
+		e.StopAllForLogout(ctx)
+	})
+	if got := collect(logoutRes.Effects); !slices.Equal(got, []openEv{{"s-b", false}}) {
+		t.Fatalf("StopAllForLogout: got %+v, want [{s-b false}]", got)
+	}
+	if len(e.watchedSessions) != 0 {
+		t.Fatalf("expected watchedSessions cleared on StopAllForLogout, got %v", e.watchedSessions)
+	}
+}
+
 func TestCoreCacheGapTruncationBeforeDecrypt(t *testing.T) {
 	e, fx, nowMs := setupG10SyncEngine(t, true)
 

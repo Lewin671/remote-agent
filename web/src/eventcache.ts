@@ -445,6 +445,11 @@ export function eventCache(): EventCache | undefined {
   return typeof indexedDB === "undefined" ? undefined : idbCache;
 }
 
+/** Releases all in-memory open-session eviction pins (e.g. on CoreHost dispose/detach). */
+export function clearOpenSessions(): void {
+  openSessions.clear();
+}
+
 /** Deletes every cached object, with the account they belong to. */
 export async function clearEventCache(): Promise<void> {
   clearTimeout(trimTimer);

@@ -889,3 +889,41 @@ test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache b
     expect(schedLoaded).toEqual([{ opId: 303n, machineId: "m-hang" }]);
   });
 });
+
+test("CoreHost.dispose clears module-level openSessions so disposed hosts never pin sessions against eviction", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { CACHE_DB_VERSION, clearEventCache, eventCache } = await import("../eventcache");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  try {
+    const cache = eventCache()!;
+    await cache.append("s-leak", [{ seq: 1n, raw: new Uint8Array([1, 2, 3]) }]);
+    await cache.setSessionOpen("s-leak", true);
+
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("remote-agent-events", CACHE_DB_VERSION);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("usage", "readwrite");
+      tx.objectStore("usage").put({ bytes: 260 * 1024 * 1024, usedAt: 1 }, "s-leak");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    // While open, trim must protect s-leak.
+    await cache.trim();
+    expect(await cache.read("s-leak")).toHaveLength(1);
+
+    // Disposing CoreHost must clear module-level openSessions so trim can evict s-leak.
+    const host = new CoreHost();
+    host.dispose();
+    await cache.trim();
+    expect(await cache.read("s-leak")).toEqual([]);
+  } finally {
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});

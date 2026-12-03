@@ -546,24 +546,77 @@ func (e *Engine) Buffer(sid string) *EventBuffer {
 	return e.buffers[sid]
 }
 
+func (e *Engine) emitSetSessionOpen(ctx *StepContext, sid string, open bool) {
+	if e.demoMode || sid == "" {
+		return
+	}
+	if open {
+		if e.cacheOpenSessions[sid] {
+			return
+		}
+		e.cacheOpenSessions[sid] = true
+	} else {
+		delete(e.cacheOpenSessions, sid)
+	}
+	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+		CacheWrite: &corev1.CacheWriteEffect{
+			Kind: &corev1.CacheWriteEffect_SetSessionOpen{
+				SetSessionOpen: &corev1.CacheSessionOpen{SessionId: sid, Open: open},
+			},
+		},
+	}}),
+	)
+}
+
+func (e *Engine) releaseAllCacheOpenSessions(ctx *StepContext) {
+	if len(e.cacheOpenSessions) == 0 {
+		return
+	}
+	sids := make([]string, 0, len(e.cacheOpenSessions))
+	for sid := range e.cacheOpenSessions {
+		sids = append(sids, sid)
+	}
+	slices.Sort(sids)
+	clear(e.cacheOpenSessions)
+	if e.demoMode {
+		return
+	}
+	for _, sid := range sids {
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
+			CacheWrite: &corev1.CacheWriteEffect{
+				Kind: &corev1.CacheWriteEffect_SetSessionOpen{
+					SetSessionOpen: &corev1.CacheSessionOpen{SessionId: sid, Open: false},
+				},
+			},
+		}}),
+		)
+	}
+}
+
+func (e *Engine) assertWatchedCacheOpenSessions(ctx *StepContext) {
+	if e.demoMode || len(e.watchedSessions) == 0 {
+		return
+	}
+	sids := make([]string, 0, len(e.watchedSessions))
+	for sid := range e.watchedSessions {
+		if !e.cacheOpenSessions[sid] {
+			sids = append(sids, sid)
+		}
+	}
+	slices.Sort(sids)
+	for _, sid := range sids {
+		e.emitSetSessionOpen(ctx, sid, true)
+	}
+}
+
 func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEvent) {
 	if ev == nil || ev.SessionId == "" {
 		return
 	}
 	sid := ev.SessionId
 	if ev.Watched {
-		wasWatched := e.watchedSessions[sid]
 		e.watchedSessions[sid] = true
-		if !wasWatched && !e.demoMode {
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-				CacheWrite: &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_SetSessionOpen{
-						SetSessionOpen: &corev1.CacheSessionOpen{SessionId: sid, Open: true},
-					},
-				},
-			}}),
-			)
-		}
+		e.emitSetSessionOpen(ctx, sid, true)
 		if b := e.buffers[sid]; b != nil {
 			b.usedAtMs = e.monoMs
 			if !b.fetching && !b.awaitingCache && e.running && e.w.World.Connection == lists.ConnConnected {
@@ -573,17 +626,9 @@ func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEve
 			e.startLoadEvents(ctx, sid)
 		}
 	} else {
-		wasWatched := e.watchedSessions[sid]
 		delete(e.watchedSessions, sid)
-		if wasWatched && !e.demoMode {
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
-				CacheWrite: &corev1.CacheWriteEffect{
-					Kind: &corev1.CacheWriteEffect_SetSessionOpen{
-						SetSessionOpen: &corev1.CacheSessionOpen{SessionId: sid, Open: false},
-					},
-				},
-			}}),
-			)
+		if e.cacheOpenSessions[sid] {
+			e.emitSetSessionOpen(ctx, sid, false)
 		}
 		if b := e.buffers[sid]; b != nil {
 			b.usedAtMs = e.monoMs

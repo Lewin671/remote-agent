@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { describeBrowser } from "../devices";
-import { clearEventCache } from "../eventcache";
+import { clearEventCache, clearOpenSessions } from "../eventcache";
 import * as l10n from "../i18n";
 import {
   pushPrefs, pushState, pushSupported,
@@ -234,6 +234,7 @@ export class HostStorageBridge {
   }
 
   resetOnDetach(): void {
+    clearOpenSessions();
     this.securityConfigured = false;
     this.securityBootstrapped = false;
     this.securityBootstrapPromise = undefined;
@@ -245,6 +246,7 @@ export class HostStorageBridge {
   }
 
   dispose(): void {
+    clearOpenSessions();
     this.unregisterEventCacheClearer();
     this.scheduleFormCloseListeners.clear();
     this.scheduleFormTimingListeners.clear();

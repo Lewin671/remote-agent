@@ -16,6 +16,7 @@ import { storedSecurity } from "./test/stored-security-fixture";
 
 vi.mock("./eventcache", () => ({
   clearEventCache: vi.fn(async () => undefined),
+  clearOpenSessions: vi.fn(),
   eventCache: () => undefined,
 }));
 

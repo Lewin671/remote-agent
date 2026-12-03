@@ -15,6 +15,7 @@ const clearSecurity = (store: SecurityStoreV4) =>
 
 vi.mock("./eventcache", () => ({
   clearEventCache: vi.fn(async () => undefined),
+  clearOpenSessions: vi.fn(),
   eventCache: () => undefined,
 }));
 vi.mock("./views/Pairing", () => ({ Setup: () => <p>加入账户</p> }));
