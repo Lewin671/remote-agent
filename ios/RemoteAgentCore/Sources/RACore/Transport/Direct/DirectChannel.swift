@@ -194,6 +194,7 @@ final class DirectChannel: @unchecked Sendable {
     private let wake = AsyncSignal()
     private let writes = SerialChain()
     private var confirmed = false, ended = false, reservationReleased = false
+    private var connectionState: RtcPeerState = .new
     private var writers = 0
     private var partial: [String: Partial] = [:]
     private var waiting: [Data] = []
@@ -242,7 +243,12 @@ final class DirectChannel: @unchecked Sendable {
 
     private var isEnded: Bool { lock.withLock { ended } }
     private func valid() -> Bool { !isEnded && options.valid() }
-    var ready: Bool { lock.withLock { confirmed } && valid() && data.state == .open }
+    var ready: Bool {
+        let (isConfirmed, isFailedOrClosed) = lock.withLock {
+            (confirmed, connectionState == .failed || connectionState == .closed)
+        }
+        return isConfirmed && !isFailedOrClosed && valid() && data.state == .open
+    }
     var usable: Bool { lock.withLock { confirmed && !ended } && data.state == .open }
     var isClosed: Bool { isEnded }
 
@@ -255,6 +261,7 @@ final class DirectChannel: @unchecked Sendable {
     }
     fileprivate func peerState(_ state: RtcPeerState) {
         guard valid() else { return }
+        lock.withLock { connectionState = state }
         let stateToken = switch state {
         case .new: "new"
         case .connecting: "connecting"
@@ -264,7 +271,7 @@ final class DirectChannel: @unchecked Sendable {
         case .closed: "closed"
         }
         options.state(.conn, stateToken)
-        if state == .failed || state == .closed || state == .disconnected { close() }
+        if state == .closed { close() }
     }
     fileprivate func iceConnState(_ state: String) {
         if valid() && !state.isEmpty { options.state(.ice, state) }
@@ -465,12 +472,17 @@ final class DirectChannel: @unchecked Sendable {
         part.parts[Int(frame.index)] = piece; part.bytes += piece.count; partial[key] = part
         if part.parts.count == part.count {
             partial.removeValue(forKey: key)
-            if part.bytes != part.length || !options.budget.reserve(options.peer, owner, options.use, 1, part.bytes, 1) {
+            if part.bytes != part.length {
                 options.budget.free(options.peer, 1, part.bytes, part.parts.count)
             } else {
                 var joined = Data(); joined.reserveCapacity(part.length)
                 for index in 0..<part.count { joined.append(part.parts[index]!) }
-                options.budget.free(options.peer, 1, part.bytes, part.parts.count)
+                // Transfer the fragments' already-reserved bytes directly to the assembled message
+                // and release only the extra (part.parts.count - 1) frame slots to avoid a 2x byte
+                // spike or a 128+1 frame-count rejection during reassembly.
+                if part.parts.count > 1 {
+                    options.budget.free(options.peer, 1, 0, part.parts.count - 1)
+                }
                 complete = joined
             }
         }

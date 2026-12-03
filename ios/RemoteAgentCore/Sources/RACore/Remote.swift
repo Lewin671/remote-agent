@@ -45,13 +45,19 @@ func withTimeout<T: Sendable>(
 public final actor Remote {
     // MARK: - Types
 
-    final class StreamLeg {
+    final class StreamLeg: @unchecked Sendable {
         let legId: UInt64
         let socket: any FrameStream
         var receiveTask: Task<Void, Never>?
         var processTask: Task<Void, Never>?
+        var signalTask: Task<Void, Never>?
         var queue: AsyncStream<Data>.Continuation?
-        var closed = false
+        var signalQueue: AsyncStream<Data>.Continuation?
+        private let closedFlag = OSAllocatedUnfairLock(initialState: false)
+        var closed: Bool {
+            get { closedFlag.withLock { $0 } }
+            set { closedFlag.withLock { $0 = newValue } }
+        }
         init(legId: UInt64, socket: any FrameStream) {
             self.legId = legId
             self.socket = socket
@@ -244,10 +250,10 @@ public final actor Remote {
         )
         self.securityClient = securityClient ?? SecurityClient(
             dispatchEvent: { ev in
-                Task { await holder.remote?.emitSecurityCoreEvent(ev) }
+                eventChain.run { await holder.remote?.emitSecurityCoreEvent(ev) }
             },
             setForegroundFn: { fg in
-                Task { await holder.remote?.setSecurityForeground(fg) }
+                eventChain.run { await holder.remote?.setSecurityForeground(fg) }
             },
             isClosedFn: { closedFlag.withLock { $0 } }
         )
@@ -284,7 +290,8 @@ public final actor Remote {
                     return Double(monotonic())
                 }
                 return Double(DispatchTime.now().uptimeNanoseconds) / 1e6
-            }
+            },
+            sleep: sleep
         )
         deviceLink = Link(relay: relayPath ?? RelayPath(origin: builtOrigin, http: http, sleep: sleep))
         holder.remote = self
@@ -343,8 +350,21 @@ public final actor Remote {
         leg.queue = queue
         let budget = StreamByteBudget(limit: frameQueueBytes)
 
+        let (signalFrames, signalQueue) = AsyncStream<Data>.makeStream(
+            bufferingPolicy: .bufferingOldest(64))
+        leg.signalQueue = signalQueue
+        let signalBudget = StreamByteBudget(limit: 4 << 20)
+
         leg.receiveTask = Task.detached {
             while let bytes = try? await socket.receive() {
+                if isDirectSignalServerFrame(bytes) {
+                    if signalBudget.reserve(bytes.count) {
+                        if case .dropped = signalQueue.yield(bytes) {
+                            signalBudget.release(bytes.count)
+                        }
+                    }
+                    continue
+                }
                 guard bytes.count <= streamFrameBytes, budget.reserve(bytes.count) else {
                     socket.cancel()
                     break
@@ -356,6 +376,16 @@ public final actor Remote {
                 }
             }
             queue.finish()
+            signalQueue.finish()
+        }
+
+        let closedFlag = self.closedLock
+        leg.signalTask = Task.detached {
+            for await bytes in signalFrames {
+                defer { signalBudget.release(bytes.count) }
+                guard !closedFlag.withLock({ $0 }), !leg.closed else { break }
+                await callbacks.onRawFrame(legId, bytes)
+            }
         }
 
         leg.processTask = Task { [weak self] in
@@ -377,8 +407,10 @@ public final actor Remote {
         directExecutor.detachLeg(leg.socket)
         leg.closed = true
         leg.queue?.finish()
+        leg.signalQueue?.finish()
         leg.receiveTask?.cancel()
         leg.processTask?.cancel()
+        leg.signalTask?.cancel()
         leg.socket.cancel()
     }
 
@@ -398,6 +430,8 @@ public final actor Remote {
             guard !closed, !leg.closed, streamLegs[legId] === leg else { break }
             await callbacks.onRawFrame(legId, bytes)
         }
+        leg.signalQueue?.finish()
+        leg.signalTask?.cancel()
         leg.socket.cancel()
         directExecutor.detachLeg(leg.socket)
         guard streamLegs[legId] === leg else { return }

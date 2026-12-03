@@ -463,7 +463,11 @@ final class AppModel {
         guard !watching else { return }
         watching = true
         parts.network.start { [weak self] path in
-            Task { @MainActor in self?.networkChanged(path) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self?.networkChanged(path)
+                }
+            }
         }
     }
 

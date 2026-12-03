@@ -160,8 +160,17 @@ import Testing
         await exec.dcReadStats(.with { $0.pcID = 101 })
         #expect(emitted.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 101 }; return false })
 
-        // Closing 101 by Core must NOT emit directPcClosed for 101 (while peer 102 disconnecting does emit 102).
+        // Closing 101 by Core must NOT emit directPcClosed for 101; peer 102 sees transient
+        // disconnected without prematurely closing, then closes when it transitions to failed.
         exec.pcClose(.with { $0.pcID = 101; $0.reason = "done" })
+        try await emitted.wait { items in
+            items.contains(where: {
+                if case .directPcState(let s)? = $0.transport.event { return s.pcID == 102 && s.kind == .conn && s.value == "disconnected" }
+                return false
+            })
+        }
+        #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false })
+        pc102.listener.onConnectionStateChange(.failed)
         try await emitted.wait { items in
             items.contains(where: { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 102 }; return false })
         }
@@ -332,5 +341,224 @@ import Testing
         senderDc.setBufferedAmount(0)
         try await receivedSeqs.wait { $0.count == totalFrames }
         #expect(receivedSeqs.items == expected)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func preservesStatsBeforeClosingFailedPcAndEnforcesBoundedTimeout() async throws {
+        let net = FakeRtcNet()
+        let factory = FakeRtcFactory(net: net)
+        let emitted = Recorder<PBCoreEvent>()
+        let timeoutGate = TestLatch()
+        let timeoutEntered = TestLatch()
+
+        let exec = DirectExecutor(
+            emit: { ev in emitted.append(ev) },
+            onPushedEvent: { _, _, _, _, _ in },
+            factory: factory,
+            sleep: { _ in
+                await timeoutEntered.open()
+                try await timeoutGate.wait()
+            },
+            failedStatsTimeoutMs: 300,
+            closeDispatch: { $0() }
+        )
+        defer {
+            Task { await timeoutGate.open() }
+            exec.close()
+        }
+
+        // Case 1: disconnected does NOT close PC; failed waits for readStats and emits directDcStats before directPcClosed.
+        exec.pcCreate(.with {
+            $0.roundID = 50; $0.machineID = "mac"; $0.pcID = 501; $0.use = 1; $0.generation = 1
+        })
+        let pc1 = try #require(net.all.last)
+        let statsGate1 = TestLatch()
+        let statsEntered1 = TestLatch()
+        pc1.readStatsHandler = {
+            await statsEntered1.open()
+            try? await statsGate1.wait()
+            return PBCoreDirectStatsReport.with { $0.iceState = "failed" }
+        }
+        try #require(pc1.channels[0]).set(.open)
+        pc1.listener.onConnectionStateChange(.connected)
+        exec.pcConfirm(.with { $0.pcID = 501; $0.machineID = "mac"; $0.use = 1 })
+
+        pc1.listener.onConnectionStateChange(.disconnected)
+        #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false })
+
+        pc1.listener.onConnectionStateChange(.failed)
+        try await statsEntered1.wait(timeoutMs: 2_000, label: "stats entered on pc1 failure")
+        // Still not closed while stats is in flight and timeout hasn't fired.
+        #expect(!emitted.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false })
+
+        // Release stats: directDcStats must arrive before directPcClosed.
+        await statsGate1.open()
+        try await emitted.wait { items in
+            items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }; return false }
+        }
+        let statsIdx = try #require(emitted.items.firstIndex {
+            if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 501 && s.report.iceState == "failed" }
+            return false
+        })
+        let closedIdx = try #require(emitted.items.firstIndex {
+            if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 501 }
+            return false
+        })
+        #expect(statsIdx < closedIdx)
+
+        // Case 2: hung readStats is bounded by failedStatsTimeoutMs; late stats resolution is abandoned.
+        let timeoutGate2 = TestLatch()
+        let timeoutEntered2 = TestLatch()
+        let emitted2 = Recorder<PBCoreEvent>()
+        let exec2 = DirectExecutor(
+            emit: { ev in emitted2.append(ev) },
+            onPushedEvent: { _, _, _, _, _ in },
+            factory: factory,
+            sleep: { _ in
+                await timeoutEntered2.open()
+                try await timeoutGate2.wait()
+            },
+            failedStatsTimeoutMs: 300,
+            closeDispatch: { $0() }
+        )
+        defer {
+            Task { await timeoutGate2.open() }
+            exec2.close()
+        }
+
+        exec2.pcCreate(.with {
+            $0.roundID = 51; $0.machineID = "mac"; $0.pcID = 502; $0.use = 1; $0.generation = 1
+        })
+        let pc2 = try #require(net.all.last)
+        let hungStatsGate = TestLatch()
+        pc2.readStatsHandler = {
+            try? await hungStatsGate.wait()
+            return PBCoreDirectStatsReport.with { $0.iceState = "late-hung" }
+        }
+        try #require(pc2.channels[0]).set(.open)
+        pc2.listener.onConnectionStateChange(.connected)
+        exec2.pcConfirm(.with { $0.pcID = 502; $0.machineID = "mac"; $0.use = 1 })
+
+        pc2.listener.onConnectionStateChange(.failed)
+        try await timeoutEntered2.wait(timeoutMs: 2_000, label: "failure timeout armed")
+        #expect(!emitted2.items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 502 }; return false })
+
+        // Fire the bounded timeout: PC closes without waiting for hung stats.
+        await timeoutGate2.open()
+        try await emitted2.wait { items in
+            items.contains { if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 502 }; return false }
+        }
+
+        // Now release hung stats and verify late directDcStats is abandoned.
+        await hungStatsGate.open()
+        await Task.yield()
+        #expect(!emitted2.items.contains { if case .directDcStats(let s)? = $0.transport.event { return s.pcID == 502 }; return false })
+    }
+
+    @Test(.timeLimit(.minutes(1))) func directSignalFramesBypassBlockedMainStreamQueue() async throws {
+        // Wire helper classification checks (fields 11 and 12 vs non-signaling frames).
+        var deliveryFrame = PBServerFrame()
+        deliveryFrame.peerFrameDelivery.fromDevice = Data("dev-mac".utf8)
+        deliveryFrame.peerFrameDelivery.frameID = Data([1, 2, 3])
+        deliveryFrame.peerFrameDelivery.sealed = Data("sig-payload".utf8)
+        let deliveryBytes = try deliveryFrame.serializedData()
+        #expect(isDirectSignalServerFrame(deliveryBytes))
+
+        var resultFrame = PBServerFrame()
+        resultFrame.peerFrameResult.frameID = Data([4, 5, 6])
+        resultFrame.peerFrameResult.status = .delivered
+        let resultBytes = try resultFrame.serializedData()
+        #expect(isDirectSignalServerFrame(resultBytes))
+
+        var heartbeatFrame = PBServerFrame()
+        heartbeatFrame.heartbeat = PBHeartbeat()
+        let heartbeatBytes = try heartbeatFrame.serializedData()
+        #expect(!isDirectSignalServerFrame(heartbeatBytes))
+        #expect(!isDirectSignalServerFrame(Data()))
+
+        // Stream-level fast-path: block normal frame processing on a latch, then deliver
+        // both field 11 and field 12 signaling frames and verify they arrive immediately.
+        final class ScriptedStream: FrameStream, @unchecked Sendable {
+            private let queue: AsyncStream<Data>.Continuation
+            private var iterator: AsyncStream<Data>.Iterator
+            private let lock = NSLock()
+            private var endCont: CheckedContinuation<PathEnd, Never>?
+            private var finished = false
+
+            init() {
+                var cont: AsyncStream<Data>.Continuation!
+                let stream = AsyncStream<Data> { cont = $0 }
+                self.queue = cont
+                self.iterator = stream.makeAsyncIterator()
+            }
+            func push(_ data: Data) { queue.yield(data) }
+            func opened() async -> Bool { true }
+            func receive() async throws -> Data {
+                if let next = await iterator.next() { return next }
+                throw PathChanged()
+            }
+            func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void) { done(nil) }
+            func cancel() {
+                queue.finish()
+                let c: CheckedContinuation<PathEnd, Never>? = lock.withLock {
+                    finished = true
+                    defer { endCont = nil }
+                    return endCont
+                }
+                c?.resume(returning: PathEnd(closeCode: nil, error: nil))
+            }
+            func close() { cancel() }
+            func ended() async -> PathEnd {
+                await withCheckedContinuation { c in
+                    let done = lock.withLock { () -> Bool in
+                        if finished { return true }
+                        endCont = c
+                        return false
+                    }
+                    if done { c.resume(returning: PathEnd(closeCode: nil, error: nil)) }
+                }
+            }
+        }
+
+        final class ScriptedPath: Path, @unchecked Sendable {
+            let stream = ScriptedStream()
+            func openStream(_ path: String, hello: Data) -> any FrameStream { stream }
+            func openStream(_ path: String, hello: Data, pingMs: Int64) -> any FrameStream { stream }
+        }
+
+        let path = ScriptedPath()
+        let acct = Account(server: "https://example.com", deviceId: "dev-1", accountId: "acct-1")
+        let remote = try Remote(account: acct, http: HTTP(), relayPath: path)
+        defer { remote.close() }
+
+        let normalEntered = TestLatch()
+        let normalGate = TestLatch()
+        let deliveredSignals = Recorder<Data>()
+
+        await remote.openStream(
+            legId: 7,
+            helloFrame: Data([0x01]),
+            callbacks: Remote.StreamCallbacks(
+                onRawFrame: { _, raw in
+                    if isDirectSignalServerFrame(raw) {
+                        deliveredSignals.append(raw)
+                        return
+                    }
+                    await normalEntered.open()
+                    try? await normalGate.wait()
+                },
+                onClosed: { _ in }
+            )
+        )
+        defer { Task { await normalGate.open() } }
+
+        // Push a normal frame that blocks processStream's consumer, followed by signaling frames.
+        path.stream.push(heartbeatBytes)
+        try await normalEntered.wait(timeoutMs: 2_000, label: "normal frame entered")
+
+        path.stream.push(deliveryBytes)
+        path.stream.push(resultBytes)
+
+        try await deliveredSignals.wait { $0.count == 2 }
+        #expect(deliveredSignals.items == [deliveryBytes, resultBytes])
     }
 }

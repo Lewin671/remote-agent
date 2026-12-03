@@ -466,8 +466,7 @@ actor CoreHost: SyncEngine {
     nonisolated func stop() { enqueueLifecycle { await $0.stopAsync() } }
 
     nonisolated func setNetwork(_ available: Bool) {
-        let sig = available ? "up" : "down"
-        enqueueLifecycle { await $0.handleNetworkChange(signature: sig, available: available) }
+        enqueueLifecycle { await $0.handleNetworkChange(signature: "", available: available) }
     }
 
     nonisolated func networkChanged(_ signature: String, available: Bool) {
@@ -612,7 +611,9 @@ actor CoreHost: SyncEngine {
     func handleNetworkChange(signature: String, available: Bool) async {
         guard !closed else { return }
         lastNetworkAvailable = available
-        lastNetworkSignature = signature
+        if !signature.isEmpty {
+            lastNetworkSignature = signature
+        }
         await dispatch {
             $0.lifecycle.networkChanged = .with { $0.available = available; $0.signature = signature }
         }

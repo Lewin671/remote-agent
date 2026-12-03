@@ -1,9 +1,31 @@
 import Foundation
 import RAProto
 import SwiftProtobuf
+import os
 
 private func decodeStrictUTF8(_ bytes: Data) -> String? {
     String(data: bytes, encoding: .utf8)
+}
+
+/// Returns true when `raw` is a bounded `ServerFrame` carrying only direct-signaling
+/// field 11 (`directed_peer_frame`) or field 12 (`peer_frame_result`), without re-encoding.
+func isDirectSignalServerFrame(_ raw: Data) -> Bool {
+    guard !raw.isEmpty, raw.count <= 65_540 else { return false }
+    let tag = raw[raw.startIndex]
+    guard tag == ((11 << 3) | 2) || tag == ((12 << 3) | 2) else { return false }
+    var length = 0
+    var shift = 0
+    let limit = min(raw.count, 5)
+    for at in 1..<limit {
+        let v = Int(raw[raw.startIndex + at])
+        length |= (v & 0x7f) << shift
+        if (v & 0x80) == 0 {
+            if at > 1 && v == 0 { return false }
+            return length <= 65_536 && length == raw.count - at - 1
+        }
+        shift += 7
+    }
+    return false
 }
 
 /// Platform executor for Core's direct-path coordinator: owns WebRTC PCs,
@@ -15,6 +37,10 @@ final class DirectExecutor: @unchecked Sendable {
         let use: Int
         var confirmed = false
         var closedByCore = false
+        var closingOnFailure = false
+        var statsSeq: UInt64 = 0
+        var statsInFlight: Task<Void, Never>?
+        var failureCloseTask: Task<Void, Never>?
         var channel: DirectChannel?
 
         init(machineId: String, use: Int) {
@@ -57,12 +83,16 @@ final class DirectExecutor: @unchecked Sendable {
         }
     }
 
+    static let defaultFailedStatsTimeoutMs: Int64 = 300
+
     private let emit: @Sendable (PBCoreEvent) -> Void
     private let onPushedEvent: @Sendable (_ machineId: String, _ pcId: UInt64, _ env: PBEnvelope, _ header: PBHeader, _ size: Int) -> Void
     private let onTerminalOutput: (@Sendable (_ machineId: String, _ pcId: UInt64, _ env: PBEnvelope, _ header: PBHeader, _ raw: Data) -> Void)?
     private let factory: (any RtcFactory)?
     private let clock: @Sendable () -> UInt64
     private let monotonic: @Sendable () -> Double
+    private let sleep: Sleeper
+    private let failedStatsTimeoutMs: Int64
     private let closeDispatch: @Sendable (@escaping @Sendable () -> Void) -> Void
 
     let budget = DirectBudget()
@@ -79,6 +109,8 @@ final class DirectExecutor: @unchecked Sendable {
         factory: (any RtcFactory)? = nil,
         clock: @escaping @Sendable () -> UInt64 = { UInt64(Date().timeIntervalSince1970 * 1000) },
         monotonic: @escaping @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 },
+        sleep: @escaping Sleeper = realSleep,
+        failedStatsTimeoutMs: Int64 = DirectExecutor.defaultFailedStatsTimeoutMs,
         closeDispatch: @escaping @Sendable (@escaping @Sendable () -> Void) -> Void = { block in
             DispatchQueue.global(qos: .default).async(execute: block)
         }
@@ -89,6 +121,8 @@ final class DirectExecutor: @unchecked Sendable {
         self.factory = factory
         self.clock = clock
         self.monotonic = monotonic
+        self.sleep = sleep
+        self.failedStatsTimeoutMs = failedStatsTimeoutMs
         self.closeDispatch = closeDispatch
     }
 
@@ -136,11 +170,14 @@ final class DirectExecutor: @unchecked Sendable {
             }
             return
         }
-        let prev = lock.withLock { () -> PcEntry? in
+        let (prev, prevFailureTask) = lock.withLock { () -> (PcEntry?, Task<Void, Never>?) in
             let p = pcs.removeValue(forKey: eff.pcID)
             p?.closedByCore = true
-            return p
+            let t = p?.failureCloseTask
+            p?.failureCloseTask = nil
+            return (p, t)
         }
+        prevFailureTask?.cancel()
         if prev != nil {
             rejectPending(for: eff.pcID)
             prev?.channel?.close()
@@ -184,6 +221,9 @@ final class DirectExecutor: @unchecked Sendable {
                             $0.value = value
                         }
                     }
+                    if kind == .conn && value == "failed" {
+                        self.closeOnFailure(pcId: pcID, entry: entry)
+                    }
                 },
                 dcState: { [weak self, weak entry] open in
                     guard let self, let entry, self.lock.withLock({ !self.closed && self.pcs[pcID] === entry }) else { return }
@@ -210,10 +250,13 @@ final class DirectExecutor: @unchecked Sendable {
                 },
                 closed: { [weak self, weak entry] in
                     guard let self, let entry else { return }
-                    let closedByCore = self.lock.withLock { () -> Bool in
+                    let (closedByCore, failureTask) = self.lock.withLock { () -> (Bool, Task<Void, Never>?) in
                         if self.pcs[pcID] === entry { self.pcs.removeValue(forKey: pcID) }
-                        return entry.closedByCore
+                        let t = entry.failureCloseTask
+                        entry.failureCloseTask = nil
+                        return (entry.closedByCore, t)
                     }
+                    failureTask?.cancel()
                     self.rejectPending(for: pcID)
                     if !closedByCore {
                         self.emitEvent {
@@ -352,11 +395,14 @@ final class DirectExecutor: @unchecked Sendable {
     }
 
     func pcClose(_ eff: PBCoreDirectPcCloseEffect) {
-        let entry = lock.withLock { () -> PcEntry? in
+        let (entry, failureTask) = lock.withLock { () -> (PcEntry?, Task<Void, Never>?) in
             let removed = pcs.removeValue(forKey: eff.pcID)
             removed?.closedByCore = true
-            return removed
+            let t = removed?.failureCloseTask
+            removed?.failureCloseTask = nil
+            return (removed, t)
         }
+        failureTask?.cancel()
         rejectPending(for: eff.pcID)
         entry?.channel?.close()
     }
@@ -376,13 +422,96 @@ final class DirectExecutor: @unchecked Sendable {
     }
 
     func dcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {
-        let ch = lock.withLock { pcs[eff.pcID]?.channel }
-        let report = if let ch { await ch.readStats() } else { PBCoreDirectStatsReport() }
-        emitEvent {
-            $0.transport.directDcStats = .with {
-                $0.pcID = eff.pcID
-                $0.report = report
+        let entry = lock.withLock { !closed ? pcs[eff.pcID] : nil }
+        guard let entry else {
+            emitEvent {
+                $0.transport.directDcStats = .with {
+                    $0.pcID = eff.pcID
+                    $0.report = PBCoreDirectStatsReport()
+                }
             }
+            return
+        }
+        let task = readStatsForEntry(pcId: eff.pcID, entry: entry)
+        await task.value
+    }
+
+    private func readStatsForEntry(pcId: UInt64, entry: PcEntry) -> Task<Void, Never> {
+        lock.withLock {
+            if let existing = entry.statsInFlight {
+                return existing
+            }
+            entry.statsSeq &+= 1
+            let seq = entry.statsSeq
+            let ch = entry.channel
+            let task = Task<Void, Never> { [weak self, weak entry] in
+                let report = if let ch { await ch.readStats() } else { PBCoreDirectStatsReport() }
+                guard let self, let entry else { return }
+                let shouldEmit = self.lock.withLock { () -> Bool in
+                    if entry.statsSeq == seq { entry.statsInFlight = nil }
+                    return !self.closed && self.pcs[pcId] === entry
+                }
+                if shouldEmit {
+                    self.emitEvent {
+                        $0.transport.directDcStats = .with {
+                            $0.pcID = pcId
+                            $0.report = report
+                        }
+                    }
+                }
+            }
+            entry.statsInFlight = task
+            return task
+        }
+    }
+
+    private func closeOnFailure(pcId: UInt64, entry: PcEntry) {
+        let shouldStart = lock.withLock { () -> Bool in
+            guard !closed, pcs[pcId] === entry, !entry.closingOnFailure else { return false }
+            entry.closingOnFailure = true
+            return true
+        }
+        guard shouldStart else { return }
+        let statsTask = readStatsForEntry(pcId: pcId, entry: entry)
+        let timeoutMs = failedStatsTimeoutMs
+        let sleepFn = sleep
+        let settled = OSAllocatedUnfairLock(initialState: false)
+        let settle: @Sendable () -> Void = { [weak self, weak entry] in
+            let first = settled.withLock { done -> Bool in
+                if done { return false }
+                done = true
+                return true
+            }
+            guard first, let self, let entry else { return }
+            let (ch, timerTask): (DirectChannel?, Task<Void, Never>?) = self.lock.withLock {
+                let t = entry.failureCloseTask
+                entry.failureCloseTask = nil
+                guard !self.closed, self.pcs[pcId] === entry else { return (nil, t) }
+                return (entry.channel, t)
+            }
+            timerTask?.cancel()
+            ch?.close()
+        }
+        let timerTask = Task<Void, Never> {
+            do {
+                if timeoutMs > 0 { try await sleepFn(timeoutMs) }
+            } catch {
+                return
+            }
+            settle()
+        }
+        let cancelTimer = lock.withLock { () -> Bool in
+            guard !closed, pcs[pcId] === entry else { return true }
+            entry.failureCloseTask = timerTask
+            return false
+        }
+        if cancelTimer {
+            timerTask.cancel()
+            return
+        }
+        Task<Void, Never> {
+            await statsTask.value
+            settle()
         }
     }
 
@@ -483,17 +612,25 @@ final class DirectExecutor: @unchecked Sendable {
     }
 
     func close() {
-        let (channels, pendings) = lock.withLock { () -> ([PcEntry], [PendingRpc]) in
-            if closed { return ([], []) }
+        let (channels, pendings, failureTasks) = lock.withLock { () -> ([PcEntry], [PendingRpc], [Task<Void, Never>]) in
+            if closed { return ([], [], []) }
             closed = true
             leg = nil
             let c = Array(pcs.values)
             pcs.removeAll()
-            for entry in c { entry.closedByCore = true }
+            var tasks: [Task<Void, Never>] = []
+            for entry in c {
+                entry.closedByCore = true
+                if let t = entry.failureCloseTask {
+                    tasks.append(t)
+                    entry.failureCloseTask = nil
+                }
+            }
             let p = Array(pendingRpc.values)
             pendingRpc.removeAll()
-            return (c, p)
+            return (c, p, tasks)
         }
+        for t in failureTasks { t.cancel() }
         for entry in channels { entry.channel?.close() }
         for p in pendings { p.resolve(.failure(PathChanged())) }
     }

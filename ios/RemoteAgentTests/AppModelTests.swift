@@ -127,8 +127,16 @@ private func withPhaseDiagnostics(
 
 /// A network watcher that says only what the test tells it.
 final class FakeNetwork: NetworkWatching, @unchecked Sendable {
-    func start(_ onChange: @escaping @Sendable (NetworkPath) -> Void) {}
-    func stop() {}
+    private let handler = OSAllocatedUnfairLock<(@Sendable (NetworkPath) -> Void)?>(initialState: nil)
+    func start(_ onChange: @escaping @Sendable (NetworkPath) -> Void) {
+        handler.withLock { $0 = onChange }
+    }
+    func emit(_ path: NetworkPath) {
+        handler.withLock { $0 }?(path)
+    }
+    func stop() {
+        handler.withLock { $0 = nil }
+    }
 }
 
 /// Minimal `CoreHostExecutor` recording lifecycle & network events forwarded by `CoreHost`.
@@ -196,6 +204,7 @@ final class Harness {
     let clearedSignal = SignalCounter()
     let unregisteredPushSignal = SignalCounter()
     let upgradeNoticeDismissedSignal = SignalCounter()
+    let network = FakeNetwork()
     var cleared: Int { clearedSignal.count }
     var unregisteredPush: Int { unregisteredPushSignal.count }
     var erase: (@Sendable (AccountStorage) throws -> Void)?
@@ -230,7 +239,7 @@ final class Harness {
             vault.dismissLegacyRepairNotice()
             upgradeSignal.signal()
         }
-        parts.network = FakeNetwork()
+        parts.network = network
         parts.defaults = defaults
         parts.allowPlainHttp = true
         parts.makeExecutor = { [unowned self] account, _, _ in
@@ -831,6 +840,76 @@ final class Harness {
         h.model.setForeground(true)
         await host.lifecycleIdleForTesting()
         #expect(log.withLock { $0 } == ["clientInit", "fg:true", "fg:false", "fg:true"])
+    }
+
+    @Test func startupBeforeFirstNetworkObservationSendsEmptySignature() async throws {
+        let h = Harness(); defer { h.cleanUp() }
+        h.model.setForeground(true)
+        try await h.awaitLoaded()
+        let host = h.model.coreHost
+        await host.lifecycleIdleForTesting()
+        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+        await host.setDebugEventObserver { ev in
+            if case .networkChanged(let n)? = ev.lifecycle.event {
+                netEvents.withLock { $0.append((n.available, n.signature)) }
+            }
+        }
+        defer { Task { await host.setDebugEventObserver(nil) } }
+
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with {
+                $0.security.accountRuntimeChanged = .with {
+                    $0.active = true
+                    $0.server = h.account.server
+                    $0.deviceID = h.account.deviceId
+                    $0.accountID = h.account.accountId
+                }
+            }
+        ])
+        try await awaitObservation { h.model.context != nil }
+        await host.lifecycleIdleForTesting()
+        // Before any real NWPathMonitor observation, signature must be empty (never fabricated "up"/"down").
+        let initial = netEvents.withLock { $0 }
+        #expect(initial.count == 1)
+        #expect(initial[0].0 == true)
+        #expect(initial[0].1 == "")
+    }
+
+    @Test func backgroundNetworkMonitorCallbacksPreserveFifoOrder() async throws {
+        let h = Harness(); defer { h.cleanUp() }
+        try await h.activateSyntheticAccount()
+        let host = h.model.coreHost
+        await host.lifecycleIdleForTesting()
+        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+        let delivered = SignalCounter()
+        await host.setDebugEventObserver { ev in
+            if case .networkChanged(let n)? = ev.lifecycle.event {
+                netEvents.withLock { $0.append((n.available, n.signature)) }
+                delivered.signal()
+            }
+        }
+        defer { Task { await host.setDebugEventObserver(nil) } }
+
+        let sequence = [
+            NetworkPath(available: true, interface: "en0"),
+            NetworkPath(available: false, interface: ""),
+            NetworkPath(available: true, interface: "pdp_ip0"),
+            NetworkPath(available: true, interface: "en0", ipv6: true),
+            NetworkPath(available: false, interface: ""),
+            NetworkPath(available: true, interface: "en0", ipv6: false),
+        ]
+        // Emit from a background serial queue (matching NWPathMonitor's ra.network queue).
+        let bgQueue = DispatchQueue(label: "test.ra.network")
+        bgQueue.sync {
+            for path in sequence {
+                h.network.emit(path)
+            }
+        }
+        try await delivered.wait(atLeast: sequence.count)
+        await host.lifecycleIdleForTesting()
+        let recorded = netEvents.withLock { $0 }
+        #expect(recorded.map(\.0) == sequence.map(\.available))
+        #expect(recorded.map(\.1) == sequence.map(\.signature))
     }
 
     @Test func demoLogoutUnloadsContextAndAllowsInertMediaCenterLookup() async throws {

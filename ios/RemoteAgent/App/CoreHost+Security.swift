@@ -126,7 +126,7 @@ extension CoreHost {
                 Task { await holder.host?.dispatch(ev) }
             },
             setForegroundFn: { fg in
-                Task { await holder.host?.setSecurityForeground(fg) }
+                holder.host?.enqueueLifecycle { await $0.setSecurityForeground(fg) }
             },
             isClosedFn: { closedFlag.withLock { $0 } }
         )

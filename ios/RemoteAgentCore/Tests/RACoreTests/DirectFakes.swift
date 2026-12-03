@@ -86,6 +86,11 @@ final class FakePC: RtcPeerConnection, @unchecked Sendable {
     private let lock = NSLock()
     private var _channels: [Int: FakeRtcChannel] = [:]
     private var _peer: FakePC?, local = false, remote = false, closed = false, connected = false
+    private var _readStatsHandler: (@Sendable () async -> PBCoreDirectStatsReport)?
+    var readStatsHandler: (@Sendable () async -> PBCoreDirectStatsReport)? {
+        get { lock.withLock { _readStatsHandler } }
+        set { lock.withLock { _readStatsHandler = newValue } }
+    }
     init(net: FakeRtcNet, listener: any RtcPeerListener) {
         self.net = net; self.listener = listener
         ufrag = String((0..<8).map { _ in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".randomElement()! })
@@ -124,7 +129,10 @@ final class FakePC: RtcPeerConnection, @unchecked Sendable {
         net.onEvent?()
     }
     func addIceCandidate(_ candidate: String, sdpMid: String, sdpMLineIndex: Int, usernameFragment: String) async throws {}
-    func readStats() async -> PBCoreDirectStatsReport { PBCoreDirectStatsReport() }
+    func readStats() async -> PBCoreDirectStatsReport {
+        if let handler = readStatsHandler { return await handler() }
+        return PBCoreDirectStatsReport()
+    }
     private func tryConnect() async throws {
         guard let other = peer else { return }
         let ready = lock.withLock { local && remote && !closed } && other.lock.withLock { other.local && other.remote && !other.closed }
