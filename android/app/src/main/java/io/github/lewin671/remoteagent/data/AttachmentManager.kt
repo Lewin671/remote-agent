@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
@@ -371,10 +370,7 @@ class AttachmentManager(
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxLongSide) {
-            sample *= 2
-        }
+        val sample = io.github.lewin671.remoteagent.core.powerOfTwoSample(maxOf(bounds.outWidth, bounds.outHeight), maxLongSide)
         BitmapFactory.decodeByteArray(
             bytes,
             0,
@@ -566,19 +562,11 @@ class AttachmentManager(
         return mime == DocumentsContract.Document.MIME_TYPE_DIR
     }
 
-    private fun probeVideoDurationMs(uri: Uri): Long? {
-        val mmr = MediaMetadataRetriever()
-        return try {
-            if (uri.scheme == ContentResolver.SCHEME_FILE && uri.path != null) {
-                mmr.setDataSource(uri.path)
-            } else {
-                mmr.setDataSource(context, uri)
-            }
-            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0L }
-        } catch (_: Throwable) {
-            null
-        } finally {
-            runCatching { mmr.release() }
+    private fun probeVideoDurationMs(uri: Uri): Long? = probeMediaDurationMs {
+        if (uri.scheme == ContentResolver.SCHEME_FILE && uri.path != null) {
+            setDataSource(uri.path)
+        } else {
+            setDataSource(context, uri)
         }
     }
 }
@@ -958,10 +946,7 @@ internal fun decodeDownsampledStream(
         val bounded1 = BoundedInputStream(first, maxSourceBytes)
         bounded1.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounded1.exceeded || bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxLongSide) {
-            sample *= 2
-        }
+        val sample = io.github.lewin671.remoteagent.core.powerOfTwoSample(maxOf(bounds.outWidth, bounds.outHeight), maxLongSide)
         val second = openStream() ?: return null
         val bounded2 = BoundedInputStream(second, maxSourceBytes)
         val bmp = bounded2.use {

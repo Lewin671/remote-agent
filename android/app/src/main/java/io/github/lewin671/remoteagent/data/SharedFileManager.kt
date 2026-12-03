@@ -233,10 +233,7 @@ class SharedFileManager(
         }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
-        var sample = 1
-        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= targetPx) {
-            sample *= 2
-        }
+        val sample = io.github.lewin671.remoteagent.core.powerOfTwoSample(minOf(bounds.outWidth, bounds.outHeight), targetPx)
         return BitmapFactory.decodeFile(
             file.absolutePath,
             BitmapFactory.Options().apply { inSampleSize = sample },
@@ -258,16 +255,8 @@ class SharedFileManager(
         }
     }
 
-    private fun extractMediaDurationMs(file: File): Long? {
-        val mmr = MediaMetadataRetriever()
-        return try {
-            mmr.setDataSource(file.absolutePath)
-            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0L }
-        } catch (_: Exception) {
-            null
-        } finally {
-            runCatching { mmr.release() }
-        }
+    private fun extractMediaDurationMs(file: File): Long? = probeMediaDurationMs {
+        setDataSource(file.absolutePath)
     }
 
     private fun safeName(displayName: String): String = SharedFileIoExecutor.safeLocalFileName(displayName)
@@ -432,5 +421,17 @@ class SharedFileManager(
             if (!next.exists()) return next
             n++
         }
+    }
+}
+
+internal fun probeMediaDurationMs(setSource: MediaMetadataRetriever.() -> Unit): Long? {
+    val mmr = MediaMetadataRetriever()
+    return try {
+        mmr.setSource()
+        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.takeIf { it > 0L }
+    } catch (_: Throwable) {
+        null
+    } finally {
+        runCatching { mmr.release() }
     }
 }

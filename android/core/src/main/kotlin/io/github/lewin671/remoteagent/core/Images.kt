@@ -260,6 +260,14 @@ fun fitLongSide(w: Int, h: Int, max: Int): Pair<Int, Int> {
 /** Most pixels an image is decoded at on the phone, whatever its size: 40 MP, ARGB, is 160 MB. */
 const val MAX_DECODE_PIXELS = 40_000_000L
 
+/** Largest power-of-two sample size keeping [side] / sample >= [targetSide]. */
+fun powerOfTwoSample(side: Int, targetSide: Int): Int {
+    if (targetSide <= 0) return 1
+    var s = 1
+    while (side / (s * 2) >= targetSide) s *= 2
+    return s
+}
+
 /**
  * The power-of-two sample size to decode a [w]×[h] image at: small enough
  * that the decoded picture fits [pixelBudget] (so memory has a bound,
@@ -269,8 +277,7 @@ const val MAX_DECODE_PIXELS = 40_000_000L
  */
 fun decodeSample(w: Int, h: Int, minLong: Int, pixelBudget: Long): Int {
     if (w <= 0 || h <= 0) throw MessageArgumentException(UiMessages.imageAndroidImageHasNoDimensions().messageText(), imageKind = ImageProblemKind.IMAGE_PROBLEM_KIND_DIMENSIONS)
-    var s = 1
-    if (minLong > 0) while (maxOf(w, h) / (s * 2) >= minLong) s *= 2
+    var s = powerOfTwoSample(maxOf(w, h), minLong)
     while ((w.toLong() / s) * (h.toLong() / s) > pixelBudget) s *= 2
     return s
 }
