@@ -769,6 +769,11 @@ export class Remote implements CoreExecutor {
       if (eff.maxInboundFrameBytes > 0) maxInboundFrameBytes = eff.maxInboundFrameBytes;
       const legId = new Uint8Array(eff.legId);
       const key = legKey(legId);
+      const prev = sockets.get(key);
+      if (prev) {
+        sockets.delete(key);
+        prev.close();
+      }
       const sock = this.deviceLink.openPathStream(termUrl);
       sockets.set(key, sock);
       const reportClose = (error: string, transportError: boolean, code?: number) => {

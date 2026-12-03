@@ -737,3 +737,87 @@ it("routes terminal sockets and relay sends strictly by leg_id and switches on s
   conn.close();
   expect(openedSockets[1].closed).toBe(true);
 });
+
+it("closes existing terminal socket before overwriting duplicate leg_id without reporting stale close (G5)", async () => {
+  const {
+    TerminalOpenSocketEffectSchema,
+    TerminalRelaySendEffectSchema,
+    TerminalStateChangedEffectSchema,
+  } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
+
+  const r = await probe();
+  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
+  const socketEvents: Array<{ legId: Uint8Array; opened?: boolean; closed?: boolean }> = [];
+  vi.spyOn(host, "terminalSocket").mockImplementation((ev) => {
+    socketEvents.push({ legId: new Uint8Array(ev.legId ?? []), opened: ev.opened, closed: ev.closed });
+  });
+  vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
+  const openedSockets: Array<{ sent: Uint8Array[]; closed: boolean; ready: boolean; triggerOpen(): void }> = [];
+  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => {
+    const rec = {
+      sent: [] as Uint8Array[],
+      closed: false,
+      ready: false,
+      triggerOpen() {
+        rec.ready = true;
+        sock.onOpen?.();
+      },
+    };
+    const sock: import("./transport/path").FrameStream = {
+      get ready() { return rec.ready && !rec.closed; },
+      send(data) { rec.sent.push(new Uint8Array(data)); },
+      close() {
+        if (rec.closed) return;
+        rec.closed = true;
+        // Simulate synchronous onEnd firing on close; must not emit stale closed event.
+        sock.onEnd?.();
+      },
+    };
+    openedSockets.push(rec);
+    return sock;
+  });
+
+  const opening = r.openTerminal("s", () => undefined, () => undefined);
+  const dupLeg = new Uint8Array([9, 8, 7, 6]);
+  r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+    opId: 1n,
+    streamId: "st-dup",
+    legId: dupLeg,
+    helloBytes: new Uint8Array([0x01]),
+    isInitial: true,
+  }));
+  expect(openedSockets).toHaveLength(1);
+  openedSockets[0].triggerOpen();
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 1n,
+    streamId: "st-dup",
+    openSettled: true,
+    openOk: true,
+  }));
+  const conn = await opening;
+
+  // Re-opening the same leg_id must close the previous socket without emitting closed=true.
+  r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+    opId: 1n,
+    streamId: "st-dup",
+    legId: dupLeg,
+    helloBytes: new Uint8Array([0x02]),
+    isInitial: false,
+  }));
+  expect(openedSockets).toHaveLength(2);
+  expect(openedSockets[0].closed).toBe(true);
+  expect(socketEvents.filter((e) => e.closed)).toHaveLength(0);
+
+  openedSockets[1].triggerOpen();
+  r.terminalRelaySend(create(TerminalRelaySendEffectSchema, {
+    streamId: "st-dup",
+    legId: dupLeg,
+    sealedEnvelope: new Uint8Array([0x99]),
+  }));
+  expect(openedSockets[0].sent).toHaveLength(1);
+  expect(openedSockets[1].sent).toHaveLength(2);
+
+  conn.close();
+  expect(openedSockets[1].closed).toBe(true);
+});
