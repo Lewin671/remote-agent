@@ -119,12 +119,15 @@ class AccountLogoutTest {
         assertSame("RaApp must hold exactly one singleton CoreHost", host1, host2)
 
         awaitFlow(host1.appRootView) { it.stage == AppRootStage.APP_ROOT_STAGE_ONBOARDING }
+        val scheduleSeen = app.getSharedPreferences("schedule-seen", android.content.Context.MODE_PRIVATE)
+        assertTrue(scheduleSeen.edit().putString("ra-schedule-seen:test", "[\"tok-1\"]").commit())
         host1.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_SETUP_RESET, "https://relay.example.com")
         awaitFlow(host1.exitConfirmView) { it.step == ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM }
         host1.exitConfirm(true)
         awaitFlow(host1.exitConfirmView) { it.step == ExitConfirmStep.EXIT_CONFIRM_STEP_CLOSED }
         assertSame("Exit must reset CoreHost in place without replacing it", host1, app.ensureForegroundCoreHost())
         assertEquals(AppRootStage.APP_ROOT_STAGE_ONBOARDING, host1.appRootView.value.stage)
+        assertTrue("Exit must clear schedule-seen preferences", scheduleSeen.all.isEmpty())
     }
 
     private fun hexBytes(s: String): ByteArray = ByteArray(s.length / 2) { i -> s.substring(i * 2, i * 2 + 2).toInt(16).toByte() }

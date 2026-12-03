@@ -497,6 +497,7 @@ class RaApp : Application() {
                         },
                         { prefs.clear() },
                         { directPrefs.clear() },
+                        { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() },
                     )
                 }
                 erasePending = false
