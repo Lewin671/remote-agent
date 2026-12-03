@@ -750,6 +750,62 @@ func (ExitConfirmStep) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{12}
 }
 
+// Selects how clientcore unregisters relay-side push delivery during account exit.
+// Transitional: Android/iOS default UNSPECIFIED until migrated; once migrated,
+// Core issues SetPushSubscription (WEB_PUSH) or SetPushTarget(FCM) via RelayRpcEffect
+// itself, or skips the relay RPC (LOCAL_ONLY).
+type ExitPushUnregisterMode int32
+
+const (
+	ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED ExitPushUnregisterMode = 0
+	ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH    ExitPushUnregisterMode = 1
+	ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM         ExitPushUnregisterMode = 2
+	ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY  ExitPushUnregisterMode = 3
+)
+
+// Enum value maps for ExitPushUnregisterMode.
+var (
+	ExitPushUnregisterMode_name = map[int32]string{
+		0: "EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED",
+		1: "EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH",
+		2: "EXIT_PUSH_UNREGISTER_MODE_FCM",
+		3: "EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY",
+	}
+	ExitPushUnregisterMode_value = map[string]int32{
+		"EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED": 0,
+		"EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH":    1,
+		"EXIT_PUSH_UNREGISTER_MODE_FCM":         2,
+		"EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY":  3,
+	}
+)
+
+func (x ExitPushUnregisterMode) Enum() *ExitPushUnregisterMode {
+	p := new(ExitPushUnregisterMode)
+	*p = x
+	return p
+}
+
+func (x ExitPushUnregisterMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExitPushUnregisterMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_security_view_proto_enumTypes[13].Descriptor()
+}
+
+func (ExitPushUnregisterMode) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_security_view_proto_enumTypes[13]
+}
+
+func (x ExitPushUnregisterMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExitPushUnregisterMode.Descriptor instead.
+func (ExitPushUnregisterMode) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{13}
+}
+
 type OnboardingRecoveryActionKind int32
 
 const (
@@ -798,11 +854,11 @@ func (x OnboardingRecoveryActionKind) String() string {
 }
 
 func (OnboardingRecoveryActionKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_security_view_proto_enumTypes[13].Descriptor()
+	return file_remoteagent_core_v1_security_view_proto_enumTypes[14].Descriptor()
 }
 
 func (OnboardingRecoveryActionKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_security_view_proto_enumTypes[13]
+	return &file_remoteagent_core_v1_security_view_proto_enumTypes[14]
 }
 
 func (x OnboardingRecoveryActionKind) Number() protoreflect.EnumNumber {
@@ -811,7 +867,7 @@ func (x OnboardingRecoveryActionKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OnboardingRecoveryActionKind.Descriptor instead.
 func (OnboardingRecoveryActionKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{14}
 }
 
 type AddDeviceActionKind int32
@@ -859,11 +915,11 @@ func (x AddDeviceActionKind) String() string {
 }
 
 func (AddDeviceActionKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_security_view_proto_enumTypes[14].Descriptor()
+	return file_remoteagent_core_v1_security_view_proto_enumTypes[15].Descriptor()
 }
 
 func (AddDeviceActionKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_security_view_proto_enumTypes[14]
+	return &file_remoteagent_core_v1_security_view_proto_enumTypes[15]
 }
 
 func (x AddDeviceActionKind) Number() protoreflect.EnumNumber {
@@ -872,7 +928,7 @@ func (x AddDeviceActionKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AddDeviceActionKind.Descriptor instead.
 func (AddDeviceActionKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{15}
 }
 
 type AccountSecurityActionKind int32
@@ -929,11 +985,11 @@ func (x AccountSecurityActionKind) String() string {
 }
 
 func (AccountSecurityActionKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_security_view_proto_enumTypes[15].Descriptor()
+	return file_remoteagent_core_v1_security_view_proto_enumTypes[16].Descriptor()
 }
 
 func (AccountSecurityActionKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_security_view_proto_enumTypes[15]
+	return &file_remoteagent_core_v1_security_view_proto_enumTypes[16]
 }
 
 func (x AccountSecurityActionKind) Number() protoreflect.EnumNumber {
@@ -942,7 +998,7 @@ func (x AccountSecurityActionKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AccountSecurityActionKind.Descriptor instead.
 func (AccountSecurityActionKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{16}
 }
 
 type HandoffActionKind int32
@@ -999,11 +1055,11 @@ func (x HandoffActionKind) String() string {
 }
 
 func (HandoffActionKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_security_view_proto_enumTypes[16].Descriptor()
+	return file_remoteagent_core_v1_security_view_proto_enumTypes[17].Descriptor()
 }
 
 func (HandoffActionKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_security_view_proto_enumTypes[16]
+	return &file_remoteagent_core_v1_security_view_proto_enumTypes[17]
 }
 
 func (x HandoffActionKind) Number() protoreflect.EnumNumber {
@@ -1012,7 +1068,7 @@ func (x HandoffActionKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HandoffActionKind.Descriptor instead.
 func (HandoffActionKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{17}
 }
 
 type AppRootScreenRequest struct {
@@ -3041,19 +3097,20 @@ func (x *ExitConfirmView) GetShowRejoinDeletesCacheNote() bool {
 }
 
 type ClientInitEvent struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	UiLocale              string                 `protobuf:"bytes,1,opt,name=ui_locale,json=uiLocale,proto3" json:"ui_locale,omitempty"`
-	Platform              string                 `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
-	DeviceDescription     string                 `protobuf:"bytes,3,opt,name=device_description,json=deviceDescription,proto3" json:"device_description,omitempty"`
-	InlineCrypto          bool                   `protobuf:"varint,4,opt,name=inline_crypto,json=inlineCrypto,proto3" json:"inline_crypto,omitempty"`
-	Foreground            bool                   `protobuf:"varint,5,opt,name=foreground,proto3" json:"foreground,omitempty"`
-	NetworkAvailable      bool                   `protobuf:"varint,6,opt,name=network_available,json=networkAvailable,proto3" json:"network_available,omitempty"`
-	NetworkSignature      string                 `protobuf:"bytes,7,opt,name=network_signature,json=networkSignature,proto3" json:"network_signature,omitempty"`
-	InitialUrl            string                 `protobuf:"bytes,8,opt,name=initial_url,json=initialUrl,proto3" json:"initial_url,omitempty"`
-	DefaultServer         string                 `protobuf:"bytes,9,opt,name=default_server,json=defaultServer,proto3" json:"default_server,omitempty"`
-	RequestStoragePersist bool                   `protobuf:"varint,10,opt,name=request_storage_persist,json=requestStoragePersist,proto3" json:"request_storage_persist,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	UiLocale               string                 `protobuf:"bytes,1,opt,name=ui_locale,json=uiLocale,proto3" json:"ui_locale,omitempty"`
+	Platform               string                 `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
+	DeviceDescription      string                 `protobuf:"bytes,3,opt,name=device_description,json=deviceDescription,proto3" json:"device_description,omitempty"`
+	InlineCrypto           bool                   `protobuf:"varint,4,opt,name=inline_crypto,json=inlineCrypto,proto3" json:"inline_crypto,omitempty"`
+	Foreground             bool                   `protobuf:"varint,5,opt,name=foreground,proto3" json:"foreground,omitempty"`
+	NetworkAvailable       bool                   `protobuf:"varint,6,opt,name=network_available,json=networkAvailable,proto3" json:"network_available,omitempty"`
+	NetworkSignature       string                 `protobuf:"bytes,7,opt,name=network_signature,json=networkSignature,proto3" json:"network_signature,omitempty"`
+	InitialUrl             string                 `protobuf:"bytes,8,opt,name=initial_url,json=initialUrl,proto3" json:"initial_url,omitempty"`
+	DefaultServer          string                 `protobuf:"bytes,9,opt,name=default_server,json=defaultServer,proto3" json:"default_server,omitempty"`
+	RequestStoragePersist  bool                   `protobuf:"varint,10,opt,name=request_storage_persist,json=requestStoragePersist,proto3" json:"request_storage_persist,omitempty"`
+	ExitPushUnregisterMode ExitPushUnregisterMode `protobuf:"varint,11,opt,name=exit_push_unregister_mode,json=exitPushUnregisterMode,proto3,enum=remoteagent.core.v1.ExitPushUnregisterMode" json:"exit_push_unregister_mode,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ClientInitEvent) Reset() {
@@ -3154,6 +3211,13 @@ func (x *ClientInitEvent) GetRequestStoragePersist() bool {
 		return x.RequestStoragePersist
 	}
 	return false
+}
+
+func (x *ClientInitEvent) GetExitPushUnregisterMode() ExitPushUnregisterMode {
+	if x != nil {
+		return x.ExitPushUnregisterMode
+	}
+	return ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED
 }
 
 type StoragePersistResultEvent struct {
@@ -4521,12 +4585,17 @@ func (x *RequestStoragePersistEffect) GetOpId() uint64 {
 }
 
 type UnregisterPushOnExitEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	Server        string                 `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
-	AuthToken     string                 `protobuf:"bytes,3,opt,name=auth_token,json=authToken,proto3" json:"auth_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	OpId  uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	// Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+	Server string `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
+	// Transitional: Android/iOS 迁移后删除。
+	AuthToken string `protobuf:"bytes,3,opt,name=auth_token,json=authToken,proto3" json:"auth_token,omitempty"`
+	// True when Core handles relay-side push unregistration (or none is required)
+	// and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+	ServerUnregisteredByCore bool `protobuf:"varint,4,opt,name=server_unregistered_by_core,json=serverUnregisteredByCore,proto3" json:"server_unregistered_by_core,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *UnregisterPushOnExitEffect) Reset() {
@@ -4578,6 +4647,13 @@ func (x *UnregisterPushOnExitEffect) GetAuthToken() string {
 		return x.AuthToken
 	}
 	return ""
+}
+
+func (x *UnregisterPushOnExitEffect) GetServerUnregisteredByCore() bool {
+	if x != nil {
+		return x.ServerUnregisteredByCore
+	}
+	return false
 }
 
 type ClearAccountCachesEffect struct {
@@ -4998,7 +5074,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x04busy\x18\a \x01(\bR\x04busy\x128\n" +
 	"\n" +
 	"error_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x12B\n" +
-	"\x1eshow_rejoin_deletes_cache_note\x18\t \x01(\bR\x1ashowRejoinDeletesCacheNote\"\x98\x03\n" +
+	"\x1eshow_rejoin_deletes_cache_note\x18\t \x01(\bR\x1ashowRejoinDeletesCacheNote\"\x80\x04\n" +
 	"\x0fClientInitEvent\x12\x1b\n" +
 	"\tui_locale\x18\x01 \x01(\tR\buiLocale\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12-\n" +
@@ -5013,7 +5089,8 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"initialUrl\x12%\n" +
 	"\x0edefault_server\x18\t \x01(\tR\rdefaultServer\x126\n" +
 	"\x17request_storage_persist\x18\n" +
-	" \x01(\bR\x15requestStoragePersist\"N\n" +
+	" \x01(\bR\x15requestStoragePersist\x12f\n" +
+	"\x19exit_push_unregister_mode\x18\v \x01(\x0e2+.remoteagent.core.v1.ExitPushUnregisterModeR\x16exitPushUnregisterMode\"N\n" +
 	"\x19StoragePersistResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1c\n" +
 	"\tpersisted\x18\x02 \x01(\bR\tpersisted\",\n" +
@@ -5095,12 +5172,13 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x11ExitConfirmAction\x12\x18\n" +
 	"\aconfirm\x18\x01 \x01(\bR\aconfirm\"2\n" +
 	"\x1bRequestStoragePersistEffect\x12\x13\n" +
-	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"h\n" +
+	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"\xa7\x01\n" +
 	"\x1aUnregisterPushOnExitEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x16\n" +
 	"\x06server\x18\x02 \x01(\tR\x06server\x12\x1d\n" +
 	"\n" +
-	"auth_token\x18\x03 \x01(\tR\tauthToken\"X\n" +
+	"auth_token\x18\x03 \x01(\tR\tauthToken\x12=\n" +
+	"\x1bserver_unregistered_by_core\x18\x04 \x01(\bR\x18serverUnregisteredByCore\"X\n" +
 	"\x18ClearAccountCachesEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12'\n" +
 	"\x0fpreserve_server\x18\x02 \x01(\tR\x0epreserveServer\"\xdb\x01\n" +
@@ -5196,7 +5274,12 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x1aEXIT_CONFIRM_STEP_CHECKING\x10\x01\x12&\n" +
 	"\"EXIT_CONFIRM_STEP_AWAITING_CONFIRM\x10\x02\x12\x1f\n" +
 	"\x1bEXIT_CONFIRM_STEP_EXECUTING\x10\x03\x12\x1c\n" +
-	"\x18EXIT_CONFIRM_STEP_FAILED\x10\x04*\xbb\x03\n" +
+	"\x18EXIT_CONFIRM_STEP_FAILED\x10\x04*\xb8\x01\n" +
+	"\x16ExitPushUnregisterMode\x12)\n" +
+	"%EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED\x10\x00\x12&\n" +
+	"\"EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH\x10\x01\x12!\n" +
+	"\x1dEXIT_PUSH_UNREGISTER_MODE_FCM\x10\x02\x12(\n" +
+	"$EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY\x10\x03*\xbb\x03\n" +
 	"\x1cOnboardingRecoveryActionKind\x12/\n" +
 	"+ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED\x10\x00\x12+\n" +
 	"'ONBOARDING_RECOVERY_ACTION_KIND_PREPARE\x10\x01\x124\n" +
@@ -5250,7 +5333,7 @@ func file_remoteagent_core_v1_security_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_security_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_security_view_proto_enumTypes = make([]protoimpl.EnumInfo, 17)
+var file_remoteagent_core_v1_security_view_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
 var file_remoteagent_core_v1_security_view_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
 var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(SecurityBannerTone)(0),                   // 0: remoteagent.core.v1.SecurityBannerTone
@@ -5266,134 +5349,136 @@ var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(HandoffRole)(0),                          // 10: remoteagent.core.v1.HandoffRole
 	(ExitIntentKind)(0),                       // 11: remoteagent.core.v1.ExitIntentKind
 	(ExitConfirmStep)(0),                      // 12: remoteagent.core.v1.ExitConfirmStep
-	(OnboardingRecoveryActionKind)(0),         // 13: remoteagent.core.v1.OnboardingRecoveryActionKind
-	(AddDeviceActionKind)(0),                  // 14: remoteagent.core.v1.AddDeviceActionKind
-	(AccountSecurityActionKind)(0),            // 15: remoteagent.core.v1.AccountSecurityActionKind
-	(HandoffActionKind)(0),                    // 16: remoteagent.core.v1.HandoffActionKind
-	(*AppRootScreenRequest)(nil),              // 17: remoteagent.core.v1.AppRootScreenRequest
-	(*OnboardingScreenRequest)(nil),           // 18: remoteagent.core.v1.OnboardingScreenRequest
-	(*AddDeviceScreenRequest)(nil),            // 19: remoteagent.core.v1.AddDeviceScreenRequest
-	(*AccountSecurityScreenRequest)(nil),      // 20: remoteagent.core.v1.AccountSecurityScreenRequest
-	(*HandoffScreenRequest)(nil),              // 21: remoteagent.core.v1.HandoffScreenRequest
-	(*ExitConfirmScreenRequest)(nil),          // 22: remoteagent.core.v1.ExitConfirmScreenRequest
-	(*SecurityBannerView)(nil),                // 23: remoteagent.core.v1.SecurityBannerView
-	(*BootstrapErrorView)(nil),                // 24: remoteagent.core.v1.BootstrapErrorView
-	(*RetainedDeniedView)(nil),                // 25: remoteagent.core.v1.RetainedDeniedView
-	(*RemovedDeviceView)(nil),                 // 26: remoteagent.core.v1.RemovedDeviceView
-	(*CoreShellRequirements)(nil),             // 27: remoteagent.core.v1.CoreShellRequirements
-	(*AppRootViewModel)(nil),                  // 28: remoteagent.core.v1.AppRootViewModel
-	(*CreateAccountView)(nil),                 // 29: remoteagent.core.v1.CreateAccountView
-	(*JoinPairingView)(nil),                   // 30: remoteagent.core.v1.JoinPairingView
-	(*EmergencyRecoveryView)(nil),             // 31: remoteagent.core.v1.EmergencyRecoveryView
-	(*OnboardingViewModel)(nil),               // 32: remoteagent.core.v1.OnboardingViewModel
-	(*PairingCandidateItemView)(nil),          // 33: remoteagent.core.v1.PairingCandidateItemView
-	(*AddDeviceViewModel)(nil),                // 34: remoteagent.core.v1.AddDeviceViewModel
-	(*AccountSecurityViewModel)(nil),          // 35: remoteagent.core.v1.AccountSecurityViewModel
-	(*HandoffCandidateItemView)(nil),          // 36: remoteagent.core.v1.HandoffCandidateItemView
-	(*HandoffViewModel)(nil),                  // 37: remoteagent.core.v1.HandoffViewModel
-	(*ExitConfirmView)(nil),                   // 38: remoteagent.core.v1.ExitConfirmView
-	(*ClientInitEvent)(nil),                   // 39: remoteagent.core.v1.ClientInitEvent
-	(*StoragePersistResultEvent)(nil),         // 40: remoteagent.core.v1.StoragePersistResultEvent
-	(*PushUnregisteredEvent)(nil),             // 41: remoteagent.core.v1.PushUnregisteredEvent
-	(*AccountCachesClearedEvent)(nil),         // 42: remoteagent.core.v1.AccountCachesClearedEvent
-	(*AppRootRetryBootstrapAction)(nil),       // 43: remoteagent.core.v1.AppRootRetryBootstrapAction
-	(*AppRootVerifyPendingOpAction)(nil),      // 44: remoteagent.core.v1.AppRootVerifyPendingOpAction
-	(*AppRootDismissUpgradeNoticeAction)(nil), // 45: remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
-	(*OnboardingSetModeAction)(nil),           // 46: remoteagent.core.v1.OnboardingSetModeAction
-	(*OnboardingCreateEditAction)(nil),        // 47: remoteagent.core.v1.OnboardingCreateEditAction
-	(*OnboardingCreateSubmitAction)(nil),      // 48: remoteagent.core.v1.OnboardingCreateSubmitAction
-	(*OnboardingJoinEditAction)(nil),          // 49: remoteagent.core.v1.OnboardingJoinEditAction
-	(*OnboardingJoinSubmitAction)(nil),        // 50: remoteagent.core.v1.OnboardingJoinSubmitAction
-	(*OnboardingJoinConfirmSasAction)(nil),    // 51: remoteagent.core.v1.OnboardingJoinConfirmSasAction
-	(*OnboardingJoinCancelAction)(nil),        // 52: remoteagent.core.v1.OnboardingJoinCancelAction
-	(*OnboardingJoinBannerAction)(nil),        // 53: remoteagent.core.v1.OnboardingJoinBannerAction
-	(*OnboardingRecoveryEditAction)(nil),      // 54: remoteagent.core.v1.OnboardingRecoveryEditAction
-	(*OnboardingRecoveryAction)(nil),          // 55: remoteagent.core.v1.OnboardingRecoveryAction
-	(*AddDeviceOpenAction)(nil),               // 56: remoteagent.core.v1.AddDeviceOpenAction
-	(*AddDeviceCloseAction)(nil),              // 57: remoteagent.core.v1.AddDeviceCloseAction
-	(*AddDeviceAction)(nil),                   // 58: remoteagent.core.v1.AddDeviceAction
-	(*AccountSecurityOpenAction)(nil),         // 59: remoteagent.core.v1.AccountSecurityOpenAction
-	(*AccountSecurityCloseAction)(nil),        // 60: remoteagent.core.v1.AccountSecurityCloseAction
-	(*ExternalLogoutEvent)(nil),               // 61: remoteagent.core.v1.ExternalLogoutEvent
-	(*AccountSecurityAction)(nil),             // 62: remoteagent.core.v1.AccountSecurityAction
-	(*HandoffAction)(nil),                     // 63: remoteagent.core.v1.HandoffAction
-	(*ExitRequestAction)(nil),                 // 64: remoteagent.core.v1.ExitRequestAction
-	(*ExitConfirmAction)(nil),                 // 65: remoteagent.core.v1.ExitConfirmAction
-	(*RequestStoragePersistEffect)(nil),       // 66: remoteagent.core.v1.RequestStoragePersistEffect
-	(*UnregisterPushOnExitEffect)(nil),        // 67: remoteagent.core.v1.UnregisterPushOnExitEffect
-	(*ClearAccountCachesEffect)(nil),          // 68: remoteagent.core.v1.ClearAccountCachesEffect
-	(*AccountRuntimeChangedEffect)(nil),       // 69: remoteagent.core.v1.AccountRuntimeChangedEffect
-	(*DismissUpgradeNoticeEffect)(nil),        // 70: remoteagent.core.v1.DismissUpgradeNoticeEffect
-	(*PersistLastServerEffect)(nil),           // 71: remoteagent.core.v1.PersistLastServerEffect
-	(*Text)(nil),                              // 72: remoteagent.core.v1.Text
-	(v1.DeviceKind)(0),                        // 73: remoteagent.v1.DeviceKind
+	(ExitPushUnregisterMode)(0),               // 13: remoteagent.core.v1.ExitPushUnregisterMode
+	(OnboardingRecoveryActionKind)(0),         // 14: remoteagent.core.v1.OnboardingRecoveryActionKind
+	(AddDeviceActionKind)(0),                  // 15: remoteagent.core.v1.AddDeviceActionKind
+	(AccountSecurityActionKind)(0),            // 16: remoteagent.core.v1.AccountSecurityActionKind
+	(HandoffActionKind)(0),                    // 17: remoteagent.core.v1.HandoffActionKind
+	(*AppRootScreenRequest)(nil),              // 18: remoteagent.core.v1.AppRootScreenRequest
+	(*OnboardingScreenRequest)(nil),           // 19: remoteagent.core.v1.OnboardingScreenRequest
+	(*AddDeviceScreenRequest)(nil),            // 20: remoteagent.core.v1.AddDeviceScreenRequest
+	(*AccountSecurityScreenRequest)(nil),      // 21: remoteagent.core.v1.AccountSecurityScreenRequest
+	(*HandoffScreenRequest)(nil),              // 22: remoteagent.core.v1.HandoffScreenRequest
+	(*ExitConfirmScreenRequest)(nil),          // 23: remoteagent.core.v1.ExitConfirmScreenRequest
+	(*SecurityBannerView)(nil),                // 24: remoteagent.core.v1.SecurityBannerView
+	(*BootstrapErrorView)(nil),                // 25: remoteagent.core.v1.BootstrapErrorView
+	(*RetainedDeniedView)(nil),                // 26: remoteagent.core.v1.RetainedDeniedView
+	(*RemovedDeviceView)(nil),                 // 27: remoteagent.core.v1.RemovedDeviceView
+	(*CoreShellRequirements)(nil),             // 28: remoteagent.core.v1.CoreShellRequirements
+	(*AppRootViewModel)(nil),                  // 29: remoteagent.core.v1.AppRootViewModel
+	(*CreateAccountView)(nil),                 // 30: remoteagent.core.v1.CreateAccountView
+	(*JoinPairingView)(nil),                   // 31: remoteagent.core.v1.JoinPairingView
+	(*EmergencyRecoveryView)(nil),             // 32: remoteagent.core.v1.EmergencyRecoveryView
+	(*OnboardingViewModel)(nil),               // 33: remoteagent.core.v1.OnboardingViewModel
+	(*PairingCandidateItemView)(nil),          // 34: remoteagent.core.v1.PairingCandidateItemView
+	(*AddDeviceViewModel)(nil),                // 35: remoteagent.core.v1.AddDeviceViewModel
+	(*AccountSecurityViewModel)(nil),          // 36: remoteagent.core.v1.AccountSecurityViewModel
+	(*HandoffCandidateItemView)(nil),          // 37: remoteagent.core.v1.HandoffCandidateItemView
+	(*HandoffViewModel)(nil),                  // 38: remoteagent.core.v1.HandoffViewModel
+	(*ExitConfirmView)(nil),                   // 39: remoteagent.core.v1.ExitConfirmView
+	(*ClientInitEvent)(nil),                   // 40: remoteagent.core.v1.ClientInitEvent
+	(*StoragePersistResultEvent)(nil),         // 41: remoteagent.core.v1.StoragePersistResultEvent
+	(*PushUnregisteredEvent)(nil),             // 42: remoteagent.core.v1.PushUnregisteredEvent
+	(*AccountCachesClearedEvent)(nil),         // 43: remoteagent.core.v1.AccountCachesClearedEvent
+	(*AppRootRetryBootstrapAction)(nil),       // 44: remoteagent.core.v1.AppRootRetryBootstrapAction
+	(*AppRootVerifyPendingOpAction)(nil),      // 45: remoteagent.core.v1.AppRootVerifyPendingOpAction
+	(*AppRootDismissUpgradeNoticeAction)(nil), // 46: remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
+	(*OnboardingSetModeAction)(nil),           // 47: remoteagent.core.v1.OnboardingSetModeAction
+	(*OnboardingCreateEditAction)(nil),        // 48: remoteagent.core.v1.OnboardingCreateEditAction
+	(*OnboardingCreateSubmitAction)(nil),      // 49: remoteagent.core.v1.OnboardingCreateSubmitAction
+	(*OnboardingJoinEditAction)(nil),          // 50: remoteagent.core.v1.OnboardingJoinEditAction
+	(*OnboardingJoinSubmitAction)(nil),        // 51: remoteagent.core.v1.OnboardingJoinSubmitAction
+	(*OnboardingJoinConfirmSasAction)(nil),    // 52: remoteagent.core.v1.OnboardingJoinConfirmSasAction
+	(*OnboardingJoinCancelAction)(nil),        // 53: remoteagent.core.v1.OnboardingJoinCancelAction
+	(*OnboardingJoinBannerAction)(nil),        // 54: remoteagent.core.v1.OnboardingJoinBannerAction
+	(*OnboardingRecoveryEditAction)(nil),      // 55: remoteagent.core.v1.OnboardingRecoveryEditAction
+	(*OnboardingRecoveryAction)(nil),          // 56: remoteagent.core.v1.OnboardingRecoveryAction
+	(*AddDeviceOpenAction)(nil),               // 57: remoteagent.core.v1.AddDeviceOpenAction
+	(*AddDeviceCloseAction)(nil),              // 58: remoteagent.core.v1.AddDeviceCloseAction
+	(*AddDeviceAction)(nil),                   // 59: remoteagent.core.v1.AddDeviceAction
+	(*AccountSecurityOpenAction)(nil),         // 60: remoteagent.core.v1.AccountSecurityOpenAction
+	(*AccountSecurityCloseAction)(nil),        // 61: remoteagent.core.v1.AccountSecurityCloseAction
+	(*ExternalLogoutEvent)(nil),               // 62: remoteagent.core.v1.ExternalLogoutEvent
+	(*AccountSecurityAction)(nil),             // 63: remoteagent.core.v1.AccountSecurityAction
+	(*HandoffAction)(nil),                     // 64: remoteagent.core.v1.HandoffAction
+	(*ExitRequestAction)(nil),                 // 65: remoteagent.core.v1.ExitRequestAction
+	(*ExitConfirmAction)(nil),                 // 66: remoteagent.core.v1.ExitConfirmAction
+	(*RequestStoragePersistEffect)(nil),       // 67: remoteagent.core.v1.RequestStoragePersistEffect
+	(*UnregisterPushOnExitEffect)(nil),        // 68: remoteagent.core.v1.UnregisterPushOnExitEffect
+	(*ClearAccountCachesEffect)(nil),          // 69: remoteagent.core.v1.ClearAccountCachesEffect
+	(*AccountRuntimeChangedEffect)(nil),       // 70: remoteagent.core.v1.AccountRuntimeChangedEffect
+	(*DismissUpgradeNoticeEffect)(nil),        // 71: remoteagent.core.v1.DismissUpgradeNoticeEffect
+	(*PersistLastServerEffect)(nil),           // 72: remoteagent.core.v1.PersistLastServerEffect
+	(*Text)(nil),                              // 73: remoteagent.core.v1.Text
+	(v1.DeviceKind)(0),                        // 74: remoteagent.v1.DeviceKind
 }
 var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	72, // 1: remoteagent.core.v1.SecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	73, // 1: remoteagent.core.v1.SecurityBannerView.text:type_name -> remoteagent.core.v1.Text
 	1,  // 2: remoteagent.core.v1.SecurityBannerView.action:type_name -> remoteagent.core.v1.SecurityBannerAction
-	72, // 3: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
-	72, // 4: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
+	73, // 3: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
+	73, // 4: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
 	2,  // 5: remoteagent.core.v1.AppRootViewModel.stage:type_name -> remoteagent.core.v1.AppRootStage
-	24, // 6: remoteagent.core.v1.AppRootViewModel.bootstrap_error:type_name -> remoteagent.core.v1.BootstrapErrorView
-	25, // 7: remoteagent.core.v1.AppRootViewModel.retained_denied:type_name -> remoteagent.core.v1.RetainedDeniedView
-	26, // 8: remoteagent.core.v1.AppRootViewModel.removed:type_name -> remoteagent.core.v1.RemovedDeviceView
-	27, // 9: remoteagent.core.v1.AppRootViewModel.shell_requirements:type_name -> remoteagent.core.v1.CoreShellRequirements
+	25, // 6: remoteagent.core.v1.AppRootViewModel.bootstrap_error:type_name -> remoteagent.core.v1.BootstrapErrorView
+	26, // 7: remoteagent.core.v1.AppRootViewModel.retained_denied:type_name -> remoteagent.core.v1.RetainedDeniedView
+	27, // 8: remoteagent.core.v1.AppRootViewModel.removed:type_name -> remoteagent.core.v1.RemovedDeviceView
+	28, // 9: remoteagent.core.v1.AppRootViewModel.shell_requirements:type_name -> remoteagent.core.v1.CoreShellRequirements
 	4,  // 10: remoteagent.core.v1.CreateAccountView.step:type_name -> remoteagent.core.v1.CreateAccountStep
-	23, // 11: remoteagent.core.v1.CreateAccountView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	24, // 11: remoteagent.core.v1.CreateAccountView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	5,  // 12: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
-	23, // 13: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	24, // 13: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	6,  // 14: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	72, // 15: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
-	23, // 16: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	73, // 15: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
+	24, // 16: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	3,  // 17: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	29, // 18: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
-	30, // 19: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
-	31, // 20: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
-	72, // 21: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
+	30, // 18: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
+	31, // 19: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
+	32, // 20: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
+	73, // 21: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
 	7,  // 22: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
-	72, // 23: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
-	72, // 24: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
-	72, // 25: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
-	73, // 26: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	72, // 27: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
-	72, // 28: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
-	33, // 29: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
-	72, // 30: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
-	23, // 31: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	73, // 23: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
+	73, // 24: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
+	73, // 25: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
+	74, // 26: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	73, // 27: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
+	73, // 28: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	34, // 29: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
+	73, // 30: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
+	24, // 31: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	8,  // 32: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	72, // 33: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
-	72, // 34: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
-	72, // 35: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	72, // 36: remoteagent.core.v1.AccountSecurityViewModel.recovery_takeover_banner:type_name -> remoteagent.core.v1.Text
-	72, // 37: remoteagent.core.v1.AccountSecurityViewModel.pending_remove_banner:type_name -> remoteagent.core.v1.Text
-	72, // 38: remoteagent.core.v1.AccountSecurityViewModel.authority_error_banner:type_name -> remoteagent.core.v1.Text
-	72, // 39: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
-	23, // 40: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	73, // 33: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
+	73, // 34: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
+	73, // 35: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	73, // 36: remoteagent.core.v1.AccountSecurityViewModel.recovery_takeover_banner:type_name -> remoteagent.core.v1.Text
+	73, // 37: remoteagent.core.v1.AccountSecurityViewModel.pending_remove_banner:type_name -> remoteagent.core.v1.Text
+	73, // 38: remoteagent.core.v1.AccountSecurityViewModel.authority_error_banner:type_name -> remoteagent.core.v1.Text
+	73, // 39: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
+	24, // 40: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	9,  // 41: remoteagent.core.v1.AccountSecurityViewModel.pending_kind:type_name -> remoteagent.core.v1.PendingSecurityOpKind
-	72, // 42: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
+	73, // 42: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
 	10, // 43: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
-	36, // 44: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
-	72, // 45: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
-	72, // 46: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
-	23, // 47: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	37, // 44: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
+	73, // 45: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
+	73, // 46: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
+	24, // 47: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	11, // 48: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
 	12, // 49: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
-	72, // 50: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
-	72, // 51: remoteagent.core.v1.ExitConfirmView.error_text:type_name -> remoteagent.core.v1.Text
-	3,  // 52: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	13, // 53: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	14, // 54: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 55: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	15, // 56: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 57: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 58: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 59: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	60, // [60:60] is the sub-list for method output_type
-	60, // [60:60] is the sub-list for method input_type
-	60, // [60:60] is the sub-list for extension type_name
-	60, // [60:60] is the sub-list for extension extendee
-	0,  // [0:60] is the sub-list for field type_name
+	73, // 50: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
+	73, // 51: remoteagent.core.v1.ExitConfirmView.error_text:type_name -> remoteagent.core.v1.Text
+	13, // 52: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
+	3,  // 53: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 54: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 55: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 56: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 57: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 58: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 59: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 60: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	61, // [61:61] is the sub-list for method output_type
+	61, // [61:61] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }
@@ -5407,7 +5492,7 @@ func file_remoteagent_core_v1_security_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_security_view_proto_rawDesc), len(file_remoteagent_core_v1_security_view_proto_rawDesc)),
-			NumEnums:      17,
+			NumEnums:      18,
 			NumMessages:   55,
 			NumExtensions: 0,
 			NumServices:   0,

@@ -44,4 +44,15 @@ public interface PersistClientPrefsEffectOrBuilder extends
    * @return The theme.
    */
   io.github.lewin671.remoteagent.core.proto.ThemePreference getTheme();
+
+  /**
+   * <pre>
+   * Non-zero when the shell should sync the persisted notification prefs with the
+   * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+   * </pre>
+   *
+   * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+   * @return The pushApplyOpId.
+   */
+  long getPushApplyOpId();
 }

@@ -1,11 +1,8 @@
 import * as l10n from "./i18n";
 // Web Push: subscribe this browser and choose which notifications to get.
 
-import { create, toBinary } from "@bufbuild/protobuf";
 import { getCoreHost } from "./core/host";
-import { executeRelayRpcUnary } from "./core/security-executor";
-import { RelayTransportErrorKind } from "./gen/remoteagent/core/v1/relay_pipe_pb";
-import { NotifyKind, SetPushSubscriptionRequestSchema } from "./gen/remoteagent/v1/relay_pb";
+import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
 import type { Remote } from "./remote";
 
 /** A run only identifies its last execution-log notification. Never match a
@@ -123,63 +120,13 @@ export function setPushPrefs(remote: Remote, prefs: PushPrefs): Promise<void> {
   });
 }
 
-/** Creates a minimal relay push unsubscriber for exit paths without a live Remote (Rejoin / SetupReset). */
-export function createStandalonePushUnsubscriber(opts: {
-  server?: string;
-  getToken: () => string;
-  ensureToken?: () => Promise<string | undefined>;
-  fetch?: typeof fetch;
-}): Pick<Remote, "setPushSubscription"> {
-  return {
-    async setPushSubscription(subscriptionJson: string, kinds: NotifyKind[]): Promise<void> {
-      const rawServer = opts.server?.trim();
-      if (!rawServer) return;
-      let token = opts.getToken();
-      if (!token && opts.ensureToken) {
-        token = (await opts.ensureToken()) ?? "";
-      }
-      if (!token) return;
-      const body = toBinary(
-        SetPushSubscriptionRequestSchema,
-        create(SetPushSubscriptionRequestSchema, { subscriptionJson, kinds }),
-      );
-      const res = await executeRelayRpcUnary({
-        path: "/remoteagent.v1.ClientService/SetPushSubscription",
-        server: rawServer,
-        authToken: token,
-        timeoutMs: 4000,
-        requestBytes: body,
-        fetch: opts.fetch,
-      });
-      if (
-        (res.httpStatus !== 0 && (res.httpStatus < 200 || res.httpStatus >= 300))
-        || res.transportErrorKind !== RelayTransportErrorKind.NONE
-        || res.connectCode !== 0
-        || res.networkError
-      ) {
-        throw new Error(res.diagnosticMessage || l10n.t("errors.command_failed"));
-      }
-    },
-  };
-}
-
-/** Best-effort push teardown before clearing local keys on exit.
- * Clears the relay push subscription (when a live remote is provided) and
- * unsubscribes the browser PushSubscription so the Service Worker stops
- * receiving notifications for an exited account. Never blocks exit indefinitely. */
-export async function unregisterPushOnExit(
-  remote?: Pick<Remote, "setPushSubscription">,
-  timeoutMs = 5000,
-): Promise<void> {
+/** Best-effort local browser push teardown before clearing local keys on exit.
+ * Relay-side push unregistration (SetPushSubscription) is driven by clientcore
+ * via RelayRpcEffect; this only unsubscribes the browser PushSubscription so
+ * the Service Worker stops receiving notifications for an exited account. */
+export async function unregisterPushOnExit(timeoutMs = 5000): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const work = (async () => {
-    if (remote) {
-      try {
-        await remote.setPushSubscription("", []);
-      } catch {
-        // Offline or already revoked; still unsubscribe locally.
-      }
-    }
     if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
       try {
         const reg = await navigator.serviceWorker.getRegistration();

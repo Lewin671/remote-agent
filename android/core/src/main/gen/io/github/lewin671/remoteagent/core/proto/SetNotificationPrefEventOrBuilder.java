@@ -113,4 +113,26 @@ public interface SetNotificationPrefEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getErrorDetailBytes();
+
+  /**
+   * <pre>
+   * True when hydrating initial shell/browser state into Core (updates committed
+   * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+   * </pre>
+   *
+   * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+   * @return The hydrate.
+   */
+  boolean getHydrate();
+
+  /**
+   * <pre>
+   * True when explicitly requesting push registration/retry with current prefs
+   * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+   * </pre>
+   *
+   * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+   * @return The applyPush.
+   */
+  boolean getApplyPush();
 }

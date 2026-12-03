@@ -352,6 +352,17 @@ message ExitConfirmView {
 
 // ---- Semantic Events (app.proto 470..499) ----
 
+// Selects how clientcore unregisters relay-side push delivery during account exit.
+// Transitional: Android/iOS default UNSPECIFIED until migrated; once migrated,
+// Core issues SetPushSubscription (WEB_PUSH) or SetPushTarget(FCM) via RelayRpcEffect
+// itself, or skips the relay RPC (LOCAL_ONLY).
+enum ExitPushUnregisterMode {
+  EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED = 0;
+  EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH = 1;
+  EXIT_PUSH_UNREGISTER_MODE_FCM = 2;
+  EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY = 3;
+}
+
 message ClientInitEvent {
   string ui_locale = 1;
   string platform = 2;
@@ -363,6 +374,7 @@ message ClientInitEvent {
   string initial_url = 8;
   string default_server = 9;
   bool request_storage_persist = 10;
+  ExitPushUnregisterMode exit_push_unregister_mode = 11;
 }
 
 message StoragePersistResultEvent {
@@ -538,8 +550,13 @@ message RequestStoragePersistEffect {
 
 message UnregisterPushOnExitEffect {
   uint64 op_id = 1;
+  // Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
   string server = 2;
+  // Transitional: Android/iOS 迁移后删除。
   string auth_token = 3;
+  // True when Core handles relay-side push unregistration (or none is required)
+  // and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+  bool server_unregistered_by_core = 4;
 }
 
 message ClearAccountCachesEffect {

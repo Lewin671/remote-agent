@@ -635,6 +635,52 @@ public enum PBExitConfirmStep: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+/// Selects how clientcore unregisters relay-side push delivery during account exit.
+/// Transitional: Android/iOS default UNSPECIFIED until migrated; once migrated,
+/// Core issues SetPushSubscription (WEB_PUSH) or SetPushTarget(FCM) via RelayRpcEffect
+/// itself, or skips the relay RPC (LOCAL_ONLY).
+public enum PBExitPushUnregisterMode: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case webPush // = 1
+  case fcm // = 2
+  case localOnly // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .webPush
+    case 2: self = .fcm
+    case 3: self = .localOnly
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .webPush: return 1
+    case .fcm: return 2
+    case .localOnly: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBExitPushUnregisterMode] = [
+    .unspecified,
+    .webPush,
+    .fcm,
+    .localOnly,
+  ]
+
+}
+
 public enum PBOnboardingRecoveryActionKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -2003,6 +2049,8 @@ public struct PBClientInitEvent: Sendable {
 
   public var requestStoragePersist: Bool = false
 
+  public var exitPushUnregisterMode: PBExitPushUnregisterMode = .unspecified
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2383,9 +2431,15 @@ public struct PBUnregisterPushOnExitEffect: Sendable {
 
   public var opID: UInt64 = 0
 
+  /// Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
   public var server: String = String()
 
+  /// Transitional: Android/iOS 迁移后删除。
   public var authToken: String = String()
+
+  /// True when Core handles relay-side push unregistration (or none is required)
+  /// and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+  public var serverUnregisteredByCore: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2504,6 +2558,10 @@ extension PBExitIntentKind: SwiftProtobuf._ProtoNameProviding {
 
 extension PBExitConfirmStep: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EXIT_CONFIRM_STEP_CLOSED\0\u{1}EXIT_CONFIRM_STEP_CHECKING\0\u{1}EXIT_CONFIRM_STEP_AWAITING_CONFIRM\0\u{1}EXIT_CONFIRM_STEP_EXECUTING\0\u{1}EXIT_CONFIRM_STEP_FAILED\0")
+}
+
+extension PBExitPushUnregisterMode: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED\0\u{1}EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH\0\u{1}EXIT_PUSH_UNREGISTER_MODE_FCM\0\u{1}EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY\0")
 }
 
 extension PBOnboardingRecoveryActionKind: SwiftProtobuf._ProtoNameProviding {
@@ -4384,7 +4442,7 @@ extension PBExitConfirmView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientInitEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}ui_locale\0\u{1}platform\0\u{3}device_description\0\u{3}inline_crypto\0\u{1}foreground\0\u{3}network_available\0\u{3}network_signature\0\u{3}initial_url\0\u{3}default_server\0\u{3}request_storage_persist\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}ui_locale\0\u{1}platform\0\u{3}device_description\0\u{3}inline_crypto\0\u{1}foreground\0\u{3}network_available\0\u{3}network_signature\0\u{3}initial_url\0\u{3}default_server\0\u{3}request_storage_persist\0\u{3}exit_push_unregister_mode\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4402,6 +4460,7 @@ extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       case 8: try { try decoder.decodeSingularStringField(value: &self.initialURL) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.defaultServer) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.requestStoragePersist) }()
+      case 11: try { try decoder.decodeSingularEnumField(value: &self.exitPushUnregisterMode) }()
       default: break
       }
     }
@@ -4438,6 +4497,9 @@ extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if self.requestStoragePersist != false {
       try visitor.visitSingularBoolField(value: self.requestStoragePersist, fieldNumber: 10)
     }
+    if self.exitPushUnregisterMode != .unspecified {
+      try visitor.visitSingularEnumField(value: self.exitPushUnregisterMode, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4452,6 +4514,7 @@ extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if lhs.initialURL != rhs.initialURL {return false}
     if lhs.defaultServer != rhs.defaultServer {return false}
     if lhs.requestStoragePersist != rhs.requestStoragePersist {return false}
+    if lhs.exitPushUnregisterMode != rhs.exitPushUnregisterMode {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -5331,7 +5394,7 @@ extension PBRequestStoragePersistEffect: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UnregisterPushOnExitEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}server\0\u{3}auth_token\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}server\0\u{3}auth_token\0\u{3}server_unregistered_by_core\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5342,6 +5405,7 @@ extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.server) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.authToken) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.serverUnregisteredByCore) }()
       default: break
       }
     }
@@ -5357,6 +5421,9 @@ extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
     if !self.authToken.isEmpty {
       try visitor.visitSingularStringField(value: self.authToken, fieldNumber: 3)
     }
+    if self.serverUnregisteredByCore != false {
+      try visitor.visitSingularBoolField(value: self.serverUnregisteredByCore, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -5364,6 +5431,7 @@ extension PBUnregisterPushOnExitEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.opID != rhs.opID {return false}
     if lhs.server != rhs.server {return false}
     if lhs.authToken != rhs.authToken {return false}
+    if lhs.serverUnregisteredByCore != rhs.serverUnregisteredByCore {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

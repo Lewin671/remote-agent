@@ -717,6 +717,24 @@ message SetNotificationPrefEvent {
   optional bool notify_scheduled = 6;
   optional bool show_content = 7;
   optional string error_detail = 8;
+  // True when hydrating initial shell/browser state into Core (updates committed
+  // baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+  bool hydrate = 9;
+  // True when explicitly requesting push registration/retry with current prefs
+  // (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+  bool apply_push = 10;
+}
+
+// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
+// Core commits on ok=true or rolls back to the last committed prefs and emits a
+// revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+message PushPrefsAppliedEvent {
+  uint64 op_id = 1;
+  bool ok = 2;
+  bool supported = 3;
+  NotificationPermissionState permission = 4;
+  PushRegistrationState push_state = 5;
+  string error_detail = 6;
 }
 
 message SetAppearancePrefEvent {
@@ -759,4 +777,7 @@ message PersistClientPrefsEffect {
   bool notify_scheduled = 3;
   bool show_content = 4;
   ThemePreference theme = 5;
+  // Non-zero when the shell should sync the persisted notification prefs with the
+  // push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+  uint64 push_apply_op_id = 6;
 }

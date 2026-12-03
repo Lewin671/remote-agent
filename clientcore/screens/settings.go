@@ -31,6 +31,13 @@ type MachineSettingsExtra struct {
 	ToggleBanner       *corev1.Text
 }
 
+// PushPrefTriplet records the committed/target notification category toggles.
+type PushPrefTriplet struct {
+	Attention bool
+	TurnEnded bool
+	Scheduled bool
+}
+
 // NotificationPrefs holds client-local notification preferences and push registration state.
 type NotificationPrefs struct {
 	Supported       bool
@@ -100,6 +107,11 @@ type SettingsExtra struct {
 	RenameSaving            bool
 	RenameError             *corev1.Text
 	Notifications           NotificationPrefs
+	PushPrefsHydrated       bool
+	PushPrefsCommitted      PushPrefTriplet
+	NextPushApplyOpID       uint64
+	PendingPushApplyOpID    uint64
+	InFlightPushPrefs       map[uint64]PushPrefTriplet
 	Theme                   corev1.ThemePreference
 	ConnCheck               ConnCheckState
 	MachineLatency          map[string]*MachineLatencySnapshot

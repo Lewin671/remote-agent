@@ -3006,3 +3006,203 @@ func TestSeedDemoWorldDrivesAppRootStageReadyAndRemoved(t *testing.T) {
 		t.Fatalf("removed demo AppRoot = %+v", ar2)
 	}
 }
+
+func TestExitPushUnregisterCoreRelayRpcModes(t *testing.T) {
+	triggerExitExec := func(t *testing.T, mode corev1.ExitPushUnregisterMode) (*Core, *corev1.EffectBatch) {
+		t.Helper()
+		c := New()
+		recBytes, devEdPub, devXPub, _, _ := bootstrapCoreToReady(t, c, "https://acct-push.example.com", "en", 10_000)
+		c.clientCfg.exitPushUnregisterMode = mode
+		c.m.sync.SecurityEngine().SetAuthToken("tok-push", 10_000+7*86_400_000)
+
+		reqBatch := c.Dispatch(&corev1.Event{
+			NowMs: 10_100,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{
+				ExitRequest: &corev1.ExitRequestAction{
+					Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
+					Server: "https://acct-push.example.com",
+				},
+			}}},
+		})
+		st1 := findStorageEffect(reqBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+		c.Dispatch(&corev1.Event{
+			NowMs: 10_105,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					OpId: st1.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+					Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+				},
+			}}},
+		})
+		confBatch := c.Dispatch(&corev1.Event{
+			NowMs: 10_110,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{
+				ExitConfirm: &corev1.ExitConfirmAction{Confirm: true},
+			}}},
+		})
+		st2 := findStorageEffect(confBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+		execBatch := c.Dispatch(&corev1.Event{
+			NowMs: 10_115,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+					OpId: st2.OpId, HasDeviceEd: true, DeviceEdPub: devEdPub, HasDeviceX: true, DeviceXPub: devXPub,
+					Entries: []*corev1.SecurityStorageEntry{{Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: recBytes}},
+				},
+			}}},
+		})
+		return c, execBatch
+	}
+
+	t.Run("WEB_PUSH waits for both SetPushSubscription RPC and local PushUnregistered", func(t *testing.T) {
+		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH)
+		pushEff := findUnregisterPushEffect(execBatch)
+		if pushEff == nil || !pushEff.ServerUnregisteredByCore || pushEff.Server != "" || pushEff.AuthToken != "" {
+			t.Fatalf("expected local-only UnregisterPushOnExitEffect, got %+v", pushEff)
+		}
+		var rpcEff *corev1.RelayRpcEffect
+		for _, eff := range execBatch.Effects {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION {
+				rpcEff = r
+				break
+			}
+		}
+		if rpcEff == nil {
+			t.Fatalf("expected RelayRpcEffect(SET_PUSH_SUBSCRIPTION), got %+v", execBatch.Effects)
+		}
+		if rpcEff.Server != "https://acct-push.example.com" || rpcEff.AuthToken != "tok-push" || rpcEff.TimeoutMs <= 0 {
+			t.Fatalf("unexpected RPC metadata: %+v", rpcEff)
+		}
+		var req v1.SetPushSubscriptionRequest
+		if err := proto.Unmarshal(rpcEff.RequestBytes, &req); err != nil || req.SubscriptionJson != "" || len(req.Kinds) != 0 {
+			t.Fatalf("expected empty SetPushSubscriptionRequest, err=%v req=%+v", err, &req)
+		}
+
+		// Local unregister finishes first -> must still wait for relay RPC before ClearSecurity.
+		b1 := c.Dispatch(&corev1.Event{
+			NowMs: 10_120,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: pushEff.OpId},
+			}}},
+		})
+		if findStorageEffect(b1, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
+			t.Fatal("must not clear security before exit push RPC completes")
+		}
+
+		// Relay RPC finishes -> proceeds to ClearSecurity.
+		b2 := c.Dispatch(&corev1.Event{
+			NowMs: 10_125,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpcEff.OpId, HttpStatus: 200},
+			}}},
+		})
+		if findStorageEffect(b2, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) == nil {
+			t.Fatal("expected CLEAR_ALL once both local push unregister and relay RPC complete")
+		}
+	})
+
+	t.Run("FCM sends SetPushTarget(PUSH_TYPE_FCM) and tolerates RPC failure", func(t *testing.T) {
+		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM)
+		pushEff := findUnregisterPushEffect(execBatch)
+		if pushEff == nil || !pushEff.ServerUnregisteredByCore {
+			t.Fatalf("expected ServerUnregisteredByCore=true, got %+v", pushEff)
+		}
+		var rpcEff *corev1.RelayRpcEffect
+		for _, eff := range execBatch.Effects {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET {
+				rpcEff = r
+				break
+			}
+		}
+		if rpcEff == nil {
+			t.Fatalf("expected RelayRpcEffect(SET_PUSH_TARGET), got %+v", execBatch.Effects)
+		}
+		var req v1.SetPushTargetRequest
+		if err := proto.Unmarshal(rpcEff.RequestBytes, &req); err != nil {
+			t.Fatalf("unmarshal SetPushTargetRequest: %v", err)
+		}
+		if req.Type != v1.PushType_PUSH_TYPE_FCM || req.Target != "" || len(req.Kinds) != 0 {
+			t.Fatalf("unexpected SetPushTargetRequest: %+v", &req)
+		}
+
+		// RPC fails with network error -> best-effort still completes RPC half.
+		b1 := c.Dispatch(&corev1.Event{
+			NowMs: 10_120,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:               rpcEff.OpId,
+					TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+				},
+			}}},
+		})
+		if findStorageEffect(b1, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
+			t.Fatal("must still wait for local PushUnregisteredEvent")
+		}
+		b2 := c.Dispatch(&corev1.Event{
+			NowMs: 10_125,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: pushEff.OpId},
+			}}},
+		})
+		if findStorageEffect(b2, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) == nil {
+			t.Fatal("expected CLEAR_ALL after failed best-effort RPC + local PushUnregisteredEvent")
+		}
+	})
+
+	t.Run("Timeout cancels in-flight exit push RPC and proceeds to ClearSecurity", func(t *testing.T) {
+		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH)
+		var rpcOpID, timerID uint64
+		for _, eff := range execBatch.Effects {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION {
+				rpcOpID = r.OpId
+			}
+			if te := eff.GetLifecycle().GetScheduleTimer(); te != nil && te.Key == exitPushUnregisterTimerKey {
+				timerID = te.TimerId
+			}
+		}
+		if rpcOpID == 0 || timerID == 0 {
+			t.Fatalf("missing rpcOpID=%d or timerID=%d", rpcOpID, timerID)
+		}
+		b := c.Dispatch(&corev1.Event{
+			NowMs: 14_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: exitPushUnregisterTimerKey, TimerId: timerID,
+				},
+			}}},
+		})
+		var canceled bool
+		for _, eff := range b.Effects {
+			if rc := eff.GetTransport().GetRelayRpcCancel(); rc != nil && rc.OpId == rpcOpID {
+				canceled = true
+			}
+		}
+		if !canceled {
+			t.Fatal("expected RelayRpcCancelEffect on exit push unregister timeout")
+		}
+		if findStorageEffect(b, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) == nil {
+			t.Fatal("expected CLEAR_ALL after exit push unregister timeout")
+		}
+	})
+
+	t.Run("LOCAL_ONLY skips relay RPC", func(t *testing.T) {
+		c, execBatch := triggerExitExec(t, corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY)
+		pushEff := findUnregisterPushEffect(execBatch)
+		if pushEff == nil || !pushEff.ServerUnregisteredByCore {
+			t.Fatalf("expected ServerUnregisteredByCore=true, got %+v", pushEff)
+		}
+		for _, eff := range execBatch.Effects {
+			if r := eff.GetTransport().GetRelayRpc(); r != nil {
+				t.Fatalf("LOCAL_ONLY must not emit RelayRpcEffect, got %+v", r)
+			}
+		}
+		b := c.Dispatch(&corev1.Event{
+			NowMs: 10_125,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: pushEff.OpId},
+			}}},
+		})
+		if findStorageEffect(b, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) == nil {
+			t.Fatal("expected CLEAR_ALL immediately after local PushUnregisteredEvent in LOCAL_ONLY mode")
+		}
+	})
+}

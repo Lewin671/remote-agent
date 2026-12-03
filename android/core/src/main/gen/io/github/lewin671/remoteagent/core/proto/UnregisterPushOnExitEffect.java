@@ -47,6 +47,10 @@ public  final class UnregisterPushOnExitEffect extends
   public static final int SERVER_FIELD_NUMBER = 2;
   private java.lang.String server_;
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+   * </pre>
+   *
    * <code>string server = 2 [json_name = "server"];</code>
    * @return The server.
    */
@@ -55,6 +59,10 @@ public  final class UnregisterPushOnExitEffect extends
     return server_;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+   * </pre>
+   *
    * <code>string server = 2 [json_name = "server"];</code>
    * @return The bytes for server.
    */
@@ -64,6 +72,10 @@ public  final class UnregisterPushOnExitEffect extends
     return com.google.protobuf.ByteString.copyFromUtf8(server_);
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+   * </pre>
+   *
    * <code>string server = 2 [json_name = "server"];</code>
    * @param value The server to set.
    */
@@ -75,6 +87,10 @@ public  final class UnregisterPushOnExitEffect extends
     server_ = value;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+   * </pre>
+   *
    * <code>string server = 2 [json_name = "server"];</code>
    */
   private void clearServer() {
@@ -82,6 +98,10 @@ public  final class UnregisterPushOnExitEffect extends
     server_ = getDefaultInstance().getServer();
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+   * </pre>
+   *
    * <code>string server = 2 [json_name = "server"];</code>
    * @param value The bytes for server to set.
    */
@@ -95,6 +115,10 @@ public  final class UnregisterPushOnExitEffect extends
   public static final int AUTH_TOKEN_FIELD_NUMBER = 3;
   private java.lang.String authToken_;
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string auth_token = 3 [json_name = "authToken"];</code>
    * @return The authToken.
    */
@@ -103,6 +127,10 @@ public  final class UnregisterPushOnExitEffect extends
     return authToken_;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string auth_token = 3 [json_name = "authToken"];</code>
    * @return The bytes for authToken.
    */
@@ -112,6 +140,10 @@ public  final class UnregisterPushOnExitEffect extends
     return com.google.protobuf.ByteString.copyFromUtf8(authToken_);
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string auth_token = 3 [json_name = "authToken"];</code>
    * @param value The authToken to set.
    */
@@ -123,6 +155,10 @@ public  final class UnregisterPushOnExitEffect extends
     authToken_ = value;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string auth_token = 3 [json_name = "authToken"];</code>
    */
   private void clearAuthToken() {
@@ -130,6 +166,10 @@ public  final class UnregisterPushOnExitEffect extends
     authToken_ = getDefaultInstance().getAuthToken();
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移后删除。
+   * </pre>
+   *
    * <code>string auth_token = 3 [json_name = "authToken"];</code>
    * @param value The bytes for authToken to set.
    */
@@ -138,6 +178,47 @@ public  final class UnregisterPushOnExitEffect extends
     checkByteStringIsUtf8(value);
     authToken_ = value.toStringUtf8();
 
+  }
+
+  public static final int SERVER_UNREGISTERED_BY_CORE_FIELD_NUMBER = 4;
+  private boolean serverUnregisteredByCore_;
+  /**
+   * <pre>
+   * True when Core handles relay-side push unregistration (or none is required)
+   * and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+   * </pre>
+   *
+   * <code>bool server_unregistered_by_core = 4 [json_name = "serverUnregisteredByCore"];</code>
+   * @return The serverUnregisteredByCore.
+   */
+  @java.lang.Override
+  public boolean getServerUnregisteredByCore() {
+    return serverUnregisteredByCore_;
+  }
+  /**
+   * <pre>
+   * True when Core handles relay-side push unregistration (or none is required)
+   * and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+   * </pre>
+   *
+   * <code>bool server_unregistered_by_core = 4 [json_name = "serverUnregisteredByCore"];</code>
+   * @param value The serverUnregisteredByCore to set.
+   */
+  private void setServerUnregisteredByCore(boolean value) {
+    
+    serverUnregisteredByCore_ = value;
+  }
+  /**
+   * <pre>
+   * True when Core handles relay-side push unregistration (or none is required)
+   * and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+   * </pre>
+   *
+   * <code>bool server_unregistered_by_core = 4 [json_name = "serverUnregisteredByCore"];</code>
+   */
+  private void clearServerUnregisteredByCore() {
+
+    serverUnregisteredByCore_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.UnregisterPushOnExitEffect parseFrom(
@@ -266,6 +347,10 @@ public  final class UnregisterPushOnExitEffect extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+     * </pre>
+     *
      * <code>string server = 2 [json_name = "server"];</code>
      * @return The server.
      */
@@ -274,6 +359,10 @@ public  final class UnregisterPushOnExitEffect extends
       return instance.getServer();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+     * </pre>
+     *
      * <code>string server = 2 [json_name = "server"];</code>
      * @return The bytes for server.
      */
@@ -283,6 +372,10 @@ public  final class UnregisterPushOnExitEffect extends
       return instance.getServerBytes();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+     * </pre>
+     *
      * <code>string server = 2 [json_name = "server"];</code>
      * @param value The server to set.
      * @return This builder for chaining.
@@ -294,6 +387,10 @@ public  final class UnregisterPushOnExitEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+     * </pre>
+     *
      * <code>string server = 2 [json_name = "server"];</code>
      * @return This builder for chaining.
      */
@@ -303,6 +400,10 @@ public  final class UnregisterPushOnExitEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除；Core 在 server_unregistered_by_core=true 时自行发送注销 RPC。
+     * </pre>
+     *
      * <code>string server = 2 [json_name = "server"];</code>
      * @param value The bytes for server to set.
      * @return This builder for chaining.
@@ -315,6 +416,10 @@ public  final class UnregisterPushOnExitEffect extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string auth_token = 3 [json_name = "authToken"];</code>
      * @return The authToken.
      */
@@ -323,6 +428,10 @@ public  final class UnregisterPushOnExitEffect extends
       return instance.getAuthToken();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string auth_token = 3 [json_name = "authToken"];</code>
      * @return The bytes for authToken.
      */
@@ -332,6 +441,10 @@ public  final class UnregisterPushOnExitEffect extends
       return instance.getAuthTokenBytes();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string auth_token = 3 [json_name = "authToken"];</code>
      * @param value The authToken to set.
      * @return This builder for chaining.
@@ -343,6 +456,10 @@ public  final class UnregisterPushOnExitEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string auth_token = 3 [json_name = "authToken"];</code>
      * @return This builder for chaining.
      */
@@ -352,6 +469,10 @@ public  final class UnregisterPushOnExitEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移后删除。
+     * </pre>
+     *
      * <code>string auth_token = 3 [json_name = "authToken"];</code>
      * @param value The bytes for authToken to set.
      * @return This builder for chaining.
@@ -360,6 +481,49 @@ public  final class UnregisterPushOnExitEffect extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setAuthTokenBytes(value);
+      return this;
+    }
+
+    /**
+     * <pre>
+     * True when Core handles relay-side push unregistration (or none is required)
+     * and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+     * </pre>
+     *
+     * <code>bool server_unregistered_by_core = 4 [json_name = "serverUnregisteredByCore"];</code>
+     * @return The serverUnregisteredByCore.
+     */
+    @java.lang.Override
+    public boolean getServerUnregisteredByCore() {
+      return instance.getServerUnregisteredByCore();
+    }
+    /**
+     * <pre>
+     * True when Core handles relay-side push unregistration (or none is required)
+     * and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+     * </pre>
+     *
+     * <code>bool server_unregistered_by_core = 4 [json_name = "serverUnregisteredByCore"];</code>
+     * @param value The serverUnregisteredByCore to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServerUnregisteredByCore(boolean value) {
+      copyOnWrite();
+      instance.setServerUnregisteredByCore(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * True when Core handles relay-side push unregistration (or none is required)
+     * and the shell only performs local platform cleanup (browser PushSubscription / OS registration).
+     * </pre>
+     *
+     * <code>bool server_unregistered_by_core = 4 [json_name = "serverUnregisteredByCore"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearServerUnregisteredByCore() {
+      copyOnWrite();
+      instance.clearServerUnregisteredByCore();
       return this;
     }
 
@@ -382,10 +546,11 @@ public  final class UnregisterPushOnExitEffect extends
             "opId_",
             "server_",
             "authToken_",
+            "serverUnregisteredByCore_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
-              "\u0003\u0208";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
+              "\u0003\u0208\u0004\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

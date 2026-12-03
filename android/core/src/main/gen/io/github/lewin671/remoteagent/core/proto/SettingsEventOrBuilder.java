@@ -296,5 +296,16 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.CheckForUpdatesEvent getCheckForUpdates();
 
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   * @return Whether the pushPrefsApplied field is set.
+   */
+  boolean hasPushPrefsApplied();
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   * @return The pushPrefsApplied.
+   */
+  io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent getPushPrefsApplied();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

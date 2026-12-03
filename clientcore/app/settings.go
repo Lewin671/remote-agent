@@ -858,6 +858,11 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			return nil, true
 		}
 		p := a.SetNotificationPref
+		prevTriplet := screens.PushPrefTriplet{
+			Attention: extra.Notifications.NotifyAttention,
+			TurnEnded: extra.Notifications.NotifyTurnEnded,
+			Scheduled: extra.Notifications.NotifyScheduled,
+		}
 		if p.Supported != nil {
 			extra.Notifications.Supported = *p.Supported
 		}
@@ -882,8 +887,63 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if p.ErrorDetail != nil {
 			extra.Notifications.ErrorDetail = *p.ErrorDetail
 		}
+		nextTriplet := screens.PushPrefTriplet{
+			Attention: extra.Notifications.NotifyAttention,
+			TurnEnded: extra.Notifications.NotifyTurnEnded,
+			Scheduled: extra.Notifications.NotifyScheduled,
+		}
 		c.m.settingsDirty.Settings = true
-		effects = append(effects, c.emitPersistPrefs())
+		if p.Hydrate {
+			extra.PushPrefsHydrated = true
+			extra.PushPrefsCommitted = nextTriplet
+			break
+		}
+		var pushApplyOpID uint64
+		if p.ApplyPush {
+			extra.Notifications.PushState = corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_REGISTERING
+			extra.Notifications.ErrorDetail = ""
+			pushApplyOpID = allocPushApplyOp(extra, nextTriplet)
+		} else if extra.PushPrefsHydrated && nextTriplet != prevTriplet {
+			pushApplyOpID = allocPushApplyOp(extra, nextTriplet)
+		}
+		effects = append(effects, c.emitPersistPrefs(pushApplyOpID))
+
+	case *corev1.SettingsEvent_PushPrefsApplied:
+		if a.PushPrefsApplied == nil {
+			return nil, true
+		}
+		ev := a.PushPrefsApplied
+		target, known := extra.InFlightPushPrefs[ev.OpId]
+		if known {
+			delete(extra.InFlightPushPrefs, ev.OpId)
+		}
+		// Because shell push writes are serialized FIFO, an earlier op that succeeded
+		// actually committed its prefs on the server even if a newer op is in flight.
+		if ev.Ok && known {
+			extra.PushPrefsCommitted = target
+		}
+		if ev.OpId == 0 || ev.OpId != extra.PendingPushApplyOpID {
+			break
+		}
+		extra.PendingPushApplyOpID = 0
+		extra.Notifications.Supported = ev.Supported
+		extra.Notifications.Permission = ev.Permission
+		c.m.settingsDirty.Settings = true
+		if ev.Ok {
+			extra.Notifications.PushState = ev.PushState
+			extra.Notifications.ErrorDetail = ""
+		} else {
+			extra.Notifications.NotifyAttention = extra.PushPrefsCommitted.Attention
+			extra.Notifications.NotifyTurnEnded = extra.PushPrefsCommitted.TurnEnded
+			extra.Notifications.NotifyScheduled = extra.PushPrefsCommitted.Scheduled
+			pushState := ev.PushState
+			if pushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_UNSPECIFIED {
+				pushState = corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED
+			}
+			extra.Notifications.PushState = pushState
+			extra.Notifications.ErrorDetail = ev.ErrorDetail
+			effects = append(effects, c.emitPersistPrefs(0))
+		}
 
 	case *corev1.SettingsEvent_SetAppearancePref:
 		if a.SetAppearancePref == nil {
@@ -891,7 +951,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		extra.Theme = a.SetAppearancePref.Theme
 		c.m.settingsDirty.Settings = true
-		effects = append(effects, c.emitPersistPrefs())
+		effects = append(effects, c.emitPersistPrefs(0))
 
 	case *corev1.SettingsEvent_ConnCheckStart:
 		c.onConnCheckStart(ctx)
@@ -968,7 +1028,18 @@ func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, n
 	c.m.settingsDirty.MachineSettings = true
 }
 
-func (c *Core) emitPersistPrefs() *corev1.Effect {
+func allocPushApplyOp(extra *screens.SettingsExtra, target screens.PushPrefTriplet) uint64 {
+	extra.NextPushApplyOpID++
+	opID := extra.NextPushApplyOpID
+	extra.PendingPushApplyOpID = opID
+	if extra.InFlightPushPrefs == nil {
+		extra.InFlightPushPrefs = make(map[uint64]screens.PushPrefTriplet)
+	}
+	extra.InFlightPushPrefs[opID] = target
+	return opID
+}
+
+func (c *Core) emitPersistPrefs(pushApplyOpID uint64) *corev1.Effect {
 	extra := c.m.ensureSettings()
 	return storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_PersistClientPrefs{
 		PersistClientPrefs: &corev1.PersistClientPrefsEffect{
@@ -977,6 +1048,7 @@ func (c *Core) emitPersistPrefs() *corev1.Effect {
 			NotifyScheduled: extra.Notifications.NotifyScheduled,
 			ShowContent:     extra.Notifications.ShowContent,
 			Theme:           extra.Theme,
+			PushApplyOpId:   pushApplyOpID,
 		},
 	}})
 

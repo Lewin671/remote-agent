@@ -3,7 +3,7 @@ import { describeBrowser } from "../devices";
 import { clearEventCache } from "../eventcache";
 import * as l10n from "../i18n";
 import {
-  createStandalonePushUnsubscriber, pushPrefs, pushState, pushSupported,
+  pushPrefs, pushState, pushSupported,
   restorePushPrefs, setPushPrefs, unregisterPushOnExit, type PushPrefs,
 } from "../push";
 import type { Remote } from "../remote";
@@ -30,7 +30,7 @@ import {
   AddDeviceActionKind, AddDeviceActionSchema, AddDeviceCloseActionSchema, AddDeviceOpenActionSchema,
   AddDeviceStep, AppRootDismissUpgradeNoticeActionSchema, AppRootRetryBootstrapActionSchema,
   AppRootStage, AppRootVerifyPendingOpActionSchema, ClientInitEventSchema, CreateAccountStep,
-  ExitConfirmActionSchema, ExitConfirmStep, ExitIntentKind, ExitRequestActionSchema,
+  ExitConfirmActionSchema, ExitConfirmStep, ExitIntentKind, ExitPushUnregisterMode, ExitRequestActionSchema,
   ExternalLogoutEventSchema, HandoffActionKind, HandoffActionSchema, HandoffRole, JoinPairingStep,
   OnboardingCreateEditActionSchema, OnboardingCreateSubmitActionSchema,
   OnboardingJoinBannerActionSchema, OnboardingJoinCancelActionSchema,
@@ -54,8 +54,9 @@ import {
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
   CheckForUpdatesEventSchema, ClientUpdateStateEventSchema, NotificationPermissionState,
-  PushRegistrationState, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
-  ThemePreference, UpdateClientNameEventSchema, type ClientUpdateStateEvent, type SetNotificationPrefEvent,
+  PushPrefsAppliedEventSchema, PushRegistrationState, SetAppearancePrefEventSchema,
+  SetNotificationPrefEventSchema, ThemePreference, UpdateClientNameEventSchema,
+  type ClientUpdateStateEvent, type SetNotificationPrefEvent,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   UsageCacheLoadedEventSchema, UsageCacheWrittenEventSchema, UsageScreenOpenEventSchema,
@@ -176,10 +177,6 @@ export class HostStorageBridge {
   private readonly scheduleFocus = new Map<string, { runId: string; seq: bigint }>();
   private readonly openFormKeys = new Set<string>();
   private readonly usageHydratedMachines = new Set<string>();
-  private syncingPrefs = false;
-  private revertingPushPrefs = false;
-  private lastPushPrefSig?: string;
-  private lastPersistedPrefs?: PushPrefs;
   private readonly clientRenameStates = new Map<string, { saving: boolean; error: string }>();
 
   constructor(private readonly ctx: HostStorageContext, opts: HostStorageInitOptions) {
@@ -314,6 +311,7 @@ export class HostStorageBridge {
     uiLocale?: string; platform?: string; deviceDescription?: string; inlineCrypto?: boolean;
     foreground?: boolean; networkAvailable?: boolean; networkSignature?: string;
     initialUrl?: string; defaultServer?: string; requestStoragePersist?: boolean;
+    exitPushUnregisterMode?: ExitPushUnregisterMode;
   }): void {
     this.ctx.dispatchSecurity({
       case: "clientInit",
@@ -328,6 +326,7 @@ export class HostStorageBridge {
         initialUrl: params.initialUrl ?? "",
         defaultServer: params.defaultServer ?? "",
         requestStoragePersist: params.requestStoragePersist ?? true,
+        exitPushUnregisterMode: params.exitPushUnregisterMode ?? ExitPushUnregisterMode.WEB_PUSH,
       }),
     });
   }
@@ -587,33 +586,23 @@ export class HostStorageBridge {
     this.ctx.dispatchSettings({ case: "updateClientName", value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault }) });
   }
 
-  private emitNotificationSync(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">, revert = false): void {
-    if (revert) this.revertingPushPrefs = true;
-    else this.syncingPrefs = true;
-    try {
-      this.ctx.dispatchSettings({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, patch) });
-    } finally {
-      if (revert) this.revertingPushPrefs = false;
-      else this.syncingPrefs = false;
-    }
-  }
-
   syncBrowserPrefs(): void {
     if (this.ctx.isClosed()) return;
     const ns = readNotificationState();
-    this.syncingPrefs = true;
-    try {
-      this.lastPersistedPrefs = ns.prefs;
-      this.lastPushPrefSig = `${ns.prefs.attention}:${ns.prefs.turns}:${ns.prefs.scheduled !== false}`;
-      this.ctx.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()) }) });
-      this.emitNotificationSync({
-        supported: ns.supported, permission: ns.permission, pushState: ns.pushState,
-        notifyAttention: ns.prefs.attention, notifyTurnEnded: ns.prefs.turns,
-        notifyScheduled: ns.prefs.scheduled !== false, errorDetail: "",
-      });
-    } finally {
-      this.syncingPrefs = false;
-    }
+    this.ctx.dispatchSettings({
+      case: "setNotificationPref",
+      value: create(SetNotificationPrefEventSchema, {
+        hydrate: true,
+        supported: ns.supported,
+        permission: ns.permission,
+        pushState: ns.pushState,
+        notifyAttention: ns.prefs.attention,
+        notifyTurnEnded: ns.prefs.turns,
+        notifyScheduled: ns.prefs.scheduled !== false,
+        errorDetail: "",
+      }),
+    });
+    this.ctx.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()) }) });
   }
 
   setNotificationPref(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">): void {
@@ -621,22 +610,11 @@ export class HostStorageBridge {
   }
 
   enablePushNotifications(): void {
-    const remote = this.ctx.getRemote();
-    if (this.ctx.isClosed() || !remote) return;
-    const prefs = this.lastPersistedPrefs ?? pushPrefs();
-    this.setNotificationPref({ pushState: PushRegistrationState.REGISTERING, errorDetail: "" });
-    void setPushPrefs(remote, prefs).then(
-      () => {
-        if (this.ctx.isClosed()) return;
-        const ns = readNotificationState();
-        this.emitNotificationSync({ supported: ns.supported, permission: ns.permission, pushState: ns.pushState, errorDetail: "" });
-      },
-      (err) => {
-        if (this.ctx.isClosed()) return;
-        const ns = readNotificationState();
-        this.emitNotificationSync({ supported: ns.supported, permission: ns.permission, pushState: PushRegistrationState.FAILED, errorDetail: errorMessage(err) });
-      },
-    );
+    if (this.ctx.isClosed() || !this.ctx.getRemote()) return;
+    this.ctx.dispatchSettings({
+      case: "setNotificationPref",
+      value: create(SetNotificationPrefEventSchema, { applyPush: true }),
+    });
   }
 
   setAppearancePref(theme: ThemePreference): void {
@@ -865,34 +843,54 @@ export class HostStorageBridge {
           const nextTheme = fromCoreTheme(eff.theme);
           if (getTheme() !== nextTheme) setTheme(nextTheme);
         }
-        const sig = `${eff.notifyAttention}:${eff.notifyTurnEnded}:${eff.notifyScheduled}`;
-        if (!this.syncingPrefs && !this.revertingPushPrefs && this.lastPushPrefSig !== sig) {
-          const prevPrefs = this.lastPersistedPrefs ?? pushPrefs();
-          const nextPrefs: PushPrefs = { attention: eff.notifyAttention, turns: eff.notifyTurnEnded, scheduled: eff.notifyScheduled };
-          this.lastPushPrefSig = sig;
-          this.lastPersistedPrefs = nextPrefs;
+        const nextPrefs: PushPrefs = {
+          attention: eff.notifyAttention,
+          turns: eff.notifyTurnEnded,
+          scheduled: eff.notifyScheduled,
+        };
+        const curPrefs = pushPrefs();
+        if (
+          curPrefs.attention !== nextPrefs.attention
+          || curPrefs.turns !== nextPrefs.turns
+          || (curPrefs.scheduled !== false) !== (nextPrefs.scheduled !== false)
+        ) {
           writeStoredPushPrefs(nextPrefs);
-          const remote = this.ctx.getRemote();
-          if (remote) {
-            void setPushPrefs(remote, nextPrefs)
-              .then(() => {
-                if (this.ctx.isClosed()) return;
-                const ns = readNotificationState();
-                this.emitNotificationSync({ supported: ns.supported, permission: ns.permission, pushState: ns.pushState, errorDetail: "" });
-              })
-              .catch((err) => {
-                if (this.ctx.isClosed()) return;
-                const ns = readNotificationState();
-                this.lastPersistedPrefs = prevPrefs;
-                this.lastPushPrefSig = `${prevPrefs.attention}:${prevPrefs.turns}:${prevPrefs.scheduled !== false}`;
-                writeStoredPushPrefs(prevPrefs);
-                this.emitNotificationSync({
-                  supported: ns.supported, permission: ns.permission, pushState: PushRegistrationState.FAILED,
-                  notifyAttention: prevPrefs.attention, notifyTurnEnded: prevPrefs.turns,
-                  notifyScheduled: prevPrefs.scheduled !== false, errorDetail: errorMessage(err),
-                }, true);
+        }
+        const opId = eff.pushApplyOpId;
+        const remote = this.ctx.getRemote();
+        if (opId > 0n && remote) {
+          void setPushPrefs(remote, nextPrefs).then(
+            () => {
+              if (this.ctx.isClosed()) return;
+              const ns = readNotificationState();
+              this.ctx.dispatchSettings({
+                case: "pushPrefsApplied",
+                value: create(PushPrefsAppliedEventSchema, {
+                  opId,
+                  ok: true,
+                  supported: ns.supported,
+                  permission: ns.permission,
+                  pushState: ns.pushState,
+                  errorDetail: "",
+                }),
               });
-          }
+            },
+            (err) => {
+              if (this.ctx.isClosed()) return;
+              const ns = readNotificationState();
+              this.ctx.dispatchSettings({
+                case: "pushPrefsApplied",
+                value: create(PushPrefsAppliedEventSchema, {
+                  opId,
+                  ok: false,
+                  supported: ns.supported,
+                  permission: ns.permission,
+                  pushState: PushRegistrationState.FAILED,
+                  errorDetail: errorMessage(err),
+                }),
+              });
+            },
+          );
         }
         return true;
       }
@@ -951,11 +949,8 @@ export class HostStorageBridge {
       }
 
       case "unregisterPushOnExit": {
-        const { opId, server, authToken } = val.value;
-        const pushTarget = this.ctx.getRemote() ?? (server
-          ? createStandalonePushUnsubscriber({ server, getToken: () => authToken, ensureToken: async () => authToken })
-          : undefined);
-        void unregisterPushOnExit(pushTarget)
+        const { opId } = val.value;
+        void unregisterPushOnExit()
           .catch(() => undefined)
           .finally(() => {
             if (!this.ctx.isClosed()) this.ctx.dispatchSecurity({ case: "pushUnregistered", value: create(PushUnregisteredEventSchema, { opId }) });

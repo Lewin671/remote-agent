@@ -107,6 +107,7 @@ const (
 	relayRpcPushKey
 	relayRpcPushSub
 	relayRpcPushTarget
+	relayRpcExitPushUnregister
 	relayRpcGetImage
 )
 
@@ -220,6 +221,52 @@ func (e *Engine) emitRelayRpc(
 	return opID
 }
 
+// StartExitPushUnregister issues a best-effort relay push unregistration RPC
+// during account exit, targeting an explicit server URL (works even without a
+// live sync connection, e.g. Rejoin / SetupReset).
+func (e *Engine) StartExitPushUnregister(
+	ctx *StepContext,
+	server, token string,
+	method corev1.RelayRpcMethod,
+	reqBytes []byte,
+	timeoutMs int64,
+) uint64 {
+	if server == "" || token == "" {
+		return 0
+	}
+	opID := e.allocRelayOpID()
+	if timeoutMs <= 0 {
+		timeoutMs = relayRpcDefaultTimeoutMs
+	}
+	if e.relayRpcOps == nil {
+		e.relayRpcOps = make(map[uint64]*pendingRelayRpc)
+	}
+	e.relayRpcOps[opID] = &pendingRelayRpc{
+		kind:      relayRpcExitPushUnregister,
+		method:    method,
+		timeoutMs: timeoutMs,
+		reqBytes:  reqBytes,
+		usedToken: token,
+	}
+	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_RelayRpc{
+		RelayRpc: &corev1.RelayRpcEffect{
+			OpId:         opID,
+			Method:       method,
+			Path:         security.RelayRpcPath(method),
+			Server:       server,
+			AuthToken:    token,
+			TimeoutMs:    timeoutMs,
+			RequestBytes: reqBytes,
+		},
+	}}))
+	return opID
+}
+
+// CancelExitPushUnregister cancels an in-flight exit push unregistration RPC.
+func (e *Engine) CancelExitPushUnregister(ctx *StepContext, opID uint64) {
+	e.cancelRelayRpc(ctx, opID)
+}
+
 func (e *Engine) cancelRelayRpc(ctx *StepContext, opID uint64) {
 	if opID == 0 {
 		return
@@ -256,7 +303,7 @@ func (e *Engine) cancelAllSyncRelayRpcs(ctx *StepContext, forLogout bool) {
 		// On normal STOP, never cancel in-flight Forward or prefs PUT: let them finish naturally and
 		// deliver their results to Core (matching main). Keep healthz alive if a Forward waits on it.
 		// On logout, cancel everything unconditionally so no outgoing-account RPC outlives reset.
-		if !forLogout && (op.kind == relayRpcForward || op.kind == relayRpcPrefsPut || (op.kind == relayRpcHealthz && keepHealthz)) {
+		if !forLogout && (op.kind == relayRpcForward || op.kind == relayRpcPrefsPut || op.kind == relayRpcExitPushUnregister || (op.kind == relayRpcHealthz && keepHealthz)) {
 			continue
 		}
 		delete(e.relayRpcOps, opID)
@@ -857,6 +904,7 @@ func (e *Engine) handleRelayRpcResult(ctx *StepContext, ev *corev1.RelayRpcResul
 		op.kind != relayRpcForward &&
 		op.kind != relayRpcHealthz &&
 		op.kind != relayRpcConnCheckHealthz &&
+		op.kind != relayRpcExitPushUnregister &&
 		e.secEngine != nil &&
 		(e.running || isPushOp || op.kind == relayRpcPrefsPut) &&
 		!e.removed &&
@@ -931,6 +979,8 @@ func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, e
 		e.handleForwardRelayResult(ctx, op, ev)
 	case relayRpcPushKey, relayRpcPushSub, relayRpcPushTarget:
 		e.handlePushRelayResult(ctx, op, ev)
+	case relayRpcExitPushUnregister:
+		ctx.ExitPushUnregisterDone = append(ctx.ExitPushUnregisterDone, ev.OpId)
 	case relayRpcGetImage:
 		e.handleGetImageRelayResult(ctx, op, ev)
 	}

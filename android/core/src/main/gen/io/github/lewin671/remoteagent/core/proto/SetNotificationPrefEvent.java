@@ -344,6 +344,88 @@ public  final class SetNotificationPrefEvent extends
     bitField0_ |= 0x00000080;
   }
 
+  public static final int HYDRATE_FIELD_NUMBER = 9;
+  private boolean hydrate_;
+  /**
+   * <pre>
+   * True when hydrating initial shell/browser state into Core (updates committed
+   * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+   * </pre>
+   *
+   * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+   * @return The hydrate.
+   */
+  @java.lang.Override
+  public boolean getHydrate() {
+    return hydrate_;
+  }
+  /**
+   * <pre>
+   * True when hydrating initial shell/browser state into Core (updates committed
+   * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+   * </pre>
+   *
+   * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+   * @param value The hydrate to set.
+   */
+  private void setHydrate(boolean value) {
+    
+    hydrate_ = value;
+  }
+  /**
+   * <pre>
+   * True when hydrating initial shell/browser state into Core (updates committed
+   * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+   * </pre>
+   *
+   * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+   */
+  private void clearHydrate() {
+
+    hydrate_ = false;
+  }
+
+  public static final int APPLY_PUSH_FIELD_NUMBER = 10;
+  private boolean applyPush_;
+  /**
+   * <pre>
+   * True when explicitly requesting push registration/retry with current prefs
+   * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+   * </pre>
+   *
+   * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+   * @return The applyPush.
+   */
+  @java.lang.Override
+  public boolean getApplyPush() {
+    return applyPush_;
+  }
+  /**
+   * <pre>
+   * True when explicitly requesting push registration/retry with current prefs
+   * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+   * </pre>
+   *
+   * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+   * @param value The applyPush to set.
+   */
+  private void setApplyPush(boolean value) {
+    
+    applyPush_ = value;
+  }
+  /**
+   * <pre>
+   * True when explicitly requesting push registration/retry with current prefs
+   * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+   * </pre>
+   *
+   * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+   */
+  private void clearApplyPush() {
+
+    applyPush_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SetNotificationPrefEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -786,6 +868,92 @@ public  final class SetNotificationPrefEvent extends
       return this;
     }
 
+    /**
+     * <pre>
+     * True when hydrating initial shell/browser state into Core (updates committed
+     * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+     * </pre>
+     *
+     * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+     * @return The hydrate.
+     */
+    @java.lang.Override
+    public boolean getHydrate() {
+      return instance.getHydrate();
+    }
+    /**
+     * <pre>
+     * True when hydrating initial shell/browser state into Core (updates committed
+     * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+     * </pre>
+     *
+     * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+     * @param value The hydrate to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHydrate(boolean value) {
+      copyOnWrite();
+      instance.setHydrate(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * True when hydrating initial shell/browser state into Core (updates committed
+     * baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+     * </pre>
+     *
+     * <code>bool hydrate = 9 [json_name = "hydrate"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHydrate() {
+      copyOnWrite();
+      instance.clearHydrate();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * True when explicitly requesting push registration/retry with current prefs
+     * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+     * </pre>
+     *
+     * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+     * @return The applyPush.
+     */
+    @java.lang.Override
+    public boolean getApplyPush() {
+      return instance.getApplyPush();
+    }
+    /**
+     * <pre>
+     * True when explicitly requesting push registration/retry with current prefs
+     * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+     * </pre>
+     *
+     * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+     * @param value The applyPush to set.
+     * @return This builder for chaining.
+     */
+    public Builder setApplyPush(boolean value) {
+      copyOnWrite();
+      instance.setApplyPush(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * True when explicitly requesting push registration/retry with current prefs
+     * (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+     * </pre>
+     *
+     * <code>bool apply_push = 10 [json_name = "applyPush"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearApplyPush() {
+      copyOnWrite();
+      instance.clearApplyPush();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SetNotificationPrefEvent)
   }
   @java.lang.Override
@@ -811,11 +979,13 @@ public  final class SetNotificationPrefEvent extends
             "notifyScheduled_",
             "showContent_",
             "errorDetail_",
+            "hydrate_",
+            "applyPush_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u1007\u0000\u0002\u100c\u0001" +
+              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u1007\u0000\u0002\u100c\u0001" +
               "\u0003\u100c\u0002\u0004\u1007\u0003\u0005\u1007\u0004\u0006\u1007\u0005\u0007\u1007" +
-              "\u0006\b\u1208\u0007";
+              "\u0006\b\u1208\u0007\t\u0007\n\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

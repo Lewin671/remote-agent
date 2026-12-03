@@ -105,4 +105,15 @@ public interface ClientInitEventOrBuilder extends
    * @return The requestStoragePersist.
    */
   boolean getRequestStoragePersist();
+
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   * @return The enum numeric value on the wire for exitPushUnregisterMode.
+   */
+  int getExitPushUnregisterModeValue();
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   * @return The exitPushUnregisterMode.
+   */
+  io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode getExitPushUnregisterMode();
 }

@@ -3820,6 +3820,14 @@ public struct PBSetNotificationPrefEvent: Sendable {
   /// Clears the value of `errorDetail`. Subsequent reads from it will return its default value.
   public mutating func clearErrorDetail() {self._errorDetail = nil}
 
+  /// True when hydrating initial shell/browser state into Core (updates committed
+  /// baseline without emitting PersistClientPrefsEffect or triggering push RPC).
+  public var hydrate: Bool = false
+
+  /// True when explicitly requesting push registration/retry with current prefs
+  /// (transitions push_state to REGISTERING and allocates a push_apply_op_id).
+  public var applyPush: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3832,6 +3840,31 @@ public struct PBSetNotificationPrefEvent: Sendable {
   fileprivate var _notifyScheduled: Bool? = nil
   fileprivate var _showContent: Bool? = nil
   fileprivate var _errorDetail: String? = nil
+}
+
+/// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
+/// Core commits on ok=true or rolls back to the last committed prefs and emits a
+/// revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+public struct PBPushPrefsAppliedEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var opID: UInt64 = 0
+
+  public var ok: Bool = false
+
+  public var supported: Bool = false
+
+  public var permission: PBNotificationPermissionState = .unspecified
+
+  public var pushState: PBPushRegistrationState = .unspecified
+
+  public var errorDetail: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public struct PBSetAppearancePrefEvent: Sendable {
@@ -3956,6 +3989,10 @@ public struct PBPersistClientPrefsEffect: Sendable {
   public var showContent: Bool = false
 
   public var theme: PBThemePreference = .unspecified
+
+  /// Non-zero when the shell should sync the persisted notification prefs with the
+  /// push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+  public var pushApplyOpID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -8869,7 +8906,7 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SetNotificationPrefEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{3}error_detail\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{3}error_detail\0\u{1}hydrate\0\u{3}apply_push\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8885,6 +8922,8 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 6: try { try decoder.decodeSingularBoolField(value: &self._notifyScheduled) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self._showContent) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self._errorDetail) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.hydrate) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.applyPush) }()
       default: break
       }
     }
@@ -8919,6 +8958,12 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     try { if let v = self._errorDetail {
       try visitor.visitSingularStringField(value: v, fieldNumber: 8)
     } }()
+    if self.hydrate != false {
+      try visitor.visitSingularBoolField(value: self.hydrate, fieldNumber: 9)
+    }
+    if self.applyPush != false {
+      try visitor.visitSingularBoolField(value: self.applyPush, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8931,6 +8976,63 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs._notifyScheduled != rhs._notifyScheduled {return false}
     if lhs._showContent != rhs._showContent {return false}
     if lhs._errorDetail != rhs._errorDetail {return false}
+    if lhs.hydrate != rhs.hydrate {return false}
+    if lhs.applyPush != rhs.applyPush {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PushPrefsAppliedEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}ok\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}error_detail\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.ok) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.supported) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.permission) }()
+      case 5: try { try decoder.decodeSingularEnumField(value: &self.pushState) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.errorDetail) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.opID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 1)
+    }
+    if self.ok != false {
+      try visitor.visitSingularBoolField(value: self.ok, fieldNumber: 2)
+    }
+    if self.supported != false {
+      try visitor.visitSingularBoolField(value: self.supported, fieldNumber: 3)
+    }
+    if self.permission != .unspecified {
+      try visitor.visitSingularEnumField(value: self.permission, fieldNumber: 4)
+    }
+    if self.pushState != .unspecified {
+      try visitor.visitSingularEnumField(value: self.pushState, fieldNumber: 5)
+    }
+    if !self.errorDetail.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorDetail, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBPushPrefsAppliedEvent, rhs: PBPushPrefsAppliedEvent) -> Bool {
+    if lhs.opID != rhs.opID {return false}
+    if lhs.ok != rhs.ok {return false}
+    if lhs.supported != rhs.supported {return false}
+    if lhs.permission != rhs.permission {return false}
+    if lhs.pushState != rhs.pushState {return false}
+    if lhs.errorDetail != rhs.errorDetail {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9184,7 +9286,7 @@ extension PBCheckUpdatesEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PersistClientPrefsEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{1}theme\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{1}theme\0\u{3}push_apply_op_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9197,6 +9299,7 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 3: try { try decoder.decodeSingularBoolField(value: &self.notifyScheduled) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.showContent) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.theme) }()
+      case 6: try { try decoder.decodeSingularUInt64Field(value: &self.pushApplyOpID) }()
       default: break
       }
     }
@@ -9218,6 +9321,9 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.theme != .unspecified {
       try visitor.visitSingularEnumField(value: self.theme, fieldNumber: 5)
     }
+    if self.pushApplyOpID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.pushApplyOpID, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9227,6 +9333,7 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.notifyScheduled != rhs.notifyScheduled {return false}
     if lhs.showContent != rhs.showContent {return false}
     if lhs.theme != rhs.theme {return false}
+    if lhs.pushApplyOpID != rhs.pushApplyOpID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

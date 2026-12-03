@@ -414,6 +414,48 @@ public  final class ClientInitEvent extends
     requestStoragePersist_ = false;
   }
 
+  public static final int EXIT_PUSH_UNREGISTER_MODE_FIELD_NUMBER = 11;
+  private int exitPushUnregisterMode_;
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   * @return The enum numeric value on the wire for exitPushUnregisterMode.
+   */
+  @java.lang.Override
+  public int getExitPushUnregisterModeValue() {
+    return exitPushUnregisterMode_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   * @return The exitPushUnregisterMode.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode getExitPushUnregisterMode() {
+    io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode result = io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode.forNumber(exitPushUnregisterMode_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   * @param value The enum numeric value on the wire for exitPushUnregisterMode to set.
+   */
+  private void setExitPushUnregisterModeValue(int value) {
+      exitPushUnregisterMode_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   * @param value The exitPushUnregisterMode to set.
+   */
+  private void setExitPushUnregisterMode(io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode value) {
+    exitPushUnregisterMode_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+   */
+  private void clearExitPushUnregisterMode() {
+
+    exitPushUnregisterMode_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ClientInitEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -917,6 +959,52 @@ public  final class ClientInitEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+     * @return The enum numeric value on the wire for exitPushUnregisterMode.
+     */
+    @java.lang.Override
+    public int getExitPushUnregisterModeValue() {
+      return instance.getExitPushUnregisterModeValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+     * @param value The exitPushUnregisterMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExitPushUnregisterModeValue(int value) {
+      copyOnWrite();
+      instance.setExitPushUnregisterModeValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+     * @return The exitPushUnregisterMode.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode getExitPushUnregisterMode() {
+      return instance.getExitPushUnregisterMode();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+     * @param value The enum numeric value on the wire for exitPushUnregisterMode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExitPushUnregisterMode(io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode value) {
+      copyOnWrite();
+      instance.setExitPushUnregisterMode(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ExitPushUnregisterMode exit_push_unregister_mode = 11 [json_name = "exitPushUnregisterMode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExitPushUnregisterMode() {
+      copyOnWrite();
+      instance.clearExitPushUnregisterMode();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientInitEvent)
   }
   @java.lang.Override
@@ -943,10 +1031,12 @@ public  final class ClientInitEvent extends
             "initialUrl_",
             "defaultServer_",
             "requestStoragePersist_",
+            "exitPushUnregisterMode_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0000\u0001\n\n\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0208\b\u0208\t\u0208\n\u0007";
+              "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0208\b\u0208\t\u0208\n\u0007" +
+              "\u000b\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

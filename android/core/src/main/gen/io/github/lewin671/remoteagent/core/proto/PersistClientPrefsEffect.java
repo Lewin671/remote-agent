@@ -162,6 +162,47 @@ public  final class PersistClientPrefsEffect extends
     theme_ = 0;
   }
 
+  public static final int PUSH_APPLY_OP_ID_FIELD_NUMBER = 6;
+  private long pushApplyOpId_;
+  /**
+   * <pre>
+   * Non-zero when the shell should sync the persisted notification prefs with the
+   * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+   * </pre>
+   *
+   * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+   * @return The pushApplyOpId.
+   */
+  @java.lang.Override
+  public long getPushApplyOpId() {
+    return pushApplyOpId_;
+  }
+  /**
+   * <pre>
+   * Non-zero when the shell should sync the persisted notification prefs with the
+   * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+   * </pre>
+   *
+   * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+   * @param value The pushApplyOpId to set.
+   */
+  private void setPushApplyOpId(long value) {
+    
+    pushApplyOpId_ = value;
+  }
+  /**
+   * <pre>
+   * Non-zero when the shell should sync the persisted notification prefs with the
+   * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+   * </pre>
+   *
+   * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+   */
+  private void clearPushApplyOpId() {
+
+    pushApplyOpId_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -417,6 +458,49 @@ public  final class PersistClientPrefsEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Non-zero when the shell should sync the persisted notification prefs with the
+     * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+     * </pre>
+     *
+     * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+     * @return The pushApplyOpId.
+     */
+    @java.lang.Override
+    public long getPushApplyOpId() {
+      return instance.getPushApplyOpId();
+    }
+    /**
+     * <pre>
+     * Non-zero when the shell should sync the persisted notification prefs with the
+     * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+     * </pre>
+     *
+     * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+     * @param value The pushApplyOpId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPushApplyOpId(long value) {
+      copyOnWrite();
+      instance.setPushApplyOpId(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Non-zero when the shell should sync the persisted notification prefs with the
+     * push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
+     * </pre>
+     *
+     * <code>uint64 push_apply_op_id = 6 [json_name = "pushApplyOpId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPushApplyOpId() {
+      copyOnWrite();
+      instance.clearPushApplyOpId();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PersistClientPrefsEffect)
   }
   @java.lang.Override
@@ -438,10 +522,11 @@ public  final class PersistClientPrefsEffect extends
             "notifyScheduled_",
             "showContent_",
             "theme_",
+            "pushApplyOpId_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\f";
+              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0004\u0007\u0005\f\u0006\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

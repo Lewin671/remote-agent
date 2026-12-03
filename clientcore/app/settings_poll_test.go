@@ -585,3 +585,160 @@ func TestMachineStatusVisibilityToggleResetsPlaybackBuffer(t *testing.T) {
 		t.Fatalf("expected fresh post-resume offset = 2700 (not tainted by pre-hide 4500+), got %d", freshOffset)
 	}
 }
+
+func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
+	c := New()
+	findPersist := func(b *corev1.EffectBatch) *corev1.PersistClientPrefsEffect {
+		for _, eff := range b.Effects {
+			if p := eff.GetStorage().GetPersistClientPrefs(); p != nil {
+				return p
+			}
+		}
+		return nil
+	}
+	viewNotif := func() *corev1.NotificationsView {
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("View Settings: %v", err)
+		}
+		return vm.GetSettings().GetNotifications()
+	}
+
+	boolPtr := func(b bool) *bool { return &b }
+	permPtr := func(p corev1.NotificationPermissionState) *corev1.NotificationPermissionState { return &p }
+	statePtr := func(s corev1.PushRegistrationState) *corev1.PushRegistrationState { return &s }
+
+	// 1. Hydrate sets baseline without emitting PersistClientPrefsEffect.
+	bHydrate := c.Dispatch(&corev1.Event{
+		NowMs: 1_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+			SetNotificationPref: &corev1.SetNotificationPrefEvent{
+				Hydrate:         true,
+				Supported:       boolPtr(true),
+				Permission:      permPtr(corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED),
+				PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+				NotifyAttention: boolPtr(true),
+				NotifyTurnEnded: boolPtr(false),
+				NotifyScheduled: boolPtr(true),
+			},
+		}}},
+	})
+	if p := findPersist(bHydrate); p != nil {
+		t.Fatalf("hydrate must not emit PersistClientPrefsEffect, got %+v", p)
+	}
+
+	// 2. Toggle emits optimistic PersistClientPrefsEffect with non-zero push_apply_op_id.
+	bToggle1 := c.Dispatch(&corev1.Event{
+		NowMs: 1_100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+			SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyTurnEnded: boolPtr(true)},
+		}}},
+	})
+	p1 := findPersist(bToggle1)
+	if p1 == nil || p1.PushApplyOpId == 0 || !p1.NotifyAttention || !p1.NotifyTurnEnded || !p1.NotifyScheduled {
+		t.Fatalf("expected optimistic persist with push_apply_op_id > 0, got %+v", p1)
+	}
+
+	// 3. Failure rolls back to committed baseline and emits revert PersistClientPrefsEffect with push_apply_op_id=0.
+	bFail1 := c.Dispatch(&corev1.Event{
+		NowMs: 1_200,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+			PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+				OpId:        p1.PushApplyOpId,
+				Ok:          false,
+				Supported:   true,
+				Permission:  corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+				PushState:   corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+				ErrorDetail: "push denied",
+			},
+		}}},
+	})
+	pRev := findPersist(bFail1)
+	if pRev == nil || pRev.PushApplyOpId != 0 || !pRev.NotifyAttention || pRev.NotifyTurnEnded || !pRev.NotifyScheduled {
+		t.Fatalf("expected rollback persist with push_apply_op_id=0 and committed prefs, got %+v", pRev)
+	}
+	if n := viewNotif(); n.NotifyTurnEnded || n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED || n.ErrorDetail != "push denied" {
+		t.Fatalf("unexpected rolled-back view: %+v", n)
+	}
+
+	// 4. Rapid double-toggle: op2 succeeds, op3 fails -> rolls back to op2's committed prefs (not initial!).
+	p2 := findPersist(c.Dispatch(&corev1.Event{
+		NowMs: 1_300,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+			SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyTurnEnded: boolPtr(true)},
+		}}},
+	}))
+	p3 := findPersist(c.Dispatch(&corev1.Event{
+		NowMs: 1_310,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+			SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyScheduled: boolPtr(false)},
+		}}},
+	}))
+	if p2 == nil || p3 == nil || p3.PushApplyOpId <= p2.PushApplyOpId {
+		t.Fatalf("expected strictly increasing push_apply_op_id: p2=%+v p3=%+v", p2, p3)
+	}
+	// op2 succeeds (stale relative to op3, so no UI clobber, but advances committed baseline).
+	bOk2 := c.Dispatch(&corev1.Event{
+		NowMs: 1_320,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+			PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+				OpId:       p2.PushApplyOpId,
+				Ok:         true,
+				Supported:  true,
+				Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+				PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE,
+			},
+		}}},
+	})
+	if findPersist(bOk2) != nil {
+		t.Fatalf("stale op2 completion must not emit persist")
+	}
+	// op3 fails -> rolls back to op2's committed state {attention:true, turns:true, scheduled:true}.
+	bFail3 := c.Dispatch(&corev1.Event{
+		NowMs: 1_330,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+			PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+				OpId:        p3.PushApplyOpId,
+				Ok:          false,
+				Supported:   true,
+				Permission:  corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+				PushState:   corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+				ErrorDetail: "timeout",
+			},
+		}}},
+	})
+	pRev3 := findPersist(bFail3)
+	if pRev3 == nil || pRev3.PushApplyOpId != 0 || !pRev3.NotifyAttention || !pRev3.NotifyTurnEnded || !pRev3.NotifyScheduled {
+		t.Fatalf("expected rollback to op2 committed prefs, got %+v", pRev3)
+	}
+
+	// 5. Explicit apply_push transitions PushState -> REGISTERING and allocates a new op_id.
+	bRetry := c.Dispatch(&corev1.Event{
+		NowMs: 1_400,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+			SetNotificationPref: &corev1.SetNotificationPrefEvent{ApplyPush: true},
+		}}},
+	})
+	pRetry := findPersist(bRetry)
+	if pRetry == nil || pRetry.PushApplyOpId <= p3.PushApplyOpId {
+		t.Fatalf("expected apply_push to emit new push_apply_op_id, got %+v", pRetry)
+	}
+	if n := viewNotif(); n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_REGISTERING || n.ErrorDetail != "" {
+		t.Fatalf("expected REGISTERING with cleared error, got %+v", n)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_410,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+			PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+				OpId:       pRetry.PushApplyOpId,
+				Ok:         true,
+				Supported:  true,
+				Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+				PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE,
+			},
+		}}},
+	})
+	if n := viewNotif(); n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE || n.ErrorDetail != "" {
+		t.Fatalf("expected ACTIVE after retry commit, got %+v", n)
+	}
+}

@@ -45,6 +45,7 @@ public  final class SettingsEvent extends
     SET_APPEARANCE_PREF(25),
     CLIENT_UPDATE_STATE(26),
     CHECK_FOR_UPDATES(27),
+    PUSH_PREFS_APPLIED(28),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -86,6 +87,7 @@ public  final class SettingsEvent extends
         case 25: return SET_APPEARANCE_PREF;
         case 26: return CLIENT_UPDATE_STATE;
         case 27: return CHECK_FOR_UPDATES;
+        case 28: return PUSH_PREFS_APPLIED;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1459,6 +1461,58 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int PUSH_PREFS_APPLIED_FIELD_NUMBER = 28;
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPushPrefsApplied() {
+    return eventCase_ == 28;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent getPushPrefsApplied() {
+    if (eventCase_ == 28) {
+       return (io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPushPrefsApplied(io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 28;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergePushPrefsApplied(io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 28 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 28;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+   */
+  private void clearPushPrefsApplied() {
+    if (eventCase_ == 28) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2816,6 +2870,54 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPushPrefsApplied() {
+      return instance.hasPushPrefsApplied();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent getPushPrefsApplied() {
+      return instance.getPushPrefsApplied();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+     */
+    public Builder setPushPrefsApplied(io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent value) {
+      copyOnWrite();
+      instance.setPushPrefsApplied(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+     */
+    public Builder setPushPrefsApplied(
+        io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPushPrefsApplied(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+     */
+    public Builder mergePushPrefsApplied(io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent value) {
+      copyOnWrite();
+      instance.mergePushPrefsApplied(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PushPrefsAppliedEvent push_prefs_applied = 28 [json_name = "pushPrefsApplied"];</code>
+     */
+    public Builder clearPushPrefsApplied() {
+      copyOnWrite();
+      instance.clearPushPrefsApplied();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -2860,13 +2962,14 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.SetAppearancePrefEvent.class,
             io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent.class,
             io.github.lewin671.remoteagent.core.proto.CheckForUpdatesEvent.class,
+            io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent.class,
           };
           java.lang.String info =
-              "\u0000\u001a\u0001\u0000\u0001\u001b\u001a\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001b\u0001\u0000\u0001\u001c\u001b\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
               "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000" +
-              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000";
+              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

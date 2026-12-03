@@ -11,6 +11,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -30,11 +31,12 @@ const (
 // Static init-time client configuration preserved across in-place account exit resets.
 // Runtime state (locale, foreground, network) is read directly from the outgoing Model/Engine.
 type clientInitConfig struct {
-	platform              string
-	deviceDescription     string
-	inlineCrypto          bool
-	defaultServer         string
-	requestStoragePersist bool
+	platform               string
+	deviceDescription      string
+	inlineCrypto           bool
+	defaultServer          string
+	requestStoragePersist  bool
+	exitPushUnregisterMode corev1.ExitPushUnregisterMode
 }
 
 type securityDirtyFlags struct {
@@ -475,11 +477,12 @@ func (c *Core) handleClientInit(ctx *sync.StepContext, ev *corev1.ClientInitEven
 		return nil
 	}
 	c.clientCfg = &clientInitConfig{
-		platform:              ev.Platform,
-		deviceDescription:     ev.DeviceDescription,
-		inlineCrypto:          ev.InlineCrypto,
-		defaultServer:         strings.TrimSpace(ev.DefaultServer),
-		requestStoragePersist: ev.RequestStoragePersist,
+		platform:               ev.Platform,
+		deviceDescription:      ev.DeviceDescription,
+		inlineCrypto:           ev.InlineCrypto,
+		defaultServer:          strings.TrimSpace(ev.DefaultServer),
+		requestStoragePersist:  ev.RequestStoragePersist,
+		exitPushUnregisterMode: ev.ExitPushUnregisterMode,
 	}
 	c.applyRuntimeConfigToModel(
 		usage.NormalizeUILocale(ev.UiLocale),
@@ -1649,12 +1652,57 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 	return nil
 }
 
-func unregisterPushEffect(opID uint64, server, token string) []*corev1.Effect {
+func unregisterPushEffect(opID uint64, server, token string, serverUnregisteredByCore bool) []*corev1.Effect {
 	return []*corev1.Effect{{
 		Domain: &corev1.Effect_Security{Security: &corev1.SecurityEffect{Effect: &corev1.SecurityEffect_UnregisterPushOnExit{
-			UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{OpId: opID, Server: server, AuthToken: token},
+			UnregisterPushOnExit: &corev1.UnregisterPushOnExitEffect{
+				OpId:                    opID,
+				Server:                  server,
+				AuthToken:               token,
+				ServerUnregisteredByCore: serverUnregisteredByCore,
+			},
 		}}},
 	}}
+}
+
+func (c *Core) exitPushUnregisterMode() corev1.ExitPushUnregisterMode {
+	if c.clientCfg == nil {
+		return corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED
+	}
+	return c.clientCfg.exitPushUnregisterMode
+}
+
+func (c *Core) emitExitPushUnregister(ctx *sync.StepContext, pushOpID uint64, srv, tok string) []*corev1.Effect {
+	ui := &c.m.ensureSec().ui
+	switch c.exitPushUnregisterMode() {
+	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY:
+		return unregisterPushEffect(pushOpID, "", "", true)
+	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH:
+		if tok != "" {
+			reqBytes, _ := proto.Marshal(&v1.SetPushSubscriptionRequest{})
+			ui.Exit.PushRpcOpID = c.m.sync.StartExitPushUnregister(
+				ctx, srv, tok,
+				corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION,
+				reqBytes,
+				exitPushUnregisterTimeoutMs,
+			)
+		}
+		return unregisterPushEffect(pushOpID, "", "", true)
+	case corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_FCM:
+		if tok != "" {
+			reqBytes, _ := proto.Marshal(&v1.SetPushTargetRequest{Type: v1.PushType_PUSH_TYPE_FCM})
+			ui.Exit.PushRpcOpID = c.m.sync.StartExitPushUnregister(
+				ctx, srv, tok,
+				corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET,
+				reqBytes,
+				exitPushUnregisterTimeoutMs,
+			)
+		}
+		return unregisterPushEffect(pushOpID, "", "", true)
+	default:
+		// Transitional path for unmodified Android/iOS shells.
+		return unregisterPushEffect(pushOpID, srv, tok, false)
+	}
 }
 
 func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
@@ -1669,22 +1717,38 @@ func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 	if srv != "" {
 		pushOpID := c.allocSecEffectOpID()
 		ui.Exit.PushOpID = pushOpID
+		ui.Exit.PushRpcOpID = 0
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey, exitPushUnregisterTimeoutMs)
+		if c.exitPushUnregisterMode() == corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY {
+			return c.emitExitPushUnregister(ctx, pushOpID, srv, "")
+		}
 		tok := c.m.sync.SecurityEngine().CachedAuthToken()
 		if tok == "" && ui.Status != nil && ui.Status.DeviceId != "" {
 			c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
-				func(*sync.StepContext, *security.WorkflowResult, *corev1.Text) []*corev1.Effect {
+				func(cbCtx *sync.StepContext, _ *security.WorkflowResult, _ *corev1.Text) []*corev1.Effect {
 					if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushOpID != pushOpID {
 						return nil
 					}
-					return unregisterPushEffect(pushOpID, srv, c.m.sync.SecurityEngine().CachedAuthToken())
+					return c.emitExitPushUnregister(cbCtx, pushOpID, srv, c.m.sync.SecurityEngine().CachedAuthToken())
 				})
 			return nil
 		}
-		return unregisterPushEffect(pushOpID, srv, tok)
+		return c.emitExitPushUnregister(ctx, pushOpID, srv, tok)
 	}
 	c.proceedExitClearSecurity(ctx)
 	return nil
+}
+
+func (c *Core) maybeFinishExitPushUnregister(ctx *sync.StepContext) {
+	ui := &c.m.ensureSec().ui
+	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
+		return
+	}
+	if ui.Exit.PushOpID != 0 || ui.Exit.PushRpcOpID != 0 {
+		return
+	}
+	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey)
+	c.proceedExitClearSecurity(ctx)
 }
 
 func (c *Core) handlePushUnregistered(ctx *sync.StepContext, ev *corev1.PushUnregisteredEvent) []*corev1.Effect {
@@ -1693,15 +1757,27 @@ func (c *Core) handlePushUnregistered(ctx *sync.StepContext, ev *corev1.PushUnre
 		return nil
 	}
 	ui.Exit.PushOpID = 0
-	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey)
-	c.proceedExitClearSecurity(ctx)
+	c.maybeFinishExitPushUnregister(ctx)
 	return nil
+}
+
+func (c *Core) handleExitPushRpcDone(ctx *sync.StepContext, opID uint64) {
+	ui := &c.m.ensureSec().ui
+	if opID == 0 || ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushRpcOpID == 0 || ui.Exit.PushRpcOpID != opID {
+		return
+	}
+	ui.Exit.PushRpcOpID = 0
+	c.maybeFinishExitPushUnregister(ctx)
 }
 
 func (c *Core) handleExitPushUnregisterTimeout(ctx *sync.StepContext) []*corev1.Effect {
 	ui := &c.m.ensureSec().ui
-	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ui.Exit.PushOpID == 0 {
+	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || (ui.Exit.PushOpID == 0 && ui.Exit.PushRpcOpID == 0) {
 		return nil
+	}
+	if ui.Exit.PushRpcOpID != 0 {
+		c.m.sync.CancelExitPushUnregister(ctx, ui.Exit.PushRpcOpID)
+		ui.Exit.PushRpcOpID = 0
 	}
 	ui.Exit.PushOpID = 0
 	c.proceedExitClearSecurity(ctx)

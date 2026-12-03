@@ -3192,6 +3192,14 @@ public struct PBCoreSettingsEvent: Sendable {
     set {event = .checkForUpdates(newValue)}
   }
 
+  public var pushPrefsApplied: PBPushPrefsAppliedEvent {
+    get {
+      if case .pushPrefsApplied(let v)? = event {return v}
+      return PBPushPrefsAppliedEvent()
+    }
+    set {event = .pushPrefsApplied(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Event: Equatable, Sendable {
@@ -3221,6 +3229,7 @@ public struct PBCoreSettingsEvent: Sendable {
     case setAppearancePref(PBSetAppearancePrefEvent)
     case clientUpdateState(PBClientUpdateStateEvent)
     case checkForUpdates(PBCheckForUpdatesEvent)
+    case pushPrefsApplied(PBPushPrefsAppliedEvent)
 
   }
 
@@ -10514,7 +10523,7 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SettingsEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{2}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{b}conn_check_status\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{2}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{3}push_prefs_applied\0\u{b}conn_check_status\0\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10860,6 +10869,19 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.event = .checkForUpdates(v)
         }
       }()
+      case 28: try {
+        var v: PBPushPrefsAppliedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .pushPrefsApplied(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .pushPrefsApplied(v)
+        }
+      }()
       default: break
       }
     }
@@ -10974,6 +10996,10 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .checkForUpdates?: try {
       guard case .checkForUpdates(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .pushPrefsApplied?: try {
+      guard case .pushPrefsApplied(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
     }()
     case nil: break
     }

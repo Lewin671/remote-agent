@@ -570,6 +570,7 @@ message SettingsEvent {
     SetAppearancePrefEvent set_appearance_pref = 25;
     ClientUpdateStateEvent client_update_state = 26;
     CheckForUpdatesEvent check_for_updates = 27;
+    PushPrefsAppliedEvent push_prefs_applied = 28;
   }
 }
 

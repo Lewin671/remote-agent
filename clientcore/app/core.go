@@ -365,6 +365,15 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	for _, hr := range res.HealthzProbeResults {
 		effects = append(effects, c.onConnCheckHealthzResult(hr)...)
 	}
+	if len(res.ExitPushUnregisterDone) > 0 {
+		prev, exCtx := c.m.sync.BeginStep()
+		for _, opID := range res.ExitPushUnregisterDone {
+			c.handleExitPushRpcDone(exCtx, opID)
+		}
+		exRes := c.m.sync.EndStep(prev, exCtx)
+		effects = append(effects, exRes.Effects...)
+		dirty.Merge(exRes.Dirty)
+	}
 	for _, sc := range res.Settled {
 		if c.settlePlanPreflight(sc, &effects, &dirty) {
 			continue

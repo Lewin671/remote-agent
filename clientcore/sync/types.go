@@ -283,6 +283,7 @@ type StepContext struct {
 	Dirty                     DirtyFlags
 	Settled                   []SettledCommand
 	HealthzProbeResults       []HealthzProbeResult
+	ExitPushUnregisterDone    []uint64
 	OpenedScheduleCaches      []OpenedScheduleCache
 	DeliveredTermHistoryPages []DeliveredTermHistoryPage
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
@@ -296,6 +297,7 @@ type StepResult struct {
 	Dirty                     DirtyFlags
 	Settled                   []SettledCommand
 	HealthzProbeResults       []HealthzProbeResult
+	ExitPushUnregisterDone    []uint64
 	OpenedScheduleCaches      []OpenedScheduleCache
 	DeliveredTermHistoryPages []DeliveredTermHistoryPage
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
@@ -314,6 +316,9 @@ func (r *StepResult) Merge(other StepResult) {
 	}
 	if len(other.HealthzProbeResults) > 0 {
 		r.HealthzProbeResults = append(r.HealthzProbeResults, other.HealthzProbeResults...)
+	}
+	if len(other.ExitPushUnregisterDone) > 0 {
+		r.ExitPushUnregisterDone = append(r.ExitPushUnregisterDone, other.ExitPushUnregisterDone...)
 	}
 	if len(other.OpenedScheduleCaches) > 0 {
 		r.OpenedScheduleCaches = append(r.OpenedScheduleCaches, other.OpenedScheduleCaches...)
@@ -1011,6 +1016,7 @@ func finalizeResult(ctx *StepContext) StepResult {
 		Dirty:                     ctx.Dirty,
 		Settled:                   ctx.Settled,
 		HealthzProbeResults:       ctx.HealthzProbeResults,
+		ExitPushUnregisterDone:    ctx.ExitPushUnregisterDone,
 		OpenedScheduleCaches:      ctx.OpenedScheduleCaches,
 		DeliveredTermHistoryPages: ctx.DeliveredTermHistoryPages,
 		SecurityWorkflowMeta:      ctx.SecurityWorkflowMeta,
