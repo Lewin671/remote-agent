@@ -349,8 +349,7 @@ func (TerminalLifecycleState) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_relay_pipe_proto_rawDescGZIP(), []int{3}
 }
 
-// Structured terminal state / close reason replacing shell string comparisons
-// on reason_code (e.g. "reconnecting", "reconciled", "socket_error", "closed").
+// Structured terminal state / close reason.
 type TerminalStateReason int32
 
 const (
@@ -1473,14 +1472,9 @@ func (x *TerminalSocketEvent) GetTransportError() bool {
 }
 
 type TerminalInboundBytesEvent struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	StreamId    string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	RawEnvelope []byte                 `protobuf:"bytes,2,opt,name=raw_envelope,json=rawEnvelope,proto3" json:"raw_envelope,omitempty"`
-	// Transitional (G2/G5): unused once direct terminal output arrives via
-	// DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-	// P3 收尾与其他过渡契约一起删除。
-	FromDirect    bool   `protobuf:"varint,3,opt,name=from_direct,json=fromDirect,proto3" json:"from_direct,omitempty"`
-	PcId          uint64 `protobuf:"varint,4,opt,name=pc_id,json=pcId,proto3" json:"pc_id,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StreamId      string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	RawEnvelope   []byte                 `protobuf:"bytes,2,opt,name=raw_envelope,json=rawEnvelope,proto3" json:"raw_envelope,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1527,20 +1521,6 @@ func (x *TerminalInboundBytesEvent) GetRawEnvelope() []byte {
 		return x.RawEnvelope
 	}
 	return nil
-}
-
-func (x *TerminalInboundBytesEvent) GetFromDirect() bool {
-	if x != nil {
-		return x.FromDirect
-	}
-	return false
-}
-
-func (x *TerminalInboundBytesEvent) GetPcId() uint64 {
-	if x != nil {
-		return x.PcId
-	}
-	return 0
 }
 
 type TerminalResizeInput struct {
@@ -1962,8 +1942,8 @@ func (x *TerminalCloseSocketEffect) GetLegId() []byte {
 }
 
 // Sends a sealed terminal envelope on the specific relay WebSocket identified
-// by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
-// direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+// by (stream_id, leg_id). Direct terminal sends reuse
+// DirectDcSendMessageEffect (send_id = 0).
 type TerminalRelaySendEffect struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	StreamId       string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
@@ -2256,18 +2236,15 @@ func (x *TerminalDeliverOutputEffect) GetConsumedBytes() uint32 {
 }
 
 type TerminalStateChangedEffect struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	OpId       uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	StreamId   string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	State      TerminalLifecycleState `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.TerminalLifecycleState" json:"state,omitempty"`
-	ReasonText *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
-	// Transitional (G5): kept for Android/iOS until they switch to `reason`
-	// (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-	ReasonCode    string              `protobuf:"bytes,5,opt,name=reason_code,json=reasonCode,proto3" json:"reason_code,omitempty"`
-	OpenSettled   bool                `protobuf:"varint,6,opt,name=open_settled,json=openSettled,proto3" json:"open_settled,omitempty"`
-	OpenOk        bool                `protobuf:"varint,7,opt,name=open_ok,json=openOk,proto3" json:"open_ok,omitempty"`
-	OpenError     *Text               `protobuf:"bytes,8,opt,name=open_error,json=openError,proto3" json:"open_error,omitempty"`
-	Reason        TerminalStateReason `protobuf:"varint,9,opt,name=reason,proto3,enum=remoteagent.core.v1.TerminalStateReason" json:"reason,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	StreamId      string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	State         TerminalLifecycleState `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.TerminalLifecycleState" json:"state,omitempty"`
+	ReasonText    *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
+	OpenSettled   bool                   `protobuf:"varint,6,opt,name=open_settled,json=openSettled,proto3" json:"open_settled,omitempty"`
+	OpenOk        bool                   `protobuf:"varint,7,opt,name=open_ok,json=openOk,proto3" json:"open_ok,omitempty"`
+	OpenError     *Text                  `protobuf:"bytes,8,opt,name=open_error,json=openError,proto3" json:"open_error,omitempty"`
+	Reason        TerminalStateReason    `protobuf:"varint,9,opt,name=reason,proto3,enum=remoteagent.core.v1.TerminalStateReason" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2328,13 +2305,6 @@ func (x *TerminalStateChangedEffect) GetReasonText() *Text {
 		return x.ReasonText
 	}
 	return nil
-}
-
-func (x *TerminalStateChangedEffect) GetReasonCode() string {
-	if x != nil {
-		return x.ReasonCode
-	}
-	return ""
 }
 
 func (x *TerminalStateChangedEffect) GetOpenSettled() bool {
@@ -2465,13 +2435,10 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\x06closed\x18\x04 \x01(\bR\x06closed\x12)\n" +
 	"\x10policy_violation\x18\x05 \x01(\bR\x0fpolicyViolation\x12\x14\n" +
 	"\x05error\x18\x06 \x01(\tR\x05error\x12'\n" +
-	"\x0ftransport_error\x18\a \x01(\bR\x0etransportError\"\x91\x01\n" +
+	"\x0ftransport_error\x18\a \x01(\bR\x0etransportError\"{\n" +
 	"\x19TerminalInboundBytesEvent\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12!\n" +
-	"\fraw_envelope\x18\x02 \x01(\fR\vrawEnvelope\x12\x1f\n" +
-	"\vfrom_direct\x18\x03 \x01(\bR\n" +
-	"fromDirect\x12\x13\n" +
-	"\x05pc_id\x18\x04 \x01(\x04R\x04pcId\"O\n" +
+	"\fraw_envelope\x18\x02 \x01(\fR\vrawEnvelopeJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\vfrom_directR\x05pc_id\"O\n" +
 	"\x13TerminalResizeInput\x12\x12\n" +
 	"\x04cols\x18\x01 \x01(\x05R\x04cols\x12\x12\n" +
 	"\x04rows\x18\x02 \x01(\x05R\x04rows\x12\x10\n" +
@@ -2519,20 +2486,18 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12C\n" +
 	"\x06frames\x18\x02 \x03(\v2+.remoteagent.core.v1.TerminalDeliveredFrameR\x06frames\x12'\n" +
 	"\x0fconsumed_frames\x18\x03 \x01(\rR\x0econsumedFrames\x12%\n" +
-	"\x0econsumed_bytes\x18\x04 \x01(\rR\rconsumedBytes\"\xa6\x03\n" +
+	"\x0econsumed_bytes\x18\x04 \x01(\rR\rconsumedBytes\"\x98\x03\n" +
 	"\x1aTerminalStateChangedEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1b\n" +
 	"\tstream_id\x18\x02 \x01(\tR\bstreamId\x12A\n" +
 	"\x05state\x18\x03 \x01(\x0e2+.remoteagent.core.v1.TerminalLifecycleStateR\x05state\x12:\n" +
 	"\vreason_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"reasonText\x12\x1f\n" +
-	"\vreason_code\x18\x05 \x01(\tR\n" +
-	"reasonCode\x12!\n" +
+	"reasonText\x12!\n" +
 	"\fopen_settled\x18\x06 \x01(\bR\vopenSettled\x12\x17\n" +
 	"\aopen_ok\x18\a \x01(\bR\x06openOk\x128\n" +
 	"\n" +
 	"open_error\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\topenError\x12@\n" +
-	"\x06reason\x18\t \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\x06reason*\x8f\n" +
+	"\x06reason\x18\t \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\x06reasonJ\x04\b\x05\x10\x06R\vreason_code*\x8f\n" +
 	"\n" +
 	"\x0eRelayRpcMethod\x12 \n" +
 	"\x1cRELAY_RPC_METHOD_UNSPECIFIED\x10\x00\x12(\n" +

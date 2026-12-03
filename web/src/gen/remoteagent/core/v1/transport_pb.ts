@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/transport.proto.
  */
 export const file_remoteagent_core_v1_transport: GenFile = /*@__PURE__*/
-  fileDesc("CiNyZW1vdGVhZ2VudC9jb3JlL3YxL3RyYW5zcG9ydC5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSJTChJEaXJlY3RJY2VDYW5kaWRhdGUSDAoEbGluZRgBIAEoDBINCgV1ZnJhZxgCIAEoDBILCgNtaWQYAyABKAwSEwoLbWxpbmVfaW5kZXgYBCABKA0iPAoVRGlyZWN0UHJlZmVyZW5jZUVudHJ5EhIKCm1hY2hpbmVfaWQYASABKAkSDwoHZW5hYmxlZBgCIAEoCCKcAwoPRGlyZWN0U3RhdHNQYWlyEjcKCmxvY2FsX3R5cGUYASABKA4yIy5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpcmVjdENhbmRUeXBlEjsKDGxvY2FsX2ZhbWlseRgCIAEoDjIlLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0Q2FuZEZhbWlseRI4CgtyZW1vdGVfdHlwZRgDIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0Q2FuZFR5cGUSPAoNcmVtb3RlX2ZhbWlseRgEIAEoDjIlLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0Q2FuZEZhbWlseRIRCglub21pbmF0ZWQYBSABKAgSDQoFc3RhdGUYBiABKAkSFQoNcmVxdWVzdHNfc2VudBgHIAEoBRIaChJyZXNwb25zZXNfcmVjZWl2ZWQYCCABKAUSGwoTY3VycmVudF9ydHRfc2Vjb25kcxgJIAEoARIXCg9oYXNfY3VycmVudF9ydHQYCiABKAgSEAoIc2VsZWN0ZWQYCyABKAgigQEKEURpcmVjdFN0YXRzUmVwb3J0EhEKCWljZV9zdGF0ZRgBIAEoCRISCgpkdGxzX3N0YXRlGAIgASgJEhAKCGRjX3N0YXRlGAMgASgJEjMKBXBhaXJzGAQgAygLMiQucmVtb3RlYWdlbnQuY29yZS52MS5EaXJlY3RTdGF0c1BhaXIi0AEKFFRyYW5zcG9ydENvbmZpZ0V2ZW50EhEKCXN1cHBvcnRlZBgBIAEoCBIPCgdhY2NvdW50GAIgASgJEhgKEHByb3RvY29sX3ZlcnNpb24YAyABKA0SEwoLc2VydmVyX2hvc3QYBCABKAkSFwoPY29uZmlndXJlZF9zdHVuGAUgASgJEhYKDnBsYXRmb3JtX2FnZW50GAYgASgJEhkKEXRlcm1pbmFsX2xlZ19waXBlGAggASgISgQIBxAIUhNkaXJlY3RfZGNfYnl0ZV9waXBlIigKGURpcmVjdFNpZ25hbFJlY2VpdmVkRXZlbnQSCwoDcmF3GAEgASgMIlUKGURpcmVjdFNpZ25hbERlbGl2ZXJ5RXZlbnQSEAoIZnJhbWVfaWQYASABKAwSDgoGc3RhdHVzGAIgASgNEhYKDnJldHJ5X2FmdGVyX21zGAMgASgEIjEKFERpcmVjdFBjQ3JlYXRlZEV2ZW50Eg0KBXBjX2lkGAEgASgEEgoKAm9rGAIgASgIIkIKGERpcmVjdFBjRGVzY3JpcHRpb25FdmVudBINCgVwY19pZBgBIAEoBBILCgNzZHAYAiABKAwSCgoCb2sYAyABKAgiQgoWRGlyZWN0UGNSZW1vdGVTZXRFdmVudBINCgVwY19pZBgBIAEoBBIKCgJvaxgCIAEoCBINCgVlcnJvchgDIAEoCSJIChxEaXJlY3RQY0NhbmRpZGF0ZXNBZGRlZEV2ZW50Eg0KBXBjX2lkGAEgASgEEgoKAm9rGAIgASgIEg0KBWVycm9yGAMgASgJIloKG0RpcmVjdFBjTG9jYWxDYW5kaWRhdGVFdmVudBINCgVwY19pZBgBIAEoBBIRCgljYW5kaWRhdGUYAiABKAkSGQoRZW5kX29mX2NhbmRpZGF0ZXMYAyABKAgiZgoSRGlyZWN0UGNTdGF0ZUV2ZW50Eg0KBXBjX2lkGAEgASgEEjIKBGtpbmQYAiABKA4yJC5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpcmVjdFN0YXRlS2luZBINCgV2YWx1ZRgDIAEoCSJGChZEaXJlY3RQY1N0dW5FcnJvckV2ZW50Eg0KBXBjX2lkGAEgASgEEgwKBGNvZGUYAiABKAUSDwoHYWRkcmVzcxgDIAEoCSI0ChNEaXJlY3RQY0Nsb3NlZEV2ZW50Eg0KBXBjX2lkGAEgASgEEg4KBnJlYXNvbhgCIAEoCSIxChJEaXJlY3REY1N0YXRlRXZlbnQSDQoFcGNfaWQYASABKAQSDAoEb3BlbhgCIAEoCCJrChJEaXJlY3REY1N0YXRzRXZlbnQSDQoFcGNfaWQYASABKAQSNgoGcmVwb3J0GAIgASgLMiYucmVtb3RlYWdlbnQuY29yZS52MS5EaXJlY3RTdGF0c1JlcG9ydBIOCgZmYWlsZWQYAyABKAgiKgoURGlyZWN0UmV0cnlOb3dBY3Rpb24SEgoKbWFjaGluZV9pZBgBIAEoCSI0Ch5EaXJlY3RSZWZyZXNoRGlhZ25vc3RpY3NBY3Rpb24SEgoKbWFjaGluZV9pZBgBIAEoCSJ2ChNUZXJtaW5hbFN0cmVhbUV2ZW50EhMKC3Rlcm1pbmFsX2lkGAEgASgJEjoKBGtpbmQYAiABKA4yLC5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsU3RyZWFtRXZlbnRLaW5kEg4KBm9wZW5lZBgDIAEoCCJbChxEaXJlY3RQcmVmZXJlbmNlc0xvYWRlZEV2ZW50EjsKB2VudHJpZXMYASADKAsyKi5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpcmVjdFByZWZlcmVuY2VFbnRyeSI4ChpEaXJlY3RQY1Byb2JlUmVjZWl2ZWRFdmVudBINCgVwY19pZBgBIAEoBBILCgNyYXcYAiABKAwiQwocRGlyZWN0RGNNZXNzYWdlUmVjZWl2ZWRFdmVudBINCgVwY19pZBgBIAEoBBIUCgxyYXdfZW52ZWxvcGUYAiABKAwiaAoXRGlyZWN0RGNTZW5kUmVzdWx0RXZlbnQSDQoFcGNfaWQYASABKAQSDwoHc2VuZF9pZBgCIAEoBBIKCgJvaxgDIAEoCBISCgpoYW5kZWRfb2ZmGAQgASgIEg0KBWVycm9yGAUgASgJIpUBChZEaXJlY3RTaWduYWxTZW5kRWZmZWN0EhYKDnJhd19wZWVyX2ZyYW1lGAcgASgMSgQIARACSgQIAhADSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHUgl0b19kZXZpY2VSC2ZyYW1lX2NsYXNzUghmcmFtZV9pZFIGc2VhbGVkUgtkZWFkbGluZV9tc1IIY3JpdGljYWwiggEKFERpcmVjdFBjQ3JlYXRlRWZmZWN0EhAKCHJvdW5kX2lkGAEgASgEEhIKCm1hY2hpbmVfaWQYAiABKAkSDQoFcGNfaWQYAyABKAQSCwoDdXNlGAQgASgNEhIKCmdlbmVyYXRpb24YBSABKAQSFAoMc3R1bl9zZXJ2ZXJzGAYgAygJIksKFkRpcmVjdFBjRGVzY3JpYmVFZmZlY3QSDQoFcGNfaWQYASABKAQSDQoFb2ZmZXIYAiABKAgSEwoLaWNlX3Jlc3RhcnQYAyABKAgiRAoXRGlyZWN0UGNTZXRSZW1vdGVFZmZlY3QSDQoFcGNfaWQYASABKAQSCwoDc2RwGAIgASgMEg0KBW9mZmVyGAMgASgIIoQBChtEaXJlY3RQY0FkZENhbmRpZGF0ZXNFZmZlY3QSDQoFcGNfaWQYASABKAQSOwoKY2FuZGlkYXRlcxgCIAMoCzInLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0SWNlQ2FuZGlkYXRlEhkKEWVuZF9vZl9jYW5kaWRhdGVzGAMgASgIIkcKFURpcmVjdFBjQ29uZmlybUVmZmVjdBINCgVwY19pZBgBIAEoBBISCgptYWNoaW5lX2lkGAIgASgJEgsKA3VzZRgDIAEoDSI0ChNEaXJlY3RQY0Nsb3NlRWZmZWN0Eg0KBXBjX2lkGAEgASgEEg4KBnJlYXNvbhgCIAEoCSIoChdEaXJlY3REY1JlYWRTdGF0c0VmZmVjdBINCgVwY19pZBgBIAEoBCIrChRUZXJtaW5hbFJlb3BlbkVmZmVjdBITCgt0ZXJtaW5hbF9pZBgBIAEoCSJBChpEaXJlY3RSZXRyeU5vd1Jlc3VsdEVmZmVjdBISCgptYWNoaW5lX2lkGAEgASgJEg8KB3N0YXJ0ZWQYAiABKAgiNQoXRGlyZWN0UGNTZW5kUHJvYmVFZmZlY3QSDQoFcGNfaWQYASABKAQSCwoDcmF3GAIgASgMInAKGFRlcm1pbmFsRGlyZWN0U2VuZEVmZmVjdBIRCglzdHJlYW1faWQYASABKAkSEgoKc2VuZF9yZWxheRgCIAEoCBIUCgxkaXJlY3RfcGNfaWQYAyABKAQSFwoPc2VhbGVkX2VudmVsb3BlGAQgASgMIkwKGURpcmVjdERjU2VuZE1lc3NhZ2VFZmZlY3QSDQoFcGNfaWQYASABKAQSDwoHc2VuZF9pZBgCIAEoBBIPCgdwYXlsb2FkGAMgASgMIjoKGERpcmVjdERjQ2FuY2VsU2VuZEVmZmVjdBINCgVwY19pZBgBIAEoBBIPCgdzZW5kX2lkGAIgASgEKtsBCg9EaXJlY3RTdGF0ZUtpbmQSIQodRElSRUNUX1NUQVRFX0tJTkRfVU5TUEVDSUZJRUQQABIcChhESVJFQ1RfU1RBVEVfS0lORF9HQVRIRVIQARIZChVESVJFQ1RfU1RBVEVfS0lORF9JQ0UQAhIaChZESVJFQ1RfU1RBVEVfS0lORF9DT05OEAMSGgoWRElSRUNUX1NUQVRFX0tJTkRfRFRMUxAEEhoKFkRJUkVDVF9TVEFURV9LSU5EX1NDVFAQBRIYChRESVJFQ1RfU1RBVEVfS0lORF9EQxAGKr0BCg5EaXJlY3RDYW5kVHlwZRIgChxESVJFQ1RfQ0FORF9UWVBFX1VOU1BFQ0lGSUVEEAASGQoVRElSRUNUX0NBTkRfVFlQRV9IT1NUEAESGgoWRElSRUNUX0NBTkRfVFlQRV9TUkZMWBACEhoKFkRJUkVDVF9DQU5EX1RZUEVfUFJGTFgQAxIaChZESVJFQ1RfQ0FORF9UWVBFX1JFTEFZEAQSGgoWRElSRUNUX0NBTkRfVFlQRV9PVEhFUhAFKmwKEERpcmVjdENhbmRGYW1pbHkSIgoeRElSRUNUX0NBTkRfRkFNSUxZX1VOU1BFQ0lGSUVEEAASGQoVRElSRUNUX0NBTkRfRkFNSUxZX1Y0EAESGQoVRElSRUNUX0NBTkRfRkFNSUxZX1Y2EAIq6wEKF1Rlcm1pbmFsU3RyZWFtRXZlbnRLaW5kEioKJlRFUk1JTkFMX1NUUkVBTV9FVkVOVF9LSU5EX1VOU1BFQ0lGSUVEEAASIwofVEVSTUlOQUxfU1RSRUFNX0VWRU5UX0tJTkRfTElWRRABEiUKIVRFUk1JTkFMX1NUUkVBTV9FVkVOVF9LSU5EX0NMT1NFRBACEi8KK1RFUk1JTkFMX1NUUkVBTV9FVkVOVF9LSU5EX01BTlVBTF9SRUNPTk5FQ1QQAxInCiNURVJNSU5BTF9TVFJFQU1fRVZFTlRfS0lORF9ESVNQT1NFRBAEYgZwcm90bzM");
+  fileDesc("CiNyZW1vdGVhZ2VudC9jb3JlL3YxL3RyYW5zcG9ydC5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSJTChJEaXJlY3RJY2VDYW5kaWRhdGUSDAoEbGluZRgBIAEoDBINCgV1ZnJhZxgCIAEoDBILCgNtaWQYAyABKAwSEwoLbWxpbmVfaW5kZXgYBCABKA0iPAoVRGlyZWN0UHJlZmVyZW5jZUVudHJ5EhIKCm1hY2hpbmVfaWQYASABKAkSDwoHZW5hYmxlZBgCIAEoCCKcAwoPRGlyZWN0U3RhdHNQYWlyEjcKCmxvY2FsX3R5cGUYASABKA4yIy5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpcmVjdENhbmRUeXBlEjsKDGxvY2FsX2ZhbWlseRgCIAEoDjIlLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0Q2FuZEZhbWlseRI4CgtyZW1vdGVfdHlwZRgDIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0Q2FuZFR5cGUSPAoNcmVtb3RlX2ZhbWlseRgEIAEoDjIlLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0Q2FuZEZhbWlseRIRCglub21pbmF0ZWQYBSABKAgSDQoFc3RhdGUYBiABKAkSFQoNcmVxdWVzdHNfc2VudBgHIAEoBRIaChJyZXNwb25zZXNfcmVjZWl2ZWQYCCABKAUSGwoTY3VycmVudF9ydHRfc2Vjb25kcxgJIAEoARIXCg9oYXNfY3VycmVudF9ydHQYCiABKAgSEAoIc2VsZWN0ZWQYCyABKAgigQEKEURpcmVjdFN0YXRzUmVwb3J0EhEKCWljZV9zdGF0ZRgBIAEoCRISCgpkdGxzX3N0YXRlGAIgASgJEhAKCGRjX3N0YXRlGAMgASgJEjMKBXBhaXJzGAQgAygLMiQucmVtb3RlYWdlbnQuY29yZS52MS5EaXJlY3RTdGF0c1BhaXIizgEKFFRyYW5zcG9ydENvbmZpZ0V2ZW50EhEKCXN1cHBvcnRlZBgBIAEoCBIPCgdhY2NvdW50GAIgASgJEhgKEHByb3RvY29sX3ZlcnNpb24YAyABKA0SEwoLc2VydmVyX2hvc3QYBCABKAkSFwoPY29uZmlndXJlZF9zdHVuGAUgASgJEhYKDnBsYXRmb3JtX2FnZW50GAYgASgJSgQIBxAISgQICBAJUhNkaXJlY3RfZGNfYnl0ZV9waXBlUhF0ZXJtaW5hbF9sZWdfcGlwZSJVChlEaXJlY3RTaWduYWxEZWxpdmVyeUV2ZW50EhAKCGZyYW1lX2lkGAEgASgMEg4KBnN0YXR1cxgCIAEoDRIWCg5yZXRyeV9hZnRlcl9tcxgDIAEoBCIxChREaXJlY3RQY0NyZWF0ZWRFdmVudBINCgVwY19pZBgBIAEoBBIKCgJvaxgCIAEoCCJCChhEaXJlY3RQY0Rlc2NyaXB0aW9uRXZlbnQSDQoFcGNfaWQYASABKAQSCwoDc2RwGAIgASgMEgoKAm9rGAMgASgIIkIKFkRpcmVjdFBjUmVtb3RlU2V0RXZlbnQSDQoFcGNfaWQYASABKAQSCgoCb2sYAiABKAgSDQoFZXJyb3IYAyABKAkiSAocRGlyZWN0UGNDYW5kaWRhdGVzQWRkZWRFdmVudBINCgVwY19pZBgBIAEoBBIKCgJvaxgCIAEoCBINCgVlcnJvchgDIAEoCSJaChtEaXJlY3RQY0xvY2FsQ2FuZGlkYXRlRXZlbnQSDQoFcGNfaWQYASABKAQSEQoJY2FuZGlkYXRlGAIgASgJEhkKEWVuZF9vZl9jYW5kaWRhdGVzGAMgASgIImYKEkRpcmVjdFBjU3RhdGVFdmVudBINCgVwY19pZBgBIAEoBBIyCgRraW5kGAIgASgOMiQucmVtb3RlYWdlbnQuY29yZS52MS5EaXJlY3RTdGF0ZUtpbmQSDQoFdmFsdWUYAyABKAkiRgoWRGlyZWN0UGNTdHVuRXJyb3JFdmVudBINCgVwY19pZBgBIAEoBBIMCgRjb2RlGAIgASgFEg8KB2FkZHJlc3MYAyABKAkiNAoTRGlyZWN0UGNDbG9zZWRFdmVudBINCgVwY19pZBgBIAEoBBIOCgZyZWFzb24YAiABKAkiMQoSRGlyZWN0RGNTdGF0ZUV2ZW50Eg0KBXBjX2lkGAEgASgEEgwKBG9wZW4YAiABKAgiawoSRGlyZWN0RGNTdGF0c0V2ZW50Eg0KBXBjX2lkGAEgASgEEjYKBnJlcG9ydBgCIAEoCzImLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyZWN0U3RhdHNSZXBvcnQSDgoGZmFpbGVkGAMgASgIIioKFERpcmVjdFJldHJ5Tm93QWN0aW9uEhIKCm1hY2hpbmVfaWQYASABKAkiNAoeRGlyZWN0UmVmcmVzaERpYWdub3N0aWNzQWN0aW9uEhIKCm1hY2hpbmVfaWQYASABKAkidgoTVGVybWluYWxTdHJlYW1FdmVudBITCgt0ZXJtaW5hbF9pZBgBIAEoCRI6CgRraW5kGAIgASgOMiwucmVtb3RlYWdlbnQuY29yZS52MS5UZXJtaW5hbFN0cmVhbUV2ZW50S2luZBIOCgZvcGVuZWQYAyABKAgiWwocRGlyZWN0UHJlZmVyZW5jZXNMb2FkZWRFdmVudBI7CgdlbnRyaWVzGAEgAygLMioucmVtb3RlYWdlbnQuY29yZS52MS5EaXJlY3RQcmVmZXJlbmNlRW50cnkiOAoaRGlyZWN0UGNQcm9iZVJlY2VpdmVkRXZlbnQSDQoFcGNfaWQYASABKAQSCwoDcmF3GAIgASgMIkMKHERpcmVjdERjTWVzc2FnZVJlY2VpdmVkRXZlbnQSDQoFcGNfaWQYASABKAQSFAoMcmF3X2VudmVsb3BlGAIgASgMImgKF0RpcmVjdERjU2VuZFJlc3VsdEV2ZW50Eg0KBXBjX2lkGAEgASgEEg8KB3NlbmRfaWQYAiABKAQSCgoCb2sYAyABKAgSEgoKaGFuZGVkX29mZhgEIAEoCBINCgVlcnJvchgFIAEoCSKVAQoWRGlyZWN0U2lnbmFsU2VuZEVmZmVjdBIWCg5yYXdfcGVlcl9mcmFtZRgHIAEoDEoECAEQAkoECAIQA0oECAMQBEoECAQQBUoECAUQBkoECAYQB1IJdG9fZGV2aWNlUgtmcmFtZV9jbGFzc1IIZnJhbWVfaWRSBnNlYWxlZFILZGVhZGxpbmVfbXNSCGNyaXRpY2FsIoIBChREaXJlY3RQY0NyZWF0ZUVmZmVjdBIQCghyb3VuZF9pZBgBIAEoBBISCgptYWNoaW5lX2lkGAIgASgJEg0KBXBjX2lkGAMgASgEEgsKA3VzZRgEIAEoDRISCgpnZW5lcmF0aW9uGAUgASgEEhQKDHN0dW5fc2VydmVycxgGIAMoCSJLChZEaXJlY3RQY0Rlc2NyaWJlRWZmZWN0Eg0KBXBjX2lkGAEgASgEEg0KBW9mZmVyGAIgASgIEhMKC2ljZV9yZXN0YXJ0GAMgASgIIkQKF0RpcmVjdFBjU2V0UmVtb3RlRWZmZWN0Eg0KBXBjX2lkGAEgASgEEgsKA3NkcBgCIAEoDBINCgVvZmZlchgDIAEoCCKEAQobRGlyZWN0UGNBZGRDYW5kaWRhdGVzRWZmZWN0Eg0KBXBjX2lkGAEgASgEEjsKCmNhbmRpZGF0ZXMYAiADKAsyJy5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpcmVjdEljZUNhbmRpZGF0ZRIZChFlbmRfb2ZfY2FuZGlkYXRlcxgDIAEoCCJHChVEaXJlY3RQY0NvbmZpcm1FZmZlY3QSDQoFcGNfaWQYASABKAQSEgoKbWFjaGluZV9pZBgCIAEoCRILCgN1c2UYAyABKA0iNAoTRGlyZWN0UGNDbG9zZUVmZmVjdBINCgVwY19pZBgBIAEoBBIOCgZyZWFzb24YAiABKAkiKAoXRGlyZWN0RGNSZWFkU3RhdHNFZmZlY3QSDQoFcGNfaWQYASABKAQiKwoUVGVybWluYWxSZW9wZW5FZmZlY3QSEwoLdGVybWluYWxfaWQYASABKAkiQQoaRGlyZWN0UmV0cnlOb3dSZXN1bHRFZmZlY3QSEgoKbWFjaGluZV9pZBgBIAEoCRIPCgdzdGFydGVkGAIgASgIIjUKF0RpcmVjdFBjU2VuZFByb2JlRWZmZWN0Eg0KBXBjX2lkGAEgASgEEgsKA3JhdxgCIAEoDCJMChlEaXJlY3REY1NlbmRNZXNzYWdlRWZmZWN0Eg0KBXBjX2lkGAEgASgEEg8KB3NlbmRfaWQYAiABKAQSDwoHcGF5bG9hZBgDIAEoDCI6ChhEaXJlY3REY0NhbmNlbFNlbmRFZmZlY3QSDQoFcGNfaWQYASABKAQSDwoHc2VuZF9pZBgCIAEoBCrbAQoPRGlyZWN0U3RhdGVLaW5kEiEKHURJUkVDVF9TVEFURV9LSU5EX1VOU1BFQ0lGSUVEEAASHAoYRElSRUNUX1NUQVRFX0tJTkRfR0FUSEVSEAESGQoVRElSRUNUX1NUQVRFX0tJTkRfSUNFEAISGgoWRElSRUNUX1NUQVRFX0tJTkRfQ09OThADEhoKFkRJUkVDVF9TVEFURV9LSU5EX0RUTFMQBBIaChZESVJFQ1RfU1RBVEVfS0lORF9TQ1RQEAUSGAoURElSRUNUX1NUQVRFX0tJTkRfREMQBiq9AQoORGlyZWN0Q2FuZFR5cGUSIAocRElSRUNUX0NBTkRfVFlQRV9VTlNQRUNJRklFRBAAEhkKFURJUkVDVF9DQU5EX1RZUEVfSE9TVBABEhoKFkRJUkVDVF9DQU5EX1RZUEVfU1JGTFgQAhIaChZESVJFQ1RfQ0FORF9UWVBFX1BSRkxYEAMSGgoWRElSRUNUX0NBTkRfVFlQRV9SRUxBWRAEEhoKFkRJUkVDVF9DQU5EX1RZUEVfT1RIRVIQBSpsChBEaXJlY3RDYW5kRmFtaWx5EiIKHkRJUkVDVF9DQU5EX0ZBTUlMWV9VTlNQRUNJRklFRBAAEhkKFURJUkVDVF9DQU5EX0ZBTUlMWV9WNBABEhkKFURJUkVDVF9DQU5EX0ZBTUlMWV9WNhACKusBChdUZXJtaW5hbFN0cmVhbUV2ZW50S2luZBIqCiZURVJNSU5BTF9TVFJFQU1fRVZFTlRfS0lORF9VTlNQRUNJRklFRBAAEiMKH1RFUk1JTkFMX1NUUkVBTV9FVkVOVF9LSU5EX0xJVkUQARIlCiFURVJNSU5BTF9TVFJFQU1fRVZFTlRfS0lORF9DTE9TRUQQAhIvCitURVJNSU5BTF9TVFJFQU1fRVZFTlRfS0lORF9NQU5VQUxfUkVDT05ORUNUEAMSJwojVEVSTUlOQUxfU1RSRUFNX0VWRU5UX0tJTkRfRElTUE9TRUQQBGIGcHJvdG8z");
 
 /**
  * @generated from message remoteagent.core.v1.DirectIceCandidate
@@ -198,16 +198,6 @@ export type TransportConfigEvent = Message<"remoteagent.core.v1.TransportConfigE
    * @generated from field: string platform_agent = 6;
    */
   platformAgent: string;
-
-  /**
-   * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-   * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-   * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-   * Android/iOS 迁移后删除并默认启用。
-   *
-   * @generated from field: bool terminal_leg_pipe = 8;
-   */
-  terminalLegPipe: boolean;
 };
 
 /**
@@ -216,26 +206,6 @@ export type TransportConfigEvent = Message<"remoteagent.core.v1.TransportConfigE
  */
 export const TransportConfigEventSchema: GenMessage<TransportConfigEvent> = /*@__PURE__*/
   messageDesc(file_remoteagent_core_v1_transport, 4);
-
-/**
- * Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
- * arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
- *
- * @generated from message remoteagent.core.v1.DirectSignalReceivedEvent
- */
-export type DirectSignalReceivedEvent = Message<"remoteagent.core.v1.DirectSignalReceivedEvent"> & {
-  /**
-   * @generated from field: bytes raw = 1;
-   */
-  raw: Uint8Array;
-};
-
-/**
- * Describes the message remoteagent.core.v1.DirectSignalReceivedEvent.
- * Use `create(DirectSignalReceivedEventSchema)` to create a new message.
- */
-export const DirectSignalReceivedEventSchema: GenMessage<DirectSignalReceivedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 5);
 
 /**
  * @generated from message remoteagent.core.v1.DirectSignalDeliveryEvent
@@ -262,7 +232,7 @@ export type DirectSignalDeliveryEvent = Message<"remoteagent.core.v1.DirectSigna
  * Use `create(DirectSignalDeliveryEventSchema)` to create a new message.
  */
 export const DirectSignalDeliveryEventSchema: GenMessage<DirectSignalDeliveryEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 6);
+  messageDesc(file_remoteagent_core_v1_transport, 5);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcCreatedEvent
@@ -284,7 +254,7 @@ export type DirectPcCreatedEvent = Message<"remoteagent.core.v1.DirectPcCreatedE
  * Use `create(DirectPcCreatedEventSchema)` to create a new message.
  */
 export const DirectPcCreatedEventSchema: GenMessage<DirectPcCreatedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 7);
+  messageDesc(file_remoteagent_core_v1_transport, 6);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcDescriptionEvent
@@ -311,7 +281,7 @@ export type DirectPcDescriptionEvent = Message<"remoteagent.core.v1.DirectPcDesc
  * Use `create(DirectPcDescriptionEventSchema)` to create a new message.
  */
 export const DirectPcDescriptionEventSchema: GenMessage<DirectPcDescriptionEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 8);
+  messageDesc(file_remoteagent_core_v1_transport, 7);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcRemoteSetEvent
@@ -338,7 +308,7 @@ export type DirectPcRemoteSetEvent = Message<"remoteagent.core.v1.DirectPcRemote
  * Use `create(DirectPcRemoteSetEventSchema)` to create a new message.
  */
 export const DirectPcRemoteSetEventSchema: GenMessage<DirectPcRemoteSetEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 9);
+  messageDesc(file_remoteagent_core_v1_transport, 8);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcCandidatesAddedEvent
@@ -365,7 +335,7 @@ export type DirectPcCandidatesAddedEvent = Message<"remoteagent.core.v1.DirectPc
  * Use `create(DirectPcCandidatesAddedEventSchema)` to create a new message.
  */
 export const DirectPcCandidatesAddedEventSchema: GenMessage<DirectPcCandidatesAddedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 10);
+  messageDesc(file_remoteagent_core_v1_transport, 9);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcLocalCandidateEvent
@@ -392,7 +362,7 @@ export type DirectPcLocalCandidateEvent = Message<"remoteagent.core.v1.DirectPcL
  * Use `create(DirectPcLocalCandidateEventSchema)` to create a new message.
  */
 export const DirectPcLocalCandidateEventSchema: GenMessage<DirectPcLocalCandidateEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 11);
+  messageDesc(file_remoteagent_core_v1_transport, 10);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcStateEvent
@@ -419,7 +389,7 @@ export type DirectPcStateEvent = Message<"remoteagent.core.v1.DirectPcStateEvent
  * Use `create(DirectPcStateEventSchema)` to create a new message.
  */
 export const DirectPcStateEventSchema: GenMessage<DirectPcStateEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 12);
+  messageDesc(file_remoteagent_core_v1_transport, 11);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcStunErrorEvent
@@ -446,7 +416,7 @@ export type DirectPcStunErrorEvent = Message<"remoteagent.core.v1.DirectPcStunEr
  * Use `create(DirectPcStunErrorEventSchema)` to create a new message.
  */
 export const DirectPcStunErrorEventSchema: GenMessage<DirectPcStunErrorEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 13);
+  messageDesc(file_remoteagent_core_v1_transport, 12);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcClosedEvent
@@ -468,7 +438,7 @@ export type DirectPcClosedEvent = Message<"remoteagent.core.v1.DirectPcClosedEve
  * Use `create(DirectPcClosedEventSchema)` to create a new message.
  */
 export const DirectPcClosedEventSchema: GenMessage<DirectPcClosedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 14);
+  messageDesc(file_remoteagent_core_v1_transport, 13);
 
 /**
  * @generated from message remoteagent.core.v1.DirectDcStateEvent
@@ -490,7 +460,7 @@ export type DirectDcStateEvent = Message<"remoteagent.core.v1.DirectDcStateEvent
  * Use `create(DirectDcStateEventSchema)` to create a new message.
  */
 export const DirectDcStateEventSchema: GenMessage<DirectDcStateEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 15);
+  messageDesc(file_remoteagent_core_v1_transport, 14);
 
 /**
  * @generated from message remoteagent.core.v1.DirectDcStatsEvent
@@ -520,7 +490,7 @@ export type DirectDcStatsEvent = Message<"remoteagent.core.v1.DirectDcStatsEvent
  * Use `create(DirectDcStatsEventSchema)` to create a new message.
  */
 export const DirectDcStatsEventSchema: GenMessage<DirectDcStatsEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 16);
+  messageDesc(file_remoteagent_core_v1_transport, 15);
 
 /**
  * @generated from message remoteagent.core.v1.DirectRetryNowAction
@@ -537,7 +507,7 @@ export type DirectRetryNowAction = Message<"remoteagent.core.v1.DirectRetryNowAc
  * Use `create(DirectRetryNowActionSchema)` to create a new message.
  */
 export const DirectRetryNowActionSchema: GenMessage<DirectRetryNowAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 17);
+  messageDesc(file_remoteagent_core_v1_transport, 16);
 
 /**
  * @generated from message remoteagent.core.v1.DirectRefreshDiagnosticsAction
@@ -554,7 +524,7 @@ export type DirectRefreshDiagnosticsAction = Message<"remoteagent.core.v1.Direct
  * Use `create(DirectRefreshDiagnosticsActionSchema)` to create a new message.
  */
 export const DirectRefreshDiagnosticsActionSchema: GenMessage<DirectRefreshDiagnosticsAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 18);
+  messageDesc(file_remoteagent_core_v1_transport, 17);
 
 /**
  * @generated from message remoteagent.core.v1.TerminalStreamEvent
@@ -581,7 +551,7 @@ export type TerminalStreamEvent = Message<"remoteagent.core.v1.TerminalStreamEve
  * Use `create(TerminalStreamEventSchema)` to create a new message.
  */
 export const TerminalStreamEventSchema: GenMessage<TerminalStreamEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 19);
+  messageDesc(file_remoteagent_core_v1_transport, 18);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPreferencesLoadedEvent
@@ -598,7 +568,7 @@ export type DirectPreferencesLoadedEvent = Message<"remoteagent.core.v1.DirectPr
  * Use `create(DirectPreferencesLoadedEventSchema)` to create a new message.
  */
 export const DirectPreferencesLoadedEventSchema: GenMessage<DirectPreferencesLoadedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 20);
+  messageDesc(file_remoteagent_core_v1_transport, 19);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcProbeReceivedEvent
@@ -620,7 +590,7 @@ export type DirectPcProbeReceivedEvent = Message<"remoteagent.core.v1.DirectPcPr
  * Use `create(DirectPcProbeReceivedEventSchema)` to create a new message.
  */
 export const DirectPcProbeReceivedEventSchema: GenMessage<DirectPcProbeReceivedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 21);
+  messageDesc(file_remoteagent_core_v1_transport, 20);
 
 /**
  * Reports a reassembled opaque message (serialized remoteagent.v1.Envelope)
@@ -646,7 +616,7 @@ export type DirectDcMessageReceivedEvent = Message<"remoteagent.core.v1.DirectDc
  * Use `create(DirectDcMessageReceivedEventSchema)` to create a new message.
  */
 export const DirectDcMessageReceivedEventSchema: GenMessage<DirectDcMessageReceivedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 22);
+  messageDesc(file_remoteagent_core_v1_transport, 21);
 
 /**
  * Reports the write outcome of a DirectDcSendMessageEffect.
@@ -688,7 +658,7 @@ export type DirectDcSendResultEvent = Message<"remoteagent.core.v1.DirectDcSendR
  * Use `create(DirectDcSendResultEventSchema)` to create a new message.
  */
 export const DirectDcSendResultEventSchema: GenMessage<DirectDcSendResultEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 23);
+  messageDesc(file_remoteagent_core_v1_transport, 22);
 
 /**
  * @generated from message remoteagent.core.v1.DirectSignalSendEffect
@@ -708,7 +678,7 @@ export type DirectSignalSendEffect = Message<"remoteagent.core.v1.DirectSignalSe
  * Use `create(DirectSignalSendEffectSchema)` to create a new message.
  */
 export const DirectSignalSendEffectSchema: GenMessage<DirectSignalSendEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 24);
+  messageDesc(file_remoteagent_core_v1_transport, 23);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcCreateEffect
@@ -750,7 +720,7 @@ export type DirectPcCreateEffect = Message<"remoteagent.core.v1.DirectPcCreateEf
  * Use `create(DirectPcCreateEffectSchema)` to create a new message.
  */
 export const DirectPcCreateEffectSchema: GenMessage<DirectPcCreateEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 25);
+  messageDesc(file_remoteagent_core_v1_transport, 24);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcDescribeEffect
@@ -777,7 +747,7 @@ export type DirectPcDescribeEffect = Message<"remoteagent.core.v1.DirectPcDescri
  * Use `create(DirectPcDescribeEffectSchema)` to create a new message.
  */
 export const DirectPcDescribeEffectSchema: GenMessage<DirectPcDescribeEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 26);
+  messageDesc(file_remoteagent_core_v1_transport, 25);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcSetRemoteEffect
@@ -804,7 +774,7 @@ export type DirectPcSetRemoteEffect = Message<"remoteagent.core.v1.DirectPcSetRe
  * Use `create(DirectPcSetRemoteEffectSchema)` to create a new message.
  */
 export const DirectPcSetRemoteEffectSchema: GenMessage<DirectPcSetRemoteEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 27);
+  messageDesc(file_remoteagent_core_v1_transport, 26);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcAddCandidatesEffect
@@ -831,7 +801,7 @@ export type DirectPcAddCandidatesEffect = Message<"remoteagent.core.v1.DirectPcA
  * Use `create(DirectPcAddCandidatesEffectSchema)` to create a new message.
  */
 export const DirectPcAddCandidatesEffectSchema: GenMessage<DirectPcAddCandidatesEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 28);
+  messageDesc(file_remoteagent_core_v1_transport, 27);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcConfirmEffect
@@ -858,7 +828,7 @@ export type DirectPcConfirmEffect = Message<"remoteagent.core.v1.DirectPcConfirm
  * Use `create(DirectPcConfirmEffectSchema)` to create a new message.
  */
 export const DirectPcConfirmEffectSchema: GenMessage<DirectPcConfirmEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 29);
+  messageDesc(file_remoteagent_core_v1_transport, 28);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcCloseEffect
@@ -880,7 +850,7 @@ export type DirectPcCloseEffect = Message<"remoteagent.core.v1.DirectPcCloseEffe
  * Use `create(DirectPcCloseEffectSchema)` to create a new message.
  */
 export const DirectPcCloseEffectSchema: GenMessage<DirectPcCloseEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 30);
+  messageDesc(file_remoteagent_core_v1_transport, 29);
 
 /**
  * @generated from message remoteagent.core.v1.DirectDcReadStatsEffect
@@ -897,7 +867,7 @@ export type DirectDcReadStatsEffect = Message<"remoteagent.core.v1.DirectDcReadS
  * Use `create(DirectDcReadStatsEffectSchema)` to create a new message.
  */
 export const DirectDcReadStatsEffectSchema: GenMessage<DirectDcReadStatsEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 31);
+  messageDesc(file_remoteagent_core_v1_transport, 30);
 
 /**
  * @generated from message remoteagent.core.v1.TerminalReopenEffect
@@ -914,7 +884,7 @@ export type TerminalReopenEffect = Message<"remoteagent.core.v1.TerminalReopenEf
  * Use `create(TerminalReopenEffectSchema)` to create a new message.
  */
 export const TerminalReopenEffectSchema: GenMessage<TerminalReopenEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 32);
+  messageDesc(file_remoteagent_core_v1_transport, 31);
 
 /**
  * @generated from message remoteagent.core.v1.DirectRetryNowResultEffect
@@ -936,7 +906,7 @@ export type DirectRetryNowResultEffect = Message<"remoteagent.core.v1.DirectRetr
  * Use `create(DirectRetryNowResultEffectSchema)` to create a new message.
  */
 export const DirectRetryNowResultEffectSchema: GenMessage<DirectRetryNowResultEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 33);
+  messageDesc(file_remoteagent_core_v1_transport, 32);
 
 /**
  * @generated from message remoteagent.core.v1.DirectPcSendProbeEffect
@@ -958,43 +928,7 @@ export type DirectPcSendProbeEffect = Message<"remoteagent.core.v1.DirectPcSendP
  * Use `create(DirectPcSendProbeEffectSchema)` to create a new message.
  */
 export const DirectPcSendProbeEffectSchema: GenMessage<DirectPcSendProbeEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 34);
-
-/**
- * Transitional (G5): kept for Android/iOS until they migrate to
- * TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
- * their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
- *
- * @generated from message remoteagent.core.v1.TerminalDirectSendEffect
- */
-export type TerminalDirectSendEffect = Message<"remoteagent.core.v1.TerminalDirectSendEffect"> & {
-  /**
-   * @generated from field: string stream_id = 1;
-   */
-  streamId: string;
-
-  /**
-   * @generated from field: bool send_relay = 2;
-   */
-  sendRelay: boolean;
-
-  /**
-   * @generated from field: uint64 direct_pc_id = 3;
-   */
-  directPcId: bigint;
-
-  /**
-   * @generated from field: bytes sealed_envelope = 4;
-   */
-  sealedEnvelope: Uint8Array;
-};
-
-/**
- * Describes the message remoteagent.core.v1.TerminalDirectSendEffect.
- * Use `create(TerminalDirectSendEffectSchema)` to create a new message.
- */
-export const TerminalDirectSendEffectSchema: GenMessage<TerminalDirectSendEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 35);
+  messageDesc(file_remoteagent_core_v1_transport, 33);
 
 /**
  * Sends an already-encoded opaque message (serialized remoteagent.v1.Envelope)
@@ -1025,7 +959,7 @@ export type DirectDcSendMessageEffect = Message<"remoteagent.core.v1.DirectDcSen
  * Use `create(DirectDcSendMessageEffectSchema)` to create a new message.
  */
 export const DirectDcSendMessageEffectSchema: GenMessage<DirectDcSendMessageEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 36);
+  messageDesc(file_remoteagent_core_v1_transport, 34);
 
 /**
  * Requests the shell to abort an in-flight DirectDcSendMessageEffect if its first
@@ -1051,7 +985,7 @@ export type DirectDcCancelSendEffect = Message<"remoteagent.core.v1.DirectDcCanc
  * Use `create(DirectDcCancelSendEffectSchema)` to create a new message.
  */
 export const DirectDcCancelSendEffectSchema: GenMessage<DirectDcCancelSendEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_transport, 37);
+  messageDesc(file_remoteagent_core_v1_transport, 35);
 
 /**
  * @generated from enum remoteagent.core.v1.DirectStateKind

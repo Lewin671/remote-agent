@@ -51,28 +51,6 @@ public interface TerminalStateChangedEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getReasonText();
 
   /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   * @return The reasonCode.
-   */
-  java.lang.String getReasonCode();
-  /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   * @return The bytes for reasonCode.
-   */
-  com.google.protobuf.ByteString
-      getReasonCodeBytes();
-
-  /**
    * <code>bool open_settled = 6 [json_name = "openSettled"];</code>
    * @return The openSettled.
    */

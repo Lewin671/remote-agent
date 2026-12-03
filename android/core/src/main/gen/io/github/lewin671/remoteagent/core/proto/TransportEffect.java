@@ -41,7 +41,6 @@ public  final class TransportEffect extends
     TERMINAL_REOPEN(22),
     TERMINAL_HISTORY_SEND_REQUEST(23),
     TERMINAL_HISTORY_UPDATED(24),
-    TERMINAL_DIRECT_SEND(25),
     TERMINAL_OPEN_SOCKET(26),
     TERMINAL_CLOSE_SOCKET(27),
     TERMINAL_DELIVER_OUTPUT(28),
@@ -86,7 +85,6 @@ public  final class TransportEffect extends
         case 22: return TERMINAL_REOPEN;
         case 23: return TERMINAL_HISTORY_SEND_REQUEST;
         case 24: return TERMINAL_HISTORY_UPDATED;
-        case 25: return TERMINAL_DIRECT_SEND;
         case 26: return TERMINAL_OPEN_SOCKET;
         case 27: return TERMINAL_CLOSE_SOCKET;
         case 28: return TERMINAL_DELIVER_OUTPUT;
@@ -1254,58 +1252,6 @@ public  final class TransportEffect extends
    */
   private void clearTerminalHistoryUpdated() {
     if (effectCase_ == 24) {
-      effectCase_ = 0;
-      effect_ = null;
-    }
-  }
-
-  public static final int TERMINAL_DIRECT_SEND_FIELD_NUMBER = 25;
-  /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   */
-  @java.lang.Override
-  public boolean hasTerminalDirectSend() {
-    return effectCase_ == 25;
-  }
-  /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect getTerminalDirectSend() {
-    if (effectCase_ == 25) {
-       return (io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect) effect_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTerminalDirectSend(io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect value) {
-    value.getClass();  // minimal bytecode null check
-    effect_ = value;
-    effectCase_ = 25;
-  }
-  /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeTerminalDirectSend(io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect value) {
-    value.getClass();  // minimal bytecode null check
-    if (effectCase_ == 25 &&
-        effect_ != io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect.getDefaultInstance()) {
-      effect_ = io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect) effect_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      effect_ = value;
-    }
-    effectCase_ = 25;
-  }
-  /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   */
-  private void clearTerminalDirectSend() {
-    if (effectCase_ == 25) {
       effectCase_ = 0;
       effect_ = null;
     }
@@ -2841,54 +2787,6 @@ public  final class TransportEffect extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-     */
-    @java.lang.Override
-    public boolean hasTerminalDirectSend() {
-      return instance.hasTerminalDirectSend();
-    }
-    /**
-     * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect getTerminalDirectSend() {
-      return instance.getTerminalDirectSend();
-    }
-    /**
-     * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-     */
-    public Builder setTerminalDirectSend(io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect value) {
-      copyOnWrite();
-      instance.setTerminalDirectSend(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-     */
-    public Builder setTerminalDirectSend(
-        io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect.Builder builderForValue) {
-      copyOnWrite();
-      instance.setTerminalDirectSend(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-     */
-    public Builder mergeTerminalDirectSend(io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect value) {
-      copyOnWrite();
-      instance.mergeTerminalDirectSend(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-     */
-    public Builder clearTerminalDirectSend() {
-      copyOnWrite();
-      instance.clearTerminalDirectSend();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.TerminalOpenSocketEffect terminal_open_socket = 26 [json_name = "terminalOpenSocket"];</code>
      */
     @java.lang.Override
@@ -3264,7 +3162,6 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.TerminalReopenEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalHistorySendRequestEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalHistoryUpdatedEffect.class,
-            io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalOpenSocketEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalCloseSocketEffect.class,
             io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.class,
@@ -3274,12 +3171,12 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.class,
           };
           java.lang.String info =
-              "\u0000\u001e\u0001\u0000\u0001 \u001e\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000" +
+              "\u0000\u001d\u0001\u0000\u0001 \u001d\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000" +
               "\u0003<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b<\u0000" +
               "\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
-              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
-              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
-              " <\u0000";
+              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u001a" +
+              "<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -69,17 +69,4 @@ public interface TransportConfigEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPlatformAgentBytes();
-
-  /**
-   * <pre>
-   * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-   * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-   * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-   * @return The terminalLegPipe.
-   */
-  boolean getTerminalLegPipe();
 }

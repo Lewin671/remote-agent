@@ -347,8 +347,7 @@ public enum PBTerminalLifecycleState: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-/// Structured terminal state / close reason replacing shell string comparisons
-/// on reason_code (e.g. "reconnecting", "reconciled", "socket_error", "closed").
+/// Structured terminal state / close reason.
 public enum PBTerminalStateReason: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -796,13 +795,6 @@ public struct PBTerminalInboundBytesEvent: Sendable {
 
   public var rawEnvelope: Data = Data()
 
-  /// Transitional (G2/G5): unused once direct terminal output arrives via
-  /// DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-  /// P3 收尾与其他过渡契约一起删除。
-  public var fromDirect: Bool = false
-
-  public var pcID: UInt64 = 0
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -940,8 +932,8 @@ public struct PBTerminalCloseSocketEffect: Sendable {
 }
 
 /// Sends a sealed terminal envelope on the specific relay WebSocket identified
-/// by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
-/// direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+/// by (stream_id, leg_id). Direct terminal sends reuse
+/// DirectDcSendMessageEffect (send_id = 0).
 public struct PBTerminalRelaySendEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1068,13 +1060,6 @@ public struct PBTerminalStateChangedEffect: @unchecked Sendable {
   public var hasReasonText: Bool {return _storage._reasonText != nil}
   /// Clears the value of `reasonText`. Subsequent reads from it will return its default value.
   public mutating func clearReasonText() {_uniqueStorage()._reasonText = nil}
-
-  /// Transitional (G5): kept for Android/iOS until they switch to `reason`
-  /// (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-  public var reasonCode: String {
-    get {return _storage._reasonCode}
-    set {_uniqueStorage()._reasonCode = newValue}
-  }
 
   public var openSettled: Bool {
     get {return _storage._openSettled}
@@ -1846,7 +1831,7 @@ extension PBTerminalSocketEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBTerminalInboundBytesEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalInboundBytesEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_id\0\u{3}raw_envelope\0\u{3}from_direct\0\u{3}pc_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_id\0\u{3}raw_envelope\0\u{b}from_direct\0\u{b}pc_id\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1856,8 +1841,6 @@ extension PBTerminalInboundBytesEvent: SwiftProtobuf.Message, SwiftProtobuf._Mes
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.streamID) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.rawEnvelope) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.fromDirect) }()
-      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.pcID) }()
       default: break
       }
     }
@@ -1870,20 +1853,12 @@ extension PBTerminalInboundBytesEvent: SwiftProtobuf.Message, SwiftProtobuf._Mes
     if !self.rawEnvelope.isEmpty {
       try visitor.visitSingularBytesField(value: self.rawEnvelope, fieldNumber: 2)
     }
-    if self.fromDirect != false {
-      try visitor.visitSingularBoolField(value: self.fromDirect, fieldNumber: 3)
-    }
-    if self.pcID != 0 {
-      try visitor.visitSingularUInt64Field(value: self.pcID, fieldNumber: 4)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBTerminalInboundBytesEvent, rhs: PBTerminalInboundBytesEvent) -> Bool {
     if lhs.streamID != rhs.streamID {return false}
     if lhs.rawEnvelope != rhs.rawEnvelope {return false}
-    if lhs.fromDirect != rhs.fromDirect {return false}
-    if lhs.pcID != rhs.pcID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2379,14 +2354,13 @@ extension PBTerminalDeliverOutputEffect: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalStateChangedEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}stream_id\0\u{1}state\0\u{3}reason_text\0\u{3}reason_code\0\u{3}open_settled\0\u{3}open_ok\0\u{3}open_error\0\u{1}reason\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}stream_id\0\u{1}state\0\u{3}reason_text\0\u{4}\u{2}open_settled\0\u{3}open_ok\0\u{3}open_error\0\u{1}reason\0\u{b}reason_code\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _opID: UInt64 = 0
     var _streamID: String = String()
     var _state: PBTerminalLifecycleState = .unspecified
     var _reasonText: PBCoreText? = nil
-    var _reasonCode: String = String()
     var _openSettled: Bool = false
     var _openOk: Bool = false
     var _openError: PBCoreText? = nil
@@ -2405,7 +2379,6 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       _streamID = source._streamID
       _state = source._state
       _reasonText = source._reasonText
-      _reasonCode = source._reasonCode
       _openSettled = source._openSettled
       _openOk = source._openOk
       _openError = source._openError
@@ -2432,7 +2405,6 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._streamID) }()
         case 3: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._reasonText) }()
-        case 5: try { try decoder.decodeSingularStringField(value: &_storage._reasonCode) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._openSettled) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._openOk) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._openError) }()
@@ -2461,9 +2433,6 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._reasonText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
       } }()
-      if !_storage._reasonCode.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._reasonCode, fieldNumber: 5)
-      }
       if _storage._openSettled != false {
         try visitor.visitSingularBoolField(value: _storage._openSettled, fieldNumber: 6)
       }
@@ -2489,7 +2458,6 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._streamID != rhs_storage._streamID {return false}
         if _storage._state != rhs_storage._state {return false}
         if _storage._reasonText != rhs_storage._reasonText {return false}
-        if _storage._reasonCode != rhs_storage._reasonCode {return false}
         if _storage._openSettled != rhs_storage._openSettled {return false}
         if _storage._openOk != rhs_storage._openOk {return false}
         if _storage._openError != rhs_storage._openError {return false}

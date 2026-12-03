@@ -234,7 +234,7 @@ class TerminalOpenCleanupTest {
             assertTrue(sockets[0].first.cancelled)
             assertFalse(sockets[1].first.cancelled)
 
-            // Structured RECOVERING / RECONCILED work with empty reasonCode.
+            // Structured RECOVERING / RECONCILED states.
             remote.coreHost.onTerminalStateChanged(
                 TerminalStateChangedEffect.newBuilder()
                     .setOpId(firstOpen.opId)

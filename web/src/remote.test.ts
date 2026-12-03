@@ -719,18 +719,16 @@ it("routes terminal sockets and relay sends strictly by leg_id and switches on s
   expect(openedSockets[0].closed).toBe(true);
   expect(openedSockets[1].closed).toBe(false);
 
-  // Structured RECOVERING / RECONCILED states work with empty reasonCode.
+  // Structured RECOVERING / RECONCILED states transition UI state cleanly.
   r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
     opId: 1n,
     streamId: "st-g5",
     state: TerminalLifecycleState.RECOVERING,
-    reasonCode: "",
   }));
   r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
     opId: 1n,
     streamId: "st-g5",
     state: TerminalLifecycleState.RECONCILED,
-    reasonCode: "",
   }));
   expect(states).toEqual(["reconnecting", "live"]);
 

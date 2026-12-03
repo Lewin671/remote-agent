@@ -561,8 +561,8 @@ message SettingsEvent {
 }
 
 message TransportEvent {
-  reserved 10;
-  reserved "direct_events_received";
+  reserved 10, 11;
+  reserved "direct_events_received", "direct_signal_received";
   oneof event {
     StreamReadyEvent stream_ready = 1;
     StreamClosedEvent stream_closed = 2;
@@ -573,7 +573,6 @@ message TransportEvent {
     PushRpcAction push_rpc = 7;
     TransportConfigEvent transport_config = 8;
     DirectPreferencesLoadedEvent direct_preferences_loaded = 9;
-    DirectSignalReceivedEvent direct_signal_received = 11;
     DirectSignalDeliveryEvent direct_signal_delivery = 12;
     DirectPcCreatedEvent direct_pc_created = 13;
     DirectPcDescriptionEvent direct_pc_description = 14;
@@ -876,8 +875,8 @@ message MediaEffect {
 }
 
 message TransportEffect {
-  reserved 4, 8;
-  reserved "cancel_dispatch", "watched_sessions";
+  reserved 4, 8, 25;
+  reserved "cancel_dispatch", "watched_sessions", "terminal_direct_send";
   oneof effect {
     OpenStreamEffect open_stream = 1;
     CloseStreamEffect close_stream = 2;
@@ -901,7 +900,6 @@ message TransportEffect {
     TerminalReopenEffect terminal_reopen = 22;
     TerminalHistorySendRequestEffect terminal_history_send_request = 23;
     TerminalHistoryUpdatedEffect terminal_history_updated = 24;
-    TerminalDirectSendEffect terminal_direct_send = 25;
     TerminalOpenSocketEffect terminal_open_socket = 26;
     TerminalCloseSocketEffect terminal_close_socket = 27;
     TerminalDeliverOutputEffect terminal_deliver_output = 28;

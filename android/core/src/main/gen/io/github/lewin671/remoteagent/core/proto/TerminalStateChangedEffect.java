@@ -16,7 +16,6 @@ public  final class TerminalStateChangedEffect extends
     TerminalStateChangedEffectOrBuilder {
   private TerminalStateChangedEffect() {
     streamId_ = "";
-    reasonCode_ = "";
   }
   private int bitField0_;
   public static final int OP_ID_FIELD_NUMBER = 1;
@@ -181,79 +180,6 @@ public  final class TerminalStateChangedEffect extends
   private void clearReasonText() {
     reasonText_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int REASON_CODE_FIELD_NUMBER = 5;
-  private java.lang.String reasonCode_;
-  /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   * @return The reasonCode.
-   */
-  @java.lang.Override
-  public java.lang.String getReasonCode() {
-    return reasonCode_;
-  }
-  /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   * @return The bytes for reasonCode.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getReasonCodeBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(reasonCode_);
-  }
-  /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   * @param value The reasonCode to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReasonCode(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    reasonCode_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   */
-  private void clearReasonCode() {
-
-    reasonCode_ = getDefaultInstance().getReasonCode();
-  }
-  /**
-   * <pre>
-   * Transitional (G5): kept for Android/iOS until they switch to `reason`
-   * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-   * @param value The bytes for reasonCode to set.
-   */
-  private void setReasonCodeBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    reasonCode_ = value.toStringUtf8();
-
   }
 
   public static final int OPEN_SETTLED_FIELD_NUMBER = 6;
@@ -666,80 +592,6 @@ public  final class TerminalStateChangedEffect extends
     }
 
     /**
-     * <pre>
-     * Transitional (G5): kept for Android/iOS until they switch to `reason`
-     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-     * @return The reasonCode.
-     */
-    @java.lang.Override
-    public java.lang.String getReasonCode() {
-      return instance.getReasonCode();
-    }
-    /**
-     * <pre>
-     * Transitional (G5): kept for Android/iOS until they switch to `reason`
-     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-     * @return The bytes for reasonCode.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getReasonCodeBytes() {
-      return instance.getReasonCodeBytes();
-    }
-    /**
-     * <pre>
-     * Transitional (G5): kept for Android/iOS until they switch to `reason`
-     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-     * @param value The reasonCode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReasonCode(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setReasonCode(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G5): kept for Android/iOS until they switch to `reason`
-     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReasonCode() {
-      copyOnWrite();
-      instance.clearReasonCode();
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G5): kept for Android/iOS until they switch to `reason`
-     * (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>string reason_code = 5 [json_name = "reasonCode"];</code>
-     * @param value The bytes for reasonCode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReasonCodeBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setReasonCodeBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool open_settled = 6 [json_name = "openSettled"];</code>
      * @return The openSettled.
      */
@@ -909,15 +761,14 @@ public  final class TerminalStateChangedEffect extends
             "streamId_",
             "state_",
             "reasonText_",
-            "reasonCode_",
             "openSettled_",
             "openOk_",
             "openError_",
             "reason_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\f" +
-              "\u0004\u1009\u0000\u0005\u0208\u0006\u0007\u0007\u0007\b\u1009\u0001\t\f";
+              "\u0000\b\u0000\u0001\u0001\t\b\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\f" +
+              "\u0004\u1009\u0000\u0006\u0007\u0007\u0007\b\u1009\u0001\t\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

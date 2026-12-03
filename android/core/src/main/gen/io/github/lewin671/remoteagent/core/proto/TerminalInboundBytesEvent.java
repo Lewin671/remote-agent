@@ -93,76 +93,6 @@ public  final class TerminalInboundBytesEvent extends
     rawEnvelope_ = getDefaultInstance().getRawEnvelope();
   }
 
-  public static final int FROM_DIRECT_FIELD_NUMBER = 3;
-  private boolean fromDirect_;
-  /**
-   * <pre>
-   * Transitional (G2/G5): unused once direct terminal output arrives via
-   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-   * P3 收尾与其他过渡契约一起删除。
-   * </pre>
-   *
-   * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
-   * @return The fromDirect.
-   */
-  @java.lang.Override
-  public boolean getFromDirect() {
-    return fromDirect_;
-  }
-  /**
-   * <pre>
-   * Transitional (G2/G5): unused once direct terminal output arrives via
-   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-   * P3 收尾与其他过渡契约一起删除。
-   * </pre>
-   *
-   * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
-   * @param value The fromDirect to set.
-   */
-  private void setFromDirect(boolean value) {
-    
-    fromDirect_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional (G2/G5): unused once direct terminal output arrives via
-   * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-   * P3 收尾与其他过渡契约一起删除。
-   * </pre>
-   *
-   * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
-   */
-  private void clearFromDirect() {
-
-    fromDirect_ = false;
-  }
-
-  public static final int PC_ID_FIELD_NUMBER = 4;
-  private long pcId_;
-  /**
-   * <code>uint64 pc_id = 4 [json_name = "pcId"];</code>
-   * @return The pcId.
-   */
-  @java.lang.Override
-  public long getPcId() {
-    return pcId_;
-  }
-  /**
-   * <code>uint64 pc_id = 4 [json_name = "pcId"];</code>
-   * @param value The pcId to set.
-   */
-  private void setPcId(long value) {
-    
-    pcId_ = value;
-  }
-  /**
-   * <code>uint64 pc_id = 4 [json_name = "pcId"];</code>
-   */
-  private void clearPcId() {
-
-    pcId_ = 0L;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.TerminalInboundBytesEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -337,80 +267,6 @@ public  final class TerminalInboundBytesEvent extends
       return this;
     }
 
-    /**
-     * <pre>
-     * Transitional (G2/G5): unused once direct terminal output arrives via
-     * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-     * P3 收尾与其他过渡契约一起删除。
-     * </pre>
-     *
-     * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
-     * @return The fromDirect.
-     */
-    @java.lang.Override
-    public boolean getFromDirect() {
-      return instance.getFromDirect();
-    }
-    /**
-     * <pre>
-     * Transitional (G2/G5): unused once direct terminal output arrives via
-     * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-     * P3 收尾与其他过渡契约一起删除。
-     * </pre>
-     *
-     * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
-     * @param value The fromDirect to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFromDirect(boolean value) {
-      copyOnWrite();
-      instance.setFromDirect(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G2/G5): unused once direct terminal output arrives via
-     * DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-     * P3 收尾与其他过渡契约一起删除。
-     * </pre>
-     *
-     * <code>bool from_direct = 3 [json_name = "fromDirect"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFromDirect() {
-      copyOnWrite();
-      instance.clearFromDirect();
-      return this;
-    }
-
-    /**
-     * <code>uint64 pc_id = 4 [json_name = "pcId"];</code>
-     * @return The pcId.
-     */
-    @java.lang.Override
-    public long getPcId() {
-      return instance.getPcId();
-    }
-    /**
-     * <code>uint64 pc_id = 4 [json_name = "pcId"];</code>
-     * @param value The pcId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPcId(long value) {
-      copyOnWrite();
-      instance.setPcId(value);
-      return this;
-    }
-    /**
-     * <code>uint64 pc_id = 4 [json_name = "pcId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPcId() {
-      copyOnWrite();
-      instance.clearPcId();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalInboundBytesEvent)
   }
   @java.lang.Override
@@ -429,12 +285,10 @@ public  final class TerminalInboundBytesEvent extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "streamId_",
             "rawEnvelope_",
-            "fromDirect_",
-            "pcId_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\u0007\u0004\u0003";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

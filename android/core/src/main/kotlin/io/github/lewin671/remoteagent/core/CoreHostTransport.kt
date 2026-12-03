@@ -360,8 +360,7 @@ sealed interface CoreHostTransportOps {
                 .setProtocolVersion(protocolVersion)
                 .setServerHost(serverHost)
                 .setConfiguredStun(configuredStun)
-                .setPlatformAgent(platformAgent)
-                .setTerminalLegPipe(true),
+                .setPlatformAgent(platformAgent),
         ))
     }
 
@@ -478,8 +477,6 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
             val eff = effect.terminalHistoryUpdated
             terminalHistoryUpdatedListeners[eff.terminalId]?.invoke(eff)
         }
-        // Transitional proto oneof case retained until iOS migrates and P3 cleanup removes it.
-        TransportEffect.EffectCase.TERMINAL_DIRECT_SEND -> Unit
         TransportEffect.EffectCase.TERMINAL_RELAY_SEND -> onTerminalRelaySend(effect.terminalRelaySend)
         TransportEffect.EffectCase.TERMINAL_OPEN_SOCKET -> onTerminalOpenSocket(effect.terminalOpenSocket)
         TransportEffect.EffectCase.TERMINAL_CLOSE_SOCKET -> onTerminalCloseSocket(effect.terminalCloseSocket)

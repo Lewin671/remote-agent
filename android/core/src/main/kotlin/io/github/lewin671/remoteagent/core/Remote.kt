@@ -961,8 +961,7 @@ class Remote(
                             .setProtocolVersion(PEER_PROTOCOL_VERSION)
                             .setServerHost(directServerHost)
                             .setConfiguredStun(directConfiguredStun)
-                            .setPlatformAgent("android")
-                            .setTerminalLegPipe(true),
+                            .setPlatformAgent("android"),
                     ))
                     .build(),
             )

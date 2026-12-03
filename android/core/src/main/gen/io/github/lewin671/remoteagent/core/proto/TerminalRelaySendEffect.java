@@ -8,8 +8,8 @@ package io.github.lewin671.remoteagent.core.proto;
 /**
  * <pre>
  * Sends a sealed terminal envelope on the specific relay WebSocket identified
- * by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
- * direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+ * by (stream_id, leg_id). Direct terminal sends reuse
+ * DirectDcSendMessageEffect (send_id = 0).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.TerminalRelaySendEffect}
@@ -213,8 +213,8 @@ public  final class TerminalRelaySendEffect extends
   /**
    * <pre>
    * Sends a sealed terminal envelope on the specific relay WebSocket identified
-   * by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
-   * direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+   * by (stream_id, leg_id). Direct terminal sends reuse
+   * DirectDcSendMessageEffect (send_id = 0).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.TerminalRelaySendEffect}

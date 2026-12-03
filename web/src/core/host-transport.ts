@@ -332,7 +332,6 @@ export class HostTransportBridge {
         serverHost,
         configuredStun,
         platformAgent: typeof navigator === "undefined" ? "" : navigator.userAgent,
-        terminalLegPipe: true,
       }),
     });
   }

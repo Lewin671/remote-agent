@@ -264,53 +264,6 @@ public  final class TransportConfigEvent extends
 
   }
 
-  public static final int TERMINAL_LEG_PIPE_FIELD_NUMBER = 8;
-  private boolean terminalLegPipe_;
-  /**
-   * <pre>
-   * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-   * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-   * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-   * @return The terminalLegPipe.
-   */
-  @java.lang.Override
-  public boolean getTerminalLegPipe() {
-    return terminalLegPipe_;
-  }
-  /**
-   * <pre>
-   * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-   * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-   * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-   * @param value The terminalLegPipe to set.
-   */
-  private void setTerminalLegPipe(boolean value) {
-    
-    terminalLegPipe_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-   * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-   * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-   */
-  private void clearTerminalLegPipe() {
-
-    terminalLegPipe_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.TransportConfigEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -660,55 +613,6 @@ public  final class TransportConfigEvent extends
       return this;
     }
 
-    /**
-     * <pre>
-     * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-     * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-     * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-     * @return The terminalLegPipe.
-     */
-    @java.lang.Override
-    public boolean getTerminalLegPipe() {
-      return instance.getTerminalLegPipe();
-    }
-    /**
-     * <pre>
-     * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-     * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-     * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-     * @param value The terminalLegPipe to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalLegPipe(boolean value) {
-      copyOnWrite();
-      instance.setTerminalLegPipe(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-     * DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-     * TerminalCloseSocketEffect (with shell outPendingFrames removed).
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool terminal_leg_pipe = 8 [json_name = "terminalLegPipe"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTerminalLegPipe() {
-      copyOnWrite();
-      instance.clearTerminalLegPipe();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TransportConfigEvent)
   }
   @java.lang.Override
@@ -731,11 +635,10 @@ public  final class TransportConfigEvent extends
             "serverHost_",
             "configuredStun_",
             "platformAgent_",
-            "terminalLegPipe_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\b\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
-              "\u0003\u000b\u0004\u0208\u0005\u0208\u0006\u0208\b\u0007";
+              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
+              "\u0003\u000b\u0004\u0208\u0005\u0208\u0006\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

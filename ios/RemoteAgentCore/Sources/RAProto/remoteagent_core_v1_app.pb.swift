@@ -3231,14 +3231,6 @@ public struct PBCoreTransportEvent: Sendable {
     set {event = .directPreferencesLoaded(newValue)}
   }
 
-  public var directSignalReceived: PBCoreDirectSignalReceivedEvent {
-    get {
-      if case .directSignalReceived(let v)? = event {return v}
-      return PBCoreDirectSignalReceivedEvent()
-    }
-    set {event = .directSignalReceived(newValue)}
-  }
-
   public var directSignalDelivery: PBCoreDirectSignalDeliveryEvent {
     get {
       if case .directSignalDelivery(let v)? = event {return v}
@@ -3443,7 +3435,6 @@ public struct PBCoreTransportEvent: Sendable {
     case pushRpc(PBPushRpcAction)
     case transportConfig(PBCoreTransportConfigEvent)
     case directPreferencesLoaded(PBCoreDirectPreferencesLoadedEvent)
-    case directSignalReceived(PBCoreDirectSignalReceivedEvent)
     case directSignalDelivery(PBCoreDirectSignalDeliveryEvent)
     case directPcCreated(PBCoreDirectPcCreatedEvent)
     case directPcDescription(PBCoreDirectPcDescriptionEvent)
@@ -4923,14 +4914,6 @@ public struct PBCoreTransportEffect: Sendable {
     set {effect = .terminalHistoryUpdated(newValue)}
   }
 
-  public var terminalDirectSend: PBCoreTerminalDirectSendEffect {
-    get {
-      if case .terminalDirectSend(let v)? = effect {return v}
-      return PBCoreTerminalDirectSendEffect()
-    }
-    set {effect = .terminalDirectSend(newValue)}
-  }
-
   public var terminalOpenSocket: PBTerminalOpenSocketEffect {
     get {
       if case .terminalOpenSocket(let v)? = effect {return v}
@@ -5012,7 +4995,6 @@ public struct PBCoreTransportEffect: Sendable {
     case terminalReopen(PBCoreTerminalReopenEffect)
     case terminalHistorySendRequest(PBCoreTerminalHistorySendRequestEffect)
     case terminalHistoryUpdated(PBCoreTerminalHistoryUpdatedEffect)
-    case terminalDirectSend(PBCoreTerminalDirectSendEffect)
     case terminalOpenSocket(PBTerminalOpenSocketEffect)
     case terminalCloseSocket(PBTerminalCloseSocketEffect)
     case terminalDeliverOutput(PBTerminalDeliverOutputEffect)
@@ -10696,7 +10678,7 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{2}direct_signal_received\0\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{b}direct_signal_received\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10819,19 +10801,6 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .directPreferencesLoaded(v)
-        }
-      }()
-      case 11: try {
-        var v: PBCoreDirectSignalReceivedEvent?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .directSignalReceived(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .directSignalReceived(v)
         }
       }()
       case 12: try {
@@ -11192,10 +11161,6 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     case .directPreferencesLoaded?: try {
       guard case .directPreferencesLoaded(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    }()
-    case .directSignalReceived?: try {
-      guard case .directSignalReceived(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
     }()
     case .directSignalDelivery?: try {
       guard case .directSignalDelivery(let v)? = self.event else { preconditionFailure() }
@@ -13812,7 +13777,7 @@ extension PBCoreMediaEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{4}\u{2}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{3}terminal_relay_send\0\u{b}cancel_dispatch\0\u{b}watched_sessions\0\u{c}\u{4}\u{1}\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{4}\u{2}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{4}\u{2}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{3}terminal_relay_send\0\u{b}cancel_dispatch\0\u{b}watched_sessions\0\u{b}terminal_direct_send\0\u{c}\u{4}\u{1}\u{c}\u{8}\u{1}\u{c}\u{19}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14106,19 +14071,6 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
           self.effect = .terminalHistoryUpdated(v)
         }
       }()
-      case 25: try {
-        var v: PBCoreTerminalDirectSendEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .terminalDirectSend(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .terminalDirectSend(v)
-        }
-      }()
       case 26: try {
         var v: PBTerminalOpenSocketEffect?
         var hadOneofValue = false
@@ -14308,10 +14260,6 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .terminalHistoryUpdated?: try {
       guard case .terminalHistoryUpdated(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
-    }()
-    case .terminalDirectSend?: try {
-      guard case .terminalDirectSend(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
     }()
     case .terminalOpenSocket?: try {
       guard case .terminalOpenSocket(let v)? = self.effect else { preconditionFailure() }

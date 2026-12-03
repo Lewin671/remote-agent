@@ -308,26 +308,6 @@ public struct PBCoreTransportConfigEvent: Sendable {
 
   public var platformAgent: String = String()
 
-  /// Transitional (G5): set by shells migrated to per-leg TerminalRelaySendEffect,
-  /// DirectDcSendMessageEffect(send_id=0) for direct terminal sends, and per-leg
-  /// TerminalCloseSocketEffect (with shell outPendingFrames removed).
-  /// Android/iOS 迁移后删除并默认启用。
-  public var terminalLegPipe: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// Transitional (G5): no shell sends this event anymore (field 11 PeerFrameDelivery
-/// arrives via StreamRawFrameEvent). P3 收尾与其他过渡契约一起删除。
-public struct PBCoreDirectSignalReceivedEvent: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var raw: Data = Data()
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -787,27 +767,6 @@ public struct PBCoreDirectPcSendProbeEffect: Sendable {
   public init() {}
 }
 
-/// Transitional (G5): kept for Android/iOS until they migrate to
-/// TerminalRelaySendEffect + DirectDcSendMessageEffect(send_id=0) and remove
-/// their shell-side outPendingFrames counter. Android/iOS 迁移后删除。
-public struct PBCoreTerminalDirectSendEffect: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var streamID: String = String()
-
-  public var sendRelay: Bool = false
-
-  public var directPcID: UInt64 = 0
-
-  public var sealedEnvelope: Data = Data()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 /// Sends an already-encoded opaque message (serialized remoteagent.v1.Envelope)
 /// over the confirmed DataChannel of pc_id. When send_id != 0, the shell reports
 /// the write outcome via DirectDcSendResultEvent.
@@ -1071,7 +1030,7 @@ extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportConfigEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}account\0\u{3}protocol_version\0\u{3}server_host\0\u{3}configured_stun\0\u{3}platform_agent\0\u{4}\u{2}terminal_leg_pipe\0\u{b}direct_dc_byte_pipe\0\u{c}\u{7}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}account\0\u{3}protocol_version\0\u{3}server_host\0\u{3}configured_stun\0\u{3}platform_agent\0\u{b}direct_dc_byte_pipe\0\u{b}terminal_leg_pipe\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1085,7 +1044,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 4: try { try decoder.decodeSingularStringField(value: &self.serverHost) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.configuredStun) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.platformAgent) }()
-      case 8: try { try decoder.decodeSingularBoolField(value: &self.terminalLegPipe) }()
       default: break
       }
     }
@@ -1110,9 +1068,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if !self.platformAgent.isEmpty {
       try visitor.visitSingularStringField(value: self.platformAgent, fieldNumber: 6)
     }
-    if self.terminalLegPipe != false {
-      try visitor.visitSingularBoolField(value: self.terminalLegPipe, fieldNumber: 8)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1123,37 +1078,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.serverHost != rhs.serverHost {return false}
     if lhs.configuredStun != rhs.configuredStun {return false}
     if lhs.platformAgent != rhs.platformAgent {return false}
-    if lhs.terminalLegPipe != rhs.terminalLegPipe {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBCoreDirectSignalReceivedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DirectSignalReceivedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}raw\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.raw) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.raw.isEmpty {
-      try visitor.visitSingularBytesField(value: self.raw, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreDirectSignalReceivedEvent, rhs: PBCoreDirectSignalReceivedEvent) -> Bool {
-    if lhs.raw != rhs.raw {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2243,51 +2167,6 @@ extension PBCoreDirectPcSendProbeEffect: SwiftProtobuf.Message, SwiftProtobuf._M
   public static func ==(lhs: PBCoreDirectPcSendProbeEffect, rhs: PBCoreDirectPcSendProbeEffect) -> Bool {
     if lhs.pcID != rhs.pcID {return false}
     if lhs.raw != rhs.raw {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBCoreTerminalDirectSendEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".TerminalDirectSendEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_id\0\u{3}send_relay\0\u{3}direct_pc_id\0\u{3}sealed_envelope\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.streamID) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.sendRelay) }()
-      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.directPcID) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.sealedEnvelope) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.streamID.isEmpty {
-      try visitor.visitSingularStringField(value: self.streamID, fieldNumber: 1)
-    }
-    if self.sendRelay != false {
-      try visitor.visitSingularBoolField(value: self.sendRelay, fieldNumber: 2)
-    }
-    if self.directPcID != 0 {
-      try visitor.visitSingularUInt64Field(value: self.directPcID, fieldNumber: 3)
-    }
-    if !self.sealedEnvelope.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sealedEnvelope, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreTerminalDirectSendEffect, rhs: PBCoreTerminalDirectSendEffect) -> Bool {
-    if lhs.streamID != rhs.streamID {return false}
-    if lhs.sendRelay != rhs.sendRelay {return false}
-    if lhs.directPcID != rhs.directPcID {return false}
-    if lhs.sealedEnvelope != rhs.sealedEnvelope {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

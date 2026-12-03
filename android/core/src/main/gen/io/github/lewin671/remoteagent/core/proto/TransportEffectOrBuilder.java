@@ -253,17 +253,6 @@ public interface TransportEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.TerminalHistoryUpdatedEffect getTerminalHistoryUpdated();
 
   /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   * @return Whether the terminalDirectSend field is set.
-   */
-  boolean hasTerminalDirectSend();
-  /**
-   * <code>.remoteagent.core.v1.TerminalDirectSendEffect terminal_direct_send = 25 [json_name = "terminalDirectSend"];</code>
-   * @return The terminalDirectSend.
-   */
-  io.github.lewin671.remoteagent.core.proto.TerminalDirectSendEffect getTerminalDirectSend();
-
-  /**
    * <code>.remoteagent.core.v1.TerminalOpenSocketEffect terminal_open_socket = 26 [json_name = "terminalOpenSocket"];</code>
    * @return Whether the terminalOpenSocket field is set.
    */

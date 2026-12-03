@@ -7,8 +7,7 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Structured terminal state / close reason replacing shell string comparisons
- * on reason_code (e.g. "reconnecting", "reconciled", "socket_error", "closed").
+ * Structured terminal state / close reason.
  * </pre>
  *
  * Protobuf enum {@code remoteagent.core.v1.TerminalStateReason}

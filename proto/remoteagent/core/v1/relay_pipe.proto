@@ -188,8 +188,7 @@ enum TerminalLifecycleState {
   TERMINAL_LIFECYCLE_STATE_RECONCILED = 9;
 }
 
-// Structured terminal state / close reason replacing shell string comparisons
-// on reason_code (e.g. "reconnecting", "reconciled", "socket_error", "closed").
+// Structured terminal state / close reason.
 enum TerminalStateReason {
   TERMINAL_STATE_REASON_UNSPECIFIED = 0;
   TERMINAL_STATE_REASON_CLOSED = 1;
@@ -242,13 +241,10 @@ message TerminalSocketEvent {
 }
 
 message TerminalInboundBytesEvent {
+  reserved 3, 4;
+  reserved "from_direct", "pc_id";
   string stream_id = 1;
   bytes raw_envelope = 2;
-  // Transitional (G2/G5): unused once direct terminal output arrives via
-  // DirectDcMessageReceivedEvent; all migrated shells leave false/0.
-  // P3 收尾与其他过渡契约一起删除。
-  bool from_direct = 3;
-  uint64 pc_id = 4;
 }
 
 message TerminalResizeInput {
@@ -296,8 +292,8 @@ message TerminalCloseSocketEffect {
 }
 
 // Sends a sealed terminal envelope on the specific relay WebSocket identified
-// by (stream_id, leg_id). Replaces the relay half of TerminalDirectSendEffect;
-// direct terminal sends reuse DirectDcSendMessageEffect (send_id = 0).
+// by (stream_id, leg_id). Direct terminal sends reuse
+// DirectDcSendMessageEffect (send_id = 0).
 message TerminalRelaySendEffect {
   string stream_id = 1;
   bytes leg_id = 2;
@@ -331,13 +327,12 @@ message TerminalDeliverOutputEffect {
 }
 
 message TerminalStateChangedEffect {
+  reserved 5;
+  reserved "reason_code";
   uint64 op_id = 1;
   string stream_id = 2;
   TerminalLifecycleState state = 3;
   Text reason_text = 4;
-  // Transitional (G5): kept for Android/iOS until they switch to `reason`
-  // (field 9) and structured TerminalLifecycleState values. Android/iOS 迁移后删除。
-  string reason_code = 5;
   bool open_settled = 6;
   bool open_ok = 7;
   Text open_error = 8;

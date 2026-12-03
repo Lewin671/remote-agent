@@ -496,7 +496,6 @@ final class TestCoreDriver: @unchecked Sendable {
                     $0.supported = false
                     $0.protocolVersion = UInt32(peerProtocolVersion)
                     $0.platformAgent = "ios"
-                    $0.terminalLegPipe = true
                 }
             })
             enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .start })
