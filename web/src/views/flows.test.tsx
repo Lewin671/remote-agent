@@ -3374,15 +3374,18 @@ describe("phone composer pickers", () => {
         chip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
         chip.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       });
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       await click(chip);
       expect(document.activeElement).not.toBe(input);
       expect(host.querySelector(".model-picker")).toBeNull();
-      await act(async () => { await new Promise((done) => setTimeout(done, 30)); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(30); });
       expect(host.querySelector(".sheet")).toBeNull();
       viewport.height = 700;
       act(() => viewport.dispatchEvent(new Event("resize")));
-      await vi.waitFor(() => expect(host.querySelector(".sheet .sheet-head")?.textContent).toContain(target === "project" ? message("projects.choose", {}, "zh-CN") : message("common.machine", {}, "zh-CN")));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(host.querySelector(".sheet .sheet-head")?.textContent).toContain(target === "project" ? message("projects.choose", {}, "zh-CN") : message("common.machine", {}, "zh-CN"));
     } finally {
+      vi.useRealTimers();
       media.mockRestore();
       vi.unstubAllGlobals();
     }

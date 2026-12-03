@@ -627,7 +627,8 @@ export class SyntheticRemote extends Remote {
       );
     });
     await done;
-    await new Promise((r) => setTimeout(r, 0));
+    await Promise.resolve();
+    await Promise.resolve();
   }
 
   static async create(opts?: { seedDefaultSession?: boolean }) {

@@ -84,7 +84,8 @@ it("keeps security and scheduled notifications when session notifications are tu
   await vi.waitFor(() => expect(asked).toHaveBeenCalled());
   // The user turns everything off while the server's key is on its way.
   const off = setPushPrefs(remote, { attention: false, turns: false });
-  await new Promise((resolve) => setTimeout(resolve));
+  await Promise.resolve();
+  await Promise.resolve();
   key("AAAA");
   await Promise.all([restoring, off]);
   expect(pushPrefs()).toEqual({ attention: false, turns: false, scheduled: true });

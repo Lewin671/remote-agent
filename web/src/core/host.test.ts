@@ -46,8 +46,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function flushPromises(): Promise<void> {
-  return new Promise((r) => setTimeout(r, 0));
+async function flushPromises(): Promise<void> {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
 }
 
 function makeExecutor(

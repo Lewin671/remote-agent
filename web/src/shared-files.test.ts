@@ -60,11 +60,13 @@ describe("SharedFileExecutor FIFO queue and platform I/O", () => {
     const order: string[] = [];
     let active = 0;
     let maxConcurrent = 0;
-    const gate = async (label: string, ms: number) => {
+    const gate = async (label: string, turns: number) => {
       active++;
       maxConcurrent = Math.max(maxConcurrent, active);
       order.push(`start:${label}`);
-      await new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < Math.max(1, Math.ceil(turns / 5)); i++) {
+        await Promise.resolve();
+      }
       order.push(`end:${label}`);
       active--;
     };

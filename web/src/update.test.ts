@@ -104,14 +104,16 @@ async function watch(firstInstall = false) {
 it("never reloads a visible page when the shell or controller changes", async () => {
   const w = await watch();
   w.handlers.message({ data: { type: "shell" } }); w.claim();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await Promise.resolve();
+  await Promise.resolve();
   expect(w.reload).not.toHaveBeenCalled();
 });
 it("does not reload on first installation or the first controller claim", async () => {
   const w = await watch(true);
   w.claim();
   w.handlers.message({ data: { type: "shell" } });
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await Promise.resolve();
+  await Promise.resolve();
   w.visibility(true);
   expect(w.reload).not.toHaveBeenCalled();
 });

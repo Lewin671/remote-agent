@@ -430,22 +430,29 @@ describe("when the numbers cannot be read", () => {
 
 describe("while the page is out of sight", () => {
   it("asks for nothing, and asks again when it is back", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     const r = demo("ms-full");
     const ask = spyStatus(r);
     mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(host.querySelector(".ms-live")?.textContent).toBe("实时");
     const seen = ask.length;
     await act(async () => {
       Object.defineProperty(document, "hidden", { configurable: true, value: true });
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await new Promise((done) => setTimeout(done, 50));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
     expect(ask.length).toBe(seen);
     await act(async () => {
       Object.defineProperty(document, "hidden", { configurable: true, value: false });
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await vi.waitFor(() => expect(ask.length).toBeGreaterThan(seen));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(ask.length).toBeGreaterThan(seen);
   });
 });
 

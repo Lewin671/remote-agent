@@ -408,7 +408,7 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
     expect(host!.querySelector("[data-history-index]")).toBeNull();
     await vi.waitFor(async () => {
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      await act(async () => { await Promise.resolve(); });
       expect(host!.querySelector(".load-earlier .muted")?.textContent).toContain(message("session.loading_earlier"));
     });
     await renderView(r2, makeVm("s-net-tail", tail, { loaded: true, hasEarlier: true, tailRequested: false, fetching: false }));
