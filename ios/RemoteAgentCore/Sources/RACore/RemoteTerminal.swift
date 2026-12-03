@@ -330,7 +330,7 @@ extension Remote {
                             $0.legID = legBytes
                             $0.closed = true
                             $0.policyViolation = end.closeCode == policyViolation
-                            if let err = end.error { $0.error = errorText(err) }
+                            if let err = end.error { $0.error = coreErrorDetail(err) }
                         }
                     })
                     return
@@ -371,7 +371,7 @@ extension Remote {
                         $0.legID = legBytes
                         $0.closed = true
                         $0.policyViolation = end.closeCode == policyViolation
-                        if let err = end.error { $0.error = errorText(err) }
+                        if let err = end.error { $0.error = coreErrorDetail(err) }
                     }
                 })
             }

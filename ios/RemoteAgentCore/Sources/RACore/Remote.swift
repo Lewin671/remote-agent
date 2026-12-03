@@ -281,7 +281,6 @@ public final actor Remote {
             Task {
                 var closed = PBCoreStreamClosedEvent()
                 closed.legID = legId
-                closed.error = L10n.errorsDisconnectedFromServer()
                 await callbacks.onClosed(closed)
             }
             return
@@ -377,10 +376,12 @@ public final actor Remote {
         closedEvent.legID = legId
         closedEvent.policyViolation = end.closeCode == policyViolation
         if let err = end.error {
-            closedEvent.error = errorText(err)
             closedEvent.unresolvedHost = unresolvedHost(err)
-        } else {
-            closedEvent.error = L10n.errorsDisconnectedFromServer()
+            if networkFailure(err) == .timedOut {
+                closedEvent.errorCode = "timeout"
+            } else {
+                closedEvent.error = coreErrorDetail(err)
+            }
         }
         await callbacks.onClosed(closedEvent)
     }

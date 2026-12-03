@@ -228,7 +228,7 @@ public final class SecurityExecutor: @unchecked Sendable {
             base = try checkedServerURL(server, allowPlainHttp: allowPlainHttp)
         } catch {
             out.transportErrorKind = .invalidInput
-            out.diagnosticMessage = errorText(error)
+            out.diagnosticMessage = "invalid server url"
             return out
         }
         guard let url = URL(string: base + path) else {
@@ -290,7 +290,7 @@ public final class SecurityExecutor: @unchecked Sendable {
         } catch {
             if Task.isCancelled { return nil }
             out.transportErrorKind = unresolvedHost(error) ? .dnsUnresolved : .network
-            out.diagnosticMessage = errorText(error)
+            out.diagnosticMessage = coreErrorDetail(error)
             return out
         }
     }
