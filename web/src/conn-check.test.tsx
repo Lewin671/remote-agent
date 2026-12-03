@@ -67,12 +67,12 @@ it("shows a disconnected push stream even when server and computer round trips s
     isConnecting: true,
     displayGrace: true,
     everOnline: true,
+    serverState: ConnProbeState.WORKING,
+    latencyMs: 12,
     lastFailureText: plain("同步设备状态超时，正在重连"),
   });
-  const server = vi.fn().mockResolvedValue(12);
   const startCheck = vi.fn();
   const stopCheck = vi.fn();
-  const reportProbe = vi.fn();
   const reconnect = vi.fn();
   const host = document.createElement("div"); document.body.append(host);
   const root = createRoot(host);
@@ -82,8 +82,6 @@ it("shows a disconnected push stream even when server and computer round trips s
       cc={cc}
       machines={machines}
       serverHost="example.com"
-      pingServer={server}
-      onReportProbe={reportProbe}
       onStartCheck={startCheck}
       onStopCheck={stopCheck}
       onReconnect={reconnect}
@@ -92,10 +90,7 @@ it("shows a disconnected push stream even when server and computer round trips s
   );
   try {
     await act(async () => root.render(render(initial)));
-    expect(server).toHaveBeenCalledTimes(3);
     expect(startCheck).toHaveBeenCalledTimes(1);
-    expect(reportProbe).toHaveBeenNthCalledWith(1, ConnProbeState.CHECKING);
-    expect(reportProbe).toHaveBeenNthCalledWith(2, ConnProbeState.WORKING, 12);
     expect(host.textContent).toContain("12 ms"); expect(host.textContent).toContain("34 ms");
     // Diagnostics never suppress the waiting row with the cached-content delay.
     expect(connWord(initial).text).toBe("");
@@ -105,16 +100,13 @@ it("shows a disconnected push stream even when server and computer round trips s
     const retry = [...host.querySelectorAll("button")].find(b => b.textContent === message("connection.reconnect_now"))!;
     await act(async () => retry.click());
     expect(reconnect).toHaveBeenCalledTimes(1);
-    expect(server).toHaveBeenCalledTimes(3);
     expect(startCheck).toHaveBeenCalledTimes(1);
-    await act(async () => root.render(render(makeSummary({ connState: ConnState.CONNECTED, everOnline: true }))));
+    await act(async () => root.render(render(makeSummary({ connState: ConnState.CONNECTED, everOnline: true, serverState: ConnProbeState.WORKING, latencyMs: 12 }))));
     expect(push()?.textContent).toBe("实时推送已连接");
     expect(host.textContent).not.toContain("实时推送未连接");
     expect(host.textContent).not.toContain(message("connection.reconnect_now"));
-    expect(server).toHaveBeenCalledTimes(3);
     const measure = [...host.querySelectorAll("button")].find(b => b.textContent === message("connection.test_again"))!;
     await act(async () => measure.click());
-    expect(server).toHaveBeenCalledTimes(6);
     expect(startCheck).toHaveBeenCalledTimes(2);
     expect(reconnect).toHaveBeenCalledTimes(1);
   } finally {
@@ -123,7 +115,7 @@ it("shows a disconnected push stream even when server and computer round trips s
   expect(stopCheck).toHaveBeenCalledTimes(1);
 });
 
-it("reports UNAVAILABLE to core when server ping fails and renders core machine states", async () => {
+it("renders UNAVAILABLE server state and core machine states", async () => {
   const machines = [
     create(MachineListCardViewSchema, {
       machineId: "mac",
@@ -148,26 +140,22 @@ it("reports UNAVAILABLE to core when server ping fails and renders core machine 
       }),
     }),
   ];
-  const server = vi.fn().mockRejectedValue(new Error("服务器没有回应"));
-  const reportProbe = vi.fn();
   const startCheck = vi.fn();
   const host = document.createElement("div"); document.body.append(host);
   const root = createRoot(host);
   try {
     await act(async () => root.render(
       <ConnCheckScreenView
-        cc={makeSummary()}
+        cc={makeSummary({ serverState: ConnProbeState.UNAVAILABLE, serverFailureText: plain("服务器没有回应") })}
         machines={machines}
         serverHost="example.com"
-        pingServer={server}
-        onReportProbe={reportProbe}
         onStartCheck={startCheck}
         onReconnect={() => {}}
         onClose={() => {}}
       />,
     ));
     expect(startCheck).toHaveBeenCalledTimes(1);
-    expect(reportProbe).toHaveBeenLastCalledWith(ConnProbeState.UNAVAILABLE, 0, "服务器没有回应");
+    expect(host.textContent).toContain("服务器没有回应");
     expect(host.textContent).toContain("22 ms");
     expect(host.textContent).toContain(message("connection.not_checked"));
   } finally {
@@ -178,7 +166,6 @@ it("reports UNAVAILABLE to core when server ping fails and renders core machine 
 it("shows the current attempt's step and ticking seconds without a failure warning", async () => {
   vi.useFakeTimers(); vi.setSystemTime(10_000);
   const machines = makeMachines();
-  const server = vi.fn().mockResolvedValue(12);
   const host = document.createElement("div"); document.body.append(host);
   const root = createRoot(host);
   const render = (cc: ConnCheckSummaryView) => (
@@ -186,7 +173,6 @@ it("shows the current attempt's step and ticking seconds without a failure warni
       cc={cc}
       machines={machines}
       serverHost="example.com"
-      pingServer={server}
       onReconnect={() => {}}
       onClose={() => {}}
     />

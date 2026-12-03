@@ -15,24 +15,15 @@ import {
   type MachineLatencyView,
   type MachineListCardView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
-import { errorText, type Remote } from "../remote";
+import type { Remote } from "../remote";
 import { Banner, StateMark, Sheet, type Mark } from "../ui";
 import { LoaderCircle } from "../icons";
 
 type ServerPing =
   | { state: "wait" }
-  | { state: "ok"; ms: number; slow?: boolean }
+  | { state: "ok"; ms: number; slow: boolean }
   | { state: "fail"; error: string }
   | { state: "skip" };
-
-/** A server /healthz round trip this long is marked slow. */
-export const SLOW_SERVER_MS = 500;
-
-/** The middle one of the samples: one slow packet does not make the line slow. */
-export function median(samples: number[]): number {
-  const s = [...samples].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
-}
 
 function formatMs(ms: number): string {
   return Math.max(0, Math.round(ms)).toLocaleString("en-US");
@@ -65,7 +56,7 @@ function serverPingFromView(cc?: ConnCheckSummaryView): ServerPing {
     case ConnProbeState.SLOW:
       return { state: "ok", ms: cc.latencyMs, slow: true };
     case ConnProbeState.UNAVAILABLE:
-      return { state: "fail", error: fmt(cc.lastFailureText) || l10n.t("connection.no_response") };
+      return { state: "fail", error: fmt(cc.serverFailureText) || fmt(cc.lastFailureText) || l10n.t("connection.no_response") };
     case ConnProbeState.NOT_CHECKED:
       return { state: "skip" };
     default:
@@ -77,14 +68,13 @@ function ServerResult({ p }: { p: ServerPing }) {
   if (p.state === "wait") return <span className="mv"><LoaderCircle /><em>{l10n.t("connection.checking")}</em></span>;
   if (p.state === "skip") return <span className="mv">{l10n.t("connection.not_checked")}</span>;
   if (p.state === "fail") return <span className="mv red">{p.error}</span>;
-  const slow = p.slow ?? p.ms >= SLOW_SERVER_MS;
   const ms = formatMs(p.ms);
-  const label = slow
+  const label = p.slow
     ? l10n.t("connection.latency_ms_slow", { ms })
     : l10n.t("connection.latency_ms", { ms });
   return (
     <span className="mv">
-      <StateMark kind={slow ? "off" : "online"} />
+      <StateMark kind={p.slow ? "off" : "online"} />
       <em>{label}</em>
     </span>
   );
@@ -208,8 +198,6 @@ export function ConnCheckScreenView({
   cc,
   machines: machineCards,
   serverHost,
-  pingServer,
-  onReportProbe,
   onStartCheck,
   onStopCheck,
   onReconnect,
@@ -218,15 +206,11 @@ export function ConnCheckScreenView({
   cc?: ConnCheckSummaryView;
   machines: MachineListCardView[];
   serverHost: string;
-  pingServer?: (signal?: AbortSignal) => Promise<number>;
-  onReportProbe?: (state: ConnProbeState, latencyMs?: number, lastFailure?: string) => void;
   onStartCheck?: () => void;
   onStopCheck?: () => void;
   onReconnect: () => void;
   onClose: () => void;
 }) {
-  const [server, setServer] = useState<ServerPing>();
-  const [serverBusy, setServerBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
   const down = cc?.connState !== ConnState.CONNECTED;
   const connStep = fmt(cc?.connStep);
@@ -242,10 +226,6 @@ export function ConnCheckScreenView({
     return () => clearInterval(timer);
   }, [connecting, startedAt]);
   const stream = connWord(cc, true);
-  const run = useRef(0);
-  const activeAbort = useRef<AbortController | null>(null);
-  const onReportProbeRef = useRef(onReportProbe);
-  onReportProbeRef.current = onReportProbe;
   const onStartCheckRef = useRef(onStartCheck);
   onStartCheckRef.current = onStartCheck;
   const onStopCheckRef = useRef(onStopCheck);
@@ -253,49 +233,19 @@ export function ConnCheckScreenView({
 
   const list = [...machineCards].sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
 
-  const check = useCallback(async () => {
-    activeAbort.current?.abort();
-    const ctrl = new AbortController();
-    activeAbort.current = ctrl;
-    const mine = ++run.current;
-    // Without a server probe there is no verdict to report, and relay rows
-    // would wait for one forever, so only start a round we can finish.
-    if (!pingServer) return;
-    onReportProbeRef.current?.(ConnProbeState.CHECKING);
+  const check = useCallback(() => {
     onStartCheckRef.current?.();
-    setServerBusy(true);
-    setServer({ state: "wait" });
-    try {
-      const samples: number[] = [];
-      for (let i = 0; i < 3; i++) samples.push(await pingServer(ctrl.signal));
-      if (mine !== run.current) return;
-      const ms = median(samples);
-      setServer({ state: "ok", ms });
-      onReportProbeRef.current?.(ms >= SLOW_SERVER_MS ? ConnProbeState.SLOW : ConnProbeState.WORKING, ms);
-    } catch (e) {
-      if (mine !== run.current) return;
-      const msg = errorText(e) || l10n.t("connection.no_response");
-      setServer({ state: "fail", error: msg });
-      onReportProbeRef.current?.(ConnProbeState.UNAVAILABLE, 0, msg);
-    } finally {
-      if (mine === run.current) setServerBusy(false);
-    }
-  }, [pingServer]);
+  }, []);
 
   useEffect(() => {
-    if (pingServer || onStartCheckRef.current) {
-      void check();
-    }
+    onStartCheckRef.current?.();
     return () => {
-      run.current++;
-      activeAbort.current?.abort();
-      activeAbort.current = null;
       onStopCheckRef.current?.();
     };
-  }, [check, pingServer]);
+  }, []);
 
-  const effectiveServer = server ?? serverPingFromView(cc);
-  const busy = serverBusy || !!cc?.machinesBusy;
+  const effectiveServer = serverPingFromView(cc);
+  const busy = cc?.serverState === ConnProbeState.CHECKING || !!cc?.machinesBusy;
 
   return (
     <Sheet className="conn-sheet" onClose={onClose} title={l10n.t("settings.server_and_connection")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
@@ -344,12 +294,6 @@ export function ConnCheckScreenView({
 export function ConnCheck({ remote, onClose }: { remote: Remote; onClose: () => void }) {
   const host = useCoreHost(remote);
   const settingsVm = useSettingsView(host);
-  const pingServer = useCallback((signal?: AbortSignal) => remote.pingServer(undefined, signal), [remote]);
-  const onReportProbe = useCallback(
-    (state: ConnProbeState, latencyMs?: number, lastFailure?: string) =>
-      host.reportConnCheckStatus(state, latencyMs, lastFailure),
-    [host],
-  );
   const onStartCheck = useCallback(() => { host.startConnCheck(); }, [host]);
   const onStopCheck = useCallback(() => { host.stopConnCheck(); }, [host]);
   const onReconnect = useCallback(() => { host.reconnectNow(); }, [host]);
@@ -358,8 +302,6 @@ export function ConnCheck({ remote, onClose }: { remote: Remote; onClose: () => 
       cc={settingsVm.connCheck}
       machines={settingsVm.machines}
       serverHost={new URL(remote.account.server).host}
-      pingServer={pingServer}
-      onReportProbe={onReportProbe}
       onStartCheck={onStartCheck}
       onStopCheck={onStopCheck}
       onReconnect={onReconnect}

@@ -1041,27 +1041,6 @@ export class Remote implements CoreExecutor {
     await this.ensureHost().pushRpc({ setWebSubscription: true, subscriptionJson, kinds });
   }
 
-  async pingServer(timeoutMs = 8000, signal?: AbortSignal): Promise<number> {
-    const stop = new AbortController();
-    let timedOut = false;
-    const onExternalAbort = () => stop.abort();
-    if (signal?.aborted) stop.abort();
-    else signal?.addEventListener("abort", onExternalAbort, { once: true });
-    const timer = setTimeout(() => { timedOut = true; stop.abort(); }, timeoutMs);
-    const started = performance.now();
-    try {
-      const res = await relayFetch(apiBase(this.account.server) + "/healthz", { cache: "no-store", signal: stop.signal });
-      await res.arrayBuffer();
-      if (!res.ok) throw new Error(l10n.t("errors.server_returned", { value: String(res.status) }));
-      return Math.round(performance.now() - started);
-    } catch (e) {
-      throw timedOut ? new Error(l10n.t("connection.no_response")) : e;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onExternalAbort);
-    }
-  }
-
   async loadDevices(_describe = true): Promise<void> {
     try {
       await this.ensureHost().securityClient.syncNow(false, this.token);

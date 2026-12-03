@@ -242,11 +242,19 @@ public interface SettingsEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnCheckStopEvent getConnCheckStop();
 
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    * @return Whether the connCheckStatus field is set.
    */
   boolean hasConnCheckStatus();
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    * @return The connCheckStatus.
    */

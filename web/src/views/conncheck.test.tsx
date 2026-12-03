@@ -22,7 +22,7 @@ import {
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { localeStore, t as message } from "../i18n";
-import { ConnCheck, ConnCheckScreenView, median } from "./ConnCheck";
+import { ConnCheck, ConnCheckScreenView } from "./ConnCheck";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -76,11 +76,6 @@ function segmentsOf(row: HTMLElement) {
 }
 
 describe("connection check golden rendering", () => {
-  it("takes the middle sample for server /healthz probes", () => {
-    expect(median([900, 80, 95])).toBe(95);
-    expect(median([70])).toBe(70);
-  });
-
   it("renders all five connCheckBreakdown golden rows (direct ok, slow computer, rerouted, outdated, timeout)", () => {
     const vm = loadSettingsGolden("connCheckBreakdown");
     mount(
@@ -239,17 +234,8 @@ describe("connection check golden rendering", () => {
 });
 
 describe("connection check event wiring and core integration", () => {
-  it("emits CHECKING then start on open, reports server median, and stops + aborts on unmount", async () => {
+  it("starts check on open, restarts on button click, disables button while checking, and stops on unmount", async () => {
     const events: string[] = [];
-    const signals: AbortSignal[] = [];
-    const pings = [900, 80, 95];
-    const pingServer = vi.fn(async (signal?: AbortSignal) => {
-      if (signal) signals.push(signal);
-      return pings.shift()!;
-    });
-    const onReportProbe = vi.fn((state: ConnProbeState, latencyMs?: number, lastFailure?: string) => {
-      events.push(`probe:${state}:${latencyMs ?? 0}:${lastFailure ?? ""}`);
-    });
     const onStartCheck = vi.fn(() => { events.push("start"); });
     const onStopCheck = vi.fn(() => { events.push("stop"); });
 
@@ -258,14 +244,14 @@ describe("connection check event wiring and core integration", () => {
       networkAvailable: true,
       livePushConnected: true,
       everOnline: true,
+      serverState: ConnProbeState.WORKING,
+      latencyMs: 95,
     });
     mount(
       <ConnCheckScreenView
         cc={cc}
         machines={[]}
         serverHost="relay.example.com"
-        pingServer={pingServer}
-        onReportProbe={onReportProbe}
         onStartCheck={onStartCheck}
         onStopCheck={onStopCheck}
         onReconnect={vi.fn()}
@@ -273,30 +259,27 @@ describe("connection check event wiring and core integration", () => {
       />,
     );
 
-    await vi.waitFor(() => expect(onReportProbe).toHaveBeenCalledTimes(2));
-    expect(events).toEqual([
-      `probe:${ConnProbeState.CHECKING}:0:`,
-      "start",
-      `probe:${ConnProbeState.WORKING}:95:`,
-    ]);
-    expect(signals).toHaveLength(3);
-
-    // Click "再测一次" with a pending ping, then unmount to verify abort + stop.
-    pingServer.mockImplementationOnce(
-      (signal?: AbortSignal) =>
-        new Promise<number>((_resolve, reject) => {
-          if (signal) signals.push(signal);
-          signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
-        }),
-    );
+    expect(events).toEqual(["start"]);
     const btn = host.querySelector<HTMLButtonElement>(".conn-again button")!;
+    expect(btn.disabled).toBe(false);
     act(() => btn.click());
-    await vi.waitFor(() => expect(signals).toHaveLength(4));
-    expect(signals[3].aborted).toBe(false);
+    expect(events).toEqual(["start", "start"]);
+
+    act(() => root!.render(
+      <ConnCheckScreenView
+        cc={create(ConnCheckSummaryViewSchema, { ...cc, serverState: ConnProbeState.CHECKING })}
+        machines={[]}
+        serverHost="relay.example.com"
+        onStartCheck={onStartCheck}
+        onStopCheck={onStopCheck}
+        onReconnect={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    ));
+    expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(true);
 
     act(() => root?.unmount());
     root = undefined;
-    expect(signals[3].aborted).toBe(true);
     expect(onStopCheck).toHaveBeenCalledTimes(1);
     expect(events.at(-1)).toBe("stop");
   });
@@ -318,7 +301,6 @@ describe("connection check event wiring and core integration", () => {
       const r = DemoRemote.create(new URLSearchParams(query), () => Promise.resolve());
       remotes.push(r);
       r.start();
-      r.pingServer = async () => 40;
       patch?.(r);
       mount(<ConnCheck remote={r} onClose={() => undefined} />);
       return r;

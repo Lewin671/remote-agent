@@ -623,6 +623,79 @@ public  final class ConnCheckSummaryView extends
     machinesBusy_ = false;
   }
 
+  public static final int SERVER_FAILURE_TEXT_FIELD_NUMBER = 18;
+  private io.github.lewin671.remoteagent.core.proto.Text serverFailureText_;
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasServerFailureText() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getServerFailureText() {
+    return serverFailureText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : serverFailureText_;
+  }
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    serverFailureText_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (serverFailureText_ != null &&
+        serverFailureText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      serverFailureText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(serverFailureText_).mergeFrom(value).buildPartial();
+    } else {
+      serverFailureText_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   */
+  private void clearServerFailureText() {
+    serverFailureText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1346,6 +1419,83 @@ public  final class ConnCheckSummaryView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Server /healthz probe failure message (localized or diagnostic), distinct from
+     * last_failure_text which may carry the live-push ConnectionReason.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasServerFailureText() {
+      return instance.hasServerFailureText();
+    }
+    /**
+     * <pre>
+     * Server /healthz probe failure message (localized or diagnostic), distinct from
+     * last_failure_text which may carry the live-push ConnectionReason.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getServerFailureText() {
+      return instance.getServerFailureText();
+    }
+    /**
+     * <pre>
+     * Server /healthz probe failure message (localized or diagnostic), distinct from
+     * last_failure_text which may carry the live-push ConnectionReason.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+     */
+    public Builder setServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setServerFailureText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Server /healthz probe failure message (localized or diagnostic), distinct from
+     * last_failure_text which may carry the live-push ConnectionReason.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+     */
+    public Builder setServerFailureText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setServerFailureText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Server /healthz probe failure message (localized or diagnostic), distinct from
+     * last_failure_text which may carry the live-push ConnectionReason.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+     */
+    public Builder mergeServerFailureText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeServerFailureText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Server /healthz probe failure message (localized or diagnostic), distinct from
+     * last_failure_text which may carry the live-push ConnectionReason.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+     */
+    public Builder clearServerFailureText() {  copyOnWrite();
+      instance.clearServerFailureText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnCheckSummaryView)
   }
   @java.lang.Override
@@ -1380,12 +1530,13 @@ public  final class ConnCheckSummaryView extends
             "bannerText_",
             "footerText_",
             "machinesBusy_",
+            "serverFailureText_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0000\u0000\u0001\f\u0002\u0004" +
+              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0000\u0000\u0001\f\u0002\u0004" +
               "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\f\u0007\u0007\b\u0007" +
               "\t\u0007\n\u0004\u000b\u0002\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u1009\u0004" +
-              "\u0010\u1009\u0005\u0011\u0007";
+              "\u0010\u1009\u0005\u0011\u0007\u0012\u1009\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

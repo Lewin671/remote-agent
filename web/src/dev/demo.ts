@@ -142,6 +142,12 @@ import {
   type StreamClosedEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
+  RelayRpcMethod,
+  RelayRpcResultEventSchema,
+  type RelayRpcCancelEffect,
+  type RelayRpcEffect,
+} from "../gen/remoteagent/core/v1/relay_pipe_pb";
+import {
   DemoDeviceSchema,
   DemoMachineSchema,
   DemoSecuritySchema,
@@ -3196,13 +3202,42 @@ export class DemoRemote extends Remote {
     return ok();
   }
 
+  private readonly demoHealthzTimers = new Map<bigint, ReturnType<typeof setTimeout>>();
+
   // 连接检测: ?demo&ping=slow|fail
-  override async pingServer(_timeoutMs?: number, _signal?: AbortSignal): Promise<number> {
-    await this.pause(300);
-    if (this.opts.get("ping") === "fail") throw new Error("没有回应");
-    return this.opts.get("ping") === "slow"
-      ? 840 + Math.round(Math.random() * 60)
-      : 70 + Math.round(Math.random() * 30);
+  override relayRpc(eff: RelayRpcEffect): void {
+    if (eff.method !== RelayRpcMethod.HEALTHZ) {
+      super.relayRpc(eff);
+      return;
+    }
+    const mode = this.opts.get("ping");
+    const delayMs = mode === "slow" ? 550 : mode === "fail" ? 20 : 25;
+    const timer = setTimeout(() => {
+      this.demoHealthzTimers.delete(eff.opId);
+      const host = getCoreHost(this);
+      if (mode === "fail") {
+        host.dispatchTransport({
+          case: "relayRpcResult",
+          value: create(RelayRpcResultEventSchema, { opId: eff.opId, connectCode: 4, networkError: true }),
+        });
+      } else {
+        host.dispatchTransport({
+          case: "relayRpcResult",
+          value: create(RelayRpcResultEventSchema, { opId: eff.opId, httpStatus: 200 }),
+        });
+      }
+    }, delayMs);
+    this.demoHealthzTimers.set(eff.opId, timer);
+  }
+
+  override relayRpcCancel(eff: RelayRpcCancelEffect): void {
+    const timer = this.demoHealthzTimers.get(eff.opId);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.demoHealthzTimers.delete(eff.opId);
+      return;
+    }
+    super.relayRpcCancel(eff);
   }
 
   async machineCommand(

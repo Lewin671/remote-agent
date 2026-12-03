@@ -74,7 +74,6 @@ import type {
 import type { SessionViewModel } from "../gen/remoteagent/core/v1/session_view_pb";
 import {
   ConnCheckStartEventSchema,
-  ConnCheckStatusEventSchema,
   ConnCheckStopEventSchema,
   ConnProbeState,
   MachineSettingsOpenEventSchema,
@@ -544,15 +543,6 @@ export class HostTransportBridge {
           ...patch,
           cleanImages: !!patch.cleanImages,
         }),
-      });
-    }
-  }
-
-  reportConnCheckStatus(serverState: ConnProbeState, latencyMs = 0, lastFailure = ""): void {
-    if (!this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({
-        case: "connCheckStatus",
-        value: create(ConnCheckStatusEventSchema, { serverState, latencyMs, lastFailure }),
       });
     }
   }

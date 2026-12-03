@@ -1603,6 +1603,17 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
     set {_uniqueStorage()._machinesBusy = newValue}
   }
 
+  /// Server /healthz probe failure message (localized or diagnostic), distinct from
+  /// last_failure_text which may carry the live-push ConnectionReason.
+  public var serverFailureText: PBCoreText {
+    get {return _storage._serverFailureText ?? PBCoreText()}
+    set {_uniqueStorage()._serverFailureText = newValue}
+  }
+  /// Returns true if `serverFailureText` has been explicitly set.
+  public var hasServerFailureText: Bool {return _storage._serverFailureText != nil}
+  /// Clears the value of `serverFailureText`. Subsequent reads from it will return its default value.
+  public mutating func clearServerFailureText() {_uniqueStorage()._serverFailureText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3835,6 +3846,8 @@ public struct PBSetAppearancePrefEvent: Sendable {
   public init() {}
 }
 
+/// Transition compatibility: Android/iOS migration pending; remove once all three
+/// shells rely on Core's /healthz probing started by ConnCheckStartEvent.
 public struct PBConnCheckStatusEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -5370,7 +5383,7 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnCheckSummaryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{3}latency_ms\0\u{3}status_word\0\u{3}summary_text\0\u{3}last_failure_text\0\u{3}conn_state\0\u{3}network_available\0\u{3}live_push_connected\0\u{3}ever_online\0\u{1}failures\0\u{3}conn_started_at_ms\0\u{3}conn_step\0\u{3}display_grace\0\u{3}is_connecting\0\u{3}banner_text\0\u{3}footer_text\0\u{3}machines_busy\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{3}latency_ms\0\u{3}status_word\0\u{3}summary_text\0\u{3}last_failure_text\0\u{3}conn_state\0\u{3}network_available\0\u{3}live_push_connected\0\u{3}ever_online\0\u{1}failures\0\u{3}conn_started_at_ms\0\u{3}conn_step\0\u{3}display_grace\0\u{3}is_connecting\0\u{3}banner_text\0\u{3}footer_text\0\u{3}machines_busy\0\u{3}server_failure_text\0")
 
   fileprivate class _StorageClass {
     var _serverState: PBConnProbeState = .unspecified
@@ -5390,6 +5403,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _bannerText: PBCoreText? = nil
     var _footerText: PBCoreText? = nil
     var _machinesBusy: Bool = false
+    var _serverFailureText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5417,6 +5431,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _bannerText = source._bannerText
       _footerText = source._footerText
       _machinesBusy = source._machinesBusy
+      _serverFailureText = source._serverFailureText
     }
   }
 
@@ -5452,6 +5467,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._bannerText) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
         case 17: try { try decoder.decodeSingularBoolField(value: &_storage._machinesBusy) }()
+        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._serverFailureText) }()
         default: break
         }
       }
@@ -5515,6 +5531,9 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._machinesBusy != false {
         try visitor.visitSingularBoolField(value: _storage._machinesBusy, fieldNumber: 17)
       }
+      try { if let v = _storage._serverFailureText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5541,6 +5560,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._bannerText != rhs_storage._bannerText {return false}
         if _storage._footerText != rhs_storage._footerText {return false}
         if _storage._machinesBusy != rhs_storage._machinesBusy {return false}
+        if _storage._serverFailureText != rhs_storage._serverFailureText {return false}
         return true
       }
       if !storagesAreEqual {return false}

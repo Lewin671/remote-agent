@@ -102,6 +102,7 @@ const (
 	relayRpcPrefsGet
 	relayRpcPrefsPut
 	relayRpcHealthz
+	relayRpcConnCheckHealthz
 	relayRpcForward
 	relayRpcPushKey
 	relayRpcPushSub
@@ -400,6 +401,35 @@ func (e *Engine) emitCommandRelayLegViaPipe(ctx *StepContext, prep *PreparedComm
 		return
 	}
 	e.proceedForwardLeg(ctx, leg)
+}
+
+// StartHealthzProbe emits an unauthenticated /healthz RelayRpcEffect for ConnCheck
+// and tracks its start mono_ms for RTT measurement.
+func (e *Engine) StartHealthzProbe(ctx *StepContext, timeoutMs int64) uint64 {
+	if timeoutMs <= 0 {
+		timeoutMs = relayRpcDefaultTimeoutMs
+	}
+	return e.emitRelayRpc(
+		ctx,
+		corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ,
+		"",
+		timeoutMs,
+		"",
+		nil,
+		&pendingRelayRpc{kind: relayRpcConnCheckHealthz, startedMonoMs: e.monoMs},
+	)
+}
+
+// CancelHealthzProbe cancels an in-flight ConnCheck /healthz probe RPC if still active.
+func (e *Engine) CancelHealthzProbe(ctx *StepContext, opID uint64) {
+	if opID == 0 {
+		return
+	}
+	op, ok := e.relayRpcOps[opID]
+	if !ok || op == nil || op.kind != relayRpcConnCheckHealthz {
+		return
+	}
+	e.cancelRelayRpc(ctx, opID)
 }
 
 func (e *Engine) proceedForwardLeg(ctx *StepContext, leg *pendingForwardLeg) {
@@ -826,6 +856,7 @@ func (e *Engine) handleRelayRpcResult(ctx *StepContext, ev *corev1.RelayRpcResul
 		!op.retriedAuth &&
 		op.kind != relayRpcForward &&
 		op.kind != relayRpcHealthz &&
+		op.kind != relayRpcConnCheckHealthz &&
 		e.secEngine != nil &&
 		(e.running || isPushOp || op.kind == relayRpcPrefsPut) &&
 		!e.removed &&
@@ -894,6 +925,8 @@ func (e *Engine) dispatchRelayRpcResult(ctx *StepContext, op *pendingRelayRpc, e
 		e.handlePrefsPutRelayResult(ctx, op, ev)
 	case relayRpcHealthz:
 		e.handleHealthzRelayResult(ctx, ev)
+	case relayRpcConnCheckHealthz:
+		e.handleConnCheckHealthzRelayResult(ctx, op, ev)
 	case relayRpcForward:
 		e.handleForwardRelayResult(ctx, op, ev)
 	case relayRpcPushKey, relayRpcPushSub, relayRpcPushTarget:
@@ -1161,6 +1194,27 @@ func (e *Engine) handlePrefsPutRelayResult(ctx *StepContext, op *pendingRelayRpc
 		OpID:        op.opID,
 		Applied:     resp.Applied,
 		WireCurrent: resp.Object,
+	})
+}
+
+func (e *Engine) handleConnCheckHealthzRelayResult(ctx *StepContext, op *pendingRelayRpc, ev *corev1.RelayRpcResultEvent) {
+	if op == nil || ev == nil {
+		return
+	}
+	rtt := max(int64(0), e.monoMs-op.startedMonoMs)
+	failed := isRelayRpcError(ev)
+	detail := ""
+	if failed {
+		detail = relayRpcErrorText(ev)
+	}
+	ctx.HealthzProbeResults = append(ctx.HealthzProbeResults, HealthzProbeResult{
+		OpID:        ev.OpId,
+		OK:          !failed,
+		RTTMs:       rtt,
+		HTTPStatus:  ev.HttpStatus,
+		TimedOut:    ev.ConnectCode == security.ConnectCodeDeadlineExceeded,
+		Canceled:    ev.ConnectCode == security.ConnectCodeCanceled,
+		ErrorDetail: detail,
 	})
 }
 

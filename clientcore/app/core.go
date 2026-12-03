@@ -360,6 +360,9 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 			}
 		}
 	}
+	for _, hr := range res.HealthzProbeResults {
+		effects = append(effects, c.onConnCheckHealthzResult(hr)...)
+	}
 	for _, sc := range res.Settled {
 		if c.settlePlanPreflight(sc, &effects, &dirty) {
 			continue

@@ -6491,6 +6491,7 @@ type SettingsEvent_ConnCheckStop struct {
 }
 
 type SettingsEvent_ConnCheckStatus struct {
+	// Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
 	ConnCheckStatus *ConnCheckStatusEvent `protobuf:"bytes,22,opt,name=conn_check_status,json=connCheckStatus,proto3,oneof"`
 }
 

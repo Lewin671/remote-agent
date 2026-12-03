@@ -183,7 +183,7 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
       expect(shellRelay.source).toBe(OutcomeSource.LOCAL);
       expect(shellRelay.transportCode).toBe("failed_precondition");
 
-      const { ConnProbeState, MachineLatencyState } = await import("./gen/remoteagent/core/v1/settings_view_pb");
+      const { MachineLatencyState } = await import("./gen/remoteagent/core/v1/settings_view_pb");
       (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
         cb.onRawFrame(legId, readyStreamFrame());
       const baseLists = {
@@ -214,7 +214,6 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
       };
       // Bound NotForwarded proves the daemon never received the command: settles NotSent immediately on 1st attempt.
       host.startConnCheck();
-      host.reportConnCheckStatus(ConnProbeState.WORKING, 10);
       await vi.waitFor(() => expect(host.viewSettings().machines[0]?.latency?.state).toBe(MachineLatencyState.FAILED));
       expect(seenRelayEpoch).not.toBe("");
       expect(boundAttempts).toHaveLength(1);
@@ -235,7 +234,6 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
       };
       // Stale epoch invalidates the NotForwarded proof: Core must treat outcome as unknown and retry instead of settling NotSent.
       host.startConnCheck();
-      host.reportConnCheckStatus(ConnProbeState.WORKING, 10);
       await vi.waitFor(() => expect(staleAttempts.length).toBeGreaterThanOrEqual(2));
       host.stopConnCheck();
       expect(staleAttempts[1]).not.toBe(staleAttempts[0]);

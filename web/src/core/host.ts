@@ -70,7 +70,7 @@ import {
   type SessionHeaderView, type SessionRestoreComposerEffect, type SessionViewModel,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import {
-  ClientDetailScreenRequestSchema, ConnProbeState, DirectDiagnosticsScreenRequestSchema,
+  ClientDetailScreenRequestSchema, DirectDiagnosticsScreenRequestSchema,
   MachineSettingsScreenRequestSchema, ThemePreference, type ClientDetailViewModel,
   type ClientUpdateStateEvent, type DevicesViewModel, type DirectDiagnosticsViewModel,
   type MachineSettingsViewModel, type SetNotificationPrefEvent, type SettingsViewModel,
@@ -661,7 +661,6 @@ export class CoreHost {
   sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void { this.transport.sendTerminalHistory(terminalId, kind, rawPage); }
   onTerminalHistorySendRequest(terminalId: string, fn: (req: TerminalHistorySendRequestEffect) => void): () => void { return this.transport.onTerminalHistorySendRequest(terminalId, fn); }
   onTerminalHistoryUpdated(terminalId: string, fn: (upd: TerminalHistoryUpdatedEffect) => void): () => void { return this.transport.onTerminalHistoryUpdated(terminalId, fn); }
-  reportConnCheckStatus(serverState: ConnProbeState, latencyMs = 0, lastFailure = ""): void { this.transport.reportConnCheckStatus(serverState, latencyMs, lastFailure); }
   startConnCheck(): void { this.transport.startConnCheck(); }
   stopConnCheck(): void { this.transport.stopConnCheck(); }
 

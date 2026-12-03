@@ -337,9 +337,18 @@ test("CoreHost dispatches LocaleChangedEvent on init and locale changes and unsu
 });
 
 test("cancelDispatch aborts only the matching request_id signal", async () => {
-  const { ConnProbeState } = await import("../gen/remoteagent/core/v1/settings_view_pb");
+  const { RelayRpcMethod, RelayRpcResultEventSchema } = await import("../gen/remoteagent/core/v1/relay_pipe_pb");
   const attempts: Array<{ eff: DispatchCommandEffect; signal?: AbortSignal; resolve: (ev: ReturnType<typeof create<typeof CommandOutcomeEventSchema>>) => void }> = [];
+  let hostRef: CoreHost | undefined;
   const exec = makeExecutor({
+    relayRpc(eff) {
+      if (eff.method === RelayRpcMethod.HEALTHZ) {
+        hostRef?.dispatchTransport({
+          case: "relayRpcResult",
+          value: create(RelayRpcResultEventSchema, { opId: eff.opId, httpStatus: 200 }),
+        });
+      }
+    },
     executeCommandAttempt(eff, signal) {
       return new Promise((resolve) => {
         attempts.push({ eff, signal, resolve });
@@ -347,6 +356,7 @@ test("cancelDispatch aborts only the matching request_id signal", async () => {
     },
   });
   const host = new CoreHost(undefined, { executor: exec });
+  hostRef = host;
   hosts.push(host);
   host.start();
   await flushPromises();
@@ -383,7 +393,6 @@ test("cancelDispatch aborts only the matching request_id signal", async () => {
   );
 
   host.startConnCheck();
-  host.reportConnCheckStatus(ConnProbeState.WORKING, 10);
   expect(attempts).toHaveLength(2);
   expect(attempts[0].eff.requestId).not.toBe(attempts[1].eff.requestId);
   expect(attempts[0].signal?.aborted).toBe(false);

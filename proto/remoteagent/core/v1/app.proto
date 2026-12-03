@@ -547,6 +547,7 @@ message SettingsEvent {
     UsageCacheWrittenEvent usage_cache_written = 19;
     ConnCheckStartEvent conn_check_start = 20;
     ConnCheckStopEvent conn_check_stop = 21;
+    // Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
     ConnCheckStatusEvent conn_check_status = 22;
     UpdateClientNameEvent update_client_name = 23;
     SetNotificationPrefEvent set_notification_pref = 24;

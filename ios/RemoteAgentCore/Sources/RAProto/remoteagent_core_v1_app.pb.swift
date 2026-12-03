@@ -3138,6 +3138,7 @@ public struct PBCoreSettingsEvent: Sendable {
     set {event = .connCheckStop(newValue)}
   }
 
+  /// Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
   public var connCheckStatus: PBConnCheckStatusEvent {
     get {
       if case .connCheckStatus(let v)? = event {return v}
@@ -3210,6 +3211,7 @@ public struct PBCoreSettingsEvent: Sendable {
     case usageCacheWritten(PBCoreUsageCacheWrittenEvent)
     case connCheckStart(PBConnCheckStartEvent)
     case connCheckStop(PBConnCheckStopEvent)
+    /// Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
     case connCheckStatus(PBConnCheckStatusEvent)
     case updateClientName(PBUpdateClientNameEvent)
     case setNotificationPref(PBSetNotificationPrefEvent)

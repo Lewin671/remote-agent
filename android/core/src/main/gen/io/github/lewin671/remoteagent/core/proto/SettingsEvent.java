@@ -1203,6 +1203,10 @@ public  final class SettingsEvent extends
 
   public static final int CONN_CHECK_STATUS_FIELD_NUMBER = 22;
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    */
   @java.lang.Override
@@ -1210,6 +1214,10 @@ public  final class SettingsEvent extends
     return eventCase_ == 22;
   }
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    */
   @java.lang.Override
@@ -1220,6 +1228,10 @@ public  final class SettingsEvent extends
     return io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent.getDefaultInstance();
   }
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -1229,6 +1241,10 @@ public  final class SettingsEvent extends
     eventCase_ = 22;
   }
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -1244,6 +1260,10 @@ public  final class SettingsEvent extends
     eventCase_ = 22;
   }
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
    */
   private void clearConnCheckStatus() {
@@ -2631,6 +2651,10 @@ public  final class SettingsEvent extends
     }
 
     /**
+     * <pre>
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
      */
     @java.lang.Override
@@ -2638,6 +2662,10 @@ public  final class SettingsEvent extends
       return instance.hasConnCheckStatus();
     }
     /**
+     * <pre>
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
      */
     @java.lang.Override
@@ -2645,6 +2673,10 @@ public  final class SettingsEvent extends
       return instance.getConnCheckStatus();
     }
     /**
+     * <pre>
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
      */
     public Builder setConnCheckStatus(io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent value) {
@@ -2653,6 +2685,10 @@ public  final class SettingsEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
      */
     public Builder setConnCheckStatus(
@@ -2662,6 +2698,10 @@ public  final class SettingsEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
      */
     public Builder mergeConnCheckStatus(io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent value) {
@@ -2670,6 +2710,10 @@ public  final class SettingsEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
      */
     public Builder clearConnCheckStatus() {

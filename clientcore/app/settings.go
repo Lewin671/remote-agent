@@ -897,12 +897,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if a.ConnCheckStatus == nil {
 			return nil, true
 		}
-		cc := a.ConnCheckStatus
-		extra.ConnCheck.ServerState = cc.ServerState
-		extra.ConnCheck.LatencyMs = cc.LatencyMs
-		extra.ConnCheck.LastFailure = cc.LastFailure
-		c.m.settingsDirty.Settings = true
-		c.onConnCheckStatusUpdated(ctx)
+		c.applyLegacyConnCheckStatus(ctx, a.ConnCheckStatus)
 
 	case *corev1.SettingsEvent_ConnCheckStart:
 		c.onConnCheckStart(ctx)

@@ -2435,6 +2435,8 @@ export type SettingsEvent = Message<"remoteagent.core.v1.SettingsEvent"> & {
     case: "connCheckStop";
   } | {
     /**
+     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
+     *
      * @generated from field: remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22;
      */
     value: ConnCheckStatusEvent;

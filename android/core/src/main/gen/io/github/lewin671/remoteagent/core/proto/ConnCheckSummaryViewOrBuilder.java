@@ -151,4 +151,25 @@ public interface ConnCheckSummaryViewOrBuilder extends
    * @return The machinesBusy.
    */
   boolean getMachinesBusy();
+
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   * @return Whether the serverFailureText field is set.
+   */
+  boolean hasServerFailureText();
+  /**
+   * <pre>
+   * Server /healthz probe failure message (localized or diagnostic), distinct from
+   * last_failure_text which may carry the live-push ConnectionReason.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_failure_text = 18 [json_name = "serverFailureText"];</code>
+   * @return The serverFailureText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getServerFailureText();
 }

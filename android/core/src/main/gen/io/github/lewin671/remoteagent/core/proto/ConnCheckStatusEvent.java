@@ -6,6 +6,11 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transition compatibility: Android/iOS migration pending; remove once all three
+ * shells rely on Core's /healthz probing started by ConnCheckStartEvent.
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.ConnCheckStatusEvent}
  */
 @com.google.protobuf.Generated
@@ -217,6 +222,11 @@ public  final class ConnCheckStatusEvent extends
   }
 
   /**
+   * <pre>
+   * Transition compatibility: Android/iOS migration pending; remove once all three
+   * shells rely on Core's /healthz probing started by ConnCheckStartEvent.
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.ConnCheckStatusEvent}
    */
   public static final class Builder extends

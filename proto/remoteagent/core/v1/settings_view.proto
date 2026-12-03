@@ -296,6 +296,9 @@ message ConnCheckSummaryView {
   Text banner_text = 15;
   Text footer_text = 16;
   bool machines_busy = 17;
+  // Server /healthz probe failure message (localized or diagnostic), distinct from
+  // last_failure_text which may carry the live-push ConnectionReason.
+  Text server_failure_text = 18;
 }
 
 message SettingsViewModel {
@@ -720,6 +723,8 @@ message SetAppearancePrefEvent {
   ThemePreference theme = 1;
 }
 
+// Transition compatibility: Android/iOS migration pending; remove once all three
+// shells rely on Core's /healthz probing started by ConnCheckStartEvent.
 message ConnCheckStatusEvent {
   ConnProbeState server_state = 1;
   int32 latency_ms = 2;

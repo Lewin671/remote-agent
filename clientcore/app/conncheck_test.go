@@ -1001,3 +1001,199 @@ func TestConnCheckIntermediateSamplesSkipRenderEffects(t *testing.T) {
 		}
 	}
 }
+
+func findHealthzRpcs(batch *corev1.EffectBatch) []*corev1.RelayRpcEffect {
+	var out []*corev1.RelayRpcEffect
+	for _, ef := range batch.GetEffects() {
+		if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+			out = append(out, rpc)
+		}
+	}
+	return out
+}
+
+func findRelayRpcCancels(batch *corev1.EffectBatch) []uint64 {
+	var out []uint64
+	for _, ef := range batch.GetEffects() {
+		if cxl := ef.GetTransport().GetRelayRpcCancel(); cxl != nil {
+			out = append(out, cxl.OpId)
+		}
+	}
+	return out
+}
+
+func TestConnCheckCoreHealthzProbes(t *testing.T) {
+	t.Run("three_probes_median_working_and_slow", func(t *testing.T) {
+		cases := []struct {
+			name      string
+			rtts      [3]int64
+			wantState corev1.ConnProbeState
+			wantMs    int32
+		}{
+			{"working_median", [3]int64{420, 80, 140}, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, 140},
+			{"slow_boundary_500ms", [3]int64{120, 620, 500}, corev1.ConnProbeState_CONN_PROBE_STATE_SLOW, 500},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				c := bootstrapReadyApp(t, []*corev1.DemoMachine{
+					testrelay.DemoMachine("m-relay", true, 0, &v1.MachineMeta{Hostname: "VPS", ProtocolVersion: sync.PeerVersion}),
+				}, nil)
+				now := int64(1_791_078_061_000)
+				mono := int64(10_000)
+
+				startBatch := c.Dispatch(&corev1.Event{
+					NowMs:  now,
+					MonoMs: mono,
+					Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
+				})
+				rpcs := findHealthzRpcs(startBatch)
+				if len(rpcs) != 1 || rpcs[0].TimeoutMs != latency.ServerHealthzTimeoutMs {
+					t.Fatalf("expected 1 HEALTHZ RPC with 8s timeout on start, got %+v", rpcs)
+				}
+				if dcs := collectDispatchedCommands(startBatch); len(dcs) != 0 {
+					t.Fatalf("expected relay machine to wait until /healthz completes, got %+v", dcs)
+				}
+
+				opID := rpcs[0].OpId
+				var lastBatch *corev1.EffectBatch
+				for i, rtt := range tc.rtts {
+					now += rtt
+					mono += rtt
+					lastBatch = c.Dispatch(&corev1.Event{
+						NowMs:  now,
+						MonoMs: mono,
+						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: opID, HttpStatus: 200},
+						}}},
+					})
+					nextRpcs := findHealthzRpcs(lastBatch)
+					if i < 2 {
+						if len(nextRpcs) != 1 || nextRpcs[0].TimeoutMs != latency.ServerHealthzTimeoutMs {
+							t.Fatalf("probe #%d: expected next HEALTHZ RPC, got %+v", i+1, nextRpcs)
+						}
+						if dcs := collectDispatchedCommands(lastBatch); len(dcs) != 0 {
+							t.Fatalf("probe #%d: relay echo must not start before 3rd probe", i+1)
+						}
+						opID = nextRpcs[0].OpId
+					} else if len(nextRpcs) != 0 {
+						t.Fatalf("unexpected 4th HEALTHZ RPC: %+v", nextRpcs)
+					}
+				}
+
+				vm := viewSettingsVM(t, c)
+				cc := vm.GetConnCheck()
+				if cc.GetServerState() != tc.wantState || cc.GetLatencyMs() != tc.wantMs {
+					t.Fatalf("server verdict = (%v, %d), want (%v, %d)", cc.GetServerState(), cc.GetLatencyMs(), tc.wantState, tc.wantMs)
+				}
+				dcs := collectDispatchedCommands(lastBatch)
+				if len(dcs) != 1 || dcs[0].MachineId != "m-relay" || !dcs[0].ForceRelay {
+					t.Fatalf("expected relay machine echo to start after 3rd /healthz, got %+v", dcs)
+				}
+			})
+		}
+	})
+
+	t.Run("failure_stops_probing_and_sets_localized_error", func(t *testing.T) {
+		cases := []struct {
+			name       string
+			result     *corev1.RelayRpcResultEvent
+			wantKey    string
+			wantPlain  string
+		}{
+			{
+				name:    "http_503",
+				result:  &corev1.RelayRpcResultEvent{HttpStatus: 503},
+				wantKey: text.KeyErrorsServerReturned,
+			},
+			{
+				name:    "timeout",
+				result:  &corev1.RelayRpcResultEvent{ConnectCode: 4, DiagnosticMessage: "connection timed out"},
+				wantKey: text.KeyConnectionNoResponse,
+			},
+			{
+				name:      "network_error",
+				result:    &corev1.RelayRpcResultEvent{ConnectCode: 14, NetworkError: true, DiagnosticMessage: "Failed to fetch"},
+				wantPlain: "Failed to fetch",
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				c := bootstrapReadyApp(t, []*corev1.DemoMachine{
+					testrelay.DemoMachine("m-relay", true, 0, &v1.MachineMeta{Hostname: "VPS", ProtocolVersion: sync.PeerVersion}),
+				}, nil)
+				now := int64(1_791_078_061_000)
+				mono := int64(10_000)
+				startBatch := c.Dispatch(&corev1.Event{
+					NowMs:  now,
+					MonoMs: mono,
+					Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
+				})
+				opID := findHealthzRpcs(startBatch)[0].OpId
+				resEv := proto.CloneOf(tc.result)
+				resEv.OpId = opID
+				failBatch := c.Dispatch(&corev1.Event{
+					NowMs:  now + 200,
+					MonoMs: mono + 200,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+						RelayRpcResult: resEv,
+					}}},
+				})
+				if next := findHealthzRpcs(failBatch); len(next) != 0 {
+					t.Fatalf("failure must not launch additional /healthz probes, got %+v", next)
+				}
+				vm := viewSettingsVM(t, c)
+				cc := vm.GetConnCheck()
+				if cc.GetServerState() != corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE {
+					t.Fatalf("expected UNAVAILABLE, got %v", cc.GetServerState())
+				}
+				if tc.wantKey != "" && cc.GetServerFailureText().GetKey() != tc.wantKey {
+					t.Fatalf("server failure key = %q, want %q (%+v)", cc.GetServerFailureText().GetKey(), tc.wantKey, cc.GetServerFailureText())
+				}
+				if tc.wantPlain != "" && cc.GetServerFailureText().GetLiteral() != tc.wantPlain {
+					t.Fatalf("server failure literal = %q, want %q", cc.GetServerFailureText().GetLiteral(), tc.wantPlain)
+				}
+				if got := findMachineCard(t, vm, "m-relay").GetLatency().GetState(); got != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED {
+					t.Fatalf("relay machine should become NOT_CHECKED when server is unavailable, got %v", got)
+				}
+			})
+		}
+	})
+
+	t.Run("stop_cancels_inflight_healthz_and_ignores_late_result", func(t *testing.T) {
+		c := bootstrapReadyApp(t, []*corev1.DemoMachine{
+			testrelay.DemoMachine("m-relay", true, 0, &v1.MachineMeta{Hostname: "VPS", ProtocolVersion: sync.PeerVersion}),
+		}, nil)
+		now := int64(1_791_078_061_000)
+		mono := int64(10_000)
+		startBatch := c.Dispatch(&corev1.Event{
+			NowMs:  now,
+			MonoMs: mono,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
+		})
+		opID := findHealthzRpcs(startBatch)[0].OpId
+
+		stopBatch := c.Dispatch(&corev1.Event{
+			NowMs:  now + 50,
+			MonoMs: mono + 50,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}},
+		})
+		cancels := findRelayRpcCancels(stopBatch)
+		if len(cancels) != 1 || cancels[0] != opID {
+			t.Fatalf("expected RelayRpcCancelEffect for op %d, got %v", opID, cancels)
+		}
+		if got := viewSettingsVM(t, c).GetConnCheck().GetServerState(); got != corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED {
+			t.Fatalf("expected NOT_CHECKED after stopping mid-probe, got %v", got)
+		}
+		// Late result for canceled op must be ignored.
+		lateBatch := c.Dispatch(&corev1.Event{
+			NowMs:  now + 100,
+			MonoMs: mono + 100,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: opID, HttpStatus: 200},
+			}}},
+		})
+		if len(findHealthzRpcs(lateBatch)) != 0 {
+			t.Fatalf("late result after stop must not emit another /healthz probe")
+		}
+	})
+}

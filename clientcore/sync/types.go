@@ -264,11 +264,24 @@ type OpenedScheduleCache struct {
 	Err        error
 }
 
+// HealthzProbeResult carries the outcome of a Core-initiated /healthz probe RPC
+// (used by ConnCheck to measure server reachability and RTT via mono_ms).
+type HealthzProbeResult struct {
+	OpID        uint64
+	OK          bool
+	RTTMs       int64
+	HTTPStatus  int32
+	TimedOut    bool
+	Canceled    bool
+	ErrorDetail string
+}
+
 // StepContext accumulates side effects, dirty flags, and settled command notifications for one Step call.
 type StepContext struct {
 	Raw                       []*corev1.Effect
 	Dirty                     DirtyFlags
 	Settled                   []SettledCommand
+	HealthzProbeResults       []HealthzProbeResult
 	OpenedScheduleCaches      []OpenedScheduleCache
 	DeliveredTermHistoryPages []DeliveredTermHistoryPage
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
@@ -281,6 +294,7 @@ type StepResult struct {
 	Effects                   []*corev1.Effect
 	Dirty                     DirtyFlags
 	Settled                   []SettledCommand
+	HealthzProbeResults       []HealthzProbeResult
 	OpenedScheduleCaches      []OpenedScheduleCache
 	DeliveredTermHistoryPages []DeliveredTermHistoryPage
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
@@ -296,6 +310,9 @@ func (r *StepResult) Merge(other StepResult) {
 	r.Dirty.Merge(other.Dirty)
 	if len(other.Settled) > 0 {
 		r.Settled = append(r.Settled, other.Settled...)
+	}
+	if len(other.HealthzProbeResults) > 0 {
+		r.HealthzProbeResults = append(r.HealthzProbeResults, other.HealthzProbeResults...)
 	}
 	if len(other.OpenedScheduleCaches) > 0 {
 		r.OpenedScheduleCaches = append(r.OpenedScheduleCaches, other.OpenedScheduleCaches...)
@@ -972,6 +989,7 @@ func finalizeResult(ctx *StepContext) StepResult {
 		Effects:                   ctx.Raw,
 		Dirty:                     ctx.Dirty,
 		Settled:                   ctx.Settled,
+		HealthzProbeResults:       ctx.HealthzProbeResults,
 		OpenedScheduleCaches:      ctx.OpenedScheduleCaches,
 		DeliveredTermHistoryPages: ctx.DeliveredTermHistoryPages,
 		SecurityWorkflowMeta:      ctx.SecurityWorkflowMeta,

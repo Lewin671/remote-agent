@@ -13,6 +13,11 @@ import (
 // Initial connection-check latency thresholds and probe parameters.
 // All thresholds are initial values to be tuned against real-world measurements.
 const (
+	// Server /healthz probe parameters and slow threshold (milliseconds, inclusive >=).
+	SlowServerMs           int64 = 500
+	ServerHealthzSamples   int   = 3
+	ServerHealthzTimeoutMs int64 = 8_000
+
 	// Per-segment slow thresholds (milliseconds, inclusive >=).
 	SlowDirectNetworkMs int64 = 500
 	SlowRelayNetworkMs  int64 = 800

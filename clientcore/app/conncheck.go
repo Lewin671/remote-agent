@@ -46,9 +46,12 @@ type connCheckMachineJob struct {
 }
 
 type connCheckController struct {
-	active  bool
-	roundID uint64
-	jobs    map[string]*connCheckMachineJob
+	active             bool
+	roundID            uint64
+	jobs               map[string]*connCheckMachineJob
+	serverProbeOpID    uint64
+	serverProbeSamples []int64
+	serverProbeFailed  bool
 }
 
 func (m *Model) ensureConnCheck() *connCheckController {
@@ -123,16 +126,17 @@ func (c *Core) onConnCheckStart(ctx *sync.StepContext) {
 	} else {
 		clear(extra.MachineLatency)
 	}
-	// Reset this round's server probe state so relay machines always wait for
-	// the shell's fresh ConnCheckStatus verdict for the current round.
-	// Shell contract: any status reported before Start does not count for this
-	// round; this round's /healthz verdict must arrive after Start.
+	// Reset this round's server probe state and launch Core's sequential
+	// 3x /healthz probes via RelayRpcEffect(RELAY_RPC_METHOD_HEALTHZ).
 	extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING
 	extra.ConnCheck.LatencyMs = 0
 	extra.ConnCheck.LastFailure = ""
+	extra.ConnCheck.ServerFailureText = nil
 
 	cc.roundID++
 	cc.active = true
+	cc.serverProbeSamples = nil
+	cc.serverProbeFailed = false
 	roundID := cc.roundID
 
 	clientVer := c.m.state.World.ClientVersion
@@ -183,11 +187,110 @@ func (c *Core) onConnCheckStart(ctx *sync.StepContext) {
 			continue
 		}
 
-		// Relay machine: always waits for this round's shell-reported server verdict.
+		// Relay machine: waits for this round's server /healthz verdict.
 		job.phase = connCheckPhaseWaitServer
 	}
 
+	cc.serverProbeOpID = c.m.sync.StartHealthzProbe(ctx, latency.ServerHealthzTimeoutMs)
 	c.m.settingsDirty.Settings = true
+}
+
+func (c *Core) onConnCheckHealthzResult(res sync.HealthzProbeResult) []*corev1.Effect {
+	cc := c.m.connCheck
+	if cc == nil || !cc.active || cc.serverProbeOpID == 0 || cc.serverProbeOpID != res.OpID {
+		return nil
+	}
+	cc.serverProbeOpID = 0
+	if res.Canceled {
+		return nil
+	}
+
+	extra := c.m.ensureSettings()
+	prev, stepCtx := c.m.sync.BeginStep()
+	if !res.OK {
+		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE
+		extra.ConnCheck.LatencyMs = 0
+		extra.ConnCheck.LastFailure = ""
+		switch {
+		case res.HTTPStatus >= 400:
+			extra.ConnCheck.ServerFailureText = text.Msg(text.KeyErrorsServerReturned, text.Str("value", strconv.Itoa(int(res.HTTPStatus))))
+		case res.TimedOut || res.ErrorDetail == "":
+			extra.ConnCheck.ServerFailureText = text.Msg(text.KeyConnectionNoResponse)
+		default:
+			extra.ConnCheck.ServerFailureText = text.Plain(res.ErrorDetail)
+		}
+		cc.serverProbeFailed = true
+		c.onConnCheckStatusUpdated(stepCtx)
+		c.m.settingsDirty.Settings = true
+		return c.m.sync.EndStep(prev, stepCtx).Effects
+	}
+
+	cc.serverProbeSamples = append(cc.serverProbeSamples, max(int64(0), res.RTTMs))
+	if len(cc.serverProbeSamples) < latency.ServerHealthzSamples {
+		cc.serverProbeOpID = c.m.sync.StartHealthzProbe(stepCtx, latency.ServerHealthzTimeoutMs)
+		return c.m.sync.EndStep(prev, stepCtx).Effects
+	}
+
+	med, _ := latency.MedianInt64(cc.serverProbeSamples)
+	if med >= latency.SlowServerMs {
+		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_SLOW
+	} else {
+		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_WORKING
+	}
+	extra.ConnCheck.LatencyMs = int32(med)
+	extra.ConnCheck.LastFailure = ""
+	extra.ConnCheck.ServerFailureText = nil
+	cc.serverProbeFailed = false
+	c.onConnCheckStatusUpdated(stepCtx)
+	c.m.settingsDirty.Settings = true
+	return c.m.sync.EndStep(prev, stepCtx).Effects
+}
+
+func (c *Core) cancelConnCheckServerProbe(ctx *sync.StepContext) {
+	cc := c.m.connCheck
+	if cc == nil {
+		return
+	}
+	if cc.serverProbeOpID != 0 {
+		if ctx != nil {
+			c.m.sync.CancelHealthzProbe(ctx, cc.serverProbeOpID)
+		}
+		cc.serverProbeOpID = 0
+	}
+	cc.serverProbeSamples = nil
+}
+
+// applyLegacyConnCheckStatus handles transition ConnCheckStatusEvent from unmigrated
+// Android/iOS shells while they still run pingServer() locally.
+func (c *Core) applyLegacyConnCheckStatus(ctx *sync.StepContext, st *corev1.ConnCheckStatusEvent) {
+	if st == nil {
+		return
+	}
+	extra := c.m.ensureSettings()
+	terminal := st.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_WORKING ||
+		st.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_SLOW ||
+		st.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE
+	if terminal {
+		c.cancelConnCheckServerProbe(ctx)
+	}
+	extra.ConnCheck.ServerState = st.ServerState
+	extra.ConnCheck.LatencyMs = st.LatencyMs
+	extra.ConnCheck.LastFailure = st.LastFailure
+	extra.ConnCheck.ServerFailureText = nil
+	if cc := c.m.connCheck; cc != nil && cc.active && cc.serverProbeFailed &&
+		(st.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_WORKING || st.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_SLOW) {
+		for id, job := range cc.jobs {
+			if job != nil && !job.startedDirect && job.phase == connCheckPhaseDone {
+				if snap := extra.MachineLatency[id]; snap != nil && snap.State == corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED {
+					snap.State = corev1.MachineLatencyState_MACHINE_LATENCY_STATE_MEASURING
+					job.phase = connCheckPhaseWaitServer
+				}
+			}
+		}
+		cc.serverProbeFailed = false
+	}
+	c.m.settingsDirty.Settings = true
+	c.onConnCheckStatusUpdated(ctx)
 }
 
 func (c *Core) stopConnCheck(ctx *sync.StepContext, resetMeasuring bool) {
@@ -195,7 +298,12 @@ func (c *Core) stopConnCheck(ctx *sync.StepContext, resetMeasuring bool) {
 	if cc == nil {
 		return
 	}
+	c.cancelConnCheckServerProbe(ctx)
+	cc.serverProbeFailed = false
 	extra := c.m.settings
+	if resetMeasuring && extra != nil && extra.ConnCheck.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING {
+		extra.ConnCheck.ServerState = corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED
+	}
 	ids := make([]string, 0, len(cc.jobs))
 	for id := range cc.jobs {
 		ids = append(ids, id)
