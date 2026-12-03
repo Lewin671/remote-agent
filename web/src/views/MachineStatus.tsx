@@ -58,7 +58,9 @@ export class ChartTimeline {
       this.lastNow = nowMs;
       return latestMs;
     }
-    const clampBound = (t: number) => Math.min(latestMs, Math.max(firstMs, t));
+    const clampBound = (t: number) => {
+      return Math.min(latestMs, Math.max(firstMs, t));
+    };
     const target = playbackOffsetMs !== undefined ? nowMs - playbackOffsetMs : latestMs - 2000;
     if (this.end === undefined || latestMs < this.end || nowMs - this.lastNow > PLAYBACK_RESET_GAP_MS) {
       this.end = clampBound(target);
